@@ -7,7 +7,6 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import AppShell from "@/components/shell/AppShell";
 import { RequirePermission } from "@/app/RequirePermission";
 import { LegacyRedirect } from "@/app/LegacyRedirect";
-import { Pending } from "@/app/Pending";
 import { RouteByPermission } from "@/app/RouteByPermission";
 import type { Permission } from "@/lib/roleRoutes";
 
@@ -62,6 +61,8 @@ const PregnancyAnalyticsPage = lazy(() => import("@/features/analytics/Analytics
 const FarmAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.FarmAnalyticsPage })));
 const TechnicianAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.TechnicianAnalyticsPage })));
 const LabAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.LabAnalyticsPage })));
+const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
+const AuditLogPage = lazy(() => import("@/features/settings/AuditLogPage"));
 const ClientOrdersPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.ClientOrdersPage })));
 const InseminationPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.InseminationPage })));
 const DecisionSupportPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.DecisionSupportPage })));
@@ -74,7 +75,6 @@ function gate(node: ReactNode, permission: Permission, what: string) {
   );
 }
 
-const pending = (title: string, phase: number) => <Pending title={title} phase={phase} />;
 
 function FullPageFallback() {
   return (
@@ -180,9 +180,9 @@ function App() {
                     />
 
                     {/* Administration */}
-                    <Route path="/settings" element={pending("Settings", 6)} />
+                    <Route path="/settings" element={<SettingsPage />} />
                     <Route path="/settings/users" element={gate(<UsersSitesPage />, "canManageUsers", "user management")} />
-                    <Route path="/audit" element={gate(pending("Audit Logs", 6), "canManageUsers", "the audit log")} />
+                    <Route path="/audit" element={gate(<AuditLogPage />, "canManageUsers", "the audit log")} />
                   </Route>
                 </Route>
 

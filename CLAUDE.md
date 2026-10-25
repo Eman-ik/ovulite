@@ -79,6 +79,13 @@ route map and feature matrix.
   `useWorkspace()`. A screen that cannot honour them says so through PageHeader `scope`.
 - **Planned modules** (client orders, artificial insemination, decision support) have no backend and render
   `PlannedFeature`: no sample rows, no buttons that pretend to save.
+- **Group rates** (analytics, technicians, farms) go through `GroupRateTable`: rate, 95% Wilson interval, the
+  `verdict()` colour, a flag under 20 results, sorted by number of results. Never rank by rate or raw count.
+- **Tailwind purges class names it cannot see.** A class built at runtime (`ov-tone-${tone}`) inside `@layer` is
+  dropped from the build; every status badge rendered untinted until the rules moved outside `@layer`. Check the
+  built CSS (`grep ov-tone dist/assets/*.css`) when adding one.
+- Landing pages that only one team can use (`/lab`, `/quality`) go through `RouteByPermission`, which sends other
+  roles to the module's read-only page instead of an access notice.
 
 ## Design system — blue-grey palette ("Sebum to Antibiotics")
 

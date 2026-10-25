@@ -172,7 +172,70 @@ The original recorded value is always shown next to the interpreted one.
 
 ## 5. Feature matrix
 
-*Implemented*: the screen exists. *Connected*: it reads (and, where stated, writes) the real API.
-*Demo*: shows labelled fixture data. *Planned*: no backend; the screen says so and does nothing else.
+*Connected*: the screen reads (and, where it says so, writes) the live API. *Partial*: connected, but part of
+what the spec describes has no backend. *Planned*: no backend; the screen explains what exists and what is
+missing, and shows nothing else. **No screen uses demo data**: there are no fixtures anywhere in the frontend.
+The same table is live in the app under Settings → What is live, generated from `src/app/navigation.ts`.
 
-Filled in at the end of each phase.
+| Module | Routes | Status | Reads | Writes | Notes |
+|---|---|---|---|---|---|
+| Dashboard | `/dashboard` | Connected | `/dashboard/*`, counts | — | Farm and dates now come from the topbar. Programme-records strip from `/dashboard/charts`, so the page has one pregnancy rate. |
+| Activity & Tasks | `/activity` | Connected | `/dashboard/operations`, `/vet/schedule`, transfers, `/audit/events` (admin) | — | |
+| Farms & Clients | `/farms`, `/farms/:id`, `/clients`, `/clients/:id` | Partial | sites, transfers, recipients, OPU | — | No farm or client entity in the backend: registered sites and recorded farm names are listed separately, never merged. Client = the `customer_id` on transfers. |
+| Animal Registry | `/animals`, `/animals/:id`, `/animals/new` | Connected | donors, sires, recipients, `/lab/donors/{id}/summary`, embryos, OPU, IVF | `POST /donors/`, `/sires/`, `/recipients/` | Review step; success only on 201. |
+| Client Orders | `/orders`, `/orders/:id` | Planned | — | — | No orders backend. |
+| Artificial Insemination | `/insemination`, `/insemination/:id` | Planned | — | — | No insemination backend. |
+| OPU Sessions | `/opu`, `/opu/:id`, `/opu/new` | Connected | `/opu-sessions`, `/lab/opu-sessions/{id}/processing`, IVF | `POST /opu-sessions/` | Counts checked as the API checks them before review. |
+| IVF Laboratory | `/lab`, `/lab/batches`, `/lab/batches/:id`, `/lab/oocytes`, `/lab/manage` | Connected | `/lab/board`, `/ivf-batches`, embryos | existing lab board and OPU & IVF editor | Non-lab roles land on the batch list. Stage rates only over batches recording both counts. |
+| Embryos | `/embryos`, `/embryos/:id` | Connected | `/embryos`, `/lab/embryos/{id}/timeline`, transfers | — | Embryos made from the transfer sheet are labelled "recorded at transfer". |
+| Recipients & Treatments | `/recipients`, `/recipients/:id`, `/treatments`, `/treatments/protocols` | Connected | recipients, evaluations, enrolments (all statuses), checks | existing synchronisation and protocol pages | |
+| Embryo Transfers | `/transfers`, `/transfers/:id`, `/transfers/new`, `/transfers/:id/edit`, `/transfers/manage` | Connected | `/transfers`, `/cases/{id}`, outcome chain, case timeline | existing transfer form | **The spec's step-by-step new-ET wizard was not built**; the existing single form is kept. Detail falls back to `/cases/{id}` when `/transfers/{id}` refuses a row. |
+| Pregnancy Monitoring | `/pregnancy`, `/pregnancy/calendar`, `/pregnancy/:id`, `/pregnancy/diagnosis` | Connected | transfers, outcome chain | existing check recorder | Recorder no longer preselects "Pregnant". Calendar window dates are computed, not booked. |
+| Pregnancy Prediction | `/ai/pregnancy-prediction`, `/ai/model-performance` | Connected | `/predict/*` | prediction runs, outcomes | Existing pages; organisation name now from the API. |
+| Embryo Image Grading | `/ai/embryo-grading` | Connected | `/grade/*` | grading runs | Existing page. In the QA copy the grading model reports itself untrained; Settings shows this. |
+| Quality Control | `/quality`, `/quality/issues` | Connected | `/qc/*`, transfers, recipients, donors | — | Issue queue is computed; resolving an issue is not stored (no backend). |
+| Research Assistant | `/assistant` | Connected | `/literature/*` | document upload | Existing page. |
+| Decision Support | `/intelligence` | Planned | — | — | The old page called endpoints that do not exist and was removed. |
+| Analytics | `/analytics` + `/lab`, `/et`, `/pregnancy`, `/farms`, `/technicians`, `/research` | Connected | transfers, OPU, IVF, `/research/*` | — | Overview is the existing page. Sections give rate, 95% interval and the dashboard verdict; never ranked by raw count. |
+| Reports | `/reports` | Connected | `/reports/*` | — | CSV export (existing). No PDF backend. Every new table also exports its filtered rows as CSV. |
+| Data Import | `/data/import` | Connected | `/intake/*` | commit | Existing page. |
+| Users & Roles | `/settings/users` | Connected | `/admin/*`, `/laboratories` | users, sites | Existing page. |
+| Settings | `/settings` | Partial | `/organizations/me`, model info | — | No self-service profile edits or notification preferences in the backend. |
+| Audit Logs | `/audit` | Connected | `/audit/events`, `/audit/event-types` | — | Admin only, server-paged. |
+
+## 6. Running it
+
+```bash
+# Backend: DATABASE_URL is required (see CLAUDE.md); without it the app silently uses an empty SQLite file.
+cd backend && DATABASE_URL="postgresql://…/ovulite" ./venv/Scripts/python.exe -m uvicorn app.main:app --port 8000
+# Frontend on 5174, pointing at that backend (VITE_API_URL defaults to http://localhost:8000)
+cd frontend && npm run dev
+```
+
+Checks run before every commit on this branch: `npx tsc -p tsconfig.app.json --noEmit`, `npx vite build`, and
+`npx eslint` on the files the phase added (the rest of the repo has older lint errors, untouched).
+
+## 7. QA notes
+
+- Screenshots were taken with headless Chrome over the DevTools protocol against the QA copy described in §2, at
+  1440 px and 390 px. No screen scrolls horizontally at 390 px.
+- Every sidebar link was opened signed in as admin, researcher, veterinarian and viewer. None is refused; the
+  write pages a role lacks (`/animals/new` for researcher and viewer, `/opu/new` for all but lab and admin) are.
+- `fetchAllPagesIsolating()` was checked against the known answer on the QA copy: 482 rows load, 1,200 are
+  reported refused, with no duplicates and order kept.
+- Contrast was measured with a script first checked on known pairs (21:1, 4.48:1): sidebar text 10.6:1, labels
+  5.0:1, badge text 4.8–7.1:1.
+- Found during QA and fixed: status badges rendering untinted (Tailwind purged classes built at runtime), the
+  sidebar going light under `[data-theme="dark"]`, duplicate React keys in the issue queue, and the transfer
+  list failing outright on one invalid row.
+- Not exercised against real programme data: the documented PostgreSQL credentials do not work on this machine.
+  Run the same pages against the real database before relying on any number.
+
+## 8. Not built
+
+- The spec's new-ET wizard (recipient → preparation → embryo → procedure → review). The existing form is kept.
+- Backends for client orders, artificial insemination, decision support, issue resolution, profile edits and
+  notification preferences. Their screens say so.
+- PDF export (no endpoint). Print uses the browser.
+- In-app navigation blocking for unsaved forms: the app uses `BrowserRouter`, which has no `useBlocker`, so the
+  new forms warn on tab close or reload and ask before Cancel, but not on a sidebar click.

@@ -237,7 +237,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Embryo Image Grading",
         icon: Microscope,
         availability: "connected",
-        summary: "Grade a microscopy image with the CNN, with a Grad-CAM heatmap.",
+        summary: "Grade a microscopy image with the CNN and a Grad-CAM heatmap, when a trained model is installed; Settings shows whether one is.",
         permission: "canGradeEmbryos",
         keywords: ["image", "cnn", "grad-cam", "resnet"],
       },
@@ -329,7 +329,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Settings",
         icon: Settings,
         availability: "partial",
-        summary: "Your profile, organisation, outcome mapping and model versions.",
+        summary: "Your profile, organisation, outcome mapping and model versions. Profile edits and notification preferences have no backend yet.",
         keywords: ["profile", "preferences", "organization"],
       },
       {
