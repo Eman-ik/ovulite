@@ -16,7 +16,7 @@ const LEGACY: Array<[RegExp, (m: RegExpExecArray) => string]> = [
   [/^\/app\/embryo-grading$/, () => "/ai/embryo-grading"],
   [/^\/app\/model-performance$/, () => "/ai/model-performance"],
   [/^\/app\/lab-qc$/, () => "/quality"],
-  [/^\/app\/opu-ivf$/, () => "/opu"],
+  [/^\/app\/opu-ivf$/, () => "/lab/manage"],
   [/^\/app\/laboratory$/, () => "/lab"],
   [/^\/app\/oocyte-processing$/, () => "/lab/oocytes"],
   [/^\/app\/synchronization$/, () => "/treatments"],

@@ -15,7 +15,7 @@ const OvuliteLandingPage = lazy(() => import("@/features/landing/OvuliteLandingP
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
 const SignupPage = lazy(() => import("@/features/auth/SignupPage"));
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
-const TransferRecordsPage = lazy(() => import("@/features/transfers/TransferRecordsPage"));
+const TransfersPage = lazy(() => import("@/features/transfers/TransfersPage"));
 const TransferDetailPage = lazy(() => import("@/features/transfers/TransferDetailPage"));
 const ManageTransfersPage = lazy(() => import("@/features/transfers/ManageTransfersPage"));
 const TransferFormPage = lazy(() => import("@/features/transfers/TransferFormPage"));
@@ -44,6 +44,18 @@ const AnimalsPage = lazy(() => import("@/features/animals/AnimalsPage"));
 const AnimalDetailPage = lazy(() => import("@/features/animals/AnimalDetailPage"));
 const RegisterAnimalPage = lazy(() => import("@/features/animals/RegisterAnimalPage"));
 const RecipientDetailPage = lazy(() => import("@/features/recipients/RecipientDetailPage"));
+const RecipientsPage = lazy(() => import("@/features/recipients/RecipientsPage"));
+const OpuListPage = lazy(() => import("@/features/opu/OpuPages").then((m) => ({ default: m.OpuListPage })));
+const OpuDetailPage = lazy(() => import("@/features/opu/OpuPages").then((m) => ({ default: m.OpuDetailPage })));
+const NewOpuPage = lazy(() => import("@/features/opu/NewOpuPage"));
+const IvfBatchesPage = lazy(() => import("@/features/lab/IvfBatchPages").then((m) => ({ default: m.IvfBatchesPage })));
+const IvfBatchDetailPage = lazy(() => import("@/features/lab/IvfBatchPages").then((m) => ({ default: m.IvfBatchDetailPage })));
+const LabEntry = lazy(() => import("@/features/lab/IvfBatchPages").then((m) => ({ default: m.LabEntry })));
+const EmbryosPage = lazy(() => import("@/features/embryos/EmbryoPages").then((m) => ({ default: m.EmbryosPage })));
+const EmbryoDetailPage = lazy(() => import("@/features/embryos/EmbryoPages").then((m) => ({ default: m.EmbryoDetailPage })));
+const PregnancyWorklistPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyWorklistPage })));
+const PregnancyCalendarPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyCalendarPage })));
+const PregnancyDetailPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyDetailPage })));
 const ClientOrdersPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.ClientOrdersPage })));
 const InseminationPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.InseminationPage })));
 const DecisionSupportPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.DecisionSupportPage })));
@@ -110,28 +122,29 @@ function App() {
                     <Route path="/insemination/:inseminationId" element={<InseminationPage />} />
 
                     {/* Clinical & laboratory */}
-                    <Route path="/opu" element={gate(<OPUIVFPage />, "canEnterLabData", "OPU sessions")} />
-                    <Route path="/opu/new" element={pending("New OPU session", 4)} />
-                    <Route path="/opu/:opuId" element={pending("OPU session", 4)} />
-                    <Route path="/lab" element={gate(<LaboratoryPage />, "canEnterLabData", "the laboratory board")} />
-                    <Route path="/lab/batches" element={pending("IVF batches", 4)} />
-                    <Route path="/lab/batches/:batchId" element={pending("IVF batch", 4)} />
+                    <Route path="/opu" element={<OpuListPage />} />
+                    <Route path="/opu/new" element={gate(<NewOpuPage />, "canEnterLabData", "recording OPU sessions")} />
+                    <Route path="/opu/:opuId" element={<OpuDetailPage />} />
+                    <Route path="/lab" element={<LabEntry board={<LaboratoryPage />} />} />
+                    <Route path="/lab/batches" element={<IvfBatchesPage />} />
+                    <Route path="/lab/batches/:batchId" element={<IvfBatchDetailPage />} />
                     <Route path="/lab/oocytes" element={gate(<OocyteProcessingPage />, "canEnterLabData", "oocyte assessment")} />
-                    <Route path="/embryos" element={pending("Embryos", 4)} />
-                    <Route path="/embryos/:embryoId" element={pending("Embryo", 4)} />
-                    <Route path="/recipients" element={pending("Recipients", 4)} />
+                    <Route path="/lab/manage" element={gate(<OPUIVFPage />, "canEnterLabData", "editing OPU and IVF records")} />
+                    <Route path="/embryos" element={<EmbryosPage />} />
+                    <Route path="/embryos/:embryoId" element={<EmbryoDetailPage />} />
+                    <Route path="/recipients" element={<RecipientsPage />} />
                     <Route path="/recipients/:recipientId" element={<RecipientDetailPage />} />
                     <Route path="/treatments" element={gate(<SynchronizationPage />, "canEnterETData", "synchronisation")} />
                     <Route path="/treatments/protocols" element={gate(<ProtocolSchedulesPage />, "canEnterETData", "protocol schedules")} />
-                    <Route path="/transfers" element={<TransferRecordsPage />} />
+                    <Route path="/transfers" element={<TransfersPage />} />
                     <Route path="/transfers/manage" element={gate(<ManageTransfersPage />, "canEnterETData", "editing transfer records")} />
                     <Route path="/transfers/new" element={gate(<TransferFormPage />, "canEnterETData", "recording transfers")} />
                     <Route path="/transfers/:id" element={<TransferDetailPage />} />
                     <Route path="/transfers/:id/edit" element={gate(<TransferFormPage />, "canEnterETData", "editing transfers")} />
-                    <Route path="/pregnancy" element={pending("Pregnancy Monitoring", 4)} />
-                    <Route path="/pregnancy/calendar" element={pending("Pregnancy check calendar", 4)} />
+                    <Route path="/pregnancy" element={<PregnancyWorklistPage />} />
+                    <Route path="/pregnancy/calendar" element={<PregnancyCalendarPage />} />
                     <Route path="/pregnancy/diagnosis" element={gate(<PregnancyDiagnosisPage />, "canEnterETData", "recording pregnancy checks")} />
-                    <Route path="/pregnancy/:transferId" element={pending("Pregnancy follow-up", 4)} />
+                    <Route path="/pregnancy/:transferId" element={<PregnancyDetailPage />} />
 
                     {/* AI intelligence */}
                     <Route path="/ai/pregnancy-prediction" element={gate(<PregnancyPredictionPage />, "canViewPredictions", "pregnancy prediction")} />

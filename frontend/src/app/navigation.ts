@@ -160,9 +160,10 @@ export const NAV_SECTIONS: NavSection[] = [
         availability: "connected",
         summary: "Lab board, IVF batches, oocyte assessment and IVM.",
         tabs: [
-          { path: "/lab", label: "Board & inventory", end: true },
+          { path: "/lab", label: "Board & inventory", permission: "canEnterLabData", end: true },
           { path: "/lab/batches", label: "IVF batches" },
           { path: "/lab/oocytes", label: "Oocytes & IVM", permission: "canEnterLabData" },
+          { path: "/lab/manage", label: "Edit OPU & IVF records", permission: "canEnterLabData" },
         ],
         keywords: ["ivf", "ivm", "batch", "culture", "fertilization", "blastocyst"],
       },

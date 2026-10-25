@@ -1,0 +1,190 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import api from "@/lib/api";
+import { Field } from "@/components/common/FormField";
+import { inputCls, intIn } from "@/lib/forms";
+import { PageHeader } from "@/components/common/PageHeader";
+import { DetailList, Panel } from "@/components/common/Panel";
+import { paths } from "@/lib/entityPaths";
+import { fmtDate, todayIso } from "@/lib/format";
+import { useAllDonors, useAllOpuSessions, useAllSites, useAllTechnicians } from "@/lib/resources";
+import type { OPUSession } from "@/lib/types";
+import { apiErrorMessage, invalidateQueries } from "@/lib/useApiQuery";
+import { cn } from "@/lib/utils";
+
+/**
+ * Record one OPU session. Counts are session totals and are checked the way
+ * the API checks them (recovered ≤ follicles, viable ≤ recovered) before the
+ * review step, so a rejection is caught here rather than after submitting.
+ * Nothing is reported as saved until the API answers 201.
+ */
+
+type Form = Record<string, string>;
+
+function validate(f: Form): Record<string, string> {
+  const e: Record<string, string> = {};
+  if (!f.donor_id) e.donor_id = "Choose the donor.";
+  if (!f.opu_date) e.opu_date = "Enter the session date.";
+  else if (f.opu_date > todayIso()) e.opu_date = "The date is in the future.";
+  for (const k of ["total_follicles", "oocytes_recovered", "viable_oocytes"]) {
+    const err = intIn(f[k], 0, 500);
+    if (err) e[k] = err;
+  }
+  const fol = f.total_follicles ? Number(f.total_follicles) : null;
+  const rec = f.oocytes_recovered ? Number(f.oocytes_recovered) : null;
+  const via = f.viable_oocytes ? Number(f.viable_oocytes) : null;
+  if (!e.oocytes_recovered && fol != null && rec != null && rec > fol) e.oocytes_recovered = "More oocytes than follicles aspirated.";
+  if (!e.viable_oocytes && rec != null && via != null && via > rec) e.viable_oocytes = "More viable oocytes than were recovered.";
+  return e;
+}
+
+export default function NewOpuPage() {
+  const navigate = useNavigate();
+  const donors = useAllDonors();
+  const techs = useAllTechnicians();
+  const sites = useAllSites();
+  const sessions = useAllOpuSessions();
+  const [form, setForm] = useState<Form>({ opu_date: todayIso() });
+  const [touched, setTouched] = useState(false);
+  const [step, setStep] = useState<"edit" | "review">("edit");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const errors = validate(form);
+  const dirty = Object.entries(form).some(([k, v]) => v.trim() !== "" && !(k === "opu_date" && v === todayIso()));
+  const farmNames = useMemo(() => [...new Set((sessions.data ?? []).map((s) => s.farm_location).filter(Boolean) as string[])].sort(), [sessions.data]);
+  const donorTag = donors.data?.find((d) => String(d.donor_id) === form.donor_id)?.tag_id;
+
+  useEffect(() => {
+    if (!dirty || saving) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, saving]);
+
+  const set = (k: string) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const err = (k: string) => (touched ? errors[k] : undefined);
+  const n = (k: string) => (form[k]?.trim() ? Number(form[k]) : null);
+  const s = (k: string) => (form[k]?.trim() ? form[k].trim() : null);
+  const body = {
+    donor_id: n("donor_id"),
+    opu_date: s("opu_date"),
+    technician_id: n("technician_id"),
+    laboratory_id: n("laboratory_id"),
+    farm_location: s("farm_location"),
+    total_follicles: n("total_follicles"),
+    oocytes_recovered: n("oocytes_recovered"),
+    viable_oocytes: n("viable_oocytes"),
+    notes: s("notes"),
+  };
+  const leave = () => {
+    if (!dirty || window.confirm("Discard this session?")) navigate("/opu");
+  };
+
+  const submit = async () => {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const { data } = await api.post<OPUSession>("/opu-sessions/", body);
+      invalidateQueries("list:opu");
+      invalidateQueries("count:opu");
+      navigate(paths.opu(data.opu_id), { replace: true });
+    } catch (e) {
+      setSaveError(apiErrorMessage(e));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <button type="button" onClick={leave} className="inline-flex items-center gap-1.5 text-sm text-[#3F4758] hover:text-[#2E3645]">
+        <ArrowLeft className="h-4 w-4" aria-hidden /> OPU sessions
+      </button>
+      <PageHeader title="New OPU session" description="Fields marked * are required. Nothing is saved until you confirm on the review step and the server accepts it." />
+
+      {step === "edit" ? (
+        <Panel title="Session">
+          <form
+            noValidate
+            className="grid gap-4 sm:grid-cols-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setTouched(true);
+              if (!Object.keys(errors).length) setStep("review");
+            }}
+          >
+            <Field label="Donor" required error={err("donor_id")}>
+              <select className={cn(inputCls, "font-mono")} value={form.donor_id ?? ""} onChange={set("donor_id")} aria-invalid={Boolean(err("donor_id"))}>
+                <option value="">{donors.loading ? "Loading donors…" : "Choose a donor"}</option>
+                {(donors.data ?? []).slice().sort((a, b) => a.tag_id.localeCompare(b.tag_id, "en", { numeric: true })).map((d) => (
+                  <option key={d.donor_id} value={d.donor_id}>{d.tag_id}{d.breed ? ` · ${d.breed}` : ""}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Date" required error={err("opu_date")}>
+              <input type="date" className={inputCls} value={form.opu_date ?? ""} max={todayIso()} onChange={set("opu_date")} aria-invalid={Boolean(err("opu_date"))} />
+            </Field>
+            <Field label="Operator">
+              <select className={inputCls} value={form.technician_id ?? ""} onChange={set("technician_id")}>
+                <option value="">Not recorded</option>
+                {(techs.data ?? []).filter((t) => t.active).map((t) => <option key={t.technician_id} value={t.technician_id}>{t.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Destination lab / site" hint="Where the oocytes go for IVM and IVF.">
+              <select className={inputCls} value={form.laboratory_id ?? ""} onChange={set("laboratory_id")}>
+                <option value="">No site</option>
+                {(sites.data ?? []).filter((x) => x.active).map((x) => <option key={x.laboratory_id} value={x.laboratory_id}>{x.name}{x.site_type ? ` (${x.site_type})` : ""}</option>)}
+              </select>
+            </Field>
+            <Field label="Farm name" hint="As written on existing records.">
+              <input className={inputCls} list="opu-farms" value={form.farm_location ?? ""} onChange={set("farm_location")} />
+              <datalist id="opu-farms">{farmNames.map((f) => <option key={f} value={f} />)}</datalist>
+            </Field>
+            <div />
+            <Field label="Follicles aspirated" unit="count" error={err("total_follicles")}>
+              <input className={inputCls} inputMode="numeric" value={form.total_follicles ?? ""} onChange={set("total_follicles")} aria-invalid={Boolean(err("total_follicles"))} />
+            </Field>
+            <Field label="Oocytes recovered" unit="count" error={err("oocytes_recovered")}>
+              <input className={inputCls} inputMode="numeric" value={form.oocytes_recovered ?? ""} onChange={set("oocytes_recovered")} aria-invalid={Boolean(err("oocytes_recovered"))} />
+            </Field>
+            <Field label="Viable oocytes" unit="count" error={err("viable_oocytes")} hint="Grade the oocytes later from the session's Oocytes & IVM tab.">
+              <input className={inputCls} inputMode="numeric" value={form.viable_oocytes ?? ""} onChange={set("viable_oocytes")} aria-invalid={Boolean(err("viable_oocytes"))} />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Notes">
+                <textarea className={cn(inputCls, "h-24 py-2")} value={form.notes ?? ""} onChange={set("notes")} />
+              </Field>
+            </div>
+            <div className="flex gap-2 sm:col-span-2">
+              <button type="submit" className="h-10 rounded-xl bg-[#2E3645] px-4 text-sm font-medium text-[#EAF1F1] hover:bg-[#3a4356]">Review</button>
+              <button type="button" onClick={leave} className="h-10 rounded-xl border border-[var(--border)] bg-white px-4 text-sm font-medium">Cancel</button>
+            </div>
+          </form>
+        </Panel>
+      ) : (
+        <Panel title="Review before saving" description="Empty fields are saved as not recorded.">
+          <DetailList
+            items={[
+              { label: "Donor", value: donorTag ? <span className="font-mono">{donorTag}</span> : null },
+              { label: "Date", value: body.opu_date ? fmtDate(body.opu_date) : null },
+              { label: "Operator", value: techs.data?.find((t) => t.technician_id === body.technician_id)?.name },
+              { label: "Site", value: sites.data?.find((x) => x.laboratory_id === body.laboratory_id)?.name },
+              { label: "Farm name", value: body.farm_location },
+              { label: "Follicles aspirated", value: body.total_follicles },
+              { label: "Oocytes recovered", value: body.oocytes_recovered },
+              { label: "Viable oocytes", value: body.viable_oocytes },
+              { label: "Notes", value: body.notes },
+            ]}
+          />
+          {saveError && <p role="alert" className="mt-4 rounded-xl border border-[#e6c0bd] bg-[#fdf6f5] px-3 py-2 text-sm text-[#9d3730]">Not saved: {saveError}</p>}
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button type="button" onClick={submit} disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2E3645] px-4 text-sm font-medium text-[#EAF1F1] hover:bg-[#3a4356] disabled:opacity-60">
+              <CheckCircle2 className="h-4 w-4" aria-hidden /> {saving ? "Saving…" : "Save session"}
+            </button>
+            <button type="button" onClick={() => setStep("edit")} disabled={saving} className="h-10 rounded-xl border border-[var(--border)] bg-white px-4 text-sm font-medium">Back to edit</button>
+          </div>
+        </Panel>
+      )}
+    </div>
+  );
+}

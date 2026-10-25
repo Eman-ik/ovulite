@@ -1,0 +1,220 @@
+import { useMemo } from "react";
+import { Link, useParams } from "react-router-dom";
+import { Dna, FlaskConical, Plus, TestTubes } from "lucide-react";
+import { DataTable } from "@/components/common/DataTable";
+import { EntityLink } from "@/components/common/EntityLink";
+import { MetricCard } from "@/components/common/MetricCard";
+import { PageHeader } from "@/components/common/PageHeader";
+import { DetailList, Panel } from "@/components/common/Panel";
+import { SectionTabs } from "@/components/common/SectionTabs";
+import { ErrorState, LoadingSkeleton } from "@/components/common/states";
+import { useAuth } from "@/contexts/AuthContext";
+import { useWorkspace } from "@/contexts/WorkspaceContext";
+import { paths } from "@/lib/entityPaths";
+import { fmtDate, fmtFraction, inDateRange } from "@/lib/format";
+import { getPermissions } from "@/lib/roleRoutes";
+import { useAllOpuSessions, useFilteredList, useRecord } from "@/lib/resources";
+import type { IVFBatch, OocyteGradeSummary, OPUSession } from "@/lib/types";
+import { ivfColumns, opuColumns } from "@/features/lab/labColumns";
+
+const newButton = (
+  <Link to="/opu/new" className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2E3645] px-4 text-sm font-medium text-[#EAF1F1] hover:bg-[#3a4356]">
+    <Plus className="h-4 w-4" aria-hidden /> New OPU session
+  </Link>
+);
+
+/** Sums a count over sessions that recorded it, and says how many did. */
+function recorded(rows: OPUSession[], key: "total_follicles" | "oocytes_recovered" | "viable_oocytes") {
+  const with_ = rows.filter((r) => r[key] != null);
+  return { sum: with_.reduce((n, r) => n + (r[key] ?? 0), 0), n: with_.length };
+}
+
+export function OpuListPage() {
+  const { user } = useAuth();
+  const canWrite = getPermissions(user?.role).canEnterLabData;
+  const { farm, dateFrom, dateTo } = useWorkspace();
+  const q = useAllOpuSessions();
+  const rows = useMemo(
+    () => (q.data ?? []).filter((o) => (!farm || o.farm_location === farm) && inDateRange(o.opu_date, dateFrom, dateTo)),
+    [q.data, farm, dateFrom, dateTo]
+  );
+  const recovered = recorded(rows, "oocytes_recovered");
+  const both = rows.filter((r) => r.total_follicles != null && r.oocytes_recovered != null);
+  const recoveryRate = both.length ? both.reduce((n, r) => n + r.oocytes_recovered!, 0) / both.reduce((n, r) => n + r.total_follicles!, 0) : null;
+  const loading = q.loading && !q.data;
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Clinical & laboratory"
+        title="OPU Sessions"
+        description="One row per ovum pick-up session. Oocyte numbers are session totals; they are never split into individual oocyte records."
+        scope={{ farm: true, dates: true }}
+        actions={canWrite ? newButton : undefined}
+      />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <MetricCard label="Sessions" value={loading ? undefined : rows.length} loading={loading} icon={Dna} />
+        <MetricCard
+          label="Oocytes recovered"
+          value={loading ? undefined : recovered.n ? recovered.sum : null}
+          loading={loading}
+          icon={TestTubes}
+          detail={loading ? undefined : `Recorded in ${recovered.n} of ${rows.length} sessions`}
+        />
+        <MetricCard
+          label="Recovery rate"
+          value={loading ? undefined : recoveryRate != null ? fmtFraction(recoveryRate) : null}
+          loading={loading}
+          icon={FlaskConical}
+          detail={loading ? undefined : `Over the ${both.length} sessions that recorded both follicles and oocytes`}
+          definition="Oocytes recovered ÷ follicles aspirated, pooled over sessions that recorded both counts."
+        />
+      </div>
+      <Panel>
+        <DataTable
+          caption="OPU sessions"
+          rows={loading ? undefined : rows}
+          columns={opuColumns()}
+          rowKey={(o) => o.opu_id}
+          rowHref={(o) => paths.opu(o.opu_id)}
+          loading={loading}
+          error={q.error}
+          onRetry={q.reload}
+          exportName="ovulite-opu-sessions"
+          initialSort={{ key: "date", dir: "desc" }}
+          searchPlaceholder="Search donor, farm or operator"
+          emptyTitle="No OPU sessions recorded"
+          emptyDescription={canWrite ? "Record a session with New OPU session." : undefined}
+        />
+      </Panel>
+    </div>
+  );
+}
+
+export function OpuDetailPage() {
+  const { opuId } = useParams();
+  const id = Number(opuId);
+  const valid = Number.isInteger(id) && id > 0;
+  const opu = useRecord<OPUSession>(valid ? `opu:${id}` : null, valid ? `/opu-sessions/${id}` : null);
+  const processing = useRecord<OocyteGradeSummary>(valid ? `opu-processing:${id}` : null, valid ? `/lab/opu-sessions/${id}/processing` : null);
+  const batches = useFilteredList<IVFBatch>(valid ? `ivf:opu:${id}` : null, "/ivf-batches/", { opu_id: id });
+  const donorId = opu.data?.donor_id ?? null;
+  const donorSessions = useFilteredList<OPUSession>(donorId ? `opu:donor:${donorId}` : null, "/opu-sessions/", { donor_id: donorId });
+
+  if (!valid) return <ErrorState title="This is not an OPU session address" />;
+  if (opu.error) return <ErrorState message={opu.error} onRetry={opu.reload} />;
+  if (!opu.data) return <div className="dash-card"><LoadingSkeleton rows={8} label="Loading OPU session" /></div>;
+  const o = opu.data;
+  const p = processing.data;
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow={`OPU session #${o.opu_id}`}
+        title={
+          <>
+            {fmtDate(o.opu_date)} · <span className="font-mono">{o.donor_tag ?? `Donor #${o.donor_id}`}</span>
+          </>
+        }
+        description={[o.farm_location, o.technician_name && `Operator ${o.technician_name}`].filter(Boolean).join(" · ") || undefined}
+      />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard label="Follicles aspirated" value={o.total_follicles} />
+        <MetricCard label="Oocytes recovered" value={o.oocytes_recovered} detail={o.recovery_rate != null ? `${fmtFraction(o.recovery_rate)} of follicles` : undefined} />
+        <MetricCard label="Viable oocytes" value={o.viable_oocytes} />
+        <MetricCard label="IVF batches" value={batches.data?.length} loading={batches.loading} icon={FlaskConical} />
+      </div>
+      <SectionTabs
+        label="OPU session sections"
+        tabs={[
+          {
+            key: "collection",
+            label: "Collection",
+            content: () => (
+              <Panel title="Session">
+                <DetailList
+                  items={[
+                    { label: "Donor", value: <EntityLink mono to={paths.donor(o.donor_id)}>{o.donor_tag ?? `Donor #${o.donor_id}`}</EntityLink> },
+                    { label: "Date", value: fmtDate(o.opu_date) },
+                    { label: "Operator", value: o.technician_name },
+                    { label: "Farm", value: o.farm_location ? <EntityLink to={paths.farmLocation(o.farm_location)}>{o.farm_location}</EntityLink> : null },
+                    { label: "Follicles aspirated", value: o.total_follicles },
+                    { label: "Oocytes recovered", value: o.oocytes_recovered },
+                    { label: "Viable oocytes", value: o.viable_oocytes },
+                    { label: "Notes", value: o.notes },
+                  ]}
+                />
+              </Panel>
+            ),
+          },
+          {
+            key: "oocytes",
+            label: "Oocytes & IVM",
+            count: p?.ivm_batches.length,
+            content: () => (
+              <div className="space-y-5">
+                <Panel title="Oocyte grades" description="A partial tally is allowed; ungraded oocytes are shown, not assumed.">
+                  {processing.error ? (
+                    <ErrorState compact message={processing.error} onRetry={processing.reload} />
+                  ) : !p ? (
+                    <LoadingSkeleton rows={2} />
+                  ) : (
+                    <DetailList
+                      columns={3}
+                      items={[
+                        { label: "Grade A", value: p.grade_a_oocytes },
+                        { label: "Grade B", value: p.grade_b_oocytes },
+                        { label: "Grade C", value: p.grade_c_oocytes },
+                        { label: "Degenerated", value: p.degenerated_oocytes },
+                        { label: "Graded", value: p.graded_total },
+                        { label: "Not graded", value: p.ungraded },
+                      ]}
+                    />
+                  )}
+                </Panel>
+                <Panel title="IVM batches">
+                  <DataTable
+                    caption="IVM batches"
+                    rows={p?.ivm_batches}
+                    loading={processing.loading}
+                    rowKey={(b) => b.ivm_batch_id}
+                    searchable={false}
+                    emptyTitle="No IVM batch recorded for this session"
+                    columns={[
+                      { key: "date", header: "IVM date", value: (b) => b.ivm_date, cell: (b) => fmtDate(b.ivm_date) },
+                      { key: "medium", header: "Medium", value: (b) => [b.medium, b.medium_lot && `lot ${b.medium_lot}`].filter(Boolean).join(" · ") || null },
+                      { key: "in", header: "Oocytes in", align: "right", value: (b) => b.oocytes_in },
+                      { key: "out", header: "Mature out", align: "right", value: (b) => b.mature_oocytes_out },
+                      { key: "rate", header: "Maturation", align: "right", value: (b) => b.maturation_rate_pct, cell: (b) => (b.maturation_rate_pct != null ? `${b.maturation_rate_pct.toFixed(1)}%` : null) },
+                      { key: "by", header: "Embryologist", value: (b) => b.embryologist_name },
+                    ]}
+                  />
+                </Panel>
+              </div>
+            ),
+          },
+          {
+            key: "batches",
+            label: "IVF batches",
+            count: batches.data?.length,
+            content: () => (
+              <Panel title="IVF batches from this session">
+                <DataTable caption="IVF batches from this session" rows={batches.data} loading={batches.loading} error={batches.error} onRetry={batches.reload} columns={ivfColumns(["opu"])} rowKey={(b) => b.ivf_batch_id} rowHref={(b) => paths.ivfBatch(b.ivf_batch_id)} emptyTitle="No IVF batch made from this session" />
+              </Panel>
+            ),
+          },
+          {
+            key: "donor",
+            label: "Donor's sessions",
+            count: donorSessions.data?.length,
+            content: () => (
+              <Panel title={`Every OPU session of ${o.donor_tag ?? "this donor"}`}>
+                <DataTable caption="Donor's OPU sessions" rows={donorSessions.data} loading={donorSessions.loading} columns={opuColumns(["donor"])} rowKey={(s) => s.opu_id} rowHref={(s) => paths.opu(s.opu_id)} initialSort={{ key: "date", dir: "desc" }} />
+              </Panel>
+            ),
+          },
+        ]}
+      />
+    </div>
+  );
+}

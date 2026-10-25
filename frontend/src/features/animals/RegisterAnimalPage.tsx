@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Lock } from "lucide-react";
 import api from "@/lib/api";
+import { Field } from "@/components/common/FormField";
+import { inputCls, intIn } from "@/lib/forms";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { useAuth } from "@/contexts/AuthContext";
@@ -34,28 +36,6 @@ const STATUSES: Array<[string, string]> = [
   ["Open", "Open (not pregnant)"],
   ["Culled", "Culled"],
 ];
-
-const inputCls =
-  "h-10 w-full rounded-xl border border-[var(--border)] bg-white px-3 text-sm text-[var(--foreground)] placeholder:text-[#3F4758] aria-[invalid=true]:border-[#9d3730]";
-
-function Field({ label, required, hint, error, children }: { label: string; required?: boolean; hint?: string; error?: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="text-sm font-medium text-[var(--foreground)]">
-        {label}
-        {required ? <span className="text-[#9d3730]"> *</span> : <span className="font-normal text-[#3F4758]"> (optional)</span>}
-      </span>
-      <div className="mt-1">{children}</div>
-      {error ? <span className="mt-1 block text-xs text-[#9d3730]">{error}</span> : hint ? <span className="mt-1 block text-xs text-[#3F4758]">{hint}</span> : null}
-    </label>
-  );
-}
-
-function intIn(v: string, min: number, max: number): string | undefined {
-  if (!v.trim()) return undefined;
-  const n = Number(v);
-  return Number.isInteger(n) && n >= min && n <= max ? undefined : `Enter a whole number from ${min} to ${max}.`;
-}
 
 function validate(kind: AnimalKind, f: Form): Record<string, string> {
   const e: Record<string, string> = {};

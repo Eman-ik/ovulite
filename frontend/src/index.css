@@ -314,13 +314,6 @@
     white-space: nowrap;
   }
 
-  .ov-tone-positive { background: #eceefa; color: #3f4a96; border-color: #c3c8ec; }
-  .ov-tone-negative { background: #fbeefb; color: #7d4580; border-color: #e6bfe7; }
-  .ov-tone-pending  { background: #fdfcf8; color: #4f5670; border-color: #7d86a8; border-style: dashed; }
-  .ov-tone-warning  { background: #fbf3e0; color: #7a5a12; border-color: #e8d3a0; }
-  .ov-tone-danger   { background: #f8e9e8; color: #9d3730; border-color: #e6c0bd; }
-  .ov-tone-info     { background: #eef6f8; color: #35748a; border-color: #b8d6df; }
-  .ov-tone-neutral  { background: #EEF3F6; color: #2E3645; border-color: rgba(46, 54, 69, 0.14); }
 
   /* ---- Loading skeleton ---- */
 
@@ -454,3 +447,14 @@
   --chart-7: #D8C3A5;
   --chart-8: #CFE8FF;
 }
+
+/* Status-badge tones live outside @layer: StatusBadge builds the class name
+   (`ov-tone-${tone}`), which Tailwind's content scan cannot see, so a layered
+   rule would be purged and every badge would render untinted. */
+.ov-tone-positive { background: #eceefa; color: #3f4a96; border-color: #c3c8ec; }
+.ov-tone-negative { background: #fbeefb; color: #7d4580; border-color: #e6bfe7; }
+.ov-tone-pending  { background: #fdfcf8; color: #4f5670; border-color: #7d86a8; border-style: dashed; }
+.ov-tone-warning  { background: #fbf3e0; color: #7a5a12; border-color: #e8d3a0; }
+.ov-tone-danger   { background: #f8e9e8; color: #9d3730; border-color: #e6c0bd; }
+.ov-tone-info     { background: #eef6f8; color: #35748a; border-color: #b8d6df; }
+.ov-tone-neutral  { background: #EEF3F6; color: #2E3645; border-color: rgba(46, 54, 69, 0.14); }

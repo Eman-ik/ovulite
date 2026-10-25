@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { CalendarHeart, ClipboardCheck, HeartPulse, Stethoscope } from "lucide-react";
 import api from "@/lib/api";
-import { DataTable, type Column } from "@/components/common/DataTable";
+import { DataTable } from "@/components/common/DataTable";
 import { EntityLink } from "@/components/common/EntityLink";
 import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -19,40 +19,9 @@ import { useAllDonors, useAllSires, useAllTransfers, useEnrollments, useRecord }
 import type { EnrollmentSchedule, PregnancyCheck, Recipient, RecipientEvaluation } from "@/lib/types";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
-
-/** One pregnancy check, from the transfer row (PC1, PC2) or the pregnancy_checks table. */
-export interface CheckRow {
-  key: string;
-  transferId: number;
-  etDate: string | null;
-  label: string;
-  date: string | null;
-  daysAfterEt: number | null;
-  result: string | null;
-  method: string | null;
-  technician: string | null;
-  notes: string | null;
-  source: string;
-}
-
-function daysBetween(a: string | null, b: string | null): number | null {
-  if (!a || !b) return null;
-  return Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86_400_000);
-}
+import { buildCheckRows, checkColumns, type CheckRow } from "@/features/pregnancy/checks";
 
 const ELIGIBILITY_TONE: Record<string, Tone> = { Excellent: "positive", Acceptable: "info", "Not Recommended": "warning" };
-
-const checkColumns: Column<CheckRow>[] = [
-  { key: "transfer", header: "Transfer", value: (c) => c.transferId, cell: (c) => <EntityLink to={paths.transfer(c.transferId)}>#{c.transferId}</EntityLink> },
-  { key: "check", header: "Check", value: (c) => c.label },
-  { key: "date", header: "Date", value: (c) => c.date, cell: (c) => (c.date ? fmtDate(c.date) : null) },
-  { key: "days", header: "Days after ET", align: "right", value: (c) => c.daysAfterEt },
-  { key: "result", header: "Result", value: (c) => readPregnancy(c.result).label, cell: (c) => <PregnancyBadge value={c.result} /> },
-  { key: "method", header: "Method", value: (c) => c.method },
-  { key: "technician", header: "By", value: (c) => c.technician },
-  { key: "source", header: "Recorded in", value: (c) => c.source, hidden: true },
-  { key: "notes", header: "Notes", value: (c) => c.notes, hidden: true },
-];
 
 export default function RecipientDetailPage() {
   const { recipientId } = useParams();
@@ -88,28 +57,7 @@ export default function RecipientDetailPage() {
     }
   );
 
-  const checks = useMemo<CheckRow[]>(() => {
-    const rows: CheckRow[] = [];
-    for (const t of transfers) {
-      rows.push({
-        key: `${t.transfer_id}-pc1`, transferId: t.transfer_id, etDate: t.et_date, label: "PC1", date: t.pc1_date ?? null,
-        daysAfterEt: daysBetween(t.et_date, t.pc1_date ?? null), result: t.pc1_result, method: null, technician: null, notes: null, source: "Transfer record",
-      });
-      if (t.pc2_result || t.pc2_date) {
-        rows.push({
-          key: `${t.transfer_id}-pc2`, transferId: t.transfer_id, etDate: t.et_date, label: "PC2", date: t.pc2_date ?? null,
-          daysAfterEt: daysBetween(t.et_date, t.pc2_date ?? null), result: t.pc2_result ?? null, method: null, technician: null, notes: null, source: "Transfer record",
-        });
-      }
-      for (const c of extraChecks.data?.[t.transfer_id] ?? []) {
-        rows.push({
-          key: `${t.transfer_id}-chk-${c.check_id}`, transferId: t.transfer_id, etDate: t.et_date, label: "Follow-up check", date: c.check_date,
-          daysAfterEt: c.days_post_transfer, result: c.result, method: c.method, technician: c.technician_name, notes: c.notes, source: "Pregnancy check log",
-        });
-      }
-    }
-    return rows;
-  }, [transfers, extraChecks.data]);
+  const checks = useMemo<CheckRow[]>(() => transfers.flatMap((t) => buildCheckRows(t, extraChecks.data?.[t.transfer_id])), [transfers, extraChecks.data]);
 
   const timeline = useMemo<TimelineItem[]>(() => {
     const items: TimelineItem[] = [];
@@ -258,7 +206,7 @@ export default function RecipientDetailPage() {
                   <PregnancySummary results={transfers.map((t) => t.pc1_result)} />
                 </Panel>
                 <Panel title="Every check" description="Listed separately and in order; a later loss does not replace an earlier positive result.">
-                  <DataTable caption="Pregnancy checks" rows={checks} loading={extraChecks.loading && !extraChecks.data} error={extraChecks.error} columns={checkColumns} rowKey={(c) => c.key} rowHref={(c) => paths.pregnancy(c.transferId)} initialSort={{ key: "date", dir: "asc" }} emptyTitle="No pregnancy checks recorded" />
+                  <DataTable caption="Pregnancy checks" rows={checks} loading={extraChecks.loading && !extraChecks.data} error={extraChecks.error} columns={checkColumns()} rowKey={(c) => c.key} rowHref={(c) => paths.pregnancy(c.transferId)} initialSort={{ key: "date", dir: "asc" }} emptyTitle="No pregnancy checks recorded" />
                 </Panel>
               </div>
             ),

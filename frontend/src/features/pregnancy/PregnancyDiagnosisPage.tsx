@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AlertTriangle, HeartPulse, Info, Search } from "lucide-react";
 import api from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
@@ -34,14 +35,18 @@ export default function PregnancyDiagnosisPage() {
   const { user } = useAuth();
   const canWrite = getPermissions(user?.role).canEnterETData;
 
-  const [transferId, setTransferId] = useState("");
+  // ?transfer=123 (from a transfer's "Record a check") opens that transfer.
+  const [params] = useSearchParams();
+  const [transferId, setTransferId] = useState(() => params.get("transfer") ?? "");
   const [chain, setChain] = useState<TransferOutcomeChain | null>(null);
   const [retention, setRetention] = useState<RetentionResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [draft, setDraft] = useState<{ check_date: string; result: CheckResult; method: CheckMethod }>({
+  // No result is preselected: a default of "Pregnant" would record a positive
+  // check for anyone who saved without looking at the field.
+  const [draft, setDraft] = useState<{ check_date: string; result: CheckResult | ""; method: CheckMethod }>({
     check_date: todayISO(),
-    result: "Pregnant",
+    result: "",
     method: "Ultrasound",
   });
 
@@ -64,12 +69,19 @@ export default function PregnancyDiagnosisPage() {
     }
   }, []);
 
+  const initialTransfer = params.get("transfer");
+  useEffect(() => {
+    if (initialTransfer) void loadChain(initialTransfer);
+  }, [initialTransfer, loadChain]);
+
   const addCheck = async () => {
-    if (!chain) return;
+    if (!chain || !draft.result) return;
     setSaving(true);
     setError(null);
     try {
       await api.post(`/vet/transfers/${chain.transfer_id}/pregnancy-checks`, draft);
+      // The next check starts blank, not with this one's result.
+      setDraft((d) => ({ ...d, result: "" }));
       await loadChain(String(chain.transfer_id));
       const r = await api.get<RetentionResponse>("/vet/retention");
       setRetention(r.data);
@@ -291,9 +303,12 @@ export default function PregnancyDiagnosisPage() {
                       onChange={(e) => setDraft({ ...draft, result: e.target.value as CheckResult })}
                       className="mt-1 h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]"
                     >
+                      <option value="" disabled>
+                        Choose the result
+                      </option>
                       {RESULTS.map((r) => (
                         <option key={r} value={r}>
-                          {r}
+                          {r === "Open" ? "Open (not pregnant)" : r}
                         </option>
                       ))}
                     </select>
@@ -315,7 +330,8 @@ export default function PregnancyDiagnosisPage() {
                   <div className="flex items-end">
                     <button
                       type="button"
-                      disabled={saving}
+                      disabled={saving || !draft.result}
+                      title={draft.result ? undefined : "Choose the result first"}
                       onClick={() => void addCheck()}
                       className="h-9 w-full rounded-xl bg-[var(--primary)] text-xs font-semibold text-[var(--primary-foreground)] transition hover:bg-[#596070] disabled:opacity-40"
                     >
