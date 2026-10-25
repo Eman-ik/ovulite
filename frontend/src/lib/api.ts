@@ -37,6 +37,88 @@ api.interceptors.response.use(
 
 export default api;
 
+export interface IsolatedPages<T> {
+  items: T[];
+  /** For each refused row, how many rows had been loaded before it (its position in `items`). */
+  skippedAt: number[];
+  /** Rows the list holds that this read did not return: refused, or not tried once the budget ran out. */
+  missing: number;
+}
+
+/**
+ * Like fetchAllPages, but one row the server cannot serialise does not lose
+ * the rows around it. A list endpoint whose response validators reject a
+ * single row returns 500 for that row's whole page (see CLAUDE.md on
+ * ETTransferBase), so a failed page is re-read in pages of 10 and then of 1,
+ * and only the refused rows are left out. Isolation stops after
+ * `isolationBudget` extra requests; later pages are still read, and every row
+ * not returned is counted in `missing` from the list's own total. If nothing
+ * has succeeded yet when a page fails, the server itself is treated as down
+ * and the error is thrown.
+ *
+ * Only valid for endpoints with a stable order (transfers: transfer_id).
+ */
+export async function fetchAllPagesIsolating<T>(
+  url: string,
+  params: Record<string, unknown> = {},
+  signal?: AbortSignal,
+  { maxPages = 50, isolationBudget = 150 }: { maxPages?: number; isolationBudget?: number } = {}
+): Promise<IsolatedPages<T>> {
+  const PAGE = 100;
+  let total: number | null = null;
+  let budget = isolationBudget;
+  const items: T[] = [];
+  const skippedAt: number[] = [];
+  const get = async (page: number, size: number) => {
+    const { data } = await api.get<{ items?: T[]; total?: number }>(url, { params: { ...params, page, page_size: size }, signal });
+    if (typeof data.total === "number") total = data.total;
+    return data.items ?? [];
+  };
+  const isAbort = (err: unknown) => Boolean(signal?.aborted) || axios.isCancel(err);
+  const OUT_OF_BUDGET = Symbol("out of budget");
+
+  // Reads [offset, offset+size) as ten pages of size/10, requested together and
+  // applied in order. Returns true if the list ended inside the range.
+  const isolate = async (offset: number, size: number): Promise<boolean> => {
+    const sub = size / 10;
+    if (budget < 10) throw OUT_OF_BUDGET;
+    budget -= 10;
+    const results = await Promise.allSettled(Array.from({ length: 10 }, (_, j) => get((offset + j * sub) / sub + 1, sub)));
+    for (let j = 0; j < 10; j += 1) {
+      const r = results[j];
+      if (r.status === "fulfilled") {
+        items.push(...r.value);
+        if (r.value.length < sub) return true;
+        continue;
+      }
+      if (isAbort(r.reason)) throw r.reason;
+      if (sub === 1) skippedAt.push(items.length);
+      else if (await isolate(offset + j * sub, sub)) return true;
+    }
+    return false;
+  };
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    if (total != null && (page - 1) * PAGE >= total) break;
+    try {
+      const got = await get(page, PAGE);
+      items.push(...got);
+      if (got.length < PAGE) break;
+    } catch (err) {
+      if (isAbort(err)) throw err;
+      try {
+        if (await isolate((page - 1) * PAGE, PAGE)) break;
+      } catch (inner) {
+        if (inner !== OUT_OF_BUDGET) throw inner;
+      }
+      // Nothing has come back at all: the server is down, not one bad row.
+      if (total == null) throw err;
+    }
+  }
+  const known = total as number | null;
+  return { items, skippedAt, missing: known != null ? Math.max(0, known - items.length) : skippedAt.length };
+}
+
 /**
  * Fetch every page of a paginated list endpoint.
  *
@@ -49,12 +131,14 @@ export async function fetchAllPages<T>(
   url: string,
   params: Record<string, unknown> = {},
   pageSize = 100,
-  maxPages = 50
+  maxPages = 50,
+  signal?: AbortSignal
 ): Promise<T[]> {
   const out: T[] = [];
   for (let page = 1; page <= maxPages; page += 1) {
     const { data } = await api.get<{ items?: T[]; pages?: number }>(url, {
       params: { ...params, page, page_size: pageSize },
+      signal,
     });
     const items = data.items ?? [];
     out.push(...items);

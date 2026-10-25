@@ -39,6 +39,15 @@ export interface Recipient {
    *  text kept as the source record; this is what new writes set. */
   laboratory_id: number | null;
   cow_or_heifer: string | null;
+  breed?: string | null;
+  birth_date?: string | null;
+  parity?: number | null;
+  reproductive_status?: string | null;
+  reproductive_disorders?: string | null;
+  previous_ai_count?: number | null;
+  previous_et_count?: number | null;
+  /** Derived from birth_date by the API; null when the birth date is unknown. */
+  age_years?: number | null;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -181,6 +190,13 @@ export interface ETTransferDetail extends ETTransfer {
   sire_id?: number | null;
   opu_date?: string | null;
   cane_number?: string | null;
+  /** Second pregnancy check, as recorded on the transfer row. */
+  pc2_date?: string | null;
+  pc2_result?: string | null;
+  fetal_sexing?: string | null;
+  days_in_pregnancy?: number | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 /* Analytics API Types (backend/app/schemas/analytics.py) */
@@ -941,6 +957,27 @@ export interface Laboratory {
 }
 
 /** How many records point at a site. Shown before deactivating one. */
+/** GET /lab/donors/{id}/summary — counts with their denominators, no composite score. */
+export interface DonorSummary {
+  donor_id: number;
+  tag_id: string;
+  breed: string | null;
+  age_years: number | null;
+  parity: number | null;
+  reproductive_status: string | null;
+  opu_sessions: number;
+  oocytes_recovered_total: number | null;
+  oocytes_recovered_sessions_with_data: number;
+  mean_oocytes_per_session: number | null;
+  embryos: number;
+  transfers: number;
+  transfers_with_outcome: number;
+  pregnancies: number;
+  /** Withheld (null) below 5 resolved transfers. */
+  pregnancy_rate_pct: number | null;
+  note: string;
+}
+
 export interface LaboratoryUsage {
   laboratory_id: number;
   name: string;

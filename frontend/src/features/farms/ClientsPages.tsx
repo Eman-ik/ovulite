@@ -1,0 +1,177 @@
+import { useMemo } from "react";
+import { Link, useParams } from "react-router-dom";
+import { HeartPulse, MapPin, Users } from "lucide-react";
+import { DataTable, type Column } from "@/components/common/DataTable";
+import { EntityLink } from "@/components/common/EntityLink";
+import { MetricCard } from "@/components/common/MetricCard";
+import { OutcomeByMonthChart } from "@/components/common/OutcomeByMonthChart";
+import { PageHeader } from "@/components/common/PageHeader";
+import { Panel } from "@/components/common/Panel";
+import { PregnancySummary, RateValue } from "@/components/common/PregnancySummary";
+import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/common/states";
+import { useWorkspace } from "@/contexts/WorkspaceContext";
+import { paths } from "@/lib/entityPaths";
+import { fmtDate, inDateRange } from "@/lib/format";
+import { tallyPregnancy, type PregnancyTally } from "@/lib/pregnancy";
+import { useAllDonors, useAllSires, useAllTransfers } from "@/lib/resources";
+import type { ETTransferDetail } from "@/lib/types";
+import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
+
+/**
+ * A client is the free-text client reference recorded on each transfer
+ * (customer_id). It is not an order and carries no requested quantities:
+ * these pages count individual transfers and their recorded results only.
+ */
+
+interface ClientRow {
+  id: string;
+  transfers: ETTransferDetail[];
+  farms: string[];
+  tally: PregnancyTally;
+  first: string | null;
+  last: string | null;
+}
+
+function useClientTransfers() {
+  const { farm, dateFrom, dateTo } = useWorkspace();
+  const q = useAllTransfers();
+  const rows = useMemo(
+    () => (q.data ?? []).filter((t) => inDateRange(t.et_date, dateFrom, dateTo) && (!farm || t.farm_location === farm)),
+    [q.data, farm, dateFrom, dateTo]
+  );
+  return { ...q, rows };
+}
+
+function summarise(id: string, transfers: ETTransferDetail[]): ClientRow {
+  const dates = transfers.map((t) => t.et_date).filter(Boolean).sort();
+  return {
+    id,
+    transfers,
+    farms: [...new Set(transfers.map((t) => t.farm_location).filter((f): f is string => Boolean(f)))].sort(),
+    tally: tallyPregnancy(transfers.map((t) => t.pc1_result)),
+    first: dates[0] ?? null,
+    last: dates[dates.length - 1] ?? null,
+  };
+}
+
+const columns: Column<ClientRow>[] = [
+  { key: "client", header: "Client (as recorded)", value: (r) => r.id, cell: (r) => <EntityLink to={paths.client(r.id)}>{r.id}</EntityLink> },
+  { key: "transfers", header: "Transfers", align: "right", value: (r) => r.transfers.length },
+  { key: "farms", header: "Farms", value: (r) => r.farms.join(", ") },
+  {
+    key: "rate",
+    header: "Pregnancy rate (PC1)",
+    headerTitle: "Pregnant ÷ (pregnant + not pregnant) at the first check, from individual transfers",
+    align: "right",
+    value: (r) => (r.tally.resolved >= 5 ? r.tally.pregnant / r.tally.resolved : null),
+    cell: (r) => <RateValue k={r.tally.pregnant} n={r.tally.resolved} />,
+  },
+  { key: "pending", header: "No result yet", align: "right", value: (r) => r.tally.noResult },
+  { key: "first", header: "First transfer", value: (r) => r.first, cell: (r) => fmtDate(r.first), hidden: true },
+  { key: "last", header: "Last transfer", value: (r) => r.last, cell: (r) => fmtDate(r.last) },
+];
+
+export function ClientsPage() {
+  const q = useClientTransfers();
+  const clients = useMemo(() => {
+    const groups = new Map<string, ETTransferDetail[]>();
+    for (const t of q.rows) {
+      if (!t.customer_id) continue;
+      const list = groups.get(t.customer_id) ?? [];
+      list.push(t);
+      groups.set(t.customer_id, list);
+    }
+    return [...groups.entries()].map(([id, list]) => summarise(id, list));
+  }, [q.rows]);
+  const withoutClient = q.rows.filter((t) => !t.customer_id).length;
+  const loading = q.loading && !q.data;
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Farm operations"
+        title="Clients"
+        description="Clients as recorded on each transfer. Counts are individual transfers with their recorded results; they are not orders and not client-reported pregnancy totals."
+        scope={{ farm: true, dates: true }}
+      />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <MetricCard label="Clients on record" value={loading ? undefined : clients.length} loading={loading} icon={Users} />
+        <MetricCard label="Transfers with a client" value={loading ? undefined : q.rows.length - withoutClient} loading={loading} icon={HeartPulse} detail={loading ? undefined : `of ${q.rows.length.toLocaleString("en-GB")} in range`} />
+        <MetricCard label="Transfers without a client" value={loading ? undefined : withoutClient} loading={loading} icon={MapPin} />
+      </div>
+      <Panel title="Clients">
+        <DataTable
+          caption="Clients"
+          rows={loading ? undefined : clients}
+          columns={columns}
+          rowKey={(r) => r.id}
+          rowHref={(r) => paths.client(r.id)}
+          loading={loading}
+          error={q.error}
+          onRetry={q.reload}
+          exportName="ovulite-clients"
+          initialSort={{ key: "transfers", dir: "desc" }}
+          emptyTitle="No client recorded on any transfer in range"
+        />
+      </Panel>
+    </div>
+  );
+}
+
+export function ClientDetailPage() {
+  const { clientId } = useParams();
+  const id = clientId ? decodeURIComponent(clientId) : "";
+  const q = useClientTransfers();
+  const donors = useAllDonors();
+  const sires = useAllSires();
+  const maps = useMemo(() => linkMaps(donors.data, sires.data), [donors.data, sires.data]);
+  const client = useMemo(() => summarise(id, q.rows.filter((t) => t.customer_id === id)), [q.rows, id]);
+
+  if (q.error) return <ErrorState message={q.error} onRetry={q.reload} />;
+  if (q.loading && !q.data) return <div className="dash-card"><LoadingSkeleton rows={8} label="Loading client" /></div>;
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Client"
+        title={id}
+        description="Transfers recorded under this client reference. Orders and requested quantities are not recorded in the system."
+        scope={{ farm: true, dates: true }}
+      />
+      {client.transfers.length === 0 ? (
+        <div className="dash-card">
+          <EmptyState
+            title="No transfers for this client in range"
+            description="The topbar farm or date range may exclude them."
+            action={<Link to="/clients" className="text-sm font-medium underline underline-offset-4">All clients</Link>}
+          />
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <MetricCard label="Transfers" value={client.transfers.length} icon={HeartPulse} detail={`${fmtDate(client.first)} – ${fmtDate(client.last)}`} />
+            <MetricCard label="Farms" value={client.farms.length} icon={MapPin} detail={client.farms.join(", ") || undefined} />
+            <MetricCard label="No result yet" value={client.tally.noResult} icon={Users} detail="Transfers with no first-check result" />
+          </div>
+          <Panel title="Pregnancy outcomes">
+            <PregnancySummary results={client.transfers.map((t) => t.pc1_result)} />
+          </Panel>
+          <Panel title="Transfers per month">
+            <OutcomeByMonthChart transfers={client.transfers} />
+          </Panel>
+          <Panel title="Transfers">
+            <DataTable
+              caption={`Transfers for ${id}`}
+              rows={client.transfers}
+              columns={transferColumns(maps)}
+              rowKey={(t) => t.transfer_id}
+              rowHref={(t) => paths.transfer(t.transfer_id)}
+              exportName={`ovulite-client-${id}`}
+              initialSort={{ key: "et_date", dir: "desc" }}
+            />
+          </Panel>
+        </>
+      )}
+    </div>
+  );
+}

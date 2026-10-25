@@ -4,6 +4,8 @@ import { ArrowUpRight, Sparkles } from "lucide-react";
 import api from "@/lib/api";
 import { MEANING } from "@/lib/chartPalette";
 import { useAuth } from "@/contexts/AuthContext";
+import { useWorkspace } from "@/contexts/WorkspaceContext";
+import ProgrammeRecords from "./ProgrammeRecords";
 import { getPermissions, getRoleDisplayName, normalizeRole, type CanonicalRole } from "@/lib/roleRoutes";
 import type {
   DashboardAlertsResponse,
@@ -128,7 +130,26 @@ export default function HomepageDashboard() {
   const showOperations = roleConfig.operationsTiles?.length !== 0;
   const showPipeline = roleConfig.pipelineStages?.length !== 0;
 
-  const [filters, setFilters] = useState<DashboardFilterValues>({});
+  // Farm and date range belong to the topbar (useWorkspace), so the topbar,
+  // this page's filter bar and a chart click all set the same filter. The
+  // other dimensions are this page's own.
+  const workspace = useWorkspace();
+  const [localFilters, setLocalFilters] = useState<DashboardFilterValues>({});
+  const filters = useMemo<DashboardFilterValues>(
+    () => ({ ...localFilters, farm_location: workspace.farm, date_from: workspace.dateFrom, date_to: workspace.dateTo }),
+    [localFilters, workspace.farm, workspace.dateFrom, workspace.dateTo]
+  );
+  const { setFarm, setDateRange } = workspace;
+  const setFilters = useCallback(
+    (next: DashboardFilterValues | ((current: DashboardFilterValues) => DashboardFilterValues)) => {
+      const value = typeof next === "function" ? next(filters) : next;
+      const { farm_location, date_from, date_to, ...rest } = value;
+      setLocalFilters(rest);
+      setFarm(farm_location);
+      setDateRange(date_from, date_to);
+    },
+    [filters, setFarm, setDateRange]
+  );
   const [filterOptions, setFilterOptions] = useState<DashboardFilterOptions | null>(null);
   const [kpis, setKpis] = useState<DashboardKpiResponse | null>(null);
   const [funnel, setFunnel] = useState<DashboardFunnelResponse | null>(null);
@@ -272,6 +293,8 @@ export default function HomepageDashboard() {
           </div>
         )}
       </div>
+
+      <ProgrammeRecords showQc={permissions.canEnterLabData} />
 
       <FilterBar filters={filters} options={filterOptions} onChange={setFilters} visibleFields={roleConfig.filterFields} />
 

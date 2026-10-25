@@ -35,6 +35,15 @@ const ResearchAssistantPage = lazy(() => import("@/features/assistant/ResearchAs
 const DataImportPage = lazy(() => import("@/features/data-import/DataImportPage"));
 const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"));
 const UsersSitesPage = lazy(() => import("@/features/settings/UsersSitesPage"));
+const ActivityPage = lazy(() => import("@/features/activity/ActivityPage"));
+const FarmsPage = lazy(() => import("@/features/farms/FarmsPage"));
+const FarmDetailPage = lazy(() => import("@/features/farms/FarmDetailPage"));
+const ClientsPage = lazy(() => import("@/features/farms/ClientsPages").then((m) => ({ default: m.ClientsPage })));
+const ClientDetailPage = lazy(() => import("@/features/farms/ClientsPages").then((m) => ({ default: m.ClientDetailPage })));
+const AnimalsPage = lazy(() => import("@/features/animals/AnimalsPage"));
+const AnimalDetailPage = lazy(() => import("@/features/animals/AnimalDetailPage"));
+const RegisterAnimalPage = lazy(() => import("@/features/animals/RegisterAnimalPage"));
+const RecipientDetailPage = lazy(() => import("@/features/recipients/RecipientDetailPage"));
 const ClientOrdersPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.ClientOrdersPage })));
 const InseminationPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.InseminationPage })));
 const DecisionSupportPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.DecisionSupportPage })));
@@ -78,16 +87,23 @@ function App() {
                   <Route element={<AppShell />}>
                     {/* Overview */}
                     <Route path="/dashboard" element={<DashboardPage />} />
-                    <Route path="/activity" element={pending("Activity & Tasks", 3)} />
+                    <Route path="/activity" element={<ActivityPage />} />
 
                     {/* Farm operations */}
-                    <Route path="/farms" element={pending("Farms & Clients", 3)} />
-                    <Route path="/farms/:farmId" element={pending("Farm", 3)} />
-                    <Route path="/clients" element={pending("Clients", 3)} />
-                    <Route path="/clients/:clientId" element={pending("Client", 3)} />
-                    <Route path="/animals" element={pending("Animal Registry", 3)} />
-                    <Route path="/animals/new" element={pending("Register animal", 3)} />
-                    <Route path="/animals/:animalId" element={pending("Animal", 3)} />
+                    <Route path="/farms" element={<FarmsPage />} />
+                    <Route path="/farms/:farmId" element={<FarmDetailPage />} />
+                    <Route path="/clients" element={<ClientsPage />} />
+                    <Route path="/clients/:clientId" element={<ClientDetailPage />} />
+                    <Route path="/animals" element={<AnimalsPage />} />
+                    <Route
+                      path="/animals/new"
+                      element={
+                        <RequirePermission any={["canEnterLabData", "canEnterETData"]} what="registering animals">
+                          <RegisterAnimalPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route path="/animals/:animalId" element={<AnimalDetailPage />} />
                     <Route path="/orders" element={<ClientOrdersPage />} />
                     <Route path="/orders/:orderId" element={<ClientOrdersPage />} />
                     <Route path="/insemination" element={<InseminationPage />} />
@@ -104,7 +120,7 @@ function App() {
                     <Route path="/embryos" element={pending("Embryos", 4)} />
                     <Route path="/embryos/:embryoId" element={pending("Embryo", 4)} />
                     <Route path="/recipients" element={pending("Recipients", 4)} />
-                    <Route path="/recipients/:recipientId" element={pending("Recipient", 4)} />
+                    <Route path="/recipients/:recipientId" element={<RecipientDetailPage />} />
                     <Route path="/treatments" element={gate(<SynchronizationPage />, "canEnterETData", "synchronisation")} />
                     <Route path="/treatments/protocols" element={gate(<ProtocolSchedulesPage />, "canEnterETData", "protocol schedules")} />
                     <Route path="/transfers" element={<TransferRecordsPage />} />

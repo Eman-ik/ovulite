@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import { SkippedRecordsBanner } from "./SkippedRecordsBanner";
 
 const COLLAPSE_KEY = "ovulite_sidebar_collapsed";
 
@@ -95,6 +96,7 @@ export default function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar permissions={permissions} onOpenMenu={() => setMobileOpen(true)} />
+        <SkippedRecordsBanner />
 
         {tabs.length > 1 && (
           <nav aria-label={`${active?.label} pages`} className="custom-scrollbar overflow-x-auto px-4 pt-4 lg:px-8">

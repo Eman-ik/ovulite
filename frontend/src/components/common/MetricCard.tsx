@@ -54,6 +54,8 @@ export function MetricCard({
         <p className="mt-2 text-[1.65rem] font-semibold leading-tight tracking-tight text-[var(--foreground)]">
           {value === null || value === undefined ? (
             <span title="Not available from the recorded data">{NOT_AVAILABLE}</span>
+          ) : typeof value === "number" ? (
+            value.toLocaleString("en-GB")
           ) : (
             value
           )}

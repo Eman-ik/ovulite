@@ -81,12 +81,28 @@ Backend, recorded and **not** changed (out of scope):
    contains `Open`, `Pregnant`, `Recheck` and blank, so no stored row is affected today; any new source that
    writes "Not Pregnant" would be.
 
+7. **One stored transfer that fails `ETTransferBase`'s validators turns its whole page of `GET /transfers/` into a
+   500**, with no CORS headers, so the browser reports "server unreachable". In the QA copy, 1,200 of 1,682 rows fail
+   (mostly synthetic rows with numbers in `pc2_result`; one real-looking row has PC1 dated before its transfer).
+   `/cases` and the `/dashboard/*` aggregates do not validate rows and are unaffected. The frontend reads the
+   transfer list with `fetchAllPagesIsolating()` (`src/lib/api.ts`): a failed page is re-read in pages of 10, then 1,
+   so only refused rows are lost, and a banner states how many and roughly where. Verified against the known answer
+   on the QA copy: 482 loaded, 1,200 refused, no duplicates, order kept.
+
 Environment:
 
-7. CLAUDE.md gives `ovulite:ovulite_dev_password@127.0.0.1:5432/ovulite` and PostgreSQL 18. This machine runs
+8. CLAUDE.md gives `ovulite:ovulite_dev_password@127.0.0.1:5432/ovulite` and PostgreSQL 18. This machine runs
    PostgreSQL 17 and that password is refused. The SQLite fallback (`backend/ovulite_local.db`) has one user
    and no clinical rows. Screens were therefore built against the typed schemas, not exercised against real
    data, until a working `DATABASE_URL` is supplied.
+
+### QA setup used for screenshots
+
+A copy of an earlier session's throwaway QA cluster (PostgreSQL 17, database `ovulite_dev` at revision
+`018_embryo_ai_assessment`, 1,682 transfers including the synthetic `New_Records_*` rows) was started on port 55442,
+with the backend on 8010 and the frontend on 5176 (`VITE_API_URL=http://127.0.0.1:8010`). It has no OPU, IVF,
+pregnancy-check or site rows, so those screens were checked in their empty states. Numbers in screenshots from it are
+not programme figures.
 
 ---
 

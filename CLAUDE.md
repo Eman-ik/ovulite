@@ -48,7 +48,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   **silently dropped on PUT** — the API returns 200 and saves nothing. Add new fields to the
   Update model too.
 - `ETTransferBase` validators run over **responses** as well as requests, so a single bad row
-  makes the whole list endpoint 500.
+  makes the whole list endpoint 500 (without CORS headers, so the browser says "unreachable"). The frontend reads
+  the full list through `useAllTransfers()` / `fetchAllPagesIsolating()`, which re-reads a failed page in smaller
+  pages, drops only the refused rows and shows a banner with the count.
 - Multi-tenancy is `OrganizationScopedMixin` with **no automatic query filtering**. Every
   endpoint must filter `organization_id` itself, including after joins.
 - The audit listener carries its actor on `Session.info`, not a ContextVar (FastAPI runs sync
