@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
@@ -302,7 +301,6 @@ function KpiCard({
 }
 
 export default function PredictionPage() {
-  const navigate = useNavigate();
   const { token, user } = useAuth();
   // Two separate privileges, deliberately not one flag:
   //   canRunPredictions — ask the model about a candidate transfer. Open to
@@ -772,9 +770,6 @@ export default function PredictionPage() {
                   bandTone={bandTone}
                   dataQuality={dataQuality}
                   onOpenAssistant={() => setAssistantOpen(true)}
-                  onDecisionSupport={() => {
-                    if (prediction?.prediction_id) navigate(`/app/predictions/${prediction.prediction_id}/decision-support`);
-                  }}
                 />
               </div>
             </div>
@@ -835,7 +830,6 @@ function ResultPanel({
   bandTone: { label: string; tone: "success" | "sage" | "warning" | "destructive" } | null;
   dataQuality: DataQuality;
   onOpenAssistant: () => void;
-  onDecisionSupport: () => void;
 }) {
   const probabilityPct = prediction ? Math.round(prediction.probability * 100) : 0;
 

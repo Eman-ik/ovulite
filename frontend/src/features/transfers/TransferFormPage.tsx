@@ -298,7 +298,7 @@ export default function TransferFormPage() {
         await api.post("/transfers/", payload);
       }
 
-      navigate("/app/data-entry");
+      navigate("/transfers/manage");
     } catch (err: unknown) {
       const msg =
         err instanceof Error
@@ -318,7 +318,7 @@ export default function TransferFormPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/app/data-entry")}>
+        <Button variant="ghost" size="sm" onClick={() => navigate("/transfers/manage")}>
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back
         </Button>
@@ -636,7 +636,7 @@ export default function TransferFormPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => navigate("/app/data-entry")}
+            onClick={() => navigate("/transfers/manage")}
           >
             Cancel
           </Button>

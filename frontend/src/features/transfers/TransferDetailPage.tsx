@@ -4,9 +4,9 @@ import api from "@/lib/api";
 import CaseTimeline from "@/components/CaseTimeline";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Download, Printer, AlertCircle, CheckCircle } from "lucide-react";
+import { ArrowLeft, Printer, AlertCircle, CheckCircle } from "lucide-react";
+import { PregnancyBadge } from "@/components/common/StatusBadge";
 
 interface CaseDetail {
   id: string;
@@ -113,35 +113,8 @@ export default function CaseDetailPage() {
     window.print();
   };
 
-  const handleDownloadPDF = async () => {
-    try {
-      const response = await api.get(`/cases/${id}/download-pdf`, {
-        responseType: "blob",
-      });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", `case-${id}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
-    } catch (err) {
-      setError("Failed to download PDF");
-    }
-  };
-
-  const getOutcomeColor = (outcome: string) => {
-    switch (outcome) {
-      case "pregnant":
-        return "bg-green-100 text-green-800";
-      case "open":
-        return "bg-red-100 text-red-800";
-      case "recheck":
-        return "bg-yellow-100 text-yellow-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
+  // No PDF export: GET /cases/{id}/download-pdf does not exist, so the old
+  // "Download PDF" button could only fail. Print produces the same page.
 
   const getPredictionColor = (prob: number) => {
     if (prob < 0.3) return "text-red-600";
@@ -159,7 +132,7 @@ export default function CaseDetailPage() {
   if (error)
     return (
       <div className="p-6">
-        <Button variant="ghost" onClick={() => navigate("/app/cases")}>
+        <Button variant="ghost" onClick={() => navigate("/transfers")}>
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Cases
         </Button>
@@ -172,7 +145,7 @@ export default function CaseDetailPage() {
   if (!caseDetail)
     return (
       <div className="p-6">
-        <Button variant="ghost" onClick={() => navigate("/app/cases")}>
+        <Button variant="ghost" onClick={() => navigate("/transfers")}>
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Cases
         </Button>
@@ -185,7 +158,7 @@ export default function CaseDetailPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <Button variant="ghost" onClick={() => navigate("/app/cases")}>
+          <Button variant="ghost" onClick={() => navigate("/transfers")}>
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Cases
           </Button>
@@ -202,19 +175,13 @@ export default function CaseDetailPage() {
             <Printer className="w-4 h-4 mr-2" />
             Print
           </Button>
-          <Button onClick={handleDownloadPDF}>
-            <Download className="w-4 h-4 mr-2" />
-            Download PDF
-          </Button>
         </div>
       </div>
 
       {/* Outcome Badge */}
       <div className="flex gap-2 items-center">
         <span className="text-sm font-medium">Outcome:</span>
-        <Badge className={getOutcomeColor(caseDetail.outcome)}>
-          {caseDetail.outcome.toUpperCase()}
-        </Badge>
+        <PregnancyBadge value={caseDetail.outcome} />
         {caseDetail.actual_result && (
           <span className="text-sm text-gray-600">Verified: {caseDetail.actual_result}</span>
         )}
@@ -525,14 +492,12 @@ export default function CaseDetailPage() {
                 <div
                   key={idx}
                   className="p-3 border rounded-lg hover:bg-gray-50 cursor-pointer"
-                  onClick={() => navigate(`/app/cases/${similar.transfer_id}`)}
+                  onClick={() => navigate(`/transfers/${similar.transfer_id}`)}
                 >
                   <div className="flex justify-between items-center">
                     <div>
                       <p className="font-semibold">{similar.transfer_id}</p>
-                      <Badge className={similar.outcome === "pregnant" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}>
-                        {similar.outcome}
-                      </Badge>
+                      <PregnancyBadge value={similar.outcome} />
                     </div>
                     <p className="text-sm">
                       <span className="text-gray-600">Prediction Accuracy: </span>

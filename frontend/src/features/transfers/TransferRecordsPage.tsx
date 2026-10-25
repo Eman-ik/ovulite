@@ -315,7 +315,7 @@ export default function CaseRecordsPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => navigate(`/app/cases/${caseRecord.id}`)}
+                            onClick={() => navigate(`/transfers/${caseRecord.id}`)}
                           >
                             <Eye className="w-4 h-4" />
                           </Button>

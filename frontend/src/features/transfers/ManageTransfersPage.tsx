@@ -223,12 +223,12 @@ export default function DataEntryPage() {
           </Button>
           <Button
             variant="ghost"
-            onClick={() => navigate("/app/intake")}
+            onClick={() => navigate("/data/import")}
             disabled={loading}
           >
             Import CSV / canonical entry
           </Button>
-          <Button onClick={() => navigate("/app/data-entry/new")}>
+          <Button onClick={() => navigate("/transfers/new")}>
             <Plus className="mr-2 h-4 w-4" />
             New Transfer
           </Button>
@@ -347,7 +347,7 @@ export default function DataEntryPage() {
                     key={t.transfer_id}
                     className="cursor-pointer"
                     onClick={() =>
-                      navigate(`/app/data-entry/${t.transfer_id}`)
+                      navigate(`/transfers/${t.transfer_id}/edit`)
                     }
                   >
                     <TableCell className="font-mono text-xs">

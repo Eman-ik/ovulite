@@ -211,7 +211,7 @@ export default function HomepageDashboard() {
         ]
       : [];
 
-  const heroLink = permissions.canViewAnalytics ? "/app/analytics" : "/app/cases";
+  const heroLink = permissions.canViewAnalytics ? "/analytics" : "/transfers";
   const heroLinkLabel = permissions.canViewAnalytics ? "Explore analytics" : "Browse case records";
 
   return (
