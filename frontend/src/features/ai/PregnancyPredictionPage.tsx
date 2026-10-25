@@ -26,6 +26,7 @@ import {
 
 import { useAuth } from "@/contexts/AuthContext";
 import api from "@/lib/api";
+import { useApiQuery } from "@/lib/useApiQuery";
 import { getPermissions } from "@/lib/roleRoutes";
 import type { ModelPerformanceResponse, PaginatedResponse, Protocol, Technician } from "@/lib/types";
 import PredictionAssistantChatbox from "@/components/PredictionAssistantChatbox";
@@ -311,6 +312,11 @@ export default function PredictionPage() {
   const permissions = getPermissions(user?.role);
   const canRun = permissions.canRunPredictions;
   const canRecordOutcome = permissions.canEnterETData;
+  // The signed-in user's organisation, read from the API rather than written into the page.
+  const organization = useApiQuery<{ name: string }>("organizations/me", (signal) =>
+    api.get<{ name: string }>("/organizations/me", { signal }).then((r) => r.data)
+  );
+  const organizationName = organization.data?.name ?? (organization.error ? "Not available" : "Loading…");
   const [form, setForm] = useState<FormState>(initialForm);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
   const [technicians, setTechnicians] = useState<Technician[]>([]);
@@ -589,7 +595,7 @@ export default function PredictionPage() {
                   <div className="flex h-11 items-center justify-between rounded-xl border border-[var(--pp-border)] bg-[var(--pp-foam)]/60 px-3">
                     <div className="flex items-center gap-2 text-sm font-medium">
                       <Building2 className="h-4 w-4 text-[var(--pp-primary)]" />
-                      DayZee Farms
+                      {organizationName}
                     </div>
                     <span className="rounded-full bg-[var(--pp-sage)]/30 px-2.5 py-1 text-xs">Assigned</span>
                   </div>
@@ -798,7 +804,7 @@ export default function PredictionPage() {
         />
 
         <footer className="border-t border-[var(--pp-border)] py-8 text-center text-xs text-[var(--pp-muted)]">
-          Ovulite · Multi-tenant embryo transfer decision support · Data isolated to DayZee Farms
+          Ovulite · Embryo transfer decision support · Records of {organizationName}
         </footer>
       </div>
 

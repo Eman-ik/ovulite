@@ -248,7 +248,7 @@ export const NAV_SECTIONS: NavSection[] = [
         availability: "connected",
         summary: "Lab QC charts, anomalies and the data-issue review queue.",
         tabs: [
-          { path: "/quality", label: "Overview", end: true },
+          { path: "/quality", label: "Lab QC", permission: "canEnterLabData", end: true },
           { path: "/quality/issues", label: "Issue queue" },
         ],
         keywords: ["qc", "anomaly", "data quality", "missing"],

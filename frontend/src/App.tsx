@@ -8,6 +8,7 @@ import AppShell from "@/components/shell/AppShell";
 import { RequirePermission } from "@/app/RequirePermission";
 import { LegacyRedirect } from "@/app/LegacyRedirect";
 import { Pending } from "@/app/Pending";
+import { RouteByPermission } from "@/app/RouteByPermission";
 import type { Permission } from "@/lib/roleRoutes";
 
 // Every screen is its own chunk, so the first visit loads only the page it opens.
@@ -50,12 +51,17 @@ const OpuDetailPage = lazy(() => import("@/features/opu/OpuPages").then((m) => (
 const NewOpuPage = lazy(() => import("@/features/opu/NewOpuPage"));
 const IvfBatchesPage = lazy(() => import("@/features/lab/IvfBatchPages").then((m) => ({ default: m.IvfBatchesPage })));
 const IvfBatchDetailPage = lazy(() => import("@/features/lab/IvfBatchPages").then((m) => ({ default: m.IvfBatchDetailPage })));
-const LabEntry = lazy(() => import("@/features/lab/IvfBatchPages").then((m) => ({ default: m.LabEntry })));
 const EmbryosPage = lazy(() => import("@/features/embryos/EmbryoPages").then((m) => ({ default: m.EmbryosPage })));
 const EmbryoDetailPage = lazy(() => import("@/features/embryos/EmbryoPages").then((m) => ({ default: m.EmbryoDetailPage })));
 const PregnancyWorklistPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyWorklistPage })));
 const PregnancyCalendarPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyCalendarPage })));
 const PregnancyDetailPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyDetailPage })));
+const QualityIssuesPage = lazy(() => import("@/features/quality/QualityIssuesPage"));
+const TransferAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.TransferAnalyticsPage })));
+const PregnancyAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.PregnancyAnalyticsPage })));
+const FarmAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.FarmAnalyticsPage })));
+const TechnicianAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.TechnicianAnalyticsPage })));
+const LabAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.LabAnalyticsPage })));
 const ClientOrdersPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.ClientOrdersPage })));
 const InseminationPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.InseminationPage })));
 const DecisionSupportPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.DecisionSupportPage })));
@@ -125,7 +131,7 @@ function App() {
                     <Route path="/opu" element={<OpuListPage />} />
                     <Route path="/opu/new" element={gate(<NewOpuPage />, "canEnterLabData", "recording OPU sessions")} />
                     <Route path="/opu/:opuId" element={<OpuDetailPage />} />
-                    <Route path="/lab" element={<LabEntry board={<LaboratoryPage />} />} />
+                    <Route path="/lab" element={<RouteByPermission permission="canEnterLabData" otherwise="/lab/batches"><LaboratoryPage /></RouteByPermission>} />
                     <Route path="/lab/batches" element={<IvfBatchesPage />} />
                     <Route path="/lab/batches/:batchId" element={<IvfBatchDetailPage />} />
                     <Route path="/lab/oocytes" element={gate(<OocyteProcessingPage />, "canEnterLabData", "oocyte assessment")} />
@@ -150,15 +156,19 @@ function App() {
                     <Route path="/ai/pregnancy-prediction" element={gate(<PregnancyPredictionPage />, "canViewPredictions", "pregnancy prediction")} />
                     <Route path="/ai/model-performance" element={gate(<ModelPerformancePage />, "canViewResearch", "model performance")} />
                     <Route path="/ai/embryo-grading" element={gate(<EmbryoGradingPage />, "canGradeEmbryos", "embryo grading")} />
-                    <Route path="/quality" element={gate(<QualityControlPage />, "canEnterLabData", "quality control")} />
-                    <Route path="/quality/issues" element={pending("Quality issue queue", 5)} />
+                    <Route path="/quality" element={<RouteByPermission permission="canEnterLabData" otherwise="/quality/issues"><QualityControlPage /></RouteByPermission>} />
+                    <Route path="/quality/issues" element={<QualityIssuesPage />} />
                     <Route path="/assistant" element={<ResearchAssistantPage />} />
                     <Route path="/intelligence" element={<DecisionSupportPage />} />
 
                     {/* Insights */}
                     <Route path="/analytics" element={gate(<AnalyticsPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/analytics/research" element={gate(<ResearchPage />, "canViewResearch", "research analyses")} />
-                    <Route path="/analytics/:section" element={gate(pending("Analytics", 5), "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/lab" element={gate(<LabAnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/et" element={gate(<TransferAnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/pregnancy" element={gate(<PregnancyAnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/farms" element={gate(<FarmAnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/technicians" element={gate(<TechnicianAnalyticsPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/reports" element={gate(<ReportsPage />, "canExportReports", "reports")} />
                     <Route
                       path="/data/import"

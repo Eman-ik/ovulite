@@ -1,16 +1,14 @@
-import { useMemo, type ReactNode } from "react";
-import { Navigate, useParams } from "react-router-dom";
+import { useMemo } from "react";
+import { useParams } from "react-router-dom";
 import { DataTable } from "@/components/common/DataTable";
 import { EntityLink } from "@/components/common/EntityLink";
 import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
-import { useAuth } from "@/contexts/AuthContext";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, fmtFraction, inDateRange } from "@/lib/format";
-import { getPermissions } from "@/lib/roleRoutes";
 import { useAllDonors, useAllEmbryos, useAllIvfBatches, useRecord } from "@/lib/resources";
 import type { IVFBatch } from "@/lib/types";
 import { embryoColumns } from "@/features/embryos/embryoColumns";
@@ -151,10 +149,4 @@ export function IvfBatchDetailPage() {
       </Panel>
     </div>
   );
-}
-
-/** /lab for roles that cannot use the lab board: send them to the read-only batch list. */
-export function LabEntry({ board }: { board: ReactNode }) {
-  const { user } = useAuth();
-  return getPermissions(user?.role).canEnterLabData ? <>{board}</> : <Navigate to="/lab/batches" replace />;
 }
