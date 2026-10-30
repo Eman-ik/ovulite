@@ -2,7 +2,7 @@ import os
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, pool, text
 
 import sys
 from pathlib import Path
@@ -58,6 +58,29 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+# Alembic creates alembic_version.version_num as VARCHAR(32), but revision "002_organization_tenant_foundation" is
+# 34 characters, so `alembic upgrade head` failed on every fresh PostgreSQL database. SQLite does not enforce the
+# length, which is why the tests never saw it. This touches only Alembic's own bookkeeping table.
+VERSION_NUM_LENGTH = 64
+
+
+def _ensure_version_table_fits(connection) -> None:
+    """On PostgreSQL, create alembic_version wide enough before Alembic does, or widen an existing narrow one."""
+    if connection.dialect.name != "postgresql":
+        return
+    with connection.begin():
+        connection.execute(text(
+            f"CREATE TABLE IF NOT EXISTS alembic_version (version_num VARCHAR({VERSION_NUM_LENGTH}) NOT NULL, "
+            "CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num))"))
+        width = connection.execute(text(
+            "SELECT character_maximum_length FROM information_schema.columns "
+            "WHERE table_schema = current_schema() AND table_name = 'alembic_version' "
+            "AND column_name = 'version_num'")).scalar()
+        if width is not None and width < VERSION_NUM_LENGTH:
+            connection.execute(text(
+                f"ALTER TABLE alembic_version ALTER COLUMN version_num TYPE VARCHAR({VERSION_NUM_LENGTH})"))
+
+
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode — connects to database."""
     connectable = engine_from_config(
@@ -66,6 +89,7 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:
+        _ensure_version_table_fits(connection)
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()
