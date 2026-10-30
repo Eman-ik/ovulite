@@ -1,6 +1,6 @@
 import type { Column } from "@/components/common/DataTable";
 import { EntityLink } from "@/components/common/EntityLink";
-import { PregnancyBadge } from "@/components/common/StatusBadge";
+import { PregnancyBadge, StatusBadge } from "@/components/common/StatusBadge";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import { readPregnancy } from "@/lib/pregnancy";
@@ -14,6 +14,20 @@ import type { ETTransferDetail } from "@/lib/types";
 export interface TransferLinkMaps {
   donorIdByTag?: Map<string, number>;
   sireIdByName?: Map<string, number>;
+}
+
+/**
+ * Unresolved data-quality issues on a transfer: stored values that break an entry rule (data_issues) and
+ * questions an import recorded instead of resolving (open_questions). Servers without these fields report none.
+ */
+export function transferIssues(t: Pick<ETTransferDetail, "data_issues" | "open_questions">) {
+  const rules = t.data_issues ?? [];
+  const questions = t.open_questions ?? 0;
+  const parts = [
+    rules.length ? `breaks ${rules.length === 1 ? "an entry rule" : `${rules.length} entry rules`}` : null,
+    questions ? `${questions} open question${questions === 1 ? "" : "s"}` : null,
+  ].filter(Boolean);
+  return { rules, questions, any: rules.length > 0 || questions > 0, summary: parts.length ? parts.join("; ") : null };
 }
 
 export function embryoLabel(t: Pick<ETTransferDetail, "embryo_stage" | "embryo_grade">): string | null {
@@ -32,6 +46,26 @@ export function transferColumns(
       header: "ET",
       value: (t) => t.transfer_id,
       cell: (t) => <EntityLink to={paths.transfer(t.transfer_id)}>#{t.transfer_id}</EntityLink>,
+    },
+    {
+      key: "issues",
+      header: "Data",
+      headerTitle: "Unresolved data-quality issues: stored values that break an entry rule, and open questions from the import",
+      value: (t) => transferIssues(t).summary,
+      cell: (t) => {
+        const issues = transferIssues(t);
+        if (!issues.any) return null;
+        return (
+          <span className="inline-flex flex-wrap gap-1">
+            {issues.rules.length > 0 && <StatusBadge tone="danger" title={issues.rules.join("\n")}>Entry rule</StatusBadge>}
+            {issues.questions > 0 && (
+              <StatusBadge tone="warning" title="Questions the source records leave open; see the transfer page">
+                {issues.questions} open
+              </StatusBadge>
+            )}
+          </span>
+        );
+      },
     },
     { key: "et_date", header: "Date", value: (t) => t.et_date, cell: (t) => fmtDate(t.et_date) },
     { key: "farm", header: "Farm", value: (t) => t.farm_location, cell: (t) => (t.farm_location ? <EntityLink to={paths.farmLocation(t.farm_location)}>{t.farm_location}</EntityLink> : null) },

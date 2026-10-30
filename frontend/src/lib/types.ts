@@ -176,6 +176,8 @@ export interface AgentHealthResponse {
 export interface ETTransferDetail extends ETTransfer {
   /** Entry rules this stored record breaks (servers with the invalid-row fix). Shown, never hidden. */
   data_issues?: string[];
+  /** Unresolved review flags an import recorded on this case (same servers). */
+  open_questions?: number;
   donor_tag?: string | null;
   donor_breed?: string | null;
   sire_name?: string | null;

@@ -132,7 +132,9 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
   outline, `textOn(fill)` the label colour. Counts that are not rates keep fixed roles (pregnant, open, pending,
   transfers). Never colour a series by its position in a list. **Every dashboard chart has a legend**: a Recharts
   `Legend`, or the shared `RoleKey` component when the swatches are cells or shapes. Any new chart needs one.
-  The programme rate is pregnant ÷ transfers with an outcome under the current filters (53.2% at last count).
+  The programme rate is pregnant ÷ transfers with a result (Pregnant or Open; Recheck is not a result) under the
+  current filters. The "53.2%" once quoted here came from demo-seeded data; on the imported ET Summary records PC1 is
+  263 ÷ 919 = 28.6%.
 - **Chart palette:** all chart series colours come from `frontend/src/lib/chartPalette.ts`
   (`CHART_SERIES`, from the pastel reference palettes). Teal and lime were removed from the series on
   2026-10-15 to make the dashboard less green; the set is now wave, watermelon, mango, grape, blush,

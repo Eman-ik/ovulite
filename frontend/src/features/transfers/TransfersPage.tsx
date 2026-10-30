@@ -12,7 +12,15 @@ import { inDateRange } from "@/lib/format";
 import { readPregnancy, type PregnancyStatus } from "@/lib/pregnancy";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAllDonors, useAllSires, useAllTransfers } from "@/lib/resources";
-import { linkMaps, transferColumns } from "./transferColumns";
+import { linkMaps, transferColumns, transferIssues } from "./transferColumns";
+
+// Unresolved data-quality issues; see transferIssues(). The filter narrows the list, it never hides a record.
+const ISSUES = [
+  { key: "", label: "All records" },
+  { key: "any", label: "Any unresolved issue" },
+  { key: "entry_rules", label: "Breaks an entry rule" },
+  { key: "open_questions", label: "Open questions" },
+] as const;
 
 const OUTCOMES: Array<{ key: PregnancyStatus | "all"; label: string }> = [
   { key: "all", label: "All results" },
@@ -34,6 +42,7 @@ export default function TransfersPage() {
   const outcome = (params.get("outcome") ?? "all") as PregnancyStatus | "all";
   const ff = params.get("ff") ?? "";
   const tech = params.get("tech") ?? "";
+  const issues = params.get("issues") ?? "";
   const q = useAllTransfers();
   const donors = useAllDonors();
   const sires = useAllSires();
@@ -43,16 +52,22 @@ export default function TransfersPage() {
     () => (q.data ?? []).filter((t) => (!farm || t.farm_location === farm) && inDateRange(t.et_date, dateFrom, dateTo)),
     [q.data, farm, dateFrom, dateTo]
   );
-  const rows = useMemo(
-    () =>
-      inScope.filter(
-        (t) =>
-          (outcome === "all" || readPregnancy(t.pc1_result).status === outcome) &&
-          (!ff || (t.fresh_or_frozen ?? "") === ff) &&
-          (!tech || (t.technician_name ?? "") === tech)
-      ),
-    [inScope, outcome, ff, tech]
-  );
+  const rows = useMemo(() => {
+    const hasIssue = (t: (typeof inScope)[number]) => {
+      const found = transferIssues(t);
+      if (issues === "entry_rules") return found.rules.length > 0;
+      if (issues === "open_questions") return found.questions > 0;
+      return issues !== "any" || found.any;
+    };
+    return inScope.filter(
+      (t) =>
+        (outcome === "all" || readPregnancy(t.pc1_result).status === outcome) &&
+        (!ff || (t.fresh_or_frozen ?? "") === ff) &&
+        (!tech || (t.technician_name ?? "") === tech) &&
+        hasIssue(t)
+    );
+  }, [inScope, outcome, ff, tech, issues]);
+  const withIssues = useMemo(() => inScope.filter((t) => transferIssues(t).any).length, [inScope]);
   const technicians = useMemo(() => [...new Set(inScope.map((t) => t.technician_name).filter(Boolean) as string[])].sort(), [inScope]);
   const freshFrozen = useMemo(() => [...new Set(inScope.map((t) => t.fresh_or_frozen).filter(Boolean) as string[])].sort(), [inScope]);
   const set = (key: string, value: string) =>
@@ -114,6 +129,16 @@ export default function TransfersPage() {
                 <select className={selectCls} value={tech} onChange={(e) => set("tech", e.target.value)}>
                   <option value="">All technicians</option>
                   {technicians.map((v) => <option key={v}>{v}</option>)}
+                </select>
+              </label>
+              <label>
+                <span className="sr-only">Data quality</span>
+                <select className={selectCls} value={issues} onChange={(e) => set("issues", e.target.value)}>
+                  {ISSUES.map((o) => (
+                    <option key={o.key} value={o.key}>
+                      {o.key === "any" ? `${o.label} (${withIssues})` : o.label}
+                    </option>
+                  ))}
                 </select>
               </label>
             </>
