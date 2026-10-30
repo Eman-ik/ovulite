@@ -1,0 +1,386 @@
+﻿donor_id,tag,farm_id,breed,birth_weight_epd,record_basis,also_recorded_as,opu_sessions_recorded,transfers_recorded,first_record_date,last_record_date
+DON-04-04,04-04,,Beef Master,-0.4,Transfer register,,2,11,2025-11-05,2026-04-03
+DON-04-08,04-08,,Beef Master,3.6,Transfer register,408,2,17,2025-10-19,2026-04-29
+DON-12691,12691,,Holstein Friesian,,Transfer register,,0,23,2025-12-17,2026-04-03
+DON-1736,1736,,,,Transfer register,,0,5,2026-04-03,2026-04-03
+DON-18-2,18/2,,Beef crossbred,,Transfer register,,1,9,2025-11-18,2026-03-24
+DON-2-4,2/4,,Red Brahman,2.8,Transfer register,,5,39,2025-09-18,2026-04-29
+DON-204,204,,Red Brahman,3.7,Transfer register,,2,10,2025-10-19,2025-12-17
+DON-23020,23020,,Brahman,,Transfer register,,0,5,2026-04-03,2026-04-03
+DON-230240,230240,,Grey Brahman,,Transfer register,,0,16,2026-03-24,2026-03-24
+DON-23035,23035,,Grey Brahman,,Transfer register,,0,19,2025-12-12,2026-04-03
+DON-23040,23040,,Grey Brahman,,Transfer register,,0,2,2026-03-24,2026-03-24
+DON-23108,23108,,,,Transfer register,,0,7,2026-04-03,2026-04-03
+DON-2335,2335,,,,Transfer register,,0,4,2026-04-03,2026-04-03
+DON-233M,233M,,Angus,-2.6,Transfer register,,1,2,2025-11-06,2025-11-06
+DON-23616,23616,,,,Transfer register,,0,5,2026-04-03,2026-04-03
+DON-24-1,24/1,,Crossbred,,Transfer register,,0,9,2026-03-24,2026-04-10
+DON-242,242,,Grey Brahman,,Transfer register,,0,13,2026-03-13,2026-03-14
+DON-246,246,,Grey Brahman,,Transfer register,,0,11,2026-02-04,2026-03-14
+DON-248,248,,Grey Brahman,1.4,Transfer register,,2,9,2025-10-19,2026-03-13
+DON-257,257,,Grey Brahman,1.6,Transfer register,,2,20,2025-10-19,2026-03-13
+DON-258-3,258/3,,Grey Brahman,,Transfer register,,0,8,2026-05-22,2026-05-22
+DON-261,261,,Grey Brahman,,Transfer register,,0,10,2026-03-13,2026-03-14
+DON-29M,29M,,Angus,-7.6,Transfer register,,1,5,2025-11-06,2025-12-17
+DON-3-4,3/4,,Red Brahman,2.3,Transfer register,,1,8,2025-11-23,2026-03-14
+DON-3-51,3-51,,Beef Master,,Transfer register,,0,16,2026-03-15,2026-04-29
+DON-3012,3012,,Beef crossbred,,Transfer register,,1,1,2025-11-18,2025-11-18
+DON-3265,3265,,Braford,,Transfer register,,0,10,2026-04-03,2026-04-29
+DON-3761,3761,,Braford,,Transfer register,,0,22,2026-03-15,2026-04-29
+DON-4-2,4/2,,Crossbred,,Transfer register,,0,1,2026-03-24,2026-03-24
+DON-402,402,,Grey Brahman,,Transfer register,,1,2,2025-11-05,2025-11-05
+DON-408,408,,Beef Master,3.6,Transfer register,,1,1,2025-10-26,2025-10-26
+DON-597,597,,Grey Brahman,2.9,Transfer register,,2,4,2025-06-13,2025-12-12
+DON-597-9,597/9,,Grey Brahman,2.9,Transfer register,,0,7,2025-12-12,2026-03-14
+DON-600,600,,Grey Brahman,1.6,Transfer register,,4,13,2025-04-22,2025-11-23
+DON-600-9,600/9,,Grey Brahman,1.6,Transfer register,,0,5,2026-03-14,2026-03-14
+DON-602,602,,Grey Brahman,2.5,Transfer register,,4,8,2025-05-14,2025-12-17
+DON-602-9,602/9,,Grey Brahman,2.5,Transfer register,,0,4,2026-03-14,2026-04-29
+DON-608,608,,Grey Brahman,1.9,Transfer register,,4,21,2025-07-07,2026-04-29
+DON-609,609,,Grey Brahman,2.3,Transfer register,,8,19,2025-05-13,2026-04-29
+DON-609-9,609/9,,Grey Brahman,2.3,Transfer register,,1,10,2025-12-04,2025-12-17
+DON-612,612,,Grey Brahman,2.2,Transfer register,,9,25,2025-05-13,2025-12-17
+DON-612-9,612/9,,Grey Brahman,2.2,Transfer register,,0,8,2026-03-13,2026-03-13
+DON-631-9,631/9,,Grey Brahman,,Transfer register,,0,3,2026-04-29,2026-04-29
+DON-649,649,,Grey Brahman,1.5,Transfer register,,3,19,2025-09-16,2026-04-03
+DON-649-9,649/9,,Grey Brahman,1.5,Transfer register,,0,5,2025-12-17,2025-12-17
+DON-747,747,,Grey Brahman,1.6,Transfer register,,3,8,2025-04-22,2026-03-14
+DON-750,750,,Brahman,,Transfer register,,0,5,2026-04-03,2026-04-03
+DON-765-4,765/4,,Grey Brahman,,Transfer register,,0,1,2025-12-17,2025-12-17
+DON-8-1,8/1,,Crossbred,,Transfer register,,0,3,2026-03-24,2026-03-24
+DON-8-2,8/2,,Crossbred,,Transfer register,,0,6,2026-03-24,2026-04-10
+DON-8-4,8/4,,Crossbred,,Transfer register,,0,1,2026-03-24,2026-03-24
+DON-820,820,,Grey Brahman,,Transfer register,,1,17,2025-12-04,2026-04-03
+DON-820-4,820/4,,Grey Brahman,,Transfer register,,1,23,2025-12-04,2025-12-17
+DON-825-4,825/4,,Grey Brahman,2.1,Transfer register,,1,15,2025-11-25,2026-04-29
+DON-827,827,,Red Brahman,3.1,Transfer register,,3,10,2025-07-07,2025-10-18
+DON-841-4,841/4,,Grey Brahman,,Transfer register,,0,6,2026-03-13,2026-03-14
+DON-85M,85M,,Angus,-6.1,Transfer register,,1,3,2025-11-06,2025-11-06
+DON-909,909,,Grey Brahman,2.1,Transfer register,,8,55,2025-04-22,2026-04-03
+DON-909-9,909/9,,Grey Brahman,2.1,Transfer register,,1,4,2025-12-04,2025-12-04
+DON-967,967,,Grey Brahman,3,Transfer register,,4,16,2025-05-13,2026-03-15
+DON-967-9,967/9,,Grey Brahman,,Transfer register,,0,8,2026-04-29,2026-04-29
+DON-984,984,,Grey Brahman,2.2,Transfer register,,2,22,2025-11-05,2026-04-29
+DON-991,991,,Grey Brahman,2.1,Transfer register,,5,22,2025-07-06,2026-04-29
+DON-ANGUS,Angus,,Angus,,Transfer register,,0,7,2026-03-15,2026-03-16
+DON-ANGUS-MIXED,Angus Mixed,,Angus,,Transfer register,,0,5,2026-05-22,2026-05-22
+DON-AZIZ-AMIN-018,018,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-104,104,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-106,106,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-179,179,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-188,188,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,2,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-19,19,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-2149,2149,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-2191,2191,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-2211,2211,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-2250,2250,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-2257,2257,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-232,232,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-236,236,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-239,239,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-247,247,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-2517,2517,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-2531,2531,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-267,267,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-276,276,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-288,288,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-311,311,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-330,330,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-362,362,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-366,366,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-409,409,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-423,423,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-425,425,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-453,453,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-466,466,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-467,467,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,2,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-475,475,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,2,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-504,504,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-510,510,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-53,53,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-82,82,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-85,85,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-88,88,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-AZIZ-AMIN-98,98,AZIZ-AMIN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-18,2026-04-18
+DON-BRAFORDBBQ,BrafordBBQ,,Braford,,Transfer register,,2,46,2025-11-05,2025-11-25
+DON-D1,D1,,Beef crossbred,,Transfer register,,5,11,2025-05-13,2025-09-04
+DON-D2,D2,,Nukra,,Transfer register,,10,30,2025-05-13,2026-03-15
+DON-D3,D3,,Nukra,,Transfer register,,5,12,2025-05-13,2025-11-06
+DON-DANI,Dani,,Cholistani,,Transfer register,,0,6,2026-04-19,2026-04-19
+DON-EASTERN-4734,4734,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-5706,5706,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-6757,6757,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-6831,6831,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-6984,6984,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7041,7041,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7133,7133,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7334,7334,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7461,7461,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7468,7468,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7522,7522,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7530,7530,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7535,7535,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7563,7563,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7600,7600,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7729,7729,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7842,7842,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-7862,7862,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-8062,8062,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-8417,8417,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-8711,8711,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-8875,8875,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-8950,8950,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9023,9023,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9047,9047,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9063,9063,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9163,9163,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9191,9191,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9197,9197,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9203,9203,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9307,9307,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9322,9322,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9346,9346,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9359,9359,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9384,9384,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9412,9412,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9434,9434,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9493,9493,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9516,9516,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9554,9554,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9591,9591,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9600,9600,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9644,9644,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9649,9649,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9724,9724,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9756,9756,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9783,9783,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EASTERN-9840,9840,EASTERN,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-04,2026-04-04
+DON-EHF1,EHF1,,Holstein Friesian,,Transfer register,,0,4,2026-04-21,2026-04-21
+DON-EHF2,EHF2,,Holstein Friesian,,Transfer register,,0,2,2026-04-21,2026-04-21
+DON-EHF3,EHF3,,Holstein Friesian,,Transfer register,,0,5,2026-04-21,2026-04-21
+DON-EHF6,EHF6,,Holstein Friesian,,Transfer register,,0,4,2026-04-21,2026-04-21
+DON-EHF8,EHF8,,Holstein Friesian,,Transfer register,,0,1,2026-04-21,2026-04-21
+DON-G2HF12,G2HF12,,Holstein Friesian,,Transfer register,,0,2,2026-04-28,2026-04-28
+DON-G2HF2,G2HF2,,Holstein Friesian,,Transfer register,,0,2,2026-04-28,2026-04-28
+DON-GADDAR,Gaddar,,Cholistani,,Transfer register,,0,10,2026-03-16,2026-03-16
+DON-GHANI-1026,1026,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-1041,1041,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-109,109,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-130,130,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-171,171,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-191,191,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-217,217,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-224,224,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-226,226,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-229,229,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-254,254,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-255,255,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-266,266,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-271,271,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-427,427,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-438,438,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-500,500,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-522,522,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-526,526,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-528,528,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-574,574,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-596,596,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-599,599,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-600,600,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6029,6029,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6030,6030,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6031,6031,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6041,6041,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6045,6045,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6050,6050,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6078,6078,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6105,6105,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6106,6106,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-611,611,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6113,6113,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6119,6119,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6120,6120,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6131,6131,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6146,6146,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6149,6149,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6151,6151,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6156,6156,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6197,6197,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6204,6204,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6209,6209,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6213,6213,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6234,6234,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6235,6235,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6272,6272,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6297,6297,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6301,6301,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6354,6354,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6356,6356,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6381,6381,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6397,6397,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6431,6431,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6442,6442,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6449,6449,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6456,6456,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6460,6460,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6480,6480,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6507,6507,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6513,6513,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6516,6516,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6517,6517,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6525,6525,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6527,6527,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6536,6536,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6537,6537,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6541,6541,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6558,6558,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-656,656,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6590,6590,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6594,6594,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6612,6612,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6620,6620,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6621,6621,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6636,6636,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6637,6637,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6642,6642,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6648,6648,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6650,6650,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6684,6684,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6688,6688,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6715,6715,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-6718,6718,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6732,6732,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-6734,6734,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-731,731,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-737,737,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-778,778,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-817,817,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-833,833,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-847,847,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-879,879,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-892,892,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHANI-899,899,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-13,2026-04-13
+DON-GHANI-903,903,GHANI,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-14,2026-04-14
+DON-GHF16,GHF16,,Holstein Friesian,,Transfer register,6113+6209,0,3,2026-04-28,2026-04-28
+DON-GHF2,GHF2,,Holstein Friesian,,Transfer register,6525+6684,0,3,2026-04-28,2026-04-28
+DON-KAKKAN,Kakkan,,Cholistani,,Transfer register,,0,15,2026-03-15,2026-03-16
+DON-MAHPARA,Mahpara,,Crossbred,,Transfer register,,0,3,2026-04-29,2026-04-29
+DON-MANDAR,Mandar,,Cholistani,,Transfer register,,0,1,2026-04-19,2026-04-19
+DON-MATRIX-078,078,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-101,101,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-102,102,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-10668,10668,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-10763,10763,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-10834,10834,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-10850,10850,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-10887,10887,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-11060,11060,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-11074,11074,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-11080,11080,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-11131,11131,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-11132,11132,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-11218,11218,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-11275,11275,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-11332,11332,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-11356,11356,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-11360,11360,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-11397,11397,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-11403,11403,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-11496,11496,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-11556,11556,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-11584,11584,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-11620,11620,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-11625,11625,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-119115,119115,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-121126,121126,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-1266,1266,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-1308,1308,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-14787,14787,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-15534,15534,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-160,160,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-16024,16024,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-16035,16035,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-16078,16078,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-172,172,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-17202,17202,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-17254,17254,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-17442,17442,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-17506,17506,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-18195,18195,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-18453,18453,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-18507,18507,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-18510,18510,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-18511,18511,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-18514,18514,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-18533,18533,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-18545,18545,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-18561,18561,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-18564,18564,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-18565,18565,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-18570,18570,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-18585,18585,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-18589,18589,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-18621,18621,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-18698,18698,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-18699,18699,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-1890,1890,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-19106,19106,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-19113,19113,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-19162,19162,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-19169,19169,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-19177,19177,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-19186,19186,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-19588,19588,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-2039,2039,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-2046,2046,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2064,2064,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-2092,2092,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-2097,2097,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-2107,2107,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-21143,21143,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-21191,21191,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-21221,21221,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-21429,21429,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-21435,21435,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2221,2221,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-2228,2228,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-2241,2241,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-2270,2270,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-2283,2283,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-2353,2353,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2385,2385,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-2401,2401,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2442,2442,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-2549,2549,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2597,2597,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2625,2625,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-26408,26408,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-2643,2643,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2667,2667,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2674,2674,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2685,2685,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2701,2701,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2733,2733,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-15,2026-04-15
+DON-MATRIX-2759,2759,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-280,280,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-2831,2831,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-289,289,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-299,299,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-321,321,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-33636,33636,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,2,0,2026-04-16,2026-04-16
+DON-MATRIX-410,410,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-417,417,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-75370,75370,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-78359,78359,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-16,2026-04-16
+DON-MATRIX-78360,78360,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-78367,78367,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-78368,78368,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MATRIX-94,94,MATRIX,Holstein Friesian,,Laboratory OPU report (farm-scoped tag),,1,0,2026-04-17,2026-04-17
+DON-MISS-ELEGANT,Miss Elegant,,Crossbred,,Transfer register,,1,14,2025-12-04,2025-12-04
+DON-N2HF2,N2HF2,,Holstein Friesian,,Transfer register,,0,2,2026-04-21,2026-04-21
+DON-N2HF3,N2HF3,,Holstein Friesian,,Transfer register,,0,2,2026-04-21,2026-04-21
+DON-N2HF4,N2HF4,,Holstein Friesian,,Transfer register,,0,5,2026-04-21,2026-04-21
+DON-N2HF8,N2HF8,,Holstein Friesian,,Transfer register,,0,5,2026-04-21,2026-04-21
+DON-PAYARI,Payari,,Cholistani,,Transfer register,,0,5,2026-04-19,2026-04-19
+DON-PINK-NOSE,Pink Nose,,,,Transfer register,,0,5,2026-04-03,2026-04-03
+DON-SM006,SM006,,Beef crossbred,,Transfer register,,2,20,2025-11-05,2025-12-04

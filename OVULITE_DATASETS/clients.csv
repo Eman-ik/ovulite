@@ -1,0 +1,36 @@
+﻿client_id,client_name,farm_id,also_recorded_as,transfers_recorded,notes
+CL-DAYZEE,DayZee Farms,DZF,Dayzee Farm,119,DayZee's own animals.
+CL-DAYZEE-FAHAD,Dayzee Fahad,,,13,Kept as recorded; the workbook does not say whether this is DayZee or Sardar Fahad.
+CL-AQ,AQ Cattle,,AQ,95,
+CL-PALARI,Waqas Palari (Palari Cattle),,Palari; WP; Waqas Palari,85,
+CL-DAMMAM,Dammam Cattle,,Dammam,59,
+CL-WALI,Sheikh Wali (Modern Cattle),,Sheikh Wali; Wali,30,Also known as Friend Cattle (order sheet).
+CL-ZAYYAN,Zayyan Cattle,ZAYYAN,Zayyan,18,
+CL-MUZAMMIL,Umar c/o Muzammil,,Muzammil,17,
+CL-EASTERN,Eastern Dairies,EASTERN,Eastern Farm,16,
+CL-DAWOOD,Mr. Dawood,,Dawood,15,
+CL-SARDAR-FAHAD,Sardar Fahad,,SFQ,15,'SFQ' is read as Sardar Fahad's initials: his report is titled 'Sardar Fahad Q…' and sheet SFQ lists his pairings.
+CL-NISHAT,Nishat,NISHAT,Nishat Farm,14,
+CL-BRAFORD,Braford (as recorded),,Braford,13,Recorded in the Client column; may be a breed rather than a client.
+CL-RANDHAWA,Ali Randhawa,RANDHAWA,,12,
+CL-ARSALAN,Muhammad Arsalan,,Arsalan,11,
+CL-HAROON-AHMAD,"Haroon + Ahmad (shared, as recorded)",,Haroon+Ahmad,11,Transfers recorded against two clients at once.
+CL-GHANI,Ghani Dairies,GHANI,Ghanni Dairies,10,
+CL-GHULAM-HAROON,"Ghulam + Haroon (shared, as recorded)",,Ghulam+Haroon,7,Transfers recorded against two clients at once.
+CL-AHMAD,Ahmad (as recorded),,Ahmad,6,May be Ahmed Masood; not merged because the name alone does not show it.
+CL-HAMZA,Hamza Saeed,,,6,
+CL-AK,AK Breeder,,,5,
+CL-WALEED,Waleed,,,4,
+CL-IBTESAM,Ibtisam ul Haq,,Ibtesam; Ibtisam,2,
+CL-FAIZAN-MAIDAN,Faizan (Maidan),,,2,May be Maidan Cattle; kept as recorded.
+CL-HAROON,Haroon Ishaq,,Haroon,2,
+CL-ALI-NASIR,Ali Nasir,,Ali Nisar,2,
+CL-SAROSH,Sarosh,,,2,
+CL-GHULAM,Ghulam Mohyuddin,,Ghulam,1,
+CL-AHMED-MASOOD,Ahmed Masood,,,0,
+CL-AUN-RAZA,Aun Raza,,,0,
+CL-FC-DAIRY,FC Dairy Farm,,,0,
+CL-MATRIX,Matrix Dairies,MATRIX,,0,
+CL-MODEL,Model Cattle (Karachi),MODEL,,0,Recorded in the Customer ID column.
+CL-MAIDAN,Maidan Cattle (Karachi),MAIDAN,,0,Recorded in the Customer ID column.
+CL-OMAR-RIAZ,Omar Riaz,,,0,Artificial insemination client.

@@ -1,0 +1,121 @@
+Datasets: 20
+  ai_records                       59 rows   20 columns
+  ai_treatments                   201 rows    7 columns
+  animals                        1057 rows    9 columns
+  client_order_lines              379 rows   21 columns
+  client_orders                    20 rows   10 columns
+  client_pregnancy_reports        189 rows   25 columns
+  clients                          35 rows    6 columns
+  donors                          385 rows   11 columns
+  embryo_transfers                931 rows   52 columns
+  embryos                         931 rows   17 columns
+  farms                            11 rows    9 columns
+  ivf_lab_batches                 163 rows   24 columns
+  opu_session_donors              410 rows    3 columns
+  opu_sessions                    274 rows   10 columns
+  pregnancy_followups            1205 rows   11 columns
+  recipient_treatment_cycles     1351 rows   35 columns
+  recipient_treatments           4375 rows    7 columns
+  recipients                      629 rows   10 columns
+  reported_summaries              139 rows   10 columns
+  sires                            43 rows   10 columns
+
+[PASS] Source workbook unchanged: sha256 71266101434f3375…
+[PASS] All 38 worksheets reviewed: 38 sheets in sheet_coverage.csv
+[PASS] Every non-empty workbook row accounted for: 3481 of 3481 non-empty rows used or recognised as layout; 0 unmapped
+[PASS] Dates are ISO YYYY-MM-DD: 18950 date cells; malformed: []
+[PASS] Dates fall in a plausible window (2023-2027): outside: []
+[PASS] No farm names left in semen type: 0 rows
+[PASS] Sire BW EPD is numeric where present: []
+[PASS] farms: farm_id unique and filled: 11 ids, 0 duplicated []
+[PASS] clients: client_id unique and filled: 35 ids, 0 duplicated []
+[PASS] animals: animal_id unique and filled: 1057 ids, 0 duplicated []
+[PASS] recipients: recipient_id unique and filled: 629 ids, 0 duplicated []
+[PASS] donors: donor_id unique and filled: 385 ids, 0 duplicated []
+[PASS] sires: sire_id unique and filled: 43 ids, 0 duplicated []
+[PASS] opu_sessions: opu_session_id unique and filled: 274 ids, 0 duplicated []
+[PASS] ivf_lab_batches: ivf_batch_id unique and filled: 163 ids, 0 duplicated []
+[PASS] embryos: embryo_id unique and filled: 931 ids, 0 duplicated []
+[PASS] recipient_treatment_cycles: cycle_id unique and filled: 1351 ids, 0 duplicated []
+[PASS] recipient_treatments: treatment_id unique and filled: 4375 ids, 0 duplicated []
+[PASS] embryo_transfers: transfer_id unique and filled: 931 ids, 0 duplicated []
+[PASS] pregnancy_followups: followup_id unique and filled: 1205 ids, 0 duplicated []
+[PASS] ai_records: ai_record_id unique and filled: 59 ids, 0 duplicated []
+[PASS] ai_treatments: ai_treatment_id unique and filled: 201 ids, 0 duplicated []
+[PASS] client_orders: order_id unique and filled: 20 ids, 0 duplicated []
+[PASS] client_order_lines: order_line_id unique and filled: 379 ids, 0 duplicated []
+[PASS] client_pregnancy_reports: report_line_id unique and filled: 189 ids, 0 duplicated []
+[PASS] reported_summaries: summary_id unique and filled: 139 ids, 0 duplicated []
+       exact duplicates in embryo_transfers (all columns but the id): 0
+       exact duplicates in recipient_treatment_cycles (all columns but the id): 1
+       exact duplicates in ai_records (all columns but the id): 0
+       exact duplicates in client_pregnancy_reports (all columns but the id): 0
+[PASS] Repeated recipient+date transfers are kept, not merged: 0 repeated (recipient is farm + tag)
+[PASS] embryo_transfers.recipient_id -> recipients.recipient_id: 931 links, 0 unresolved []
+[PASS] embryo_transfers.donor_id -> donors.donor_id: 926 links, 0 unresolved []
+[PASS] embryo_transfers.sire_id -> sires.sire_id: 931 links, 0 unresolved []
+[PASS] embryo_transfers.farm_id -> farms.farm_id: 931 links, 0 unresolved []
+[PASS] embryo_transfers.client_id -> clients.client_id: 592 links, 0 unresolved []
+[PASS] embryo_transfers.embryo_id -> embryos.embryo_id: 931 links, 0 unresolved []
+[PASS] embryo_transfers.opu_session_id -> opu_sessions.opu_session_id: 418 links, 0 unresolved []
+[PASS] embryos.transfer_id -> embryo_transfers.transfer_id: 931 links, 0 unresolved []
+[PASS] pregnancy_followups.transfer_id -> embryo_transfers.transfer_id: 1205 links, 0 unresolved []
+[PASS] recipient_treatment_cycles.recipient_id -> recipients.recipient_id: 1351 links, 0 unresolved []
+[PASS] recipient_treatment_cycles.transfer_id -> embryo_transfers.transfer_id: 775 links, 0 unresolved []
+[PASS] recipient_treatments.cycle_id -> recipient_treatment_cycles.cycle_id: 4375 links, 0 unresolved []
+[PASS] opu_session_donors.opu_session_id -> opu_sessions.opu_session_id: 410 links, 0 unresolved []
+[PASS] opu_session_donors.donor_id -> donors.donor_id: 410 links, 0 unresolved []
+[PASS] ivf_lab_batches.opu_session_id -> opu_sessions.opu_session_id: 163 links, 0 unresolved []
+[PASS] ivf_lab_batches.sire_id -> sires.sire_id: 44 links, 0 unresolved []
+[PASS] opu_sessions.farm_id -> farms.farm_id: 163 links, 0 unresolved []
+[PASS] recipients.farm_id -> farms.farm_id: 629 links, 0 unresolved []
+[PASS] client_pregnancy_reports.transfer_id -> embryo_transfers.transfer_id: 187 links, 0 unresolved []
+[PASS] client_pregnancy_reports.client_id -> clients.client_id: 189 links, 0 unresolved []
+[PASS] client_order_lines.order_id -> client_orders.order_id: 379 links, 0 unresolved []
+[PASS] client_order_lines.transfer_id -> embryo_transfers.transfer_id: 13 links, 0 unresolved []
+[PASS] client_orders.client_id -> clients.client_id: 20 links, 0 unresolved []
+[PASS] ai_treatments.ai_record_id -> ai_records.ai_record_id: 201 links, 0 unresolved []
+[PASS] ai_records.client_id -> clients.client_id: 2 links, 0 unresolved []
+[PASS] clients.farm_id -> farms.farm_id: 9 links, 0 unresolved []
+[PASS] animals.csv = recipients + donors + sires: 1057 animals, 1057 role records
+       treatment cycles marked ET=Yes: 807; linked to a transfer: 775
+       client report lines: 189; matched to a transfer: 187; agreeing: 140; differing: 47
+[PASS] embryo_transfers: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('Open', 'Not Pregnant'): 656, ('Pregnant', 'Pregnant'): 263, ('(blank)', 'Open'): 8, ('Recheck', 'Open'): 4}
+[PASS] pregnancy_followups: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('Open', 'Not Pregnant'): 706, ('Pregnant', 'Pregnant'): 423, ('(blank)', 'Open'): 47, ('Calved', '(none)'): 8, ('Recheck', 'Open'): 4, ('Stillbirth', '(none)'): 2, ('Abort at 150 Day', '(none)'): 2, ('Abort 152 days', '(none)'): 2}
+[PASS] client_pregnancy_reports: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('Pregnant', 'Pregnant'): 159, ('Open', 'Not Pregnant'): 23, ('(blank)', '(none)'): 7}
+[PASS] ai_records: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('(blank)', 'Open'): 37, ('Pregnant', 'Pregnant'): 11, ('Non Pregnant', 'Not Pregnant'): 4, ('Open', 'Not Pregnant'): 1, ('Inseminated LDF 10mm 706', 'Open'): 1, ('Inseminated RDF 10mm Sk1', 'Open'): 1, ('Inseminated RDF 12mm 706', 'Open'): 1, ('Inseminated LDF 10mm White lion', 'Open'): 1}
+[PASS] A later loss never overwrites a positive PC1: 13 transfers with a loss, PC1 status of those: {'Pregnant': 13}; positive PC1 shown as anything else: 0
+[PASS] embryo_transfers.cl_size_mm numeric within 5-50: 885 values; non-numeric []; outside []
+[PASS] embryo_transfers.weight_kg numeric within 100-900: 87 values; non-numeric []; outside []
+[PASS] embryo_transfers.body_condition_score numeric within 1-5: 553 values; non-numeric []; outside []
+[PASS] embryo_transfers.embryo_grade numeric within 1-4: 931 values; non-numeric []; outside []
+[PASS] embryo_transfers.days_in_pregnancy numeric within 0-300: 224 values; non-numeric []; outside []
+[PASS] embryo_transfers.heat_day numeric within 0-30: 681 values; non-numeric []; outside []
+[PASS] recipient_treatment_cycles.cl_size_mm numeric within 5-50: 808 values; non-numeric []; outside []
+[PASS] recipient_treatment_cycles.weight_kg numeric within 100-900: 202 values; non-numeric []; outside []
+[PASS] ivf_lab_batches.oocytes_retrieved numeric within 0-200: 98 values; non-numeric []; outside []
+[PASS] ivf_lab_batches.cleaved numeric within 0-200: 93 values; non-numeric []; outside []
+[PASS] ivf_lab_batches.cleavage_rate numeric within 0-1: 91 values; non-numeric []; outside []
+[PASS] ivf_lab_batches.a_grade_embryos numeric within 0-100: 139 values; non-numeric []; outside []
+[PASS] ai_records.follicle_size_mm numeric within 3-30: 8 values; non-numeric []; outside []
+[PASS] ai_records.body_weight_kg numeric within 100-900: 14 values; non-numeric []; outside []
+[PASS] pregnancy_followups.days_after_transfer numeric within 0-320: 1006 values; non-numeric []; outside []
+[PASS] Cleaved never exceeds oocytes in culture: []
+[PASS] No JSON or raw-row columns: []
+[PASS] No JSON-like cell values: []
+[PASS] CSVs open cleanly in Excel (BOM, rectangular, no formula cells): []
+       note: 17 tags look like dates to Excel (e.g. ['04-04', '04-08', '15/1', '17/01', '17/1', '18/2']); open those files via Data > From Text/CSV with the tag column as Text
+
+Dashboard KPIs computed from the CSVs alone
+  registered animals 1057 (recipients 629, donors 385, sires 43)
+  embryo transfers 931; PC1 pregnant 263, not pregnant 656, open 12
+  PC1 pregnancy rate 263/919 = 28.6%
+  Fresh: 130/463 = 28.1% (open 0)
+  Frozen: 133/456 = 29.2% (open 12)
+  pregnancy losses recorded 13; calvings recorded 10
+  OPU sessions 274 (lab reports 163, from transfer records 111); IVF batches 163
+  AI records 59 (kept out of ET rates); AI pregnant 11
+  transfers per month: {'2025-05': 31, '2025-06': 9, '2025-07': 11, '2025-09': 16, '2025-10': 80, '2025-11': 166, '2025-12': 165, '2026-02': 10, '2026-03': 225, '2026-04': 205, '2026-05': 13}
+  workbook's own 'Breakdown of IVF Pregnancies': First PD 242, 2nd PD 189, Abortions 53 (reported totals; not recomputed or reconciled)
+
+RESULT: ALL CHECKS PASSED

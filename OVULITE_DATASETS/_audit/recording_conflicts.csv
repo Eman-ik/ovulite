@@ -1,0 +1,190 @@
+﻿topic,record_id,first_recording,second_recording,note
+Pregnancy result: treatment log vs transfer register,CYC-0003 / ET-0002,log: Aborted,register PC1: Open,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0010 / ET-0004,log: Aborted,register PC1: Open,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0017 / ET-0008,log: Aborted,register PC1: Open,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0020 / ET-0010,log: Aborted,register PC1: Open,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0059 / ET-0035,log: Aborted,register PC1: Open,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0061 / ET-0037,log: Aborted,register PC1: Open,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0074 / ET-0040,log: Aborted,register PC1: Open,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0115 / ET-0058,log: Aborted,register PC1: Open,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0379 / ET-0198,log: Recheck,register PC1: Open,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0383 / ET-0200,log: Recheck,register PC1: Open,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0734 / ET-0422,log: OPen,register PC1: Pregnant,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0739 / ET-0425,log: Open,register PC1: Pregnant,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0791 / ET-0439,log: OPen,register PC1: Pregnant,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0797 / ET-0454,log: Open,register PC1: Pregnant,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0805 / ET-0442,log: Open,register PC1: Pregnant,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0811 / ET-0475,log: Open,register PC1: Pregnant,Both kept as recorded
+Pregnancy result: treatment log vs transfer register,CYC-0821 / ET-0478,log: Open,register PC1: Pregnant,Both kept as recorded
+Lab sheets disagree on lab_session_number,MATRIX 2026-04-16 19106+21429,Sheet34: 187,Sheet34: 188,Value from the first sheet kept
+Lab sheets disagree on oocytes_in_culture,MATRIX 2026-04-16 19106+21429,Sheet34: 28,Sheet34: 27,Value from the first sheet kept
+Lab sheets disagree on cleaved,MATRIX 2026-04-16 19106+21429,Sheet34: 6,Sheet34: 8,Value from the first sheet kept
+Lab sheets disagree on embryos_day6,MATRIX 2026-04-16 19106+21429,Sheet34: 0,Sheet34: 1,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-16 19106+21429,Sheet34: 0,Sheet34: 1,Value from the first sheet kept
+Lab sheets disagree on embryos_unlabelled_column,MATRIX 2026-04-16 19106+21429,Sheet34: 0,Sheet34: 1,Value from the first sheet kept
+Lab sheets disagree on total_embryos,MATRIX 2026-04-16 19106+21429,Sheet34: 1,Sheet34: 4,Value from the first sheet kept
+Lab sheets disagree on a_grade_embryos,MATRIX 2026-04-16 19106+21429,Sheet34: 1,Sheet34: 3,Value from the first sheet kept
+Lab sheets disagree on cleavage_rate,MATRIX 2026-04-16 19106+21429,Sheet34: 0.214286,Sheet34: 0.296296,Value from the first sheet kept
+Lab sheets disagree on lab_session_number,MATRIX 2026-04-17 410+94,Sheet34: 219,Sheet34: 220,Value from the first sheet kept
+Lab sheets disagree on oocytes_in_culture,MATRIX 2026-04-17 410+94,Sheet34: 29,Sheet34: 22,Value from the first sheet kept
+Lab sheets disagree on cleaved,MATRIX 2026-04-17 410+94,Sheet34: 22,Sheet34: 12,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-17 410+94,Sheet34: 8,Sheet34: 5,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-17 410+94,Sheet34: 3,Sheet34: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_unlabelled_column,MATRIX 2026-04-17 410+94,Sheet34: 1,Sheet34: 3,Value from the first sheet kept
+Lab sheets disagree on total_embryos,MATRIX 2026-04-17 410+94,Sheet34: 12,Sheet34: 8,Value from the first sheet kept
+Lab sheets disagree on a_grade_embryos,MATRIX 2026-04-17 410+94,Sheet34: 7,Sheet34: 5,Value from the first sheet kept
+Lab sheets disagree on cleavage_rate,MATRIX 2026-04-17 410+94,Sheet34: 0.758621,Sheet34: 0.545455,Value from the first sheet kept
+Lab sheets disagree on lab_session_number,MATRIX 2026-04-17 299,Sheet34: 222,Sheet34: 223,Value from the first sheet kept
+Lab sheets disagree on oocytes_in_culture,MATRIX 2026-04-17 299,Sheet34: 20,Sheet34: 24,Value from the first sheet kept
+Lab sheets disagree on cleaved,MATRIX 2026-04-17 299,Sheet34: 20,Sheet34: 19,Value from the first sheet kept
+Lab sheets disagree on embryos_unlabelled_column,MATRIX 2026-04-17 299,Sheet34: 1,Sheet34: 2,Value from the first sheet kept
+Lab sheets disagree on total_embryos,MATRIX 2026-04-17 299,Sheet34: 6,Sheet34: 7,Value from the first sheet kept
+Lab sheets disagree on cleavage_rate,MATRIX 2026-04-17 299,Sheet34: 1,Sheet34: 0.791667,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-15 18589+17506,Sheet34: 8,Matrix Dairy: 5,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-15 18589+17506,Sheet34: 2,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-15 17254+2401,Sheet34: 3,Matrix Dairy: 2,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-15 11356+2701,Sheet34: 10,Matrix Dairy: 5,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-15 2353+18561,Sheet34: 4,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-15 2353+18561,Sheet34: 3,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-15 21191,Sheet34: 0,Matrix Dairy: 1,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-15 119115+11620,Sheet34: 4,Matrix Dairy: 1,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-15 119115+11620,Sheet34: 0,Matrix Dairy: 6,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-15 2549+2733,Sheet34: 2,Matrix Dairy: 3,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-15 2549+2733,Sheet34: 1,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-15 2685+2643,Sheet34: 0,Matrix Dairy: 1,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-15 2674+11074,Sheet34: 4,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-15 2674+11074,Sheet34: 1,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-15 11060+11360,Sheet34: 16,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-15 11060+11360,Sheet34: 3,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-15 2667,Sheet34: 5,Matrix Dairy: 8,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-15 2667,Sheet34: 1,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-15 2046+2597,Sheet34: 1,Matrix Dairy: 5,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-15 2046+2597,Sheet34: 0,Matrix Dairy: 1,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-16 1308+11332,Sheet34: 4,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-16 1308+11332,Sheet34: 2,Matrix Dairy: 1,Value from the first sheet kept
+Lab sheets disagree on a_grade_embryos,MATRIX 2026-04-16 19106+21429,Sheet34: 1,Matrix Dairy: 3,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-16 19106+21429,Sheet34: 0,Matrix Dairy: 5,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-16 19106+21429,Sheet34: 1,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_preserved,MATRIX 2026-04-16 19106+21429,Matrix Dairy: 4,Matrix Dairy: 3,Value from the first sheet kept
+Lab sheets disagree on embryos_day6,MATRIX 2026-04-16 16024+18511,Sheet34: 3,Matrix Dairy: 0,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-16 16024+18511,Sheet34: 1,Matrix Dairy: 4,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-16 16024+18511,Sheet34: 1,Matrix Dairy: 2,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-16 10763+18545,Sheet34: 1,Matrix Dairy: 3,Value from the first sheet kept
+Lab sheets disagree on embryos_day7,MATRIX 2026-04-16 2221+18585,Sheet34: 1,Matrix Dairy: 48,Value from the first sheet kept
+Lab sheets disagree on embryos_day8,MATRIX 2026-04-16 2221+18585,Sheet34: 2,Matrix Dairy: 23,Value from the first sheet kept
+Lab sheets disagree on a_grade_embryos,MATRIX 2026-04-17 410+94,Sheet34: 7,Matrix Dairy: 5,Value from the first sheet kept
+Client report vs transfer register,RPT-PALARI-001 / ET-0182,Report records an abortion; register does not,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-005 / ET-0277,Report records an abortion; register does not,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-008 / ET-0304,Report records an abortion; register does not,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-011 / ET-0316,Report records an abortion; register does not,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-015 / ET-0371,Report records an abortion; register does not,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-017 / ET-0422,Report records an abortion; register does not,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-024 / ET-0442,Report records an abortion; register does not,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-029 / ET-0619,Report records an abortion; register does not,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-034 / ET-0715,Report records an abortion; register does not,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-035 / ET-0729,Report records an abortion; register does not,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-042 / ET-0903,PC2 report Pending vs register blank,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-043 / ET-0905,PC2 report Pending vs register blank,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-044 / ET-0883,PC2 report Pending vs register blank,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-045 / ET-0889,PC2 report Pending vs register blank,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-046 / ET-0865,PC2 report Pending vs register blank,,Both kept as recorded
+Client report vs transfer register,RPT-PALARI-047 / ET-0869,PC2 report Pending vs register blank,,Both kept as recorded
+Client report vs transfer register,RPT-HAMZA-002 / ET-0625,Report records an abortion; register does not,,Both kept as recorded
+Client report vs transfer register,RPT-HAMZA-005 / ET-0889,PC2 report Pending vs register blank,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-012 / ET-0170,Donor report 408 vs register 04-08,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-018 / ET-0323,PC2 report Pregnant vs register Abort 212 days,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-028 / ET-0459,PC2 report Pregnant vs register Dead (200 days of Pregnancy),,Both kept as recorded
+Client report vs transfer register,RPT-AQ-051 / ET-0873,PC2 report 7/29/2026 vs register blank,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-052 / ET-0878,PC2 report 7/29/2026 vs register blank,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-053 / ET-0482,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-054 / ET-0515,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-055 / ET-0081,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-056 / ET-0086,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-057 / ET-0252,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-058 / ET-0278,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-059 / ET-0322,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-060 / ET-0350,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-060 / ET-0350,Donor report Braford vs register BrafordBBQ,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-061 / ET-0361,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-061 / ET-0361,Donor report Braford vs register BrafordBBQ,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-062 / ET-0439,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-063 / ET-0471,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-063 / ET-0471,Donor report 820/4 vs register 820,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-064 / ET-0475,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-064 / ET-0475,Donor report 820/4 vs register 820,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-065 / ET-0478,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-AQ-066 / ET-0739,PC2 report Aborted vs register Not Pregnant,,Both kept as recorded
+Client report vs transfer register,RPT-GHANI-001 / ET-0854,Donor report 6525+6684 vs register GHF2,,Both kept as recorded
+Client report vs transfer register,RPT-GHANI-002 / ET-0855,Donor report 833+6460 vs register G2HF2,,Both kept as recorded
+Client report vs transfer register,RPT-GHANI-003 / ET-0856,Donor report 833+6460 vs register G2HF2,,Both kept as recorded
+Client report vs transfer register,RPT-GHANI-004 / ET-0857,Donor report 6525+6684 vs register GHF2,,Both kept as recorded
+Client report vs transfer register,RPT-GHANI-005 / ET-0858,Donor report 6525+6684 vs register GHF2,,Both kept as recorded
+Client report vs transfer register,RPT-GHANI-006 / ET-0859,Donor report 6113+6209 vs register GHF16,,Both kept as recorded
+Client report vs transfer register,RPT-GHANI-007 / ET-0860,Donor report 6113+6209 vs register GHF16,,Both kept as recorded
+Client report vs transfer register,RPT-GHANI-008 / ET-0861,Donor report 6113+6209 vs register GHF16,,Both kept as recorded
+Client report vs transfer register,RPT-GHANI-009 / ET-0862,Donor report 833+6460 vs register G2HF12,,Both kept as recorded
+Client report vs transfer register,RPT-GHANI-010 / ET-0863,Donor report 526+6213 vs register G2HF12,,Both kept as recorded
+Recipient breed recorded differently,REC-DZF-113,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-116,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-120,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-126,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-138,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-144,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-147,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-148,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-150,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-155,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-156,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-159,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-173,"{'Local crossbred': 3, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-178,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-192,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-193,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-208,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-227,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-257,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-261,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-264,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-267,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-273,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-279,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-284,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-285,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-288,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-298,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-306,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-312,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-31773,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-31799,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-32093,"{'Local crossbred': 3, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-321,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-32240,"{'Local crossbred': 3, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-323,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-32395,"{'Local crossbred': 3, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-324,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-332,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-334,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-347,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-360,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-366,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-375,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-53,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-74,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-75,"{'Local crossbred': 3, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-77,"{'Local crossbred': 3, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-86,"{'Local crossbred': 2, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-95,"{'Local crossbred': 3, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-103,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-109,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-118,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-120,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-123,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-124,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-129,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-130,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-131,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-133,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-141,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Recipient breed recorded differently,REC-DZF-DM-DAM-160,"{'Local crossbred': 1, 'Crossbred': 1}",,Most frequent kept
+Donor code does not pair one-to-one with a lab tag,DON-G2HF2,833+6460,G2HF12; G2HF2,Left unresolved
+Donor code does not pair one-to-one with a lab tag,DON-G2HF12,526+6213; 833+6460,G2HF12; G2HF2,Left unresolved

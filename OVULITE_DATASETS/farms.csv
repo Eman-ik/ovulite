@@ -1,0 +1,12 @@
+﻿farm_id,farm_name,farm_type,location,also_recorded_as,recipients_recorded,transfers_recorded,lab_opu_sessions_recorded,notes
+DZF,DayZee Farms,DayZee,,DZF,481,767,0,DayZee's own farm and laboratory.
+DZF-DM,DZF DM,DayZee,,,47,59,0,"Recorded as 'DZF DM' on 59 transfers, all for client Dammam. Kept separate from DZF: the workbook does not say what 'DM' means."
+MODEL,Model Cattle Farm,Client farm,Karachi,,26,30,0,
+MAIDAN,Maidan Cattle,Client farm,Karachi,Maidan Cattle (Karachi),5,5,0,
+ZAYYAN,Zayyan Cattle Farm,Client farm,,,18,18,0,
+EASTERN,Eastern Dairies,Client farm,,Eastern Dairy; Eastren Farm,16,16,24,'Eastren Farm' on transfers is read as a misspelling of Eastern.
+NISHAT,Nishat Farm,Client farm,,,14,14,0,
+RANDHAWA,Ali Randhawa Farm,Client farm,,Ali Randhwa Farm,12,12,0,
+GHANI,Ghani Dairies,Client farm,,Ghani Dairy farm; Ghanni Dairies,10,10,51,
+MATRIX,Matrix Dairies,Client farm,,Matrix Dairy farm,0,0,62,
+AZIZ-AMIN,Aziz Amin Dairy Farm,Client farm,,,0,0,26,Appears only in the Matrix Dairies OPU sheets.

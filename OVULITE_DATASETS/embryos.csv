@@ -1,0 +1,932 @@
+﻿embryo_id,identity_basis,transfer_id,donor_id,donor_tag,sire_id,sire_name,opu_session_id,opu_date,embryo_stage,embryo_grade,embryo_type,cane_number,freezing_date,culture_media,semen_type,status
+EMB-ET-0001,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0001,DON-909,909,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250422-909,2025-04-22,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0002,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0002,DON-600,600,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250422-600,2025-04-22,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0003,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0003,DON-600,600,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250422-600,2025-04-22,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0004,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0004,DON-600,600,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250422-600,2025-04-22,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0005,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0005,DON-600,600,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250422-600,2025-04-22,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0006,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0006,DON-600,600,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250422-600,2025-04-22,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0007,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0007,DON-747,747,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250422-747,2025-04-22,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0008,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0008,DON-967,967,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250513-967,2025-05-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0009,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0009,DON-D1,D1,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250513-D1,2025-05-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0010,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0010,DON-612,612,SIR-CAUCHITOS-KARU-SIMON-922-6,CAUCHITOS KARU SIMON 922/6,OPU-20250513-612,2025-05-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0011,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0011,DON-609,609,SIR-CAUCHITOS-KARU-SIMON-922-6,CAUCHITOS KARU SIMON 922/6,OPU-20250513-609,2025-05-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0012,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0012,DON-D2,D2,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250513-D2,2025-05-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0013,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0013,DON-D1,D1,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250513-D1,2025-05-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0014,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0014,DON-909,909,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250513-909,2025-05-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0015,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0015,DON-D1,D1,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250513-D1,2025-05-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0016,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0016,DON-D1,D1,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250513-D1,2025-05-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0017,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0017,DON-D2,D2,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250513-D2,2025-05-13,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0018,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0018,DON-D3,D3,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250513-D3,2025-05-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0019,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0019,DON-D1,D1,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250513-D1,2025-05-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0020,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0020,DON-747,747,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250514-747,2025-05-14,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0021,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0021,DON-600,600,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250514-600,2025-05-14,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0022,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0022,DON-600,600,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250514-600,2025-05-14,"6,7",1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0023,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0023,DON-967,967,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250514-967,2025-05-14,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0024,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0024,DON-D1,D1,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250514-D1,2025-05-14,"6,7",1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0025,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0025,DON-602,602,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250514-602,2025-05-14,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0026,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0026,DON-600,600,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250514-600,2025-05-14,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0027,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0027,DON-D3,D3,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250514-D3,2025-05-14,"6,8",1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0028,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0028,DON-909,909,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250514-909,2025-05-14,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0029,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0029,DON-909,909,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250514-909,2025-05-14,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0030,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0030,DON-609,609,SIR-CAUCHITOS-KARU-SIMON-922-6,CAUCHITOS KARU SIMON 922/6,OPU-20250514-609,2025-05-14,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0031,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0031,DON-967,967,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250514-967,2025-05-14,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0032,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0032,DON-D2,D2,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250613-D2,2025-06-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0033,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0033,DON-D1,D1,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250613-D1,2025-06-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0034,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0034,DON-D1,D1,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250613-D1,2025-06-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0035,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0035,DON-D1,D1,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250613-D1,2025-06-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0036,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0036,DON-609,609,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250613-609,2025-06-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0037,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0037,DON-597,597,SIR-NCC-JACKPOT,NCC Jackpot,OPU-20250613-597,2025-06-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0038,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0038,DON-967,967,SIR-COMMANDO-888-47,Commando 888/47,OPU-20250613-967,2025-06-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0039,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0039,DON-612,612,SIR-COMMANDO-888-47,Commando 888/47,OPU-20250613-612,2025-06-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0040,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0040,DON-612,612,SIR-COMMANDO-888-47,Commando 888/47,OPU-20250613-612,2025-06-13,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0041,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0041,DON-991,991,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-991,2025-07-07,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0042,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0042,DON-612,612,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-612,2025-07-07,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0043,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0043,DON-991,991,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-991,2025-07-07,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0044,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0044,DON-609,609,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-609,2025-07-07,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0045,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0045,DON-612,612,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-612,2025-07-07,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0046,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0046,DON-602,602,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-602,2025-07-07,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0047,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0047,DON-612,612,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-612,2025-07-07,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0048,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0048,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-608,2025-07-07,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0049,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0049,DON-827,827,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-827,2025-07-07,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0050,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0050,DON-D2,D2,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-D2,2025-07-07,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0051,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0051,DON-D1,D1,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-D1,2025-07-07,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0052,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0052,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250830-909,2025-08-30,7,1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0053,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0053,DON-D2,D2,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250904-D2,2025-09-04,"6,6",1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0054,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0054,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250830-909,2025-08-30,7,1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0055,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0055,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250830-909,2025-08-30,7,1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0056,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0056,DON-D2,D2,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250904-D2,2025-09-04,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0057,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0057,DON-D1,D1,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250904-D1,2025-09-04,"7,8",1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0058,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0058,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250830-909,2025-08-30,8,1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0059,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0059,DON-D2,D2,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250904-D2,2025-09-04,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0060,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0060,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250830-909,2025-08-30,7,1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0061,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0061,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250830-909,2025-08-30,7,1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0062,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0062,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250830-909,2025-08-30,7,1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0063,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0063,DON-D2,D2,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20250612-D2,2025-06-12,"7,7",1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0064,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0064,DON-2-4,2/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250918-2-4,2025-09-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0065,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0065,DON-612,612,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250918-612,2025-09-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0066,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0066,DON-2-4,2/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250918-2-4,2025-09-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0067,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0067,DON-2-4,2/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250918-2-4,2025-09-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0068,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0068,DON-609,609,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250726-609,2025-07-26,7,1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0069,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0069,DON-602,602,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250707-602,2025-07-07,7,1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0070,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0070,DON-991,991,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250706-991,2025-07-06,7,1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0071,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0071,DON-991,991,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250724-991,2025-07-24,7,1,Frozen,,,Vitrogen,Conventional,Transferred
+EMB-ET-0072,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0072,DON-609,609,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-609,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0073,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0073,DON-609,609,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-609,2025-10-18,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0074,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0074,DON-827,827,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-827,2025-10-18,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0075,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0075,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-909,2025-10-18,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0076,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0076,DON-612,612,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251018-612,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0077,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0077,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-649,2025-10-18,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0078,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0078,DON-608,608,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251018-608,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0079,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0079,DON-609,609,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-609,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0080,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0080,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-909,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0081,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0081,DON-609,609,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-609,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0082,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0082,DON-602,602,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-602,2025-10-18,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0083,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0083,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-909,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0084,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0084,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-909,2025-10-18,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0085,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0085,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-909,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0086,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0086,DON-827,827,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-827,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0087,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0087,DON-609,609,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-609,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0088,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0088,DON-612,612,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251018-612,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0089,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0089,DON-827,827,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-827,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0090,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0090,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-909,2025-10-18,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0091,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0091,DON-612,612,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251018-612,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0092,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0092,DON-612,612,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251018-612,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0093,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0093,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-649,2025-10-18,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0094,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0094,DON-612,612,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251018-612,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0095,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0095,DON-827,827,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-827,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0096,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0096,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-909,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0097,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0097,DON-612,612,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251018-612,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0098,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0098,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-649,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0099,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0099,DON-827,827,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-827,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0100,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0100,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-649,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0101,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0101,DON-827,827,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-827,2025-10-18,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0102,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0102,DON-612,612,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251018-612,2025-10-18,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0103,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0103,DON-608,608,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251018-608,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0104,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0104,DON-612,612,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251018-612,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0105,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0105,DON-827,827,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-827,2025-10-18,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0106,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0106,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-649,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0107,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0107,DON-827,827,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251018-827,2025-10-18,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0108,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0108,DON-204,204,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-204,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0109,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0109,DON-204,204,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-204,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0110,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0110,DON-D2,D2,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-D2,2025-10-19,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0111,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0111,DON-2-4,2/4,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-2-4,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0112,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0112,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251019-257,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0113,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0113,DON-D2,D2,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-D2,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0114,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0114,DON-04-08,04-08,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-04-08,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0115,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0115,DON-D3,D3,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-D3,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0116,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0116,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251019-257,2025-10-19,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0117,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0117,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251019-257,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0118,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0118,DON-204,204,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-204,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0119,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0119,DON-2-4,2/4,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-2-4,2025-10-19,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0120,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0120,DON-2-4,2/4,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-2-4,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0121,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0121,DON-2-4,2/4,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-2-4,2025-10-19,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0122,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0122,DON-04-08,04-08,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-04-08,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0123,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0123,DON-2-4,2/4,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-2-4,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0124,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0124,DON-04-08,04-08,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-04-08,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0125,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0125,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251019-257,2025-10-19,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0126,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0126,DON-2-4,2/4,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-2-4,2025-10-19,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0127,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0127,DON-04-08,04-08,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-04-08,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0128,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0128,DON-04-08,04-08,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-04-08,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0129,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0129,DON-608,608,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-608,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0130,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0130,DON-D2,D2,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-D2,2025-10-19,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0131,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0131,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251019-257,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0132,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0132,DON-D2,D2,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-D2,2025-10-19,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0133,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0133,DON-04-08,04-08,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-04-08,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0134,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0134,DON-D2,D2,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-D2,2025-10-19,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0135,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0135,DON-2-4,2/4,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-2-4,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0136,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0136,DON-612,612,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-612,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0137,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0137,DON-04-08,04-08,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-04-08,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0138,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0138,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251019-257,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0139,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0139,DON-204,204,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-204,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0140,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0140,DON-2-4,2/4,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-2-4,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0141,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0141,DON-2-4,2/4,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-2-4,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0142,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0142,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251019-257,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0143,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0143,DON-04-08,04-08,SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,OPU-20251019-04-08,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0144,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0144,DON-248,248,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251019-248,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0145,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0145,DON-204,204,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251019-204,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0146,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0146,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251019-257,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0147,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0147,DON-248,248,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251019-248,2025-10-19,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0148,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0148,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250916-649,2025-09-16,7,1,Frozen,,2025-09-24,Vitrogen,Conventional,Transferred
+EMB-ET-0149,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0149,DON-612,612,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251026-612,2025-10-26,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0150,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0150,DON-D3,D3,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251026-D3,2025-10-26,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0151,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0151,DON-612,612,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251026-612,2025-10-26,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0152,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0152,DON-04-08,04-08,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251026-04-08,2025-10-26,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0153,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0153,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250916-649,2025-09-16,7,1,Frozen,,2025-09-24,Vitrogen,Conventional,Transferred
+EMB-ET-0154,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0154,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250916-649,2025-09-16,7,1,Frozen,,2025-09-24,Vitrogen,Conventional,Transferred
+EMB-ET-0155,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0155,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250916-649,2025-09-16,7,1,Frozen,,2025-09-24,Vitrogen,Conventional,Transferred
+EMB-ET-0156,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0156,DON-612,612,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251026-612,2025-10-26,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0157,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0157,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250916-649,2025-09-16,7,1,Frozen,,2025-09-24,Vitrogen,Sexed (female),Transferred
+EMB-ET-0158,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0158,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250916-649,2025-09-16,7,1,Frozen,,2025-09-24,Vitrogen,Conventional,Transferred
+EMB-ET-0159,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0159,DON-D3,D3,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251026-D3,2025-10-26,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0160,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0160,DON-827,827,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250812-827,2025-08-12,6,1,Frozen,,2025-08-20,Vitrogen,Conventional,Transferred
+EMB-ET-0161,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0161,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250916-649,2025-09-16,7,1,Frozen,,2025-09-24,Vitrogen,Conventional,Transferred
+EMB-ET-0162,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0162,DON-612,612,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251026-612,2025-10-26,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0163,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0163,DON-D3,D3,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251026-D3,2025-10-26,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0164,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0164,DON-D3,D3,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251026-D3,2025-10-26,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0165,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0165,DON-D2,D2,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251026-D2,2025-10-26,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0166,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0166,DON-612,612,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251026-612,2025-10-26,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0167,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0167,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250916-649,2025-09-16,7,1,Frozen,,2025-09-24,Vitrogen,Conventional,Transferred
+EMB-ET-0168,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0168,DON-408,408,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251026-408,2025-10-26,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0169,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0169,DON-649,649,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20250916-649,2025-09-16,7,1,Frozen,,2025-09-24,Vitrogen,Conventional,Transferred
+EMB-ET-0170,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0170,DON-04-08,04-08,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251026-04-08,2025-10-26,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0171,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0171,DON-612,612,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251026-612,2025-10-26,7,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0172,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0172,DON-D3,D3,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251026-D3,2025-10-26,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0173,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0173,DON-D2,D2,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251026-D2,2025-10-26,8,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0174,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0174,DON-612,612,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251026-612,2025-10-26,6,1,Fresh,,,Vitrogen,Conventional,Transferred
+EMB-ET-0175,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0175,DON-597,597,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-597,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0176,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0176,DON-909,909,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-909,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0177,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0177,DON-909,909,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-909,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0178,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0178,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,8,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0179,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0179,DON-909,909,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-909,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0180,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0180,DON-649,649,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-649,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0181,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0181,DON-04-04,04-04,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,OPU-20251105-04-04,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0182,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0182,DON-612,612,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-612,2025-11-05,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0183,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0183,DON-04-04,04-04,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,OPU-20251105-04-04,2025-11-05,5,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0184,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0184,DON-2-4,2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-2-4,2025-11-05,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0185,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0185,DON-2-4,2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-2-4,2025-11-05,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0186,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0186,DON-597,597,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-597,2025-11-05,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0187,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0187,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0188,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0188,DON-967,967,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-967,2025-11-05,5,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0189,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0189,DON-967,967,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-967,2025-11-05,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0190,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0190,DON-991,991,SIR-SM007,SM007,OPU-20251105-991,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0191,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0191,,612+2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-612-2-4,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0192,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0192,DON-991,991,SIR-SM007,SM007,OPU-20251105-991,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0193,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0193,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0194,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0194,DON-609,609,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-609,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0195,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0195,DON-747,747,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-747,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0196,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0196,DON-04-04,04-04,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,OPU-20251105-04-04,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0197,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0197,DON-2-4,2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-2-4,2025-11-05,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0198,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0198,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,5,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0199,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0199,DON-909,909,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-909,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0200,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0200,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0201,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0201,DON-747,747,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-747,2025-11-05,5,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0202,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0202,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-BRAFORDBBQ,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0215,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0215,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-BRAFORDBBQ,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0204,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0204,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0205,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0205,DON-909,909,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-909,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0206,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0206,DON-991,991,SIR-GEO45,GEO45,OPU-20251105-991,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0207,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0207,DON-909,909,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-909,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0208,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0208,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,5,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0226,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0226,DON-909,909,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-909,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0210,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0210,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-BRAFORDBBQ,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0211,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0211,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0212,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0212,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0213,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0213,DON-991,991,SIR-SM007,SM007,OPU-20251105-991,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0214,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0214,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0229,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0229,DON-2-4,2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-2-4,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0216,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0216,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0217,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0217,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-BRAFORDBBQ,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0218,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0218,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-BRAFORDBBQ,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0219,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0219,DON-991,991,SIR-SM007,SM007,OPU-20251105-991,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0220,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0220,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,5,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0221,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0221,,612+2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-612-2-4,2025-11-05,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0222,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0222,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0223,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0223,DON-991,991,SIR-SM007,SM007,OPU-20251105-991,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0224,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0224,DON-609,609,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-609,2025-11-05,8,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0225,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0225,,,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0231,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0231,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-BRAFORDBBQ,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0227,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0227,DON-649,649,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-649,2025-11-05,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0228,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0228,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0237,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0237,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-BRAFORDBBQ,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0230,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0230,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,5,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0239,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0239,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-BRAFORDBBQ,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0232,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0232,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,5,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0233,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0233,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,5,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0234,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0234,DON-991,991,SIR-SM007,SM007,OPU-20251105-991,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0203,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0203,DON-984,984,SIR-MM11,MM11,OPU-20251105-984,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0236,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0236,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,5,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0209,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0209,DON-984,984,SIR-MM11,MM11,OPU-20251105-984,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0238,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0238,DON-991,991,SIR-SM007,SM007,OPU-20251105-991,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0235,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0235,DON-984,984,SIR-MM11,MM11,OPU-20251105-984,2025-11-05,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0240,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0240,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251105-SM006,2025-11-05,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0241,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0241,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-BRAFORDBBQ,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0242,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0242,DON-991,991,SIR-SM007,SM007,OPU-20251105-991,2025-11-05,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0243,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0243,DON-85M,85M,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251106-85M,2025-11-06,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0244,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0244,DON-D2,D2,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251106-D2,2025-11-06,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0245,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0245,DON-29M,29M,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251106-29M,2025-11-06,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0246,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0246,DON-600,600,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251106-600,2025-11-06,4,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0247,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0247,DON-233M,233M,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251106-233M,2025-11-06,5,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0248,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0248,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251106-608,2025-11-06,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0249,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0249,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251106-608,2025-11-06,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0250,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0250,DON-29M,29M,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251106-29M,2025-11-06,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0251,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0251,DON-600,600,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251106-600,2025-11-06,4,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0252,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0252,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251106-608,2025-11-06,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0253,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0253,DON-29M,29M,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251106-29M,2025-11-06,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0254,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0254,DON-29M,29M,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251106-29M,2025-11-06,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0255,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0255,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251106-608,2025-11-06,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0256,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0256,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251106-608,2025-11-06,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0257,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0257,DON-D3,D3,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251106-D3,2025-11-06,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0258,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0258,DON-85M,85M,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251106-85M,2025-11-06,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0259,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0259,DON-D3,D3,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251106-D3,2025-11-06,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0260,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0260,DON-600,600,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251106-600,2025-11-06,4,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0261,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0261,DON-233M,233M,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251106-233M,2025-11-06,5,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0262,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0262,DON-D2,D2,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251106-D2,2025-11-06,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0263,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0263,DON-D2,D2,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251106-D2,2025-11-06,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0264,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0264,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251106-608,2025-11-06,5,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0265,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0265,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251106-608,2025-11-06,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0266,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0266,DON-85M,85M,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,OPU-20251106-85M,2025-11-06,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0267,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0267,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0268,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0268,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,7,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0269,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0269,DON-991,991,SIR-SM007,SM007,OPU-20251105-991,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0270,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0270,DON-402,402,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-402,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0271,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0271,DON-D3,D3,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251106-D3,2025-11-06,4,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0272,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0272,DON-2-4,2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-2-4,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0273,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0273,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0274,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0274,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-BRAFORDBBQ,2025-11-05,7,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0275,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0275,DON-D3,D3,SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,OPU-20251106-D3,2025-11-06,5,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0276,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0276,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0277,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0277,DON-2-4,2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-2-4,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0278,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0278,DON-609,609,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-609,2025-11-05,7,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0279,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0279,DON-747,747,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-747,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0280,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0280,DON-2-4,2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-2-4,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0281,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0281,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0282,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0282,DON-609,609,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-609,2025-11-05,7,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0283,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0283,DON-991,991,SIR-SM007,SM007,OPU-20251105-991,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0284,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0284,DON-984,984,SIR-SM007,SM007,OPU-20251105-984,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Sexed (female),Transferred
+EMB-ET-0285,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0285,DON-2-4,2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-2-4,2025-11-05,7,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0286,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0286,DON-2-4,2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-2-4,2025-11-05,7,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0287,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0287,DON-609,609,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-609,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0288,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0288,DON-402,402,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-402,2025-11-05,7,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0289,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0289,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251105-BRAFORDBBQ,2025-11-05,7,1,Frozen,,2025-11-13,Vettyle,Conventional,Transferred
+EMB-ET-0290,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0290,DON-2-4,2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,OPU-20251105-2-4,2025-11-05,6,1,Frozen,,2025-11-13,Vettyle,Sexed (female),Transferred
+EMB-ET-0291,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0291,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251107-257,2025-11-07,6,1,Frozen,,2025-11-15,Vettyle,Conventional,Transferred
+EMB-ET-0292,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0292,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251107-257,2025-11-07,7,1,Frozen,,2025-11-15,Vettyle,Conventional,Transferred
+EMB-ET-0293,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0293,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251107-257,2025-11-07,7,1,Frozen,,2025-11-15,Vettyle,Conventional,Transferred
+EMB-ET-0294,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0294,DON-248,248,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251107-248,2025-11-07,7,1,Frozen,,2025-11-15,Vettyle,Sexed (female),Transferred
+EMB-ET-0295,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0295,DON-248,248,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251107-248,2025-11-07,7,1,Frozen,,2025-11-15,Vettyle,Conventional,Transferred
+EMB-ET-0296,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0296,DON-18-2,18/2,SIR-MODESTO-209,Modesto 209,OPU-20251118-18-2,2025-11-18,7,1,Frozen,,2025-11-26,Vettyle,Conventional,Transferred
+EMB-ET-0297,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0297,DON-18-2,18/2,SIR-MODESTO-209,Modesto 209,OPU-20251118-18-2,2025-11-18,7,1,Frozen,,2025-11-26,Vettyle,Conventional,Transferred
+EMB-ET-0298,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0298,DON-3012,3012,SIR-MODESTO-209,Modesto 209,OPU-20251118-3012,2025-11-18,7,1,Frozen,,2025-11-26,Vettyle,Conventional,Transferred
+EMB-ET-0299,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0299,DON-18-2,18/2,SIR-MODESTO-209,Modesto 209,OPU-20251118-18-2,2025-11-18,7,1,Frozen,,2025-11-26,Vettyle,Conventional,Transferred
+EMB-ET-0300,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0300,DON-18-2,18/2,SIR-MODESTO-209,Modesto 209,OPU-20251118-18-2,2025-11-18,7,1,Frozen,,2025-11-26,Vettyle,Conventional,Transferred
+EMB-ET-0301,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0301,DON-18-2,18/2,SIR-MODESTO-209,Modesto 209,OPU-20251118-18-2,2025-11-18,7,1,Frozen,,2025-11-26,Vettyle,Conventional,Transferred
+EMB-ET-0302,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0302,DON-18-2,18/2,SIR-MODESTO-209,Modesto 209,OPU-20251118-18-2,2025-11-18,6,1,Frozen,,2025-11-26,Vettyle,Conventional,Transferred
+EMB-ET-0303,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0303,DON-18-2,18/2,SIR-MODESTO-209,Modesto 209,OPU-20251118-18-2,2025-11-18,6,1,Frozen,,2025-11-26,Vettyle,Sexed (female),Transferred
+EMB-ET-0304,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0304,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0305,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0305,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0306,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0306,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0307,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0307,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0308,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0308,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0309,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0309,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0310,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0310,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0311,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0311,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0312,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0312,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0313,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0313,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0314,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0314,DON-204,204,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,OPU-20251123-204,2025-11-23,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0315,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0315,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0316,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0316,DON-602,602,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-602,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0317,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0317,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,OPU-20251123-2-4,2025-11-23,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0318,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0318,DON-984,984,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-984,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0319,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0319,DON-991,991,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-991,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0320,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0320,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,OPU-20251123-2-4,2025-11-23,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0321,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0321,DON-600,600,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-600,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0322,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0322,DON-984,984,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-984,2025-11-23,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0323,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0323,DON-3-4,3/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,OPU-20251123-3-4,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0324,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0324,DON-602,602,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-602,2025-11-23,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0325,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0325,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,OPU-20251123-2-4,2025-11-23,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0326,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0326,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,OPU-20251123-2-4,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0327,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0327,DON-984,984,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-984,2025-11-23,8,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0328,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0328,DON-909,909,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-909,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0329,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0329,DON-984,984,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-984,2025-11-23,8,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0330,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0330,DON-984,984,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-984,2025-11-23,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0331,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0331,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,OPU-20251123-2-4,2025-11-23,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0332,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0332,DON-600,600,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,OPU-20251123-600,2025-11-23,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0333,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0333,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0334,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0334,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0335,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0335,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0336,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0336,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0337,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0337,DON-D2,D2,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-D2,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0338,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0338,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0339,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0339,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0340,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0340,DON-D2,D2,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-D2,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0341,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0341,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0342,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0342,DON-D2,D2,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-D2,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0343,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0343,DON-D2,D2,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-D2,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0344,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0344,DON-D2,D2,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-D2,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0345,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0345,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0346,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0346,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0347,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0347,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0348,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0348,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0349,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0349,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0350,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0350,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0351,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0351,DON-04-04,04-04,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,OPU-20251125-04-04,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0352,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0352,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0353,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0353,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0354,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0354,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0355,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0355,DON-D2,D2,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-D2,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0356,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0356,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0357,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0357,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0358,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0358,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0359,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0359,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0360,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0360,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0361,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0361,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0362,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0362,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0363,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0363,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0364,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0364,DON-D2,D2,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-D2,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0365,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0365,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0366,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0366,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0367,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0367,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0368,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0368,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0369,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0369,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0370,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0370,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0371,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0371,DON-04-04,04-04,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,OPU-20251125-04-04,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0372,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0372,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0373,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0373,DON-825-4,825/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,OPU-20251125-825-4,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0374,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0374,DON-D2,D2,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-D2,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0375,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0375,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0376,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0376,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0377,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0377,DON-BRAFORDBBQ,BrafordBBQ,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0378,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0378,DON-BRAFORDBBQ,BrafordBBQ,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251125-BRAFORDBBQ,2025-11-25,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0379,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0379,DON-609,609,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-609,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0380,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0380,DON-609-9,609/9,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-609-9,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0381,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0381,DON-820-4,820/4,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-820-4,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0382,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0382,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-820,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0383,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0383,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-820,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0384,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0384,DON-820-4,820/4,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-820-4,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0385,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0385,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-820,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0386,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0386,DON-820-4,820/4,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-820-4,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0387,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0387,DON-820-4,820/4,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-820-4,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0388,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0388,DON-820-4,820/4,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-820-4,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0389,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0389,DON-820-4,820/4,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-820-4,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0390,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0390,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,OPU-20251204-820,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0391,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0391,DON-909,909,SIR-SM007,SM007,OPU-20251204-909,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0392,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0392,DON-909-9,909/9,SIR-SM007,SM007,OPU-20251204-909-9,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0393,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0393,DON-909-9,909/9,SIR-SM007,SM007,OPU-20251204-909-9,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0394,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0394,DON-909-9,909/9,SIR-SM007,SM007,OPU-20251204-909-9,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0395,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0395,DON-909-9,909/9,SIR-SM007,SM007,OPU-20251204-909-9,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0396,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0396,DON-909,909,SIR-SM007,SM007,OPU-20251204-909,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0397,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0397,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0398,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0398,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0399,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0399,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0400,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0400,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0401,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0401,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0402,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0402,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0403,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0403,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0404,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0404,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0405,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0405,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0406,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0406,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0407,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0407,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0408,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0408,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0409,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0409,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0410,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0410,DON-MISS-ELEGANT,Miss Elegant,SIR-F1-GULABI,F1 Gulabi,OPU-20251204-MISS-ELEGANT,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0411,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0411,DON-D2,D2,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,OPU-20251204-D2,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0412,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0412,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251204-SM006,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0413,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0413,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251204-SM006,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0414,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0414,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251204-SM006,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0415,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0415,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251204-SM006,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0416,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0416,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251204-SM006,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0417,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0417,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251204-SM006,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0418,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0418,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251204-SM006,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0419,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0419,DON-SM006,SM006,SIR-SM007,SM007,OPU-20251204-SM006,2025-12-04,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0420,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0420,DON-597,597,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0421,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0421,DON-597-9,597/9,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0422,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0422,DON-967,967,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0423,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0423,DON-23035,23035,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0424,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0424,DON-23035,23035,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0425,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0425,DON-23035,23035,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0426,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0426,,612+2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0427,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0427,,612+2/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0428,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0428,DON-04-04,04-04,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0429,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0429,DON-649-9,649/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1043-1,,Vettyle,Conventional,Transferred
+EMB-ET-0430,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0430,DON-649-9,649/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1043-1,,Vettyle,Conventional,Transferred
+EMB-ET-0431,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0431,DON-649-9,649/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1043-1,,Vettyle,Conventional,Transferred
+EMB-ET-0432,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0432,DON-649-9,649/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1043-1,,Vettyle,Sexed (female),Transferred
+EMB-ET-0433,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0433,DON-649-9,649/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1043-1,,Vettyle,Conventional,Transferred
+EMB-ET-0434,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0434,DON-29M,29M,SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,,,7,1,Frozen,DZF-1010-1,,Vettyle,Conventional,Transferred
+EMB-ET-0435,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0435,DON-609,609,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,7,1,Frozen,DZF-1000-1,,Vettyle,Conventional,Transferred
+EMB-ET-0436,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0436,DON-609-9,609/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1045-1,,Vettyle,Conventional,Transferred
+EMB-ET-0437,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0437,DON-609-9,609/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1045-1,,Vettyle,Conventional,Transferred
+EMB-ET-0438,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0438,DON-609-9,609/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1045-1,,Vettyle,Conventional,Transferred
+EMB-ET-0439,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0439,DON-609-9,609/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1045-1,,Vettyle,Conventional,Transferred
+EMB-ET-0440,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0440,DON-609-9,609/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1045-1,,Vettyle,Conventional,Transferred
+EMB-ET-0441,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0441,DON-765-4,765/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,DZF-1040-1,,Vettyle,Conventional,Transferred
+EMB-ET-0442,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0442,DON-602,602,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,DZF-1042-1,,Vettyle,Conventional,Transferred
+EMB-ET-0443,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0443,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,DZF-1056-1,,Vettyle,Conventional,Transferred
+EMB-ET-0444,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0444,DON-820-4,820/4,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,DZF-1056-1,,Vettyle,Conventional,Transferred
+EMB-ET-0445,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0445,DON-820-4,820/4,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,DZF-1056-1,,Vettyle,Conventional,Transferred
+EMB-ET-0446,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0446,DON-820-4,820/4,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,DZF-1056-1,,Vettyle,Conventional,Transferred
+EMB-ET-0447,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0447,DON-820-4,820/4,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,DZF-1056-1,,Vettyle,Conventional,Transferred
+EMB-ET-0448,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0448,DON-609,609,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,DZF-1053-1,,Vettyle,Conventional,Transferred
+EMB-ET-0449,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0449,DON-609-9,609/9,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,DZF-1053-1,,Vettyle,Conventional,Transferred
+EMB-ET-0450,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0450,DON-12691,12691,SIR-GENOSOURCE-CAPTAIN-ET,Genosource Captain-ET,,,7,1,Frozen,DZF-1060-1,,Vettyle,Conventional,Transferred
+EMB-ET-0451,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0451,DON-12691,12691,SIR-GENOSOURCE-CAPTAIN-ET,Genosource Captain-ET,,,7,1,Frozen,DZF-1060-1,,Vettyle,Conventional,Transferred
+EMB-ET-0452,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0452,DON-12691,12691,SIR-GENOSOURCE-CAPTAIN-ET,Genosource Captain-ET,,,7,1,Frozen,DZF-1060-1,,Vettyle,Conventional,Transferred
+EMB-ET-0453,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0453,DON-12691,12691,SIR-GENOSOURCE-CAPTAIN-ET,Genosource Captain-ET,,,7,1,Frozen,DZF-1060-1,,Vettyle,Conventional,Transferred
+EMB-ET-0454,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0454,DON-12691,12691,SIR-GENOSOURCE-CAPTAIN-ET,Genosource Captain-ET,,,7,1,Frozen,DZF-1060-1,,Vettyle,Conventional,Transferred
+EMB-ET-0455,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0455,DON-612,612,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1044-1,,Vettyle,Conventional,Transferred
+EMB-ET-0456,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0456,DON-609-9,609/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1045-1,,Vettyle,Conventional,Transferred
+EMB-ET-0457,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0457,DON-609-9,609/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,7,1,Frozen,DZF-1045-1,,Vettyle,Conventional,Transferred
+EMB-ET-0458,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0458,DON-609-9,609/9,SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,,,6,1,Frozen,DZF-1045-1,,Vettyle,Conventional,Transferred
+EMB-ET-0459,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0459,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,DZF-1018-1,,Vettyle,Conventional,Transferred
+EMB-ET-0460,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0460,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1018-1,,Vettyle,Conventional,Transferred
+EMB-ET-0461,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0461,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1018-1,,Vettyle,Conventional,Transferred
+EMB-ET-0462,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0462,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1018-1,,Vettyle,Conventional,Transferred
+EMB-ET-0463,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0463,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1018-1,,Vettyle,Conventional,Transferred
+EMB-ET-0464,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0464,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1018-3,,Vettyle,Conventional,Transferred
+EMB-ET-0465,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0465,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1018-3,,Vettyle,Conventional,Transferred
+EMB-ET-0466,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0466,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1018-3,,Vettyle,Conventional,Transferred
+EMB-ET-0467,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0467,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1018-3,,Vettyle,Conventional,Transferred
+EMB-ET-0468,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0468,DON-204,204,SIR-MR-H-AUBURN-ROJO-706,MR H AUBURN ROJO 706,,,7,1,Frozen,DZF-1014-1,,Vettyle,Conventional,Transferred
+EMB-ET-0469,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0469,DON-602,602,SIR-MR-V8-160-8,MR V8 160/8,,,6,1,Frozen,DZF-1055-1,,Vettyle,Conventional,Transferred
+EMB-ET-0470,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0470,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1018-3,,Vettyle,Conventional,Transferred
+EMB-ET-0471,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0471,DON-820,820,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,DZF-1018-2,,Vettyle,Conventional,Transferred
+EMB-ET-0472,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0472,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,DZF-1018-2,,Vettyle,Conventional,Transferred
+EMB-ET-0473,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0473,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,DZF-1018-2,,Vettyle,Conventional,Transferred
+EMB-ET-0474,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0474,DON-820-4,820/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,DZF-1018-2,,Vettyle,Conventional,Transferred
+EMB-ET-0475,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0475,DON-820,820,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,DZF-1018-2,,Vettyle,Conventional,Transferred
+EMB-ET-0476,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0476,DON-204,204,SIR-MR-H-AUBURN-ROJO-706,MR H AUBURN ROJO 706,,,6,1,Frozen,DZF-1014-1,,Vettyle,Conventional,Transferred
+EMB-ET-0477,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0477,DON-204,204,SIR-MR-H-AUBURN-ROJO-706,MR H AUBURN ROJO 706,,,6,1,Frozen,DZF-1014-1,,Vettyle,Conventional,Transferred
+EMB-ET-0478,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0478,DON-204,204,SIR-MR-H-AUBURN-ROJO-706,MR H AUBURN ROJO 706,,,7,1,Frozen,DZF-1014-1,,Vettyle,Conventional,Transferred
+EMB-ET-0479,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0479,DON-246,246,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,DZF-1016-6,,Vettyle,Conventional,Transferred
+EMB-ET-0480,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0480,DON-246,246,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1016-1,,Vettyle,Conventional,Transferred
+EMB-ET-0481,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0481,DON-246,246,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1016-1,,Vettyle,Conventional,Transferred
+EMB-ET-0482,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0482,DON-246,246,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1016-1,,Vettyle,Conventional,Transferred
+EMB-ET-0483,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0483,DON-246,246,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1016-1,,Vettyle,Conventional,Transferred
+EMB-ET-0484,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0484,DON-246,246,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1016-1,,Vettyle,Conventional,Transferred
+EMB-ET-0485,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0485,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,DZF-1016-1,,Vettyle,Conventional,Transferred
+EMB-ET-0486,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0486,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1016-1,,Vettyle,Conventional,Transferred
+EMB-ET-0487,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0487,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,DZF-1016-1,,Vettyle,Conventional,Transferred
+EMB-ET-0488,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0488,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,DZF-1016-1,,Vettyle,Conventional,Transferred
+EMB-ET-0489,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0489,DON-747,747,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0490,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0490,DON-747,747,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0491,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0491,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0492,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0492,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0493,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0493,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0494,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0494,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0495,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0495,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0496,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0496,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0497,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0497,DON-257,257,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0498,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0498,DON-612-9,612/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0499,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0499,DON-612-9,612/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0500,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0500,DON-612-9,612/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0501,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0501,DON-612-9,612/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0502,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0502,DON-612-9,612/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0503,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0503,DON-612-9,612/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0504,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0504,DON-612-9,612/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0505,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0505,DON-612-9,612/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0506,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0506,DON-841-4,841/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0507,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0507,DON-841-4,841/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0508,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0508,DON-841-4,841/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0509,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0509,DON-841-4,841/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0510,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0510,DON-841-4,841/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0511,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0511,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0512,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0512,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0513,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0513,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0514,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0514,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0515,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0515,DON-597-9,597/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0516,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0516,DON-909,909,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0517,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0517,DON-597-9,597/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0518,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0518,DON-597-9,597/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0519,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0519,DON-597-9,597/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0520,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0520,DON-597-9,597/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0521,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0521,DON-248,248,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1022-4,,Vettyle,Conventional,Transferred
+EMB-ET-0522,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0522,DON-248,248,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1022-4,,Vettyle,Conventional,Transferred
+EMB-ET-0523,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0523,DON-248,248,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1022-4,,Vettyle,Conventional,Transferred
+EMB-ET-0524,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0524,DON-248,248,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1022-4,,Vettyle,Conventional,Transferred
+EMB-ET-0525,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0525,DON-248,248,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1022-4,,Vettyle,Conventional,Transferred
+EMB-ET-0526,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0526,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1020-1,,Vettyle,Conventional,Transferred
+EMB-ET-0527,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0527,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1020-1,,Vettyle,Conventional,Transferred
+EMB-ET-0528,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0528,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1020-1,,Vettyle,Conventional,Transferred
+EMB-ET-0529,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0529,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1020-1,,Vettyle,Conventional,Transferred
+EMB-ET-0530,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0530,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1020-1,,Vettyle,Conventional,Transferred
+EMB-ET-0531,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0531,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1020-3,,Vettyle,Conventional,Transferred
+EMB-ET-0532,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0532,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1020-3,,Vettyle,Conventional,Transferred
+EMB-ET-0533,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0533,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1020-3,,Vettyle,Conventional,Transferred
+EMB-ET-0534,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0534,DON-261,261,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1021-1,,Vettyle,Conventional,Transferred
+EMB-ET-0535,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0535,DON-261,261,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1021-1,,Vettyle,Conventional,Transferred
+EMB-ET-0536,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0536,DON-261,261,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1021-1,,Vettyle,Conventional,Transferred
+EMB-ET-0537,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0537,DON-261,261,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1021-1,,Vettyle,Conventional,Transferred
+EMB-ET-0538,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0538,DON-261,261,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1021-1,,Vettyle,Conventional,Transferred
+EMB-ET-0539,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0539,DON-967,967,SIR-SM007,SM007,,,6,1,Frozen,1046-1,,Vettyle,Conventional,Transferred
+EMB-ET-0540,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0540,DON-967,967,SIR-SM007,SM007,,,6,1,Frozen,1046-1,,Vettyle,Conventional,Transferred
+EMB-ET-0541,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0541,DON-967,967,SIR-SM007,SM007,,,6,1,Frozen,1046-1,,Vettyle,Conventional,Transferred
+EMB-ET-0542,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0542,DON-967,967,SIR-SM007,SM007,,,6,1,Frozen,1054-1,,Vettyle,Conventional,Transferred
+EMB-ET-0543,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0543,DON-967,967,SIR-SM007,SM007,,,7,1,Frozen,1054-1,,Vettyle,Conventional,Transferred
+EMB-ET-0544,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0544,DON-602-9,602/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0545,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0545,DON-602-9,602/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0546,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0546,DON-841-4,841/4,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0547,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0547,DON-597-9,597/9,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0548,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0548,DON-747,747,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,8,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0549,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0549,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,8,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0550,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0550,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,8,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0551,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0551,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,8,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0552,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0552,DON-608,608,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,8,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0553,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0553,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,1039-1,,Vettyle,Conventional,Transferred
+EMB-ET-0554,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0554,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,1039-1,,Vettyle,Conventional,Transferred
+EMB-ET-0555,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0555,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,6,1,Frozen,1039-1,,Vettyle,Conventional,Transferred
+EMB-ET-0556,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0556,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,1039-1,,Vettyle,Conventional,Transferred
+EMB-ET-0557,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0557,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,1039-1,,Vettyle,Conventional,Transferred
+EMB-ET-0558,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0558,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,1039-2,,Vettyle,Conventional,Transferred
+EMB-ET-0559,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0559,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,1039-2,,Vettyle,Conventional,Transferred
+EMB-ET-0560,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0560,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,1039-2,,Vettyle,Conventional,Transferred
+EMB-ET-0561,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0561,DON-3-4,3/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,6,1,Frozen,1038-1,,Vettyle,Conventional,Transferred
+EMB-ET-0562,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0562,DON-3-4,3/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,1038-1,,Vettyle,Conventional,Transferred
+EMB-ET-0563,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0563,DON-3-4,3/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,6,1,Frozen,1038-1,,Vettyle,Conventional,Transferred
+EMB-ET-0564,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0564,DON-3-4,3/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,6,1,Frozen,1038-1,,Vettyle,Conventional,Transferred
+EMB-ET-0565,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0565,DON-3-4,3/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,6,1,Frozen,1038-1,,Vettyle,Conventional,Transferred
+EMB-ET-0566,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0566,DON-3-4,3/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,1038-2,,Vettyle,Conventional,Transferred
+EMB-ET-0567,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0567,DON-3-4,3/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,7,1,Frozen,1038-2,,Vettyle,Conventional,Transferred
+EMB-ET-0568,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0568,DON-23035,23035,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Frozen,23035*3569 9-1,,Vettyle,Conventional,Transferred
+EMB-ET-0569,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0569,DON-23035,23035,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Frozen,23035*3569 9-1,,Vettyle,Conventional,Transferred
+EMB-ET-0570,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0570,DON-23035,23035,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Frozen,23035*3569 9-1,,Vettyle,Conventional,Transferred
+EMB-ET-0571,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0571,DON-23035,23035,SIR-MAXIMUS-3567,Maximus 3567,,,6,1,Frozen,23035*3569 9-1,,Vettyle,Conventional,Transferred
+EMB-ET-0572,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0572,DON-23035,23035,SIR-MAXIMUS-3567,Maximus 3567,,,6,1,Frozen,23035*3569 9-1,,Vettyle,Conventional,Transferred
+EMB-ET-0573,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0573,DON-261,261,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1021-1,,Vettyle,Conventional,Transferred
+EMB-ET-0574,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0574,DON-261,261,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1021-1,,Vettyle,Conventional,Transferred
+EMB-ET-0575,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0575,DON-261,261,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1021-1,,Vettyle,Conventional,Transferred
+EMB-ET-0576,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0576,DON-261,261,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1021-1,,Vettyle,Conventional,Transferred
+EMB-ET-0577,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0577,DON-261,261,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1021-1,,Vettyle,Conventional,Transferred
+EMB-ET-0578,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0578,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1020-2,,Vettyle,Conventional,Transferred
+EMB-ET-0579,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0579,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1020-2,,Vettyle,Conventional,Transferred
+EMB-ET-0580,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0580,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1020-2,,Vettyle,Conventional,Transferred
+EMB-ET-0581,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0581,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1020-2,,Vettyle,Conventional,Transferred
+EMB-ET-0582,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0582,DON-23035,23035,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1051-1,,Vettyle,Conventional,Transferred
+EMB-ET-0583,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0583,DON-242,242,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1020-2,,Vettyle,Conventional,Transferred
+EMB-ET-0584,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0584,DON-909,909,SIR-SM007,SM007,,,7,1,Frozen,1057-2,,Vettyle,Conventional,Transferred
+EMB-ET-0585,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0585,DON-909,909,SIR-SM007,SM007,,,7,1,Frozen,1057-2,,Vettyle,Conventional,Transferred
+EMB-ET-0586,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0586,DON-23035,23035,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1051-1,,Vettyle,Conventional,Transferred
+EMB-ET-0587,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0587,DON-23035,23035,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1051-1,,Vettyle,Conventional,Transferred
+EMB-ET-0588,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0588,DON-23035,23035,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1051-1,,Vettyle,Conventional,Transferred
+EMB-ET-0589,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0589,DON-23035,23035,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,1051-1,,Vettyle,Conventional,Transferred
+EMB-ET-0590,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0590,DON-246,246,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1061-2,,Vettyle,Conventional,Transferred
+EMB-ET-0591,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0591,DON-246,246,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1061-2,,Vettyle,Conventional,Transferred
+EMB-ET-0592,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0592,DON-246,246,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1061-2,,Vettyle,Conventional,Transferred
+EMB-ET-0593,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0593,DON-246,246,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1061-2,,Vettyle,Conventional,Transferred
+EMB-ET-0594,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0594,DON-246,246,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,1061-2,,Vettyle,Conventional,Transferred
+EMB-ET-0595,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0595,DON-600-9,600/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,1041-1,,Vettyle,Conventional,Transferred
+EMB-ET-0596,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0596,DON-600-9,600/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,1041-1,,Vettyle,Conventional,Transferred
+EMB-ET-0597,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0597,DON-600-9,600/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,7,1,Frozen,1041-1,,Vettyle,Conventional,Transferred
+EMB-ET-0598,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0598,DON-600-9,600/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,7,1,Frozen,1041-1,,Vettyle,Conventional,Transferred
+EMB-ET-0599,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0599,DON-600-9,600/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,1041-1,,Vettyle,Conventional,Transferred
+EMB-ET-0600,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0600,DON-ANGUS,Angus,SIR-062-M-LOTTO,062 M Lotto,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0601,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0601,DON-ANGUS,Angus,SIR-062-M-LOTTO,062 M Lotto,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0602,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0602,DON-ANGUS,Angus,SIR-062-M-LOTTO,062 M Lotto,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0603,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0603,DON-ANGUS,Angus,SIR-062-M-LOTTO,062 M Lotto,,,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0604,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0604,DON-ANGUS,Angus,SIR-062-M-LOTTO,062 M Lotto,,,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0605,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0605,DON-ANGUS,Angus,SIR-062-M-LOTTO,062 M Lotto,,,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0606,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0606,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0607,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0607,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0608,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0608,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0609,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0609,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0610,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0610,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0611,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0611,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0612,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0612,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0613,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0613,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0614,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0614,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0615,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0615,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0616,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0616,DON-04-08,04-08,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0617,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0617,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0618,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0618,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0619,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0619,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0620,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0620,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0621,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0621,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0622,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0622,DON-D2,D2,SIR-MR-H-LANCASTER-MANSO-585-2,Mr H Lancaster Manso 585/2,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0623,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0623,DON-D2,D2,SIR-MR-H-LANCASTER-MANSO-585-2,Mr H Lancaster Manso 585/2,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0624,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0624,DON-D2,D2,SIR-MR-H-LANCASTER-MANSO-585-2,Mr H Lancaster Manso 585/2,,,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0625,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0625,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0626,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0626,DON-3761,3761,SIR-MAXIMUS-3567,Maximus 3567,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0627,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0627,DON-825-4,825/4,SIR-SM007,SM007,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0628,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0628,DON-825-4,825/4,SIR-SM007,SM007,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0629,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0629,DON-825-4,825/4,SIR-SM007,SM007,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0630,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0630,DON-825-4,825/4,SIR-SM007,SM007,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0631,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0631,DON-967,967,SIR-SM007,SM007,,,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0632,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0632,DON-967,967,SIR-SM007,SM007,,,6,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0633,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0633,DON-967,967,SIR-SM007,SM007,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0634,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0634,DON-967,967,SIR-SM007,SM007,,,7,1,Fresh,,,Vettyle,Conventional,Transferred
+EMB-ET-0635,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0635,DON-04-08,04-08,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,7,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0636,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0636,DON-04-08,04-08,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0637,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0637,DON-04-08,04-08,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,6,1,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0638,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0638,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1060-4,,Vettyle,Sexed (female),Transferred
+EMB-ET-0639,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0639,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1060-4,,Vettyle,Sexed (female),Transferred
+EMB-ET-0640,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0640,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1060-4,,Vettyle,Sexed (female),Transferred
+EMB-ET-0641,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0641,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1060-4,,Vettyle,Sexed (female),Transferred
+EMB-ET-0642,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0642,DON-12691,12691,SIR-GENOSOURCE-CAPTAIN-ET,Genosource Captain-ET,,,7,1,Frozen,1060-4,,Vettyle,Sexed (female),Transferred
+EMB-ET-0643,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0643,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-2,,Vettyle,Sexed (female),Transferred
+EMB-ET-0644,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0644,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-2,,Vettyle,Sexed (female),Transferred
+EMB-ET-0645,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0645,DON-ANGUS,Angus,SIR-062-M-LOTTO,062 M Lotto,,,7,2,Fresh,,,Vettyle,Sexed (female),Transferred
+EMB-ET-0646,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0646,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1060-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0647,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0647,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1060-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0648,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0648,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1060-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0649,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0649,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1060-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0650,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0650,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1060-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0651,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0651,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1060-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0652,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0652,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1060-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0653,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0653,DON-12691,12691,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1060-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0654,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0654,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-2,,Vettyle,Sexed (female),Transferred
+EMB-ET-0655,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0655,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-2,,Vettyle,Sexed (female),Transferred
+EMB-ET-0656,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0656,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-2,,Vettyle,Sexed (female),Transferred
+EMB-ET-0657,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0657,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0658,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0658,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0659,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0659,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0660,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0660,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1033-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0661,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0661,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-3,,Vettyle,Sexed (female),Transferred
+EMB-ET-0662,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0662,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-1,,Vettyle,Sexed (female),Transferred
+EMB-ET-0663,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0663,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1033-1,,Vettyle,Sexed (female),Transferred
+EMB-ET-0664,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0664,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1033-1,,Vettyle,Sexed (female),Transferred
+EMB-ET-0665,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0665,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-1,,Vettyle,Sexed (female),Transferred
+EMB-ET-0666,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0666,DON-KAKKAN,Kakkan,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1033-1,,Vettyle,Sexed (female),Transferred
+EMB-ET-0667,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0667,DON-909,909,SIR-SM007,SM007,,,7,1,Frozen,1057-1,,Vettyle,Conventional,Transferred
+EMB-ET-0668,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0668,DON-909,909,SIR-SM007,SM007,,,7,1,Frozen,1057-1,,Vettyle,Conventional,Transferred
+EMB-ET-0669,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0669,DON-909,909,SIR-SM007,SM007,,,7,1,Frozen,1057-1,,Vettyle,Conventional,Transferred
+EMB-ET-0670,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0670,DON-909,909,SIR-SM007,SM007,,,7,1,Frozen,1057-1,,Vettyle,Conventional,Transferred
+EMB-ET-0671,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0671,DON-909,909,SIR-SM007,SM007,,,7,1,Frozen,1057-1,,Vettyle,Conventional,Transferred
+EMB-ET-0672,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0672,DON-GADDAR,Gaddar,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1035-2,,Vettyle,Sexed (female),Transferred
+EMB-ET-0673,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0673,DON-GADDAR,Gaddar,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1035-2,,Vettyle,Sexed (female),Transferred
+EMB-ET-0674,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0674,DON-GADDAR,Gaddar,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1035-2,,Vettyle,Sexed (female),Transferred
+EMB-ET-0675,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0675,DON-GADDAR,Gaddar,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1035-2,,Vettyle,Sexed (female),Transferred
+EMB-ET-0676,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0676,DON-GADDAR,Gaddar,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1035-2,,Vettyle,Sexed (female),Transferred
+EMB-ET-0677,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0677,DON-GADDAR,Gaddar,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1035-1,,Vettyle,Sexed (female),Transferred
+EMB-ET-0678,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0678,DON-GADDAR,Gaddar,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1035-1,,Vettyle,Sexed (female),Transferred
+EMB-ET-0679,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0679,DON-GADDAR,Gaddar,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1035-1,,Vettyle,Sexed (female),Transferred
+EMB-ET-0680,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0680,DON-GADDAR,Gaddar,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,1035-1,,Vettyle,Sexed (female),Transferred
+EMB-ET-0681,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0681,DON-GADDAR,Gaddar,SIR-CAPTAIN-ET,Captain ET,,,7,1,Frozen,1035-1,,Vettyle,Sexed (female),Transferred
+EMB-ET-0682,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0682,DON-24-1,24/1,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0683,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0683,DON-24-1,24/1,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0684,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0684,DON-24-1,24/1,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0685,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0685,DON-24-1,24/1,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0686,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0686,DON-4-2,4/2,SIR-801-7,801/7,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0687,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0687,DON-8-2,8/2,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0688,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0688,DON-18-2,18/2,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0689,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0689,DON-18-2,18/2,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0690,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0690,DON-8-1,8/1,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0691,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0691,DON-8-1,8/1,SIR-801-7,801/7,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0692,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0692,DON-8-1,8/1,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0693,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0693,DON-8-4,8/4,SIR-801-7,801/7,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0694,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0694,DON-8-2,8/2,SIR-801-7,801/7,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0695,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0695,DON-8-2,8/2,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0696,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0696,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0697,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0697,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0698,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0698,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0699,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0699,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0700,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0700,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0701,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0701,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0702,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0702,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0703,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0703,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0704,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0704,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0705,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0705,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0706,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0706,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0707,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0707,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0708,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0708,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0709,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0709,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0710,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0710,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0711,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0711,DON-230240,230240,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0712,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0712,DON-23040,23040,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0713,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0713,DON-23040,23040,SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0714,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0714,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0715,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0715,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0716,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0716,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0717,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0717,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0718,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0718,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0719,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0719,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0720,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0720,DON-3-51,3-51,SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0721,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0721,DON-04-04,04-04,SIR-WISKEY-60-1,Wiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0722,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0722,DON-04-04,04-04,SIR-WISKEY-60-1,Wiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0723,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0723,DON-04-04,04-04,SIR-WISKEY-60-1,Wiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0724,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0724,DON-04-04,04-04,SIR-WISKEY-60-1,Wiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0725,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0725,DON-04-04,04-04,SIR-WISKEY-60-1,Wiskey 60/1,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0726,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0726,DON-991,991,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0727,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0727,DON-991,991,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0728,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0728,DON-649,649,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0729,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0729,DON-649,649,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0730,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0730,DON-649,649,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0731,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0731,DON-909,909,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0732,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0732,DON-909,909,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0733,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0733,DON-909,909,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0734,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0734,DON-909,909,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,7,1,Fresh,,,Vettyle,,Transferred
+EMB-ET-0735,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0735,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0736,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0736,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0737,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0737,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0738,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0738,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0739,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0739,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0740,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0740,DON-23035,23035,SIR-3567,3567,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0741,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0741,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0742,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0742,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0743,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0743,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0744,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0744,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0745,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0745,DON-820,820,SIR-MR-V8-160-8,MR V8 160/8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0746,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0746,DON-23035,23035,SIR-3567,3567,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0747,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0747,DON-23035,23035,SIR-3567,3567,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0748,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0748,DON-23035,23035,SIR-3567,3567,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0749,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0749,DON-23035,23035,SIR-3567,3567,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0750,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0750,DON-23035,23035,SIR-3567,3567,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0751,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0751,DON-12691,12691,SIR-CAPTAIN-ET,Captain Et,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0752,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0752,DON-12691,12691,SIR-CAPTAIN-ET,Captain Et,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0753,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0753,DON-12691,12691,SIR-GENOSOURCE-CAPTAIN-ET,Genosource Captain-ET,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0754,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0754,DON-12691,12691,SIR-CAPTAIN-ET,Captain Et,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0755,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0755,DON-12691,12691,SIR-CAPTAIN-ET,Captain Et,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0756,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0756,DON-2-4,2/4,SIR-062-LOTTO,062 Lotto,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0757,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0757,DON-2-4,2/4,SIR-062-LOTTO,062 Lotto,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0758,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0758,DON-3761,3761,SIR-3567,3567,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0759,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0759,DON-3761,3761,SIR-3567,3567,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0761,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0761,DON-23020,23020,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0798,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0798,DON-2335,2335,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0795,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0795,DON-PINK-NOSE,Pink Nose,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0774,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0774,DON-23616,23616,SIR-458-7-V8,458/7 V8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0760,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0760,DON-23020,23020,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0764,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0764,DON-23020,23020,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0785,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0785,DON-23108,23108,SIR-458-7-V8,458/7 V8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0786,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0786,DON-23108,23108,SIR-458-7-V8,458/7 V8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0788,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0788,DON-3265,3265,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0794,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0794,DON-PINK-NOSE,Pink Nose,SIR-458-7-V8,458/7 V8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0797,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0797,DON-2335,2335,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0766,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0766,DON-750,750,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0792,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0792,DON-PINK-NOSE,Pink Nose,SIR-458-7-V8,458/7 V8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0770,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0770,DON-23616,23616,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0799,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0799,DON-2335,2335,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0796,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0796,DON-PINK-NOSE,Pink Nose,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0781,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0781,DON-23108,23108,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0780,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0780,DON-23108,23108,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0783,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0783,DON-23108,23108,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0793,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0793,DON-PINK-NOSE,Pink Nose,SIR-458-7-V8,458/7 V8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0768,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0768,DON-750,750,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0773,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0773,DON-23616,23616,SIR-458-7-V8,458/7 V8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0776,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0776,DON-1736,1736,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0777,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0777,DON-1736,1736,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0791,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0791,DON-3265,3265,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0775,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0775,DON-1736,1736,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0787,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0787,DON-3265,3265,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0789,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0789,DON-3265,3265,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0769,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0769,DON-750,750,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0782,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0782,DON-23108,23108,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0771,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0771,DON-23616,23616,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0790,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0790,DON-3265,3265,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0762,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0762,DON-23020,23020,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0784,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0784,DON-23108,23108,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0778,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0778,DON-1736,1736,SIR-458-7-V8,458/7 V8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0763,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0763,DON-23020,23020,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0779,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0779,DON-1736,1736,SIR-458-7-V8,458/7 V8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0765,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0765,DON-750,750,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0767,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0767,DON-750,750,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0772,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0772,DON-23616,23616,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0800,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0800,DON-2335,2335,SIR-458-7-V8,458/7 V8,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0801,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0801,DON-3761,3761,SIR-3567,3567,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0802,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0802,DON-3761,3761,SIR-3567,3567,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0803,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0803,DON-3761,3761,SIR-3567,3567,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0804,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0804,DON-8-2,8/2,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0805,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0805,DON-8-2,8/2,SIR-801-7,801/7,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0806,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0806,DON-8-2,8/2,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0807,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0807,DON-24-1,24/1,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0808,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0808,DON-24-1,24/1,SIR-801-7,801/7,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0809,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0809,DON-24-1,24/1,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0810,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0810,DON-24-1,24/1,SIR-801-7,801/7,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0811,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0811,DON-24-1,24/1,SIR-801-7,801/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0812,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0812,DON-DANI,Dani,SIR-GABRO,Gabro,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0813,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0813,DON-DANI,Dani,SIR-GABRO,Gabro,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0814,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0814,DON-EHF1,EHF1,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0815,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0815,DON-EHF8,EHF8,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0816,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0816,DON-EHF6,EHF6,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0817,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0817,DON-EHF2,EHF2,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0818,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0818,DON-EHF2,EHF2,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0819,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0819,DON-EHF3,EHF3,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0820,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0820,DON-EHF1,EHF1,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0821,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0821,DON-EHF6,EHF6,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0822,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0822,DON-EHF3,EHF3,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0823,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0823,DON-EHF3,EHF3,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0824,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0824,DON-EHF6,EHF6,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0825,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0825,DON-EHF3,EHF3,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0826,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0826,DON-EHF1,EHF1,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0827,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0827,DON-EHF3,EHF3,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0828,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0828,DON-EHF6,EHF6,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0829,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0829,DON-EHF1,EHF1,SIR-ON-DUTY,On Duty,,,7,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0830,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0830,DON-N2HF8,N2HF8,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0831,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0831,DON-N2HF3,N2HF3,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0832,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0832,DON-N2HF2,N2HF2,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0833,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0833,DON-N2HF2,N2HF2,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0834,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0834,DON-N2HF8,N2HF8,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0835,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0835,DON-N2HF3,N2HF3,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0836,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0836,DON-N2HF8,N2HF8,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0837,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0837,DON-N2HF4,N2HF4,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0838,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0838,DON-N2HF8,N2HF8,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0839,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0839,DON-N2HF8,N2HF8,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0840,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0840,DON-N2HF4,N2HF4,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0841,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0841,DON-N2HF4,N2HF4,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0842,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0842,DON-N2HF4,N2HF4,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0843,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0843,DON-N2HF4,N2HF4,SIR-CAPTAIN-ET,Captain ET,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0844,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0844,DON-DANI,Dani,SIR-GABRO,Gabro,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0845,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0845,DON-PAYARI,Payari,SIR-GABRO,Gabro,,,7,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0846,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0846,DON-PAYARI,Payari,SIR-GABRO,Gabro,,,7,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0847,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0847,DON-MANDAR,Mandar,SIR-GABRO,Gabro,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0848,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0848,DON-PAYARI,Payari,SIR-GABRO,Gabro,,,7,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0849,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0849,DON-DANI,Dani,SIR-GABRO,Gabro,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0850,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0850,DON-DANI,Dani,SIR-GABRO,Gabro,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0851,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0851,DON-PAYARI,Payari,SIR-GABRO,Gabro,,,7,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0852,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0852,DON-DANI,Dani,SIR-GABRO,Gabro,,,6,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0853,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0853,DON-PAYARI,Payari,SIR-GABRO,Gabro,,,7,1,Frozen,,,Vettyle,Conventional,Transferred
+EMB-ET-0854,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0854,DON-GHF2,GHF2,SIR-HEAVENLY,Heavenly,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0855,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0855,DON-G2HF2,G2HF2,SIR-HEAVENLY,Heavenly,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0856,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0856,DON-G2HF2,G2HF2,SIR-HEAVENLY,Heavenly,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0857,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0857,DON-GHF2,GHF2,SIR-HEAVENLY,Heavenly,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0858,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0858,DON-GHF2,GHF2,SIR-HEAVENLY,Heavenly,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0859,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0859,DON-GHF16,GHF16,SIR-ON-DUTY,On Duty,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0860,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0860,DON-GHF16,GHF16,SIR-ON-DUTY,On Duty,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0861,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0861,DON-GHF16,GHF16,SIR-ON-DUTY,On Duty,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0862,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0862,DON-G2HF12,G2HF12,SIR-HEAVENLY,Heavenly,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0863,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0863,DON-G2HF12,G2HF12,SIR-HEAVENLY,Heavenly,,,6,1,Frozen,,,Vettyle,Sexed,Transferred
+EMB-ET-0864,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0864,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0865,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0865,DON-2-4,2/4,SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0866,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0866,DON-3-51,3-51,SIR-WHISKEY-1-48,Whiskey 1/48,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0867,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0867,DON-3-51,3-51,SIR-WHISKEY-1-48,Whiskey 1/48,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0868,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0868,DON-3-51,3-51,SIR-WHISKEY-1-48,Whiskey 1/48,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0869,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0869,DON-3-51,3-51,SIR-WHISKEY-1-48,Whiskey 1/48,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0870,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0870,DON-04-08,04-08,SIR-WHISKEY-1-48,Whiskey 1/48,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0871,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0871,DON-04-08,04-08,SIR-WHISKEY-1-48,Whiskey 1/48,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0872,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0872,DON-04-08,04-08,SIR-WHISKEY-1-48,Whiskey 1/48,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0873,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0873,DON-984,984,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0874,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0874,DON-608,608,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0875,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0875,DON-608,608,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0876,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0876,DON-608,608,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0877,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0877,DON-608,608,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0878,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0878,DON-609,609,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0879,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0879,DON-991,991,SIR-709-SEXED,709 Sexed,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0880,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0880,DON-991,991,SIR-709-SEXED,709 Sexed,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0881,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0881,DON-991,991,SIR-709-SEXED,709 Sexed,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0882,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0882,DON-991,991,SIR-709-SEXED,709 Sexed,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0883,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0883,DON-602-9,602/9,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0884,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0884,DON-602-9,602/9,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0885,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0885,DON-825-4,825/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0886,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0886,DON-825-4,825/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0887,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0887,DON-825-4,825/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0888,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0888,DON-825-4,825/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0889,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0889,DON-825-4,825/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0890,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0890,DON-825-4,825/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0891,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0891,DON-825-4,825/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0892,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0892,DON-825-4,825/4,SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0893,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0893,DON-3761,3761,SIR-MAXIMUS,Maximus,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0894,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0894,DON-3761,3761,SIR-MAXIMUS,Maximus,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0895,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0895,DON-3761,3761,SIR-MAXIMUS,Maximus,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0896,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0896,DON-3761,3761,SIR-MAXIMUS,Maximus,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0897,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0897,DON-3761,3761,SIR-MAXIMUS,Maximus,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0898,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0898,DON-825-4,825/4,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0899,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0899,DON-825-4,825/4,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0900,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0900,DON-967-9,967/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0901,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0901,DON-967-9,967/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0902,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0902,DON-967-9,967/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0903,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0903,DON-967-9,967/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0904,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0904,DON-967-9,967/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0905,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0905,DON-967-9,967/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0906,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0906,DON-967-9,967/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0907,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0907,DON-967-9,967/9,SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0908,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0908,DON-631-9,631/9,SIR-SM007,SM007,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0909,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0909,DON-631-9,631/9,SIR-SM007,SM007,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0910,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0910,DON-631-9,631/9,SIR-SM007,SM007,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0911,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0911,DON-MAHPARA,Mahpara,SIR-MUFASA,Mufasa,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0912,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0912,DON-MAHPARA,Mahpara,SIR-MUFASA,Mufasa,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0913,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0913,DON-MAHPARA,Mahpara,SIR-MUFASA,Mufasa,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0914,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0914,DON-3265,3265,SIR-V8-458-7,V8 458/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0915,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0915,DON-3265,3265,SIR-V8-458-7,V8 458/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0916,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0916,DON-3265,3265,SIR-V8-458-7,V8 458/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0917,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0917,DON-3265,3265,SIR-V8-458-7,V8 458/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0918,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0918,DON-3265,3265,SIR-V8-458-7,V8 458/7,,,7,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0919,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0919,DON-258-3,258/3,SIR-CAMBRIDGE,Cambridge,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0920,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0920,DON-ANGUS-MIXED,Angus Mixed,SIR-NEW-BLOOD,New Blood,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0921,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0921,DON-ANGUS-MIXED,Angus Mixed,SIR-NEW-BLOOD,New Blood,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0922,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0922,DON-ANGUS-MIXED,Angus Mixed,SIR-NEW-BLOOD,New Blood,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0923,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0923,DON-258-3,258/3,SIR-CAMBRIDGE,Cambridge,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0924,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0924,DON-258-3,258/3,SIR-CAMBRIDGE,Cambridge,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0925,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0925,DON-258-3,258/3,SIR-CAMBRIDGE,Cambridge,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0926,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0926,DON-ANGUS-MIXED,Angus Mixed,SIR-NEW-BLOOD,New Blood,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0927,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0927,DON-258-3,258/3,SIR-CAMBRIDGE,Cambridge,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0928,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0928,DON-258-3,258/3,SIR-CAMBRIDGE,Cambridge,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0929,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0929,DON-258-3,258/3,SIR-CAMBRIDGE,Cambridge,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0930,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0930,DON-ANGUS-MIXED,Angus Mixed,SIR-NEW-BLOOD,New Blood,,,6,1,Frozen,,,Vettyle,,Transferred
+EMB-ET-0931,Recorded on the transfer sheet; no laboratory embryo ID exists,ET-0931,DON-258-3,258/3,SIR-CAMBRIDGE,Cambridge,,,6,1,Frozen,,,Vettyle,,Transferred

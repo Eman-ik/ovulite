@@ -1,0 +1,1257 @@
+﻿dataset,record_id,field,recorded_value,output_value,reason
+embryo_transfers,ET-0022,embryo_stage,"6,7","6,7",Two stages recorded for one transfer; kept as written
+embryo_transfers,ET-0024,embryo_stage,"6,7","6,7",Two stages recorded for one transfer; kept as written
+embryo_transfers,ET-0027,embryo_stage,"6,8","6,8",Two stages recorded for one transfer; kept as written
+embryo_transfers,ET-0053,embryo_stage,"6,6","6,6",Two stages recorded for one transfer; kept as written
+embryo_transfers,ET-0057,embryo_stage,"7,8","7,8",Two stages recorded for one transfer; kept as written
+embryo_transfers,ET-0063,embryo_stage,"7,7","7,7",Two stages recorded for one transfer; kept as written
+embryo_transfers,ET-0157,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0175,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0176,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0177,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0178,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0179,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0180,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0181,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0182,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0184,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0185,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0186,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0188,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0189,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0190,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0191,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0192,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0193,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0194,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0195,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0196,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0197,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0198,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0199,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0200,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0201,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0202,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0215,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0204,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0206,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0207,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0208,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0210,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0211,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0212,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0213,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0214,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0229,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0217,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0218,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0219,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0220,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0221,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0224,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0225,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0231,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0227,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0228,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0237,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0230,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0239,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0232,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0233,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0234,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0203,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0236,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0209,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0238,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0235,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0240,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0250,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0253,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0259,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0266,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0267,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0268,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0271,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0272,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0276,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0284,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0285,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0287,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0288,expected_calving_date,Abort 6/23/2026,,An abortion was written in the expected-calving cell; recorded as a pregnancy loss
+embryo_transfers,ET-0289,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0290,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0294,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0303,semen_type,Sexed Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0330,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0359,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0366,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0380,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0381,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0382,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0384,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0386,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0387,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0388,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0392,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0393,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0397,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0397,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0398,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0399,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0400,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0401,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0401,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0402,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0403,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0403,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0404,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0405,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0406,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0407,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0408,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0408,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0409,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0409,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0410,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0411,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0411,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0413,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0415,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0416,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0418,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0418,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0419,donor_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0421,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0423,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0426,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0427,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0432,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0433,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0438,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0440,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0444,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0446,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0450,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0451,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0452,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0454,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0455,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0458,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0462,sire_breed,Beef Crossbred,Beef crossbred,Breed spelling standardised
+embryo_transfers,ET-0463,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0472,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0477,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0539,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0540,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0541,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0542,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0543,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0568,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0569,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0570,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0571,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0572,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0584,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0585,sire_breed,Cross Breed,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0600,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0601,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0602,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0603,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0604,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0605,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0606,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0606,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0607,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0607,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0607,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0608,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0608,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0608,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0609,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0609,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0609,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0610,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0610,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0610,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0611,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0611,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0611,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0612,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0612,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0612,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0613,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0613,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0613,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0614,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0614,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0614,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0615,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0615,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0615,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0616,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0617,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0618,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0619,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0620,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0621,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0622,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0623,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0624,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0625,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0625,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0626,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0626,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0626,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0627,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0628,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0629,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0630,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0631,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0632,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0633,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0634,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0635,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0636,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0637,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0638,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0638,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0638,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0639,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0639,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0639,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0640,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0640,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0640,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0641,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0641,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0641,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0642,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0642,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0642,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0643,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0643,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0644,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0644,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0645,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0646,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0646,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0646,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0647,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0647,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0647,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0648,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0648,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0648,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0649,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0649,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0649,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0650,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0650,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0650,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0651,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0651,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0651,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0652,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0652,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0652,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0653,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0653,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0653,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0654,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0654,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0655,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0655,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0656,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0656,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0657,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0657,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0658,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0658,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0659,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0659,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0660,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0660,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0661,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0661,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0662,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0662,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0663,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0663,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0664,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0664,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0665,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0665,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0666,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0666,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0667,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0668,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0669,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0670,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0671,sire_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0671,semen_type,COnventional,Conventional,Semen type standardised
+embryo_transfers,ET-0672,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0672,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0673,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0673,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0674,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0674,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0675,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0675,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0676,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0676,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0677,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0677,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0678,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0678,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0679,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0679,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0680,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0680,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0681,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0681,semen_type,Pre-Sorted for Female,Sexed (female),Semen type standardised
+embryo_transfers,ET-0682,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0682,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0683,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0683,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0684,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0684,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0685,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0685,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0686,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0686,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0687,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0687,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0688,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0688,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0689,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0689,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0690,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0690,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0691,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0691,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0692,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0692,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0693,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0693,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0694,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0694,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0695,semen_type,Model Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0695,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0696,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0696,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0697,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0697,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0698,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0698,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0699,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0699,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0700,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0700,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0701,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0701,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0702,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0702,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0703,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0703,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0704,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0704,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0705,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0705,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0706,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0706,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0707,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0707,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0708,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0708,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0709,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0709,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0710,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0710,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0711,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0711,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0712,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0712,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0713,semen_type,Zayyan Cattle Farm,,Farm name typed in the Semen type column; semen type not recorded
+embryo_transfers,ET-0713,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column on a shifted row; moved to sire breed
+embryo_transfers,ET-0714,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0715,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0716,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0717,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0718,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0719,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0720,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0721,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0722,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0723,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0724,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0725,sire_breed,(SIRE BW EPD) Red Brahman,Red Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0726,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0727,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0728,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0729,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0730,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0731,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0732,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0733,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0734,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0735,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0736,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0737,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0738,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0739,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0740,sire_breed,(SIRE BW EPD) Breford,Breford,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0740,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0741,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0742,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0743,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0744,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0745,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0746,sire_breed,(SIRE BW EPD) Breford,Breford,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0746,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0747,sire_breed,(SIRE BW EPD) Breford,Breford,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0747,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0748,sire_breed,(SIRE BW EPD) Breford,Breford,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0748,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0749,sire_breed,(SIRE BW EPD) Breford,Breford,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0749,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0750,sire_breed,(SIRE BW EPD) Breford,Breford,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0750,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0751,sire_breed,(SIRE BW EPD) Holstien Fresiam,Holstien Fresiam,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0751,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0752,sire_breed,(SIRE BW EPD) Holstien Fresiam,Holstien Fresiam,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0752,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0753,sire_breed,(SIRE BW EPD) Holstien Fresiam,Holstien Fresiam,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0753,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0754,sire_breed,(SIRE BW EPD) Holstien Fresiam,Holstien Fresiam,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0754,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0755,sire_breed,(SIRE BW EPD) Holstien Fresiam,Holstien Fresiam,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0755,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0756,sire_breed,(SIRE BW EPD) Angus,Angus,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0757,sire_breed,(SIRE BW EPD) Angus,Angus,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0758,sire_breed,(SIRE BW EPD) Breford,Breford,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0758,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0759,sire_breed,(SIRE BW EPD) Breford,Breford,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0759,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0759,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0761,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0798,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0795,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0774,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0760,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0764,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0785,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0786,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0788,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0794,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0797,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0766,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0792,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0770,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0799,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0796,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0781,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0780,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0783,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0793,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0768,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0773,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0776,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0777,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0791,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0775,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0787,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0789,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0769,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0782,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0771,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0790,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0762,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0784,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0778,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0763,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0779,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0765,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0767,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0772,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0800,sire_breed,(SIRE BW EPD) Grey Brahman,Grey Brahman,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0801,sire_breed,(SIRE BW EPD) Breford,Breford,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0801,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0802,sire_breed,(SIRE BW EPD) Breford,Breford,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0802,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0803,sire_breed,(SIRE BW EPD) Breford,Breford,Sire breed typed in the SIRE BW EPD column; moved to sire breed
+embryo_transfers,ET-0803,sire_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0814,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0814,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0814,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0815,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0815,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0815,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0816,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0816,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0816,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0817,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0817,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0817,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0818,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0818,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0818,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0819,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0819,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0819,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0820,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0820,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0820,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0821,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0821,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0821,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0822,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0822,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0822,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0823,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0823,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0823,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0824,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0824,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0824,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0825,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0825,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0825,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0826,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0826,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0826,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0827,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0827,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0827,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0828,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0828,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0828,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0829,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0829,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0829,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0830,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0830,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0830,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0831,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0831,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0831,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0832,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0832,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0832,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0833,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0833,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0833,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0834,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0834,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0834,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0835,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0835,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0835,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0836,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0836,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0836,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0837,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0837,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0837,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0838,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0838,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0838,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0839,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0839,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0839,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0840,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0840,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0840,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0841,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0841,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0841,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0842,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0842,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0842,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0843,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0843,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0843,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0854,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0854,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0854,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0854,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0855,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0855,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0855,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0855,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0856,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0856,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0856,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0856,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0857,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0857,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0857,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0857,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0858,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0858,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0858,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0858,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0859,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0859,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0859,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0859,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0860,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0860,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0860,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0860,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0861,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0861,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0861,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0861,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0862,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0862,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0862,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0862,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0863,recipient_breed,HF,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0863,donor_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0863,sire_breed,Holstien Fresian,Holstein Friesian,Breed spelling standardised
+embryo_transfers,ET-0863,semen_type,Sex,Sexed,Semen type standardised
+embryo_transfers,ET-0864,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0865,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0866,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0867,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0868,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0869,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0870,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0871,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0872,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0873,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0874,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0875,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0876,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0877,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0878,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0879,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0880,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0881,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0882,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0883,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0884,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0885,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0886,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0887,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0888,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0889,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0890,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0891,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0892,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0893,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0893,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0894,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0894,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0895,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0895,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0896,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0896,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0897,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0897,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0898,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0899,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0900,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0901,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0902,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0903,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0904,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0905,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0906,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0907,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0908,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0909,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0910,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0911,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0911,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0912,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0912,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0913,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0913,donor_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0914,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0914,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0915,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0915,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0916,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0916,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0917,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0917,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0918,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0918,donor_breed,Breford,Braford,Breed spelling standardised
+embryo_transfers,ET-0919,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0920,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0921,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0922,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0923,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0924,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0925,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0926,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0927,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0928,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0929,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0930,recipient_breed,Cross,Crossbred,Breed spelling standardised
+embryo_transfers,ET-0931,recipient_breed,Cross,Crossbred,Breed spelling standardised
+recipient_treatments,CYC-0001-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0001-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0001-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0002-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0002-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0002-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0002,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatments,CYC-0003-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0003-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0003-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0004-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0004-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0004-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0004,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatments,CYC-0005-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0005-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0005-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0005,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatments,CYC-0006-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0006-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0006-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0006,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatments,CYC-0007-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0007-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0007-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0007,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatments,CYC-0008-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0008-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0008-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0009-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0009-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0009-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0009,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatments,CYC-0010-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0010-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0010-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0011-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0011-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0011-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0011,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatments,CYC-0012-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0012-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0012-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0013-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0013-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0013-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0014-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0014-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0014-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0014,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatments,CYC-0015-T1,treatment_date,14/4 2025,2025-04-14,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0015-T2,treatment_date,22/4/2025,2025-04-22,Date typed as text; read as day/month/year
+recipient_treatments,CYC-0015-T3,treatment_date,23/4/2025,2025-04-23,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0016,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0018,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0021,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0024,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0030,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0031,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0032,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0033,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0034,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0035,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0036,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0037,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0042,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0050,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0056,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0062,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0063,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0064,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0065,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0066,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0068,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0069,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0070,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0071,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0073,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0075,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0077,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0078,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0080,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0082,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0083,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0086,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0087,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0088,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0089,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0091,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0093,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0095,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0097,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0099,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0102,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0115,abort_date,17/10/25,2025-10-17,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0122,cl_size_mm,No,,Not a measurement; left blank
+recipient_treatment_cycles,CYC-0155,et_date,27/09/25,2025-09-27,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0155,cl_check_date,27/09/25,2025-09-27,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0156,cl_check_date,27/09/25,2025-09-27,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0157,et_date,27/09/25,2025-09-27,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0157,cl_check_date,27/09/25,2025-09-27,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0158,et_date,27/09/25,2025-09-27,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0158,cl_check_date,27/09/25,2025-09-27,Date typed as text; read as day/month/year
+recipient_treatment_cycles,CYC-0299,cl_check_date,7,,Not a recognisable date; left blank
+recipient_treatment_cycles,CYC-0300,cl_check_date,7,,Not a recognisable date; left blank
+recipient_treatment_cycles,CYC-0300,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0301,et_date,14,,Not a recognisable date; left blank
+recipient_treatment_cycles,CYC-0301,cl_check_date,7,,Not a recognisable date; left blank
+recipient_treatment_cycles,CYC-0301,pregnancy_check_date,2/12/1900,,Impossible date 1900-02-12 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0386,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0540,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0541,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0542,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0546,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0547,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0550,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0551,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0552,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0554,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0555,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0556,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0557,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0558,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0559,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0560,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0561,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0562,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0563,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0565,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0566,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0568,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0571,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0572,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0575,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0577,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0580,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0581,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0582,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0583,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0584,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0585,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0587,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0589,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0590,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0591,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0592,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0594,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0596,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0597,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0601,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0602,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0603,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0605,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0606,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0610,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0611,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0614,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0616,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0617,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0618,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0623,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0627,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0628,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0630,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0636,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0638,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0639,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0642,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0643,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0646,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0649,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0650,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0653,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0655,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0656,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0657,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0659,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0660,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0662,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0664,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0667,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0669,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0673,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0677,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0681,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0686,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0691,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatment_cycles,CYC-0692,pregnancy_check_date,1/29/1900,,Impossible date 1900-01-29 (a small number or mistyped year stored as a date); left blank
+recipient_treatments,CYC-0986-T1,treatment_date,Natural,,Not a recognisable date; left blank
+recipient_treatment_cycles,CYC-0986,cl_check_date,1/5/1900,,Impossible date 1900-01-05 (a small number or mistyped year stored as a date); left blank
+ivf_lab_batches,Matrix Dairy row 16,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 17,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 18,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 19,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 21,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 22,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 24,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 26,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 27,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 28,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 29,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 30,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 31,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 32,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 33,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 34,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 36,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 38,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 39,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Matrix Dairy row 40,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 16,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 17,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 18,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 19,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 21,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 22,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 24,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 26,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 27,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 28,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 29,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 30,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 31,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 32,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 33,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 34,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 36,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 38,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 39,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+ivf_lab_batches,Ghani DairyIVF row 40,cleavage_rate,#VALUE!,,Spreadsheet formula error; left blank
+donors,DON-AZIZ-AMIN-475,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-188,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-467,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-2250,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-239,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-85,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-236,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-179,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-018,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-453,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-276,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-504,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-425,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-409,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-510,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-423,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-2191,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-267,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-2211,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-2257,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-311,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-232,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-362,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-53,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-88,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-98,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-2531,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-106,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-288,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-366,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-330,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-2517,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-475,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-188,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-82,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-247,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-2149,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-467,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-466,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-104,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-AZIZ-AMIN-19,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9840,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9063,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7535,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9783,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9649,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-8711,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-8875,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9434,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-8950,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-6831,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9384,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9346,breed,HF,Holstein Friesian,Breed spelling standardised
+ivf_lab_batches,IVF-EASTERN-20260404-07,cleavage_rate,1.684211,,"Cleavage rate above 100% as written (1.684211); left blank, counts kept"
+donors,DON-EASTERN-9600,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9322,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9307,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7041,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7600,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7862,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9644,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-6757,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9197,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7461,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7842,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-5706,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7729,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7468,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9023,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9724,breed,HF,Holstein Friesian,Breed spelling standardised
+ivf_lab_batches,IVF-EASTERN-20260404-15,cleavage_rate,1.2,,"Cleavage rate above 100% as written (1.2); left blank, counts kept"
+donors,DON-EASTERN-9516,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9359,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9412,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-8062,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9591,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7563,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9163,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9756,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9047,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9554,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9203,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7133,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7530,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-8417,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9493,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-6984,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-4734,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7334,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-7522,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-EASTERN-9191,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-438,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6031,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6105,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6525,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6684,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6516,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6648,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-266,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6456,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6045,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-596,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6517,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6397,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6513,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6621,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-731,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-226,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6715,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6120,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6151,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6442,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6149,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6636,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-574,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6197,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-528,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6431,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-224,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-500,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-899,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6594,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6642,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6612,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6354,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6131,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-599,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-427,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6113,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6209,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-254,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-817,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6381,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-656,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-847,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-737,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-229,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-778,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-191,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6536,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-217,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-833,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6460,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6146,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6637,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6527,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6235,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-171,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-879,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6297,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6301,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6541,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-255,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-109,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6041,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6558,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6030,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6050,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6078,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6732,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6507,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6590,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-271,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6718,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-892,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6156,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6204,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-526,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6213,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6234,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6272,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-1041,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6537,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-130,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-611,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6106,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6480,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6356,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6449,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6688,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6734,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-903,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6029,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6119,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-1026,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-522,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-600,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6620,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-GHANI-6650,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18589,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-17506,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-17254,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2401,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11356,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2701,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2353,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18561,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-21143,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-21191,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-119115,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11620,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-16035,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11132,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18533,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-21435,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-10887,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2549,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2733,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2685,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2643,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2674,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11074,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11060,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11360,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2667,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2046,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2597,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11496,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-1308,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11332,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-19106,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-21429,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2064,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18453,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-16024,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18511,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-10763,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18545,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2221,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18585,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-33636,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18564,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-33636,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18565,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18514,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11556,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18699,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-1890,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18507,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2385,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-10668,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-1266,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-19186,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-15534,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11625,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-17442,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11275,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2039,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-78359,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2442,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11218,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-121126,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18698,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2107,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11397,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2092,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-16078,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-17202,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2097,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-10834,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18510,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2831,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18621,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18570,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11584,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2241,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-19169,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-10850,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2283,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11403,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2625,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-18195,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-19177,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-19588,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-19113,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-21221,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-78368,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-78360,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-75370,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11131,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-78367,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2270,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-26408,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-280,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2759,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-11080,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-14787,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-19162,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-2228,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-102,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-078,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-410,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-94,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-289,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-160,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-299,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-417,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-101,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-321,breed,HF,Holstein Friesian,Breed spelling standardised
+donors,DON-MATRIX-172,breed,HF,Holstein Friesian,Breed spelling standardised
+Hamza Saeed,row 11,column 5,4/3/3036,,Impossible date 3036-04-03 (a small number or mistyped year stored as a date); left blank
+ai_records,AI-021,technician,,,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-022,technician,,,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-023,technician,,,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-024,technician,,,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-025,technician,,,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-026,technician,,,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-027,technician,,,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-030,technician,(Additional Notes) Ahmad,Ahmad,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-031,technician,(Additional Notes) Talal,Talal,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-033,technician,(Additional Notes) Ahmad,Ahmad,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-034,technician,(Additional Notes) Ahmad,Ahmad,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-035,technician,(Additional Notes) Talal,Talal,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
+ai_records,AI-037,sire_recorded,(Tech) 706 Conventional,706 Conventional,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-038,sire_recorded,(Tech) SK1,SK1,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-039,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-040,sire_recorded,(Tech) Lotto Sexed,Lotto Sexed,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-041,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-042,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-043,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-044,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-045,sire_recorded,(Tech) SK1,SK1,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-046,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-047,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-048,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-049,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-050,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-051,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-052,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-053,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-054,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-055,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-056,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-057,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date

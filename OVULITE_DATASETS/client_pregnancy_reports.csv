@@ -1,0 +1,190 @@
+﻿report_line_id,report,client_id,report_date,line_number,et_date,recipient_tag,donor_recorded,donor_breed_recorded,sire_recorded,client_on_line,pc1_date,pc1_result_recorded,pc1_status,pc2_date,pc2_result_recorded,pc2_status,pregnancy_loss_recorded,calving_outcome_recorded,days_in_pregnancy,expected_calving_date,notes,transfer_id,matches_transfer_record,differences
+RPT-DAWOOD-001,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,,,R1,D2,,MR. CLAYTON SLUGGER,,,Pregnant,Pregnant,,Stillbirth,,,Stillbirth,,,,ET-0017,Yes,
+RPT-DAWOOD-002,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,,,R4,D2,,MR. CLAYTON SLUGGER,,,Pregnant,Pregnant,,Calved,,,Calved,,,,ET-0032,Yes,
+RPT-DAWOOD-003,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,32144,,32144,D2,,MR. CLAYTON SLUGGER,,,Pregnant,Pregnant,2026-02-25,Open,Not Pregnant,,,,,,ET-0113,Yes,
+RPT-DAWOOD-004,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,32216,,32216,D2,,MR. CLAYTON SLUGGER,,,Pregnant,Pregnant,2026-02-25,Abort at 185 Day,,Abort at 185 Day,,,,,ET-0132,Yes,
+RPT-DAWOOD-005,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,32824,,32824,D2,,BRC MR. JUMANJI 67,,,Pregnant,Pregnant,2026-02-25,Pregnant,Pregnant,,,226,2026-07-31,,ET-0165,Yes,
+RPT-DAWOOD-006,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,272,,272,D3,,BRC MR. JUMANJI 67,,2025-12-12,Pregnant,Pregnant,2026-02-26,Open,Not Pregnant,,,,,,ET-0257,Yes,
+RPT-DAWOOD-007,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,277,,277,D3,,BRC MR. JUMANJI 67,,2025-12-12,Pregnant,Pregnant,2026-02-26,Open,Not Pregnant,,,,,,ET-0259,Yes,
+RPT-DAWOOD-008,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,32057,,32057,D2,,BRC Dutton 376/8,,2026-01-06,Pregnant,Pregnant,2026-02-25,Open,Not Pregnant,,,,,,ET-0337,Yes,
+RPT-DAWOOD-009,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,32293,,32293,D2,,BRC Dutton 376/8,,2026-01-06,Pregnant,Pregnant,2026-02-25,Pregnant,Pregnant,,,196,2026-08-30,,ET-0340,Yes,
+RPT-DAWOOD-010,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,32386,,32386,D2,,BRC Dutton 376/8,,2026-01-06,Pregnant,Pregnant,2026-02-25,Open,Not Pregnant,,,,,,ET-0342,Yes,
+RPT-DAWOOD-011,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,197,,197,D2,,BRC Dutton 376/8,,2026-01-06,Pregnant,Pregnant,2026-02-25,Pregnant,Pregnant,,,196,2026-08-30,,ET-0355,Yes,
+RPT-DAWOOD-012,Mr. Dawood confirmed IVF pregnancy report,CL-DAWOOD,2026-06-17,328,,328,D2,,BRC Dutton 376/8,,2026-01-06,Pregnant,Pregnant,2026-02-25,Open,Not Pregnant,,,,,,ET-0364,Yes,
+RPT-DAWOOD-013,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,1,2025-05-21,R1,D2,,MR. CLAYTON SLUGGER,,,Pregnant,Pregnant,,,,,,414,,,ET-0017,Yes,
+RPT-DAWOOD-014,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,2,2025-06-20,R4,D2,,MR. CLAYTON SLUGGER,,,Pregnant,Pregnant,,,,,,384,,,ET-0032,Yes,
+RPT-DAWOOD-015,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,3,2025-10-27,32144,D2,,MR. CLAYTON SLUGGER,,,Pregnant,Pregnant,,,,,,255,,,ET-0113,Yes,
+RPT-DAWOOD-016,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,4,2025-10-27,32216,D2,,MR. CLAYTON SLUGGER,,,Pregnant,Pregnant,,,,,,255,,,ET-0132,Yes,
+RPT-DAWOOD-017,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,5,2025-11-03,32824,D2,,BRC MR. JUMANJI 67,,,Pregnant,Pregnant,,,,,,248,,,ET-0165,Yes,
+RPT-DAWOOD-018,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,6,2025-11-14,272,D3,,BRC MR. JUMANJI 67,,,Pregnant,Pregnant,,,,,,237,,,ET-0257,Yes,
+RPT-DAWOOD-019,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,7,2025-11-14,277,D3,,BRC MR. JUMANJI 67,,,Pregnant,Pregnant,,,,,,237,,,ET-0259,Yes,
+RPT-DAWOOD-020,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,8,2025-12-03,32057,D2,,BRC Dutton 376/8,,,Pregnant,Pregnant,,,,,,218,,,ET-0337,Yes,
+RPT-DAWOOD-021,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,9,2025-12-03,32293,D2,,BRC Dutton 376/8,,,Pregnant,Pregnant,,,,,,218,,,ET-0340,Yes,
+RPT-DAWOOD-022,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,10,2025-12-03,32386,D2,,BRC Dutton 376/8,,,Pregnant,Pregnant,,,,,,218,,,ET-0342,Yes,
+RPT-DAWOOD-023,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,11,2025-12-03,197,D2,,BRC Dutton 376/8,,,Pregnant,Pregnant,,,,,,218,,,ET-0355,Yes,
+RPT-DAWOOD-024,Mr. Dawood pregnancy record,CL-DAWOOD,2026-01-18,12,2025-12-03,328,D2,,BRC Dutton 376/8,,,Pregnant,Pregnant,,,,,,218,,,ET-0364,Yes,
+RPT-PALARI-001,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,1,2025-11-13,55,612,,Mr Karu Manso 800,WP,,Pregnant,Pregnant,,Open,Not Pregnant,Aborted,,,,,ET-0182,Differs,Report records an abortion; register does not
+RPT-PALARI-002,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,2,2025-11-13,112,2/4,,Mr Karu Manso 800,SFQ,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-08-10,,ET-0185,Yes,
+RPT-PALARI-003,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,3,2025-11-13,125,909,,Mr Karu Manso 800,NM,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-08-10,,ET-0226,Yes,
+RPT-PALARI-004,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,4,2025-11-13,139,2/4,,Mr Karu Manso 800,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-08-10,,ET-0229,Yes,
+RPT-PALARI-005,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,5,2025-11-14,302,2/4,,Mr Karu Manso 800,SFQ,,Pregnant,Pregnant,,Open,Not Pregnant,Aborted,,,,,ET-0277,Differs,Report records an abortion; register does not
+RPT-PALARI-006,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,6,2025-11-14,343,747,,Mr Karu Manso 800,WP,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-08-11,,ET-0279,Yes,
+RPT-PALARI-007,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,7,2025-11-14,349,609,,Mr Karu Manso 800,NM,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-08-11,,ET-0282,Yes,
+RPT-PALARI-008,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,8,2025-11-30,276,909,,Mr H Pride of Maddox Manso 684/8,WP,,Pregnant,Pregnant,,Open,Not Pregnant,Aborted,,,,,ET-0304,Differs,Report records an abortion; register does not
+RPT-PALARI-009,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,9,2025-11-30,82,909,,Mr H Pride of Maddox Manso 684/8,SFQ,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-08-27,,ET-0309,Yes,
+RPT-PALARI-010,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,10,2025-11-30,326,909,,Mr H Pride of Maddox Manso 684/8,WP,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-08-27,,ET-0313,Yes,
+RPT-PALARI-011,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,11,2025-12-01,269,602,,Mr H Pride of Maddox Manso 684/8,NM,,Pregnant,Pregnant,,Open,Not Pregnant,Aborted,,,,,ET-0316,Differs,Report records an abortion; register does not
+RPT-PALARI-012,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,12,2025-12-01,364,2/4,,VL Rojo Whiskey 1/48,Replacement,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-08-28,,ET-0317,Yes,
+RPT-PALARI-013,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,13,2025-12-01,106,2/4,,VL Rojo Whiskey 1/48,WP,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-08-28,,ET-0320,Yes,
+RPT-PALARI-014,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,14,2025-12-01,338,2/4,,VL Rojo Whiskey 1/48,Replacement,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-08-28,,ET-0331,Yes,
+RPT-PALARI-015,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,15,2025-12-03,375,04-04,,VL Rojo Whiskey 1/48,AH,,Pregnant,Pregnant,,Open,Not Pregnant,Aborted,,,,,ET-0371,Differs,Report records an abortion; register does not
+RPT-PALARI-016,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,16,2025-12-03,378,825/4,,VL Rojo Whiskey 1/48,AH,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-08-30,,ET-0373,Yes,
+RPT-PALARI-017,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,17,2025-12-12,268,967,,Mr Karu Manso 800,NM,,Pregnant,Pregnant,,Open,Not Pregnant,Aborted,,,,,ET-0422,Differs,Report records an abortion; register does not
+RPT-PALARI-018,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,18,2025-12-12,62,597,,Mr Karu Manso 800,WP,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-09-08,,ET-0420,Yes,
+RPT-PALARI-019,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,19,2025-12-12,239,609,,MR V8 160/8,WP,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-09-08,,ET-0379,Yes,
+RPT-PALARI-020,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,20,2025-12-12,187,820,,MR V8 160/8,Replacement,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-09-08,,ET-0382,Yes,
+RPT-PALARI-021,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,21,2025-12-12,166,909,,SM007,SFQ,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-09-08,,ET-0391,Yes,
+RPT-PALARI-022,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,22,2025-12-12,222,909,,SM007,Replacement,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-09-08,,ET-0396,Yes,
+RPT-PALARI-023,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,23,2025-12-12,195,04-04,,VL Rojo Whiskey 1/48,AH,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-09-08,,ET-0428,Yes,
+RPT-PALARI-024,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,24,2025-12-17,323,602,,Mr H Pride of Maddox Manso 684/8,NM,,Pregnant,Pregnant,,Open,Not Pregnant,Aborted,,,,,ET-0442,Differs,Report records an abortion; register does not
+RPT-PALARI-025,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,25,2025-12-17,262,609,,Mr Karu Manso 800,Replacement,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-09-13,,ET-0435,Yes,
+RPT-PALARI-026,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,26,2025-12-17,31996,609,,MR V8 160/8,WP,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-09-13,,ET-0448,Yes,
+RPT-PALARI-027,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,27,2025-12-17,342,602,,MR V8 160/8,Replacement,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-09-13,,ET-0469,Yes,
+RPT-PALARI-028,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,28,2026-03-14,71,2/4,,VL Rojo Whiskey 1/48,Replacement,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-09,,ET-0560,Yes,
+RPT-PALARI-029,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,29,2026-03-15,32096,3-51,,VL Rojo Whiskey 60/1,JA,,Pregnant,Pregnant,,Open,Not Pregnant,Aborted,,,,,ET-0619,Differs,Report records an abortion; register does not
+RPT-PALARI-030,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,30,2026-03-15,32144,825/4,,SM007,Replacement,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-10,,ET-0630,Yes,
+RPT-PALARI-031,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,31,2026-03-15,182,967,,SM007,SFQ,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-10,,ET-0633,Yes,
+RPT-PALARI-032,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,32,2026-03-15,134,967,,SM007,SFQ,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-10,,ET-0634,Yes,
+RPT-PALARI-033,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,33,2026-03-16,297,909,,SM007,Replacement,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-11,,ET-0668,Yes,
+RPT-PALARI-034,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,34,2026-04-03,198,3-51,,VL Rojo Whiskey 60/1,JA,,Pregnant,Pregnant,,Open,Not Pregnant,Aborted,,,,,ET-0715,Differs,Report records an abortion; register does not
+RPT-PALARI-035,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,35,2026-04-03,255,649,,Mr Karu Manso 800,WP,,Pregnant,Pregnant,,Open,Not Pregnant,Aborted,,,,,ET-0729,Differs,Report records an abortion; register does not
+RPT-PALARI-036,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,36,2026-04-03,31459,649,,Mr Karu Manso 800,WP,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-29,,ET-0728,Yes,
+RPT-PALARI-037,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,37,2026-04-03,94,909,,Mr Karu Manso 800,SFQ,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-29,,ET-0731,Yes,
+RPT-PALARI-038,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,38,2026-04-03,70,909,,Mr Karu Manso 800,Replacement,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-29,,ET-0732,Yes,
+RPT-PALARI-039,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,39,2026-04-03,232,909,,Mr Karu Manso 800,Replacement,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-29,,ET-0734,Yes,
+RPT-PALARI-040,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,40,2026-04-03,32305,820,,MR V8 160/8,AH,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-29,,ET-0745,Yes,
+RPT-PALARI-041,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,41,2026-04-03,325,04-04,,Wiskey 60/1,WP,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-29,,ET-0723,Yes,
+RPT-PALARI-042,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,42,2026-04-29,375,967/9,,Mr H Pride of Maddox Manso 684/8,SFQ,,Pregnant,Pregnant,,Pending,,,,,2027-01-24,,ET-0903,Differs,PC2 report Pending vs register blank
+RPT-PALARI-043,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,43,2026-04-29,324,967/9,,Mr H Pride of Maddox Manso 684/8,AH,,Pregnant,Pregnant,,Pending,,,,,2027-01-24,,ET-0905,Differs,PC2 report Pending vs register blank
+RPT-PALARI-044,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,44,2026-04-29,144,602/9,,Mr Karu Manso 800,SFQ,,Pregnant,Pregnant,,Pending,,,,,2027-01-24,,ET-0883,Differs,PC2 report Pending vs register blank
+RPT-PALARI-045,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,45,2026-04-29,347,825/4,,Mr Karu Manso 800,SFQ,,Pregnant,Pregnant,,Pending,,,,,2027-01-24,,ET-0889,Differs,PC2 report Pending vs register blank
+RPT-PALARI-046,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,46,2026-04-29,155,2/4,,VL Rojo Whiskey 1/48,Replacement,,Pregnant,Pregnant,,Pending,,,,,2027-01-24,,ET-0865,Differs,PC2 report Pending vs register blank
+RPT-PALARI-047,Palari Cattle confirmed IVF pregnancy report,CL-PALARI,2026-06-05,47,2026-04-29,178,3-51,,Whiskey 1/48,AH,,Pregnant,Pregnant,,Pending,,,,,2027-01-24,,ET-0869,Differs,PC2 report Pending vs register blank
+RPT-HAMZA-001,Hamza Saeed confirmed IVF pregnancy report,CL-HAMZA,2026-06-05,1,2026-03-15,386,3761,,Maximus 3567,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-10,,ET-0606,Yes,
+RPT-HAMZA-002,Hamza Saeed confirmed IVF pregnancy report,CL-HAMZA,2026-06-05,2,2026-03-15,249,3761,,Maximus 3567,,,Pregnant,Pregnant,,Open,Not Pregnant,Aborted,,,,,ET-0625,Differs,Report records an abortion; register does not
+RPT-HAMZA-003,Hamza Saeed confirmed IVF pregnancy report,CL-HAMZA,2026-06-05,3,2026-04-03,243,3-51,,VL Rojo Whiskey 60/1,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-29,,ET-0718,Yes,
+RPT-HAMZA-004,Hamza Saeed confirmed IVF pregnancy report,CL-HAMZA,2026-06-05,4,2026-04-03,240,3-51,,VL Rojo Whiskey 60/1,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,,2026-12-29,,ET-0719,Yes,
+RPT-HAMZA-005,Hamza Saeed confirmed IVF pregnancy report,CL-HAMZA,2026-06-05,5,2026-04-29,347,825/4,,Mr Karu Manso 800,,,Pregnant,Pregnant,,Pending,,,,,2027-01-24,,ET-0889,Differs,PC2 report Pending vs register blank
+RPT-AQ-001,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,1,2025-09-27,DZ 81,612,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,253,2026-06-24,,ET-0065,Yes,
+RPT-AQ-002,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,2,2025-10-26,190,909,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,224,2026-07-23,,ET-0083,Yes,
+RPT-AQ-003,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,3,2025-10-26,185,609,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,224,2026-07-23,,ET-0087,Yes,
+RPT-AQ-004,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,4,2025-10-26,219,827,Red Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,224,2026-07-23,,ET-0095,Yes,
+RPT-AQ-005,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,5,2025-10-26,229,649,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,224,2026-07-23,,ET-0100,Yes,
+RPT-AQ-006,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,6,2025-10-27,97,204,Red Brahman,Reconquista 413 Eterno GC Bartolome,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,223,2026-07-24,Brangus,ET-0109,Yes,
+RPT-AQ-007,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,7,2025-10-27,90,204,Red Brahman,Reconquista 413 Eterno GC Bartolome,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,223,2026-07-24,Brangus,ET-0118,Yes,
+RPT-AQ-008,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,8,2025-10-27,65,2/4,Red Brahman,Reconquista 413 Eterno GC Bartolome,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,223,2026-07-24,Brangus,ET-0121,Yes,
+RPT-AQ-009,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,9,2025-10-27,68,2/4,Red Brahman,Reconquista 413 Eterno GC Bartolome,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,223,2026-07-24,Brangus,ET-0140,Yes,
+RPT-AQ-010,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,10,2025-11-03,31724,612,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,216,2026-07-31,,ET-0149,Yes,
+RPT-AQ-011,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,11,2025-11-03,32145,649,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,216,2026-07-31,,ET-0158,Yes,
+RPT-AQ-012,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,12,2025-11-03,54,408,Beef Master,BRC MR. JUMANJI 67,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,216,2026-07-31,,ET-0170,Differs,Donor report 408 vs register 04-08
+RPT-AQ-013,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,13,2025-11-03,31583,612,Grey Brahman,BRC MR. JUMANJI 67,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,216,2026-07-31,,ET-0174,Yes,
+RPT-AQ-014,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,14,2025-11-14,241,29M,Angus,Reconquista 413 Eterno GC Bartolome,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,205,2026-08-11,,ET-0250,Yes,
+RPT-AQ-015,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,15,2025-11-14,244,29M,Angus,Reconquista 413 Eterno GC Bartolome,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,205,2026-08-11,,ET-0253,Yes,
+RPT-AQ-016,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,16,2025-11-30,32165,909,Grey Brahman,Mr H Pride of Maddox Manso 684/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,189,2026-08-27,,ET-0307,Yes,
+RPT-AQ-017,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,17,2025-11-30,180,909,Grey Brahman,Mr H Pride of Maddox Manso 684/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,189,2026-08-27,,ET-0311,Yes,
+RPT-AQ-018,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,18,2025-12-01,308,3/4,Red Brahman,VL Rojo Whiskey 1/48,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,188,2026-08-28,,ET-0323,Differs,PC2 report Pregnant vs register Abort 212 days
+RPT-AQ-019,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,19,2025-12-12,215,820,Grey Brahman,MR V8 160/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,177,2026-09-08,,ET-0383,Yes,
+RPT-AQ-020,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,20,2025-12-12,76,820,Grey Brahman,MR V8 160/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,177,2026-09-08,,ET-0385,Yes,
+RPT-AQ-021,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,21,2025-12-12,31947,820,Grey Brahman,MR V8 160/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,177,2026-09-08,,ET-0390,Yes,
+RPT-AQ-022,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,22,2025-12-17,320,649/9,Grey Brahman,BRC Dutton 376/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0431,Yes,
+RPT-AQ-023,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,23,2025-12-17,31874,609/9,Grey Brahman,BRC Dutton 376/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0436,Yes,
+RPT-AQ-024,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,24,2025-12-17,300,609/9,Grey Brahman,BRC Dutton 376/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0437,Yes,
+RPT-AQ-025,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,25,2025-12-17,61,820,Grey Brahman,MR V8 160/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0443,Yes,
+RPT-AQ-026,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,26,2025-12-17,32171,609/9,Grey Brahman,BRC Dutton 376/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0456,Yes,
+RPT-AQ-027,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,27,2025-12-17,32261,609/9,Grey Brahman,BRC Dutton 376/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0457,Yes,
+RPT-AQ-028,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,28,2025-12-17,31828,820/4,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0459,Differs,PC2 report Pregnant vs register Dead (200 days of Pregnancy)
+RPT-AQ-029,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,29,2025-12-17,174,820/4,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0461,Yes,
+RPT-AQ-030,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,30,2025-12-17,354,820/4,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0465,Yes,
+RPT-AQ-031,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,31,2025-12-17,301,820/4,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0466,Yes,
+RPT-AQ-032,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,32,2025-12-17,286,204,Red Brahman,MR H AUBURN ROJO 706,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0468,Yes,
+RPT-AQ-033,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,33,2025-12-17,32159,820/4,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,172,2026-09-13,,ET-0474,Yes,
+RPT-AQ-034,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,34,2026-03-13,327,612/9,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,86,2026-12-08,,ET-0500,Yes,
+RPT-AQ-035,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,35,2026-03-13,223,612/9,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,86,2026-12-08,,ET-0502,Yes,
+RPT-AQ-036,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,36,2026-03-13,169,841/4,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,86,2026-12-08,,ET-0509,Yes,
+RPT-AQ-037,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,37,2026-03-13,188,909,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,86,2026-12-08,,ET-0512,Yes,
+RPT-AQ-038,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,38,2026-03-13,88,909,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,86,2026-12-08,,ET-0513,Yes,
+RPT-AQ-039,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,39,2026-03-13,303,597/9,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,86,2026-12-08,,ET-0519,Yes,
+RPT-AQ-040,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,40,2026-03-13,228,597/9,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,86,2026-12-08,,ET-0520,Yes,
+RPT-AQ-041,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,41,2026-03-14,130,602/9,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,85,2026-12-09,,ET-0544,Yes,
+RPT-AQ-042,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,42,2026-03-14,136,597/9,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,85,2026-12-09,,ET-0547,Yes,
+RPT-AQ-043,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,43,2026-03-14,133,608,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,85,2026-12-09,,ET-0549,Yes,
+RPT-AQ-044,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,44,2026-03-14,200,608,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,85,2026-12-09,,ET-0552,Yes,
+RPT-AQ-045,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,45,2026-03-14,268,3/4,Red Brahman,VL Rojo Whiskey 1/48,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,85,2026-12-09,,ET-0561,Yes,
+RPT-AQ-046,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,46,2026-03-14,315,3/4,Red Brahman,VL Rojo Whiskey 1/48,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,85,2026-12-09,,ET-0562,Yes,
+RPT-AQ-047,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,47,2026-03-15,256,Angus,Angus,062 M Lotto,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,84,2026-12-10,,ET-0602,Yes,
+RPT-AQ-048,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,48,2026-03-15,161,Angus,Angus,062 M Lotto,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,84,2026-12-10,,ET-0604,Yes,
+RPT-AQ-049,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,49,2026-04-03,186,820,Grey Brahman,MR V8 160/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,65,2026-12-29,,ET-0738,Yes,
+RPT-AQ-050,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,50,2026-04-03,367,820,Grey Brahman,MR V8 160/8,,,Pregnant,Pregnant,,Pregnant,Pregnant,,,65,2026-12-29,,ET-0742,Yes,
+RPT-AQ-051,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,51,2026-04-29,306,984,Grey Brahman,Mr H Pride of Maddox Manso 684/8,,,Pregnant,Pregnant,,7/29/2026,,,,68,2027-04-25,,ET-0873,Differs,PC2 report 7/29/2026 vs register blank
+RPT-AQ-052,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,52,2026-04-29,147,609,Grey Brahman,Mr H Pride of Maddox Manso 684/8,,,Pregnant,Pregnant,,7/29/2026,,,,68,2027-04-25,,ET-0878,Differs,PC2 report 7/29/2026 vs register blank
+RPT-AQ-053,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,53,2026-02-04,143,246,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0482,Differs,PC2 report Aborted vs register Not Pregnant
+RPT-AQ-054,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,54,2026-03-13,230,597/9,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0515,Differs,PC2 report Aborted vs register Not Pregnant
+RPT-AQ-055,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,55,2025-10-26,182,609,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0081,Differs,PC2 report Aborted vs register Not Pregnant
+RPT-AQ-056,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,56,2025-10-26,198,827,Red Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0086,Differs,PC2 report Aborted vs register Not Pregnant
+RPT-AQ-057,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,57,2025-11-14,243,608,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0252,Differs,PC2 report Aborted vs register Not Pregnant
+RPT-AQ-058,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,58,2025-11-14,329,609,Grey Brahman,Mr Karu Manso 800,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0278,Differs,PC2 report Aborted vs register Not Pregnant
+RPT-AQ-059,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,59,2025-12-01,304,984,Grey Brahman,Mr H Pride of Maddox Manso 684/8,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0322,Differs,PC2 report Aborted vs register Not Pregnant
+RPT-AQ-060,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,60,2025-12-03,113,Braford,Braford,BRC Dutton 376/8,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0350,Differs,PC2 report Aborted vs register Not Pregnant; Donor report Braford vs register BrafordBBQ
+RPT-AQ-061,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,61,2025-12-03,310,Braford,Braford,BRC Dutton 376/8,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0361,Differs,PC2 report Aborted vs register Not Pregnant; Donor report Braford vs register BrafordBBQ
+RPT-AQ-062,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,62,2025-12-17,250,609/9,Grey Brahman,BRC Dutton 376/8,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0439,Differs,PC2 report Aborted vs register Not Pregnant
+RPT-AQ-063,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,63,2025-12-17,350,820/4,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0471,Differs,PC2 report Aborted vs register Not Pregnant; Donor report 820/4 vs register 820
+RPT-AQ-064,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,64,2025-12-17,345,820/4,Grey Brahman,JDH Janos Manso 709,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0475,Differs,PC2 report Aborted vs register Not Pregnant; Donor report 820/4 vs register 820
+RPT-AQ-065,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,65,2025-12-17,307,204,Red Brahman,MR H AUBURN ROJO 706,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0478,Differs,PC2 report Aborted vs register Not Pregnant
+RPT-AQ-066,AQ Cattle confirmed IVF pregnancy report,CL-AQ,2026-06-07,66,2026-04-03,127,820,Grey Brahman,MR V8 160/8,,,Pregnant,Pregnant,,Aborted,,Aborted,,,,,ET-0739,Differs,PC2 report Aborted vs register Not Pregnant
+RPT-EASTERN-001,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,1,2026-04-21,10387,EHF1,,On Duty,,,Pregnant,Pregnant,,,,,,79,,,ET-0814,Yes,
+RPT-EASTERN-002,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,2,2026-04-21,11149,EHF8,,On Duty,,,Pregnant,Pregnant,,,,,,79,,,ET-0815,Yes,
+RPT-EASTERN-003,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,3,2026-04-21,12348,EHF6,,On Duty,,,Open,Not Pregnant,,,,,,,,,ET-0816,Yes,
+RPT-EASTERN-004,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,4,2026-04-21,12862,EHF2,,On Duty,,,Pregnant,Pregnant,,,,,,79,,,ET-0817,Yes,
+RPT-EASTERN-005,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,5,2026-04-21,12873,EHF2,,On Duty,,,Open,Not Pregnant,,,,,,,,,ET-0818,Yes,
+RPT-EASTERN-006,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,6,2026-04-21,12926,EHF3,,On Duty,,,Pregnant,Pregnant,,,,,,79,,,ET-0819,Yes,
+RPT-EASTERN-007,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,7,2026-04-21,13072,EHF1,,On Duty,,,Open,Not Pregnant,,,,,,,,,ET-0820,Yes,
+RPT-EASTERN-008,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,8,2026-04-21,13227,EHF6,,On Duty,,,Pregnant,Pregnant,,,,,,79,,,ET-0821,Yes,
+RPT-EASTERN-009,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,9,2026-04-21,13239,EHF3,,On Duty,,,Open,Not Pregnant,,,,,,,,,ET-0822,Yes,
+RPT-EASTERN-010,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,10,2026-04-21,13325,EHF3,,On Duty,,,Open,Not Pregnant,,,,,,,,,ET-0823,Yes,
+RPT-EASTERN-011,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,11,2026-04-21,13328,EHF6,,On Duty,,,Pregnant,Pregnant,,,,,,79,,,ET-0824,Yes,
+RPT-EASTERN-012,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,12,2026-04-21,13331,EHF3,,On Duty,,,Pregnant,Pregnant,,,,,,79,,,ET-0825,Yes,
+RPT-EASTERN-013,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,13,2026-04-21,13334,EHF1,,On Duty,,,Open,Not Pregnant,,,,,,,,,ET-0826,Yes,
+RPT-EASTERN-014,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,14,2026-04-21,13337,EHF3,,On Duty,,,Open,Not Pregnant,,,,,,,,,ET-0827,Yes,
+RPT-EASTERN-015,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,15,2026-04-21,13391,EHF6,,On Duty,,,Pregnant,Pregnant,,,,,,79,,,ET-0828,Yes,
+RPT-EASTERN-016,Eastern Dairies ET pregnancy report,CL-EASTERN,2026-06-10,16,2026-04-21,13642,EHF1,,On Duty,,,Open,Not Pregnant,,,,,,,,,ET-0829,Yes,
+RPT-NISHAT-001,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,1,2026-04-21,19967,N2HF8,,Captain ET,,,Open,Not Pregnant,,,,,,,,,ET-0830,Yes,
+RPT-NISHAT-002,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,2,2026-04-21,20124,N2HF3,,Captain ET,,,Pregnant,Pregnant,,,,,,79,,,ET-0831,Yes,
+RPT-NISHAT-003,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,3,2026-04-21,21537,N2HF2,,Captain ET,,,Open,Not Pregnant,,,,,,,,,ET-0832,Yes,
+RPT-NISHAT-004,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,4,2026-04-21,21770,N2HF2,,Captain ET,,,Pregnant,Pregnant,,,,,,79,,,ET-0833,Yes,
+RPT-NISHAT-005,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,5,2026-04-21,22052,N2HF8,,Captain ET,,,Open,Not Pregnant,,,,,,,,,ET-0834,Yes,
+RPT-NISHAT-006,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,6,2026-04-21,22133,N2HF3,,Captain ET,,,Open,Not Pregnant,,,,,,,,,ET-0835,Yes,
+RPT-NISHAT-007,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,7,2026-04-21,23031,N2HF8,,Captain ET,,,Open,Not Pregnant,,,,,,,,,ET-0836,Yes,
+RPT-NISHAT-008,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,8,2026-04-21,23330,N2HF4,,Captain ET,,,Open,Not Pregnant,,,,,,,,,ET-0837,Yes,
+RPT-NISHAT-009,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,9,2026-04-21,24018,N2HF8,,Captain ET,,,Open,Not Pregnant,,,,,,,,,ET-0838,Yes,
+RPT-NISHAT-010,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,10,2026-04-21,24061,N2HF8,,Captain ET,,,Open,Not Pregnant,,,,,,,,,ET-0839,Yes,
+RPT-NISHAT-011,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,11,2026-04-21,24085,N2HF4,,Captain ET,,,Open,Not Pregnant,,,,,,,,,ET-0840,Yes,
+RPT-NISHAT-012,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,12,2026-04-21,24131,N2HF4,,Captain ET,,,Open,Not Pregnant,,,,,,,,,ET-0841,Yes,
+RPT-NISHAT-013,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,13,2026-04-21,24143,N2HF4,,Captain ET,,,Open,Not Pregnant,,,,,,,,,ET-0842,Yes,
+RPT-NISHAT-014,Nishat ET pregnancy report,CL-NISHAT,2026-06-10,14,2026-04-21,24145,N2HF4,,Captain ET,,,Pregnant,Pregnant,,,,,,79,,,ET-0843,Yes,
+RPT-GHANI-001,Ghani Dairies ET pregnancy report,CL-GHANI,2026-06-10,1,2026-04-28,1337,6525+6684,,Heavenly,,,Pregnant,Pregnant,,,,,,72,,,ET-0854,Differs,Donor report 6525+6684 vs register GHF2
+RPT-GHANI-002,Ghani Dairies ET pregnancy report,CL-GHANI,2026-06-10,2,2026-04-28,1425,833+6460,,Heavenly,,,Pregnant,Pregnant,,,,,,72,,,ET-0855,Differs,Donor report 833+6460 vs register G2HF2
+RPT-GHANI-003,Ghani Dairies ET pregnancy report,CL-GHANI,2026-06-10,3,2026-04-28,1417,833+6460,,Heavenly,,,Pregnant,Pregnant,,,,,,72,,,ET-0856,Differs,Donor report 833+6460 vs register G2HF2
+RPT-GHANI-004,Ghani Dairies ET pregnancy report,CL-GHANI,2026-06-10,4,2026-04-28,1471,6525+6684,,Heavenly,,,Open,Not Pregnant,,,,,,72,,,ET-0857,Differs,Donor report 6525+6684 vs register GHF2
+RPT-GHANI-005,Ghani Dairies ET pregnancy report,CL-GHANI,2026-06-10,5,2026-04-28,1501,6525+6684,,Heavenly,,,Open,Not Pregnant,,,,,,72,,,ET-0858,Differs,Donor report 6525+6684 vs register GHF2
+RPT-GHANI-006,Ghani Dairies ET pregnancy report,CL-GHANI,2026-06-10,6,2026-04-28,1402,6113+6209,,On Duty Et,,,Pregnant,Pregnant,,,,,,72,,,ET-0859,Differs,Donor report 6113+6209 vs register GHF16
+RPT-GHANI-007,Ghani Dairies ET pregnancy report,CL-GHANI,2026-06-10,7,2026-04-28,1342,6113+6209,,On Duty Et,,,Pregnant,Pregnant,,,,,,72,,,ET-0860,Differs,Donor report 6113+6209 vs register GHF16
+RPT-GHANI-008,Ghani Dairies ET pregnancy report,CL-GHANI,2026-06-10,8,2026-04-28,1427,6113+6209,,On Duty Et,,,Open,Not Pregnant,,,,,,72,,,ET-0861,Differs,Donor report 6113+6209 vs register GHF16
+RPT-GHANI-009,Ghani Dairies ET pregnancy report,CL-GHANI,2026-06-10,9,2026-04-28,1329,833+6460,,Heavenly,,,Open,Not Pregnant,,,,,,72,,,ET-0862,Differs,Donor report 833+6460 vs register G2HF12
+RPT-GHANI-010,Ghani Dairies ET pregnancy report,CL-GHANI,2026-06-10,10,2026-04-28,7588,526+6213,,Heavenly,,,Pregnant,Pregnant,,,,,,72,,,ET-0863,Differs,Donor report 526+6213 vs register G2HF12
+RPT-WALEED-001,Waleed ET summary,CL-WALEED,,,2025-11-13,114,991,,GEO45,,,,,,,,,,238,,Listed as a pregnancy (days in pregnancy recorded); the column headed 'DIM' holds the ET date,ET-0206,Yes,
+RPT-WALEED-002,Waleed ET summary,CL-WALEED,,,2025-11-13,59,984,,MM11,,,,,,,,,,238,,Listed as a pregnancy (days in pregnancy recorded); the column headed 'DIM' holds the ET date,ET-0203,Yes,
+RPT-WALEED-003,Waleed ET summary,CL-WALEED,,,2025-11-13,170,984,,MM11,,,,,,,,,,238,,Listed as a pregnancy (days in pregnancy recorded); the column headed 'DIM' holds the ET date,ET-0209,Yes,
+RPT-WALEED-004,Waleed ET summary,CL-WALEED,,,2025-11-13,221,984,,MM11,,,,,,,,,,238,,Listed as a pregnancy (days in pregnancy recorded); the column headed 'DIM' holds the ET date,ET-0235,Yes,
+RPT-WALEED-005,Waleed ET summary,CL-WALEED,,,2025-11-14,299,984,,SM007,,,,,,,,,,237,,Listed as a pregnancy (days in pregnancy recorded); the column headed 'DIM' holds the ET date,ET-0276,Yes,
+RPT-WALEED-006,Waleed ET summary,CL-WALEED,,,2025-05-01,15,747,,Jackpot,,,,,,,,,,434,,Listed as a pregnancy (days in pregnancy recorded); the column headed 'DIM' holds the ET date,,No transfer found,no transfer with this ET date and recipient
+RPT-WALEED-007,Waleed ET summary,CL-WALEED,,,2025-05-22,39,747,,Jackpot,,,,,,,,,,413,,Listed as a pregnancy (days in pregnancy recorded); the column headed 'DIM' holds the ET date,,No transfer found,no transfer with this ET date and recipient
