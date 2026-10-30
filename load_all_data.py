@@ -34,6 +34,7 @@ from app.models.protocol import Protocol
 from app.models.recipient import Recipient
 from app.models.sire import Sire
 from app.models.technician import Technician
+from app.services.pregnancy_results import normalize_pregnancy_result
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -162,17 +163,11 @@ def normalize_semen_type(val: str) -> str | None:
 
 
 def normalize_pc_result(val: str) -> str | None:
+    # Whole values only: a substring test read "Non Pregnant" as Pregnant. Unrecognised text is kept as written.
     s = clean_str(val)
     if s is None:
         return None
-    s_lower = s.lower()
-    if "pregnant" in s_lower:
-        return "Pregnant"
-    if "open" in s_lower:
-        return "Open"
-    if "recheck" in s_lower:
-        return "Recheck"
-    return s
+    return normalize_pregnancy_result(s) or s
 
 
 def get_row_value(row: list, col_key: str) -> str:

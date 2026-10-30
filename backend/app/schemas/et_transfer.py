@@ -7,7 +7,14 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-class ETTransferBase(BaseModel):
+class ETTransferFields(BaseModel):
+    """A transfer's columns as stored, with no input rules.
+
+    Responses use this. Records loaded before the rules below existed can break them (a first check dated before
+    the transfer, a second result of 'Calved'), and validating responses against the rules turned one such record
+    into a 500 for the whole list. Responses report those records instead; see ``data_issues``.
+    """
+
     model_config = ConfigDict(allow_inf_nan=False)
     et_number: Optional[int] = None
     lab: Optional[str] = None
@@ -20,7 +27,7 @@ class ETTransferBase(BaseModel):
     # set this instead. See app/models/laboratory.py.
     laboratory_id: Optional[int] = None
     recipient_id: Optional[int] = None
-    bc_score: Optional[Decimal] = Field(default=None, ge=1, le=5)
+    bc_score: Optional[Decimal] = None
     cl_side: Optional[str] = None
     cl_measure_mm: Optional[Decimal] = None
     protocol_id: Optional[int] = None
@@ -35,6 +42,12 @@ class ETTransferBase(BaseModel):
     pc2_result: Optional[str] = None
     fetal_sexing: Optional[str] = None
     days_in_pregnancy: Optional[int] = None
+
+
+class ETTransferBase(ETTransferFields):
+    """Input rules for a transfer that is created or edited."""
+
+    bc_score: Optional[Decimal] = Field(default=None, ge=1, le=5)
 
     @field_validator("cl_side")
     @classmethod
@@ -98,7 +111,7 @@ class ETTransferUpdate(BaseModel):
     days_in_pregnancy: Optional[int] = None
 
 
-class ETTransferResponse(ETTransferBase):
+class ETTransferResponse(ETTransferFields):
     transfer_id: int
     created_at: datetime
     updated_at: datetime
@@ -117,3 +130,5 @@ class ETTransferDetail(ETTransferResponse):
     embryo_stage: Optional[int] = None
     embryo_grade: Optional[int] = None
     fresh_or_frozen: Optional[str] = None
+    # Input rules this stored record breaks. Empty for records that would be accepted today.
+    data_issues: list[str] = []

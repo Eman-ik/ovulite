@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from app.services.pregnancy_results import normalize_pregnancy_result
+
 
 class CanonicalET(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, allow_inf_nan=False, extra="forbid")
@@ -69,13 +71,20 @@ class CanonicalET(BaseModel):
     calving_outcome: str | None = Field(default=None, max_length=100)
     notes: str | None = Field(default=None, max_length=5000)
 
-    @field_validator("fresh_or_frozen", "cl_side", "transfer_side", "cow_or_heifer", "semen_type", "pc1_result", "pc2_result", mode="before")
+    @field_validator("fresh_or_frozen", "cl_side", "transfer_side", "cow_or_heifer", "semen_type", mode="before")
     @classmethod
     def normalize(cls, value):
         if value is None:
             return None
-        value = str(value).strip().lower()
-        return {"p": "Pregnant", "positive": "Pregnant", "o": "Open", "negative": "Open", "pending": "Recheck"}.get(value, value.title())
+        return str(value).strip().title()
+
+    @field_validator("pc1_result", "pc2_result", mode="before")
+    @classmethod
+    def normalize_result(cls, value):
+        # Unrecognised text is passed on unchanged, so the Literal rejects the row instead of the value being lost.
+        if value is None:
+            return None
+        return normalize_pregnancy_result(value) or value
 
     @model_validator(mode="after")
     def checkpoint(self):

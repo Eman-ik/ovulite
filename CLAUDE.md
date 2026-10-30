@@ -47,8 +47,12 @@ entry to `.claude/launch.json` and use the preview tooling.
   standalone `BaseModel`s, not subclasses of their `*Base`. A field missing from them is
   **silently dropped on PUT** — the API returns 200 and saves nothing. Add new fields to the
   Update model too.
-- `ETTransferBase` validators run over **responses** as well as requests, so a single bad row
-  makes the whole list endpoint 500.
+- Transfer responses use `ETTransferFields` (no rules); only `ETTransferBase`/`Create` carry the input
+  validators. Response models used to inherit them, so one stored row breaking a rule made the whole list 500.
+  Stored rows that break a rule are returned with `data_issues` naming it. Keep validators off response models.
+- Pregnancy results are read with `normalize_pregnancy_result()` in `app/services/pregnancy_results.py` (whole
+  values; "Non Pregnant"/"Not pregnant" are Open). Never test for the substring "pregnant": the old loaders did,
+  and saved "Non Pregnant" as Pregnant.
 - Multi-tenancy is `OrganizationScopedMixin` with **no automatic query filtering**. Every
   endpoint must filter `organization_id` itself, including after joins.
 - The audit listener carries its actor on `Session.info`, not a ContextVar (FastAPI runs sync

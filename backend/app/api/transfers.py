@@ -29,6 +29,7 @@ from app.schemas.et_transfer import (
     ETTransferResponse,
     ETTransferUpdate,
 )
+from app.services.pregnancy_results import normalize_pregnancy_result
 
 router = APIRouter()
 
@@ -74,21 +75,26 @@ def _audit_snapshot(db, transfer, user, action):
 
 
 def _clean_pregnancy_result(value: str | None) -> str | None:
-    if value is None:
-        return None
-    normalized = value.strip().lower()
-    if normalized in {"pregnant", "p", "positive"}:
-        return "Pregnant"
-    if normalized in {"open", "o", "negative"}:
-        return "Open"
-    if normalized in {"recheck", "pending"}:
-        return "Recheck"
-    return None
+    """Pregnant, Open or Recheck, or None when unrecognised. The dashboard, case and report readers import this."""
+    return normalize_pregnancy_result(value)
+
+
+def _data_issues(values: dict) -> list[str]:
+    """Input rules a stored record breaks, e.g. one loaded before the rules existed.
+
+    The record is still returned. Failing the response instead would hide it, and every other record on the page.
+    """
+    try:
+        ETTransferCreate.model_validate({key: values.get(key) for key in ETTransferCreate.model_fields})
+    except ValidationError as error:
+        return [item["msg"].removeprefix("Value error, ") for item in error.errors()]
+    return []
 
 
 def _build_detail(t: ETTransfer) -> dict:
     """Build ETTransferDetail dict with joined entity names."""
     d = {c.name: getattr(t, c.name) for c in t.__table__.columns}
+    d["data_issues"] = _data_issues(d)
     d["pc1_result"] = _clean_pregnancy_result(t.pc1_result)
     d["donor_tag"] = t.embryo.donor.tag_id if t.embryo and t.embryo.donor else None
     d["donor_breed"] = t.embryo.donor.breed if t.embryo and t.embryo.donor else None
