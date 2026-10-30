@@ -9,6 +9,7 @@ import { ErrorState, LoadingSkeleton } from "@/components/common/states";
 import { PregnancyBadge, StatusBadge } from "@/components/common/StatusBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { paths } from "@/lib/entityPaths";
+import { flagLabel, reviewFlags } from "@/lib/caseRecord";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { readPregnancy } from "@/lib/pregnancy";
 import { getPermissions } from "@/lib/roleRoutes";
@@ -19,8 +20,10 @@ import { buildCheckRows, checkColumns, daysBetween, type CheckRow } from "@/feat
 /**
  * One transfer with its embryo, recipient, staff, every pregnancy check and
  * its history. Built on /cases/{id}, which serves every stored transfer; the
- * fuller /transfers/{id} record is added when the server can return it (it
- * refuses rows that fail its own validation, and the page says so).
+ * fuller /transfers/{id} record is added when the server returns it. Older
+ * servers refused rows that broke an entry rule; current ones return them with
+ * data_issues, which the page lists. Open questions from an import
+ * (case_metadata review flags) are shown as recorded, never as resolved.
  */
 
 interface CaseDetail {
@@ -50,6 +53,7 @@ interface CaseTimelineResponse {
   provenance: { source_type: string | null; filename: string | null; source_row: number | null; reference: string | null; imported_by: string | null } | null;
   audit: { action: string; actor: string | null; timestamp: string; details: unknown }[];
   limitations: string;
+  canonical_record: Record<string, unknown> | null;
 }
 
 export default function TransferDetailPage() {
@@ -86,6 +90,8 @@ export default function TransferDetailPage() {
   const pc1 = t ? t.pc1_result : c.actual_result;
   const lost = checks.some((r) => readPregnancy(r.result).status === "lost");
   const everPositive = checks.some((r) => readPregnancy(r.result).status === "pregnant");
+  const flags = reviewFlags(timeline.data?.canonical_record);
+  const dataIssues = t?.data_issues ?? [];
 
   return (
     <div className="space-y-5">
@@ -97,6 +103,7 @@ export default function TransferDetailPage() {
           <>
             <PregnancyBadge value={pc1} />
             {lost && everPositive && <StatusBadge tone="danger">Later loss recorded</StatusBadge>}
+            {flags.length > 0 && <StatusBadge tone="warning">{flags.length === 1 ? "1 open question" : `${flags.length} open questions`}</StatusBadge>}
             {canWrite && !full.error && (
               <Link to={paths.transferEdit(c.transfer_id)} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03]">
                 <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
@@ -117,8 +124,40 @@ export default function TransferDetailPage() {
       {full.error && (
         <p role="status" className="flex items-start gap-2 rounded-2xl border border-[#e8d3a0] bg-[#fbf3e0] px-4 py-3 text-sm text-[#5c440d]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#7a5a12]" aria-hidden />
-          The full transfer record could not be loaded; the server refuses it because a stored value fails its own validation. Fields shown come from the case view, and some (CL side, PC2, assistant, client) are unavailable here.
+          The full transfer record could not be loaded. Fields shown come from the case view, and some (CL side, PC2, assistant, client) are unavailable here.
         </p>
+      )}
+
+      {dataIssues.length > 0 && (
+        <div role="status" className="flex items-start gap-2 rounded-2xl border border-[#e8d3a0] bg-[#fbf3e0] px-4 py-3 text-sm text-[#5c440d]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#7a5a12]" aria-hidden />
+          <div>
+            <p>This stored record breaks {dataIssues.length === 1 ? "an entry rule" : `${dataIssues.length} entry rules`}. The values are shown as recorded; editing will ask for them to be corrected.</p>
+            <ul className="mt-1 list-disc pl-5">
+              {dataIssues.map((issue) => <li key={issue}>{issue}</li>)}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {flags.length > 0 && (
+        <Panel
+          title={`Open questions (${flags.length})`}
+          description="The source records disagree or are unclear here. The record keeps the values as written; none of these has been resolved."
+        >
+          <ul className="space-y-3">
+            {flags.map((flag, i) => (
+              <li key={i} className="flex gap-2 text-sm text-[var(--foreground)]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#7a5a12]" aria-hidden />
+                <div>
+                  <p className="font-medium">{flagLabel(flag.kind)}</p>
+                  <p>{flag.detail}</p>
+                  <p className="text-xs text-[#3F4758]">{flag.status}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
 
       <div className="grid gap-5 xl:grid-cols-3">
