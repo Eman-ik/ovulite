@@ -1,40 +1,68 @@
-"""Integration tests for QC API endpoints and artifact persistence."""
+"""Integration tests for QC API endpoints.
+
+QC is computed from the signed-in user's organization's records in the database. It used to read JSON artifacts
+built from one CSV export, identical for every organization; these tests pin the replacement.
+"""
 
 from __future__ import annotations
 
-from pathlib import Path
+from datetime import date
 
 import pytest
 
+from app.models import ETTransfer, Organization
 
-QC_ARTIFACTS_DIR = Path(__file__).resolve().parents[3] / "ml" / "artifacts" / "qc"
+
+def _transfers(db_session, organization_id, n, start=7000, **values):
+    for i in range(n):
+        db_session.add(ETTransfer(organization_id=organization_id, et_number=start + i,
+                                  et_date=date(2026, 1 + i % 2, 1 + i % 28), **values))
+    db_session.flush()
 
 
 @pytest.mark.integration
-def test_qc_run_triggers_pipeline_and_persists_artifacts(client, auth_headers):
+def test_qc_run_computes_from_the_organizations_own_records(client, auth_headers, admin_org_id, db_session):
+    other = Organization(name="QC other org", slug="qc-other-org")
+    db_session.add(other)
+    db_session.flush()
+    _transfers(db_session, admin_org_id, 3)
+    _transfers(db_session, other.organization_id, 5, start=9000)
+
     response = client.post("/qc/run", headers=auth_headers)
     assert response.status_code == 200, response.text
-
     body = response.json()
     assert body.get("status") == "complete"
-    assert "summary" in body
     assert "alert_count" in body
+    # Only this organization's three transfers; the other organization's five are not visible.
+    assert body["summary"]["total_records"] == 3
+    assert body["summary"]["data_source"].startswith("3 transfer records of your organization")
+    assert client.get("/qc/summary", headers=auth_headers).json()["total_records"] == 3
 
-    # Core persisted artifacts used by API endpoints
-    expected_files = [
-        "qc_summary.json",
-        "qc_alerts.json",
-        "qc_charts.json",
-        "isolation_forest.joblib",
-        "iforest_meta.json",
-        # Added for retrievability/auditability
-        "qc_technicians.json",
-        "qc_protocols.json",
-        "qc_monthly_metrics.json",
-        "qc_anomalous_batches.json",
-    ]
-    for name in expected_files:
-        assert (QC_ARTIFACTS_DIR / name).exists(), f"Missing artifact {name}"
+
+@pytest.mark.integration
+def test_qc_reports_unavailable_values_as_null_not_zero(client, auth_headers, admin_org_id, db_session):
+    empty = client.get("/qc/summary", headers=auth_headers).json()
+    assert empty["total_records"] == 0 and empty["total_batches"] == 0
+    assert empty["anomaly_rate"] is None  # nothing assessed: no rate, not 0%
+
+    # Adding records changes what QC reads, so the cached result is replaced.
+    _transfers(db_session, admin_org_id, 4)  # no pregnancy check results
+    body = client.get("/qc/summary", headers=auth_headers).json()
+    assert body["total_records"] == 4
+    assert body["transfers_with_result"] == 0
+    assert body["global_pregnancy_rate"] is None
+
+
+@pytest.mark.integration
+def test_qc_synthetic_self_test_never_changes_the_shown_figures(client, auth_headers, admin_org_id, db_session):
+    _transfers(db_session, admin_org_id, 6, pc1_result="Open")
+    before = client.get("/qc/summary", headers=auth_headers).json()
+    run = client.post("/qc/run", params={"with_synthetic": True}, headers=auth_headers)
+    assert run.status_code == 200, run.text
+    assert run.json()["synthetic"] is True
+    after = client.get("/qc/summary", headers=auth_headers).json()
+    assert after == before
+    assert after["total_records"] == 6
 
 
 @pytest.mark.integration

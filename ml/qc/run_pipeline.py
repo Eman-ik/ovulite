@@ -17,12 +17,25 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 
+def _rate(df) -> float | None:
+    """Pregnant ÷ (Pregnant + Open); None when no record has a result (the mean of nothing is NaN, not JSON)."""
+    if "pregnant" not in df.columns:
+        return None
+    rate = df["pregnant"].mean()
+    return None if rate != rate else round(float(rate), 4)
+
+
 def run_qc_pipeline(
     csv_path: Path | None = None,
     with_synthetic: bool = False,
     save_dir: Path | None = None,
+    df: "pd.DataFrame | None" = None,
+    persist: bool = True,
 ) -> dict:
     """Run full QC pipeline: features → anomaly detection → control charts → alerts.
+
+    df : Run on this frame (see ml.qc.features.frame_from_records) instead of loading the CSV.
+    persist : Write the artifact files. False computes in memory only, as the API does per organization.
 
     Returns
     -------
@@ -48,7 +61,8 @@ def run_qc_pipeline(
     logger.info("QC Pipeline: Loading data")
     logger.info("=" * 60)
 
-    df = load_et_data(csv_path)
+    if df is None:
+        df = load_et_data(csv_path)
     logger.info(f"Loaded {len(df)} ET records")
 
     # Inject synthetic anomalies if requested
@@ -82,7 +96,8 @@ def run_qc_pipeline(
                 "total_records": len(df),
                 "total_batches": 0,
                 "anomalous_batches": 0,
-                "anomaly_rate": 0.0,
+                # Nothing was assessed, so there is no rate; 0.0 would read as "no anomalies".
+                "anomaly_rate": None,
                 "chart_alerts": 0,
                 "total_alerts": 0,
                 "technicians_analyzed": len(tech_stats),
@@ -94,7 +109,7 @@ def run_qc_pipeline(
 
     # ── Isolation Forest ──
     logger.info("Training Isolation Forest...")
-    model, results_df = train_isolation_forest(X, batch_df, save_dir=save_dir)
+    model, results_df = train_isolation_forest(X, batch_df, save_dir=save_dir if persist else None)
     n_anomalies = results_df["is_anomaly"].sum()
     logger.info(f"Detected {n_anomalies} anomalous batches")
 
@@ -118,9 +133,6 @@ def run_qc_pipeline(
         detection_result = verify_detection(ground_truth, results_df)
         logger.info(f"Detection rate: {detection_result['detection_rate']:.0%}")
 
-    # ── Save results ──
-    save_dir.mkdir(parents=True, exist_ok=True)
-
     summary = {
         "total_records": len(df),
         "total_batches": len(batch_df),
@@ -131,16 +143,11 @@ def run_qc_pipeline(
         "technicians_analyzed": len(tech_stats),
         "protocols_analyzed": len(protocol_stats),
         "months_analyzed": len(monthly),
-        "global_pregnancy_rate": round(float(df["pregnant"].mean()), 4)
-        if "pregnant" in df.columns and len(df) > 0
-        else None,
+        "global_pregnancy_rate": _rate(df),
     }
 
     if detection_result:
         summary["synthetic_detection"] = detection_result
-
-    with open(save_dir / "qc_summary.json", "w") as f:
-        json.dump(summary, f, indent=2)
 
     # Serialize charts for API (convert DataFrames to lists)
     charts_serializable = {}
@@ -156,6 +163,28 @@ def run_qc_pipeline(
             "periods_available": data.get("periods_available"),
             "periods_required": data.get("periods_required"),
         }
+
+    if persist:
+        _save_artifacts(save_dir, summary, charts_serializable, all_alerts, tech_stats, protocol_stats, monthly,
+                        results_df)
+
+    return {
+        "technician_stats": tech_stats,
+        "protocol_stats": protocol_stats,
+        "monthly_metrics": monthly,
+        "anomalies": results_df,
+        "charts": charts_serializable,
+        "alerts": all_alerts,
+        "summary": summary,
+    }
+
+
+def _save_artifacts(save_dir, summary, charts_serializable, all_alerts, tech_stats, protocol_stats, monthly,
+                    results_df) -> None:
+    logger = logging.getLogger(__name__)
+    save_dir.mkdir(parents=True, exist_ok=True)
+    with open(save_dir / "qc_summary.json", "w") as f:
+        json.dump(summary, f, indent=2)
 
     with open(save_dir / "qc_charts.json", "w") as f:
         json.dump(charts_serializable, f, indent=2, default=str)
@@ -185,16 +214,6 @@ def run_qc_pipeline(
     logger.info(f"QC Pipeline complete. Artifacts saved to {save_dir}")
     logger.info(f"Summary: {json.dumps(summary, indent=2)}")
     logger.info("=" * 60)
-
-    return {
-        "technician_stats": tech_stats,
-        "protocol_stats": protocol_stats,
-        "monthly_metrics": monthly,
-        "anomalies": results_df,
-        "charts": charts_serializable,
-        "alerts": all_alerts,
-        "summary": summary,
-    }
 
 
 def main():

@@ -1,5 +1,9 @@
 """Lab QC & Anomaly Detection API endpoints (ROADMAP tasks 4.5, 4.7).
 
+Every endpoint computes from the signed-in user's organization's transfer records in the database
+(app/services/qc_data.py), through the ml/qc features and detectors. They used to read JSON artifacts built from a
+482-row CSV export, the same for every organization.
+
 Provides:
 - GET  /qc/anomalies    — list detected anomalies with severity filters
 - GET  /qc/charts        — EWMA + CUSUM control chart data for frontend
@@ -8,14 +12,15 @@ Provides:
 - POST /qc/run           — trigger QC pipeline execution
 """
 
-import json
 import logging
 import sys
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, require_role
+from app.database import get_db
 from app.models.user import User
 
 from app.schemas.qc import (
@@ -44,16 +49,17 @@ else:
 if str(_project_root) not in sys.path:
     sys.path.insert(0, str(_project_root))
 
-_ARTIFACTS_DIR = _project_root / "ml" / "artifacts" / "qc"
 
-
-def _load_artifact(filename: str) -> dict | list | None:
-    """Load a JSON artifact from the QC artifacts directory."""
-    path = _ARTIFACTS_DIR / filename
-    if not path.exists():
-        return None
-    with open(path) as f:
-        return json.load(f)
+def _organization_qc(db: Session, user: User, *, with_synthetic: bool = False, fresh: bool = False) -> dict:
+    """The QC pipeline over the user's organization's records; 503 when it cannot run."""
+    if user.organization_id is None:
+        raise HTTPException(403, "An organization is required")
+    from app.services.qc_data import run_organization_qc
+    try:
+        return run_organization_qc(db, user.organization_id, with_synthetic=with_synthetic, fresh=fresh)
+    except Exception as e:
+        logger.exception("QC pipeline failed")
+        raise HTTPException(503, f"QC could not be computed: {e}")
 
 
 def _normalize_qc_alert(raw: dict, default_metric: str | None = None) -> dict:
@@ -78,27 +84,18 @@ def _normalize_qc_alert(raw: dict, default_metric: str | None = None) -> dict:
 
 
 @router.get("/anomalies", response_model=QCAlertsResponse)
-async def get_anomalies(
+def get_anomalies(
     severity: str | None = Query(None, description="Filter by severity: info, warning, critical"),
     limit: int = Query(100, ge=1, le=1000),
-    _current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """List detected QC anomalies, optionally filtered by severity.
 
     Returns alerts from both Isolation Forest and control chart violations,
     sorted by severity (critical first) then by metric magnitude.
     """
-    alerts_data = _load_artifact("qc_alerts.json")
-
-    if alerts_data is None:
-        # No pipeline run yet — run it on the fly
-        try:
-            from ml.qc.run_pipeline import run_qc_pipeline
-            result = run_qc_pipeline()
-            alerts_data = result["alerts"]
-        except Exception as e:
-            logger.exception("QC pipeline failed")
-            raise HTTPException(503, f"QC pipeline not available: {e}")
+    alerts_data = _organization_qc(db, current_user)["alerts"]
 
     # Filter by severity
     if severity:
@@ -126,25 +123,17 @@ async def get_anomalies(
 
 
 @router.get("/charts", response_model=QCChartsResponse)
-async def get_charts(
+def get_charts(
     metric: str | None = Query(None, description="Filter by metric name"),
-    _current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Get EWMA and CUSUM control chart data for visualization.
 
     Returns chart data for each monitored metric (pregnancy_rate,
     avg_cl_measure, avg_embryo_grade) with control limits and violations.
     """
-    charts_data = _load_artifact("qc_charts.json")
-
-    if charts_data is None:
-        try:
-            from ml.qc.run_pipeline import run_qc_pipeline
-            result = run_qc_pipeline()
-            charts_data = result["charts"]
-        except Exception as e:
-            logger.exception("QC pipeline failed")
-            raise HTTPException(503, f"QC pipeline not available: {e}")
+    charts_data = _organization_qc(db, current_user)["charts"]
 
     # Build response
     chart_list = []
@@ -182,110 +171,61 @@ from app.schemas.qc import CUSUMPoint, EWMAPoint
 
 
 @router.get("/technicians", response_model=TechnicianStatsResponse)
-async def get_technician_stats(_current_user: User = Depends(get_current_user)):
+def get_technician_stats(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get per-technician QC statistics.
 
     Returns transfer count, pregnancy rate, CL measure stats,
-    and comparison to global mean for each technician.
+    and comparison to global mean for each technician. A measure with no
+    recorded values is null, not 0.
     """
-    try:
-        # Prefer persisted pipeline output if available.
-        stats_data = _load_artifact("qc_technicians.json")
-        summary_data = _load_artifact("qc_summary.json")
-
-        if isinstance(stats_data, list):
-            techs = [
-                TechnicianQCStats(
-                    technician_name=row.get("technician_name", "Unknown"),
-                    transfer_count=int(row.get("transfer_count", 0) or 0),
-                    pregnancy_rate=_safe_float(row.get("pregnancy_rate")),
-                    avg_cl_measure=_safe_float(row.get("avg_cl_measure")),
-                    std_cl_measure=_safe_float(row.get("std_cl_measure")),
-                    avg_embryo_grade=_safe_float(row.get("avg_embryo_grade")),
-                    avg_bc_score=_safe_float(row.get("avg_bc_score")),
-                    preg_rate_vs_mean=_safe_float(row.get("preg_rate_vs_mean")),
-                )
-                for row in stats_data
-                if isinstance(row, dict)
-            ]
-            return TechnicianStatsResponse(
-                technicians=techs,
-                total=len(techs),
-                global_pregnancy_rate=_safe_float(
-                    summary_data.get("global_pregnancy_rate")
-                    if isinstance(summary_data, dict)
-                    else None
-                ),
-            )
-
-        # Fallback: compute directly from ET dataset.
-        from ml.qc.features import compute_technician_stats, load_et_data
-
-        df = load_et_data()
-        stats = compute_technician_stats(df)
-        global_preg = float(df["pregnant"].mean()) if "pregnant" in df.columns else None
-
-        techs = []
-        for _, row in stats.iterrows():
-            techs.append(TechnicianQCStats(
-                technician_name=row["technician_name"],
-                transfer_count=int(row["transfer_count"]),
-                pregnancy_rate=_safe_float(row.get("pregnancy_rate")),
-                avg_cl_measure=_safe_float(row.get("avg_cl_measure")),
-                std_cl_measure=_safe_float(row.get("std_cl_measure")),
-                avg_embryo_grade=_safe_float(row.get("avg_embryo_grade")),
-                avg_bc_score=_safe_float(row.get("avg_bc_score")),
-                preg_rate_vs_mean=_safe_float(row.get("preg_rate_vs_mean")),
-            ))
-
-        return TechnicianStatsResponse(
-            technicians=techs,
-            total=len(techs),
-            global_pregnancy_rate=global_preg,
+    result = _organization_qc(db, current_user)
+    techs = [
+        TechnicianQCStats(
+            technician_name=row["technician_name"],
+            transfer_count=int(row["transfer_count"]),
+            pregnancy_rate=_safe_float(row.get("pregnancy_rate")),
+            avg_cl_measure=_safe_float(row.get("avg_cl_measure")),
+            std_cl_measure=_safe_float(row.get("std_cl_measure")),
+            avg_embryo_grade=_safe_float(row.get("avg_embryo_grade")),
+            avg_bc_score=_safe_float(row.get("avg_bc_score")),
+            preg_rate_vs_mean=_safe_float(row.get("preg_rate_vs_mean")),
         )
-    except Exception as e:
-        logger.exception("Failed to compute technician stats")
-        raise HTTPException(500, str(e))
+        for _, row in result["technician_stats"].iterrows()
+    ]
+    return TechnicianStatsResponse(
+        technicians=techs,
+        total=len(techs),
+        global_pregnancy_rate=_safe_float(result["summary"].get("global_pregnancy_rate")),
+    )
 
 
 @router.get("/summary", response_model=QCSummary)
-async def get_summary(_current_user: User = Depends(get_current_user)):
-    """Get QC pipeline summary statistics."""
-    summary = _load_artifact("qc_summary.json")
-
-    if summary is None:
-        try:
-            from ml.qc.run_pipeline import run_qc_pipeline
-            result = run_qc_pipeline()
-            summary = result["summary"]
-        except Exception as e:
-            logger.exception("QC pipeline failed")
-            raise HTTPException(503, f"QC pipeline not available: {e}")
-
-    return QCSummary(**summary)
+def get_summary(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Get QC pipeline summary statistics for the user's organization."""
+    return QCSummary(**_organization_qc(db, current_user)["summary"])
 
 
 @router.post("/run")
-async def run_pipeline(
+def run_pipeline(
     with_synthetic: bool = Query(False),
-    _current_user: User = Depends(require_role("admin", "organization_admin")),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("admin", "organization_admin")),
 ):
-    """Trigger QC pipeline execution.
+    """Run QC over the organization's current records and return the summary.
 
-    Optionally inject synthetic anomalies for testing.
-    Returns pipeline summary.
+    QC is computed from the database on every request, so this re-checks the current records. with_synthetic runs
+    the detector's self-test on a copy with synthetic anomalies added; the result is returned here only and never
+    replaces what the QC pages show.
     """
-    try:
-        from ml.qc.run_pipeline import run_qc_pipeline
-        result = run_qc_pipeline(with_synthetic=with_synthetic)
-        return {
-            "status": "complete",
-            "summary": result["summary"],
-            "alert_count": len(result["alerts"]),
-        }
-    except Exception as e:
-        logger.exception("QC pipeline execution failed")
-        raise HTTPException(500, f"Pipeline failed: {e}")
+    result = _organization_qc(db, current_user, with_synthetic=with_synthetic, fresh=True)
+    response = {"status": "complete", "summary": result["summary"], "alert_count": len(result["alerts"]),
+                "synthetic": with_synthetic}
+    detection = result["summary"].get("synthetic_detection")
+    if with_synthetic and detection:
+        response["note"] = (f"Synthetic self-test: {detection['batches_detected']} of {detection['batches_injected']} "
+                            "injected anomalous batches were flagged. The QC figures shown come from real records "
+                            "only and are unchanged.")
+    return response
 
 
 def _safe_float(val) -> float | None:

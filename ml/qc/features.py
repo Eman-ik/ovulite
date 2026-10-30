@@ -28,6 +28,8 @@ def load_et_data(csv_path: Path | None = None) -> pd.DataFrame:
     df = pd.read_csv(str(path), dtype=str)
     df = df.dropna(how="all").reset_index(drop=True)
     df = df.replace(".", None)
+    if "# ET" in df.columns:
+        df["et_number"] = df["# ET"]
 
     # Column mapping: raw CSV header -> internal name
     col_map = {
@@ -62,6 +64,28 @@ def load_et_data(csv_path: Path | None = None) -> pd.DataFrame:
                 df[internal_col] = df[col]
                 break
 
+    return _prepare_et_frame(df)
+
+
+# Columns frame_from_records accepts; anything else in a record is ignored.
+RECORD_COLUMNS = (
+    "et_number", "et_date", "technician_name", "protocol_name", "donor_breed", "fresh_or_frozen", "customer_id",
+    "semen_type", "cl_side", "embryo_stage", "embryo_grade", "cl_measure_mm", "bc_score", "heat_day", "pc1_result",
+)
+
+
+def frame_from_records(records: list[dict]) -> pd.DataFrame:
+    """The frame load_et_data builds, from records already named canonically (one dict per transfer).
+
+    Used for the organization's own transfers read from the database (backend/app/services/qc_data.py). A field
+    with no recorded value stays missing; nothing is filled in beyond what load_et_data does for the CSV.
+    """
+    df = pd.DataFrame.from_records(list(records), columns=list(RECORD_COLUMNS))
+    return _prepare_et_frame(df)
+
+
+def _prepare_et_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """Parse canonically named columns into the types the QC features expect."""
     # A missing column must come back as a Series, not as the scalar default.
     # ``df.get("x", "")`` hands back the string, and the next ``.fillna`` or
     # ``to_numeric`` then dies on it — so a CSV lacking any one of these columns
@@ -72,7 +96,7 @@ def load_et_data(csv_path: Path | None = None) -> pd.DataFrame:
         return pd.Series([None] * len(df), index=df.index, dtype=object)
 
     # Parse numeric columns
-    df["et_number"] = pd.to_numeric(column("# ET"), errors="coerce")
+    df["et_number"] = pd.to_numeric(column("et_number"), errors="coerce")
     for name in ("embryo_stage", "embryo_grade", "cl_measure_mm", "bc_score", "heat_day"):
         df[name] = pd.to_numeric(column(name), errors="coerce")
 

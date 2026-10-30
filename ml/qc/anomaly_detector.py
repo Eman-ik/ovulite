@@ -29,7 +29,7 @@ def train_isolation_forest(
     X: pd.DataFrame,
     batch_df: pd.DataFrame,
     contamination: float = IFOREST_CONTAMINATION,
-    save_dir: Path = ARTIFACTS_DIR,
+    save_dir: Path | None = ARTIFACTS_DIR,
 ) -> tuple:
     """Train Isolation Forest on QC feature matrix.
 
@@ -38,6 +38,7 @@ def train_isolation_forest(
     X : Feature matrix (z-scored batch metrics)
     batch_df : Original batch DataFrame with metadata
     contamination : Expected anomaly fraction
+    save_dir : Where to save the model and its metadata; None saves nothing (per-request runs)
 
     Returns
     -------
@@ -67,6 +68,9 @@ def train_isolation_forest(
 
     n_anomalies = results["is_anomaly"].sum()
     logger.info(f"Detected {n_anomalies}/{len(results)} anomalous batches")
+
+    if save_dir is None:
+        return model, results
 
     # Save model
     save_dir.mkdir(parents=True, exist_ok=True)

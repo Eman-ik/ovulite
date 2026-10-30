@@ -93,9 +93,14 @@ class QCSummary(BaseModel):
     total_records: int
     total_batches: int
     anomalous_batches: int
-    anomaly_rate: float
+    anomaly_rate: float | None = None
     chart_alerts: int
     total_alerts: int
     technicians_analyzed: int
     protocols_analyzed: int
     months_analyzed: int
+    # Pregnant ÷ (Pregnant + Open) over the records; null when none has a result.
+    global_pregnancy_rate: float | None = None
+    transfers_with_result: int | None = None
+    # What the figures were computed from, in words, so the page can say it.
+    data_source: str | None = None
