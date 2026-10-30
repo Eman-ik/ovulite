@@ -50,12 +50,14 @@ interface QCSummary {
   total_records: number;
   total_batches: number;
   anomalous_batches: number;
-  anomaly_rate: number;
+  anomaly_rate: number | null;
   chart_alerts: number;
   total_alerts: number;
   technicians_analyzed: number;
   protocols_analyzed: number;
   months_analyzed: number;
+  /** What the figures were computed from, as the API states it. */
+  data_source?: string | null;
 }
 
 interface TechnicianStats {
@@ -121,6 +123,8 @@ export default function QCDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The detector's synthetic self-test reports here; it never changes the figures on the page.
+  const [selfTest, setSelfTest] = useState<string | null>(null);
   const [activeChart, setActiveChart] = useState<string>("pregnancy_rate");
 
   /* ── Data fetching ────────────────────────────────────── */
@@ -177,7 +181,8 @@ export default function QCDashboardPage() {
     async (withSynthetic: boolean = false) => {
       setRunning(true);
       try {
-        await api.post(`/qc/run?with_synthetic=${withSynthetic}`);
+        const res = await api.post<{ note?: string }>(`/qc/run?with_synthetic=${withSynthetic}`);
+        setSelfTest(withSynthetic ? res.data.note ?? "Synthetic self-test complete; the figures shown are unchanged." : null);
         await fetchAll();
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Pipeline failed";
@@ -250,6 +255,7 @@ export default function QCDashboardPage() {
           <p className="text-muted-foreground">
             Monitor quality control metrics, detect anomalies, and track technician performance
           </p>
+          {summary?.data_source && <p className="mt-1 text-xs text-muted-foreground">Computed from {summary.data_source}</p>}
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <Button variant="outline" size="sm" onClick={fetchAll} disabled={running}>
@@ -270,6 +276,12 @@ export default function QCDashboardPage() {
       {error && (
         <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
           {error}
+        </div>
+      )}
+
+      {selfTest && (
+        <div role="status" className="rounded-md border border-[var(--border)] bg-[var(--card)] p-3 text-sm text-[var(--foreground)]">
+          {selfTest}
         </div>
       )}
 
@@ -408,7 +420,7 @@ export default function QCDashboardPage() {
                             className={`w-3 rounded-t transition-colors ${
                               point.out_of_control
                                 ? "bg-red-500"
-                                : "bg-primary/70"
+                                : "bg-primary opacity-70"
                             }`}
                             style={{ height: `${normalizedHeight}px` }}
                           />
@@ -630,6 +642,6 @@ function isQcSummary(v: unknown): v is QCSummary {
     typeof x.total_records === "number" &&
     typeof x.total_batches === "number" &&
     typeof x.total_alerts === "number" &&
-    typeof x.anomaly_rate === "number"
+    (typeof x.anomaly_rate === "number" || x.anomaly_rate === null)
   );
 }

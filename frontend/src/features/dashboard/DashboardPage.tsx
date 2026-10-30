@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 import api from "@/lib/api";
 import { MEANING } from "@/lib/chartPalette";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import ProgrammeRecords from "./ProgrammeRecords";
 import { getPermissions, getRoleDisplayName, normalizeRole, type CanonicalRole } from "@/lib/roleRoutes";
@@ -168,29 +168,32 @@ export default function HomepageDashboard() {
       .catch(() => setFilterOptions(null));
   }, []);
 
-  const loadCore = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const [kpiRes, funnelRes, opsRes, pipelineRes] = await Promise.all([
-        api.get<DashboardKpiResponse>("/dashboard/kpis", { params: filters }),
-        api.get<DashboardFunnelResponse>("/dashboard/funnel", { params: filters }),
-        api.get<DashboardOperationsResponse>("/dashboard/operations", { params: filters }),
-        api.get<PaginatedResponse<DashboardPipelineRow>>("/dashboard/pipeline", {
-          params: { ...filters, page_size: 50 },
-        }),
-      ]);
-      setKpis(kpiRes.data);
-      setFunnel(funnelRes.data);
-      setOperations(opsRes.data);
-      setPipeline(pipelineRes.data.items);
-    } catch {
-      setLoadError("Unable to load dashboard data from the server.");
-    }
-  }, [filters]);
-
+  // State changes only when the requests settle; a response for filters that have since changed is ignored.
   useEffect(() => {
-    loadCore();
-  }, [loadCore]);
+    let cancelled = false;
+    Promise.all([
+      api.get<DashboardKpiResponse>("/dashboard/kpis", { params: filters }),
+      api.get<DashboardFunnelResponse>("/dashboard/funnel", { params: filters }),
+      api.get<DashboardOperationsResponse>("/dashboard/operations", { params: filters }),
+      api.get<PaginatedResponse<DashboardPipelineRow>>("/dashboard/pipeline", {
+        params: { ...filters, page_size: 50 },
+      }),
+    ])
+      .then(([kpiRes, funnelRes, opsRes, pipelineRes]) => {
+        if (cancelled) return;
+        setKpis(kpiRes.data);
+        setFunnel(funnelRes.data);
+        setOperations(opsRes.data);
+        setPipeline(pipelineRes.data.items);
+        setLoadError(null);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError("Unable to load dashboard data from the server.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [filters]);
 
   useEffect(() => {
     api.get<DashboardAlertsResponse>("/dashboard/alerts").then((res) => setAlerts(res.data)).catch(() => setAlerts(null));

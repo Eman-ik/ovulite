@@ -24,12 +24,13 @@ import {
   UserRound,
 } from "lucide-react";
 
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import api from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { getPermissions } from "@/lib/roleRoutes";
 import type { ModelPerformanceResponse, PaginatedResponse, Protocol, Technician } from "@/lib/types";
 import PredictionAssistantChatbox from "@/components/PredictionAssistantChatbox";
+import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
 
 interface ShapContribution {
   feature: string;
@@ -1040,23 +1041,24 @@ function RecentPredictions({
   refreshKey: number;
 }) {
   const [items, setItems] = useState<HistoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  // ET numbers for records that carry only transfer_id; never show the id itself as the ET number.
+  const etNumbers = useEtNumbers();
+  // Loading while the last settled request is for an earlier refresh.
+  const [settled, setSettled] = useState<{ key: number; error: string } | null>(null);
+  const loading = settled?.key !== refreshKey;
+  const loadError = loading ? "" : settled?.error ?? "";
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setLoadError("");
     api
       .get<{ predictions: HistoryItem[]; total: number }>("/predict/history", { params: { limit: 10 } })
       .then((res) => {
-        if (!cancelled) setItems(res.data.predictions);
+        if (cancelled) return;
+        setItems(res.data.predictions);
+        setSettled({ key: refreshKey, error: "" });
       })
       .catch(() => {
-        if (!cancelled) setLoadError("Could not load recent predictions.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setSettled({ key: refreshKey, error: "Could not load recent predictions." });
       });
     return () => {
       cancelled = true;
@@ -1103,7 +1105,7 @@ function RecentPredictions({
                   return (
                     <tr key={item.prediction_id} className="border-t border-[var(--pp-border)] hover:bg-[var(--pp-foam)]/25">
                       <td className="px-4 py-3 font-medium text-[var(--pp-foreground)]">
-                        {item.transfer_id ? `ET #${item.transfer_id}` : `Prediction #${item.prediction_id}`}
+                        {item.transfer_id ? etLabelFor(item.transfer_id, etNumbers) : `Prediction #${item.prediction_id}`}
                       </td>
                       <td className="px-4 py-3 text-[var(--pp-muted)]">{item.model_name}</td>
                       <td className="px-4 py-3 text-[var(--pp-muted)]">{new Date(item.predicted_at).toLocaleDateString()}</td>

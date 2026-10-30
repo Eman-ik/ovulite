@@ -1,29 +1,10 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
+import { useEffect, useRef, useState, useCallback, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import { getRoleLandingPath } from "@/lib/roleRoutes";
+import { AuthContext, type User } from "./auth";
 
-export interface User {
-  user_id: number;
-  organization_id: number | null;
-  username: string;
-  role: string | null;
-  full_name: string | null;
-  email: string | null;
-  active: boolean;
-  created_at: string;
-}
-
-export interface AuthContextType {
-  user: User | null;
-  token: string | null;
-  isLoading: boolean;
-  login: (username: string, password: string) => Promise<void>;
-  loginFromGoogle: (accessToken: string, refreshToken: string) => Promise<void>;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export type { AuthContextType, User } from "./auth";
 
 const TOKEN_KEY = "ovulite_token";
 const REFRESH_TOKEN_KEY = "ovulite_refresh_token";
@@ -33,7 +14,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
   const [refreshToken, setRefreshToken] = useState<string | null>(() => localStorage.getItem(REFRESH_TOKEN_KEY));
-  const [isLoading, setIsLoading] = useState(true);
+  // Only a stored token needs checking at start-up; without one there is nothing to wait for.
+  const [isLoading, setIsLoading] = useState(() => localStorage.getItem(TOKEN_KEY) !== null);
+  const startupToken = useRef(token);
   const navigate = useNavigate();
 
   const loadUser = useCallback(async (accessToken: string) => {
@@ -100,13 +83,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(interval);
   }, [token, refreshToken, refreshAccessToken]);
 
+  // Restore the session once, for the token stored at start-up. loadUser is stable, so this runs once.
   useEffect(() => {
-    if (token) {
-      loadUser(token).finally(() => setIsLoading(false));
-    } else {
-      setIsLoading(false);
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (startupToken.current) loadUser(startupToken.current).finally(() => setIsLoading(false));
+  }, [loadUser]);
 
   useEffect(() => {
     const onUnauthorized = async () => {
@@ -202,12 +182,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth(): AuthContextType {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
 }

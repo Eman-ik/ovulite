@@ -17,6 +17,7 @@ const SignupPage = lazy(() => import("@/features/auth/SignupPage"));
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
 const TransfersPage = lazy(() => import("@/features/transfers/TransfersPage"));
 const TransferDetailPage = lazy(() => import("@/features/transfers/TransferDetailPage"));
+const TransferByEtNumber = lazy(() => import("@/features/transfers/TransferByEtNumber"));
 const ManageTransfersPage = lazy(() => import("@/features/transfers/ManageTransfersPage"));
 const TransferFormPage = lazy(() => import("@/features/transfers/TransferFormPage"));
 const PregnancyDiagnosisPage = lazy(() => import("@/features/pregnancy/PregnancyDiagnosisPage"));
@@ -145,6 +146,7 @@ function App() {
                     <Route path="/transfers" element={<TransfersPage />} />
                     <Route path="/transfers/manage" element={gate(<ManageTransfersPage />, "canEnterETData", "editing transfer records")} />
                     <Route path="/transfers/new" element={gate(<TransferFormPage />, "canEnterETData", "recording transfers")} />
+                    <Route path="/transfers/by-et/:etNumber" element={<TransferByEtNumber />} />
                     <Route path="/transfers/:id" element={<TransferDetailPage />} />
                     <Route path="/transfers/:id/edit" element={gate(<TransferFormPage />, "canEnterETData", "editing transfers")} />
                     <Route path="/pregnancy" element={<PregnancyWorklistPage />} />

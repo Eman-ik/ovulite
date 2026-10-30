@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
 import { PregnancyBadge, StatusBadge } from "@/components/common/StatusBadge";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { paths } from "@/lib/entityPaths";
 import { flagLabel, reviewFlags } from "@/lib/caseRecord";
 import { fmtDate, fmtDateTime } from "@/lib/format";
@@ -16,6 +16,7 @@ import { getPermissions } from "@/lib/roleRoutes";
 import { useAllDonors, useAllSires, useRecord } from "@/lib/resources";
 import type { ETTransferDetail, TransferOutcomeChain } from "@/lib/types";
 import { buildCheckRows, checkColumns, daysBetween, type CheckRow } from "@/features/pregnancy/checks";
+import { etLabel } from "@/lib/etNumber";
 
 /**
  * One transfer with its embryo, recipient, staff, every pregnancy check and
@@ -28,6 +29,7 @@ import { buildCheckRows, checkColumns, daysBetween, type CheckRow } from "@/feat
 
 interface CaseDetail {
   transfer_id: string;
+  et_number?: number | null;
   case_date: string;
   outcome: string;
   donor: { tag_id: string | null; breed: string | null; birth_weight_epd: number | null };
@@ -46,7 +48,7 @@ interface CaseDetail {
   follow_up_notes: string | null;
 }
 
-type History = { total: number; items: { transfer_id: number; date: string; outcome: string | null; checkpoint_date: string | null }[] };
+type History = { total: number; items: { transfer_id: number; et_number?: number | null; date: string; outcome: string | null; checkpoint_date: string | null }[] };
 interface CaseTimelineResponse {
   recipient_history: History;
   donor_history: History;
@@ -76,8 +78,8 @@ export default function TransferDetailPage() {
     if (!c) return [];
     // Without the full record, PC1 comes from the case view.
     return [
-      { key: `${tid}-pc1`, transferId: tid, etDate: c.case_date, label: "PC1", date: c.ultrasound_date, daysAfterEt: daysBetween(c.case_date, c.ultrasound_date), result: c.actual_result, method: null, technician: null, notes: c.follow_up_notes, source: "Case record" },
-      ...buildCheckRows({ transfer_id: tid, et_date: c.case_date, pc1_result: null } as ETTransferDetail, chain.data?.checks).filter((r) => r.label !== "PC1"),
+      { key: `${tid}-pc1`, transferId: tid, etNumber: c.et_number ?? null, etDate: c.case_date, label: "PC1", date: c.ultrasound_date, daysAfterEt: daysBetween(c.case_date, c.ultrasound_date), result: c.actual_result, method: null, technician: null, notes: c.follow_up_notes, source: "Case record" },
+      ...buildCheckRows({ transfer_id: tid, et_number: c.et_number ?? null, et_date: c.case_date, pc1_result: null } as ETTransferDetail, chain.data?.checks).filter((r) => r.label !== "PC1"),
     ];
   }, [t, c, chain.data, tid]);
 
@@ -96,7 +98,7 @@ export default function TransferDetailPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow={`Embryo transfer #${c.transfer_id}`}
+        eyebrow={`Embryo transfer ${etLabel({ transfer_id: c.transfer_id, et_number: t?.et_number ?? c.et_number })}`}
         title={fmtDate(c.case_date)}
         description={[c.recipient.farm_location, c.technician_name && `ET by ${c.technician_name}`].filter(Boolean).join(" · ") || undefined}
         actions={
@@ -263,7 +265,7 @@ export default function TransferDetailPage() {
                 <ul className="space-y-1.5 text-sm">
                   {h.items.slice(0, 12).map((row) => (
                     <li key={row.transfer_id} className="flex flex-wrap items-center gap-2">
-                      <EntityLink to={paths.transfer(row.transfer_id)}>#{row.transfer_id}</EntityLink>
+                      <EntityLink to={paths.transfer(row.transfer_id)}>{etLabel(row)}</EntityLink>
                       <span className="text-[#3F4758]">{fmtDate(row.date)}</span>
                       <PregnancyBadge value={row.outcome} showRecorded={false} />
                     </li>

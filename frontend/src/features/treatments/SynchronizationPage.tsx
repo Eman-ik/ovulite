@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CalendarClock, Info, Plus, RefreshCw } from "lucide-react";
 import api, { fetchAllPages } from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
-import { useAuth } from "@/contexts/AuthContext";
-import ScheduleTimeline, { STATE_STYLE, relativeDay } from "@/components/vet/ScheduleTimeline";
+import { useAuth } from "@/contexts/auth";
+import ScheduleTimeline from "@/components/vet/ScheduleTimeline";
+import { STATE_STYLE, relativeDay } from "@/components/vet/scheduleStyle";
 import type {
   BoardCount,
   EnrollmentSchedule,
   ScheduledStep,
   VetBoardResponse,
 } from "@/lib/types";
+import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
 
 type Option = { id: number; label: string };
 
@@ -50,6 +52,8 @@ function BoardTile({ count }: { count: BoardCount }) {
 
 export default function SynchronizationPage() {
   const { user } = useAuth();
+  // ET numbers for records that carry only transfer_id; never show the id itself as the ET number.
+  const etNumbers = useEtNumbers();
   const canWrite = getPermissions(user?.role).canEnterETData;
 
   const [board, setBoard] = useState<VetBoardResponse | null>(null);
@@ -365,7 +369,7 @@ export default function SynchronizationPage() {
                     <div className="pb-4">
                       <p className="mb-3 text-xs dash-muted">
                         Started {s.start_date}
-                        {s.transfer_id && ` · linked to transfer #${s.transfer_id}`}
+                        {s.transfer_id && ` · linked to ${etLabelFor(s.transfer_id, etNumbers)}`}
                       </p>
                       <ScheduleTimeline
                         steps={s.steps}

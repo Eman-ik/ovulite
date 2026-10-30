@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { getRoleLandingPath } from "@/lib/roleRoutes";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 

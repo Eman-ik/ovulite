@@ -9,7 +9,7 @@ import { PregnancySummary } from "@/components/common/PregnancySummary";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
 import { PregnancyBadge, StatusBadge, type Tone } from "@/components/common/StatusBadge";
 import { Timeline } from "@/components/common/Timeline";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, inDateRange, todayIso } from "@/lib/format";
@@ -20,6 +20,7 @@ import { useAllTransfers, useRecord } from "@/lib/resources";
 import type { ETTransferDetail, TransferOutcomeChain } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { buildCheckRows, checkColumns } from "./checks";
+import { etLabel } from "@/lib/etNumber";
 
 type Filter = "all" | "due" | "overdue" | "not_yet" | PregnancyStatus;
 
@@ -107,7 +108,7 @@ export function PregnancyWorklistPage() {
             </div>
           }
           columns={[
-            { key: "transfer", header: "ET", value: (t) => t.transfer_id, cell: (t) => <EntityLink to={paths.transfer(t.transfer_id)}>#{t.transfer_id}</EntityLink> },
+            { key: "transfer", header: "ET", value: (t) => t.et_number, cell: (t) => <EntityLink to={paths.transfer(t.transfer_id)}>{etLabel(t)}</EntityLink> },
             { key: "et_date", header: "ET date", value: (t) => t.et_date, cell: (t) => fmtDate(t.et_date) },
             {
               key: "due",
@@ -264,7 +265,7 @@ export function PregnancyCalendarPage() {
             emptyTitle="Nothing on this day"
             columns={[
               { key: "kind", header: "", value: (x) => x.kind },
-              { key: "transfer", header: "ET", value: (x) => x.t.transfer_id, cell: (x) => <EntityLink to={paths.transfer(x.t.transfer_id)}>#{x.t.transfer_id}</EntityLink> },
+              { key: "transfer", header: "ET", value: (x) => x.t.et_number, cell: (x) => <EntityLink to={paths.transfer(x.t.transfer_id)}>{etLabel(x.t)}</EntityLink> },
               { key: "et", header: "ET date", value: (x) => x.t.et_date, cell: (x) => fmtDate(x.t.et_date) },
               { key: "recipient", header: "Recipient", value: (x) => x.t.recipient_tag },
               { key: "farm", header: "Farm", value: (x) => x.t.farm_location },
@@ -305,7 +306,7 @@ export function PregnancyDetailPage() {
     <div className="space-y-5">
       <PageHeader
         eyebrow="Pregnancy follow-up"
-        title={<>Transfer #{t.transfer_id} · <span className="font-mono">{t.recipient_tag ?? "recipient not recorded"}</span></>}
+        title={<>{etLabel(t)} · <span className="font-mono">{t.recipient_tag ?? "recipient not recorded"}</span></>}
         description={`Transferred ${fmtDate(t.et_date)}${due.days != null ? `, ${due.days} days ago` : ""}${t.farm_location ? ` · ${t.farm_location}` : ""}`}
         actions={
           <>

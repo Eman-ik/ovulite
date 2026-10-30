@@ -3,13 +3,16 @@ import { useSearchParams } from "react-router-dom";
 import { AlertTriangle, HeartPulse, Info, Search } from "lucide-react";
 import api from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import type {
   CheckMethod,
   CheckResult,
+  ETTransferDetail,
+  PaginatedResponse,
   RetentionResponse,
   TransferOutcomeChain,
 } from "@/lib/types";
+import { etLabel } from "@/lib/etNumber";
 
 const RESULTS: CheckResult[] = ["Pregnant", "Open", "Recheck", "Lost"];
 const METHODS: CheckMethod[] = ["Ultrasound", "Rectal Palpation", "Blood Test", "Other"];
@@ -35,9 +38,10 @@ export default function PregnancyDiagnosisPage() {
   const { user } = useAuth();
   const canWrite = getPermissions(user?.role).canEnterETData;
 
-  // ?transfer=123 (from a transfer's "Record a check") opens that transfer.
+  // ?transfer=123 (from a transfer's "Record a check") opens that transfer by its database id. The box below takes
+  // the register's ET number instead, which people know and which differs from the id for imported records.
   const [params] = useSearchParams();
-  const [transferId, setTransferId] = useState(() => params.get("transfer") ?? "");
+  const [etInput, setEtInput] = useState("");
   const [chain, setChain] = useState<TransferOutcomeChain | null>(null);
   const [retention, setRetention] = useState<RetentionResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,10 +68,30 @@ export default function PregnancyDiagnosisPage() {
     try {
       const { data } = await api.get<TransferOutcomeChain>(`/vet/transfers/${id}/outcome-chain`);
       setChain(data);
+      if (data.et_number != null) setEtInput(String(data.et_number));
     } catch (err) {
       setError(errorText(err));
     }
   }, []);
+
+  const loadByEtNumber = useCallback(async (value: string) => {
+    const n = Number(value.trim());
+    setError(null);
+    setChain(null);
+    if (!value.trim()) return;
+    if (!Number.isInteger(n) || n <= 0) {
+      setError("Enter an ET number, e.g. 278.");
+      return;
+    }
+    try {
+      const { data } = await api.get<PaginatedResponse<ETTransferDetail>>("/transfers/", { params: { et_number: n, page_size: 10 } });
+      if (data.items.length === 1) await loadChain(String(data.items[0].transfer_id));
+      else if (data.items.length === 0) setError(`No transfer has ET number ${n}.`);
+      else setError(`${data.total} records share ET number ${n}; open the right one from the transfer list.`);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }, [loadChain]);
 
   const initialTransfer = params.get("transfer");
   useEffect(() => {
@@ -183,18 +207,19 @@ export default function PregnancyDiagnosisPage() {
         <h2 className="text-base font-semibold dash-heading">Transfer diagnosis chain</h2>
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label className="text-xs dash-muted">
-            Transfer ID
+            ET number
             <div className="mt-1 flex gap-2">
               <input
-                value={transferId}
-                onChange={(e) => setTransferId(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && void loadChain(transferId)}
-                placeholder="e.g. 489"
+                value={etInput}
+                onChange={(e) => setEtInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && void loadByEtNumber(etInput)}
+                placeholder="e.g. 278"
+                inputMode="numeric"
                 className="h-9 w-40 rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]"
               />
               <button
                 type="button"
-                onClick={() => void loadChain(transferId)}
+                onClick={() => void loadByEtNumber(etInput)}
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-medium transition hover:bg-black/[0.04]"
               >
                 <Search className="h-3.5 w-3.5" />
@@ -208,7 +233,7 @@ export default function PregnancyDiagnosisPage() {
           <div className="mt-5">
             <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-2xl bg-[#f6faf7] p-4">
               <p className="text-sm dash-muted">
-                Transfer <span className="font-semibold dash-heading">#{chain.transfer_id}</span>
+                Transfer <span className="font-semibold dash-heading">{etLabel(chain)}</span>
               </p>
               <p className="text-sm dash-muted">
                 Recipient <span className="dash-heading">{chain.recipient_tag ?? "—"}</span>

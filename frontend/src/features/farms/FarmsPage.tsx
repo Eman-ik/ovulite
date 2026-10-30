@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { Panel } from "@/components/common/Panel";
 import { RateValue } from "@/components/common/PregnancySummary";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import { getPermissions } from "@/lib/roleRoutes";

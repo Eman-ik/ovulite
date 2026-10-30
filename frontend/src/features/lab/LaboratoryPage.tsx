@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Boxes, FlaskConical, Info, Microscope, Plus } from "lucide-react";
 import api from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import {
   EMBRYO_STATUSES,
   type EmbryoStatus,
@@ -11,6 +11,7 @@ import {
   type LabBoardResponse,
   type LabCount,
 } from "@/lib/types";
+import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
 
 const STATUS_STYLE: Record<string, string> = {
   "In Culture": "bg-[rgba(106,165,184,0.22)] text-[#3f7c91]",
@@ -51,6 +52,8 @@ function BoardTile({ count }: { count: LabCount }) {
 
 export default function LaboratoryPage() {
   const { user } = useAuth();
+  // ET numbers for records that carry only transfer_id; never show the id itself as the ET number.
+  const etNumbers = useEtNumbers();
   const canWrite = getPermissions(user?.role).canEnterLabData;
 
   const [board, setBoard] = useState<LabBoardResponse | null>(null);
@@ -290,8 +293,8 @@ export default function LaboratoryPage() {
               </thead>
               <tbody>
                 {inventory.rows.map((r) => (
-                  <>
-                    <tr key={r.embryo_id} className="border-b border-[var(--border)]">
+                  <Fragment key={r.embryo_id}>
+                    <tr className="border-b border-[var(--border)]">
                       <td className="py-2.5 pr-3 font-medium dash-heading">#{r.embryo_id}</td>
                       <td className="py-2.5 pr-3 dash-muted">
                         {r.donor_tag ?? "—"}
@@ -327,7 +330,7 @@ export default function LaboratoryPage() {
                             }`}
                             title={
                               r.transfer_id
-                                ? `Locked: recorded on transfer #${r.transfer_id}`
+                                ? `Locked: recorded on ${etLabelFor(r.transfer_id, etNumbers)}`
                                 : undefined
                             }
                           >
@@ -459,7 +462,7 @@ export default function LaboratoryPage() {
                         </td>
                       </tr>
                     )}
-                  </>
+                  </Fragment>
                 ))}
               </tbody>
             </table>

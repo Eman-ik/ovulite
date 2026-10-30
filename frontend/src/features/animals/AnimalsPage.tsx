@@ -6,7 +6,7 @@ import { EntityLink } from "@/components/common/EntityLink";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel } from "@/components/common/Panel";
 import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { animalPath, type AnimalKind } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";

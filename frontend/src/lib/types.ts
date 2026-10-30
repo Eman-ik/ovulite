@@ -476,6 +476,7 @@ export interface DashboardDataQualityResponse {
 
 export interface DashboardHighRiskTransfer {
   transfer_id: number;
+  et_number?: number | null;
   et_date: string | null;
   probability: number;
   risk_band: string | null;
@@ -667,6 +668,7 @@ export interface CalvingRecord {
 
 export interface TransferOutcomeChain {
   transfer_id: number;
+  et_number?: number | null;
   et_date: string | null;
   recipient_tag: string | null;
   checks: PregnancyCheck[];

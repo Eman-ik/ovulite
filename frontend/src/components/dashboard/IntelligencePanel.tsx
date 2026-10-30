@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import api from "@/lib/api";
 import type { DashboardAISummaryResponse } from "@/lib/types";
 import { Brain } from "lucide-react";
+import { etLabel } from "@/lib/etNumber";
 
 interface ModelInfo {
   model_name: string;
@@ -74,7 +75,7 @@ export default function IntelligencePanel() {
                     key={t.transfer_id}
                     className="flex items-center justify-between rounded-xl border border-[rgba(179,69,63,0.26)] bg-[rgba(117, 127, 153,0.15)] px-3 py-2 text-xs text-[#9d3730]"
                   >
-                    <span>Transfer #{t.transfer_id} {t.et_date ? `(${t.et_date})` : ""}</span>
+                    <span>{etLabel(t)} {t.et_date ? `(${t.et_date})` : ""}</span>
                     <span className="font-semibold">{(t.probability * 100).toFixed(0)}% predicted</span>
                   </li>
                 ))}

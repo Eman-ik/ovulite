@@ -5,7 +5,7 @@ import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel } from "@/components/common/Panel";
 import { PregnancySummary } from "@/components/common/PregnancySummary";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { paths } from "@/lib/entityPaths";
 import { inDateRange } from "@/lib/format";

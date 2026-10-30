@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
 import api from "@/lib/api";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 

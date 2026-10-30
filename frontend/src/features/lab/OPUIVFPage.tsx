@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import api from "@/lib/api";
 import SitePicker from "@/components/SitePicker";
 import type {
@@ -115,30 +115,41 @@ function OPUSessionsTab({ donors, technicians }: { donors: Donor[]; technicians:
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(0);
   const [filterDonor, setFilterDonor] = useState("");
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshNonce, setRefreshNonce] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<OPUSession | null>(null);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError(null);
+  // Loading while the last settled request is for another page, filter or refresh (saving bumps refreshNonce).
+  // State changes only when a request settles, and a superseded request is ignored.
+  const requestKey = `${page}|${filterDonor}|${refreshNonce}`;
+  const [settledKey, setSettledKey] = useState<string | null>(null);
+  const loading = settledKey !== requestKey;
+
+  useEffect(() => {
+    let cancelled = false;
     const params: Record<string, string | number> = { page, page_size: PAGE_SIZE };
     if (filterDonor) params.donor_id = filterDonor;
     api
       .get<PaginatedResponse<OPUSession>>("/opu-sessions/", { params })
       .then((res) => {
+        if (cancelled) return;
         setItems(res.data.items);
         setTotal(res.data.total);
         setPages(res.data.pages);
+        setError(null);
       })
-      .catch((err) => setError(getApiErrorMessage(err)))
-      .finally(() => setLoading(false));
-  }, [page, filterDonor, refreshNonce]);
-
-  useEffect(() => load(), [load]);
+      .catch((err) => {
+        if (!cancelled) setError(getApiErrorMessage(err));
+      })
+      .finally(() => {
+        if (!cancelled) setSettledKey(requestKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [page, filterDonor, requestKey]);
 
   const handleDelete = async (s: OPUSession) => {
     if (!window.confirm(`Delete OPU session #${s.opu_id} (${s.donor_tag ?? s.donor_id}, ${s.opu_date})?`)) return;
@@ -258,7 +269,6 @@ function IVFBatchesTab({ technicians, sires }: { technicians: Technician[]; sire
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(0);
   const [filterOpu, setFilterOpu] = useState("");
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshNonce, setRefreshNonce] = useState(0);
 
@@ -271,23 +281,35 @@ function IVFBatchesTab({ technicians, sires }: { technicians: Technician[]; sire
       .then((res) => setOpuSessions(res.data.items));
   }, [refreshNonce]);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError(null);
+  // Loading while the last settled request is for another page, filter or refresh (saving bumps refreshNonce).
+  // State changes only when a request settles, and a superseded request is ignored.
+  const requestKey = `${page}|${filterOpu}|${refreshNonce}`;
+  const [settledKey, setSettledKey] = useState<string | null>(null);
+  const loading = settledKey !== requestKey;
+
+  useEffect(() => {
+    let cancelled = false;
     const params: Record<string, string | number> = { page, page_size: PAGE_SIZE };
     if (filterOpu) params.opu_id = filterOpu;
     api
       .get<PaginatedResponse<IVFBatch>>("/ivf-batches/", { params })
       .then((res) => {
+        if (cancelled) return;
         setItems(res.data.items);
         setTotal(res.data.total);
         setPages(res.data.pages);
+        setError(null);
       })
-      .catch((err) => setError(getApiErrorMessage(err)))
-      .finally(() => setLoading(false));
-  }, [page, filterOpu, refreshNonce]);
-
-  useEffect(() => load(), [load]);
+      .catch((err) => {
+        if (!cancelled) setError(getApiErrorMessage(err));
+      })
+      .finally(() => {
+        if (!cancelled) setSettledKey(requestKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [page, filterOpu, requestKey]);
 
   const handleDelete = async (b: IVFBatch) => {
     if (!window.confirm(`Delete IVF batch #${b.ivf_batch_id}?`)) return;

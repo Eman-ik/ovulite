@@ -15,6 +15,7 @@ import { useSkippedRecords } from "@/lib/skippedRecords";
 import type { ETTransferDetail } from "@/lib/types";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { cn } from "@/lib/utils";
+import { etLabel } from "@/lib/etNumber";
 
 /**
  * A review queue of things in the records that need a person to look at
@@ -51,7 +52,7 @@ const looksLikeDate = (tag: string) => /^\d{1,2}[/-]\d{1,2}([/-]\d{2,4})?$/.test
 function transferIssues(rows: ETTransferDetail[]): Issue[] {
   const out: Issue[] = [];
   const add = (t: ETTransferDetail, severity: Severity, kind: string, detail: string) =>
-    out.push({ key: `${t.transfer_id}-${out.length}`, severity, kind, record: `ET #${t.transfer_id}`, href: paths.transfer(t.transfer_id), detail });
+    out.push({ key: `${t.transfer_id}-${out.length}`, severity, kind, record: etLabel(t), href: paths.transfer(t.transfer_id), detail });
 
   const seen = new Map<string, ETTransferDetail>();
   for (const t of rows) {
@@ -74,7 +75,7 @@ function transferIssues(rows: ETTransferDetail[]): Issue[] {
 
     const sig = CLINICAL.map((k) => String(t[k] ?? "")).join("|");
     const first = seen.get(sig);
-    if (first) add(t, "high", "Exact duplicate candidate", `Every clinical field matches ET #${first.transfer_id}. Kept as a separate row until someone confirms.`);
+    if (first) add(t, "high", "Exact duplicate candidate", `Every clinical field matches ${etLabel(first)}. Kept as a separate row until someone confirms.`);
     else seen.set(sig, t);
   }
   return out;

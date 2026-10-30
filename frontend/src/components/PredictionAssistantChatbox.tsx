@@ -55,24 +55,13 @@ export default function PredictionAssistantChatbox({ prediction, loading = false
     return `Context loaded: ${(prediction.probability * 100).toFixed(1)}% (${prediction.risk_band})`;
   }, [loading, prediction]);
 
-  useEffect(() => {
-    if (!prediction) return;
-
-    const summary = buildSummary(prediction);
-    setMessages((prev) => {
-      const alreadySummarized = prev.some(
-        (m) => m.role === "assistant" && m.content.startsWith("Prediction summary:"),
-      );
-      if (alreadySummarized) return prev;
-      return [
-        ...prev,
-        {
-          role: "assistant",
-          content: `Prediction summary:\n${summary}`,
-        },
-      ];
-    });
-  }, [prediction]);
+  // The first prediction adds one summary message. Adjusting state while rendering (guarded so it runs once) is
+  // React's pattern for state that follows a prop; an effect would render the stale list first.
+  const [summarized, setSummarized] = useState(false);
+  if (prediction && !summarized) {
+    setSummarized(true);
+    setMessages((prev) => [...prev, { role: "assistant", content: `Prediction summary:\n${buildSummary(prediction)}` }]);
+  }
 
   useEffect(() => {
     if (!viewportRef.current) return;

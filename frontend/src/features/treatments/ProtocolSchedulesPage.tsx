@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Info, ListOrdered, Plus, Trash2 } from "lucide-react";
 import api, { fetchAllPages } from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import type { ProtocolStep } from "@/lib/types";
 
 type Protocol = { protocol_id: number; name: string; description: string | null };

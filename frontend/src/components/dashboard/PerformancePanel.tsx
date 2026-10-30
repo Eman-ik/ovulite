@@ -35,17 +35,17 @@ export default function PerformancePanel({
   /** Filters this role can see; a row is only clickable when its filter is among them. */
   visibleFilters?: Array<keyof DashboardFilterValues>;
 }) {
-  const [active, setActive] = useState<Dimension>(dimensions[0]);
+  const [chosen, setActive] = useState<Dimension>(dimensions[0]);
+  // A dimension list without the chosen one (another role's view) falls back to its first entry.
+  const active = dimensions.includes(chosen) ? chosen : dimensions[0];
   const [data, setData] = useState<Record<string, DashboardPerformanceResponse | null>>({});
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!dimensions.includes(active)) setActive(dimensions[0]);
-  }, [dimensions, active]);
+  // Loading while the last settled request is for another dimension or filter set.
+  const requestKey = JSON.stringify([active, filters]);
+  const [settledKey, setSettledKey] = useState<string | null>(null);
+  const loading = settledKey !== requestKey;
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     api
       .get<DashboardPerformanceResponse>("/dashboard/performance", {
         params: { dimension: active, limit: 8, ...filters },
@@ -57,12 +57,12 @@ export default function PerformancePanel({
         if (!cancelled) setData((prev) => ({ ...prev, [active]: null }));
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setSettledKey(requestKey);
       });
     return () => {
       cancelled = true;
     };
-  }, [active, filters]);
+  }, [active, filters, requestKey]);
 
   const current = data[active];
   const chartRows = current?.rows.filter((r) => !r.insufficient_data) ?? [];

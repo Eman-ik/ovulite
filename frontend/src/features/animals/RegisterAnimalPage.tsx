@@ -6,7 +6,7 @@ import { Field } from "@/components/common/FormField";
 import { inputCls, intIn } from "@/lib/forms";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { animalPath, type AnimalKind } from "@/lib/entityPaths";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAllRecipients, useAllSites } from "@/lib/resources";

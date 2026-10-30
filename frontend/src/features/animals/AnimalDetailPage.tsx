@@ -18,6 +18,7 @@ import type { Donor, Embryo, IVFBatch, OPUSession, Sire } from "@/lib/types";
 import { embryoColumns } from "@/features/embryos/embryoColumns";
 import { ivfColumns, opuColumns } from "@/features/lab/labColumns";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
+import { etLabel } from "@/lib/etNumber";
 
 /** /animals/:animalId for donors and sires. A recipient's profile is /recipients/:id. */
 export default function AnimalDetailPage() {
@@ -68,7 +69,7 @@ function DonorProfile({ id }: { id: number }) {
         id: `et-${t.transfer_id}`,
         date: t.et_date,
         title: `Embryo transferred to ${t.recipient_tag ?? "an unrecorded recipient"}`,
-        detail: `ET #${t.transfer_id} · first check: ${readPregnancy(t.pc1_result).label}`,
+        detail: `${etLabel(t)} · first check: ${readPregnancy(t.pc1_result).label}`,
         href: paths.transfer(t.transfer_id),
         tone: "neutral" as const,
       })),

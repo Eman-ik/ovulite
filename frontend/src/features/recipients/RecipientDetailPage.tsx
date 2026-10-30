@@ -20,11 +20,15 @@ import type { EnrollmentSchedule, PregnancyCheck, Recipient, RecipientEvaluation
 import { useApiQuery } from "@/lib/useApiQuery";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
 import { buildCheckRows, checkColumns, type CheckRow } from "@/features/pregnancy/checks";
+import { etLabel } from "@/lib/etNumber";
+import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
 
 const ELIGIBILITY_TONE: Record<string, Tone> = { Excellent: "positive", Acceptable: "info", "Not Recommended": "warning" };
 
 export default function RecipientDetailPage() {
   const { recipientId } = useParams();
+  // ET numbers for records that carry only transfer_id; never show the id itself as the ET number.
+  const etNumbers = useEtNumbers();
   const id = Number(recipientId);
   const valid = Number.isInteger(id) && id > 0;
   const recipient = useRecord<Recipient>(valid ? `recipient:${id}` : null, valid ? `/recipients/${id}` : null);
@@ -66,12 +70,12 @@ export default function RecipientDetailPage() {
     for (const en of enrolments)
       items.push({ id: `en-${en.enrollment_id}`, date: en.start_date, title: `Started ${en.protocol_name ?? "a protocol"}`, detail: `Enrolment ${en.status.toLowerCase()} · ${en.completed_count} of ${en.total_steps} steps done`, tone: "neutral" });
     for (const t of transfers)
-      items.push({ id: `et-${t.transfer_id}`, date: t.et_date, title: `Embryo transfer #${t.transfer_id}`, detail: [t.donor_tag && `Donor ${t.donor_tag}`, t.sire_name && `Sire ${t.sire_name}`, t.technician_name].filter(Boolean).join(" · ") || undefined, href: paths.transfer(t.transfer_id), tone: "neutral" });
+      items.push({ id: `et-${t.transfer_id}`, date: t.et_date, title: `Embryo transfer ${etLabel(t)}`, detail: [t.donor_tag && `Donor ${t.donor_tag}`, t.sire_name && `Sire ${t.sire_name}`, t.technician_name].filter(Boolean).join(" · ") || undefined, href: paths.transfer(t.transfer_id), tone: "neutral" });
     for (const c of checks) {
       if (!c.result && !c.date) continue;
       const r = readPregnancy(c.result);
       const tone: Tone = r.status === "pregnant" ? "positive" : r.status === "not_pregnant" ? "negative" : r.status === "lost" ? "danger" : r.status === "review" ? "warning" : "pending";
-      items.push({ id: `pc-${c.key}`, date: c.date, title: `${c.label} for transfer #${c.transferId}`, aside: <PregnancyBadge value={c.result} />, tone });
+      items.push({ id: `pc-${c.key}`, date: c.date, title: `${c.label} for ${etLabel({ transfer_id: c.transferId, et_number: c.etNumber })}`, aside: <PregnancyBadge value={c.result} />, tone });
     }
     return items;
   }, [evaluations.data, enrolments, transfers, checks]);
@@ -153,7 +157,7 @@ export default function RecipientDetailPage() {
                     { key: "bcs", header: "BCS", align: "right", value: (e) => (e.body_condition_score != null ? Number(e.body_condition_score) : null) },
                     { key: "eligibility", header: "Eligibility", value: (e) => e.eligibility, cell: (e) => (e.eligibility ? <StatusBadge tone={ELIGIBILITY_TONE[e.eligibility] ?? "neutral"}>{e.eligibility}</StatusBadge> : null) },
                     { key: "by", header: "By", value: (e) => e.technician_name },
-                    { key: "transfer", header: "Transfer", value: (e) => e.transfer_id, cell: (e) => (e.transfer_id ? <EntityLink to={paths.transfer(e.transfer_id)}>#{e.transfer_id}</EntityLink> : null) },
+                    { key: "transfer", header: "Transfer", value: (e) => (e.transfer_id ? etNumbers?.get(e.transfer_id) ?? null : null), cell: (e) => (e.transfer_id ? <EntityLink to={paths.transfer(e.transfer_id)}>{etLabelFor(e.transfer_id, etNumbers)}</EntityLink> : null) },
                   ]}
                 />
               </Panel>

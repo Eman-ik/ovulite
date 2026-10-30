@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, CheckCircle, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { GoogleAuthButton } from "@/components/GoogleAuthButton";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import api from "@/lib/api";

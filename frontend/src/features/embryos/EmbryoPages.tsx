@@ -14,6 +14,7 @@ import { useAllDonors, useAllEmbryos, useAllSires, useAllTransfers, useRecord } 
 import type { Embryo, EmbryoTimeline, ETTransferDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { embryoColumns } from "./embryoColumns";
+import { etLabel } from "@/lib/etNumber";
 
 /**
  * Embryos as individually recorded. Most embryo rows in this programme were
@@ -61,7 +62,7 @@ export function EmbryosPage() {
   const columns: Column<{ e: Embryo; t?: ETTransferDetail }>[] = [
     ...base.map((c) => ({ ...c, value: c.value ? (r: { e: Embryo }) => c.value!(r.e) : undefined, cell: c.cell ? (r: { e: Embryo }) => c.cell!(r.e) : undefined })),
     { key: "source", header: "Source", headerTitle: "Lab record: has an IVF batch. Recorded at transfer: details observed on the transfer sheet.", value: (r) => SOURCE_LABEL[sourceOf(r.e, r.t)] },
-    { key: "transfer", header: "Transfer", value: (r) => r.t?.transfer_id ?? null, cell: (r) => (r.t ? <EntityLink to={paths.transfer(r.t.transfer_id)}>#{r.t.transfer_id}</EntityLink> : null) },
+    { key: "transfer", header: "Transfer", value: (r) => r.t?.et_number ?? null, cell: (r) => (r.t ? <EntityLink to={paths.transfer(r.t.transfer_id)}>{etLabel(r.t)}</EntityLink> : null) },
     { key: "pc1", header: "PC1", value: (r) => r.t?.pc1_result ?? null, cell: (r) => (r.t ? <PregnancyBadge value={r.t.pc1_result} showRecorded={false} /> : null), hidden: true },
   ];
 
@@ -169,7 +170,7 @@ export function EmbryoDetailPage() {
           <DetailList
             columns={3}
             items={[
-              { label: "Transfer", value: <EntityLink to={paths.transfer(t.transfer_id)}>#{t.transfer_id} · {fmtDate(t.et_date)}</EntityLink> },
+              { label: "Transfer", value: <EntityLink to={paths.transfer(t.transfer_id)}>{etLabel(t)} · {fmtDate(t.et_date)}</EntityLink> },
               { label: "Recipient", value: <EntityLink mono to={t.recipient_id ? paths.recipient(t.recipient_id) : null}>{t.recipient_tag}</EntityLink> },
               { label: "First check", value: <PregnancyBadge value={t.pc1_result} /> },
             ]}

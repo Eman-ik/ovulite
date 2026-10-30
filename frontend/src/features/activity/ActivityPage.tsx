@@ -8,7 +8,7 @@ import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel } from "@/components/common/Panel";
 import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, fmtDateTime } from "@/lib/format";
@@ -17,6 +17,7 @@ import { getPermissions } from "@/lib/roleRoutes";
 import { useAllTransfers, useEnrollments } from "@/lib/resources";
 import type { DashboardOperationsResponse, ScheduledStep, StepState } from "@/lib/types";
 import { useApiQuery } from "@/lib/useApiQuery";
+import { etLabel } from "@/lib/etNumber";
 
 interface StepRow extends ScheduledStep {
   enrollment_id: number;
@@ -138,7 +139,7 @@ export default function ActivityPage() {
           emptyTitle="No checks due"
           columns={[
             { key: "state", header: "State", value: (x) => x.due.label, cell: (x) => <StatusBadge tone={x.due.state === "overdue" ? "danger" : "warning"}>{x.due.label}</StatusBadge> },
-            { key: "transfer", header: "Transfer", value: (x) => x.t.transfer_id, cell: (x) => <EntityLink to={paths.transfer(x.t.transfer_id)}>#{x.t.transfer_id}</EntityLink> },
+            { key: "transfer", header: "Transfer", value: (x) => x.t.et_number, cell: (x) => <EntityLink to={paths.transfer(x.t.transfer_id)}>{etLabel(x.t)}</EntityLink> },
             { key: "date", header: "ET date", value: (x) => x.t.et_date, cell: (x) => fmtDate(x.t.et_date) },
             { key: "days", header: "Days since ET", align: "right", value: (x) => x.due.days },
             { key: "recipient", header: "Recipient", value: (x) => x.t.recipient_tag, cell: (x) => <EntityLink mono to={x.t.recipient_id ? paths.recipient(x.t.recipient_id) : null}>{x.t.recipient_tag}</EntityLink> },

@@ -5,6 +5,7 @@ import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import { readPregnancy } from "@/lib/pregnancy";
 import type { ETTransferDetail, PregnancyCheck } from "@/lib/types";
+import { etLabel } from "@/lib/etNumber";
 
 /**
  * Every pregnancy check for a transfer, one row each: PC1 and PC2 as recorded
@@ -15,6 +16,8 @@ import type { ETTransferDetail, PregnancyCheck } from "@/lib/types";
 export interface CheckRow {
   key: string;
   transferId: number;
+  /** The register's ET number; transferId is the database key used for links. */
+  etNumber: number | null;
   etDate: string | null;
   label: string;
   date: string | null;
@@ -34,19 +37,19 @@ export function daysBetween(a: string | null | undefined, b: string | null | und
 export function buildCheckRows(t: ETTransferDetail, logged: PregnancyCheck[] = []): CheckRow[] {
   const rows: CheckRow[] = [
     {
-      key: `${t.transfer_id}-pc1`, transferId: t.transfer_id, etDate: t.et_date, label: "PC1", date: t.pc1_date ?? null,
+      key: `${t.transfer_id}-pc1`, transferId: t.transfer_id, etNumber: t.et_number ?? null, etDate: t.et_date, label: "PC1", date: t.pc1_date ?? null,
       daysAfterEt: daysBetween(t.et_date, t.pc1_date), result: t.pc1_result, method: null, technician: null, notes: null, source: "Transfer record",
     },
   ];
   if (t.pc2_result || t.pc2_date) {
     rows.push({
-      key: `${t.transfer_id}-pc2`, transferId: t.transfer_id, etDate: t.et_date, label: "PC2", date: t.pc2_date ?? null,
+      key: `${t.transfer_id}-pc2`, transferId: t.transfer_id, etNumber: t.et_number ?? null, etDate: t.et_date, label: "PC2", date: t.pc2_date ?? null,
       daysAfterEt: daysBetween(t.et_date, t.pc2_date), result: t.pc2_result ?? null, method: null, technician: null, notes: null, source: "Transfer record",
     });
   }
   for (const c of logged) {
     rows.push({
-      key: `${t.transfer_id}-chk-${c.check_id}`, transferId: t.transfer_id, etDate: t.et_date, label: "Follow-up check", date: c.check_date,
+      key: `${t.transfer_id}-chk-${c.check_id}`, transferId: t.transfer_id, etNumber: t.et_number ?? null, etDate: t.et_date, label: "Follow-up check", date: c.check_date,
       daysAfterEt: c.days_post_transfer, result: c.result, method: c.method, technician: c.technician_name,
       notes: c.implausible_offset ? `Date looks implausible for this transfer.${c.notes ? ` ${c.notes}` : ""}` : c.notes, source: "Pregnancy check log",
     });
@@ -57,7 +60,7 @@ export function buildCheckRows(t: ETTransferDetail, logged: PregnancyCheck[] = [
 export const checkColumns = (hide: string[] = []): Column<CheckRow>[] =>
   (
     [
-      { key: "transfer", header: "Transfer", value: (c) => c.transferId, cell: (c) => <EntityLink to={paths.transfer(c.transferId)}>#{c.transferId}</EntityLink> },
+      { key: "transfer", header: "Transfer", value: (c) => c.etNumber, cell: (c) => <EntityLink to={paths.transfer(c.transferId)}>{etLabel({ transfer_id: c.transferId, et_number: c.etNumber })}</EntityLink> },
       { key: "check", header: "Check", value: (c) => c.label },
       { key: "date", header: "Date", value: (c) => c.date, cell: (c) => (c.date ? fmtDate(c.date) : null) },
       { key: "days", header: "Days after ET", align: "right", value: (c) => c.daysAfterEt },

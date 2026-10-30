@@ -84,6 +84,17 @@ export function useApiQuery<T>(
   return { data, error, loading, reload };
 }
 
+/** HTTP status of an axios error, or undefined for anything else. */
+export const apiErrorStatus = (err: unknown): number | undefined =>
+  axios.isAxiosError(err) ? err.response?.status : undefined;
+
+/** FastAPI's `detail` when the server sent it as a string. */
+export function apiErrorDetail(err: unknown): string | undefined {
+  if (!axios.isAxiosError(err)) return undefined;
+  const detail = (err.response?.data as { detail?: unknown } | undefined)?.detail;
+  return typeof detail === "string" ? detail : undefined;
+}
+
 /** A readable message from an axios error, including FastAPI's 422 detail list. */
 export function apiErrorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {

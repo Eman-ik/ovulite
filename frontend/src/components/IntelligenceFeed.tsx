@@ -12,6 +12,13 @@ interface Insight {
   relatedComponent?: string;
 }
 
+/** One finding from /api/autonomous-agent/research/discover, as far as this card reads it. */
+interface ResearchInsight {
+  title?: string;
+  insight?: string;
+  related_components?: string[];
+}
+
 const IntelligenceFeed: React.FC = () => {
   const [insights, setInsights] = useState<Insight[]>([]);
   const [loading, setLoading] = useState(false);
@@ -20,8 +27,8 @@ const IntelligenceFeed: React.FC = () => {
     try {
       setLoading(true);
       const res = await fetch("/api/autonomous-agent/research/discover?max_results=3").catch(() => null);
-      const data = res ? await res.json() : { insights: [] };
-      const cards: Insight[] = (data?.insights || []).map((ins: any, idx: number) => ({
+      const data: { insights?: ResearchInsight[] } = res ? await res.json() : { insights: [] };
+      const cards: Insight[] = (data?.insights || []).map((ins, idx) => ({
         id: `research_${idx}`,
         type: "research",
         title: ins.title || "Research",

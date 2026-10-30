@@ -1,7 +1,8 @@
-import { GoogleLogin } from '@react-oauth/google';
+import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
 import { useState } from 'react';
 import api from '@/lib/api';
-import { useAuth } from '@/contexts/AuthContext';
+import { apiErrorDetail } from '@/lib/useApiQuery';
+import { useAuth } from '@/contexts/auth';
 
 interface GoogleAuthButtonProps {
   isDark: boolean;
@@ -34,7 +35,7 @@ export const GoogleAuthButton = ({ isDark, onLoading, onError }: GoogleAuthButto
     }
   };
 
-  const handleSuccess = async (credentialResponse: any) => {
+  const handleSuccess = async (credentialResponse: CredentialResponse) => {
     setProcessing(true);
     onLoading?.(true);
     try {
@@ -44,9 +45,9 @@ export const GoogleAuthButton = ({ isDark, onLoading, onError }: GoogleAuthButto
       });
 
       await loginFromGoogle(res.data.access_token, res.data.refresh_token);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[GoogleAuth] Auth failed:", err);
-      onError?.(err.response?.data?.detail || "Authentication failed");
+      onError?.(apiErrorDetail(err) || "Authentication failed");
     } finally {
       setProcessing(false);
       onLoading?.(false);

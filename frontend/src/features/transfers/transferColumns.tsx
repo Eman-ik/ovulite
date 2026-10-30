@@ -5,6 +5,7 @@ import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import { readPregnancy } from "@/lib/pregnancy";
 import type { ETTransferDetail } from "@/lib/types";
+import { etLabel } from "@/lib/etNumber";
 
 /**
  * Lookups that turn a transfer's donor tag or sire name into a link. Both
@@ -44,8 +45,9 @@ export function transferColumns(
     {
       key: "transfer_id",
       header: "ET",
-      value: (t) => t.transfer_id,
-      cell: (t) => <EntityLink to={paths.transfer(t.transfer_id)}>#{t.transfer_id}</EntityLink>,
+      headerTitle: "ET number on the transfer register",
+      value: (t) => t.et_number,
+      cell: (t) => <EntityLink to={paths.transfer(t.transfer_id)}>{etLabel(t)}</EntityLink>,
     },
     {
       key: "issues",

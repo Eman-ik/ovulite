@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from "react";
 import api from "@/lib/api";
+import { apiErrorDetail, apiErrorStatus } from "@/lib/useApiQuery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -188,11 +189,11 @@ export default function GradingPage() {
         { headers: { "Content-Type": "multipart/form-data" } }
       );
       setResult(data);
-    } catch (err: any) {
-      if (err.response?.status === 503) {
+    } catch (err: unknown) {
+      if (apiErrorStatus(err) === 503) {
         setUnavailable(true);
       } else {
-        setError(err.response?.data?.detail || "Similarity search failed. Please try again.");
+        setError(apiErrorDetail(err) || "Similarity search failed. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -235,11 +236,11 @@ export default function GradingPage() {
         setComparison(cmp);
         setSavedNotice(`Recorded as assessment #${saved.data.assessment_id} on embryo ${id}.`);
       }
-    } catch (err: any) {
-      if (err.response?.status === 503) {
+    } catch (err: unknown) {
+      if (apiErrorStatus(err) === 503) {
         setGradeUnavailable(true);
       } else {
-        setGradeError(err.response?.data?.detail || "Grade prediction failed. Please try again.");
+        setGradeError(apiErrorDetail(err) || "Grade prediction failed. Please try again.");
       }
     } finally {
       setGradeLoading(false);
@@ -263,8 +264,8 @@ export default function GradingPage() {
       );
       setGradeResult(data);
       setHeatmapBase64(data.heatmap_image_base64);
-    } catch (err: any) {
-      setGradeError(err.response?.data?.detail || "Heatmap generation failed. Please try again.");
+    } catch (err: unknown) {
+      setGradeError(apiErrorDetail(err) || "Heatmap generation failed. Please try again.");
     } finally {
       setHeatmapLoading(false);
     }

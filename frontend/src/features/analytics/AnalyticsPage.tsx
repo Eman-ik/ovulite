@@ -79,31 +79,33 @@ function extractErrorMessage(err: unknown): string {
 }
 
 function useAnalyticsQuery<T>(path: string, refreshToken: number): FetchState<T> {
-  const [state, setState] = useState<FetchState<T>>({ data: null, loading: true, error: null });
+  // Loading while the last settled answer is for another path or refresh. Earlier data stays visible meanwhile.
+  const requestKey = `${path}#${refreshToken}`;
+  const [settled, setSettled] = useState<{ key: string; data: T | null; error: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setState((prev) => ({ data: prev.data, loading: true, error: null }));
-
     api
       .get<T>(path)
       .then((response) => {
         if (cancelled) return;
-        setState({ data: response.data, loading: false, error: null });
+        setSettled({ key: requestKey, data: response.data, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
         console.error(`Analytics request failed: ${path}`, err);
-        setState({ data: null, loading: false, error: extractErrorMessage(err) });
+        setSettled({ key: requestKey, data: null, error: extractErrorMessage(err) });
       });
 
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, refreshToken]);
+  }, [path, requestKey]);
 
-  return state;
+  return useMemo(() => {
+    const loading = settled?.key !== requestKey;
+    return { data: settled?.data ?? null, loading, error: loading ? null : settled?.error ?? null };
+  }, [settled, requestKey]);
 }
 
 /* ───────────────────────────── formatting helpers ───────────────────────────── */
@@ -699,7 +701,7 @@ function ProtocolsTab({
     dir: "desc",
   });
 
-  const rows = protocols.data?.protocols ?? [];
+  const rows = useMemo(() => protocols.data?.protocols ?? [], [protocols.data]);
 
   const sortedRows = useMemo(() => {
     const copy = [...rows];
@@ -924,7 +926,7 @@ function DonorsTab({ donors }: { donors: FetchState<AnalyticsDonorStatsResponse>
     dir: "desc",
   });
 
-  const rows = donors.data?.donors ?? [];
+  const rows = useMemo(() => donors.data?.donors ?? [], [donors.data]);
 
   const sortedRows = useMemo(() => {
     const copy = [...rows];

@@ -6,8 +6,8 @@ import { useApiQuery } from "@/lib/useApiQuery";
 import { canSee, NAV_SECTIONS, type NavItem } from "@/app/navigation";
 import type { DashboardAlertsResponse, DashboardFilterOptions } from "@/lib/types";
 import { getRoleDisplayName, type PermissionSet } from "@/lib/roleRoutes";
-import { useAuth } from "@/contexts/AuthContext";
-import { useTheme } from "@/contexts/ThemeContext";
+import { useAuth } from "@/contexts/auth";
+import { useTheme } from "@/contexts/theme";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { fmtDate, isoDaysAgo, todayIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -67,9 +67,10 @@ function GlobalSearch({ permissions }: { permissions: PermissionSet }) {
     const needle = query.trim().toLowerCase();
     if (!needle) return [];
     const out: SearchResult[] = [];
-    // "et 123", "#123" or a bare number jumps to that transfer.
-    const id = /^(?:et\s*#?|#)?\s*(\d{1,7})$/.exec(needle)?.[1];
-    if (id) out.push({ key: `et-${id}`, label: `Transfer #${id}`, hint: "Open transfer record", to: `/transfers/${id}` });
+    // "et 123", "#123" or a bare number opens the transfer with that ET number. It is looked up, not used as the
+    // database id, which is a different number for imported records.
+    const et = /^(?:et\s*#?|#)?\s*(\d{1,7})$/.exec(needle)?.[1];
+    if (et) out.push({ key: `et-${et}`, label: `ET ${Number(et)}`, hint: "Open the transfer with this ET number", to: `/transfers/by-et/${Number(et)}` });
     for (const section of NAV_SECTIONS) {
       for (const item of section.items) {
         if (!canSee(permissions, item)) continue;

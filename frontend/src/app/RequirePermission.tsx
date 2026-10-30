@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AccessDenied } from "@/components/common/states";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { getPermissions, type Permission } from "@/lib/roleRoutes";
 import { canSee } from "./navigation";
 

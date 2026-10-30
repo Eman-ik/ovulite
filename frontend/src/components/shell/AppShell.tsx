@@ -5,7 +5,7 @@ import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import { LoadingSkeleton } from "@/components/common/states";
 import { canSee, findActiveItem, isTabActive } from "@/app/navigation";
 import { getPermissions } from "@/lib/roleRoutes";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/auth";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";

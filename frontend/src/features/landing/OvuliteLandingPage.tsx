@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import {
@@ -140,7 +140,7 @@ export default function OvuliteLandingPage() {
         setMobileOpen={setMobileOpen}
       />
 
-      <Hero navigate={navigate} reduceMotion={!!reduceMotion} />
+      <Hero navigate={navigate} />
 
       <ProblemSection />
 
@@ -884,7 +884,9 @@ function Logo() {
 /* -----------------------------------------------------------
    HERO — animated SVG biology scene + parallax
    ----------------------------------------------------------- */
-function Hero({ navigate, reduceMotion: _reduceMotion }: { navigate: (p: string) => void; reduceMotion: boolean }) {
+type LandingIcon = ComponentType<{ className?: string; style?: CSSProperties }>;
+
+function Hero({ navigate }: { navigate: (p: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y1 = useTransform(scrollYProgress, [0, 1], [0, -80]);
@@ -1801,7 +1803,7 @@ function PillarCard({
   title: string;
   sub: string;
   body: string;
-  icon: any;
+  icon: LandingIcon;
   points: string[];
   accent: string;
   index: number;
@@ -1941,7 +1943,7 @@ function TimelineStep({
   n: string;
   title: string;
   body: string;
-  icon: any;
+  icon: LandingIcon;
   index: number;
 }) {
   return (
