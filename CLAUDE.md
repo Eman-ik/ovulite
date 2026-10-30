@@ -22,9 +22,10 @@ cd backend && DATABASE_URL="postgresql://ovulite:ovulite_dev_password@127.0.0.1:
   directory. Its service on 5432 rejects the documented `ovulite_dev_password` credentials.
 - An isolated dev cluster with the OVULITE_DATASETS import runs on **127.0.0.1:55460**, outside the repo at
   `../ovulite-devdb/` (README there: start/stop, users, password files). Use it instead of guessing credentials.
-- **A fresh PostgreSQL database cannot run `alembic upgrade head` as-is**: revision `002_organization_tenant_foundation`
-  is 34 characters and Alembic's `alembic_version.version_num` is VARCHAR(32). Create
-  `alembic_version (version_num VARCHAR(64) PRIMARY KEY)` first. SQLite tests never see this (no length limits).
+- Revision `002_organization_tenant_foundation` is 34 characters and Alembic's default `alembic_version.version_num`
+  is VARCHAR(32), so `alembic upgrade head` used to fail on every fresh PostgreSQL database. `alembic/env.py` now
+  creates that table as VARCHAR(64), or widens a narrower one, before migrating. Tested on a fresh database, on one
+  left at 001 by the old code, and on one already at head. SQLite never showed it (no length limits).
 - Logins: `admin` / `lab_tech` / `et_tech` / `test_vet` / `researcher` / `test_viewer`, password `ovulite2026`.
   `/auth/login` takes **form-encoded** fields, not JSON.
 
@@ -93,6 +94,13 @@ route map and feature matrix.
 - **Route permissions** use `RequirePermission` with a permission key, resolved through `normalizeRole()` like the
   sidebar. `ProtectedRoute` only checks that someone is signed in. Read-only screens are open to every role (the API
   allows every GET); write screens are limited to the roles the API lets write.
+- **Transfers are named by ET number**, never by `transfer_id`: `etLabel()` / `etLabelFor()` in `src/lib/etNumber.ts`
+  (backend messages: `et_label()` in `app/api/transfers.py`). `transfer_id` is the database key and stays in URLs and
+  API calls; for imported records it differs (ET 278 is transfer_id 1209). Search sends a typed number to
+  `/transfers/by-et/:n`, which looks it up (`GET /transfers/?et_number=`).
+- **Quality control** (`/qc/*`) is computed from the signed-in organization's transfers in the database
+  (`app/services/qc_data.py`, cached per organization until its records change), through the `ml/qc` detectors.
+  It no longer reads the `ml/artifacts/qc` files built from the 482-row CSV; the CLI pipeline still writes them.
 - **Pregnancy results** go through `readPregnancy()` in `src/lib/pregnancy.ts`. In this data "Open" is the recorded
   word for *not pregnant*; blank is unresolved and shows as "No result yet". Never label an unresolved case "Open".
 - **Shared UI** is in `src/components/common/` (PageHeader with its farm/date `scope` line, DataTable, MetricCard,
