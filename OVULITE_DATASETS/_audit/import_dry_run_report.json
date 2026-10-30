@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-10-30T19:48:06",
+ "generated_at": "2026-10-30T19:56:52",
  "mode": "offline",
  "database": null,
  "organization": null,
@@ -18535,6 +18535,7 @@
  ],
  "conflicts_with_database": [],
  "skipped_at_apply": [],
+ "stored_rounded": [],
  "mapping": {
   "intake_batches": "One row per distinct set of CSVs (manifest checksum); raw_csv holds the manifest.",
   "laboratories": "farms.csv. DayZee Farms is the laboratory; every other farm is a Farm site.",

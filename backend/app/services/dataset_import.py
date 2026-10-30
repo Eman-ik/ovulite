@@ -27,12 +27,12 @@ import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import JSON, Boolean, CheckConstraint, Date, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, CheckConstraint, Date, Integer, Numeric, String, UniqueConstraint, inspect
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -543,7 +543,7 @@ def _plan_transfers(plan: ImportPlan, farms: dict, load, sources: dict, conflict
                        "row": sheet_row[1] if sheet_row else None, "workbook_sha256": plan.workbook_sha256},
             **{k: t[k] or None for k in (
                 "et_number", "et_date", "synchronisation_date", "client_id", "client_as_recorded", "customer",
-                "farm_id", "recipient_tag", "recipient_breed", "cow_or_heifer", "weight_kg", "donor_tag",
+                "farm_id", "recipient_tag", "recipient_breed", "cow_or_heifer", "weight_kg", "cl_size_mm", "donor_tag",
                 "donor_breed", "sire_name", "sire_breed", "semen_type", "embryo_stage", "embryo_grade",
                 "embryo_type", "culture_media", "opu_session_id", "opu_date", "pc1_date", "pc1_result_recorded",
                 "pregnancy_status", "pc2_date", "pc2_result_recorded", "pc2_status", "pregnancy_loss",
@@ -839,6 +839,23 @@ class ApplyResult:
     conflicts: list[dict] = field(default_factory=list)
     skipped: list[dict] = field(default_factory=list)
     transfer_status: dict[str, str] = field(default_factory=dict)
+    rounded: list[dict] = field(default_factory=list)
+
+
+def _numeric_scales(session: Session) -> dict[str, dict[str, int]]:
+    """Decimal places of each NUMERIC column in the connected database.
+
+    Migrations can be narrower than the models: et_transfers.cl_measure_mm is NUMERIC(5,1) in the database and
+    unconstrained in the model, so a recorded 10.25 mm is stored as 10.3 without any error.
+    """
+    inspector = inspect(session.get_bind())
+    scales = defaultdict(dict)
+    for table_name, _, _ in TABLES:
+        for column in inspector.get_columns(table_name):
+            scale = getattr(column["type"], "scale", None)
+            if isinstance(column["type"], Numeric) and scale is not None:
+                scales[table_name][column["name"]] = scale
+    return scales
 
 
 def _same(a, b) -> bool:
@@ -857,6 +874,7 @@ def apply_plan(plan: ImportPlan, session: Session, organization_id: int, *, fill
     ids: dict[tuple[str, str], Any] = {}
     transfer_of_embryo = {row.values["embryo_id"].key: row for row in plan.rows.get("et_transfers", [])}
     new_batch = None
+    scales = _numeric_scales(session)
 
     for table_name, model, match in TABLES:
         pk = model.__table__.primary_key.columns.values()[0].name
@@ -872,6 +890,15 @@ def apply_plan(plan: ImportPlan, session: Session, organization_id: int, *, fill
                         if value is None:
                             unresolved.append(name)
                     values[name] = value
+                # Store what the column will hold anyway, and say so, rather than let the database round silently.
+                for name, scale in scales.get(table_name, {}).items():
+                    value = values.get(name)
+                    step = Decimal(1).scaleb(-scale)
+                    if isinstance(value, Decimal) and value != value.quantize(step):
+                        values[name] = value.quantize(step, rounding=ROUND_HALF_UP)
+                        result.rounded.append({"table": table_name, "record_id": row.key, "column": name,
+                                               "recorded": str(value), "stored": str(values[name]),
+                                               "decimal_places": scale})
                 hard = [n for n in unresolved if not model.__table__.columns[n].nullable]
                 if unresolved and not hard:
                     result.skipped.append({"table": table_name, "record_id": row.key,
@@ -902,6 +929,16 @@ def apply_plan(plan: ImportPlan, session: Session, organization_id: int, *, fill
                         continue
                     current = getattr(existing, name)
                     if value is None or _same(current, value):
+                        continue
+                    if isinstance(current, dict) and isinstance(value, dict):
+                        added = {k: v for k, v in value.items() if k not in current}
+                        changed = sorted(k for k in value if k in current and current[k] != value[k])
+                        if added and fill_missing:
+                            setattr(existing, name, {**current, **added})
+                            filled = True
+                        if changed:
+                            result.conflicts.append({"table": table_name, "record_id": row.key, "column": name,
+                                                     "database": "keys differ", "dataset": ", ".join(changed)})
                         continue
                     if current is None:
                         if fill_missing:
@@ -974,8 +1011,6 @@ def _jsonable(value):
         return value.isoformat()
     if isinstance(value, Decimal):
         return str(value)
-    if isinstance(value, dict):
-        return "(case metadata differs)"
     return value
 
 
@@ -1028,6 +1063,7 @@ def build_report(plan: ImportPlan, validation: dict, mode: str, result: ApplyRes
         "notes": plan.notes,
         "conflicts_with_database": result.conflicts if result else [],
         "skipped_at_apply": result.skipped if result else [],
+        "stored_rounded": result.rounded if result else [],
         "mapping": MAPPING,
         "not_imported": NOT_IMPORTED,
     }
@@ -1143,6 +1179,17 @@ def render_markdown(report: dict) -> str:
                 w(f"| {c['table']} | {c['record_id']} | {c['column']} | {c['database']} | {c['dataset']} |")
             if len(conflicts) > 300:
                 w(f"\n… {len(conflicts) - 300} more in the JSON report.")
+        else:
+            w("None.")
+        w("")
+        rounded = report["stored_rounded"]
+        w("## Values the database stores rounded\n")
+        if rounded:
+            w(f"{len(rounded)} recorded values have more decimal places than their column holds. They are stored "
+              "rounded; the value as written is kept in `case_metadata.data`. Widening a column is a schema change.\n")
+            w("| Table | Record | Column | Recorded | Stored |\n|---|---|---|---|---|")
+            for item in rounded:
+                w(f"| {item['table']} | {item['record_id']} | {item['column']} | {item['recorded']} | {item['stored']} |")
         else:
             w("None.")
         w("")

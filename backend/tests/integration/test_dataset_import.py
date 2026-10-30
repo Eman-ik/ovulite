@@ -5,6 +5,7 @@ Runs against the test suite's in-memory SQLite; no real database is opened.
 import csv
 from collections import Counter
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -172,6 +173,28 @@ def test_existing_values_are_kept_and_conflicts_skipped(imported, plan):
     apply_plan(plan, db, org_id, fill_missing=True)
     assert third.assistant_name == assistant
     assert first.pc1_result == "Recheck"
+
+
+def test_values_a_narrow_column_rounds_are_reported_not_hidden(db_session, plan, monkeypatch):
+    """PostgreSQL's et_transfers.cl_measure_mm is NUMERIC(5,1); SQLite has no such limit, so simulate it.
+
+    The first import on PostgreSQL stored ten recorded CL sizes such as 10.25 mm as 10.3 without an error, and the
+    repeat import then reported each as a difference. Rounding must be listed once, and the recorded value kept.
+    """
+    import app.services.dataset_import as importer
+    monkeypatch.setattr(importer, "_numeric_scales", lambda session: {"et_transfers": {"cl_measure_mm": 1}})
+    org = Organization(name="Rounding test", slug="rounding-test")
+    db_session.add(org)
+    db_session.flush()
+    first = apply_plan(plan, db_session, org.organization_id)
+    rounded = {r["record_id"]: r for r in first.rounded}
+    assert len(rounded) == 10
+    assert rounded["ET-0150"]["recorded"] == "10.25" and rounded["ET-0150"]["stored"] == "10.3"
+    transfer, meta = by_record(db_session, org.organization_id)["ET-0150"]
+    assert Decimal(str(transfer.cl_measure_mm)) == Decimal("10.3")
+    assert meta.data["cl_size_mm"] == "10.25"
+    second = apply_plan(plan, db_session, org.organization_id)
+    assert second.conflicts == []
 
 
 def test_imported_transfers_list_through_the_api(client, auth_headers, admin_org_id, db_session, plan):
