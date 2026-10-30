@@ -122,6 +122,8 @@ class DataQualityResponse(BaseModel):
 
 class HighRiskTransfer(BaseModel):
     transfer_id: int
+    # The register's ET number; transfer_id is the database key and differs for imported records.
+    et_number: Optional[int] = None
     et_date: Optional[date] = None
     probability: float
     risk_band: Optional[str] = None

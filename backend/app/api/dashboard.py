@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
-from app.api.transfers import _clean_pregnancy_result
+from app.api.transfers import _clean_pregnancy_result, et_label
 from app.auth.dependencies import get_current_user
 from app.database import get_db
 from app.models.donor import Donor
@@ -1032,7 +1032,7 @@ def get_pipeline(
         transfers_today_q = transfers_today_q.filter(ETTransfer.technician_id == filters.technician_id)
     for t in transfers_today_q.all():
         rows.append(PipelineRow(
-            stage="transfer_scheduled", entity_id=t.transfer_id, label=f"Transfer #{t.transfer_id}",
+            stage="transfer_scheduled", entity_id=t.transfer_id, label=et_label(t),
             date=t.et_date, detail="Scheduled today",
         ))
 
@@ -1046,7 +1046,7 @@ def get_pipeline(
         pc_due_q = pc_due_q.filter(ETTransfer.technician_id == filters.technician_id)
     for t in pc_due_q.all():
         rows.append(PipelineRow(
-            stage="pending_pc", entity_id=t.transfer_id, label=f"Transfer #{t.transfer_id}",
+            stage="pending_pc", entity_id=t.transfer_id, label=et_label(t),
             date=t.et_date, detail="Pregnancy check due (estimated)",
         ))
 
@@ -1263,6 +1263,7 @@ def get_ai_summary(db: Session = Depends(get_db), current_user: User = Depends(g
     items = [
         HighRiskTransfer(
             transfer_id=p.transfer_id,
+            et_number=p.transfer.et_number if p.transfer else None,
             et_date=p.transfer.et_date if p.transfer else None,
             probability=float(p.probability),
             risk_band=p.risk_band,

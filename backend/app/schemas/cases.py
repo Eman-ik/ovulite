@@ -67,6 +67,8 @@ class CaseSimilarCase(BaseModel):
 class CaseDetailResponse(BaseModel):
     id: str
     transfer_id: str
+    # The register's ET number; transfer_id is the database key and differs for imported records.
+    et_number: Optional[int] = None
     case_date: date
     outcome: str
 

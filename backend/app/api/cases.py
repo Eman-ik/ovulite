@@ -231,6 +231,7 @@ def get_case_detail(transfer_id: int, db: Session = Depends(get_db), current_use
     return CaseDetailResponse(
         id=str(t.transfer_id),
         transfer_id=str(t.transfer_id),
+        et_number=t.et_number,
         case_date=t.et_date,
         outcome=_outcome_for(t),
         donor=CaseDonorInfo(

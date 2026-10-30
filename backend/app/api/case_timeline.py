@@ -57,7 +57,7 @@ def timeline(transfer_id: int, db: Session = Depends(get_db), user: User = Depen
 
     def history(query):
         total = query.count()
-        return {"total": total, "items": [{"transfer_id": row.transfer_id, "date": row.et_date,
+        return {"total": total, "items": [{"transfer_id": row.transfer_id, "et_number": row.et_number, "date": row.et_date,
                  "outcome": row.pc1_result, "checkpoint_date": row.pc1_date} for row in query.order_by(ETTransfer.et_date.desc(), ETTransfer.transfer_id.desc()).limit(100)]}
 
     provenance = db.query(TransferProvenance).filter_by(transfer_id=transfer_id, organization_id=org_id).first()

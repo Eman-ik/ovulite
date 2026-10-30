@@ -531,6 +531,7 @@ def outcome_chain(
 
     return TransferOutcomeChain(
         transfer_id=transfer.transfer_id,
+        et_number=transfer.et_number,
         et_date=transfer.et_date,
         recipient_tag=transfer.recipient.tag_id if transfer.recipient else None,
         checks=[_check_response(c) for c in checks],

@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
+from app.api.transfers import et_label
 from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.donor import Donor
@@ -355,7 +356,7 @@ def set_status(
     if transfer is not None and payload.status != "Transferred":
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            f"Embryo is recorded on transfer {transfer.transfer_id}; its status cannot be "
+            f"Embryo is recorded on {et_label(transfer)}; its status cannot be "
             "changed away from 'Transferred' while that transfer exists",
         )
 

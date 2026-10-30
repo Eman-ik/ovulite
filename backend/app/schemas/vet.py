@@ -153,6 +153,7 @@ class TransferOutcomeChain(BaseModel):
     """The full clinical history of one transfer, in order."""
 
     transfer_id: int
+    et_number: Optional[int] = None
     et_date: Optional[date]
     recipient_tag: Optional[str]
     checks: list[PregnancyCheckResponse]

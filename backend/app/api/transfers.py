@@ -74,6 +74,14 @@ def _audit_snapshot(db, transfer, user, action):
         details={"version": metadata.version, "before": previous, "after": data, "source_type": metadata.source_type}))
 
 
+def et_label(t: ETTransfer) -> str:
+    """How a person refers to a transfer: its register ET number, not transfer_id (the database key).
+
+    The two differ for imported records (ET 278 is transfer_id 1209). Matches etLabel() in the frontend.
+    """
+    return f"ET {t.et_number}" if t.et_number is not None else f"Transfer record {t.transfer_id} (no ET number)"
+
+
 def _clean_pregnancy_result(value: str | None) -> str | None:
     """Pregnant, Open or Recheck, or None when unrecognised. The dashboard, case and report readers import this."""
     return normalize_pregnancy_result(value)
@@ -132,6 +140,7 @@ def list_transfers(
     protocol_id: Optional[int] = None,
     technician_id: Optional[int] = None,
     pc1_result: Optional[str] = None,
+    et_number: Optional[int] = Query(None, description="The register's ET number (not the transfer_id)."),
     issues: Optional[Literal["any", "entry_rules", "open_questions"]] = Query(
         None, description="Only transfers with unresolved data-quality issues: stored values that break an entry "
                           "rule, open review questions from an import, or either."),
@@ -157,6 +166,8 @@ def list_transfers(
         q = q.filter(ETTransfer.technician_id == technician_id)
     if pc1_result:
         q = q.filter(ETTransfer.pc1_result == pc1_result)
+    if et_number is not None:
+        q = q.filter(ETTransfer.et_number == et_number)
 
     q = q.order_by(ETTransfer.transfer_id)
     org_id = current_user.organization_id

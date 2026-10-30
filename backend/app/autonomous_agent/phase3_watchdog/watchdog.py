@@ -15,6 +15,11 @@ logger = logging.getLogger(__name__)
 Base = declarative_base()
 
 
+
+def _et_label(et_number, transfer_id) -> str:
+    """The register's ET number, not transfer_id (the database key), which differs for imported records."""
+    return f"ET {et_number}" if et_number is not None else f"Transfer record {transfer_id} (no ET number)"
+
 class NotificationType(BaseModel):
     """Notification types for the watchdog."""
     id: str
@@ -210,7 +215,7 @@ class ProactiveWatchdog:
                             notification_id=f"upcoming_et_{row[0]}",
                             type="upcoming_et",
                             severity="warning" if hours_until < 12 else "info",
-                            title=f"Upcoming ET Transfer: ET #{row[1]}",
+                            title=f"Upcoming ET Transfer: {_et_label(row[1], row[0])}",
                             message=f"ET transfer scheduled in {hours_until:.1f} hours at {row[3]}. "
                                    f"Ensure all required data and equipment are ready.",
                             related_entity=f"transfer_{row[0]}",
@@ -243,8 +248,10 @@ class ProactiveWatchdog:
                         p.model_name,
                         p.probability,
                         p.confidence_lower,
-                        p.predicted_at
+                        p.predicted_at,
+                        t.et_number
                     FROM predictions p
+                    LEFT JOIN et_transfers t ON t.transfer_id = p.transfer_id
                     WHERE p.confidence_lower < :threshold
                       AND p.predicted_at >= NOW() - INTERVAL '24 hours'
                     ORDER BY p.confidence_lower ASC;
@@ -265,7 +272,7 @@ class ProactiveWatchdog:
                             type="low_confidence",
                             severity="warning",
                             title=f"Low Confidence Alert: {row[2]}",
-                            message=f"Model {row[2]} for transfer #{row[1]} has low confidence ({confidence_percent:.1f}%). "
+                            message=f"Model {row[2]} for {_et_label(row[6], row[1])} has low confidence ({confidence_percent:.1f}%). "
                                    f"Recommendation: Review input data quality and consider re-analysis.",
                             related_entity=f"prediction_{row[0]}",
                             created_at=datetime.now(),
@@ -322,8 +329,8 @@ class ProactiveWatchdog:
                             notification_id=f"missing_data_{row[0]}",
                             type="missing_data",
                             severity="critical",
-                            title=f"Missing Data: ET #{row[1]}",
-                            message=f"Transfer #{row[0]} is missing: {', '.join(missing_fields)}. "
+                            title=f"Missing Data: {_et_label(row[1], row[0])}",
+                            message=f"{_et_label(row[1], row[0])} is missing: {', '.join(missing_fields)}. "
                                    f"Complete the data entry before the scheduled transfer date.",
                             related_entity=f"transfer_{row[0]}",
                             created_at=datetime.now(),
