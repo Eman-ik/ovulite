@@ -317,7 +317,7 @@ Every embryo transfer in the ET register (ET Data sheet). One row = one embryo t
 | `pregnancy_loss_recorded` | The loss as written in the workbook (e.g. 'Abort 152 days'). | 1% | Abort at 185 Day |
 | `calving_outcome` | Calved or Stillbirth, where recorded. | 1% | Calved |
 | `latest_status` | Most recent known state: Pregnant, Not Pregnant, Open, Pregnancy lost, Calved or Stillbirth. | 100% | Calved |
-| `followup_conflict` | Set when the checks disagree (e.g. pregnant at PC1, not pregnant at PC2 with no abortion recorded). | 5% | Pregnant at PC1, not pregnant at PC2: a  |
+| `followup_conflict` | Set when the checks disagree (e.g. pregnant at PC1, not pregnant at PC2). Says whether an abortion is written elsewhere on the row. | 5% | Pregnant at PC1, not pregnant at PC2: a  |
 | `days_in_pregnancy` | Days in pregnancy (DIP) as written. | 24% | 285 |
 | `expected_calving_date` | Expected calving date. | 24% | 2026-07-11 |
 

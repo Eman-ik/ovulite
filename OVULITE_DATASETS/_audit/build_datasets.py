@@ -517,7 +517,12 @@ for r in range(1, len(T[SH])):
     if pc1_status == "Not Pregnant" and pc2_status == "Pregnant":
         conflict_note = "Not pregnant at PC1 but pregnant at PC2"
     if pc1_status == "Pregnant" and pc2_status == "Not Pregnant":
-        conflict_note = "Pregnant at PC1, not pregnant at PC2: a loss between checks, not recorded as an abortion"
+        if loss:
+            # The second check says only "Open"; the abortion is written in the status column, undated.
+            conflict_note = ("Pregnant at PC1, not pregnant at PC2: the status column records "
+                             f"'{'; '.join(dict.fromkeys(loss))}', with no date")
+        else:
+            conflict_note = "Pregnant at PC1, not pregnant at PC2: a loss between checks, not recorded as an abortion"
 
     client_rec = tx(SH, r, 37)
     t = {

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-10-30T16:22:26",
+ "generated_at": "2026-10-30T19:48:06",
  "mode": "offline",
  "database": null,
  "organization": null,
@@ -49,7 +49,7 @@
   {
    "file": "embryo_transfers.csv",
    "rows": 931,
-   "sha256": "9f69c4f183e4d98fab361e50fc1945ad97c65dc3257b39a8c0c4f5b1a460c147"
+   "sha256": "089280a82f8dad2f5a83622d8b025f62fbb7bea29f663e77bab3f56662a796c7"
   },
   {
    "file": "embryos.csv",
@@ -17432,7 +17432,7 @@
   {
    "kind": "pc1_pregnant_pc2_open",
    "record_id": "ET-0278",
-   "detail": "Pregnant at PC1, not pregnant at PC2: a loss between checks, not recorded as an abortion The status column does record 'Abort at 167 Day', with no date.",
+   "detail": "Pregnant at PC1, not pregnant at PC2: the status column records 'Abort at 167 Day', with no date",
    "status": "awaiting veterinary confirmation"
   },
   {
@@ -17498,7 +17498,7 @@
   {
    "kind": "pc1_pregnant_pc2_open",
    "record_id": "ET-0366",
-   "detail": "Pregnant at PC1, not pregnant at PC2: a loss between checks, not recorded as an abortion The status column does record 'Abort at 150 Day', with no date.",
+   "detail": "Pregnant at PC1, not pregnant at PC2: the status column records 'Abort at 150 Day', with no date",
    "status": "awaiting veterinary confirmation"
   },
   {

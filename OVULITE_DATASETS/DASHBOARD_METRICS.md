@@ -36,7 +36,7 @@ build of 2026-10-28 (all dates, all farms); re-run `_audit/validate_datasets.py`
 | Open (no confirmed result) | embryo_transfers.csv | `pregnancy_status = Open` | 12 |
 | **PC1 pregnancy rate** | embryo_transfers.csv | Pregnant ÷ (Pregnant + Not Pregnant) | 263 ÷ 919 = **28.6 %** |
 | PC2 pregnancy rate | embryo_transfers.csv | `pc2_status` Pregnant ÷ (Pregnant + Not Pregnant), transfers with a PC2 only | 160 ÷ 210 = 76.2 % |
-| Losses after a positive PC1 | embryo_transfers.csv | `pregnancy_loss = Yes` (13), plus `followup_conflict` set (46: pregnant at PC1, not pregnant at PC2, no abortion written) | 13 recorded + 46 between checks |
+| Losses after a positive PC1 | embryo_transfers.csv | `pregnancy_loss = Yes` (13), plus `followup_conflict` set (46: pregnant at PC1, not pregnant at PC2). 44 of the 46 have no abortion written; 2 (ET-0278, ET-0366) have an undated abortion in the status column and are also among the 13 | 13 recorded + 44 between checks with no abortion written = 57 transfers; none of the 46 is confirmed by the vet team |
 | Calvings recorded | embryo_transfers.csv | `calving_outcome` filled | 10 (8 calved, 2 stillbirths) |
 | Fresh vs frozen | embryo_transfers.csv | PC1 rate grouped by `embryo_type` | Fresh 130 ÷ 463 = 28.1 %; Frozen 133 ÷ 456 = 29.2 % (12 open) |
 | Monthly ET activity | embryo_transfers.csv | count by month of `et_date` | Oct 2025: 80 · Nov: 166 · Dec: 165 · Mar 2026: 225 · Apr: 205 |

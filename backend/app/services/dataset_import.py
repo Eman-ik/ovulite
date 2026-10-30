@@ -461,13 +461,9 @@ def _plan_transfers(plan: ImportPlan, farms: dict, load, sources: dict, conflict
 
         review = []
         if t["followup_conflict"]:
-            # Two of these do carry an abort note in the status column, undated; say so rather than repeat the
-            # dataset's "not recorded as an abortion".
-            status_note = (f" The status column does record '{t['pregnancy_loss_recorded']}', with no date."
-                           if t["pregnancy_loss"] == "Yes" else "")
             review.append({"kind": "pc1_pregnant_pc2_open", "status": AWAITING,
-                           "detail": f"{t['followup_conflict']}.{status_note} Not classified as a pregnancy loss."})
-            plan.flag("pc1_pregnant_pc2_open", tid, t["followup_conflict"] + status_note)
+                           "detail": f"{t['followup_conflict']}. Not classified as a pregnancy loss."})
+            plan.flag("pc1_pregnant_pc2_open", tid, t["followup_conflict"])
         if t["client_id"] in ambiguous:
             review.append({"kind": "ambiguous_client", "status": AWAITING,
                            "detail": f"Client recorded as '{t['client_as_recorded']}' ({clients[t['client_id']]['notes']})"})

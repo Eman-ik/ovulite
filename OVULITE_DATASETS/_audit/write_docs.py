@@ -187,7 +187,7 @@ DATASETS = {
         "pregnancy_loss_recorded": f"The loss {REC} (e.g. 'Abort 152 days').",
         "calving_outcome": "Calved or Stillbirth, where recorded.",
         "latest_status": "Most recent known state: Pregnant, Not Pregnant, Open, Pregnancy lost, Calved or Stillbirth.",
-        "followup_conflict": "Set when the checks disagree (e.g. pregnant at PC1, not pregnant at PC2 with no abortion recorded).",
+        "followup_conflict": "Set when the checks disagree (e.g. pregnant at PC1, not pregnant at PC2). Says whether an abortion is written elsewhere on the row.",
         "days_in_pregnancy": "Days in pregnancy (DIP) as written.",
         "expected_calving_date": "Expected calving date."}),
     "pregnancy_followups": ("Each pregnancy check, loss and calving after a transfer.", "one follow-up event", {

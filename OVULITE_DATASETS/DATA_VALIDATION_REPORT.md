@@ -62,8 +62,10 @@ All 26 foreign-key links resolve (no orphan IDs). `animals.csv` equals recipient
   the expected-calving cell as 'Abort 6/23/2026'). All 13 keep `pregnancy_status = Pregnant`; the loss is in
   `pregnancy_loss` / `pregnancy_loss_recorded` and `pregnancy_followups.csv`.
 - **10 calvings** (8 calved, 2 stillbirths) are in `calving_outcome`.
-- **46 transfers were pregnant at PC1 and not pregnant at PC2 with no abortion written.** This is a loss between checks;
-  they are flagged in `followup_conflict`, not changed.
+- **46 transfers were pregnant at PC1 and not pregnant at PC2.** They are flagged in `followup_conflict`, not changed.
+  44 have no abortion written anywhere: a loss between checks. The other 2 (ET-0278, ET-0366) have an abortion written
+  in the status column with no date ('Abort at 167 Day', 'Abort at 150 Day'), so they are also among the 13 losses
+  above; their flag says so. None of the 46 is classified as a loss until the veterinary team confirms.
 - In the treatment log, 'Aborted' (8) is shown as `Pregnant` with the abort date, because an abortion means the
   pregnancy had been confirmed.
 

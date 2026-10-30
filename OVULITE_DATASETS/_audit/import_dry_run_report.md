@@ -1,6 +1,6 @@
 # OVULITE_DATASETS import: dry run (offline, no database)
 
-Generated 2026-10-30T16:22:26 by `backend/scripts/import_ovulite_datasets.py`.
+Generated 2026-10-30T19:48:06 by `backend/scripts/import_ovulite_datasets.py`.
 
 No database was opened. Every planned row was checked against the SQLAlchemy model metadata: required columns, types, string lengths, numeric precision, CHECK lists, references between planned rows, and unique keys within the plan. Rows that already exist in a database can only be counted by a database dry run.
 
@@ -20,7 +20,7 @@ Workbook `docs/dataset/ET Summary.ods` sha256 `71266101434f33752958cb44ed6df727c
 | client_pregnancy_reports.csv | 189 | `9b1e4bdb686a1f8a` |
 | clients.csv | 35 | `5e6764f09a979462` |
 | donors.csv | 385 | `5c28696ff6bf2258` |
-| embryo_transfers.csv | 931 | `9f69c4f183e4d98f` |
+| embryo_transfers.csv | 931 | `089280a82f8dad2f` |
 | embryos.csv | 931 | `c47f31111f04efa0` |
 | farms.csv | 11 | `66081d3bbe8dfde5` |
 | ivf_lab_batches.csv | 163 | `4f7d6bcdd790c3c2` |
