@@ -78,6 +78,10 @@ router = APIRouter()
 
 TRANSFERABLE_GRADES = (1, 2, 3)
 
+# A pregnancy rate's denominator is transfers with a result, Pregnant or Open (not pregnant). Recheck means the
+# result is not known yet; counting it would score every pending case as not pregnant.
+RESULTS = ("Pregnant", "Open")
+
 # Upper edge of the shuffled-label null for this dataset's size, measured by
 # permutation in ml/diagnose_split.py (null 0.501 ± 0.040, 95% range to 0.568).
 # An AUC below this is not evidence of any learned signal.
@@ -347,7 +351,7 @@ def _pregnancy_rate_sparkline(transfers: list[ETTransfer], start: date, end: dat
         if b not in den:
             continue
         cleaned = _clean_pregnancy_result(t.pc1_result)
-        if cleaned is None:
+        if cleaned not in RESULTS:
             continue
         den[b] += 1
         if cleaned == "Pregnant":
@@ -572,7 +576,7 @@ def get_kpis(
     # 7. Pregnancy rate
     def _preg_rate(transfers: list[ETTransfer]) -> Optional[float]:
         cleaned = [_clean_pregnancy_result(t.pc1_result) for t in transfers]
-        checked = [c for c in cleaned if c is not None]
+        checked = [c for c in cleaned if c in RESULTS]
         if not checked:
             return None
         return round(sum(1 for c in checked if c == "Pregnant") / len(checked) * 100, 1)
@@ -752,7 +756,7 @@ def get_trends(
             if b not in den:
                 continue
             cleaned = _clean_pregnancy_result(t.pc1_result)
-            if cleaned is None:
+            if cleaned not in RESULTS:
                 continue
             den[b] += 1
             if cleaned == "Pregnant":
@@ -1069,7 +1073,7 @@ def get_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_c
 
     def _preg(transfers: list[ETTransfer]) -> tuple[Optional[float], int]:
         cleaned = [_clean_pregnancy_result(t.pc1_result) for t in transfers]
-        checked = [c for c in cleaned if c is not None]
+        checked = [c for c in cleaned if c in RESULTS]
         if not checked:
             return None, 0
         return round(sum(1 for c in checked if c == "Pregnant") / len(checked) * 100, 1), len(checked)
@@ -1171,7 +1175,7 @@ def get_performance(
     rows: list[PerformanceRow] = []
     for key, items in groups.items():
         cleaned = [_clean_pregnancy_result(t.pc1_result) for t in items]
-        checked = [c for c in cleaned if c is not None]
+        checked = [c for c in cleaned if c in RESULTS]
         insufficient = len(checked) < 5
         rate = None if insufficient else round(sum(1 for c in checked if c == "Pregnant") / len(checked) * 100, 1)
         rows.append(PerformanceRow(

@@ -1,7 +1,7 @@
 """CRUD API endpoints for ET Transfers (the central entity)."""
 
 import math
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
@@ -91,10 +91,26 @@ def _data_issues(values: dict) -> list[str]:
     return []
 
 
-def _build_detail(t: ETTransfer) -> dict:
+def _open_questions(db, organization_id, transfer_ids) -> dict[int, int]:
+    """Unresolved review flags per transfer: questions an import recorded instead of resolving.
+
+    They live in case_metadata.data.review_flags (see app/services/dataset_import.py). Nothing resolves them yet,
+    so every flag not marked "resolved" counts.
+    """
+    if not transfer_ids:
+        return {}
+    rows = db.query(CaseMetadata.transfer_id, CaseMetadata.data).filter(
+        CaseMetadata.organization_id == organization_id, CaseMetadata.transfer_id.in_(transfer_ids))
+    return {transfer_id: sum(1 for flag in ((data or {}).get("review_flags") or [])
+                             if isinstance(flag, dict) and flag.get("status") != "resolved")
+            for transfer_id, data in rows}
+
+
+def _build_detail(t: ETTransfer, open_questions: int = 0) -> dict:
     """Build ETTransferDetail dict with joined entity names."""
     d = {c.name: getattr(t, c.name) for c in t.__table__.columns}
     d["data_issues"] = _data_issues(d)
+    d["open_questions"] = open_questions
     d["pc1_result"] = _clean_pregnancy_result(t.pc1_result)
     d["donor_tag"] = t.embryo.donor.tag_id if t.embryo and t.embryo.donor else None
     d["donor_breed"] = t.embryo.donor.breed if t.embryo and t.embryo.donor else None
@@ -116,6 +132,9 @@ def list_transfers(
     protocol_id: Optional[int] = None,
     technician_id: Optional[int] = None,
     pc1_result: Optional[str] = None,
+    issues: Optional[Literal["any", "entry_rules", "open_questions"]] = Query(
+        None, description="Only transfers with unresolved data-quality issues: stored values that break an entry "
+                          "rule, open review questions from an import, or either."),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -139,10 +158,28 @@ def list_transfers(
     if pc1_result:
         q = q.filter(ETTransfer.pc1_result == pc1_result)
 
-    total = q.count()
-    items = q.order_by(ETTransfer.transfer_id).offset((page - 1) * page_size).limit(page_size).all()
+    q = q.order_by(ETTransfer.transfer_id)
+    org_id = current_user.organization_id
+    if issues:
+        # Both kinds are computed per record (entry rules in Python, flags inside JSON), so filter after loading.
+        rows = q.all()
+        questions = _open_questions(db, org_id, [t.transfer_id for t in rows])
+        details = [_build_detail(t, questions.get(t.transfer_id, 0)) for t in rows]
+        wanted = {
+            "entry_rules": lambda d: bool(d["data_issues"]),
+            "open_questions": lambda d: d["open_questions"] > 0,
+            "any": lambda d: bool(d["data_issues"]) or d["open_questions"] > 0,
+        }[issues]
+        matching = [d for d in details if wanted(d)]
+        total = len(matching)
+        page_items = matching[(page - 1) * page_size:page * page_size]
+    else:
+        total = q.count()
+        items = q.offset((page - 1) * page_size).limit(page_size).all()
+        questions = _open_questions(db, org_id, [t.transfer_id for t in items])
+        page_items = [_build_detail(t, questions.get(t.transfer_id, 0)) for t in items]
     return PaginatedResponse(
-        items=[_build_detail(t) for t in items],
+        items=page_items,
         total=total, page=page, page_size=page_size,
         pages=math.ceil(total / page_size) if total else 0,
     )
@@ -171,7 +208,8 @@ def get_transfer(
     )
     if not t:
         raise HTTPException(status_code=404, detail="Transfer not found")
-    return _build_detail(t)
+    questions = _open_questions(db, current_user.organization_id, [t.transfer_id])
+    return _build_detail(t, questions.get(t.transfer_id, 0))
 
 
 @router.post("/", response_model=ETTransferResponse, status_code=status.HTTP_201_CREATED)

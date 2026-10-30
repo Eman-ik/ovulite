@@ -1,6 +1,9 @@
 """
 Master data loader for Ovulite — loads ALL data from docs/dataset/ into the database.
 
+RETIRED. Running it exits with a message; use backend/scripts/import_ovulite_datasets.py. It loaded the synthetic
+New_Records file as real transfers, and ingest_et_csv() now refuses a database with real imports.
+
 Handles:
 - ET Summary - ET Data.csv (primary dataset, ~488 records)
 - New_Records_ET Summary - ET Data.csv (additional records, deduplicated)
@@ -26,7 +29,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "backend"))
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
-from app.database import SessionLocal, engine, Base
 from app.models.donor import Donor
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
@@ -35,6 +37,7 @@ from app.models.recipient import Recipient
 from app.models.sire import Sire
 from app.models.technician import Technician
 from app.services.pregnancy_results import normalize_pregnancy_result
+from app.services.real_data_guard import refuse_if_real_data
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -248,8 +251,9 @@ def ingest_et_csv(csv_path: Path, db: Session, org_id: int = 1) -> dict:
     """Parse an ET Data CSV and insert into normalized tables.
 
     Deduplicates by (et_number + et_date) to avoid loading the same transfer twice.
-    Returns summary dict.
+    Returns summary dict. Refuses a database that holds real imported records.
     """
+    refuse_if_real_data(db, "Legacy CSV loading")
     stats = {"rows_read": 0, "rows_ingested": 0, "rows_skipped": 0, "errors": []}
 
     # Load existing transfer keys for deduplication
@@ -464,90 +468,14 @@ def load_donor_sire_mapping(csv_path: Path, db: Session, org_id: int) -> dict:
 
 # ── Main ───────────────────────────────────────────────────────────
 
+RETIRED = (
+    "Retired: this loader reads stale CSV exports (482 of the workbook's 931 transfers) and the synthetic "
+    "New_Records file, which it would load as real transfers. Load the data with "
+    "backend/scripts/import_ovulite_datasets.py instead.")
+
+
 def main():
-    logger.info("=" * 70)
-    logger.info("  OVULITE MASTER DATA LOADER")
-    logger.info("=" * 70)
-
-    # Ensure tables exist
-    logger.info("Ensuring database tables exist...")
-    import app.models  # noqa: F401 — registers all models
-    Base.metadata.create_all(bind=engine)
-    logger.info("  Tables ready.")
-
-    db = SessionLocal()
-    org_id = 1  # Default organization
-
-    try:
-        # ── 1. Main ET Data ──
-        main_csv = DATASET_DIR / "ET Summary - ET Data.csv"
-        logger.info("")
-        logger.info("─── 1/3: Main ET Data (%s) ───", main_csv.name)
-        if main_csv.exists():
-            stats = ingest_et_csv(main_csv, db, org_id)
-            db.commit()
-            logger.info("  Rows read: %d", stats["rows_read"])
-            logger.info("  Rows ingested: %d", stats["rows_ingested"])
-            logger.info("  Rows skipped (duplicates/invalid): %d", stats["rows_skipped"])
-            if stats["errors"]:
-                logger.warning("  Errors: %d", len(stats["errors"]))
-                for err in stats["errors"][:10]:
-                    logger.warning("    %s", err)
-        else:
-            logger.warning("  File not found: %s", main_csv)
-
-        # ── 2. New Records (deduplicated) ──
-        new_csv = DATASET_DIR / "New_Records_ET Summary - ET Data.csv"
-        logger.info("")
-        logger.info("─── 2/3: New Records (%s) ───", new_csv.name)
-        if new_csv.exists():
-            stats = ingest_et_csv(new_csv, db, org_id)
-            db.commit()
-            logger.info("  Rows read: %d", stats["rows_read"])
-            logger.info("  New rows ingested: %d", stats["rows_ingested"])
-            logger.info("  Rows skipped (duplicates/invalid): %d", stats["rows_skipped"])
-            if stats["errors"]:
-                logger.warning("  Errors: %d", len(stats["errors"]))
-                for err in stats["errors"][:10]:
-                    logger.warning("    %s", err)
-        else:
-            logger.warning("  File not found: %s", new_csv)
-
-        # ── 3. Donor-Sire Mapping (Sheet10) ──
-        sheet10 = DATASET_DIR / "ET Summary - Sheet10.csv"
-        logger.info("")
-        logger.info("─── 3/3: Donor-Sire Mapping (%s) ───", sheet10.name)
-        if sheet10.exists():
-            stats = load_donor_sire_mapping(sheet10, db, org_id)
-            db.commit()
-            logger.info("  Pairs read: %d", stats["rows_read"])
-            logger.info("  Pairs linked: %d", stats["rows_linked"])
-            logger.info("  Pairs skipped: %d", stats["rows_skipped"])
-        else:
-            logger.warning("  File not found: %s", sheet10)
-
-        # ── Summary ──
-        logger.info("")
-        logger.info("=" * 70)
-        logger.info("  DATABASE SUMMARY")
-        logger.info("=" * 70)
-        logger.info("  Donors:      %d", db.query(Donor).count())
-        logger.info("  Sires:       %d", db.query(Sire).count())
-        logger.info("  Recipients:  %d", db.query(Recipient).count())
-        logger.info("  Technicians: %d", db.query(Technician).count())
-        logger.info("  Protocols:   %d", db.query(Protocol).count())
-        logger.info("  Embryos:     %d", db.query(Embryo).count())
-        logger.info("  Transfers:   %d", db.query(ETTransfer).count())
-        logger.info("=" * 70)
-
-    except Exception:
-        db.rollback()
-        logger.exception("Data loading failed — rolling back")
-        raise
-    finally:
-        db.close()
-
-    logger.info("Data loading complete!")
+    sys.exit(RETIRED)
 
 
 if __name__ == "__main__":

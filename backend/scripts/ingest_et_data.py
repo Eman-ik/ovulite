@@ -1,6 +1,9 @@
 """
 CSV Ingestion Script — parses ET Data.csv into normalized database tables.
 
+RETIRED. Running it exits with a message; use backend/scripts/import_ovulite_datasets.py. The functions stay
+importable for scripts/prediction_audit_probe.py, and ingest_et_data() refuses a database with real imports.
+
 Handles:
 - 488 ET records from the main CSV
 - Data cleaning: dirty donor IDs, date parsing, duplicate columns
@@ -14,7 +17,6 @@ Usage:
 
 import csv
 import logging
-import os
 import sys
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -25,7 +27,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from sqlalchemy.orm import Session
 
-from app.database import SessionLocal, engine, Base
 from app.models.donor import Donor
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
@@ -34,6 +35,7 @@ from app.models.recipient import Recipient
 from app.models.sire import Sire
 from app.models.technician import Technician
 from app.services.pregnancy_results import normalize_pregnancy_result
+from app.services.real_data_guard import refuse_if_real_data
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -283,8 +285,10 @@ def get_or_create_protocol(db: Session, name: str, organization_id: int) -> Prot
 def ingest_et_data(csv_path: str, db: Session, organization_id: int = 1, commit: bool = True) -> dict:
     """Parse ET Data.csv and insert into normalized tables.
 
-    Returns a summary dict with counts.
+    Returns a summary dict with counts. Kept for throwaway probe databases only; it refuses a database that holds
+    real imported records.
     """
+    refuse_if_real_data(db, "Legacy ET Data loading")
     stats = {"rows_read": 0, "rows_ingested": 0, "rows_skipped": 0, "errors": []}
 
     with open(csv_path, encoding="utf-8-sig") as f:
@@ -431,47 +435,14 @@ def ingest_et_data(csv_path: str, db: Session, organization_id: int = 1, commit:
     return stats
 
 
+RETIRED = (
+    "Retired: this loader reads docs/dataset/ET Summary - ET Data.csv, a stale export holding 482 of the workbook's "
+    "931 transfers, and records no provenance or duplicate checks. Load the data with "
+    "backend/scripts/import_ovulite_datasets.py instead.")
+
+
 def main():
-    csv_path = os.path.join(
-        os.path.dirname(__file__), "..", "..", "docs", "dataset", "ET Summary - ET Data.csv"
-    )
-    csv_path = os.path.normpath(csv_path)
-
-    if not os.path.exists(csv_path):
-        logger.error("CSV not found: %s", csv_path)
-        sys.exit(1)
-
-    logger.info("Starting ET Data ingestion from %s", csv_path)
-
-    db = SessionLocal()
-    try:
-        # Check if data already exists
-        existing = db.query(ETTransfer).count()
-        if existing > 0:
-            logger.warning("Database already has %d transfers. Skipping ingestion.", existing)
-            logger.info("To re-ingest, truncate the tables first.")
-            return
-
-        stats = ingest_et_data(csv_path, db)
-
-        logger.info("=== Ingestion Complete ===")
-        logger.info("Rows read: %d", stats["rows_read"])
-        logger.info("Rows ingested: %d", stats["rows_ingested"])
-        logger.info("Rows skipped: %d", stats["rows_skipped"])
-        logger.info("Donors: %d", db.query(Donor).count())
-        logger.info("Sires: %d", db.query(Sire).count())
-        logger.info("Recipients: %d", db.query(Recipient).count())
-        logger.info("Technicians: %d", db.query(Technician).count())
-        logger.info("Protocols: %d", db.query(Protocol).count())
-        logger.info("Embryos: %d", db.query(Embryo).count())
-        logger.info("Transfers: %d", db.query(ETTransfer).count())
-
-        if stats["errors"]:
-            logger.warning("Errors (%d):", len(stats["errors"]))
-            for err in stats["errors"][:20]:
-                logger.warning("  %s", err)
-    finally:
-        db.close()
+    sys.exit(RETIRED)
 
 
 if __name__ == "__main__":

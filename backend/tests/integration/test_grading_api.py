@@ -22,9 +22,18 @@ import pytest
 REQUIRES_POSTGRES = os.getenv("TEST_DATABASE_URL") is None
 
 
+TABULAR_GRADER = (Path(__file__).resolve().parents[3] / "ml" / "artifacts" / "grading" / "tabular_extracted_v1"
+                  / "model.joblib")
+
+
 @pytest.mark.integration
 def test_grading_model_info(client, auth_headers):
-    """Test GET /grade/model-info endpoint."""
+    """Test GET /grade/model-info endpoint.
+
+    The grader is a training output under ml/artifacts/, which git ignores, so a fresh checkout has none. The
+    endpoint must then say so rather than describe a model it cannot load. With the file present it must describe
+    the morphometric grader; a loading failure there still fails this test.
+    """
     response = client.get("/grade/model-info", headers=auth_headers)
 
     assert response.status_code == 200, response.text
@@ -32,9 +41,15 @@ def test_grading_model_info(client, auth_headers):
     assert "model_type" in body
     assert "backbone" in body
     assert "trained" in body
-    # /grade/embryo is served by the morphometric grader, not the CNN; the
-    # EfficientNet backbone now only backs /grade/embryo-with-heatmap.
-    assert "morphometrics" in body["backbone"]
+    if TABULAR_GRADER.exists():
+        # /grade/embryo is served by the morphometric grader, not the CNN; the
+        # EfficientNet backbone now only backs /grade/embryo-with-heatmap.
+        assert "morphometrics" in body["backbone"]
+        assert body["trained"] is True
+    else:
+        assert body["trained"] is False
+        assert body["backbone"] == "none"
+        assert "unavailable" in body["model_type"]
     # No grade-classifier fields should be present anymore.
     assert "n_grades" not in body
     assert "grade_labels" not in body

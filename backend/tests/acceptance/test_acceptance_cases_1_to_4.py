@@ -43,9 +43,14 @@ class TestAT1DataImport:
             cl_val = float(cl)
             assert 0 <= cl_val <= 50, f"Invalid CL value found: {cl_val}"
 
-    def test_import_api_returns_success(self, client: TestClient, auth_headers: dict):
+    def test_disk_seeding_is_retired(self, client: TestClient, auth_headers: dict):
+        # Seeding from docs/dataset/ was retired on purpose: it loaded files with no source classification.
+        # Data now comes in through the mapped intake (/intake) or backend/scripts/import_ovulite_datasets.py.
+        before = client.get("/transfers/", headers=auth_headers).json()["total"]
         response = client.post("/import/seed-from-disk", headers=auth_headers)
-        assert response.status_code in (200, 409, 404), response.text
+        assert response.status_code == 410, response.text
+        assert "mapped intake" in response.json()["detail"]
+        assert client.get("/transfers/", headers=auth_headers).json()["total"] == before
 
 
 @pytest.mark.acceptance

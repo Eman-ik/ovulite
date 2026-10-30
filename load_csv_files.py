@@ -2,11 +2,20 @@
 """
 Load CSV files from docs/dataset/ into the Ovulite system.
 Authenticates as admin and imports multiple CSV files.
+
+RETIRED. It uploaded New_Records_ET Summary - ET Data.csv, a synthetic resample of the real sheet, as if it were
+data; the /import/csv route it calls now answers 410. Running it exits with a message.
 """
+
+import sys
 
 import requests
 import json
 from pathlib import Path
+
+RETIRED = (
+    "Retired: this script uploaded the synthetic New_Records file as real transfers, and /import/csv no longer "
+    "accepts CSV. Load the data with backend/scripts/import_ovulite_datasets.py instead.")
 
 BASE_URL = "http://localhost:8000"
 CREDENTIALS = {
@@ -100,32 +109,7 @@ def verify_import():
     return None
 
 def main():
-    print("=" * 60)
-    print("Ovulite CSV File Loader")
-    print("=" * 60)
-    
-    # Authenticate
-    token = get_auth_token()
-    if not token:
-        print("❌ Failed to authenticate")
-        return
-    
-    # Import all CSV files
-    success_count = 0
-    for csv_file in CSV_FILES:
-        if import_csv_file(token, csv_file):
-            success_count += 1
-    
-    print(f"\n{'=' * 60}")
-    print(f"✅ Successfully imported {success_count}/{len(CSV_FILES)} files")
-    print(f"{'=' * 60}")
-    
-    # Verify
-    total = verify_import()
-    if total and total > 0:
-        print(f"🎉 Database now contains {total} ET transfer records!")
-    
-    print("\n📈 Dashboard will auto-update on next page load/refresh")
+    sys.exit(RETIRED)
 
 if __name__ == "__main__":
     main()

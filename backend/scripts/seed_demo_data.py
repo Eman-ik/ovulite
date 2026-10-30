@@ -58,12 +58,16 @@ import os
 import random
 import sys
 from datetime import date, timedelta
+from pathlib import Path
 
 try:
     import psycopg2
     from psycopg2.extras import execute_values
 except ImportError:  # pragma: no cover - the script is Postgres-only by design
     sys.exit("psycopg2 is required: pip install psycopg2-binary")
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from app.services.real_data_guard import RealDataPresent, refuse_if_real_data  # noqa: E402
 
 SEED_TAG = "[demo-seed v1]"
 RNG_SEED = 20260912
@@ -1067,6 +1071,12 @@ def main() -> None:
 
     conn = psycopg2.connect(dsn)
     try:
+        if not args.purge:
+            # Purging what this script wrote stays allowed; adding invented rows beside real imports does not.
+            try:
+                refuse_if_real_data(conn, "Demo seeding")
+            except RealDataPresent as refused:
+                sys.exit(str(refused))
         seeder = Seeder(conn, dry_run=args.dry_run)
         if args.purge:
             print("Purging seeded data")

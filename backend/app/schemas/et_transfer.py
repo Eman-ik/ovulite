@@ -132,3 +132,5 @@ class ETTransferDetail(ETTransferResponse):
     fresh_or_frozen: Optional[str] = None
     # Input rules this stored record breaks. Empty for records that would be accepted today.
     data_issues: list[str] = []
+    # Unresolved review flags an import recorded on this case (case_metadata.data.review_flags).
+    open_questions: int = 0
