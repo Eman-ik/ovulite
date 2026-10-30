@@ -18,7 +18,13 @@ cd backend && DATABASE_URL="postgresql://ovulite:ovulite_dev_password@127.0.0.1:
 
 - Frontend dev server: **port 5174** (`npm run dev` in `frontend/`). SETUP.md says 5173; it is wrong.
 - Postgres runs on the host, not in Docker. Docker Desktop does not start in this environment.
-- `pg_dump` lives at `C:/Program Files/PostgreSQL/18/bin/pg_dump.exe`.
+- PostgreSQL **17** is installed (`C:/Program Files/PostgreSQL/17/bin/`, including `pg_dump.exe`); there is no 18
+  directory. Its service on 5432 rejects the documented `ovulite_dev_password` credentials.
+- An isolated dev cluster with the OVULITE_DATASETS import runs on **127.0.0.1:55460**, outside the repo at
+  `../ovulite-devdb/` (README there: start/stop, users, password files). Use it instead of guessing credentials.
+- **A fresh PostgreSQL database cannot run `alembic upgrade head` as-is**: revision `002_organization_tenant_foundation`
+  is 34 characters and Alembic's `alembic_version.version_num` is VARCHAR(32). Create
+  `alembic_version (version_num VARCHAR(64) PRIMARY KEY)` first. SQLite tests never see this (no length limits).
 - Logins: `admin` / `lab_tech` / `et_tech` / `test_vet` / `researcher` / `test_viewer`, password `ovulite2026`.
   `/auth/login` takes **form-encoded** fields, not JSON.
 
@@ -60,6 +66,16 @@ entry to `.claude/launch.json` and use the preview tooling.
   key exists yet in `before_flush`). See `backend/app/services/audit.py`.
 - Model training reads `docs/dataset/ovulite_cleaned_et_data.csv`, **not the database**. Seeded
   demo rows therefore cannot reach the model.
+- `OVULITE_DATASETS/` (931 transfers, built from `docs/dataset/ET Summary.ods`) is loaded by
+  `backend/scripts/import_ovulite_datasets.py`. With no arguments it opens no database (offline dry run); with
+  `--database-url` it rolls back; only `--commit` keeps rows, and it refuses SQLite. It never creates tables or an
+  organization. Open questions (possible duplicate sires, ambiguous clients, PC1-pregnant/PC2-open, client reports
+  that differ) are imported as `review_flags` in `case_metadata.data`, not resolved. Do not merge or reclassify them
+  without the vet team.
+- Migrations give some NUMERIC columns a precision the models do not declare: `et_transfers.cl_measure_mm` is
+  NUMERIC(5,1), `bc_score` (4,2), `birth_weight_epd` (6,2), prediction probabilities (5,4). PostgreSQL rounds silently
+  (CL 10.25 mm is stored as 10.3); SQLite does not, so tests pass either way. The importer reads the real scale and
+  reports what it rounds.
 
 ## Design system — blue-grey palette ("Sebum to Antibiotics")
 

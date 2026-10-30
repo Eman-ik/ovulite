@@ -1,0 +1,44 @@
+﻿sire_id,name,breed,birth_weight_epd,semen_types_used,possibly_same_as,transfers_recorded,ivf_batches_recorded,first_record_date,last_record_date
+SIR-062-LOTTO,062 Lotto,Angus,,,SIR-062-M-LOTTO,2,0,2026-04-03,2026-04-03
+SIR-062-M-LOTTO,062 M Lotto,Angus,,Sexed (female),SIR-062-LOTTO,7,0,2026-03-15,2026-03-16
+SIR-3567,3567,Braford,,,SIR-MAXIMUS-3567,11,0,2026-04-03,2026-04-03
+SIR-458-7-V8,458/7 V8,Grey Brahman,,,SIR-V8-458-7,41,0,2026-04-03,2026-04-03
+SIR-709-SEXED,709 Sexed,,,,SIR-JDH-JANOS-MANSO-709,4,0,2026-04-29,2026-04-29
+SIR-801-7,801/7,,,,,22,0,2026-03-24,2026-04-10
+SIR-BRC-DUTTON-376-8,BRC Dutton 376/8,Grey Brahman,1.7,Conventional; Sexed (female),,38,0,2025-12-03,2025-12-17
+SIR-BRC-MR-JUMANJI-67,BRC MR. JUMANJI 67,Grey Brahman,2,Conventional; Sexed (female),,18,0,2025-11-03,2025-11-14
+SIR-CAMBRIDGE,Cambridge,,,,,8,0,2026-05-22,2026-05-22
+SIR-CAPTAIN,Captain,Holstein Friesian,,,SIR-CAPTAIN-ET; SIR-GENOSOURCE-CAPTAIN-ET,0,2,2026-04-17,2026-04-18
+SIR-CAPTAIN-ET,Captain ET,Holstein Friesian,,Sexed (female); Sexed,SIR-CAPTAIN; SIR-GENOSOURCE-CAPTAIN-ET,55,0,2026-03-15,2026-04-21
+SIR-CAUCHITOS-KARU-SIMON-922-6,CAUCHITOS KARU SIMON 922/6,Grey Brahman,2.5,Conventional,,3,0,2025-05-21,2025-05-22
+SIR-CHARLES,Charles,Holstein Friesian,,,,0,1,2026-04-16,2026-04-16
+SIR-COMMANDO-888-47,Commando 888/47,Red Brahman,1.7,Conventional,,3,0,2025-06-21,2025-06-21
+SIR-F1-GULABI,F1 Gulabi,Grey Brahman,2,Conventional,,14,0,2025-12-12,2025-12-12
+SIR-GABRO,Gabro,Cholistani,,Conventional,,12,0,2026-04-19,2026-04-19
+SIR-GENOSOURCE-CAPTAIN-ET,Genosource Captain-ET,Grey Brahman,1.7,Conventional; Sexed (female),SIR-CAPTAIN; SIR-CAPTAIN-ET,7,0,2025-12-17,2026-04-03
+SIR-GEO45,GEO45,Beef crossbred,,Conventional,,1,0,2025-11-13,2025-11-13
+SIR-HEAVENLY,Heavenly,Holstein Friesian,,Sexed,,7,24,2026-04-04,2026-04-28
+SIR-JDH-JANOS-MANSO-709,JDH Janos Manso 709,Grey Brahman,2,Conventional; Sexed (female),SIR-709-SEXED,255,0,2025-07-14,2026-03-24
+SIR-MAXIMUS,Maximus,,,,SIR-MAXIMUS-3567,5,0,2026-04-29,2026-04-29
+SIR-MAXIMUS-3567,Maximus 3567,Braford,,Sexed (female); Conventional,SIR-3567; SIR-MAXIMUS,17,0,2026-03-14,2026-03-15
+SIR-MM11,MM11,Beef crossbred,-0.89,Conventional; Sexed (female),,3,0,2025-11-13,2025-11-13
+SIR-MODESTO-209,Modesto 209,Grey Brahman,3.7,Conventional; Sexed (female),,8,0,2025-11-27,2025-11-27
+SIR-MR-CLAYTON-SLUGGER,MR. CLAYTON SLUGGER,Grey Brahman,2.5,Conventional,,41,0,2025-05-21,2025-10-27
+SIR-MR-H-AUBURN-ROJO-706,MR H AUBURN ROJO 706,Grey Brahman,2.5,Conventional,,4,0,2025-12-17,2025-12-17
+SIR-MR-H-LANCASTER-MANSO-585-2,Mr H Lancaster Manso 585/2,Grey Brahman,,Conventional,,3,0,2026-03-15,2026-03-15
+SIR-MR-H-PRIDE-OF-MADDOX-MANSO-684-8,Mr H Pride of Maddox Manso 684/8,Grey Brahman,2.7,Conventional,,44,0,2025-11-30,2026-04-29
+SIR-MR-KARU-MANSO-800,Mr Karu Manso 800,Grey Brahman,3.7,Conventional; Sexed (female),,60,0,2025-11-13,2026-04-29
+SIR-MR-V8-160-8,MR V8 160/8,Grey Brahman,6.2,Conventional,,30,0,2025-12-12,2026-04-03
+SIR-MUFASA,Mufasa,,,,,3,0,2026-04-29,2026-04-29
+SIR-NCC-JACKPOT,NCC Jackpot,Grey Brahman,2,Conventional,,20,0,2025-05-01,2025-06-20
+SIR-NEW-BLOOD,New Blood,,,,,5,0,2026-05-22,2026-05-22
+SIR-ON-DUTY,On Duty,Holstein Friesian,,Sexed,SIR-ON-DUTY-ET,19,0,2026-04-21,2026-04-28
+SIR-ON-DUTY-ET,On Duty ET,,,,SIR-ON-DUTY,0,16,2026-04-04,2026-04-04
+SIR-RECONQUISTA-413-ETERNO-GC-BARTOLOME,Reconquista 413 Eterno GC Bartolome,Grey Brahman,2,Conventional; Sexed (female),,24,0,2025-10-27,2025-12-17
+SIR-SM007,SM007,Grey Brahman,3.7,Conventional; Sexed (female),,72,0,2025-11-13,2026-04-29
+SIR-TEMPA,Tempa,Holstein Friesian,,,,0,1,2026-04-16,2026-04-16
+SIR-V8-458-7,V8 458/7,,,,SIR-458-7-V8,5,0,2026-04-29,2026-04-29
+SIR-VL-ROJO-WHISKEY-1-48,VL Rojo Whiskey 1/48,Red Brahman,2.7,Conventional,SIR-WHISKEY-1-48,29,0,2025-12-01,2026-04-29
+SIR-VL-ROJO-WHISKEY-60-1,VL Rojo Whiskey 60/1,Red Brahman,2,Sexed (female); Conventional,SIR-WISKEY-60-1,19,0,2025-11-13,2026-04-03
+SIR-WHISKEY-1-48,Whiskey 1/48,,,,SIR-VL-ROJO-WHISKEY-1-48,7,0,2026-04-29,2026-04-29
+SIR-WISKEY-60-1,Wiskey 60/1,Red Brahman,,,SIR-VL-ROJO-WHISKEY-60-1,5,0,2026-04-03,2026-04-03

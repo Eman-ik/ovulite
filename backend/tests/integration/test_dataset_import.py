@@ -1,0 +1,231 @@
+"""OVULITE_DATASETS importer: schema validation, repeat imports, and the open questions it must not resolve.
+
+Runs against the test suite's in-memory SQLite; no real database is opened.
+"""
+import csv
+from collections import Counter
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from app.models import (
+    CalvingRecord, CaseMetadata, ETTransfer, IntakeBatch, Organization, PregnancyCheck, Sire, TransferProvenance,
+)
+from app.services.dataset_import import AWAITING, apply_plan, build_plan, validate_plan
+from scripts.import_ovulite_datasets import main as cli
+
+DATASETS = Path(__file__).resolve().parents[3] / "OVULITE_DATASETS"
+pytestmark = pytest.mark.skipif(not DATASETS.is_dir(), reason="OVULITE_DATASETS/ is not present")
+
+
+def transfers_csv():
+    with (DATASETS / "embryo_transfers.csv").open(encoding="utf-8-sig") as handle:
+        return {row["transfer_id"]: row for row in csv.DictReader(handle)}
+
+
+@pytest.fixture(scope="module")
+def plan():
+    return build_plan(DATASETS)
+
+
+@pytest.fixture
+def imported(db_session, plan):
+    org = Organization(name="Dataset import test", slug="dataset-import-test")
+    db_session.add(org)
+    db_session.flush()
+    result = apply_plan(plan, db_session, org.organization_id)
+    return db_session, org.organization_id, result
+
+
+def by_record(db, org_id):
+    """Transfer and case metadata keyed by dataset record id (ET-0001 ...)."""
+    rows = db.query(ETTransfer, CaseMetadata).join(CaseMetadata, CaseMetadata.transfer_id == ETTransfer.transfer_id) \
+        .filter(ETTransfer.organization_id == org_id).all()
+    return {meta.data["dataset_record"]: (transfer, meta) for transfer, meta in rows}
+
+
+def test_plan_fits_the_schema(plan):
+    validation = validate_plan(plan)
+    assert validation["errors"] == []
+    assert validation["warnings"] == []
+    assert len(plan.rows["et_transfers"]) == 931
+
+
+def test_validation_catches_rows_the_database_would_refuse(plan):
+    """The offline check must fail on the faults it claims to detect, or a clean result means nothing."""
+    trial = build_plan(DATASETS)
+    trial.rows["et_transfers"][0].values["pc1_result"] = "Non Pregnant"
+    trial.rows["et_transfers"][1].values["assistant_name"] = "x" * 101
+    trial.rows["embryos"][0].values["stage"] = 12
+    trial.rows["pregnancy_checks"][0].values["check_date"] = None
+    trial.rows["sires"][1].values["name"] = trial.rows["sires"][0].values["name"]
+    trial.rows["et_transfers"][2].values["pc1_date"] = date(2000, 1, 1)
+    validation = validate_plan(trial)
+    columns = {(e["table"], e["column"]) for e in validation["errors"]}
+    assert {("et_transfers", "pc1_result"), ("et_transfers", "assistant_name"), ("embryos", "stage"),
+            ("pregnancy_checks", "check_date"), ("sires", "name")} <= columns
+    assert any("precede transfer" in w["message"] for w in validation["warnings"])
+
+
+def test_second_import_inserts_nothing(imported, plan):
+    db, org_id, first = imported
+    assert first.counts["et_transfers"]["inserted"] == 931
+    assert first.conflicts == []
+    second = apply_plan(plan, db, org_id)
+    assert sum(c["inserted"] for c in second.counts.values()) == 0
+    assert second.conflicts == []
+    assert second.counts["et_transfers"]["existing"] == 931
+    assert db.query(ETTransfer).filter_by(organization_id=org_id).count() == 931
+    assert db.query(IntakeBatch).filter_by(organization_id=org_id).count() == 1
+
+
+def test_recorded_pregnancy_words_keep_their_meaning(imported):
+    db, org_id, _ = imported
+    pc1 = Counter(r for r, in db.query(ETTransfer.pc1_result).filter_by(organization_id=org_id))
+    # "Open" is the workbook's word for not pregnant; blank stays blank rather than becoming a result.
+    assert pc1 == {"Open": 656, "Pregnant": 263, "Recheck": 4, None: 8}
+
+
+def test_pregnant_then_open_is_not_classified_as_a_loss(imported):
+    db, org_id, _ = imported
+    rows = transfers_csv()
+    flagged = [tid for tid, row in rows.items() if row["followup_conflict"]]
+    assert len(flagged) == 46
+    cases = by_record(db, org_id)
+    for tid in flagged:
+        transfer, meta = cases[tid]
+        assert db.query(CalvingRecord).filter_by(transfer_id=transfer.transfer_id).count() == 0
+        checks = {c.check_date: c.result for c in db.query(PregnancyCheck).filter_by(transfer_id=transfer.transfer_id)}
+        assert "Lost" not in checks.values()
+        assert checks.get(transfer.pc2_date) == "Open"
+        flags = [f for f in meta.data["review_flags"] if f["kind"] == "pc1_pregnant_pc2_open"]
+        assert flags and flags[0]["status"] == AWAITING
+        assert meta.data["pregnancy_loss_date"] is None
+
+
+def test_client_report_differences_stay_flagged(imported):
+    db, org_id, _ = imported
+    rows = transfers_csv()
+    flags = [(tid, f) for tid, (_, meta) in by_record(db, org_id).items()
+             for f in meta.data["review_flags"] if f["kind"] == "client_report_differs"]
+    assert len(flags) == 47
+    assert all(f["status"] == AWAITING for _, f in flags)
+    # The register's value is what was imported, not the client's.
+    cases = by_record(db, org_id)
+    for tid, _ in flags:
+        recorded = rows[tid]["pc1_result_recorded"] or None
+        assert cases[tid][0].pc1_result == recorded
+
+
+def test_possible_duplicate_sires_are_not_merged(imported):
+    db, org_id, _ = imported
+    sires = {s.name: s for s in db.query(Sire).filter_by(organization_id=org_id)}
+    assert len(sires) == 43
+    assert {"062 Lotto", "062 M Lotto"} <= set(sires)
+    assert sum(1 for s in sires.values() if s.notes and "Possibly the same bull" in s.notes) == 18
+
+
+def test_ambiguous_clients_are_kept_as_recorded(imported):
+    db, org_id, _ = imported
+    rows = transfers_csv()
+    cases = by_record(db, org_id)
+    shared = [tid for tid, row in rows.items() if row["client_id"] == "CL-HAROON-AHMAD"]
+    assert shared
+    for tid in shared:
+        data = cases[tid][1].data
+        assert data["client_as_recorded"] == rows[tid]["client_as_recorded"]
+        assert any(f["kind"] == "ambiguous_client" for f in data["review_flags"])
+
+
+def test_every_transfer_traces_to_its_workbook_row(imported):
+    db, org_id, _ = imported
+    transfer, meta = by_record(db, org_id)["ET-0001"]
+    provenance = db.query(TransferProvenance).filter_by(transfer_id=transfer.transfer_id).one()
+    assert provenance.source_row == 2
+    assert "sheet 'ET Data', row 2" in meta.source_reference
+    batch = db.query(IntakeBatch).filter_by(batch_id=provenance.batch_id).one()
+    # The intake history page renders these keys.
+    assert {"total", "accepted", "rejected", "duplicate", "incomplete", "rows"} <= set(batch.report)
+    assert batch.report["accepted"] == 931
+    assert "sha256" in batch.raw_csv
+
+
+def test_existing_values_are_kept_and_conflicts_skipped(imported, plan):
+    db, org_id, _ = imported
+    cases = by_record(db, org_id)
+    first, second, third = cases["ET-0001"][0], cases["ET-0002"][0], cases["ET-0003"][0]
+    first.pc1_result = "Recheck"
+    second.et_date = date(2020, 1, 1)
+    assistant = third.assistant_name
+    third.assistant_name = None
+    db.flush()
+
+    result = apply_plan(plan, db, org_id)
+    assert first.pc1_result == "Recheck"
+    assert {"table": "et_transfers", "record_id": "ET-0001", "column": "pc1_result",
+            "database": "Recheck", "dataset": "Pregnant"} in result.conflicts
+    assert any(s["table"] == "et_transfers" and s["record_id"] == "ET-0002" for s in result.skipped)
+    assert db.query(ETTransfer).filter_by(organization_id=org_id, et_number=2).count() == 1
+    assert third.assistant_name is None
+
+    apply_plan(plan, db, org_id, fill_missing=True)
+    assert third.assistant_name == assistant
+    assert first.pc1_result == "Recheck"
+
+
+def test_values_a_narrow_column_rounds_are_reported_not_hidden(db_session, plan, monkeypatch):
+    """PostgreSQL's et_transfers.cl_measure_mm is NUMERIC(5,1); SQLite has no such limit, so simulate it.
+
+    The first import on PostgreSQL stored ten recorded CL sizes such as 10.25 mm as 10.3 without an error, and the
+    repeat import then reported each as a difference. Rounding must be listed once, and the recorded value kept.
+    """
+    import app.services.dataset_import as importer
+    monkeypatch.setattr(importer, "_numeric_scales", lambda session: {"et_transfers": {"cl_measure_mm": 1}})
+    org = Organization(name="Rounding test", slug="rounding-test")
+    db_session.add(org)
+    db_session.flush()
+    first = apply_plan(plan, db_session, org.organization_id)
+    rounded = {r["record_id"]: r for r in first.rounded}
+    assert len(rounded) == 10
+    assert rounded["ET-0150"]["recorded"] == "10.25" and rounded["ET-0150"]["stored"] == "10.3"
+    transfer, meta = by_record(db_session, org.organization_id)["ET-0150"]
+    assert Decimal(str(transfer.cl_measure_mm)) == Decimal("10.3")
+    assert meta.data["cl_size_mm"] == "10.25"
+    second = apply_plan(plan, db_session, org.organization_id)
+    assert second.conflicts == []
+
+
+def test_imported_transfers_list_through_the_api(client, auth_headers, admin_org_id, db_session, plan):
+    apply_plan(plan, db_session, admin_org_id)
+    response = client.get("/transfers/", params={"page_size": 100}, headers=auth_headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["total"] == 931
+    transfer_id = response.json()["items"][0]["transfer_id"]
+    assert client.get(f"/transfers/{transfer_id}", headers=auth_headers).status_code == 200
+    timeline = client.get(f"/case-timeline/{transfer_id}/timeline", headers=auth_headers)
+    assert timeline.status_code == 200, timeline.text
+    assert timeline.json()["provenance"]["source_type"] == "real_internal"
+
+
+def test_cli_offline_run_writes_reports(tmp_path):
+    assert cli(["--datasets", str(DATASETS), "--report-dir", str(tmp_path)]) == 0
+    assert (tmp_path / "import_dry_run_report.md").exists()
+    assert (tmp_path / "import_dry_run_report.json").exists()
+
+
+def test_cli_refuses_to_commit_to_sqlite(tmp_path):
+    with pytest.raises(SystemExit, match="Refusing to commit"):
+        cli(["--datasets", str(DATASETS), "--database-url", f"sqlite:///{tmp_path / 'x.db'}", "--commit",
+             "--report-dir", str(tmp_path)])
+
+
+def test_cli_does_not_create_tables(tmp_path):
+    from sqlalchemy import create_engine, inspect
+    url = f"sqlite:///{tmp_path / 'empty.db'}"
+    with pytest.raises(SystemExit, match="alembic upgrade head"):
+        cli(["--datasets", str(DATASETS), "--database-url", url, "--report-dir", str(tmp_path)])
+    engine = create_engine(url)
+    assert inspect(engine).get_table_names() == []
+    engine.dispose()
