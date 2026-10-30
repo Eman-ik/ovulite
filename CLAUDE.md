@@ -54,8 +54,12 @@ entry to `.claude/launch.json` and use the preview tooling.
   **silently dropped on PUT** — the API returns 200 and saves nothing. Add new fields to the
   Update model too.
 - Transfer responses use `ETTransferFields` (no rules); only `ETTransferBase`/`Create` carry the input
-  validators. Response models used to inherit them, so one stored row breaking a rule made the whole list 500.
-  Stored rows that break a rule are returned with `data_issues` naming it. Keep validators off response models.
+  validators. Response models used to inherit them, so one stored row breaking a rule made the whole list 500
+  (without CORS headers, so the browser said "unreachable"). Stored rows that break a rule are returned with
+  `data_issues` naming it. Keep validators off response models. The frontend still reads the full list through
+  `useAllTransfers()` / `fetchAllPagesIsolating()`, which re-reads a failed page in smaller pages, drops only the
+  refused rows and shows a banner with the count; against this backend no page fails, so it only matters with an
+  older server.
 - Pregnancy results are read with `normalize_pregnancy_result()` in `app/services/pregnancy_results.py` (whole
   values; "Non Pregnant"/"Not pregnant" are Open). Never test for the substring "pregnant": the old loaders did,
   and saved "Non Pregnant" as Pregnant.
@@ -77,6 +81,34 @@ entry to `.claude/launch.json` and use the preview tooling.
   (CL 10.25 mm is stored as 10.3); SQLite does not, so tests pass either way. The importer reads the real scale and
   reports what it rounds.
 
+## Frontend structure
+
+Restructured on `refactor/frontend-restructure` (2026-10-25); `docs/FRONTEND_RESTRUCTURE.md` has the decisions,
+route map and feature matrix.
+
+- **Routes are top-level** (`/dashboard`, `/transfers/:id`, `/lab/batches`, …). Every old `/app/*` URL redirects
+  through `src/app/LegacyRedirect.tsx`. Screens live in `src/features/<module>/`; `src/pages/` is gone.
+- **`src/app/navigation.ts` is the single source** for the sidebar, the module tabs above a page, global search and
+  each screen's availability (`connected` / `partial` / `planned`). Add a screen there and in `App.tsx`.
+- **Route permissions** use `RequirePermission` with a permission key, resolved through `normalizeRole()` like the
+  sidebar. `ProtectedRoute` only checks that someone is signed in. Read-only screens are open to every role (the API
+  allows every GET); write screens are limited to the roles the API lets write.
+- **Pregnancy results** go through `readPregnancy()` in `src/lib/pregnancy.ts`. In this data "Open" is the recorded
+  word for *not pregnant*; blank is unresolved and shows as "No result yet". Never label an unresolved case "Open".
+- **Shared UI** is in `src/components/common/` (PageHeader with its farm/date `scope` line, DataTable, MetricCard,
+  StatusBadge/PregnancyBadge, EntityLink, Timeline, states). Record URLs come from `src/lib/entityPaths.ts`.
+- **Reads** use `useApiQuery()` (`src/lib/useApiQuery.ts`); the topbar's farm and date range are
+  `useWorkspace()`. A screen that cannot honour them says so through PageHeader `scope`.
+- **Planned modules** (client orders, artificial insemination, decision support) have no backend and render
+  `PlannedFeature`: no sample rows, no buttons that pretend to save.
+- **Group rates** (analytics, technicians, farms) go through `GroupRateTable`: rate, 95% Wilson interval, the
+  `verdict()` colour, a flag under 20 results, sorted by number of results. Never rank by rate or raw count.
+- **Tailwind purges class names it cannot see.** A class built at runtime (`ov-tone-${tone}`) inside `@layer` is
+  dropped from the build; every status badge rendered untinted until the rules moved outside `@layer`. Check the
+  built CSS (`grep ov-tone dist/assets/*.css`) when adding one.
+- Landing pages that only one team can use (`/lab`, `/quality`) go through `RouteByPermission`, which sends other
+  roles to the module's read-only page instead of an access notice.
+
 ## Design system — blue-grey palette ("Sebum to Antibiotics")
 
 Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swatches:
@@ -85,6 +117,11 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
 
 - **Theme tokens** are in `frontend/src/index.css` under `:root` (light) and `[data-theme="dark"]`.
   Components use the tokens, so changing a token changes every screen that uses it.
+- **Sidebar** is dark: `--sidebar-bg` #2E3645 to #262D3A with #EAF1F1 text (10.6:1), #B2CDDF muted (7.3:1) and
+  #94A9BE section labels (5.0:1). `[data-theme="dark"]` must not override `--sidebar-bg`; it did, and the top of the
+  sidebar went light with unreadable labels.
+- **Status badges** (`.ov-tone-*` in `index.css`): pregnant uses the chart's positive role (Wave), not pregnant the
+  negative role (Sea), no result yet the dashed pending role; text measured 4.8–7.1:1 on each tint.
 - **Text** is `#2E3645` on the light grounds, or `#EAF1F1` on dark fills. `#3F4758` for secondary
   text. Never Cartilage `#757F99` as text. Never light text on Lymphatic or Neutrophils.
 - **Status colours keep their meaning** and are not part of the palette: danger `#9d3730`, warning

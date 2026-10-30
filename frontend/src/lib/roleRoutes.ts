@@ -47,13 +47,14 @@ export function normalizeRole(role: string | null | undefined): CanonicalRole {
 }
 
 /**
- * Every operational role lands on `/app` — the dashboard reshapes itself per
- * role (see buildRoleConfig in HomepageDashboard), so a lab user gets the
- * laboratory view and a vet gets the recipient view at the same URL. Viewers
- * have no dashboard of their own and go straight to the case list.
+ * Every operational role lands on `/dashboard` — the dashboard reshapes itself
+ * per role (see buildRoleConfig in features/dashboard/DashboardPage), so a lab
+ * user gets the laboratory view and a vet gets the recipient view at the same
+ * URL. Viewers have no dashboard of their own and go straight to the transfer
+ * records.
  */
 export function getRoleLandingPath(role: string | null | undefined): string {
-  return normalizeRole(role) === "viewer" ? "/app/cases" : "/app";
+  return normalizeRole(role) === "viewer" ? "/transfers" : "/dashboard";
 }
 
 export function getRoleDisplayName(role: string | null | undefined): string {
@@ -74,7 +75,7 @@ export function getRoleDisplayName(role: string | null | undefined): string {
   }
 }
 
-type PermissionSet = {
+export type PermissionSet = {
   /** Create and manage users, laboratories and org settings. */
   canManageUsers: boolean;
   /** Read the analytics environment (rates, protocol and donor performance). */
@@ -196,6 +197,8 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
 
   "et team": VET_PERMISSIONS,
 };
+
+export type Permission = keyof PermissionSet;
 
 /** Resolve a raw backend role string straight to its permission set. */
 export function getPermissions(role: string | null | undefined): PermissionSet {

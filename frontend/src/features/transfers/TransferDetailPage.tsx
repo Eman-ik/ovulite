@@ -1,0 +1,272 @@
+import { useMemo } from "react";
+import { Link, useParams } from "react-router-dom";
+import { AlertTriangle, Pencil, Printer, Stethoscope } from "lucide-react";
+import { DataTable } from "@/components/common/DataTable";
+import { EntityLink } from "@/components/common/EntityLink";
+import { PageHeader } from "@/components/common/PageHeader";
+import { DetailList, Panel } from "@/components/common/Panel";
+import { ErrorState, LoadingSkeleton } from "@/components/common/states";
+import { PregnancyBadge, StatusBadge } from "@/components/common/StatusBadge";
+import { useAuth } from "@/contexts/AuthContext";
+import { paths } from "@/lib/entityPaths";
+import { fmtDate, fmtDateTime } from "@/lib/format";
+import { readPregnancy } from "@/lib/pregnancy";
+import { getPermissions } from "@/lib/roleRoutes";
+import { useAllDonors, useAllSires, useRecord } from "@/lib/resources";
+import type { ETTransferDetail, TransferOutcomeChain } from "@/lib/types";
+import { buildCheckRows, checkColumns, daysBetween, type CheckRow } from "@/features/pregnancy/checks";
+
+/**
+ * One transfer with its embryo, recipient, staff, every pregnancy check and
+ * its history. Built on /cases/{id}, which serves every stored transfer; the
+ * fuller /transfers/{id} record is added when the server can return it (it
+ * refuses rows that fail its own validation, and the page says so).
+ */
+
+interface CaseDetail {
+  transfer_id: string;
+  case_date: string;
+  outcome: string;
+  donor: { tag_id: string | null; breed: string | null; birth_weight_epd: number | null };
+  sire: { name: string | null; breed: string | null; semen_type: string | null };
+  recipient: { tag_id: string | null; farm_location: string | null; cow_or_heifer: string | null };
+  embryo_stage: number | null;
+  embryo_grade: string | null;
+  cl_size_mm: number | null;
+  fresh_or_frozen: string | null;
+  protocol_name: string | null;
+  technician_name: string | null;
+  pregnancy_prediction: { probability: number; confidence_lower: number | null; confidence_upper: number | null; risk_band: string | null; model_version: string | null } | null;
+  qc_flags: string[];
+  actual_result: string | null;
+  ultrasound_date: string | null;
+  follow_up_notes: string | null;
+}
+
+type History = { total: number; items: { transfer_id: number; date: string; outcome: string | null; checkpoint_date: string | null }[] };
+interface CaseTimelineResponse {
+  recipient_history: History;
+  donor_history: History;
+  provenance: { source_type: string | null; filename: string | null; source_row: number | null; reference: string | null; imported_by: string | null } | null;
+  audit: { action: string; actor: string | null; timestamp: string; details: unknown }[];
+  limitations: string;
+}
+
+export default function TransferDetailPage() {
+  const { id } = useParams();
+  const tid = Number(id);
+  const valid = Number.isInteger(tid) && tid > 0;
+  const { user } = useAuth();
+  const canWrite = getPermissions(user?.role).canEnterETData;
+  const caseQ = useRecord<CaseDetail>(valid ? `case:${tid}` : null, valid ? `/cases/${tid}` : null);
+  const full = useRecord<ETTransferDetail>(valid ? `transfer:${tid}` : null, valid ? `/transfers/${tid}` : null);
+  const chain = useRecord<TransferOutcomeChain>(valid ? `outcome-chain:${tid}` : null, valid ? `/vet/transfers/${tid}/outcome-chain` : null);
+  const timeline = useRecord<CaseTimelineResponse>(valid ? `case-timeline:${tid}` : null, valid ? `/case-timeline/${tid}/timeline` : null);
+  const donors = useAllDonors();
+  const sires = useAllSires();
+
+  const c = caseQ.data;
+  const t = full.data;
+  const checks = useMemo<CheckRow[]>(() => {
+    if (t) return buildCheckRows(t, chain.data?.checks);
+    if (!c) return [];
+    // Without the full record, PC1 comes from the case view.
+    return [
+      { key: `${tid}-pc1`, transferId: tid, etDate: c.case_date, label: "PC1", date: c.ultrasound_date, daysAfterEt: daysBetween(c.case_date, c.ultrasound_date), result: c.actual_result, method: null, technician: null, notes: c.follow_up_notes, source: "Case record" },
+      ...buildCheckRows({ transfer_id: tid, et_date: c.case_date, pc1_result: null } as ETTransferDetail, chain.data?.checks).filter((r) => r.label !== "PC1"),
+    ];
+  }, [t, c, chain.data, tid]);
+
+  if (!valid) return <ErrorState title="This is not a transfer address" />;
+  if (caseQ.error) return <ErrorState message={caseQ.error} onRetry={caseQ.reload} />;
+  if (!c) return <div className="dash-card"><LoadingSkeleton rows={10} label="Loading transfer" /></div>;
+
+  const donorId = c.donor.tag_id ? donors.data?.find((d) => d.tag_id === c.donor.tag_id)?.donor_id : undefined;
+  const sireId = c.sire.name ? sires.data?.find((s) => s.name === c.sire.name)?.sire_id : undefined;
+  const pc1 = t ? t.pc1_result : c.actual_result;
+  const lost = checks.some((r) => readPregnancy(r.result).status === "lost");
+  const everPositive = checks.some((r) => readPregnancy(r.result).status === "pregnant");
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow={`Embryo transfer #${c.transfer_id}`}
+        title={fmtDate(c.case_date)}
+        description={[c.recipient.farm_location, c.technician_name && `ET by ${c.technician_name}`].filter(Boolean).join(" · ") || undefined}
+        actions={
+          <>
+            <PregnancyBadge value={pc1} />
+            {lost && everPositive && <StatusBadge tone="danger">Later loss recorded</StatusBadge>}
+            {canWrite && !full.error && (
+              <Link to={paths.transferEdit(c.transfer_id)} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03]">
+                <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
+              </Link>
+            )}
+            {canWrite && (
+              <Link to={`/pregnancy/diagnosis?transfer=${c.transfer_id}`} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03]">
+                <Stethoscope className="h-3.5 w-3.5" aria-hidden /> Record a check
+              </Link>
+            )}
+            <button type="button" onClick={() => window.print()} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03]">
+              <Printer className="h-3.5 w-3.5" aria-hidden /> Print
+            </button>
+          </>
+        }
+      />
+
+      {full.error && (
+        <p role="status" className="flex items-start gap-2 rounded-2xl border border-[#e8d3a0] bg-[#fbf3e0] px-4 py-3 text-sm text-[#5c440d]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#7a5a12]" aria-hidden />
+          The full transfer record could not be loaded; the server refuses it because a stored value fails its own validation. Fields shown come from the case view, and some (CL side, PC2, assistant, client) are unavailable here.
+        </p>
+      )}
+
+      <div className="grid gap-5 xl:grid-cols-3">
+        <Panel title="Procedure">
+          <DetailList
+            columns={1}
+            items={[
+              { label: "Date", value: fmtDate(c.case_date) },
+              { label: "ET technician", value: c.technician_name },
+              { label: "Assistant", value: t?.assistant_name },
+              { label: "Protocol", value: c.protocol_name },
+              { label: "Heat observed", value: t?.heat_observed == null ? null : t.heat_observed ? `Yes${t.heat_day != null ? `, day ${t.heat_day}` : ""}` : "No" },
+              { label: "CL", value: [t?.cl_side, c.cl_size_mm != null ? `${c.cl_size_mm} mm` : null].filter(Boolean).join(" · ") },
+              { label: "Body condition score", value: t?.bc_score != null ? Number(t.bc_score) : null },
+              { label: "Client", value: t?.customer_id ? <EntityLink to={paths.client(t.customer_id)}>{t.customer_id}</EntityLink> : null },
+            ]}
+          />
+        </Panel>
+        <Panel title="Embryo">
+          <DetailList
+            columns={1}
+            items={[
+              { label: "Embryo", value: t?.embryo_id ? <EntityLink to={paths.embryo(t.embryo_id)}>#{t.embryo_id}</EntityLink> : null },
+              { label: "Stage", value: c.embryo_stage },
+              { label: "Grade", value: c.embryo_grade },
+              { label: "Fresh or frozen", value: c.fresh_or_frozen },
+              { label: "Donor", value: <EntityLink mono to={donorId ? paths.donor(donorId) : null}>{c.donor.tag_id}</EntityLink> },
+              { label: "Donor breed", value: c.donor.breed },
+              { label: "Sire", value: <EntityLink to={sireId ? paths.sire(sireId) : null}>{c.sire.name}</EntityLink> },
+              { label: "Semen", value: c.sire.semen_type },
+            ]}
+          />
+        </Panel>
+        <Panel title="Recipient">
+          <DetailList
+            columns={1}
+            items={[
+              { label: "Tag", value: <EntityLink mono to={t?.recipient_id ? paths.recipient(t.recipient_id) : null}>{c.recipient.tag_id}</EntityLink> },
+              { label: "Farm", value: c.recipient.farm_location ? <EntityLink to={paths.farmLocation(c.recipient.farm_location)}>{c.recipient.farm_location}</EntityLink> : null },
+              { label: "Cow or heifer", value: c.recipient.cow_or_heifer },
+              { label: "Earlier transfers to this recipient", value: timeline.data ? timeline.data.recipient_history.total : null },
+            ]}
+          />
+        </Panel>
+      </div>
+
+      <Panel title="Pregnancy follow-up" description="Every check, in order. A later loss is listed beside an earlier positive result, never in place of it.">
+        <DataTable caption="Pregnancy checks" rows={checks} loading={chain.loading && !chain.data} columns={checkColumns(["transfer"])} rowKey={(r) => r.key} searchable={false} initialSort={{ key: "date", dir: "asc" }} emptyTitle="No pregnancy check recorded" />
+        {chain.data?.calving && (
+          <p className="mt-3 text-sm text-[var(--foreground)]">
+            Calving: <strong>{chain.data.calving.outcome}</strong> on {fmtDate(chain.data.calving.calving_date)}
+            {chain.data.calving.calf_sex ? ` · ${chain.data.calving.calf_sex}` : ""}
+          </p>
+        )}
+      </Panel>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Panel title="Pregnancy prediction" description="Decision support only. A qualified professional makes the clinical decision.">
+          {c.pregnancy_prediction ? (
+            <DetailList
+              items={[
+                { label: "Predicted probability", value: `${(c.pregnancy_prediction.probability * 100).toFixed(0)}%` },
+                {
+                  label: "Interval",
+                  value:
+                    c.pregnancy_prediction.confidence_lower != null && c.pregnancy_prediction.confidence_upper != null
+                      ? `${(c.pregnancy_prediction.confidence_lower * 100).toFixed(0)}–${(c.pregnancy_prediction.confidence_upper * 100).toFixed(0)}%`
+                      : null,
+                },
+                { label: "Band", value: c.pregnancy_prediction.risk_band },
+                { label: "Model version", value: c.pregnancy_prediction.model_version },
+              ]}
+            />
+          ) : (
+            <p className="text-sm text-[#3F4758]">No prediction was made for this transfer. None is generated after the fact.</p>
+          )}
+        </Panel>
+        <Panel title="Quality flags">
+          {c.qc_flags.length ? (
+            <ul className="space-y-1.5">
+              {c.qc_flags.map((f) => (
+                <li key={f} className="flex gap-2 text-sm text-[var(--foreground)]">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#7a5a12]" aria-hidden /> {f}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-[#3F4758]">No quality flags on this record.</p>
+          )}
+        </Panel>
+      </div>
+
+      {timeline.data && (
+        <div className="grid gap-5 xl:grid-cols-2">
+          {(
+            [
+              ["Recipient's earlier transfers", timeline.data.recipient_history],
+              ["Donor's earlier transfers", timeline.data.donor_history],
+            ] as const
+          ).map(([title, h]) => (
+            <Panel key={title} title={`${title} (${h.total})`}>
+              {h.items.length ? (
+                <ul className="space-y-1.5 text-sm">
+                  {h.items.slice(0, 12).map((row) => (
+                    <li key={row.transfer_id} className="flex flex-wrap items-center gap-2">
+                      <EntityLink to={paths.transfer(row.transfer_id)}>#{row.transfer_id}</EntityLink>
+                      <span className="text-[#3F4758]">{fmtDate(row.date)}</span>
+                      <PregnancyBadge value={row.outcome} showRecorded={false} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-[#3F4758]">None recorded before this transfer.</p>
+              )}
+            </Panel>
+          ))}
+        </div>
+      )}
+
+      <details className="dash-card">
+        <summary className="cursor-pointer text-sm font-semibold text-[var(--foreground)]">Source and audit trail</summary>
+        <div className="mt-4 space-y-4 text-sm">
+          {timeline.data?.provenance ? (
+            <DetailList
+              items={[
+                { label: "Source", value: timeline.data.provenance.source_type },
+                { label: "File", value: timeline.data.provenance.filename },
+                { label: "Row", value: timeline.data.provenance.source_row },
+                { label: "Imported by", value: timeline.data.provenance.imported_by },
+              ]}
+            />
+          ) : (
+            <p className="text-[#3F4758]">No import provenance is recorded for this transfer.</p>
+          )}
+          {timeline.data?.audit.length ? (
+            <ul className="space-y-1">
+              {timeline.data.audit.map((a, i) => (
+                <li key={i} className="text-[var(--foreground)]">
+                  {fmtDateTime(a.timestamp)} · {a.action} · {a.actor ?? "unknown"}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[#3F4758]">No changes recorded since auditing began.</p>
+          )}
+          {timeline.data?.limitations && <p className="text-xs text-[#3F4758]">{timeline.data.limitations}</p>}
+        </div>
+      </details>
+    </div>
+  );
+}

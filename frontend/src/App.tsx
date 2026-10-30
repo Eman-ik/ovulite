@@ -1,239 +1,195 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { lazy, Suspense, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
-import ProtectedRoute from "@/components/ProtectedRoute";
-import AppLayout from "@/layouts/AppLayout";
-import OvuliteLandingPage from "@/pages/OvuliteLandingPage";
-import LoginPage from "@/pages/LoginPage";
-import SignupPage from "@/pages/SignupPage";
-import DashboardPage from "@/pages/DashboardPage";
-import DataEntryPage from "@/pages/DataEntryPage";
-import TransferFormPage from "@/pages/TransferFormPage";
-import PredictionPage from "@/pages/PredictionPage";
-import DecisionSupportPage from "@/pages/DecisionSupportPage";
-import GradingPage from "@/pages/GradingPage";
-import OPUIVFPage from "@/pages/OPUIVFPage";
-import QCDashboardPage from "@/pages/QCDashboardPage";
-import AnalyticsPage from "@/pages/AnalyticsPage";
-import AdminPage from "@/pages/AdminPage";
-import ResearchPage from "@/pages/ResearchPage";
-import SynchronizationPage from "@/pages/SynchronizationPage";
-import ProtocolSchedulesPage from "@/pages/ProtocolSchedulesPage";
-import PregnancyDiagnosisPage from "@/pages/PregnancyDiagnosisPage";
-import LaboratoryPage from "@/pages/LaboratoryPage";
-import OocyteProcessingPage from "@/pages/OocyteProcessingPage";
-import CaseRecordsPage from "@/pages/CaseRecordsPage";
-import CaseDetailPage from "@/pages/CaseDetailPage";
-import ModelPerformancePage from "@/pages/ModelPerformancePage";
-import ReportsExportPage from "@/pages/ReportsExportPage";
-import LiteraturePage from "@/pages/LiteraturePage";
-import IntakePage from "@/pages/IntakePage";
-
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import AppShell from "@/components/shell/AppShell";
+import { RequirePermission } from "@/app/RequirePermission";
+import { LegacyRedirect } from "@/app/LegacyRedirect";
+import { RouteByPermission } from "@/app/RouteByPermission";
+import type { Permission } from "@/lib/roleRoutes";
+
+// Every screen is its own chunk, so the first visit loads only the page it opens.
+const OvuliteLandingPage = lazy(() => import("@/features/landing/OvuliteLandingPage"));
+const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
+const SignupPage = lazy(() => import("@/features/auth/SignupPage"));
+const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
+const TransfersPage = lazy(() => import("@/features/transfers/TransfersPage"));
+const TransferDetailPage = lazy(() => import("@/features/transfers/TransferDetailPage"));
+const ManageTransfersPage = lazy(() => import("@/features/transfers/ManageTransfersPage"));
+const TransferFormPage = lazy(() => import("@/features/transfers/TransferFormPage"));
+const PregnancyDiagnosisPage = lazy(() => import("@/features/pregnancy/PregnancyDiagnosisPage"));
+const SynchronizationPage = lazy(() => import("@/features/treatments/SynchronizationPage"));
+const ProtocolSchedulesPage = lazy(() => import("@/features/treatments/ProtocolSchedulesPage"));
+const LaboratoryPage = lazy(() => import("@/features/lab/LaboratoryPage"));
+const OPUIVFPage = lazy(() => import("@/features/lab/OPUIVFPage"));
+const OocyteProcessingPage = lazy(() => import("@/features/lab/OocyteProcessingPage"));
+const QualityControlPage = lazy(() => import("@/features/quality/QualityControlPage"));
+const PregnancyPredictionPage = lazy(() => import("@/features/ai/PregnancyPredictionPage"));
+const EmbryoGradingPage = lazy(() => import("@/features/ai/EmbryoGradingPage"));
+const ModelPerformancePage = lazy(() => import("@/features/ai/ModelPerformancePage"));
+const AnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsPage"));
+const ResearchPage = lazy(() => import("@/features/analytics/ResearchPage"));
+const ResearchAssistantPage = lazy(() => import("@/features/assistant/ResearchAssistantPage"));
+const DataImportPage = lazy(() => import("@/features/data-import/DataImportPage"));
+const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"));
+const UsersSitesPage = lazy(() => import("@/features/settings/UsersSitesPage"));
+const ActivityPage = lazy(() => import("@/features/activity/ActivityPage"));
+const FarmsPage = lazy(() => import("@/features/farms/FarmsPage"));
+const FarmDetailPage = lazy(() => import("@/features/farms/FarmDetailPage"));
+const ClientsPage = lazy(() => import("@/features/farms/ClientsPages").then((m) => ({ default: m.ClientsPage })));
+const ClientDetailPage = lazy(() => import("@/features/farms/ClientsPages").then((m) => ({ default: m.ClientDetailPage })));
+const AnimalsPage = lazy(() => import("@/features/animals/AnimalsPage"));
+const AnimalDetailPage = lazy(() => import("@/features/animals/AnimalDetailPage"));
+const RegisterAnimalPage = lazy(() => import("@/features/animals/RegisterAnimalPage"));
+const RecipientDetailPage = lazy(() => import("@/features/recipients/RecipientDetailPage"));
+const RecipientsPage = lazy(() => import("@/features/recipients/RecipientsPage"));
+const OpuListPage = lazy(() => import("@/features/opu/OpuPages").then((m) => ({ default: m.OpuListPage })));
+const OpuDetailPage = lazy(() => import("@/features/opu/OpuPages").then((m) => ({ default: m.OpuDetailPage })));
+const NewOpuPage = lazy(() => import("@/features/opu/NewOpuPage"));
+const IvfBatchesPage = lazy(() => import("@/features/lab/IvfBatchPages").then((m) => ({ default: m.IvfBatchesPage })));
+const IvfBatchDetailPage = lazy(() => import("@/features/lab/IvfBatchPages").then((m) => ({ default: m.IvfBatchDetailPage })));
+const EmbryosPage = lazy(() => import("@/features/embryos/EmbryoPages").then((m) => ({ default: m.EmbryosPage })));
+const EmbryoDetailPage = lazy(() => import("@/features/embryos/EmbryoPages").then((m) => ({ default: m.EmbryoDetailPage })));
+const PregnancyWorklistPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyWorklistPage })));
+const PregnancyCalendarPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyCalendarPage })));
+const PregnancyDetailPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyDetailPage })));
+const QualityIssuesPage = lazy(() => import("@/features/quality/QualityIssuesPage"));
+const TransferAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.TransferAnalyticsPage })));
+const PregnancyAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.PregnancyAnalyticsPage })));
+const FarmAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.FarmAnalyticsPage })));
+const TechnicianAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.TechnicianAnalyticsPage })));
+const LabAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.LabAnalyticsPage })));
+const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
+const AuditLogPage = lazy(() => import("@/features/settings/AuditLogPage"));
+const ClientOrdersPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.ClientOrdersPage })));
+const InseminationPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.InseminationPage })));
+const DecisionSupportPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.DecisionSupportPage })));
+
+function gate(node: ReactNode, permission: Permission, what: string) {
+  return (
+    <RequirePermission permission={permission} what={what}>
+      {node}
+    </RequirePermission>
+  );
+}
+
+
+function FullPageFallback() {
+  return (
+    <div className="flex h-screen items-center justify-center" role="status">
+      <span className="sr-only">Loading…</span>
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#596070] border-t-transparent" />
+    </div>
+  );
+}
 
 function App() {
   return (
     <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
-          <Routes>
-            <Route path="/" element={<OvuliteLandingPage />} />
-            <Route path="/landing" element={<OvuliteLandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
-            
-            
-            <Route element={<ProtectedRoute />}>
-              <Route path="/app" element={<AppLayout />}>
-                <Route index element={<DashboardPage />} />
-                <Route path="literature" element={<LiteraturePage />} />
-                {/* Data intake writes records, so the read-only researcher role is excluded. */}
-                <Route path="intake" element={<ProtectedRoute allowedRoles={["admin", "organization_admin", "embryologist", "et team", "veterinarian"]}><IntakePage /></ProtectedRoute>} />
+          <WorkspaceProvider>
+            <Suspense fallback={<FullPageFallback />}>
+              <Routes>
+                <Route path="/" element={<OvuliteLandingPage />} />
+                <Route path="/landing" element={<OvuliteLandingPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/signup" element={<SignupPage />} />
 
-<Route
-  path="data-entry"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "et team", "veterinarian"]}>
-      <DataEntryPage />
-    </ProtectedRoute>
-  }
-/>
+                {/* Every pre-restructure URL lands on its new home. */}
+                <Route path="/app/*" element={<LegacyRedirect />} />
 
-<Route
-  path="data-entry/new"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "et team", "veterinarian"]}>
-      <TransferFormPage />
-    </ProtectedRoute>
-  }
-/>
+                <Route element={<ProtectedRoute />}>
+                  <Route element={<AppShell />}>
+                    {/* Overview */}
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/activity" element={<ActivityPage />} />
 
-<Route
-  path="data-entry/:id"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "et team", "veterinarian"]}>
-      <TransferFormPage />
-    </ProtectedRoute>
-  }
-/>
+                    {/* Farm operations */}
+                    <Route path="/farms" element={<FarmsPage />} />
+                    <Route path="/farms/:farmId" element={<FarmDetailPage />} />
+                    <Route path="/clients" element={<ClientsPage />} />
+                    <Route path="/clients/:clientId" element={<ClientDetailPage />} />
+                    <Route path="/animals" element={<AnimalsPage />} />
+                    <Route
+                      path="/animals/new"
+                      element={
+                        <RequirePermission any={["canEnterLabData", "canEnterETData"]} what="registering animals">
+                          <RegisterAnimalPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route path="/animals/:animalId" element={<AnimalDetailPage />} />
+                    <Route path="/orders" element={<ClientOrdersPage />} />
+                    <Route path="/orders/:orderId" element={<ClientOrdersPage />} />
+                    <Route path="/insemination" element={<InseminationPage />} />
+                    <Route path="/insemination/:inseminationId" element={<InseminationPage />} />
 
-{/* researcher and embryologist are read-only here: the page hides every write
-    control and the API refuses the write endpoints for those roles. Running a
-    prediction is transfer-time work and stays with the ET side. */}
-<Route
-  path="predictions"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "et team", "veterinarian", "researcher", "embryologist"]}>
-      <PredictionPage />
-    </ProtectedRoute>
-  }
-/>
+                    {/* Clinical & laboratory */}
+                    <Route path="/opu" element={<OpuListPage />} />
+                    <Route path="/opu/new" element={gate(<NewOpuPage />, "canEnterLabData", "recording OPU sessions")} />
+                    <Route path="/opu/:opuId" element={<OpuDetailPage />} />
+                    <Route path="/lab" element={<RouteByPermission permission="canEnterLabData" otherwise="/lab/batches"><LaboratoryPage /></RouteByPermission>} />
+                    <Route path="/lab/batches" element={<IvfBatchesPage />} />
+                    <Route path="/lab/batches/:batchId" element={<IvfBatchDetailPage />} />
+                    <Route path="/lab/oocytes" element={gate(<OocyteProcessingPage />, "canEnterLabData", "oocyte assessment")} />
+                    <Route path="/lab/manage" element={gate(<OPUIVFPage />, "canEnterLabData", "editing OPU and IVF records")} />
+                    <Route path="/embryos" element={<EmbryosPage />} />
+                    <Route path="/embryos/:embryoId" element={<EmbryoDetailPage />} />
+                    <Route path="/recipients" element={<RecipientsPage />} />
+                    <Route path="/recipients/:recipientId" element={<RecipientDetailPage />} />
+                    <Route path="/treatments" element={gate(<SynchronizationPage />, "canEnterETData", "synchronisation")} />
+                    <Route path="/treatments/protocols" element={gate(<ProtocolSchedulesPage />, "canEnterETData", "protocol schedules")} />
+                    <Route path="/transfers" element={<TransfersPage />} />
+                    <Route path="/transfers/manage" element={gate(<ManageTransfersPage />, "canEnterETData", "editing transfer records")} />
+                    <Route path="/transfers/new" element={gate(<TransferFormPage />, "canEnterETData", "recording transfers")} />
+                    <Route path="/transfers/:id" element={<TransferDetailPage />} />
+                    <Route path="/transfers/:id/edit" element={gate(<TransferFormPage />, "canEnterETData", "editing transfers")} />
+                    <Route path="/pregnancy" element={<PregnancyWorklistPage />} />
+                    <Route path="/pregnancy/calendar" element={<PregnancyCalendarPage />} />
+                    <Route path="/pregnancy/diagnosis" element={gate(<PregnancyDiagnosisPage />, "canEnterETData", "recording pregnancy checks")} />
+                    <Route path="/pregnancy/:transferId" element={<PregnancyDetailPage />} />
 
-<Route
-  path="predictions/:id/decision-support"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "et team", "veterinarian"]}>
-      <DecisionSupportPage />
-    </ProtectedRoute>
-  }
-/>
+                    {/* AI intelligence */}
+                    <Route path="/ai/pregnancy-prediction" element={gate(<PregnancyPredictionPage />, "canViewPredictions", "pregnancy prediction")} />
+                    <Route path="/ai/model-performance" element={gate(<ModelPerformancePage />, "canViewResearch", "model performance")} />
+                    <Route path="/ai/embryo-grading" element={gate(<EmbryoGradingPage />, "canGradeEmbryos", "embryo grading")} />
+                    <Route path="/quality" element={<RouteByPermission permission="canEnterLabData" otherwise="/quality/issues"><QualityControlPage /></RouteByPermission>} />
+                    <Route path="/quality/issues" element={<QualityIssuesPage />} />
+                    <Route path="/assistant" element={<ResearchAssistantPage />} />
+                    <Route path="/intelligence" element={<DecisionSupportPage />} />
 
-<Route
-  path="embryo-grading"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "embryologist"]}>
-      <GradingPage />
-    </ProtectedRoute>
-  }
-/>
+                    {/* Insights */}
+                    <Route path="/analytics" element={gate(<AnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/research" element={gate(<ResearchPage />, "canViewResearch", "research analyses")} />
+                    <Route path="/analytics/lab" element={gate(<LabAnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/et" element={gate(<TransferAnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/pregnancy" element={gate(<PregnancyAnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/farms" element={gate(<FarmAnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/technicians" element={gate(<TechnicianAnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/reports" element={gate(<ReportsPage />, "canExportReports", "reports")} />
+                    <Route
+                      path="/data/import"
+                      element={
+                        <RequirePermission any={["canEnterLabData", "canEnterETData"]} what="data import">
+                          <DataImportPage />
+                        </RequirePermission>
+                      }
+                    />
 
-<Route
-  path="lab-qc"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "embryologist"]}>
-      <QCDashboardPage />
-    </ProtectedRoute>
-  }
-/>
+                    {/* Administration */}
+                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/settings/users" element={gate(<UsersSitesPage />, "canManageUsers", "user management")} />
+                    <Route path="/audit" element={gate(<AuditLogPage />, "canManageUsers", "the audit log")} />
+                  </Route>
+                </Route>
 
-<Route
-  path="opu-ivf"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "embryologist"]}>
-      <OPUIVFPage />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="analytics"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "researcher"]}>
-      <AnalyticsPage />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="laboratory"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "embryologist"]}>
-      <LaboratoryPage />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="oocyte-processing"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "embryologist"]}>
-      <OocyteProcessingPage />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="synchronization"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "et team", "veterinarian"]}>
-      <SynchronizationPage />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="protocol-schedules"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "et team", "veterinarian"]}>
-      <ProtocolSchedulesPage />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="pregnancy-diagnosis"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "et team", "veterinarian"]}>
-      <PregnancyDiagnosisPage />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="admin"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin"]}>
-      <AdminPage />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="research"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "researcher"]}>
-      <ResearchPage />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="cases"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "embryologist", "et team", "veterinarian", "researcher", "viewer"]}>
-      <CaseRecordsPage />
-    </ProtectedRoute>
-  }
-/>
-<Route
-  path="cases/:id"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "embryologist", "et team", "veterinarian", "researcher", "viewer"]}>
-      <CaseDetailPage />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="model-performance"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "researcher"]}>
-      <ModelPerformancePage />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="reports"
-  element={
-    <ProtectedRoute allowedRoles={["admin", "organization_admin", "embryologist", "et team", "veterinarian", "researcher"]}>
-      <ReportsExportPage />
-    </ProtectedRoute>
-  }
-/>
-              </Route>
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </WorkspaceProvider>
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>

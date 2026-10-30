@@ -21,7 +21,7 @@ export default function CanonicalEntry() {
       const definition = schema.properties[key]; const field = definition.anyOf?.find(item => item.type !== "null") ?? definition;
       return [key, field.type === "boolean" ? value === "true" : ["number", "integer"].includes(field.type ?? "") ? Number(value) : value];
     }));
-    try { const { data } = await api.post("/intake/manual", { record, source_reference: reference }); navigate(`/app/cases/${data.transfer_id}`); }
+    try { const { data } = await api.post("/intake/manual", { record, source_reference: reference }); navigate(`/transfers/${data.transfer_id}`); }
     catch (e) { const detail = axios.isAxiosError(e) ? e.response?.data?.detail : null; setError(typeof detail === "string" ? detail : Array.isArray(detail) ? detail.map(item => `${item.loc?.join(".")}: ${item.msg}`).join("; ") : "Unable to save the case."); }
     finally { setBusy(false); }
   }

@@ -1,0 +1,109 @@
+import type { Column } from "@/components/common/DataTable";
+import { EntityLink } from "@/components/common/EntityLink";
+import { PregnancyBadge } from "@/components/common/StatusBadge";
+import { paths } from "@/lib/entityPaths";
+import { fmtDate } from "@/lib/format";
+import { readPregnancy } from "@/lib/pregnancy";
+import type { ETTransferDetail } from "@/lib/types";
+
+/**
+ * Lookups that turn a transfer's donor tag or sire name into a link. Both
+ * keys are unique per organisation and come from the transfer's embryo, so
+ * the link is a verified join, not a name match on free text.
+ */
+export interface TransferLinkMaps {
+  donorIdByTag?: Map<string, number>;
+  sireIdByName?: Map<string, number>;
+}
+
+export function embryoLabel(t: Pick<ETTransferDetail, "embryo_stage" | "embryo_grade">): string | null {
+  const parts = [t.embryo_stage != null ? `Stage ${t.embryo_stage}` : null, t.embryo_grade != null ? `Grade ${t.embryo_grade}` : null];
+  const s = parts.filter(Boolean).join(" · ");
+  return s || null;
+}
+
+export function transferColumns(
+  maps: TransferLinkMaps = {},
+  { hide = [] as string[] }: { hide?: string[] } = {}
+): Column<ETTransferDetail>[] {
+  const cols: Column<ETTransferDetail>[] = [
+    {
+      key: "transfer_id",
+      header: "ET",
+      value: (t) => t.transfer_id,
+      cell: (t) => <EntityLink to={paths.transfer(t.transfer_id)}>#{t.transfer_id}</EntityLink>,
+    },
+    { key: "et_date", header: "Date", value: (t) => t.et_date, cell: (t) => fmtDate(t.et_date) },
+    { key: "farm", header: "Farm", value: (t) => t.farm_location, cell: (t) => (t.farm_location ? <EntityLink to={paths.farmLocation(t.farm_location)}>{t.farm_location}</EntityLink> : null) },
+    {
+      key: "recipient",
+      header: "Recipient",
+      value: (t) => t.recipient_tag,
+      cell: (t) => <EntityLink mono to={t.recipient_id ? paths.recipient(t.recipient_id) : null}>{t.recipient_tag}</EntityLink>,
+    },
+    {
+      key: "donor",
+      header: "Donor",
+      value: (t) => t.donor_tag,
+      cell: (t) => {
+        const id = t.donor_tag ? maps.donorIdByTag?.get(t.donor_tag) : undefined;
+        return <EntityLink mono to={id ? paths.donor(id) : null}>{t.donor_tag}</EntityLink>;
+      },
+    },
+    {
+      key: "sire",
+      header: "Sire",
+      value: (t) => t.sire_name,
+      cell: (t) => {
+        const id = t.sire_name ? maps.sireIdByName?.get(t.sire_name) : undefined;
+        return <EntityLink to={id ? paths.sire(id) : null}>{t.sire_name}</EntityLink>;
+      },
+    },
+    {
+      key: "embryo",
+      header: "Embryo",
+      value: (t) => embryoLabel(t),
+      cell: (t) =>
+        t.embryo_id ? <EntityLink to={paths.embryo(t.embryo_id)}>{embryoLabel(t) ?? `#${t.embryo_id}`}</EntityLink> : embryoLabel(t),
+    },
+    { key: "fresh_or_frozen", header: "Fresh / frozen", value: (t) => t.fresh_or_frozen },
+    { key: "technician", header: "Technician", value: (t) => t.technician_name },
+    { key: "assistant", header: "Assistant", value: (t) => t.assistant_name, hidden: true },
+    {
+      key: "cl",
+      header: "CL",
+      headerTitle: "Corpus luteum side and size at transfer",
+      value: (t) => (t.cl_measure_mm != null ? Number(t.cl_measure_mm) : null),
+      cell: (t) => [t.cl_side, t.cl_measure_mm != null ? `${Number(t.cl_measure_mm)} mm` : null].filter(Boolean).join(" · ") || null,
+    },
+    { key: "protocol", header: "Protocol", value: (t) => t.protocol_name, hidden: true },
+    { key: "customer", header: "Client", value: (t) => t.customer_id, hidden: true },
+    {
+      key: "pc1",
+      header: "PC1",
+      headerTitle: "First pregnancy check, interpreted (recorded value shown beside it)",
+      value: (t) => readPregnancy(t.pc1_result).label,
+      cell: (t) => <PregnancyBadge value={t.pc1_result} />,
+    },
+    { key: "pc1_date", header: "PC1 date", value: (t) => t.pc1_date, cell: (t) => (t.pc1_date ? fmtDate(t.pc1_date) : null), hidden: true },
+    {
+      key: "pc2",
+      header: "PC2",
+      headerTitle: "Second pregnancy check, as recorded on the transfer",
+      value: (t) => (t.pc2_result ? readPregnancy(t.pc2_result).label : null),
+      cell: (t) => (t.pc2_result ? <PregnancyBadge value={t.pc2_result} /> : null),
+      hidden: true,
+    },
+  ];
+  return cols.filter((c) => !hide.includes(c.key));
+}
+
+export function linkMaps(
+  donors: Array<{ donor_id: number; tag_id: string }> | undefined,
+  sires: Array<{ sire_id: number; name: string }> | undefined
+): TransferLinkMaps {
+  return {
+    donorIdByTag: new Map((donors ?? []).map((d) => [d.tag_id, d.donor_id])),
+    sireIdByName: new Map((sires ?? []).map((s) => [s.name, s.sire_id])),
+  };
+}
