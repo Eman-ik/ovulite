@@ -43,3 +43,13 @@ python OVULITE_DATASETS/_audit/write_docs.py         # DATA_DICTIONARY.md and WO
 
 Python 3 standard library only. `_audit/` holds the scripts and the traceability files (see `_audit/README.md`); the
 dashboard-facing CSVs carry no provenance columns.
+
+## Loading into the database
+
+`backend/scripts/import_ovulite_datasets.py` maps these CSVs onto the application's existing tables. With no
+arguments it opens no database: it plans every row, validates it against the schema and writes
+`_audit/import_dry_run_report.md`. Given `--database-url` it applies the plan in a transaction and rolls it back;
+only `--commit` keeps the rows. A repeat import inserts nothing, and existing values are never overwritten. Records
+the schema has no place for are held back and listed in the report, and the open questions above (possible duplicate
+sires, ambiguous clients, PC1-pregnant/PC2-open transfers, client reports that differ) are imported as review flags,
+not resolved.

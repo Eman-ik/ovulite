@@ -56,6 +56,12 @@ entry to `.claude/launch.json` and use the preview tooling.
   key exists yet in `before_flush`). See `backend/app/services/audit.py`.
 - Model training reads `docs/dataset/ovulite_cleaned_et_data.csv`, **not the database**. Seeded
   demo rows therefore cannot reach the model.
+- `OVULITE_DATASETS/` (931 transfers, built from `docs/dataset/ET Summary.ods`) is loaded by
+  `backend/scripts/import_ovulite_datasets.py`. With no arguments it opens no database (offline dry run); with
+  `--database-url` it rolls back; only `--commit` keeps rows, and it refuses SQLite. It never creates tables or an
+  organization. Open questions (possible duplicate sires, ambiguous clients, PC1-pregnant/PC2-open, client reports
+  that differ) are imported as `review_flags` in `case_metadata.data`, not resolved. Do not merge or reclassify them
+  without the vet team.
 
 ## Design system — blue-grey palette ("Sebum to Antibiotics")
 

@@ -1,0 +1,1168 @@
+"""Import the OVULITE_DATASETS CSVs into the existing schema.
+
+The CSVs in ``OVULITE_DATASETS/`` are built from ``docs/dataset/ET Summary.ods``. This module maps them onto the
+tables the application already has, in three steps:
+
+* ``build_plan`` reads the CSVs and decides, record by record, which row each one becomes. A record the schema
+  has no place for is held back with a reason rather than forced into a column that means something else.
+* ``validate_plan`` checks the planned rows against the model metadata (required columns, lengths, types, CHECK
+  lists, references between planned rows, unique keys) without a database.
+* ``apply_plan`` writes the plan inside the caller's transaction. Every row is first looked up by its natural
+  key, so a second import inserts nothing. Existing values are never overwritten: differences are reported, and
+  only empty columns can be filled, on request.
+
+The workbook leaves some questions open: sire names that may be one bull, clients that may be one client,
+transfers pregnant at the first check and open at the second, client reports that disagree with the register.
+None of these is merged or reclassified here. Each is carried into notes, case metadata and the report as a
+review flag that stays open until the veterinary team settles it.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import re
+import uuid
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any
+
+from pydantic import ValidationError
+from sqlalchemy import JSON, Boolean, CheckConstraint, Date, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy.orm import Session
+
+from app.models import (
+    CalvingRecord, CaseAudit, CaseMetadata, Donor, Embryo, ETTransfer, IntakeBatch, IVFBatch, Laboratory,
+    OPUSession, PregnancyCheck, Protocol, ProtocolLog, RecipientEvaluation, Recipient, Sire,
+    SynchronizationEnrollment, Technician, TransferProvenance,
+)
+from app.schemas.et_transfer import ETTransferBase
+from app.services.audit import set_audit_actor
+
+IMPORTER = "dataset-importer"
+SOURCE_TYPE = "real_internal"
+WORKBOOK = "ET Summary.ods"
+AWAITING = "awaiting veterinary confirmation"
+BATCH = "OVULITE_DATASETS"
+
+# Insertion order, model, and the columns that find an existing row. A repeat import matches on these columns
+# and inserts nothing; the plan is also checked for duplicates on them. Embryos have no natural key of their
+# own and are found through the transfer that used them.
+TABLES: list[tuple[str, type, tuple[str, ...]]] = [
+    ("intake_batches", IntakeBatch, ("checksum",)),
+    ("laboratories", Laboratory, ("name",)),
+    ("technicians", Technician, ("name",)),
+    ("protocols", Protocol, ("name",)),
+    ("sires", Sire, ("name",)),
+    ("donors", Donor, ("tag_id",)),
+    ("recipients", Recipient, ("tag_id", "laboratory_id")),
+    ("opu_sessions", OPUSession, ("donor_id", "opu_date")),
+    ("ivf_batches", IVFBatch, ("opu_id", "ivf_date")),
+    ("embryos", Embryo, ()),
+    ("et_transfers", ETTransfer, ("et_number",)),
+    ("transfer_provenance", TransferProvenance, ("transfer_id",)),
+    ("case_metadata", CaseMetadata, ("transfer_id",)),
+    ("pregnancy_checks", PregnancyCheck, ("transfer_id", "check_date")),
+    ("calving_records", CalvingRecord, ("transfer_id",)),
+    ("recipient_evaluations", RecipientEvaluation, ("recipient_id", "evaluation_date")),
+    ("synchronization_enrollments", SynchronizationEnrollment, ("recipient_id", "start_date")),
+    ("protocol_logs", ProtocolLog, ("enrollment_id", "step_date", "step_name")),
+]
+MODELS = {table: model for table, model, _ in TABLES}
+
+# Free-text columns written by the importer. They differ on rows that came from elsewhere, which is expected,
+# so they are filled when empty but never reported as conflicts.
+ANNOTATION_COLUMNS = {"notes", "description"}
+# Columns that record the import itself rather than the animal, so a difference is not a conflict.
+NOT_COMPARED = {"intake_batches": None, "case_metadata": {"version", "updated_by"}}
+
+MAPPING = {
+    "intake_batches": "One row per distinct set of CSVs (manifest checksum); raw_csv holds the manifest.",
+    "laboratories": "farms.csv. DayZee Farms is the laboratory; every other farm is a Farm site.",
+    "technicians": "ET technicians (embryo_transfers.et_technician) and the OPU technician of lab sessions.",
+    "protocols": "embryo_transfers.protocol, names as recorded.",
+    "sires": "sires.csv, names as recorded. Possible duplicates are noted, never merged.",
+    "donors": "donors.csv. Lab donors carry their farm in tag_id because donors has no farm column.",
+    "recipients": "recipients.csv; laboratory_id is the farm site.",
+    "opu_sessions": "opu_sessions.csv, single-donor sessions with a date. Pooled sessions are held back.",
+    "ivf_batches": "ivf_lab_batches.csv, for lab sessions imported above.",
+    "embryos": "embryos.csv, one per transfer; status Transferred.",
+    "et_transfers": "embryo_transfers.csv. pc1/pc2 keep the recorded words (Open = not pregnant).",
+    "transfer_provenance": "Workbook row of each transfer (ET Data sheet).",
+    "case_metadata": "Values with no column, as recorded, plus review flags.",
+    "pregnancy_checks": "Dated first and second checks. A recorded abortion at the second check is 'Lost'.",
+    "calving_records": "Only losses the register records with a date (outcome Abortion).",
+    "recipient_evaluations": "CL checks from recipient_treatment_cycles.csv.",
+    "synchronization_enrollments": "Treatment cycles linked to a transfer; protocol from that transfer.",
+    "protocol_logs": "recipient_treatments.csv steps of the enrolled cycles.",
+}
+
+NOT_IMPORTED = {
+    "animals.csv": "Index of donors and recipients; both are imported from their own files.",
+    "clients.csv": "No client table. The client is kept on each transfer's case metadata as recorded.",
+    "client_orders.csv": "No order table.",
+    "client_order_lines.csv": "No order table.",
+    "client_pregnancy_reports.csv": "No report table. Lines that differ from the register are flagged on the transfer.",
+    "reported_summaries.csv": "Figures typed into client reports; no table, and they are not observations.",
+    "ai_records.csv": "No artificial insemination table.",
+    "ai_treatments.csv": "No artificial insemination table.",
+    "opu_session_donors.csv": "Used to tell single-donor sessions from pooled ones.",
+    "pregnancy_followups.csv": "Its checks, losses and calvings are imported from the transfer columns.",
+}
+
+PC_RESULTS = ("Pregnant", "Open", "Recheck")
+SEMEN_TYPES = {"Conventional": "Conventional", "Sexed": "Sexed", "Sexed (female)": "Sexed"}
+
+
+@dataclass(frozen=True)
+class Ref:
+    """A foreign key to another planned row; becomes that row's primary key when the plan is applied."""
+
+    table: str
+    key: str
+
+
+@dataclass
+class PlannedRow:
+    key: str
+    values: dict[str, Any]
+    source: str = ""
+
+
+@dataclass
+class ImportPlan:
+    dataset_dir: Path
+    rows: dict[str, list[PlannedRow]] = field(default_factory=lambda: defaultdict(list))
+    held_back: list[dict] = field(default_factory=list)
+    flags: list[dict] = field(default_factory=list)
+    notes: list[dict] = field(default_factory=list)
+    manifest: list[dict] = field(default_factory=list)
+    workbook_sha256: str | None = None
+    transfer_rows: dict[str, int] = field(default_factory=dict)
+    batches_of: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
+    _index: dict[str, dict[str, PlannedRow]] = field(default_factory=lambda: defaultdict(dict))
+
+    def add(self, table: str, key: str, values: dict, source: str = "") -> PlannedRow:
+        row = PlannedRow(key, values, source)
+        self.rows[table].append(row)
+        self._index[table][key] = row
+        return row
+
+    def get(self, table: str, key: str | None) -> PlannedRow | None:
+        return self._index[table].get(key) if key else None
+
+    def ref(self, table: str, key: str | None) -> Ref | None:
+        return Ref(table, key) if self.get(table, key) else None
+
+    def hold(self, dataset: str, record_id: str, reason: str, records: int = 1) -> None:
+        self.held_back.append({"dataset": dataset, "record_id": record_id, "reason": reason, "records": records})
+
+    def flag(self, kind: str, record_id: str, detail: str) -> None:
+        self.flags.append({"kind": kind, "record_id": record_id, "detail": detail, "status": AWAITING})
+
+    def note(self, dataset: str, record_id: str, message: str) -> None:
+        self.notes.append({"dataset": dataset, "record_id": record_id, "message": message})
+
+
+# ── Parsing ───────────────────────────────────────────────────────────────────
+
+def _text(value: str | None) -> str | None:
+    value = (value or "").strip()
+    return value or None
+
+
+def _int(value: str | None) -> int | None:
+    value = _text(value)
+    return int(value) if value and re.fullmatch(r"-?\d+", value) else None
+
+
+def _dec(value: str | None) -> Decimal | None:
+    value = _text(value)
+    if value is None:
+        return None
+    try:
+        return Decimal(value)
+    except InvalidOperation:
+        return None
+
+
+def _date(value: str | None) -> date | None:
+    value = _text(value)
+    try:
+        return date.fromisoformat(value) if value else None
+    except ValueError:
+        return None
+
+
+def _yes_no(value: str | None) -> bool | None:
+    return {"Yes": True, "No": False}.get(_text(value) or "")
+
+
+def _sentence(*parts: str | None) -> str | None:
+    text = " ".join(p.strip() for p in parts if p and p.strip())
+    return text or None
+
+
+def _load(dataset_dir: Path, name: str) -> list[dict[str, str]]:
+    path = dataset_dir / name
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 16), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+# ── Plan ──────────────────────────────────────────────────────────────────────
+
+def build_plan(dataset_dir: Path | str) -> ImportPlan:
+    dataset_dir = Path(dataset_dir)
+    plan = ImportPlan(dataset_dir=dataset_dir)
+    load = lambda name: _load(dataset_dir, name)  # noqa: E731
+
+    for path in sorted(dataset_dir.glob("*.csv")):
+        plan.manifest.append({"file": path.name, "rows": len(load(path.name)), "sha256": _sha256(path)})
+    workbook = dataset_dir.parent / "docs" / "dataset" / WORKBOOK
+    plan.workbook_sha256 = _sha256(workbook) if workbook.exists() else None
+
+    sources = {(r["dataset"], r["record_id"]): (r["workbook_sheet"], int(r["workbook_row"]))
+               for r in load("_audit/record_sources.csv") if r["workbook_row"].isdigit()}
+    conflicts = load("_audit/recording_conflicts.csv")
+
+    def where(dataset: str, record_id: str) -> str:
+        sheet_row = sources.get((dataset, record_id))
+        if sheet_row:
+            return f"{WORKBOOK}, sheet '{sheet_row[0]}', row {sheet_row[1]}; dataset record {record_id}"
+        return f"OVULITE_DATASETS/{dataset}.csv; dataset record {record_id}"
+
+    _plan_batch(plan)
+    farms = {f["farm_id"]: f for f in load("farms.csv")}
+    _plan_reference_data(plan, farms, load)
+    _plan_animals(plan, farms, load, conflicts)
+    _plan_lab(plan, farms, load, where)
+    _plan_transfers(plan, farms, load, sources, conflicts, where)
+    _plan_cycles(plan, load, where)
+    _plan_held_back_datasets(plan, load, conflicts)
+    return plan
+
+
+def _plan_batch(plan: ImportPlan) -> None:
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(["file", "rows", "sha256"])
+    for item in plan.manifest:
+        writer.writerow([item["file"], item["rows"], item["sha256"]])
+    writer.writerow([f"source workbook {WORKBOOK}", "", plan.workbook_sha256 or "not available"])
+    manifest = out.getvalue()
+    checksum = hashlib.sha256(manifest.encode("utf-8")).hexdigest()
+    plan.add("intake_batches", BATCH, {
+        "batch_id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"ovulite-datasets:{checksum}")),
+        "filename": "OVULITE_DATASETS (manifest of the imported CSVs)",
+        "raw_csv": manifest,
+        "checksum": checksum,
+        "source_type": SOURCE_TYPE,
+        "source_reference": (f"docs/dataset/{WORKBOOK} (sha256 {plan.workbook_sha256 or 'not available'}), "
+                             "converted to OVULITE_DATASETS/. Transfer source_row is the row on the workbook's "
+                             "'ET Data' sheet."),
+        "mapping": dict(MAPPING),
+        "report": {"total": 0, "accepted": 0, "rejected": 0, "duplicate": 0, "incomplete": 0, "rows": []},
+        "status": "committed",
+        "created_by": IMPORTER,
+    }, "manifest")
+
+
+def _plan_reference_data(plan: ImportPlan, farms: dict, load) -> None:
+    for farm_id, f in farms.items():
+        plan.add("laboratories", farm_id, {
+            "name": f["farm_name"],
+            "code": farm_id,
+            "site_type": "Laboratory" if farm_id == "DZF" else "Farm",
+            "city": _text(f["location"]),
+            "notes": _sentence(f"{f['farm_type']}." if f["farm_type"] else None,
+                               f"Also recorded as: {f['also_recorded_as']}." if f["also_recorded_as"] else None,
+                               f["notes"], f"Dataset record {farm_id}."),
+        }, "farms.csv")
+
+    transfers = load("embryo_transfers.csv")
+    names = [t["et_technician"] for t in transfers] + [s["technician"] for s in load("opu_sessions.csv")]
+    for name in sorted({n.strip() for n in names if n.strip()}):
+        plan.add("technicians", name, {"name": name}, "embryo_transfers.csv / opu_sessions.csv")
+    for name in sorted({t["protocol"].strip() for t in transfers if t["protocol"].strip()}):
+        plan.add("protocols", name, {
+            "name": name, "description": "Synchronisation protocol as written in the ET Summary transfer register.",
+        }, "embryo_transfers.csv")
+
+    for s in load("sires.csv"):
+        used = {SEMEN_TYPES.get(v.strip()) for v in s["semen_types_used"].split(";") if v.strip()}
+        if s["possibly_same_as"]:
+            plan.flag("possible_duplicate_sire", s["sire_id"],
+                      f"'{s['name']}' may be the same bull as {s['possibly_same_as']}. Not merged.")
+        plan.add("sires", s["sire_id"], {
+            "name": s["name"],
+            "breed": _text(s["breed"]),
+            "birth_weight_epd": _dec(s["birth_weight_epd"]),
+            "semen_type": used.pop() if len(used) == 1 and None not in used else None,
+            "notes": _sentence(
+                f"Semen recorded as: {s['semen_types_used']}." if s["semen_types_used"] else None,
+                f"Possibly the same bull as {s['possibly_same_as']}; kept separate, {AWAITING}."
+                if s["possibly_same_as"] else None,
+                f"Dataset record {s['sire_id']}."),
+        }, "sires.csv")
+
+
+def _plan_animals(plan: ImportPlan, farms: dict, load, conflicts: list[dict]) -> None:
+    conflict_notes = defaultdict(list)
+    for c in conflicts:
+        if c["record_id"].startswith(("REC-", "DON-")):
+            conflict_notes[c["record_id"]].append(
+                f"{c['topic']}: {c['first_recording']}"
+                + (f" / {c['second_recording']}" if c["second_recording"] else "") + f" ({c['note']}).")
+            kind = "donor_code_not_one_to_one" if c["record_id"].startswith("DON-") else "recorded_differently"
+            plan.flag(kind, c["record_id"], conflict_notes[c["record_id"]][-1])
+
+    for d in load("donors.csv"):
+        farm = farms.get(d["farm_id"])
+        # The donors table has no farm column and lab reports reuse tags across farms (600 is at two), so a lab
+        # donor's farm is written into its tag to keep the animals apart.
+        tag = f"{d['tag']} ({farm['farm_name']})" if farm else d["tag"]
+        plan.add("donors", d["donor_id"], {
+            "tag_id": tag,
+            "breed": _text(d["breed"]),
+            "birth_weight_epd": _dec(d["birth_weight_epd"]),
+            "notes": _sentence(
+                f"Recorded as tag '{d['tag']}' on the {farm['farm_name']} OPU report; the farm is part of tag_id "
+                "because the same tag exists at other farms." if farm else None,
+                f"Source: {d['record_basis']}." if d["record_basis"] else None,
+                f"Also recorded as: {d['also_recorded_as']}." if d["also_recorded_as"] else None,
+                *conflict_notes.get(d["donor_id"], []), f"Dataset record {d['donor_id']}."),
+        }, "donors.csv")
+
+    for r in load("recipients.csv"):
+        farm = farms.get(r["farm_id"])
+        cow_or_heifer = r["cow_or_heifer"] if r["cow_or_heifer"] in ("Cow", "Heifer") else None
+        plan.add("recipients", r["recipient_id"], {
+            "tag_id": r["tag"],
+            "laboratory_id": plan.ref("laboratories", r["farm_id"]),
+            "farm_location": farm["farm_name"] if farm else None,
+            "cow_or_heifer": cow_or_heifer,
+            "breed": _text(r["breed"]),
+            "notes": _sentence(
+                f"Cow/heifer recorded as '{r['cow_or_heifer']}'." if r["cow_or_heifer"] and not cow_or_heifer else None,
+                r["notes"], *conflict_notes.get(r["recipient_id"], []), f"Dataset record {r['recipient_id']}."),
+        }, "recipients.csv")
+
+
+def _plan_lab(plan: ImportPlan, farms: dict, load, where) -> None:
+    donors_of = defaultdict(list)
+    for link in load("opu_session_donors.csv"):
+        donors_of[link["opu_session_id"]].append(link["donor_id"])
+    for s in load("opu_sessions.csv"):
+        sid, donors = s["opu_session_id"], donors_of.get(s["opu_session_id"], [])
+        if not _date(s["opu_date"]):
+            plan.hold("opu_sessions", sid, "No OPU date recorded; opu_sessions.opu_date is required.")
+            continue
+        if len(donors) != 1:
+            plan.hold("opu_sessions", sid, f"Pooled session ({s['donor_tags_as_recorded']}, {len(donors)} donors); "
+                                           "opu_sessions.donor_id holds a single donor.")
+            continue
+        farm = farms.get(s["farm_id"])
+        plan.add("opu_sessions", sid, {
+            "donor_id": plan.ref("donors", donors[0]),
+            "opu_date": _date(s["opu_date"]),
+            "technician_id": plan.ref("technicians", _text(s["technician"])),
+            "farm_location": farm["farm_name"] if farm else None,
+            "laboratory_id": plan.ref("laboratories", s["farm_id"]),
+            "oocytes_recovered": _int(s["oocytes_retrieved"]),
+            "notes": _sentence(f"{s['record_basis']}.",
+                               f"Lab session number {s['lab_session_number']}." if s["lab_session_number"] else None,
+                               "Oocyte counts were not recorded." if not s["oocytes_retrieved"] else None,
+                               f"Source: {where('opu_sessions', sid)}."),
+        }, where("opu_sessions", sid))
+
+    for b in load("ivf_lab_batches.csv"):
+        bid, sid = b["ivf_batch_id"], b["opu_session_id"]
+        if not plan.get("opu_sessions", sid):
+            plan.hold("ivf_lab_batches", bid, f"Its OPU session {sid} is held back.")
+            continue
+        recorded = [f"{label} {b[col]}" for col, label in (
+            ("oocytes_retrieved", "oocytes retrieved"), ("oocytes_in_maturation", "in maturation"),
+            ("cleavage_rate", "cleavage rate"), ("embryos_day6", "day-6 embryos"), ("embryos_day7", "day-7"),
+            ("embryos_day8", "day-8"), ("embryos_preserved", "preserved"), ("a_grade_embryos", "A-grade"),
+            ("embryos_discarded_second_column", "discarded (second column)"),
+            ("embryos_unlabelled_column", "unlabelled column"), ("unlabelled_value_column_h", "column H"))
+            if b[col]]
+        plan.batches_of[sid].append(bid)
+        plan.add("ivf_batches", bid, {
+            "opu_id": Ref("opu_sessions", sid),
+            "sire_id": plan.ref("sires", b["sire_id"]),
+            "ivf_date": _date(b["batch_date"]),
+            "oocytes_used": _int(b["oocytes_in_culture"]) if b["oocytes_in_culture"] else _int(b["oocytes_retrieved"]),
+            "cleaved_embryos": _int(b["cleaved"]),
+            "blastocysts": _int(b["total_embryos"]),
+            "degenerated_embryos": _int(b["embryos_discarded"]),
+            "semen_type": SEMEN_TYPES.get(b["semen_type"]),
+            "notes": _sentence(
+                "blastocysts holds the report's total embryos; the stage is not stated." if b["total_embryos"] else None,
+                f"Embryologist code {b['embryologist_code']}." if b["embryologist_code"] else None,
+                f"Also recorded: {', '.join(recorded)}." if recorded else None,
+                f"Dataset record {bid}."),
+        }, "ivf_lab_batches.csv")
+
+
+def _plan_transfers(plan: ImportPlan, farms: dict, load, sources: dict, conflicts: list[dict], where) -> None:
+    embryos = {e["transfer_id"]: e for e in load("embryos.csv")}
+    clients = {c["client_id"]: c for c in load("clients.csv")}
+    ambiguous = {cid for cid, c in clients.items()
+                 if re.search(r"may be|does not say|two clients|as recorded", f"{c['client_name']} {c['notes']}", re.I)}
+    for cid in sorted(ambiguous):
+        plan.flag("ambiguous_client", cid, f"'{clients[cid]['client_name']}': {clients[cid]['notes']} Not merged.")
+
+    report_lines = defaultdict(list)
+    for line in load("client_pregnancy_reports.csv"):
+        if line["matches_transfer_record"] == "Differs":
+            report_lines[line["transfer_id"]].append(line)
+            plan.flag("client_report_differs", f"{line['report_line_id']} / {line['transfer_id']}",
+                      f"{line['report']}: {line['differences']}. The register value is imported.")
+    transfer_conflicts = defaultdict(list)
+    for c in conflicts:
+        ids = re.findall(r"ET-\d{4}", c["record_id"])
+        if ids and c["topic"] != "Client report vs transfer register":
+            for tid in ids:
+                transfer_conflicts[tid].append(c)
+            plan.flag("recorded_differently", c["record_id"],
+                      f"{c['topic']}: {c['first_recording']} / {c['second_recording']} ({c['note']}).")
+
+    cycles = load("recipient_treatment_cycles.csv")
+    log_abort = {c["transfer_id"]: c for c in cycles if c["abort_date"] and c["transfer_id"]}
+
+    for t in load("embryo_transfers.csv"):
+        tid = t["transfer_id"]
+        e = embryos.get(tid, {})
+        sheet_row = sources.get(("embryo_transfers", tid))
+        et_date = _date(t["et_date"])
+        if sheet_row:
+            plan.transfer_rows[tid] = sheet_row[1]
+        if not et_date or not _int(t["et_number"]):
+            plan.hold("embryo_transfers", tid, "No ET date or ET number; both are required.")
+            continue
+        if not plan.get("recipients", t["recipient_id"]):
+            plan.hold("embryo_transfers", tid, f"Recipient {t['recipient_id']} is not in recipients.csv.")
+            continue
+
+        review = []
+        if t["followup_conflict"]:
+            # Two of these do carry an abort note in the status column, undated; say so rather than repeat the
+            # dataset's "not recorded as an abortion".
+            status_note = (f" The status column does record '{t['pregnancy_loss_recorded']}', with no date."
+                           if t["pregnancy_loss"] == "Yes" else "")
+            review.append({"kind": "pc1_pregnant_pc2_open", "status": AWAITING,
+                           "detail": f"{t['followup_conflict']}.{status_note} Not classified as a pregnancy loss."})
+            plan.flag("pc1_pregnant_pc2_open", tid, t["followup_conflict"] + status_note)
+        if t["client_id"] in ambiguous:
+            review.append({"kind": "ambiguous_client", "status": AWAITING,
+                           "detail": f"Client recorded as '{t['client_as_recorded']}' ({clients[t['client_id']]['notes']})"})
+        for line in report_lines.get(tid, []):
+            review.append({"kind": "client_report_differs", "status": AWAITING,
+                           "detail": f"{line['report']} line {line['line_number']}: {line['differences']}"})
+        for c in transfer_conflicts.get(tid, []):
+            review.append({"kind": "recorded_differently", "status": AWAITING,
+                           "detail": f"{c['topic']}: {c['first_recording']} / {c['second_recording']} ({c['note']})"})
+
+        stage = _int(t["embryo_stage"])
+        if t["embryo_stage"] and stage is None:
+            review.append({"kind": "embryo_stage_two_values", "status": AWAITING,
+                           "detail": f"Embryo stage recorded as '{t['embryo_stage']}'; embryos.stage left empty."})
+        session = plan.get("opu_sessions", t["opu_session_id"])
+        batches = plan.batches_of.get(t["opu_session_id"], [])
+        ekey = e.get("embryo_id") or f"EMB-{tid}"
+        plan.add("embryos", ekey, {
+            "donor_id": plan.ref("donors", t["donor_id"]),
+            "sire_id": plan.ref("sires", t["sire_id"]),
+            "opu_id": Ref("opu_sessions", t["opu_session_id"]) if session else None,
+            "ivf_batch_id": Ref("ivf_batches", batches[0]) if len(batches) == 1 else None,
+            "opu_date": _date(t["opu_date"]),
+            "stage": stage if stage and 1 <= stage <= 9 else None,
+            "grade": _int(t["embryo_grade"]),
+            "fresh_or_frozen": t["embryo_type"] if t["embryo_type"] in ("Fresh", "Frozen") else None,
+            "cane_number": _text(t["cane_number"]),
+            "freezing_date": _date(t["freezing_date"]),
+            "status": "Transferred",
+            "notes": _sentence(
+                f"{e['identity_basis']}." if e.get("identity_basis") else None,
+                f"Stage recorded as '{t['embryo_stage']}'." if t["embryo_stage"] and stage is None else None,
+                f"OPU session {t['opu_session_id']} is held back (pooled or undated)."
+                if t["opu_session_id"] and not session else None,
+                f"Culture media: {t['culture_media']}." if t["culture_media"] else None,
+                f"Dataset record {ekey}."),
+        }, where("embryo_transfers", tid))
+
+        farm = farms.get(t["farm_id"])
+        pc1 = t["pc1_result_recorded"]
+        pc2 = t["pc2_result_recorded"]
+        plan.add("et_transfers", tid, {
+            "et_number": int(t["et_number"]),
+            "lab": _text(t["laboratory"]),
+            "satellite": _text(t["satellite"]),
+            "customer_id": _text(t["customer"]),
+            "et_date": et_date,
+            "farm_location": farm["farm_name"] if farm else None,
+            "laboratory_id": plan.ref("laboratories", t["farm_id"]),
+            "recipient_id": Ref("recipients", t["recipient_id"]),
+            "bc_score": _dec(t["body_condition_score"]),
+            "cl_side": t["cl_side"] if t["cl_side"] in ("Left", "Right") else None,
+            "cl_measure_mm": _dec(t["cl_size_mm"]),
+            "protocol_id": plan.ref("protocols", _text(t["protocol"])),
+            "heat_observed": _yes_no(t["heat_observed"]),
+            "heat_day": _int(t["heat_day"]),
+            "embryo_id": Ref("embryos", ekey),
+            "technician_id": plan.ref("technicians", _text(t["et_technician"])),
+            "assistant_name": _text(t["et_assistant"]),
+            "pc1_date": _date(t["pc1_date"]),
+            "pc1_result": pc1 if pc1 in PC_RESULTS else None,
+            "pc2_date": _date(t["pc2_date"]),
+            # Calved, Stillbirth and abortion text are outcomes, not check results. They stay in case metadata.
+            "pc2_result": pc2 if pc2 in ("Pregnant", "Open") else None,
+            "days_in_pregnancy": _int(t["days_in_pregnancy"]),
+        }, where("embryo_transfers", tid))
+
+        plan.add("transfer_provenance", tid, {
+            "transfer_id": Ref("et_transfers", tid), "batch_id": Ref("intake_batches", BATCH),
+            "source_row": sheet_row[1] if sheet_row else 0, "source_type": SOURCE_TYPE,
+        }, where("embryo_transfers", tid))
+
+        loss_date = _plan_outcomes(plan, t, et_date, log_abort.get(tid), review)
+        data = {
+            "dataset_record": tid,
+            "source": {"workbook": WORKBOOK, "sheet": sheet_row[0] if sheet_row else None,
+                       "row": sheet_row[1] if sheet_row else None, "workbook_sha256": plan.workbook_sha256},
+            **{k: t[k] or None for k in (
+                "et_number", "et_date", "synchronisation_date", "client_id", "client_as_recorded", "customer",
+                "farm_id", "recipient_tag", "recipient_breed", "cow_or_heifer", "weight_kg", "donor_tag",
+                "donor_breed", "sire_name", "sire_breed", "semen_type", "embryo_stage", "embryo_grade",
+                "embryo_type", "culture_media", "opu_session_id", "opu_date", "pc1_date", "pc1_result_recorded",
+                "pregnancy_status", "pc2_date", "pc2_result_recorded", "pc2_status", "pregnancy_loss",
+                "pregnancy_loss_recorded", "calving_outcome", "latest_status", "days_in_pregnancy",
+                "expected_calving_date")},
+            "pregnancy_loss_date": loss_date.isoformat() if loss_date else None,
+            "review_flags": review,
+        }
+        plan.add("case_metadata", tid, {
+            "transfer_id": Ref("et_transfers", tid), "data": data, "source_type": SOURCE_TYPE,
+            "source_reference": where("embryo_transfers", tid), "version": 1, "updated_by": IMPORTER,
+        }, where("embryo_transfers", tid))
+
+
+def _plan_outcomes(plan: ImportPlan, t: dict, et_date: date, log_cycle: dict | None, review: list) -> date | None:
+    """Pregnancy checks and dated losses for one transfer. Returns the loss date when one was recorded."""
+    tid = t["transfer_id"]
+    checks = []
+    pc1_date, pc2_date = _date(t["pc1_date"]), _date(t["pc2_date"])
+    if pc1_date and t["pc1_result_recorded"] in PC_RESULTS:
+        checks.append(("PC1", pc1_date, t["pc1_result_recorded"], "First pregnancy check."))
+    elif pc1_date:
+        plan.note("pregnancy_checks", f"{tid}-PC1", "First check dated but no result recorded; no check row.")
+    pc2 = t["pc2_result_recorded"]
+    lost = t["pregnancy_loss"] == "Yes"
+    if pc2_date and pc2 in ("Pregnant", "Open"):
+        note = "Second pregnancy check."
+        if t["followup_conflict"]:
+            note += (" Pregnant at the first check and not pregnant at this one; not classified as a pregnancy "
+                     f"loss, {AWAITING}.")
+        checks.append(("PC2", pc2_date, pc2, note))
+    elif pc2_date and lost and pc2:
+        checks.append(("PC2", pc2_date, "Lost", f"Second pregnancy check recorded '{pc2}'."))
+    elif pc2_date:
+        plan.note("pregnancy_checks", f"{tid}-PC2", f"Second check dated with result '{pc2}'; no check row."
+                  if pc2 else "Second check dated but no result recorded; no check row.")
+    for label, when, result, note in checks:
+        if label == "PC2" and checks[0][0] == "PC1" and checks[0][1] == when:
+            plan.hold("pregnancy_checks", f"{tid}-PC2", "Same date as the first check; one check per date is allowed.")
+            continue
+        if when < et_date:
+            note += " Check date is before the ET date as recorded."
+        plan.add("pregnancy_checks", f"{tid}-{label}", {
+            "transfer_id": Ref("et_transfers", tid), "check_date": when,
+            "days_post_transfer": (when - et_date).days if when >= et_date else None,
+            "result": result, "notes": _sentence(note, f"Dataset record {tid}."),
+        }, tid)
+
+    # A loss becomes a calving record only when the register records the loss and its date is written down.
+    # A treatment-log abort date the register does not support is a review flag, not an outcome.
+    loss_date = None
+    match = re.search(r"Abort (\d{1,2})/(\d{1,2})/(\d{4})", t["pregnancy_loss_recorded"])
+    if lost and match and int(match.group(2)) > 12:
+        loss_date = date(int(match.group(3)), int(match.group(1)), int(match.group(2)))
+    if log_cycle:
+        log_date = _date(log_cycle["abort_date"])
+        if lost and loss_date is None:
+            loss_date = log_date
+        elif not lost or (loss_date and log_date != loss_date):
+            review.append({"kind": "abort_date_not_in_register", "status": AWAITING,
+                           "detail": f"Treatment log {log_cycle['cycle_id']} records an abort on "
+                                     f"{log_cycle['abort_date']}; the register records "
+                                     f"{'a loss on ' + loss_date.isoformat() if loss_date else 'no loss'}. "
+                                     "No calving record was made."})
+    if lost and loss_date is None:
+        found = ("found at a dated second check, imported as a 'Lost' check"
+                 if pc2_date and pc2 and pc2 not in ("Pregnant", "Open")
+                 else f"written in the status column only (second check recorded '{pc2 or 'nothing'}')")
+        plan.note("calving_records", tid, f"Pregnancy loss with no loss date, {found}; the recorded text is in case "
+                                          "metadata (calving_date is required).")
+    if t["calving_outcome"]:
+        plan.note("calving_records", tid, f"Outcome '{t['calving_outcome']}' recorded with no date; kept in case "
+                                          "metadata (calving_date is required).")
+    if loss_date:
+        plan.add("calving_records", tid, {
+            "transfer_id": Ref("et_transfers", tid), "calving_date": loss_date, "outcome": "Abortion",
+            "notes": _sentence(f"Recorded as '{t['pregnancy_loss_recorded']}'.", f"Dataset record {tid}."),
+        }, tid)
+    return loss_date
+
+
+def _plan_cycles(plan: ImportPlan, load, where) -> None:
+    seen: dict[str, dict[tuple, str]] = defaultdict(dict)
+
+    def unique(table: str, key: tuple, record_id: str, dataset: str) -> bool:
+        first = seen[table].setdefault(key, record_id)
+        if first != record_id:
+            plan.hold(dataset, record_id, f"Same {table.replace('_', ' ')} key as {first}; kept once.")
+            return False
+        return True
+
+    enrolled = {}
+    for c in load("recipient_treatment_cycles.csv"):
+        cid, tid = c["cycle_id"], c["transfer_id"]
+        recipient = plan.ref("recipients", c["recipient_id"])
+        transfer = plan.get("et_transfers", tid)
+        if c["transfer_link_note"]:
+            plan.flag("treatment_cycle_unlinked", cid, c["transfer_link_note"])
+        if recipient is None:
+            plan.hold("recipient_treatment_cycles", cid, f"Recipient {c['recipient_id']} is not planned.")
+            continue
+        recorded = [f"{label} '{c[col]}'" for col, label in (
+            ("cl_present", "CL present"), ("cl_side", "CL side"), ("cl_size_mm", "CL size")) if c[col]]
+        check = _date(c["cl_check_date"])
+        if check and unique("recipient_evaluations", (c["recipient_id"], check), cid, "recipient_treatment_cycles"):
+            plan.add("recipient_evaluations", cid, {
+                "recipient_id": recipient, "evaluation_date": check,
+                "cl_present": _yes_no(c["cl_present"]),
+                "cl_side": c["cl_side"] if c["cl_side"] in ("Left", "Right") else None,
+                "cl_diameter_mm": _dec(c["cl_size_mm"]) if _dec(c["cl_size_mm"]) is not None
+                and _dec(c["cl_size_mm"]) < 1000 else None,
+                "transfer_id": Ref("et_transfers", tid) if transfer else None,
+                "notes": _sentence("CL check from the recipient treatment log.",
+                                   f"Recorded as {', '.join(recorded)}." if recorded else None,
+                                   f"Ovarian status at start: {c['ovarian_status_at_start']}."
+                                   if c["ovarian_status_at_start"] else None,
+                                   f"Source: {where('recipient_treatment_cycles', cid)}."),
+            }, where("recipient_treatment_cycles", cid))
+
+        protocol = transfer.values.get("protocol_id") if transfer else None
+        start = _date(c["start_date"])
+        if not transfer:
+            plan.hold("synchronization_enrollments", cid,
+                      "Not linked to a transfer, so its protocol is unknown (protocol_id is required).")
+        elif protocol is None or start is None:
+            plan.hold("synchronization_enrollments", cid, "Linked transfer has no protocol, or the cycle has no "
+                                                         "start date; both are required.")
+        elif unique("synchronization_enrollments", (c["recipient_id"], start), cid, "recipient_treatment_cycles"):
+            enrolled[cid] = (tid, protocol)
+            plan.add("synchronization_enrollments", cid, {
+                "recipient_id": recipient, "protocol_id": protocol, "start_date": start, "status": "Completed",
+                "transfer_id": Ref("et_transfers", tid),
+                "notes": _sentence(f"Synchronisation group {c['synchronisation_group']}."
+                                   if c["synchronisation_group"] else None,
+                                   "Protocol taken from the linked transfer.",
+                                   f"Source: {where('recipient_treatment_cycles', cid)}."),
+            }, where("recipient_treatment_cycles", cid))
+
+    for s in load("recipient_treatments.csv"):
+        sid, cid = s["treatment_id"], s["cycle_id"]
+        if cid not in enrolled:
+            plan.hold("recipient_treatments", sid, f"Cycle {cid} is not enrolled (see synchronization_enrollments).")
+            continue
+        when, name = _date(s["treatment_date"]), s["treatment"].strip()[:100]
+        if not unique("protocol_logs", (cid, when, name), sid, "recipient_treatments"):
+            continue
+        tid, protocol = enrolled[cid]
+        plan.add("protocol_logs", sid, {
+            "transfer_id": Ref("et_transfers", tid), "protocol_id": protocol,
+            "enrollment_id": Ref("synchronization_enrollments", cid), "step_name": name, "step_date": when,
+            "notes": f"Step {s['step']} on the recipient treatment log. Dataset record {sid}.",
+        }, cid)
+
+
+def _plan_held_back_datasets(plan: ImportPlan, load, conflicts: list[dict]) -> None:
+    for line in load("client_pregnancy_reports.csv"):
+        if line["matches_transfer_record"] == "No transfer found":
+            plan.flag("client_report_unmatched", line["report_line_id"],
+                      f"{line['report']}: ET {line['et_date']}, recipient {line['recipient_tag']} matches no transfer.")
+    for c in conflicts:
+        if not re.search(r"\b(?:ET|REC|DON)-", c["record_id"]):
+            plan.flag("lab_sheets_disagree", c["record_id"],
+                      f"{c['topic']}: {c['first_recording']} / {c['second_recording']} ({c['note']}).")
+    for name, reason in NOT_IMPORTED.items():
+        rows = len(load(name))
+        if rows:
+            plan.hold(name.removesuffix(".csv"), "(whole file)", reason, rows)
+
+
+# ── Validation ────────────────────────────────────────────────────────────────
+
+_IN = re.compile(r"(\w+) IN \(([^)]*)\)")
+_BETWEEN = re.compile(r"(\w+) BETWEEN (-?\d+) AND (-?\d+)")
+_GE = re.compile(r"(\w+) >= (-?\d+)")
+
+
+def _check_rules(table) -> tuple[dict[str, list], list[str]]:
+    rules, unparsed = defaultdict(list), []
+    for constraint in table.constraints:
+        if not isinstance(constraint, CheckConstraint):
+            continue
+        text = str(constraint.sqltext)
+        found = False
+        for column, items in _IN.findall(text):
+            rules[column].append(("in", {item.strip().strip("'") for item in items.split(",")}))
+            found = True
+        for column, low, high in _BETWEEN.findall(text):
+            rules[column].append(("between", (int(low), int(high))))
+            found = True
+        for column, low in _GE.findall(text):
+            rules[column].append(("ge", int(low)))
+            found = True
+        if not found:
+            unparsed.append(text)
+    return rules, unparsed
+
+
+def _type_error(column, value) -> str | None:
+    kind = column.type
+    if isinstance(value, Ref):
+        targets = {fk.column.table.name for fk in column.foreign_keys}
+        return None if value.table in targets else f"refers to {value.table}, column points at {targets}"
+    if isinstance(kind, Boolean):
+        ok = isinstance(value, bool)
+    elif isinstance(kind, Integer):
+        ok = isinstance(value, int) and not isinstance(value, bool)
+    elif isinstance(kind, Numeric):
+        ok = isinstance(value, (int, Decimal)) and not isinstance(value, bool)
+        if ok and kind.precision and kind.scale is not None and abs(value) >= 10 ** (kind.precision - kind.scale):
+            return f"{value} does not fit NUMERIC({kind.precision},{kind.scale})"
+    elif isinstance(kind, Date):
+        ok = isinstance(value, date) and not isinstance(value, datetime)
+    elif isinstance(kind, JSON):
+        ok = isinstance(value, (dict, list))
+    elif isinstance(kind, String):
+        ok = isinstance(value, str)
+        if ok and kind.length and len(value) > kind.length:
+            return f"{len(value)} characters, column allows {kind.length}"
+    else:
+        ok = True
+    return None if ok else f"{type(value).__name__} value for a {kind} column"
+
+
+def validate_plan(plan: ImportPlan) -> dict:
+    """Check every planned row against the schema. Errors would fail the insert; warnings would not."""
+    errors, warnings, unparsed_all = [], [], {}
+    for table_name, model, match in TABLES:
+        table = model.__table__
+        rules, unparsed = _check_rules(table)
+        if unparsed:
+            unparsed_all[table_name] = unparsed
+        required = [c.name for c in table.columns if not c.nullable and c.name != "organization_id"
+                    and c.default is None and c.server_default is None
+                    and not (c.primary_key and isinstance(c.type, Integer) and not c.foreign_keys)]
+        uniques = [tuple(c.name for c in u.columns if c.name != "organization_id")
+                   for u in table.constraints if isinstance(u, UniqueConstraint)]
+        if match and match not in uniques:
+            uniques.append(match)
+        seen = defaultdict(dict)
+        for row in plan.rows.get(table_name, []):
+            def error(column, message):
+                errors.append({"table": table_name, "record_id": row.key, "column": column, "message": message})
+
+            for name, value in row.values.items():
+                if name not in table.columns:
+                    error(name, "no such column")
+                    continue
+                if value is None:
+                    continue
+                problem = _type_error(table.columns[name], value)
+                if problem:
+                    error(name, problem)
+                if isinstance(value, Ref):
+                    if not plan.get(value.table, value.key):
+                        error(name, f"refers to {value.table} {value.key}, which is not planned")
+                    continue
+                for rule, arg in rules.get(name, []):
+                    if (rule == "in" and value not in arg) or (rule == "between" and not arg[0] <= value <= arg[1]) \
+                            or (rule == "ge" and value < arg):
+                        error(name, f"{value!r} violates CHECK ({rule} {sorted(arg) if rule == 'in' else arg})")
+            for name in required:
+                if row.values.get(name) is None:
+                    error(name, "required column is empty")
+            for columns in uniques:
+                if not all(c in row.values for c in columns):
+                    continue
+                key = tuple(row.values[c] for c in columns)
+                if None in key and columns != match:
+                    continue
+                first = seen[columns].setdefault(key, row.key)
+                if first != row.key:
+                    error(",".join(columns), f"duplicates {first} on ({', '.join(columns)})")
+
+    # The transfer API applies stricter rules than the database (pc1 on or after the ET date, BCS 1-5, CL 0-50
+    # mm). Rows that break them still import, but a person could not have entered them through the API.
+    for row in plan.rows.get("et_transfers", []):
+        fields = {k: (1 if isinstance(v, Ref) else v) for k, v in row.values.items() if k in ETTransferBase.model_fields}
+        try:
+            ETTransferBase(**fields)
+        except ValidationError as exc:
+            for item in exc.errors():
+                warnings.append({"table": "et_transfers", "record_id": row.key,
+                                 "column": ".".join(str(p) for p in item["loc"]) or "record",
+                                 "message": f"API rule: {item['msg']}"})
+    return {"errors": errors, "warnings": warnings, "unchecked_constraints": unparsed_all}
+
+
+# ── Apply ─────────────────────────────────────────────────────────────────────
+
+@dataclass
+class ApplyResult:
+    counts: dict[str, Counter] = field(default_factory=lambda: defaultdict(Counter))
+    conflicts: list[dict] = field(default_factory=list)
+    skipped: list[dict] = field(default_factory=list)
+    transfer_status: dict[str, str] = field(default_factory=dict)
+
+
+def _same(a, b) -> bool:
+    if a is None or b is None:
+        return a is b
+    numbers = (int, float, Decimal)
+    if isinstance(a, numbers) and isinstance(b, numbers) and not isinstance(a, bool) and not isinstance(b, bool):
+        return Decimal(str(a)) == Decimal(str(b))
+    return a == b
+
+
+def apply_plan(plan: ImportPlan, session: Session, organization_id: int, *, fill_missing: bool = False) -> ApplyResult:
+    """Write the plan in the session's transaction. The caller commits or rolls back."""
+    set_audit_actor(session, None, IMPORTER, "system", organization_id)
+    result = ApplyResult()
+    ids: dict[tuple[str, str], Any] = {}
+    transfer_of_embryo = {row.values["embryo_id"].key: row for row in plan.rows.get("et_transfers", [])}
+    new_batch = None
+
+    for table_name, model, match in TABLES:
+        pk = model.__table__.primary_key.columns.values()[0].name
+        counts = result.counts[table_name]
+        pending = []
+        existing_rows = _Existing(session, model, table_name, match, organization_id)
+        with session.no_autoflush:
+            for row in plan.rows.get(table_name, []):
+                values, unresolved = {}, []
+                for name, value in row.values.items():
+                    if isinstance(value, Ref):
+                        value = ids.get((value.table, value.key))
+                        if value is None:
+                            unresolved.append(name)
+                    values[name] = value
+                hard = [n for n in unresolved if not model.__table__.columns[n].nullable]
+                if unresolved and not hard:
+                    result.skipped.append({"table": table_name, "record_id": row.key,
+                                           "reason": f"reference left empty, its row was skipped ({', '.join(unresolved)})"})
+                if hard:
+                    counts["skipped"] += 1
+                    result.skipped.append({"table": table_name, "record_id": row.key,
+                                           "reason": f"depends on a skipped row ({', '.join(hard)})"})
+                    continue
+
+                existing = existing_rows.find(values, transfer_of_embryo.get(row.key))
+                if existing == "conflict":
+                    counts["skipped"] += 1
+                    result.skipped.append({"table": table_name, "record_id": row.key,
+                                           "reason": "an existing transfer has this ET number with another ET date"})
+                    continue
+                if existing is None:
+                    obj = model(organization_id=organization_id, **values)
+                    session.add(obj)
+                    pending.append((row, obj))
+                    counts["inserted"] += 1
+                    continue
+
+                filled = False
+                ignored = NOT_COMPARED.get(table_name, set())
+                for name, value in values.items() if ignored is not None else ():
+                    if name in ignored:
+                        continue
+                    current = getattr(existing, name)
+                    if value is None or _same(current, value):
+                        continue
+                    if current is None:
+                        if fill_missing:
+                            setattr(existing, name, value)
+                            filled = True
+                    elif name not in ANNOTATION_COLUMNS:
+                        result.conflicts.append({"table": table_name, "record_id": row.key, "column": name,
+                                                 "database": _jsonable(current), "dataset": _jsonable(value)})
+                counts["filled" if filled else "existing"] += 1
+                ids[(table_name, row.key)] = getattr(existing, pk)
+                if table_name == "et_transfers":
+                    result.transfer_status[row.key] = "duplicate"
+        session.flush()
+        for row, obj in pending:
+            ids[(table_name, row.key)] = getattr(obj, pk)
+            if table_name == "intake_batches":
+                new_batch = obj
+            elif table_name == "et_transfers":
+                result.transfer_status[row.key] = "accepted"
+            elif table_name == "case_metadata":
+                session.add(CaseAudit(transfer_id=obj.transfer_id, organization_id=organization_id, actor=IMPORTER,
+                                      action="import", details={"version": 1, "source_type": SOURCE_TYPE,
+                                                                "source_reference": obj.source_reference,
+                                                                "record": obj.data}))
+
+    if new_batch is not None:
+        new_batch.report = intake_report(plan, result)
+    session.flush()
+    return result
+
+
+class _Existing:
+    """One table's rows already in the organization, indexed by natural key: one query per table, not per row."""
+
+    def __init__(self, session, model, table_name, match, organization_id):
+        self.table_name, self.match = table_name, match
+        pk = model.__table__.primary_key.columns.values()[0]
+        rows = session.query(model).filter_by(organization_id=organization_id).order_by(pk).all()
+        self.by_key, self.by_farm = {}, {}
+        for row in rows:
+            self.by_key.setdefault(tuple(getattr(row, c) for c in match), row)
+            if table_name == "recipients" and row.laboratory_id is None:
+                # Records loaded before laboratories existed have only a farm name.
+                self.by_farm.setdefault((row.tag_id, row.farm_location), row)
+        if table_name == "embryos":
+            self.transfers = {}
+            for transfer in session.query(ETTransfer).filter_by(organization_id=organization_id).order_by(
+                    ETTransfer.transfer_id):
+                self.transfers.setdefault(transfer.et_number, transfer)
+            self.by_id = {row.embryo_id: row for row in rows}
+
+    def find(self, values, transfer_row):
+        if self.table_name == "embryos":
+            transfer = self.transfers.get(transfer_row.values["et_number"]) if transfer_row else None
+            if transfer is None or transfer.embryo_id is None:
+                return None
+            if transfer.et_date != transfer_row.values["et_date"]:
+                return "conflict"
+            return self.by_id.get(transfer.embryo_id)
+        found = self.by_key.get(tuple(values.get(c) for c in self.match))
+        if found is not None and self.table_name == "et_transfers" and found.et_date != values["et_date"]:
+            return "conflict"
+        if found is None and self.table_name == "recipients":
+            found = self.by_farm.get((values["tag_id"], values.get("farm_location")))
+        return found
+
+
+def _jsonable(value):
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, dict):
+        return "(case metadata differs)"
+    return value
+
+
+# ── Reports ───────────────────────────────────────────────────────────────────
+
+def intake_report(plan: ImportPlan, result: ApplyResult | None = None) -> dict:
+    """The batch report, in the shape the intake history page reads."""
+    flags = defaultdict(list)
+    for row in plan.rows.get("case_metadata", []):
+        flags[row.key] = [f["kind"] for f in row.values["data"]["review_flags"]]
+    held = {h["record_id"]: h["reason"] for h in plan.held_back if h["dataset"] == "embryo_transfers"}
+    if result:
+        held.update({s["record_id"]: s["reason"] for s in result.skipped if s["table"] == "et_transfers"})
+    rows = []
+    for tid, sheet_row in sorted(plan.transfer_rows.items(), key=lambda item: item[1]):
+        if tid in held:
+            status, errors = "rejected", [held[tid]]
+        else:
+            status = result.transfer_status.get(tid, "rejected") if result else "accepted"
+            errors = [f"review: {kind}" for kind in flags.get(tid, [])]
+        rows.append({"row": sheet_row, "record_id": tid, "status": status, "errors": errors})
+    statuses = Counter(r["status"] for r in rows)
+    return {"total": len(rows), "accepted": statuses["accepted"], "rejected": statuses["rejected"],
+            "duplicate": statuses["duplicate"], "incomplete": 0, "rows": rows, "importer": IMPORTER,
+            "tables": {t: dict(c) for t, c in result.counts.items()} if result else
+            {t: {"planned": len(r)} for t, r in plan.rows.items()}}
+
+
+def build_report(plan: ImportPlan, validation: dict, mode: str, result: ApplyResult | None = None,
+                 database: str | None = None, organization: str | None = None) -> dict:
+    held = Counter()
+    for h in plan.held_back:
+        held[(h["dataset"], h["reason"] if h["record_id"] == "(whole file)" else _reason_group(h["reason"]))] += h["records"]
+    return {
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "mode": mode,
+        "database": database,
+        "organization": organization,
+        "dataset_dir": plan.dataset_dir.name,
+        "workbook_sha256": plan.workbook_sha256,
+        "manifest": plan.manifest,
+        "tables": {t: {"planned": len(plan.rows.get(t, [])), **(dict(result.counts[t]) if result else {})}
+                   for t, _, _ in TABLES},
+        "validation": {"errors": validation["errors"], "warnings": validation["warnings"],
+                       "unchecked_constraints": validation["unchecked_constraints"]},
+        "held_back_summary": [{"dataset": d, "reason": r, "records": n} for (d, r), n in held.items()],
+        "held_back": plan.held_back,
+        "review_flags_summary": dict(Counter(f["kind"] for f in plan.flags)),
+        "review_flags": plan.flags,
+        "notes": plan.notes,
+        "conflicts_with_database": result.conflicts if result else [],
+        "skipped_at_apply": result.skipped if result else [],
+        "mapping": MAPPING,
+        "not_imported": NOT_IMPORTED,
+    }
+
+
+def _reason_group(reason: str) -> str:
+    """Collapse record-specific details so held-back reasons can be counted."""
+    reason = re.sub(r"\((?:[^()]|\([^()]*\))*\)", "(…)", reason)
+    reason = re.sub(r"\b(?:OPU|CYC|REC|DON|ET)-[\w-]+", "<record>", reason)
+    return reason
+
+
+FLAG_TEXT = {
+    "possible_duplicate_sire": "Sire names that may be one bull. Kept as separate sires; noted on each.",
+    "ambiguous_client": "Client names that may be another client or two clients. Kept as recorded on the transfer.",
+    "pc1_pregnant_pc2_open": "Pregnant at PC1, not pregnant at PC2. Imported as recorded (PC2 Open); "
+                             "no loss or abortion row is created.",
+    "client_report_differs": "Client report line differs from the transfer register. The register is imported; "
+                             "the difference is on the transfer's case metadata.",
+    "client_report_unmatched": "Client report line that matches no transfer. Not imported.",
+    "recorded_differently": "A value recorded differently in two places. The dataset's choice is imported; "
+                            "both recordings are in the notes or case metadata.",
+    "donor_code_not_one_to_one": "Register donor code that pairs with more than one lab tag. Not linked.",
+    "treatment_cycle_unlinked": "Treatment cycle marked transferred that links to no transfer, or to two.",
+    "lab_sheets_disagree": "Two lab sheets give different counts for one session (pooled sessions, held back).",
+}
+
+
+def render_markdown(report: dict) -> str:
+    out = []
+    w = out.append
+    title = {"offline": "dry run (offline, no database)", "database-dry-run": "dry run against a database",
+             "commit": "committed"}[report["mode"]]
+    w(f"# OVULITE_DATASETS import: {title}\n")
+    w(f"Generated {report['generated_at']} by `backend/scripts/import_ovulite_datasets.py`.\n")
+    if report["mode"] == "offline":
+        w("No database was opened. Every planned row was checked against the SQLAlchemy model metadata: required "
+          "columns, types, string lengths, numeric precision, CHECK lists, references between planned rows, and "
+          "unique keys within the plan. Rows that already exist in a database can only be counted by a database dry "
+          "run.\n")
+    else:
+        w(f"Database: `{report['database']}` · organization: `{report['organization']}`.")
+        w("The dry run applied the plan inside a transaction and rolled it back; nothing was kept.\n"
+          if report["mode"] == "database-dry-run" else "The transaction was committed.\n")
+    errors, warnings = report["validation"]["errors"], report["validation"]["warnings"]
+    w(f"**Validation:** {len(errors)} errors, {len(warnings)} warnings. "
+      + ("The plan can be inserted as it stands." if not errors else "Fix the errors before importing.") + "\n")
+
+    w("## Source\n")
+    w(f"Workbook `docs/dataset/{WORKBOOK}` sha256 `{report['workbook_sha256'] or 'not available'}`.\n")
+    w("| File | Rows | sha256 (first 16) |\n|---|---:|---|")
+    for item in report["manifest"]:
+        w(f"| {item['file']} | {item['rows']} | `{item['sha256'][:16]}` |")
+    w("")
+
+    w("## Rows by table\n")
+    db = report["mode"] != "offline"
+    w("| Table | Planned |" + (" Inserted | Already present | Filled | Skipped |" if db else "") + " Source |")
+    w("|---|---:|" + ("---:|---:|---:|---:|" if db else "") + "---|")
+    for table, counts in report["tables"].items():
+        extra = "".join(f" {counts.get(k, 0)} |" for k in ("inserted", "existing", "filled", "skipped")) if db else ""
+        w(f"| `{table}` | {counts['planned']} |{extra} {report['mapping'][table]} |")
+    w("")
+
+    w("## Validation\n")
+    if errors:
+        w("| Table | Record | Column | Problem |\n|---|---|---|---|")
+        for e in errors[:200]:
+            w(f"| {e['table']} | {e['record_id']} | {e['column']} | {e['message']} |")
+        w("")
+    else:
+        w("No schema errors.\n")
+    unchecked = report["validation"]["unchecked_constraints"]
+    if unchecked:
+        w("CHECK constraints not evaluated offline (the database still enforces them): "
+          + "; ".join(f"`{t}`: {', '.join(v)}" for t, v in unchecked.items()) + ".\n")
+    if warnings:
+        w(f"**API-rule warnings ({len(warnings)}).** These rows insert, but the transfer API would refuse them "
+          "if entered by hand. They are recorded values, kept as written.\n")
+        grouped = defaultdict(list)
+        for item in warnings:
+            grouped[(item["column"], item["message"])].append(item["record_id"])
+        w("| Field | Rule | Transfers |\n|---|---|---|")
+        for (column, message), records in grouped.items():
+            w(f"| {column} | {message} | {len(records)}: {', '.join(records[:12])}{' …' if len(records) > 12 else ''} |")
+        w("")
+
+    w("## Held back\n")
+    w("Records with no honest place in the current schema. Nothing here is lost: it stays in the CSVs, and "
+      "`import_*_report.json` lists every record.\n")
+    w("| Dataset | Reason | Records |\n|---|---|---:|")
+    for item in sorted(report["held_back_summary"], key=lambda i: (i["dataset"], -i["records"])):
+        w(f"| {item['dataset']} | {item['reason']} | {item['records']} |")
+    w("")
+
+    w("## Open questions carried into the import\n")
+    w(f"Each is a review flag with status \"{AWAITING}\". None was merged, reclassified or resolved by the "
+      "importer. Transfer-level flags are in `case_metadata.data.review_flags`; sire, donor and recipient flags "
+      "are in the record's notes.\n")
+    w("| Flag | Count | How it is kept |\n|---|---:|---|")
+    for kind, count in report["review_flags_summary"].items():
+        w(f"| `{kind}` | {count} | {FLAG_TEXT.get(kind, '')} |")
+    w("")
+
+    if db:
+        w("## Differences from rows already in the database\n")
+        conflicts = report["conflicts_with_database"]
+        if conflicts:
+            w("Existing values were kept. Columns that were empty in the database are filled only with "
+              "`--fill-missing`.\n")
+            w("| Table | Record | Column | Database | Dataset |\n|---|---|---|---|---|")
+            for c in conflicts[:300]:
+                w(f"| {c['table']} | {c['record_id']} | {c['column']} | {c['database']} | {c['dataset']} |")
+            if len(conflicts) > 300:
+                w(f"\n… {len(conflicts) - 300} more in the JSON report.")
+        else:
+            w("None.")
+        w("")
+        if report["skipped_at_apply"]:
+            w("Skipped while applying:\n")
+            for s in report["skipped_at_apply"][:100]:
+                w(f"- {s['table']} {s['record_id']}: {s['reason']}")
+            w("")
+
+    w("## Values kept only in case metadata\n")
+    counts = Counter((n["dataset"], _reason_group(n["message"])) for n in report["notes"])
+    w("| Table it could not go to | Why | Records |\n|---|---|---:|")
+    for (dataset, message), n in counts.most_common():
+        w(f"| {dataset} | {message} | {n} |")
+    w("")
+    w("## Files not imported\n")
+    for name, reason in report["not_imported"].items():
+        w(f"- `{name}`: {reason}")
+    return "\n".join(out) + "\n"

@@ -15,3 +15,4 @@ value back to the workbook is here.
 | `sheet_coverage.csv` | Per worksheet: non-empty rows, rows used, how they were used |
 | `unmapped_rows.csv` | Non-empty workbook rows not used by any dataset (empty) |
 | `validation_results.txt` | Output of the last validation run |
+| `import_dry_run_report.md` / `.json` | Offline dry run of `backend/scripts/import_ovulite_datasets.py`: rows per table, schema validation, held-back records, review flags. The JSON lists every record |
