@@ -152,8 +152,11 @@ class TestJWTTokenGeneration:
         data = {"sub": "admin", "role": "admin"}
         token = create_access_token(data)
         
-        # Tamper with the token by modifying a character
-        tampered_token = token[:-10] + "X" + token[-9:]
+        # Tamper with the token by modifying a character. Always change it: writing a fixed "X" left the token
+        # intact whenever that character already was "X" (about 1 run in 64), and the test failed at random.
+        replacement = "Y" if token[-10] == "X" else "X"
+        tampered_token = token[:-10] + replacement + token[-9:]
+        assert tampered_token != token
         
         with pytest.raises(Exception):  # Should raise due to invalid signature
             verify_token(tampered_token)
