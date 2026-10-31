@@ -42,34 +42,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const refreshAccessToken = useCallback(async () => {
-    const storedRefreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
-    if (!storedRefreshToken) {
-      console.log("[AuthContext] No refresh token available");
-      return false;
-    }
+  // The server spends a refresh token when it is used and returns a new one, so two refreshes must never send the
+  // same token: calls made while one is in flight share its result. Another tab may also have refreshed first with
+  // the token stored here; then its new pair is adopted instead of signing out.
+  const refreshInFlight = useRef<Promise<boolean> | null>(null);
 
-    try {
-      console.log("[AuthContext] Refreshing access token...");
-      const res = await api.post<{ access_token: string; refresh_token: string; token_type: string }>(
-        "/auth/refresh",
-        { refresh_token: storedRefreshToken },
-      );
+  const refreshAccessToken = useCallback(() => {
+    refreshInFlight.current ??= (async () => {
+      const storedRefreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+      if (!storedRefreshToken) {
+        console.log("[AuthContext] No refresh token available");
+        return false;
+      }
 
-      const newAccessToken = res.data.access_token;
-      localStorage.setItem(TOKEN_KEY, newAccessToken);
-      setToken(newAccessToken);
-      console.log("[AuthContext] Token refreshed successfully");
-      return true;
-    } catch (error) {
-      console.error("[AuthContext] Token refresh failed:", error);
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(REFRESH_TOKEN_KEY);
-      setToken(null);
-      setRefreshToken(null);
-      setUser(null);
-      return false;
-    }
+      try {
+        console.log("[AuthContext] Refreshing access token...");
+        const res = await api.post<{ access_token: string; refresh_token: string; token_type: string }>(
+          "/auth/refresh",
+          { refresh_token: storedRefreshToken },
+        );
+
+        const { access_token: newAccessToken, refresh_token: newRefreshToken } = res.data;
+        localStorage.setItem(TOKEN_KEY, newAccessToken);
+        localStorage.setItem(REFRESH_TOKEN_KEY, newRefreshToken);
+        setToken(newAccessToken);
+        setRefreshToken(newRefreshToken);
+        console.log("[AuthContext] Token refreshed successfully");
+        return true;
+      } catch (error) {
+        const current = localStorage.getItem(REFRESH_TOKEN_KEY);
+        if (current && current !== storedRefreshToken) {
+          setToken(localStorage.getItem(TOKEN_KEY));
+          setRefreshToken(current);
+          return true;
+        }
+        console.error("[AuthContext] Token refresh failed:", error);
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(REFRESH_TOKEN_KEY);
+        setToken(null);
+        setRefreshToken(null);
+        setUser(null);
+        return false;
+      }
+    })().finally(() => {
+      refreshInFlight.current = null;
+    });
+    return refreshInFlight.current;
   }, []);
 
   useEffect(() => {

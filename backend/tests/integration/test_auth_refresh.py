@@ -41,8 +41,9 @@ class TestAuthRefresh:
         new_tokens = refresh_response.json()
         assert "access_token" in new_tokens
         assert "refresh_token" in new_tokens
-        # Refresh token should be the same
-        assert new_tokens["refresh_token"] == tokens["refresh_token"]
+        # The refresh token is rotated: a new one is issued and the one sent is spent
+        assert new_tokens["refresh_token"] != tokens["refresh_token"]
+        assert client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]}).status_code == 401
         
         # Verify the refreshed token works for protected endpoints
         me_response = client.get(

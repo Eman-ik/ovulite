@@ -1,5 +1,7 @@
 """JWT token creation/verification and password hashing utilities."""
 
+import hashlib
+import hmac
 import logging
 import os
 import uuid
@@ -20,11 +22,11 @@ if not _configured_secret:
     if ENVIRONMENT == "production":
         raise RuntimeError(
             "SECRET_KEY is not set. Per NFR-SEC-05, secrets must come from environment/secrets "
-            "management, not source defaults — refusing to start in production without one."
+            "management, not source defaults â€” refusing to start in production without one."
         )
     logger.warning(
         "SECRET_KEY is not set; using the documented development placeholder. "
-        "This is only safe outside production — set a real SECRET_KEY in .env before deploying."
+        "This is only safe outside production â€” set a real SECRET_KEY in .env before deploying."
     )
     _configured_secret = _INSECURE_DEFAULT_SECRET
 elif _configured_secret == _INSECURE_DEFAULT_SECRET and ENVIRONMENT == "production":
@@ -49,6 +51,16 @@ def hash_password(password: str) -> str:
 def verify_password(plain: str, hashed: str) -> bool:
     """Verify a plaintext password against an argon2 hash."""
     return pwd_context.verify(plain, hashed)
+
+
+def password_fingerprint(password_hash: str) -> str:
+    """A short keyed digest of the stored password hash, carried in every token as `pwv`.
+
+    Setting a new password changes the hash, so every token issued before it stops matching and is refused: a
+    password reset ends all of that user's sessions without a schema change. Keyed, so the token reveals nothing
+    about the hash.
+    """
+    return hmac.new(SECRET_KEY.encode(), password_hash.encode(), hashlib.sha256).hexdigest()[:16]
 
 
 def create_access_token(

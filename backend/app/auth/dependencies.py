@@ -6,7 +6,7 @@ from fastapi import Request, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
-from app.auth.security import verify_token
+from app.auth.security import password_fingerprint, verify_token
 from app.database import get_db
 from app.models.organization import Organization
 from app.models.token_blacklist import RevokedToken
@@ -14,6 +14,26 @@ from app.models.user import User
 from app.services.audit import set_audit_actor
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+
+
+def is_revoked(db: Session, *ids: str | None) -> bool:
+    """True when any of these token or session ids has been revoked."""
+    ids = [value for value in ids if value]
+    return bool(ids) and db.query(RevokedToken.jti).filter(RevokedToken.jti.in_(ids)).first() is not None
+
+
+def require_live_session(payload: dict, user: User) -> None:
+    """Refuse a token whose session was set up under a different password.
+
+    Every token carries its login session (`sid`, revoked as a whole at logout) and a fingerprint of the password
+    hash it was issued under (`pwv`). Tokens without them predate session revocation and are refused too.
+    """
+    if not payload.get("sid") or payload.get("pwv") != password_fingerprint(user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session is no longer valid; please log in again",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
 
 def get_current_user(
@@ -35,8 +55,7 @@ def get_current_user(
             detail="Invalid token payload",
         )
 
-    jti = payload.get("jti")
-    if jti is not None and db.query(RevokedToken).filter(RevokedToken.jti == jti).first():
+    if is_revoked(db, payload.get("jti"), payload.get("sid")):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token has been revoked",
@@ -59,6 +78,7 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token organization mismatch",
         )
+    require_live_session(payload, user)
 
     # Bind the actor for this request so the session-level audit listener can
     # attribute any write it observes. Done here rather than in middleware

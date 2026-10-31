@@ -3,21 +3,25 @@
 import logging
 import os
 import secrets
-from datetime import datetime, timezone
+import uuid
+from datetime import datetime, timedelta, timezone
 
 from fastapi import Request, APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user, oauth2_scheme
+from app.auth.dependencies import get_current_user, is_revoked, oauth2_scheme, require_live_session
 from app.auth.security import (
     ENVIRONMENT,
+    REFRESH_TOKEN_EXPIRE_DAYS,
     create_access_token,
     create_refresh_token,
     hash_password,
+    password_fingerprint,
     verify_password,
     verify_token,
 )
@@ -192,18 +196,43 @@ def login(
            target_id=user.user_id, request=request)
     db.commit()
 
-    access_token = create_access_token(
-        data={"sub": user.username, "role": user.role, "org_id": user.organization_id}
-    )
-    refresh_token = create_refresh_token(
-        data={"sub": user.username, "org_id": user.organization_id}
-    )
     logger.info("User '%s' logged in successfully", user.username)
+    return _issue_tokens_for(user)
+
+
+def _issue_tokens_for(user: User, sid: str | None = None) -> TokenResponse:
+    """Access and refresh tokens for one login session (`sid`), bound to the user's current password (`pwv`)."""
+    claims = {
+        "sub": user.username,
+        "org_id": user.organization_id,
+        "sid": sid or str(uuid.uuid4()),
+        "pwv": password_fingerprint(user.password_hash),
+    }
     return TokenResponse(
-        access_token=access_token,
-        refresh_token=refresh_token,
+        access_token=create_access_token(data={**claims, "role": user.role}),
+        refresh_token=create_refresh_token(data=claims),
         organization_id=user.organization_id,
     )
+
+
+def _revocation(key: str, expires_ts: int | None = None) -> RevokedToken:
+    """A revocation row for a token id or a session id. A session id stays revoked as long as its refresh tokens live."""
+    now = datetime.now(timezone.utc)
+    expires_at = (datetime.fromtimestamp(expires_ts, tz=timezone.utc) if expires_ts
+                  else now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS))
+    return RevokedToken(jti=key, expires_at=expires_at, revoked_at=now)
+
+
+def _revoke(db: Session, key: str | None, expires_ts: int | None = None) -> None:
+    """Revoke a token or session id, unless it already is."""
+    if key and db.get(RevokedToken, key) is None:
+        db.add(_revocation(key, expires_ts))
+
+
+# A refresh token is spent when it is used: it is revoked and a new one is issued in the same session. A spent token
+# presented again is a replayed copy, so the whole session is ended, unless it arrives within a few seconds of being
+# spent, which is two browser tabs refreshing at once rather than theft; that request is only refused.
+_REFRESH_REUSE_GRACE = timedelta(seconds=30)
 
 
 @router.post("/refresh", response_model=TokenResponse)
@@ -211,48 +240,46 @@ def refresh_access_token(
     payload: RefreshTokenRequest,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
-    """Exchange a valid refresh token for a new access token.
-    
-    Accepts refresh_token as JSON body field.
-    Returns new access_token and the same refresh_token.
+    """Exchange a refresh token for a new access token and a new refresh token; the one sent is spent.
+
+    Refused (401) when the session was logged out, the password has changed since it began, the account is
+    inactive, or the token was already spent.
     """
+    refused = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not refresh token",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    token_payload = verify_token(payload.refresh_token, token_type="refresh")
+    jti, sid = token_payload.get("jti"), token_payload.get("sid")
+    username = token_payload.get("sub") or ""
+    user = db.query(User).filter(func.lower(User.username) == func.lower(username)).first()
+    if user is None or not user.active or not jti:
+        raise refused
+    require_live_session(token_payload, user)
+    if is_revoked(db, sid):
+        raise refused
+
+    spent = db.get(RevokedToken, jti)
+    if spent is not None:
+        spent_at = spent.revoked_at if spent.revoked_at.tzinfo else spent.revoked_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) - spent_at > _REFRESH_REUSE_GRACE:
+            _revoke(db, sid)
+            db.commit()
+            logger.warning("A spent refresh token was replayed for user '%s'; its session was ended", user.username)
+        raise refused
+
+    # Spend it with a plain insert: the primary key lets exactly one of several simultaneous requests through.
+    # (Checking first and inserting only if absent would let a request that lost the race succeed quietly.)
+    db.add(_revocation(jti, token_payload.get("exp")))
     try:
-        # Verify refresh token (must be type="refresh")
-        token_payload = verify_token(payload.refresh_token, token_type="refresh")
-        username = token_payload.get("sub")
-        if not username:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid refresh token",
-            )
-        
-        # Verify user still exists and is active
-        user = db.query(User).filter(func.lower(User.username) == func.lower(username)).first()
-        if user is None or not user.active:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="User not found or inactive",
-            )
-        
-        # Create new access token
-        new_access_token = create_access_token(
-            data={"sub": user.username, "role": user.role, "org_id": user.organization_id}
-        )
-        
-        logger.info("Refreshed access token for user '%s'", user.username)
-        return TokenResponse(
-            access_token=new_access_token,
-            refresh_token=payload.refresh_token,  # Return same refresh token
-            organization_id=user.organization_id,
-        )
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error("Token refresh failed: %s", e)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not refresh token",
-        )
+        db.commit()
+    except IntegrityError:  # another request spent the same token at the same moment
+        db.rollback()
+        raise refused
+
+    logger.info("Refreshed tokens for user '%s'", user.username)
+    return _issue_tokens_for(user, sid=sid)
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
@@ -323,18 +350,17 @@ def logout(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> None:
-    """Revoke the caller's current access token immediately, rather than waiting for it to expire."""
+    """End this login session: the access token, and every refresh token issued in the same session.
+
+    Logout used to revoke only the access token, so the 7-day refresh token kept minting new access tokens.
+    Revoking the session id (`sid`) ends both. Other sessions of the same user (another device) stay open.
+    """
     payload = verify_token(token)
-    jti = payload.get("jti")
-    if jti and not db.query(RevokedToken).filter(RevokedToken.jti == jti).first():
-        exp_ts = payload.get("exp")
-        expires_at = (
-            datetime.fromtimestamp(exp_ts, tz=timezone.utc) if exp_ts else datetime.now(timezone.utc)
-        )
-        db.add(RevokedToken(jti=jti, expires_at=expires_at, revoked_at=datetime.now(timezone.utc)))
-        record(db, AUTH_LOGOUT, actor=current_user, target_type="user",
-               target_id=current_user.user_id, request=request)
-        db.commit()
+    _revoke(db, payload.get("jti"), expires_ts=payload.get("exp"))
+    _revoke(db, payload.get("sid"))
+    record(db, AUTH_LOGOUT, actor=current_user, target_type="user",
+           target_id=current_user.user_id, request=request)
+    db.commit()
     logger.info("User '%s' logged out", current_user.username)
     return None
 
@@ -424,32 +450,15 @@ def register_organization(
     db.add(membership)
     db.commit()
 
-    access_token = create_access_token(
-        data={"sub": user.username, "role": user.role, "org_id": user.organization_id}
-    )
-    refresh_token = create_refresh_token(
-        data={"sub": user.username, "org_id": user.organization_id}
-    )
+    tokens = _issue_tokens_for(user)
 
     return OrganizationRegistrationResponse(
         organization=organization,
         user_id=user.user_id,
         username=user.username,
         role=user.role or "admin",
-        access_token=access_token,
-        refresh_token=refresh_token,
-    )
-
-
-def _issue_tokens_for(user: User) -> TokenResponse:
-    access_token = create_access_token(
-        data={"sub": user.username, "role": user.role, "org_id": user.organization_id}
-    )
-    refresh_token = create_refresh_token(
-        data={"sub": user.username, "org_id": user.organization_id}
-    )
-    return TokenResponse(
-        access_token=access_token, refresh_token=refresh_token, organization_id=user.organization_id
+        access_token=tokens.access_token,
+        refresh_token=tokens.refresh_token,
     )
 
 
