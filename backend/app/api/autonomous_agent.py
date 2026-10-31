@@ -12,18 +12,19 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user, require_role
+from app.auth.dependencies import ADMIN_ROLES, get_current_user, require_role
 from app.database import engine as app_engine
 from app.database import get_db
 from app.models import ETTransfer
 from app.models.user import User
 
-# None of these routes is in the SRS's authorized surface, so the whole router is gated to admins rather than left
-# open to any caller. Admin is a role within one organization, not across organizations.
+# None of these routes is in the SRS's authorized surface, so the whole router is gated to admins (admin and
+# organization_admin, which are the same role) rather than left open to any caller. Admin is a role within one
+# organization, not across organizations.
 router = APIRouter(
     prefix="/api/autonomous-agent",
     tags=["autonomous_agent"],
-    dependencies=[Depends(require_role("admin"))],
+    dependencies=[Depends(require_role(*ADMIN_ROLES))],
 )
 
 # One background watchdog per organization, so status reports the one that start started.

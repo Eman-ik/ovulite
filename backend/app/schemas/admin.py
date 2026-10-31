@@ -66,6 +66,15 @@ class AdminUserResponse(BaseModel):
     organization_id: Optional[int] = None
     created_at: Optional[datetime] = None
     last_login: Optional[datetime] = None
+    # "pending" or "rejected" for a self sign-up awaiting, or refused, approval; otherwise "approved".
+    approval_status: str = "approved"
+
+
+class AdminApproval(BaseModel):
+    """Approving a sign-up. The account is a viewer unless a role is given here."""
+
+    role: Optional[str] = None
+    _role = field_validator("role")(lambda cls, v: _validate_role(v))
 
 
 class RoleDescriptor(BaseModel):

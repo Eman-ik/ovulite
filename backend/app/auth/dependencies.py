@@ -139,6 +139,16 @@ CANONICAL_ROLES = (
 LAB_WRITE_ROLES = ("admin", "organization_admin", "embryologist")
 ET_WRITE_ROLES = ("admin", "organization_admin", "et team", "veterinarian")
 
+# admin and organization_admin are the same role (owner decision, 2026-11-01); both names are kept because both are
+# stored on existing accounts. Anything an admin may do, an organization_admin may do.
+ADMIN_ROLES = ("admin", "organization_admin")
+
+# Analytics and exports, matching what the screens show (frontend/src/lib/roleRoutes.ts): analytics for admins and
+# researchers; exports for every role but viewer. The API used to serve both to any logged-in user, including a
+# viewer whose screens hid them.
+ANALYTICS_ROLES = (*ADMIN_ROLES, "researcher")
+EXPORT_ROLES = (*ADMIN_ROLES, "embryologist", "veterinarian", "et team", "researcher")
+
 # Running a prediction is a third thing, and lumping it into ET_WRITE_ROLES
 # conflated three different privileges:
 #

@@ -14,7 +14,14 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user, is_revoked, oauth2_scheme, require_live_session
+from app.auth.dependencies import (
+    ADMIN_ROLES,
+    get_current_user,
+    is_revoked,
+    oauth2_scheme,
+    require_live_session,
+    require_role,
+)
 from app.auth.security import (
     ENVIRONMENT,
     REFRESH_TOKEN_EXPIRE_DAYS,
@@ -49,11 +56,16 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+# The main organization: created at bootstrap, it holds the programme's own records, and only its admins may create
+# other organizations.
+DEFAULT_ORGANIZATION_SLUG = "ovulite-default"
+
+
 def ensure_default_organization(db: Session) -> Organization:
     """Create the default bootstrap organization if it does not exist."""
     organization = (
         db.query(Organization)
-        .filter(func.lower(Organization.slug) == "ovulite-default")
+        .filter(func.lower(Organization.slug) == DEFAULT_ORGANIZATION_SLUG)
         .first()
     )
     if organization:
@@ -176,19 +188,17 @@ def login(
         )
 
     if not user.active:
+        reason = _inactive_reason(user)
         record_auth(
             SessionLocal,
             AUTH_LOGIN_FAILURE,
             actor=user,
             actor_label=login_value,
             outcome=OUTCOME_DENIED,
-            message="Account is disabled",
+            message=reason,
             request=request,
         )
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is disabled",
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=reason)
 
     # Update last_login timestamp
     user.last_login = datetime.now(timezone.utc)
@@ -287,11 +297,12 @@ def register(
     payload: UserCreate,
     db: Session = Depends(get_db),
 ) -> User:
-    """Self-service sign-up: a viewer account in the default organization.
+    """Self-service sign-up: a request for a viewer account in the default organization, pending approval.
 
     It used to take role and organization_id from the caller, unauthenticated, so anyone could make themselves an
-    admin of any organization and read its records. Roles, and users in other organizations, are created by that
-    organization's admin through /admin/users.
+    admin of any organization and read its records. Then it made an active viewer in the organization that holds the
+    real records. Now the account can do nothing until an administrator approves it (/admin/users/{id}/approve), as
+    the owner decided on 2026-11-01. Roles, and users in other organizations, are assigned by admins.
     """
     if payload.role != "viewer" or payload.organization_id is not None:
         raise HTTPException(
@@ -309,32 +320,33 @@ def register(
             detail=f"Username '{payload.username}' already exists",
         )
 
-    organization_id = ensure_default_organization(db).organization_id
+    user = _pending_sign_up(db, username=payload.username, password_hash=hash_password(payload.password),
+                            full_name=payload.full_name, email=payload.email)
+    logger.info("User '%s' signed up and awaits approval", user.username)
+    return user
 
-    user = User(
-        organization_id=organization_id,
-        username=payload.username,
-        password_hash=hash_password(payload.password),
-        role=payload.role,
-        full_name=payload.full_name,
-        email=payload.email,
-    )
+
+def _pending_sign_up(db: Session, *, username: str, password_hash: str, full_name: str | None,
+                     email: str | None) -> User:
+    """A viewer in the default organization that can neither log in nor read anything until an admin approves it."""
+    organization = ensure_default_organization(db)
+    user = User(organization_id=organization.organization_id, username=username, password_hash=password_hash,
+                role="viewer", full_name=full_name, email=email, active=False)
     db.add(user)
+    db.flush()
+    db.add(OrganizationMembership(organization_id=organization.organization_id, user_id=user.user_id, role="viewer",
+                                  status="pending", is_primary=False))
     db.commit()
     db.refresh(user)
-
-    membership = OrganizationMembership(
-        organization_id=organization_id,
-        user_id=user.user_id,
-        role=payload.role,
-        status="active",
-        is_primary=False,
-    )
-    db.add(membership)
-    db.commit()
-
-    logger.info("User '%s' registered with role '%s'", user.username, user.role)
     return user
+
+
+def _inactive_reason(user: User) -> str:
+    """Why an inactive account cannot log in. Only said after the right password, so it reveals nothing to others."""
+    return {
+        "pending": "Your account is waiting for an administrator's approval.",
+        "rejected": "Your sign-up was not approved. Contact your organization's administrator.",
+    }.get(user.approval_status, "Account is disabled")
 
 
 @router.get("/me", response_model=UserResponse)
@@ -394,9 +406,21 @@ def seed_admin(db: Session = Depends(get_db)) -> User:
 )
 def register_organization(
     payload: OrganizationRegistrationRequest,
+    request: Request,
     db: Session = Depends(get_db),
+    actor: User = Depends(require_role(*ADMIN_ROLES)),
 ) -> OrganizationRegistrationResponse:
-    """Create a new organization and its first admin user."""
+    """Create a new organization and its first admin user. Only the main organization's admins may.
+
+    It used to be open to anyone and returned the new admin's tokens, so a stranger could become an admin in seconds.
+    Owner decision (2026-11-01): organizations are created by admins of the main organization only. The new admin
+    signs in with the password set here; the caller gets no session for them.
+    """
+    if actor.organization is None or actor.organization.slug.lower() != DEFAULT_ORGANIZATION_SLUG:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only administrators of the main organization can create organizations",
+        )
     org_exists = (
         db.query(Organization)
         .filter(
@@ -448,17 +472,17 @@ def register_organization(
         is_primary=True,
     )
     db.add(membership)
+    record(db, "admin.organization.created", actor=actor, target_type="organization",
+           target_id=organization.organization_id,
+           detail={"slug": organization.slug, "admin_username": user.username},
+           message=f"Organization {organization.name} created with admin {user.username}", request=request)
     db.commit()
-
-    tokens = _issue_tokens_for(user)
 
     return OrganizationRegistrationResponse(
         organization=organization,
         user_id=user.user_id,
         username=user.username,
         role=user.role or "admin",
-        access_token=tokens.access_token,
-        refresh_token=tokens.refresh_token,
     )
 
 
@@ -499,31 +523,13 @@ def google_login(
 
     user = db.query(User).filter(func.lower(User.email) == func.lower(email)).first()
     if user is None:
-        organization = ensure_default_organization(db)
-        user = User(
-            organization_id=organization.organization_id,
-            username=email,
-            password_hash=hash_password(secrets.token_urlsafe(32)),
-            role="viewer",
-            full_name=claims.get("name") or email,
-            email=email,
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
-        db.add(OrganizationMembership(
-            organization_id=organization.organization_id,
-            user_id=user.user_id,
-            role="viewer",
-            status="active",
-            is_primary=False,
-        ))
-        db.commit()
-        logger.info("Provisioned new user '%s' via Google Sign-In", user.username)
+        # A first Google sign-in is a sign-up like any other: it waits for an administrator's approval.
+        user = _pending_sign_up(db, username=email, password_hash=hash_password(secrets.token_urlsafe(32)),
+                                full_name=claims.get("name") or email, email=email)
+        logger.info("Provisioned new user '%s' via Google Sign-In; awaits approval", user.username)
 
     if not user.active:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_inactive_reason(user))
 
     user.last_login = datetime.now(timezone.utc)
     db.commit()
@@ -545,29 +551,13 @@ def google_login_mock(db: Session = Depends(get_db)) -> TokenResponse:
             detail="Mock Google Sign-In is disabled in production.",
         )
 
-    organization = ensure_default_organization(db)
     user = db.query(User).filter(func.lower(User.username) == "google_demo").first()
     if user is None:
-        user = User(
-            organization_id=organization.organization_id,
-            username="google_demo",
-            password_hash=hash_password(secrets.token_urlsafe(32)),
-            role="viewer",
-            full_name="Google Demo User",
-            email="google-demo@ovulite.local",
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
-        db.add(OrganizationMembership(
-            organization_id=organization.organization_id,
-            user_id=user.user_id,
-            role="viewer",
-            status="active",
-            is_primary=False,
-        ))
-        db.commit()
+        # The demo account is a sign-up too: it waits for approval, like every other new account.
+        user = _pending_sign_up(db, username="google_demo", password_hash=hash_password(secrets.token_urlsafe(32)),
+                                full_name="Google Demo User", email="google-demo@ovulite.local")
+    if not user.active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_inactive_reason(user))
 
     user.last_login = datetime.now(timezone.utc)
     db.commit()

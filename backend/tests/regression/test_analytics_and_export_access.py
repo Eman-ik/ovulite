@@ -1,0 +1,48 @@
+"""Regression: the API served analytics and CSV exports to roles whose screens hide them.
+
+Owner decisions (2026-11-01): exports and analytics are not available to viewers, analytics are blocked for
+embryologists and vets for now (matching the screens), and admin and organization_admin are the same role, so the
+decision-support agent and the file import accept both.
+"""
+import pytest
+
+from .two_organizations import add_user, headers, login
+
+ROLES = ["admin", "organization_admin", "embryologist", "veterinarian", "et team", "researcher", "viewer"]
+ANALYTICS = {"admin", "organization_admin", "researcher"}
+EXPORT = {"admin", "organization_admin", "embryologist", "veterinarian", "et team", "researcher"}
+
+
+@pytest.fixture
+def role_headers(client, db_session, admin_org_id, analytics_records):
+    tokens = {}
+    for role in ROLES:
+        username = f"access_{role.replace(' ', '_')}"
+        add_user(db_session, admin_org_id, username, role)
+        tokens[role] = headers(login(client, username))
+    return tokens
+
+
+@pytest.mark.parametrize("role", ROLES)
+@pytest.mark.parametrize("path", ["/analytics/kpis", "/analytics/donors", "/analytics/biomarkers"])
+def test_analytics_are_for_admins_and_researchers(client, role_headers, role, path):
+    status = client.get(path, headers=role_headers[role]).status_code
+    assert status == (200 if role in ANALYTICS else 403), (role, path, status)
+
+
+@pytest.mark.parametrize("role", ROLES)
+@pytest.mark.parametrize("path", ["/reports/datasets", "/reports/export/transfers"])
+def test_exports_are_for_everyone_but_viewers(client, role_headers, role, path):
+    status = client.get(path, headers=role_headers[role]).status_code
+    assert status == (200 if role in EXPORT else 403), (role, path, status)
+
+
+@pytest.mark.parametrize("role", ["admin", "organization_admin"])
+def test_both_admin_roles_reach_the_agent_and_the_import(client, role_headers, role):
+    assert client.get("/api/autonomous-agent/watchdog/status", headers=role_headers[role]).status_code == 200
+    assert client.get("/import/reports", headers=role_headers[role]).status_code == 200
+
+
+def test_research_views_stay_open_to_viewers(client, role_headers):
+    """Research is not analytics (owner decision); viewers keep it."""
+    assert client.get("/research/outcome-factors", headers=role_headers["viewer"]).status_code == 200

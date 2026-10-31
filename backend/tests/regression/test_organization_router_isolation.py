@@ -34,12 +34,13 @@ def test_another_organization_is_refused(client, two_admins, who, method, suffix
     assert response.status_code == 403, response.text
 
 
-def test_a_self_registered_organization_gets_no_reach_into_others(client, two_admins):
-    registered = client.post("/auth/register-organization", json={
+def test_a_new_organizations_admin_gets_no_reach_into_others(client, two_admins):
+    """Organizations are now created by the main organization's admins (test_organization_creation.py)."""
+    registered = client.post("/auth/register-organization", headers=two_admins["my_headers"], json={
         "organization": {"name": "Stranger Org", "slug": "stranger-org"},
         "admin_username": "stranger_admin", "admin_password": "Stranger!Pass-2026"})
     assert registered.status_code == 201, registered.text
-    stranger = {"Authorization": f"Bearer {registered.json()['access_token']}"}
+    stranger = headers(login(client, "stranger_admin", "Stranger!Pass-2026"))
     for method, suffix in (("GET", "members"), ("GET", "invitations"), ("POST", "invitations")):
         response = client.request(method, f"/organizations/{two_admins['mine']}/{suffix}", headers=stranger,
                                   json=INVITE if method == "POST" else None)

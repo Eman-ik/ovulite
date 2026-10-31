@@ -27,8 +27,8 @@ export const GoogleAuthButton = ({ isDark, onLoading, onError }: GoogleAuthButto
       // page once the user profile loads — no need to navigate here (this
       // used to hardcode "/dashboard", a route that doesn't exist).
       await loginFromGoogle(res.data.access_token, res.data.refresh_token);
-    } catch {
-      onError?.("Demo login failed. Make sure to RESTART your backend.");
+    } catch (err: unknown) {
+      onError?.(apiErrorDetail(err) || "Demo login failed. Make sure to RESTART your backend.");
     } finally {
       setProcessing(false);
       onLoading?.(false);

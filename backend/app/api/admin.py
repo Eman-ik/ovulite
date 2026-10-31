@@ -25,6 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import (
+    ADMIN_ROLES,
     CANONICAL_ROLES,
     ET_WRITE_ROLES,
     LAB_WRITE_ROLES,
@@ -33,8 +34,10 @@ from app.auth.dependencies import (
 )
 from app.auth.security import hash_password
 from app.database import get_db
+from app.models.organization import OrganizationMembership
 from app.models.user import User
 from app.schemas.admin import (
+    AdminApproval,
     AdminPasswordReset,
     AdminUserCreate,
     AdminUserResponse,
@@ -46,11 +49,9 @@ from app.services.audit import record
 
 router = APIRouter()
 
-ADMIN_ROLES = ("admin", "organization_admin")
-
 ROLE_LABELS: dict[str, tuple[str, str]] = {
     "admin": ("Administrator", "Full access, including user management and all clinical data."),
-    "organization_admin": ("Organization Admin", "Full access within this organization."),
+    "organization_admin": ("Organization Admin", "The same access as Administrator."),
     "embryologist": ("Embryologist / Lab", "Owns OPU, IVM, IVF and embryo records. Can run predictions."),
     "veterinarian": ("Veterinarian / ET", "Owns recipients, transfers, pregnancy checks and outcomes."),
     "et team": ("ET Team", "Records transfers, pregnancy checks and outcomes."),
@@ -194,6 +195,11 @@ def update_user(
 ):
     target = _owned(user_id, db, actor)
     changes = payload.model_dump(exclude_unset=True)
+    if changes.get("active") and target.approval_status != "approved":
+        raise HTTPException(
+            status_code=409,
+            detail="This account is a sign-up awaiting approval; approve it instead of activating it.",
+        )
 
     losing_admin = (
         ("role" in changes and changes["role"] not in ADMIN_ROLES)
@@ -208,6 +214,63 @@ def update_user(
     db.commit()
     db.refresh(target)
     return target
+
+
+def _sign_up_membership(target: User, db: Session) -> OrganizationMembership | None:
+    return (
+        db.query(OrganizationMembership)
+        .filter(OrganizationMembership.user_id == target.user_id,
+                OrganizationMembership.organization_id == target.organization_id)
+        .first()
+    )
+
+
+@router.post("/users/{user_id}/approve", response_model=AdminUserResponse)
+def approve_user(
+    user_id: int,
+    payload: AdminApproval | None = None,
+    db: Session = Depends(get_db),
+    actor: User = Depends(require_role(*ADMIN_ROLES)),
+):
+    """Approve a pending sign-up: the account becomes active, as a viewer unless a role is given.
+
+    Self sign-up creates accounts that can do nothing until this is called (owner decision, 2026-11-01). Recorded as
+    its own audit action, with the role granted.
+    """
+    target = _owned(user_id, db, actor)
+    membership = _sign_up_membership(target, db)
+    if membership is None or membership.status not in ("pending", "rejected"):  # a refusal can be reversed
+        raise HTTPException(status_code=409, detail="This account is not awaiting approval.")
+    if payload is not None and payload.role:
+        target.role = payload.role
+    target.active = True
+    membership.status = "active"
+    membership.role = target.role
+    record(db, "admin.user.approved", actor=actor, target_type="user", target_id=target.user_id,
+           detail={"username": target.username, "role": target.role},
+           message=f"Sign-up approved for {target.username} as {target.role}")
+    db.commit()
+    db.refresh(target)
+    return target
+
+
+@router.post("/users/{user_id}/reject", status_code=status.HTTP_204_NO_CONTENT)
+def reject_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    actor: User = Depends(require_role(*ADMIN_ROLES)),
+):
+    """Refuse a pending sign-up. The account stays inactive and is no longer listed as awaiting approval."""
+    target = _owned(user_id, db, actor)
+    membership = _sign_up_membership(target, db)
+    if membership is None or membership.status != "pending":
+        raise HTTPException(status_code=409, detail="This account is not awaiting approval.")
+    membership.status = "rejected"
+    target.active = False
+    record(db, "admin.user.rejected", actor=actor, target_type="user", target_id=target.user_id,
+           detail={"username": target.username}, message=f"Sign-up rejected for {target.username}")
+    db.commit()
+    return None
 
 
 @router.post("/users/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)

@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Building2,
   Check,
+  Clock,
   KeyRound,
   Pencil,
   Plus,
@@ -161,6 +162,7 @@ function UsersPanel() {
   const activeAdmins = users.filter(
     (u) => u.active && (u.role === "admin" || u.role === "organization_admin"),
   ).length;
+  const awaitingApproval = users.filter((u) => u.approval_status === "pending").length;
 
   const run = async (action: () => Promise<void>, success: string) => {
     setBusy(true);
@@ -209,6 +211,14 @@ function UsersPanel() {
 
       {/* The last-admin rule is enforced server-side; saying so here stops the
           operator discovering it as a 409 halfway through a deactivation. */}
+      {awaitingApproval > 0 && (
+        <Banner
+          tone="warn"
+          title={`${awaitingApproval} sign-up${awaitingApproval === 1 ? "" : "s"} awaiting approval`}
+          body="A new account sees nothing until it is approved. Approve makes it a viewer; change the role with Edit."
+        />
+      )}
+
       {activeAdmins === 1 && (
         <Banner
           tone="warn"
@@ -264,7 +274,15 @@ function UsersPanel() {
                     </td>
                     <td className="px-4 py-3 dash-muted">{roleLabel(u.role)}</td>
                     <td className="px-4 py-3">
-                      {u.active ? (
+                      {u.approval_status === "pending" ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#7a5a12]">
+                          <Clock className="h-3.5 w-3.5" /> Awaiting approval
+                        </span>
+                      ) : u.approval_status === "rejected" ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#9d3730]">
+                          <X className="h-3.5 w-3.5" /> Not approved
+                        </span>
+                      ) : u.active ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-[#3F4758]">
                           <Check className="h-3.5 w-3.5" /> Active
                         </span>
@@ -305,7 +323,43 @@ function UsersPanel() {
                             Deactivate
                           </button>
                         )}
-                        {!u.active && (
+                        {/* A sign-up is approved (as a viewer; change the role with Edit), not reactivated: approval
+                            is its own audited action, and the API refuses to activate a pending account directly. */}
+                        {u.approval_status !== "approved" && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              void run(
+                                async () => {
+                                  await api.post(`/admin/users/${u.user_id}/approve`);
+                                },
+                                `${u.username} approved as a viewer.`,
+                              )
+                            }
+                            className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#3F4758] transition hover:bg-[rgba(89, 96, 112,0.10)] disabled:opacity-35"
+                          >
+                            Approve
+                          </button>
+                        )}
+                        {u.approval_status === "pending" && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              void run(
+                                async () => {
+                                  await api.post(`/admin/users/${u.user_id}/reject`);
+                                },
+                                `${u.username}'s sign-up rejected.`,
+                              )
+                            }
+                            className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#9d3730] transition hover:bg-[rgba(157,55,48,0.10)] disabled:opacity-35"
+                          >
+                            Reject
+                          </button>
+                        )}
+                        {!u.active && u.approval_status === "approved" && (
                           <button
                             type="button"
                             disabled={busy}

@@ -930,6 +930,8 @@ export interface AdminUser {
   organization_id: number | null;
   created_at: string | null;
   last_login: string | null;
+  /** "pending" or "rejected" for a self sign-up awaiting, or refused, an admin's approval. */
+  approval_status: "approved" | "pending" | "rejected";
 }
 
 /** A role plus what it actually grants, served from the same tuples the API

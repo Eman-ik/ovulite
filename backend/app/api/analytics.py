@@ -13,7 +13,8 @@ Provides:
 - GET /analytics/biomarkers   — CL/BC/heat_day sweet-spot analysis
 - POST /analytics/run         — recompute now instead of reusing the cached result
 
-Every endpoint is computed from the signed-in user's organization's records in PostgreSQL
+Analytics are for admins and researchers (ANALYTICS_ROLES). Every endpoint is computed from the signed-in user's
+organization's records in PostgreSQL
 (app/services/analytics_data.py). They used to serve JSON files built from one CSV export, the same for every
 organization, so any organization could read another's donor tags and rates.
 """
@@ -25,7 +26,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user, require_role
+from app.auth.dependencies import ADMIN_ROLES, ANALYTICS_ROLES, require_role
 from app.database import get_db
 from app.models.user import User
 
@@ -85,19 +86,19 @@ def _part(db: Session, user: User, key: str, what: str):
 # ── KPIs ─────────────────────────────────────────────────
 
 @router.get("/kpis", response_model=KPIResponse)
-def get_kpis(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_kpis(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     """Get core reproductive KPIs."""
     return KPIResponse(**_part(db, current_user, "kpis", "KPI data"))
 
 
 @router.get("/trends", response_model=list[MonthlyTrend])
-def get_trends(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_trends(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     """Get monthly KPI trends."""
     return [MonthlyTrend(**d) for d in _part(db, current_user, "monthly_trends", "Trend data")]
 
 
 @router.get("/funnel", response_model=FunnelResponse)
-def get_funnel(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_funnel(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     """Get IVF funnel metrics."""
     return FunnelResponse(stages=[FunnelStage(**s) for s in _part(db, current_user, "ivf_funnel", "Funnel data")])
 
@@ -105,20 +106,20 @@ def get_funnel(db: Session = Depends(get_db), current_user: User = Depends(get_c
 # ── Protocol Analysis ────────────────────────────────────
 
 @router.get("/protocols", response_model=ProtocolRatesResponse)
-def get_protocol_rates(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_protocol_rates(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     """Get pregnancy rates per protocol with confidence intervals."""
     data = _part(db, current_user, "protocol_rates", "Protocol data")
     return ProtocolRatesResponse(protocols=data, total=len(data))
 
 
 @router.get("/protocols/regression", response_model=ProtocolRegression)
-def get_protocol_regression(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_protocol_regression(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     """Get logistic regression results for protocol effectiveness."""
     return ProtocolRegression(**_part(db, current_user, "protocol_regression", "Regression data"))
 
 
 @router.get("/protocols/importance", response_model=ProtocolImportance)
-def get_protocol_importance(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_protocol_importance(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     """Get permutation importance for protocol features."""
     return ProtocolImportance(**_part(db, current_user, "protocol_importance", "Importance data"))
 
@@ -126,20 +127,20 @@ def get_protocol_importance(db: Session = Depends(get_db), current_user: User = 
 # ── Donor Analysis ───────────────────────────────────────
 
 @router.get("/donors", response_model=DonorStatsResponse)
-def get_donor_stats(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_donor_stats(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     """Get per-donor pregnancy rates and performance metrics."""
     data = _part(db, current_user, "donor_performance", "Donor data")
     return DonorStatsResponse(donors=data, total=len(data))
 
 
 @router.get("/donors/trends", response_model=DonorTrendsResponse)
-def get_donor_trends(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_donor_trends(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     """Get monthly pregnancy rate trends for top donors."""
     return DonorTrendsResponse(trends=_part(db, current_user, "donor_trends", "Donor trend data"))
 
 
 @router.get("/breeds", response_model=BreedStatsResponse)
-def get_breed_stats(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_breed_stats(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     """Get pregnancy rates by donor breed."""
     data = _part(db, current_user, "breed_stats", "Breed data")
     return BreedStatsResponse(breeds=data, total=len(data))
@@ -148,7 +149,7 @@ def get_breed_stats(db: Session = Depends(get_db), current_user: User = Depends(
 # ── Biomarker Analysis ───────────────────────────────────
 
 @router.get("/biomarkers", response_model=BiomarkersResponse)
-def get_biomarkers(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_biomarkers(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     """Get biomarker sweet-spot analysis (CL, BC score, heat day)."""
     data = _part(db, current_user, "biomarkers", "Biomarker data")
 
@@ -166,7 +167,7 @@ def get_biomarkers(db: Session = Depends(get_db), current_user: User = Depends(g
 @router.post("/run")
 def run_pipeline(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role("admin", "organization_admin")),
+    current_user: User = Depends(require_role(*ADMIN_ROLES)),
 ):
     """Recompute this organization's analytics now, instead of reusing the cached result."""
     result = _organization_analytics(db, current_user, fresh=True)

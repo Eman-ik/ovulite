@@ -42,8 +42,9 @@ def test_sign_up_still_makes_a_viewer_in_the_default_organization(client, db_ses
     user = db_session.query(User).filter_by(username="new_signup").one()
     assert user.role == "viewer"
     assert db_session.get(Organization, user.organization_id).slug == "ovulite-default"
+    # It waits for an administrator's approval before it can log in (tests/regression/test_sign_up_approval.py).
     login = client.post("/auth/login", data={"username": "new_signup", "password": "Signup!2026"})
-    assert login.status_code == 200, login.text
+    assert login.status_code == 403, login.text
 
 
 @pytest.mark.parametrize("configured", [None, "short-pw", "ovulite2026"])

@@ -19,7 +19,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.transfers import _clean_pregnancy_result
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import EXPORT_ROLES, require_role
 from app.database import get_db
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
@@ -54,7 +54,7 @@ def _stream(rows: list[dict], filename: str) -> StreamingResponse:
 
 
 @router.get("/datasets")
-def list_datasets(_current_user: User = Depends(get_current_user)) -> dict:
+def list_datasets(_current_user: User = Depends(require_role(*EXPORT_ROLES))) -> dict:
     """What can be exported, so the UI offers only real options."""
     return {"datasets": [{"key": k, "description": v} for k, v in DATASETS.items()]}
 
@@ -65,7 +65,7 @@ def export(
     date_from: date | None = Query(None),
     date_to: date | None = Query(None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(*EXPORT_ROLES)),
 ):
     """Export one dataset as CSV, scoped to the caller's organization."""
     if dataset not in DATASETS:

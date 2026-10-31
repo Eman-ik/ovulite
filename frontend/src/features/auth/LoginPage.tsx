@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { getRoleLandingPath } from "@/lib/roleRoutes";
+import { apiErrorDetail } from "@/lib/useApiQuery";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 
 const inputClass =
@@ -40,6 +41,9 @@ export function LoginPage() {
       const status = (err as { response?: { status?: number } }).response?.status;
       if (status === 401) {
         setError("Wrong username or password. Please try again.");
+      } else if (status === 403) {
+        // The password was right, but the account cannot sign in: awaiting approval, not approved, or disabled.
+        setError(apiErrorDetail(err) ?? "This account cannot sign in.");
       } else {
         setError(err instanceof Error ? err.message : "Login failed. Please try again.");
       }
