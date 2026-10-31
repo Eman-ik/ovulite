@@ -24,9 +24,13 @@ dist/
 # Docker
 docker-compose.override.yml
 
-# Environment
+# Environment: local settings and secrets (.env.local, .env.production, a PowerShell env script, password files)
 .env
+.env.*
 !.env.example
+!.env.*.example
+dev-env.ps1
+*.pw
 
 # IDE
 .vscode/settings.json

@@ -27,7 +27,10 @@ cd backend && DATABASE_URL="postgresql://ovulite:ovulite_dev_password@127.0.0.1:
   creates that table as VARCHAR(64), or widens a narrower one, before migrating. Tested on a fresh database, on one
   left at 001 by the old code, and on one already at head. SQLite never showed it (no length limits).
 - Logins: `admin` / `lab_tech` / `et_tech` / `test_vet` / `researcher` / `test_viewer`, password `ovulite2026`.
-  `/auth/login` takes **form-encoded** fields, not JSON.
+  `/auth/login` takes **form-encoded** fields, not JSON. These are development logins only: with
+  `ENVIRONMENT=production` no first admin is created unless `OVULITE_INITIAL_ADMIN_PASSWORD` (12+ characters) is set,
+  and `/auth/seed` and `/auth/google/mock` are refused. `/auth/register` only makes viewers in the default organization;
+  roles are assigned through `/admin/users`.
 
 **Do not kill or restart a server the user is running** without asking first. Ask, or add an
 entry to `.claude/launch.json` and use the preview tooling.

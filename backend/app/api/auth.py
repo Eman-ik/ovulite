@@ -70,6 +70,22 @@ def ensure_default_organization(db: Session) -> Organization:
     return organization
 
 
+# The documented development login. A production database never gets it: there the first admin's password must come
+# from OVULITE_INITIAL_ADMIN_PASSWORD, or a fresh deployment would open with a password published in the repository.
+_DEV_ADMIN_PASSWORD = "ovulite2026"
+_MIN_INITIAL_ADMIN_PASSWORD = 12
+
+
+def _initial_admin_password() -> str | None:
+    """The first admin's password, or None in production when none safe is configured."""
+    configured = os.getenv("OVULITE_INITIAL_ADMIN_PASSWORD")
+    if ENVIRONMENT != "production":
+        return configured or _DEV_ADMIN_PASSWORD
+    if not configured or len(configured) < _MIN_INITIAL_ADMIN_PASSWORD or configured == _DEV_ADMIN_PASSWORD:
+        return None
+    return configured
+
+
 def ensure_default_admin(db: Session) -> bool:
     """Create the default admin user if the database is empty.
 
@@ -79,12 +95,21 @@ def ensure_default_admin(db: Session) -> bool:
     if user_count > 0:
         return False
 
+    password = _initial_admin_password()
+    if password is None:
+        logger.warning(
+            "No users exist and OVULITE_INITIAL_ADMIN_PASSWORD is unset, shorter than %d characters, or the "
+            "development password; not creating an admin in production.",
+            _MIN_INITIAL_ADMIN_PASSWORD,
+        )
+        return False
+
     organization = ensure_default_organization(db)
 
     admin = User(
         organization_id=organization.organization_id,
         username="admin",
-        password_hash=hash_password("ovulite2026"),
+        password_hash=hash_password(password),
         role="admin",
         full_name="System Administrator",
     )
@@ -235,10 +260,21 @@ def register(
     payload: UserCreate,
     db: Session = Depends(get_db),
 ) -> User:
-    """Register a new user account.
+    """Self-service sign-up: a viewer account in the default organization.
 
-    Open for initial setup; should be admin-only in production.
+    It used to take role and organization_id from the caller, unauthenticated, so anyone could make themselves an
+    admin of any organization and read its records. Roles, and users in other organizations, are created by that
+    organization's admin through /admin/users.
     """
+    if payload.role != "viewer" or payload.organization_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sign-up creates a viewer account in the default organization. "
+                   "An organization's administrator assigns roles from the Users page.",
+        )
+    if len(payload.password) < 8:
+        raise HTTPException(status_code=422, detail="Password must be at least 8 characters")
+
     existing = db.query(User).filter(func.lower(User.username) == func.lower(payload.username)).first()
     if existing:
         raise HTTPException(
@@ -246,16 +282,7 @@ def register(
             detail=f"Username '{payload.username}' already exists",
         )
 
-    organization_id = payload.organization_id
-    if organization_id is None:
-        organization_id = ensure_default_organization(db).organization_id
-    else:
-        organization = db.query(Organization).filter(Organization.organization_id == organization_id).first()
-        if organization is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Organization '{organization_id}' not found",
-            )
+    organization_id = ensure_default_organization(db).organization_id
 
     user = User(
         organization_id=organization_id,
@@ -317,8 +344,14 @@ def seed_admin(db: Session = Depends(get_db)) -> User:
     """Create the default admin user if no users exist.
 
     This is a one-time bootstrap endpoint. Returns 409 if any user
-    already exists in the database.
+    already exists in the database. Unauthenticated, so it is refused in production, where startup creates the first
+    admin from OVULITE_INITIAL_ADMIN_PASSWORD.
     """
+    if ENVIRONMENT == "production":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Bootstrap seeding is disabled in production; set OVULITE_INITIAL_ADMIN_PASSWORD instead.",
+        )
     if not ensure_default_admin(db):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
