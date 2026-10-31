@@ -47,13 +47,14 @@ class OrganizationInvitationCreate(BaseModel):
     notes: Optional[str] = None
 
 
-class OrganizationInvitationResponse(BaseModel):
+class OrganizationInvitationSummary(BaseModel):
+    """An invitation as listed: everything but its token, which is shown once, when the invitation is created."""
+
     invitation_id: int
     organization_id: int
     email: EmailStr
     role: str
     invited_by_user_id: int
-    token: str
     status: str
     expires_at: datetime
     accepted_at: Optional[datetime] = None
@@ -61,6 +62,10 @@ class OrganizationInvitationResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class OrganizationInvitationResponse(OrganizationInvitationSummary):
+    token: str
 
 
 class OrganizationRegistrationRequest(BaseModel):

@@ -14,11 +14,27 @@ from app.models.user import User
 from app.schemas.organization import (
     OrganizationInvitationCreate,
     OrganizationInvitationResponse,
+    OrganizationInvitationSummary,
     OrganizationMembershipResponse,
     OrganizationResponse,
 )
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
+
+
+def _require_own_organization(current_user: User, organization_id: int, action: str) -> None:
+    """Members and invitations are managed by the organization's own admins only.
+
+    `admin` used to pass for any organization_id. But admin is a per-organization role, and anyone can become one of
+    a new organization through /auth/register-organization, so that let a stranger list organization 1's members and
+    plant admin invitations in it. A platform-wide administrator, if one is wanted, needs its own flag that
+    self-registration can never grant.
+    """
+    if current_user.organization_id != organization_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"You cannot {action} another organization",
+        )
 
 
 @router.get("/me", response_model=OrganizationResponse)
@@ -40,11 +56,7 @@ def create_invitation(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> OrganizationInvitation:
-    if current_user.organization_id != organization_id and current_user.role != "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You cannot manage invitations for another organization",
-        )
+    _require_own_organization(current_user, organization_id, "manage invitations for")
 
     organization = db.query(Organization).filter(Organization.organization_id == organization_id).first()
     if organization is None:
@@ -68,7 +80,7 @@ def create_invitation(
 
 @router.get(
     "/{organization_id}/invitations",
-    response_model=list[OrganizationInvitationResponse],
+    response_model=list[OrganizationInvitationSummary],
     dependencies=[Depends(require_role("admin", "organization_admin"))],
 )
 def list_invitations(
@@ -76,11 +88,7 @@ def list_invitations(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[OrganizationInvitation]:
-    if current_user.organization_id != organization_id and current_user.role != "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You cannot view invitations for another organization",
-        )
+    _require_own_organization(current_user, organization_id, "view invitations for")
 
     return (
         db.query(OrganizationInvitation)
@@ -100,11 +108,7 @@ def list_members(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[OrganizationMembership]:
-    if current_user.organization_id != organization_id and current_user.role != "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You cannot view members for another organization",
-        )
+    _require_own_organization(current_user, organization_id, "view members of")
 
     return (
         db.query(OrganizationMembership)
