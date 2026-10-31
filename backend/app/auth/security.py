@@ -15,25 +15,50 @@ from passlib.context import CryptContext
 logger = logging.getLogger(__name__)
 
 _INSECURE_DEFAULT_SECRET = "change-me-in-production-use-openssl-rand-hex-32"
-_configured_secret = os.getenv("SECRET_KEY")
-ENVIRONMENT = os.getenv("ENVIRONMENT", "development").lower()
+# Signing keys that appear in this repository (the placeholder, the Jenkinsfile, the CI workflow). Anyone can read
+# them, so a production server must never sign tokens with one.
+_PUBLISHED_SECRETS = {
+    _INSECURE_DEFAULT_SECRET,
+    "ovulite-secret-key",
+    "test-secret-key-for-ci",
+    "test-jwt-secret-for-ci",
+}
+_MIN_PRODUCTION_SECRET_LENGTH = 32
+ENVIRONMENTS = ("development", "test", "production")
 
-if not _configured_secret:
-    if ENVIRONMENT == "production":
+# The deployment mode must be stated. It used to default to development, so a deployment that forgot it ran with
+# the placeholder signing key, the published admin password and the password-less demo login. Local work states
+# ENVIRONMENT=development (backend/.env.example, CLAUDE.md); the test suite sets ENVIRONMENT=test.
+ENVIRONMENT = (os.getenv("ENVIRONMENT") or "").strip().lower()
+if ENVIRONMENT not in ENVIRONMENTS:
+    raise RuntimeError(
+        f"ENVIRONMENT must be one of {', '.join(ENVIRONMENTS)} (got {ENVIRONMENT or 'nothing'}). Refusing to start "
+        "rather than guess: set ENVIRONMENT=development for local work, ENVIRONMENT=production for a deployment."
+    )
+
+_configured_secret = os.getenv("SECRET_KEY")
+if ENVIRONMENT == "production":
+    if not _configured_secret:
         raise RuntimeError(
             "SECRET_KEY is not set. Per NFR-SEC-05, secrets must come from environment/secrets "
-            "management, not source defaults â€” refusing to start in production without one."
+            "management, not source defaults — refusing to start in production without one."
         )
+    if _configured_secret in _PUBLISHED_SECRETS:
+        raise RuntimeError(
+            "SECRET_KEY is a value published in this repository while ENVIRONMENT=production. "
+            "Generate a real secret (e.g. `openssl rand -hex 32`) and set it via .env/secrets management."
+        )
+    if len(_configured_secret) < _MIN_PRODUCTION_SECRET_LENGTH:
+        raise RuntimeError(
+            f"SECRET_KEY is shorter than {_MIN_PRODUCTION_SECRET_LENGTH} characters while ENVIRONMENT=production. "
+            "Generate one with `openssl rand -hex 32`."
+        )
+elif not _configured_secret:
     logger.warning(
         "SECRET_KEY is not set; using the documented development placeholder. "
-        "This is only safe outside production â€” set a real SECRET_KEY in .env before deploying."
+        "This is only safe outside production — set a real SECRET_KEY in .env before deploying."
     )
     _configured_secret = _INSECURE_DEFAULT_SECRET
-elif _configured_secret == _INSECURE_DEFAULT_SECRET and ENVIRONMENT == "production":
-    raise RuntimeError(
-        "SECRET_KEY is still the documented placeholder value while ENVIRONMENT=production. "
-        "Generate a real secret (e.g. `openssl rand -hex 32`) and set it via .env/secrets management."
-    )
 
 SECRET_KEY = _configured_secret
 ALGORITHM = os.getenv("ALGORITHM", "HS256")

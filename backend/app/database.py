@@ -30,6 +30,9 @@ else:
 engine = create_engine(
     DATABASE_URL,
     echo=os.getenv("SQLALCHEMY_ECHO", "false").lower() == "true",
+    # Keep bound values out of exception messages. A failed INSERT INTO users otherwise carried the password hash
+    # into the error log (and, before the error handler stopped echoing exceptions, into the response).
+    hide_parameters=True,
     **engine_args
 )
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)

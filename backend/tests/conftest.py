@@ -14,8 +14,11 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.database import Base, get_db
+# The API refuses to start without a stated ENVIRONMENT; the suite runs as "test" unless the caller says otherwise.
+os.environ.setdefault("ENVIRONMENT", "test")
+
+from app.main import app  # noqa: E402
+from app.database import Base, get_db  # noqa: E402
 
 
 # Test database URL - use in-memory SQLite for speed or PostgreSQL for production-like tests

@@ -7,6 +7,10 @@ on:
     branches: [main, develop]
   workflow_dispatch:
 
+# The API refuses to start without a stated deployment mode (app/auth/security.py).
+env:
+  ENVIRONMENT: test
+
 jobs:
   lint:
     name: Code Quality (Lint)
