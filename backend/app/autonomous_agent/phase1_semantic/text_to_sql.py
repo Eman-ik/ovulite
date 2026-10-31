@@ -107,46 +107,6 @@ class SQLQueryEngine:
                 return [{"result": r} for r in results]
         
         return []
-    
-    def get_upcoming_et_records(self) -> List[Dict[str, Any]]:
-        """
-        Get all upcoming ET records (next 7 days).
-        Utility method for Phase 3 watchdog.
-        """
-        query = """
-        SELECT 
-            transfer_id,
-            et_number,
-            et_date,
-            recipient_id,
-            farm_location,
-            created_at
-        FROM et_transfers
-        WHERE et_date >= CURRENT_DATE 
-          AND et_date <= CURRENT_DATE + INTERVAL '7 days'
-        ORDER BY et_date ASC;
-        """
-        
-        return self.db.run(query, fetch="all")
-    
-    def get_low_confidence_predictions(self, threshold: float = 0.85) -> List[Dict[str, Any]]:
-        """
-        Get predictions with confidence below threshold.
-        Utility method for Phase 2 diagnostics.
-        """
-        query = f"""
-        SELECT 
-            p.prediction_id,
-            p.transfer_id,
-            p.model_name,
-            p.probability,
-            p.confidence_lower,
-            p.shap_json,
-            p.predicted_at
-        FROM predictions p
-        WHERE p.confidence_lower < {threshold}
-          AND p.predicted_at >= NOW() - INTERVAL '24 hours'
-        ORDER BY p.confidence_lower ASC;
-        """
-        
-        return self.db.run(query, fetch="all")
+
+    # get_upcoming_et_records and get_low_confidence_predictions were removed: they read every organization's
+    # rows. Use the organization-scoped reads in app.autonomous_agent.phase3_watchdog.watchdog instead.
