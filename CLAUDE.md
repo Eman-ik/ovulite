@@ -11,10 +11,15 @@ docker-compose hostname `@db:5432` — `app/database.py` silently falls back to 
 an empty app is almost always this.
 
 ```bash
-# Backend — the DATABASE_URL is not optional
-cd backend && DATABASE_URL="postgresql://ovulite:ovulite_dev_password@127.0.0.1:5432/ovulite" \
+# Backend — the DATABASE_URL is not optional, and neither is ENVIRONMENT
+cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite:ovulite_dev_password@127.0.0.1:5432/ovulite" \
   ./venv/Scripts/python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+
+- `ENVIRONMENT` must be `development`, `test` or `production`; the API refuses to start without it rather than
+  assume development (the test suite sets `test` in `tests/conftest.py`). Production also refuses a missing,
+  published (placeholder, Jenkinsfile, CI) or under-32-character `SECRET_KEY`. Scripts that import
+  `app.auth.security` (`seed_admin.py`, `seed_roles_local.py`) need it too.
 
 - Frontend dev server: **port 5174** (`npm run dev` in `frontend/`). SETUP.md says 5173; it is wrong.
 - Postgres runs on the host, not in Docker. Docker Desktop does not start in this environment.
@@ -68,7 +73,13 @@ entry to `.claude/launch.json` and use the preview tooling.
   values; "Non Pregnant"/"Not pregnant" are Open). Never test for the substring "pregnant": the old loaders did,
   and saved "Non Pregnant" as Pregnant.
 - Multi-tenancy is `OrganizationScopedMixin` with **no automatic query filtering**. Every
-  endpoint must filter `organization_id` itself, including after joins.
+  endpoint must filter `organization_id` itself, including after joins. Writes are guarded centrally:
+  `app/services/tenancy.py` refuses, on every flush, a row whose foreign key points at another organization's row
+  (or a missing one) with 422 "`<field>` does not identify a record in your organization". Tests that share one
+  session across requests must discard the refused changes (see `tests/regression/test_cross_organization_references.py`).
+- Tokens carry a login session id (`sid`) and a password fingerprint (`pwv`). Logout revokes the session (access and
+  refresh); a password change invalidates every earlier token; refresh tokens are rotated and a replayed one ends its
+  session. Tokens without `sid`/`pwv` are refused.
 - The audit listener carries its actor on `Session.info`, not a ContextVar (FastAPI runs sync
   dependencies in a worker thread), and writes in `after_flush`, not `before_flush` (no primary
   key exists yet in `before_flush`). See `backend/app/services/audit.py`.
@@ -140,8 +151,9 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
 - **Dashboard chart gallery:** `components/dashboard/ChartGallery.tsx` shows ten programme charts. Each has its
   own controls (View, Measure, Period, Min transfers) and a "What it shows" takeaway computed from the rows it
   draws. Data comes from `GET /dashboard/charts` (`backend/app/api/dashboard.py`), computed from transfer records
-  under the dashboard filters; with no date range it covers the whole programme. The `/analytics/*` endpoints read
-  static artifact files, not the database, so the gallery must not use them. Clicking a bar, slice, bubble or
+  under the dashboard filters; with no date range it covers the whole programme. The `/analytics/*` endpoints are
+  computed per organization from the database (`app/services/analytics_data.py`) but take no dashboard filters, so
+  the gallery does not use them. Clicking a bar, slice, bubble or
   period sets the matching dashboard filter (breed, fresh/frozen, protocol, donor, or the period's dates); the active
   filters show as chips above the charts. Faded bars, segments, bubbles and columns have fewer than 20 transfers with
   a result. Live births are not in the funnel's steepest-drop claim: no calving outcome is recorded for this
