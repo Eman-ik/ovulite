@@ -10,6 +10,9 @@ Tests:
 """
 import pytest
 
+# Analytics are computed from the caller's organization's records; these tests need some.
+pytestmark = pytest.mark.usefixtures("analytics_records")
+
 
 @pytest.mark.integration
 class TestAnalyticsKPIEndpoint:

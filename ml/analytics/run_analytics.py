@@ -104,21 +104,13 @@ def load_et_data(csv_path: Path | None = None) -> "pd.DataFrame":
 
 
 def run_analytics(csv_path: Path | None = None, save_dir: Path | None = None) -> dict:
-    """Run full analytics pipeline.
+    """Run full analytics pipeline over a CSV and save the results as JSON artifacts.
 
+    This is the offline tool. The API does not read these artifacts: it runs compute_analytics() over the signed-in
+    organization's own records (backend/app/services/analytics_data.py).
     Returns dict with all analytics results.
     """
-    import pandas as pd
-
-    from ml.analytics.biomarker_analysis import all_biomarker_sweetspots
     from ml.analytics.config import ARTIFACTS_DIR
-    from ml.analytics.donor_analysis import breed_stats, donor_performance, donor_trends
-    from ml.analytics.kpi import compute_kpis, ivf_funnel, monthly_kpi_trends
-    from ml.analytics.protocol_analysis import (
-        protocol_logistic_regression,
-        protocol_pregnancy_rates,
-        protocol_shap_importance,
-    )
 
     if save_dir is None:
         save_dir = ARTIFACTS_DIR
@@ -129,6 +121,36 @@ def run_analytics(csv_path: Path | None = None, save_dir: Path | None = None) ->
 
     df = load_et_data(csv_path)
     logger.info(f"Loaded {len(df)} ET records")
+
+    results = compute_analytics(df)
+
+    # ── Save artifacts ──
+    save_dir.mkdir(parents=True, exist_ok=True)
+    for key, data in results.items():
+        with open(save_dir / f"{key}.json", "w") as f:
+            json.dump(data, f, indent=2, default=str)
+
+    logger.info(f"Analytics artifacts saved to {save_dir}")
+    logger.info("=" * 60)
+
+    return results
+
+
+def compute_analytics(df: "pd.DataFrame") -> dict:
+    """Every analytics result for one set of transfer records, in memory. Nothing is written.
+
+    df has one row per transfer, with `pregnant` 1 (Pregnant), 0 (Open) or missing (no result, or Recheck).
+    """
+    from ml.analytics.biomarker_analysis import all_biomarker_sweetspots
+    from ml.analytics.donor_analysis import breed_stats, donor_performance, donor_trends
+    from ml.analytics.kpi import compute_kpis, ivf_funnel, monthly_kpi_trends
+    from ml.analytics.protocol_analysis import (
+        protocol_logistic_regression,
+        protocol_pregnancy_rates,
+        protocol_shap_importance,
+    )
+
+    logger = logging.getLogger(__name__)
 
     # ── KPIs ──
     logger.info("Computing KPIs...")
@@ -152,10 +174,7 @@ def run_analytics(csv_path: Path | None = None, save_dir: Path | None = None) ->
     logger.info("Biomarker sweet-spot analysis...")
     biomarkers = all_biomarker_sweetspots(df)
 
-    # ── Save artifacts ──
-    save_dir.mkdir(parents=True, exist_ok=True)
-
-    results = {
+    return {
         "kpis": kpis,
         "monthly_trends": monthly,
         "ivf_funnel": funnel,
@@ -167,15 +186,6 @@ def run_analytics(csv_path: Path | None = None, save_dir: Path | None = None) ->
         "breed_stats": breeds.to_dict(orient="records"),
         "biomarkers": biomarkers,
     }
-
-    for key, data in results.items():
-        with open(save_dir / f"{key}.json", "w") as f:
-            json.dump(data, f, indent=2, default=str)
-
-    logger.info(f"Analytics artifacts saved to {save_dir}")
-    logger.info("=" * 60)
-
-    return results
 
 
 def main():

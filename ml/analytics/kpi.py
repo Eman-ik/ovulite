@@ -50,7 +50,9 @@ def compute_kpis(df: pd.DataFrame) -> dict:
     fresh_frozen = {}
     if "fresh_or_frozen" in df.columns:
         for ff_type, group in df.groupby("fresh_or_frozen"):
-            n = len(group)
+            # Like the programme rate: pregnant over transfers with a result. Transfers still waiting for one (or a
+            # Recheck) are not counted as failures.
+            n = int(group["pregnant"].notna().sum())
             n_preg = int(group["pregnant"].sum())
             fresh_frozen[str(ff_type)] = {
                 "n": n,

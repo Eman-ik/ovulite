@@ -1,11 +1,8 @@
 import logging
 import os
-import sys
 import time
 import uuid
 from contextlib import asynccontextmanager
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -56,36 +53,6 @@ from app.logging_config import setup_logging
 setup_logging()
 
 logger = logging.getLogger(__name__)
-
-
-def _warm_analytics_cache():
-    """Pre-compute analytics artifacts in background during startup."""
-    try:
-        logger.info("Warming analytics cache...")
-        _project_root = Path(__file__).resolve().parent.parent.parent
-        if str(_project_root) not in sys.path:
-            sys.path.insert(0, str(_project_root))
-        
-        from ml.analytics.run_analytics import run_analytics
-        run_analytics()
-        logger.info("Analytics cache warmed successfully")
-    except Exception as e:
-        logger.warning("Failed to warm analytics cache: %s", e)
-
-
-def _warm_qc_cache():
-    """Pre-compute QC artifacts in background during startup."""
-    try:
-        logger.info("Warming QC cache...")
-        _project_root = Path(__file__).resolve().parent.parent.parent
-        if str(_project_root) not in sys.path:
-            sys.path.insert(0, str(_project_root))
-        
-        from ml.qc.run_pipeline import run_qc_pipeline
-        run_qc_pipeline()
-        logger.info("QC cache warmed successfully")
-    except Exception as e:
-        logger.warning("Failed to warm QC cache: %s", e)
 
 
 from app.database import Base, engine, SessionLocal

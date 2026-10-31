@@ -11,17 +11,22 @@ Provides:
 - GET /analytics/donors/trends — donor monthly trends
 - GET /analytics/breeds       — breed-level stats
 - GET /analytics/biomarkers   — CL/BC/heat_day sweet-spot analysis
-- POST /analytics/run         — trigger analytics pipeline
+- POST /analytics/run         — recompute now instead of reusing the cached result
+
+Every endpoint is computed from the signed-in user's organization's records in PostgreSQL
+(app/services/analytics_data.py). They used to serve JSON files built from one CSV export, the same for every
+organization, so any organization could read another's donor tags and rates.
 """
 
-import json
 import logging
 import sys
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, require_role
+from app.database import get_db
 from app.models.user import User
 
 from app.schemas.analytics import (
@@ -42,7 +47,7 @@ from app.schemas.analytics import (
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-# Resolve repository root for both layouts:
+# Resolve repository root for both layouts, so ml.analytics imports:
 # - Docker: /app/app/api/analytics.py -> /app
 # - Local:  <repo>/backend/app/api/analytics.py -> <repo>
 _base_root = Path(__file__).resolve().parents[2]
@@ -55,138 +60,102 @@ else:
 if str(_project_root) not in sys.path:
     sys.path.insert(0, str(_project_root))
 
-_ARTIFACTS_DIR = _project_root / "ml" / "artifacts" / "analytics"
+
+def _organization_analytics(db: Session, user: User, *, fresh: bool = False) -> dict:
+    if user.organization_id is None:
+        raise HTTPException(403, "User is not assigned to an organization")
+    from app.services.analytics_data import run_organization_analytics
+
+    try:
+        return run_organization_analytics(db, user.organization_id, fresh=fresh)
+    except Exception:
+        logger.exception("Analytics failed for organization %s", user.organization_id)
+        raise HTTPException(503, "Analytics could not be computed from your organization's records")
 
 
-def _load_artifact(filename: str):
-    """Load a JSON artifact from analytics artifacts directory."""
-    path = _ARTIFACTS_DIR / filename
-    if not path.exists():
-        return None
-    with open(path) as f:
-        return json.load(f)
-
-
-def _ensure_data():
-    """Run analytics pipeline if no artifacts exist."""
-    if not _ARTIFACTS_DIR.exists() or not any(_ARTIFACTS_DIR.iterdir()):
-        try:
-            from ml.analytics.run_analytics import run_analytics
-            run_analytics()
-        except Exception as e:
-            logger.exception("Analytics pipeline failed")
-            raise HTTPException(503, f"Analytics pipeline not available: {e}")
+def _part(db: Session, user: User, key: str, what: str):
+    data = _organization_analytics(db, user).get(key)
+    if data is None:
+        raise HTTPException(404, f"{what} not available: your organization has no transfer records to compute it from")
+    if isinstance(data, dict) and "error" in data:  # e.g. too few records to fit the protocol regression
+        raise HTTPException(404, f"{what} not available: {data['error']}")
+    return data
 
 
 # ── KPIs ─────────────────────────────────────────────────
 
 @router.get("/kpis", response_model=KPIResponse)
-async def get_kpis(_current_user: User = Depends(get_current_user)):
+def get_kpis(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get core reproductive KPIs."""
-    _ensure_data()
-    data = _load_artifact("kpis.json")
-    if data is None:
-        raise HTTPException(404, "KPI data not available")
-    return KPIResponse(**data)
+    return KPIResponse(**_part(db, current_user, "kpis", "KPI data"))
 
 
 @router.get("/trends", response_model=list[MonthlyTrend])
-async def get_trends(_current_user: User = Depends(get_current_user)):
+def get_trends(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get monthly KPI trends."""
-    _ensure_data()
-    data = _load_artifact("monthly_trends.json")
-    if data is None:
-        raise HTTPException(404, "Trend data not available")
-    return [MonthlyTrend(**d) for d in data]
+    return [MonthlyTrend(**d) for d in _part(db, current_user, "monthly_trends", "Trend data")]
 
 
 @router.get("/funnel", response_model=FunnelResponse)
-async def get_funnel(_current_user: User = Depends(get_current_user)):
+def get_funnel(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get IVF funnel metrics."""
-    _ensure_data()
-    data = _load_artifact("ivf_funnel.json")
-    if data is None:
-        raise HTTPException(404, "Funnel data not available")
-    return FunnelResponse(stages=[FunnelStage(**s) for s in data])
+    return FunnelResponse(stages=[FunnelStage(**s) for s in _part(db, current_user, "ivf_funnel", "Funnel data")])
 
 
 # ── Protocol Analysis ────────────────────────────────────
 
 @router.get("/protocols", response_model=ProtocolRatesResponse)
-async def get_protocol_rates(_current_user: User = Depends(get_current_user)):
+def get_protocol_rates(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get pregnancy rates per protocol with confidence intervals."""
-    _ensure_data()
-    data = _load_artifact("protocol_rates.json")
-    if data is None:
-        raise HTTPException(404, "Protocol data not available")
+    data = _part(db, current_user, "protocol_rates", "Protocol data")
     return ProtocolRatesResponse(protocols=data, total=len(data))
 
 
 @router.get("/protocols/regression", response_model=ProtocolRegression)
-async def get_protocol_regression(_current_user: User = Depends(get_current_user)):
+def get_protocol_regression(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get logistic regression results for protocol effectiveness."""
-    _ensure_data()
-    data = _load_artifact("protocol_regression.json")
-    if data is None:
-        raise HTTPException(404, "Regression data not available")
-    return ProtocolRegression(**data)
+    return ProtocolRegression(**_part(db, current_user, "protocol_regression", "Regression data"))
 
 
 @router.get("/protocols/importance", response_model=ProtocolImportance)
-async def get_protocol_importance(_current_user: User = Depends(get_current_user)):
+def get_protocol_importance(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get permutation importance for protocol features."""
-    _ensure_data()
-    data = _load_artifact("protocol_importance.json")
-    if data is None:
-        raise HTTPException(404, "Importance data not available")
-    return ProtocolImportance(**data)
+    return ProtocolImportance(**_part(db, current_user, "protocol_importance", "Importance data"))
 
 
 # ── Donor Analysis ───────────────────────────────────────
 
 @router.get("/donors", response_model=DonorStatsResponse)
-async def get_donor_stats(_current_user: User = Depends(get_current_user)):
+def get_donor_stats(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get per-donor pregnancy rates and performance metrics."""
-    _ensure_data()
-    data = _load_artifact("donor_performance.json")
-    if data is None:
-        raise HTTPException(404, "Donor data not available")
+    data = _part(db, current_user, "donor_performance", "Donor data")
     return DonorStatsResponse(donors=data, total=len(data))
 
 
 @router.get("/donors/trends", response_model=DonorTrendsResponse)
-async def get_donor_trends(_current_user: User = Depends(get_current_user)):
+def get_donor_trends(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get monthly pregnancy rate trends for top donors."""
-    _ensure_data()
-    data = _load_artifact("donor_trends.json")
-    if data is None:
-        raise HTTPException(404, "Donor trend data not available")
-    return DonorTrendsResponse(trends=data)
+    return DonorTrendsResponse(trends=_part(db, current_user, "donor_trends", "Donor trend data"))
 
 
 @router.get("/breeds", response_model=BreedStatsResponse)
-async def get_breed_stats(_current_user: User = Depends(get_current_user)):
+def get_breed_stats(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get pregnancy rates by donor breed."""
-    _ensure_data()
-    data = _load_artifact("breed_stats.json")
-    if data is None:
-        raise HTTPException(404, "Breed data not available")
+    data = _part(db, current_user, "breed_stats", "Breed data")
     return BreedStatsResponse(breeds=data, total=len(data))
 
 
 # ── Biomarker Analysis ───────────────────────────────────
 
 @router.get("/biomarkers", response_model=BiomarkersResponse)
-async def get_biomarkers(_current_user: User = Depends(get_current_user)):
+def get_biomarkers(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get biomarker sweet-spot analysis (CL, BC score, heat day)."""
-    _ensure_data()
-    data = _load_artifact("biomarkers.json")
-    if data is None:
-        raise HTTPException(404, "Biomarker data not available")
+    data = _part(db, current_user, "biomarkers", "Biomarker data")
 
     result = {}
     for key in ["cl_measure", "bc_score", "heat_day"]:
-        if key in data and data[key]:
+        # A biomarker with too few recorded values comes back as {"error": ...}; it is left out (null), not shown.
+        if data.get(key) and "error" not in data[key]:
             result[key] = BiomarkerResult(**data[key])
 
     return BiomarkersResponse(**result)
@@ -195,17 +164,17 @@ async def get_biomarkers(_current_user: User = Depends(get_current_user)):
 # ── Pipeline Trigger ─────────────────────────────────────
 
 @router.post("/run")
-async def run_pipeline(_current_user: User = Depends(require_role("admin", "organization_admin"))):
-    """Trigger full analytics pipeline execution."""
-    try:
-        from ml.analytics.run_analytics import run_analytics
-        result = run_analytics()
-        return {
-            "status": "complete",
-            "total_transfers": result["kpis"]["total_transfers"],
-            "protocols_analyzed": len(result["protocol_rates"]),
-            "donors_analyzed": len(result["donor_performance"]),
-        }
-    except Exception as e:
-        logger.exception("Analytics pipeline failed")
-        raise HTTPException(500, f"Pipeline failed: {e}")
+def run_pipeline(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("admin", "organization_admin")),
+):
+    """Recompute this organization's analytics now, instead of reusing the cached result."""
+    result = _organization_analytics(db, current_user, fresh=True)
+    if result.get("empty"):
+        raise HTTPException(404, "Your organization has no transfer records to analyse")
+    return {
+        "status": "complete",
+        "total_transfers": result["kpis"]["total_transfers"],
+        "protocols_analyzed": len(result["protocol_rates"]),
+        "donors_analyzed": len(result["donor_performance"]),
+    }

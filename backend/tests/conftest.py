@@ -221,3 +221,35 @@ def admin_org_id(client, auth_headers) -> int:
     response = client.get("/auth/me", headers=auth_headers)
     assert response.status_code == 200, response.text
     return response.json()["organization_id"]
+
+
+@pytest.fixture(scope="function")
+def analytics_records(db_session, admin_org_id):
+    """24 synthetic transfers in the admin's organization: two protocols, two donors, mixed outcomes.
+
+    /analytics/* is computed from the caller's organization's own records, so an empty test database has nothing to
+    show. (It used to serve the same CSV export to everyone, which is why these tests once passed with no data.)
+    """
+    from datetime import date, timedelta
+
+    from app.models import Donor, Embryo, ETTransfer, Protocol
+    from app.services import analytics_data
+
+    analytics_data._cache.clear()
+    protocols = [Protocol(organization_id=admin_org_id, name=name) for name in ("Synthetic CIDR", "Synthetic Ovsynch")]
+    donors = [Donor(organization_id=admin_org_id, tag_id=f"SYN-DONOR-{i}", breed=breed)
+              for i, breed in enumerate(("Synthetic Brahman", "Synthetic Holstein"))]
+    db_session.add_all(protocols + donors)
+    db_session.flush()
+    results = ["Pregnant", "Open", "Open", None]
+    for i in range(24):
+        embryo = Embryo(organization_id=admin_org_id, donor_id=donors[i % 2].donor_id,
+                        fresh_or_frozen="Fresh" if i % 3 else "Frozen")
+        db_session.add(embryo)
+        db_session.flush()
+        db_session.add(ETTransfer(organization_id=admin_org_id, embryo_id=embryo.embryo_id,
+                                  protocol_id=protocols[i % 2].protocol_id, et_date=date(2026, 1, 5) + timedelta(days=4 * i),
+                                  pc1_result=results[i % 4], cl_measure_mm=12 + i % 12, heat_day=i % 3))
+    db_session.flush()
+    yield
+    analytics_data._cache.clear()

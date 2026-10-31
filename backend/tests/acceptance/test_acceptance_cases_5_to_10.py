@@ -36,6 +36,7 @@ class TestAT5QCAnomalyDetection:
 
 
 @pytest.mark.acceptance
+@pytest.mark.usefixtures("analytics_records")  # analytics are computed from the organization's own records
 class TestAT6DashboardKPIs:
     """AT-6: analytics KPI contracts."""
 
