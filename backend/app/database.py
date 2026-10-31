@@ -46,3 +46,7 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+# Registers the flush-time rule that a row may only reference rows of its own organization, for every session.
+from app.services import tenancy  # noqa: E402,F401

@@ -3,6 +3,8 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette import status
 
+from app.services.tenancy import CrossOrganizationReference
+
 logger = logging.getLogger(__name__)
 
 
@@ -27,6 +29,10 @@ async def error_handling_middleware(request: Request, call_next):
 
 
 def register_exception_handlers(app):
+    @app.exception_handler(CrossOrganizationReference)
+    async def cross_organization_handler(request: Request, exc: CrossOrganizationReference):
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
+
     @app.exception_handler(ValueError)
     async def value_error_handler(request: Request, exc: ValueError):
         return JSONResponse(
