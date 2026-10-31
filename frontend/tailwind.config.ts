@@ -14,7 +14,9 @@ const config: Config = {
         background: "var(--background)",
         foreground: "var(--foreground)",
         primary: {
-          DEFAULT: "var(--primary)",
+          // Channels, not var(--primary): Tailwind cannot apply an opacity modifier to an opaque variable, and
+          // silently dropped every bg-primary/NN class.
+          DEFAULT: "rgb(var(--primary-rgb) / <alpha-value>)",
           foreground: "var(--primary-foreground)",
         },
         secondary: {

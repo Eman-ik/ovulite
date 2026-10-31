@@ -20,6 +20,8 @@
     --card: #FFFFFF;
     --card-foreground: #2E3645;
     --primary: #596070;
+    /* --primary as RGB channels, so Tailwind can tint it (bg-primary/15). Keep the two in step. */
+    --primary-rgb: 89 96 112;
     --primary-foreground: #EAF1F1;
     --secondary: #DDE7EE;
     --secondary-foreground: #2E3645;
@@ -423,6 +425,7 @@
   --card: #FFFFFF;
   --card-foreground: #2E3645;
   --primary: #596070;
+  --primary-rgb: 89 96 112;
   --primary-foreground: #EAF1F1;
   --secondary: #DDE7EE;
   --secondary-foreground: #2E3645;

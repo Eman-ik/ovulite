@@ -237,7 +237,7 @@ export default function DataEntryPage() {
 
       {/* Upload feedback */}
       {uploadSuccess && (
-        <div className="rounded-md border border-primary/30 bg-primary/15 p-3 text-sm text-primary">
+        <div className="rounded-md border border-primary/30 bg-primary/15 p-3 text-sm text-foreground">
           {uploadSuccess}
         </div>
       )}
