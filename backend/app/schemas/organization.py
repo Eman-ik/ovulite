@@ -15,10 +15,6 @@ class OrganizationBase(BaseModel):
     primary_species: Optional[str] = Field(default=None, max_length=80)
 
 
-class OrganizationCreate(OrganizationBase):
-    pass
-
-
 class OrganizationResponse(OrganizationBase):
     organization_id: int
     active: bool
@@ -66,21 +62,3 @@ class OrganizationInvitationSummary(BaseModel):
 
 class OrganizationInvitationResponse(OrganizationInvitationSummary):
     token: str
-
-
-class OrganizationRegistrationRequest(BaseModel):
-    organization: OrganizationCreate
-    admin_username: str = Field(..., min_length=3, max_length=100)
-    admin_password: str = Field(..., min_length=8, max_length=128)
-    admin_full_name: Optional[str] = Field(default=None, max_length=200)
-    admin_email: Optional[EmailStr] = None
-
-
-class OrganizationRegistrationResponse(BaseModel):
-    """The new organization and its first admin. No tokens: the admin who created it gets no session for them."""
-
-    organization: OrganizationResponse
-    user_id: int
-    username: str
-    role: str
-

@@ -40,7 +40,10 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite:ovulite
     default organization (`organization_memberships.status = "pending"`). Login answers 403 "waiting for an
     administrator's approval". An admin approves (`POST /admin/users/{id}/approve`, optional role) or rejects it from
     Settings › Users; both are audited. `PUT active=true` is refused for a pending account.
-  - `/auth/register-organization` needs an admin of the main organization (slug `ovulite-default`) and returns no tokens.
+  - **OVULITE runs as one organization** ("Ovulite Default Organization", slug `ovulite-default`, created at first
+    start); no other may exist. `/auth/register-organization` returns 410 for everyone, and startup logs a warning if
+    the database holds more than one organization. The `organization_id` columns and tenancy checks stay as a safety
+    net; tests still build a second organization directly to prove them.
   - `admin` and `organization_admin` are the same role (`ADMIN_ROLES` in `app/auth/dependencies.py`).
   - Analytics (`/analytics/*`) are for admins and researchers; exports (`/reports/*`) for every role but viewer
     (`ANALYTICS_ROLES`, `EXPORT_ROLES`), matching `frontend/src/lib/roleRoutes.ts`. Research views stay open to viewers.

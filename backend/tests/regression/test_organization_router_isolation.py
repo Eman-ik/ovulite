@@ -1,9 +1,10 @@
 """Regression: any `admin` could manage another organization's members and invitations.
 
-The organizations router let role "admin" act on any organization_id. Anyone can become the admin of a new
+The organizations router let role "admin" act on any organization_id. Anyone could become the admin of a new
 organization through /auth/register-organization, so a stranger could list organization 1's members, read its
 invitation tokens and create admin invitations in it. Members and invitations are now the caller's own
-organization's only, and an invitation's token is shown once, when it is created.
+organization's only, and an invitation's token is shown once, when it is created. (Creating organizations is now
+retired altogether; the second organization here is built directly, as a safety-net check.)
 """
 import pytest
 
@@ -32,19 +33,6 @@ def test_another_organization_is_refused(client, two_admins, who, method, suffix
     response = client.request(method, f"/organizations/{two_admins['mine']}/{suffix}", headers=two_admins[who],
                               json=INVITE if method == "POST" else None)
     assert response.status_code == 403, response.text
-
-
-def test_a_new_organizations_admin_gets_no_reach_into_others(client, two_admins):
-    """Organizations are now created by the main organization's admins (test_organization_creation.py)."""
-    registered = client.post("/auth/register-organization", headers=two_admins["my_headers"], json={
-        "organization": {"name": "Stranger Org", "slug": "stranger-org"},
-        "admin_username": "stranger_admin", "admin_password": "Stranger!Pass-2026"})
-    assert registered.status_code == 201, registered.text
-    stranger = headers(login(client, "stranger_admin", "Stranger!Pass-2026"))
-    for method, suffix in (("GET", "members"), ("GET", "invitations"), ("POST", "invitations")):
-        response = client.request(method, f"/organizations/{two_admins['mine']}/{suffix}", headers=stranger,
-                                  json=INVITE if method == "POST" else None)
-        assert response.status_code == 403, (suffix, response.text)
 
 
 def test_own_organization_still_works_and_lists_no_tokens(client, two_admins):

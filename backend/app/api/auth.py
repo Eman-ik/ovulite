@@ -14,14 +14,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import (
-    ADMIN_ROLES,
-    get_current_user,
-    is_revoked,
-    oauth2_scheme,
-    require_live_session,
-    require_role,
-)
+from app.auth.dependencies import get_current_user, is_revoked, oauth2_scheme, require_live_session
 from app.auth.security import (
     ENVIRONMENT,
     REFRESH_TOKEN_EXPIRE_DAYS,
@@ -45,7 +38,6 @@ from app.models.audit_event import (
 from app.models.user import User
 from app.services.audit import record, record_auth
 from app.models.organization import Organization, OrganizationMembership
-from app.schemas.organization import OrganizationRegistrationRequest, OrganizationRegistrationResponse
 from app.schemas.auth import GoogleAuthRequest, TokenResponse, RefreshTokenRequest
 from app.schemas.user import UserCreate, UserResponse
 
@@ -56,8 +48,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-# The main organization: created at bootstrap, it holds the programme's own records, and only its admins may create
-# other organizations.
+# The organization: created at bootstrap, it holds the programme's records. OVULITE runs as this one organization;
+# no other may be created (see register_organization).
 DEFAULT_ORGANIZATION_SLUG = "ovulite-default"
 
 
@@ -399,90 +391,16 @@ def seed_admin(db: Session = Depends(get_db)) -> User:
     return db.query(User).filter(func.lower(User.username) == "admin").first()
 
 
-@router.post(
-    "/register-organization",
-    response_model=OrganizationRegistrationResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-def register_organization(
-    payload: OrganizationRegistrationRequest,
-    request: Request,
-    db: Session = Depends(get_db),
-    actor: User = Depends(require_role(*ADMIN_ROLES)),
-) -> OrganizationRegistrationResponse:
-    """Create a new organization and its first admin user. Only the main organization's admins may.
+@router.post("/register-organization", status_code=status.HTTP_410_GONE)
+def register_organization() -> None:
+    """Retired: OVULITE runs as one organization, and no other may be created (owner decision, 2026-11-01).
 
-    It used to be open to anyone and returned the new admin's tokens, so a stranger could become an admin in seconds.
-    Owner decision (2026-11-01): organizations are created by admins of the main organization only. The new admin
-    signs in with the password set here; the caller gets no session for them.
+    This endpoint once let anyone create an organization and become its admin; later only the main organization's
+    admins could. Now it refuses everyone. The organization_id columns and the tenancy checks stay as a safety net.
     """
-    if actor.organization is None or actor.organization.slug.lower() != DEFAULT_ORGANIZATION_SLUG:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only administrators of the main organization can create organizations",
-        )
-    org_exists = (
-        db.query(Organization)
-        .filter(
-            or_(
-                func.lower(Organization.name) == func.lower(payload.organization.name),
-                func.lower(Organization.slug) == func.lower(payload.organization.slug),
-            )
-        )
-        .first()
-    )
-    if org_exists:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Organization already exists",
-        )
-
-    user_filters = [func.lower(User.username) == func.lower(payload.admin_username)]
-    if payload.admin_email:
-        user_filters.append(func.lower(User.email) == func.lower(payload.admin_email))
-    user_exists = db.query(User).filter(or_(*user_filters)).first()
-    if user_exists:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Admin username or email already exists",
-        )
-
-    organization = Organization(**payload.organization.model_dump())
-    db.add(organization)
-    db.commit()
-    db.refresh(organization)
-
-    user = User(
-        organization_id=organization.organization_id,
-        username=payload.admin_username,
-        password_hash=hash_password(payload.admin_password),
-        role="admin",
-        full_name=payload.admin_full_name,
-        email=payload.admin_email,
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-
-    membership = OrganizationMembership(
-        organization_id=organization.organization_id,
-        user_id=user.user_id,
-        role="admin",
-        status="active",
-        is_primary=True,
-    )
-    db.add(membership)
-    record(db, "admin.organization.created", actor=actor, target_type="organization",
-           target_id=organization.organization_id,
-           detail={"slug": organization.slug, "admin_username": user.username},
-           message=f"Organization {organization.name} created with admin {user.username}", request=request)
-    db.commit()
-
-    return OrganizationRegistrationResponse(
-        organization=organization,
-        user_id=user.user_id,
-        username=user.username,
-        role=user.role or "admin",
+    raise HTTPException(
+        status_code=status.HTTP_410_GONE,
+        detail="OVULITE runs as a single organization; new organizations cannot be created.",
     )
 
 

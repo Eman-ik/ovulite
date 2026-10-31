@@ -25,10 +25,9 @@ router = APIRouter(prefix="/organizations", tags=["organizations"])
 def _require_own_organization(current_user: User, organization_id: int, action: str) -> None:
     """Members and invitations are managed by the organization's own admins only.
 
-    `admin` used to pass for any organization_id. But admin is a per-organization role, and anyone can become one of
-    a new organization through /auth/register-organization, so that let a stranger list organization 1's members and
-    plant admin invitations in it. A platform-wide administrator, if one is wanted, needs its own flag that
-    self-registration can never grant.
+    `admin` used to pass for any organization_id. But admin is a per-organization role, and anyone could become one of
+    a new organization through /auth/register-organization (since retired: OVULITE runs as one organization), so
+    that let a stranger list organization 1's members and plant admin invitations in it.
     """
     if current_user.organization_id != organization_id:
         raise HTTPException(

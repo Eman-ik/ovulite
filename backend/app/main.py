@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine, inspect
 from app.models import user
+from app.models.organization import Organization
 from app.models.user import User
 from sqlalchemy.orm import sessionmaker
 from app.api.auth import router as auth_router
@@ -106,6 +107,11 @@ async def lifespan(_: FastAPI):
         seeded = ensure_default_admin(db)
         if seeded:
             logger.info("Seeded default admin user during startup")
+        # OVULITE runs as one organization and nothing creates another; say so loudly if the database disagrees.
+        organizations = db.query(Organization.slug).order_by(Organization.organization_id).all()
+        if len(organizations) > 1:
+            logger.warning("OVULITE runs as a single organization, but this database has %d: %s",
+                           len(organizations), ", ".join(slug for (slug,) in organizations))
     finally:
         db.close()
     
