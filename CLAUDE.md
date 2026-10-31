@@ -34,8 +34,16 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite:ovulite
 - Logins: `admin` / `lab_tech` / `et_tech` / `test_vet` / `researcher` / `test_viewer`, password `ovulite2026`.
   `/auth/login` takes **form-encoded** fields, not JSON. These are development logins only: with
   `ENVIRONMENT=production` no first admin is created unless `OVULITE_INITIAL_ADMIN_PASSWORD` (12+ characters) is set,
-  and `/auth/seed` and `/auth/google/mock` are refused. `/auth/register` only makes viewers in the default organization;
-  roles are assigned through `/admin/users`.
+  and `/auth/seed` and `/auth/google/mock` are refused.
+- Accounts and access (owner decisions, 2026-11-01):
+  - `/auth/register` (and a first Google or demo-Google sign-in) makes an **inactive viewer awaiting approval** in the
+    default organization (`organization_memberships.status = "pending"`). Login answers 403 "waiting for an
+    administrator's approval". An admin approves (`POST /admin/users/{id}/approve`, optional role) or rejects it from
+    Settings › Users; both are audited. `PUT active=true` is refused for a pending account.
+  - `/auth/register-organization` needs an admin of the main organization (slug `ovulite-default`) and returns no tokens.
+  - `admin` and `organization_admin` are the same role (`ADMIN_ROLES` in `app/auth/dependencies.py`).
+  - Analytics (`/analytics/*`) are for admins and researchers; exports (`/reports/*`) for every role but viewer
+    (`ANALYTICS_ROLES`, `EXPORT_ROLES`), matching `frontend/src/lib/roleRoutes.ts`. Research views stay open to viewers.
 
 **Do not kill or restart a server the user is running** without asking first. Ask, or add an
 entry to `.claude/launch.json` and use the preview tooling.
