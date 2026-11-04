@@ -1,4 +1,4 @@
-"""Pydantic schemas for embryo grading / similarity API.
+"""Pydantic schemas for the embryo grading API.
 
 Note: this module previously defined GradingResult / GradingResultWithHeatmap
 for a Grade 1/2/3 + Grad-CAM classifier, removed because the local ET dataset's
@@ -9,8 +9,7 @@ varied expert grade labels for those exact images — see
 docs/dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md and
 ml/grading/real_labels.py. GradePrediction / GradePredictionResponse below
 are the restored classifier endpoints, now backed by a real trained model
-(ml/grading/train_real_grading.py). SimilarCase / SimilarCasesResponse remain
-as a complementary nearest-neighbor lookup.
+(ml/grading/train_real_grading.py).
 """
 
 from datetime import datetime
@@ -72,48 +71,6 @@ class GradingMetadata(BaseModel):
     technician_name: str | None = Field(None, description="ET technician name")
 
 
-class SimilarCaseMetadata(BaseModel):
-    """Whatever ET-record fields could be linked to a matched historical image.
-
-    Every field is optional: linkage is positional (image sequence -> CSV row)
-    and best-effort, so any field may be missing for a given match.
-    """
-    sequence_number: int | None = None
-    et_number: str | None = None
-    donor: str | None = None
-    donor_breed: str | None = None
-    et_date: str | None = None
-    embryo_stage: str | None = None
-    embryo_grade: str | None = None
-    fresh_or_frozen: str | None = None
-    technician_name: str | None = None
-    pregnancy_outcome: str | None = None
-
-
-class SimilarCase(BaseModel):
-    """A single nearest-neighbor match from the embedding index."""
-    rank: int = Field(..., ge=1, description="1 = most similar")
-    filename: str = Field(..., description="Matched training image filename")
-    similarity: float = Field(
-        ..., ge=-1, le=1,
-        description="Cosine similarity between SimCLR embeddings (higher = more visually similar). "
-                    "This is a nearest-neighbor distance measure, not a calibrated confidence score.",
-    )
-    metadata: SimilarCaseMetadata
-
-
-class SimilarCasesResponse(BaseModel):
-    """Response from the embryo similarity-search endpoint.
-
-    This intentionally does NOT include a grade, viability score, or
-    confidence percentage — the AI here surfaces visually similar known
-    cases for the embryologist to review, it does not classify or grade.
-    """
-    matches: list[SimilarCase]
-    n_index_cases: int = Field(..., description="Total number of known cases in the similarity index")
-    model_type: str = Field("simclr_efficientnet_b0", description="Embedding model used")
-
-
 class ImageUploadResponse(BaseModel):
     """Response from image upload endpoint."""
     image_id: int
@@ -123,18 +80,11 @@ class ImageUploadResponse(BaseModel):
 
 
 class GradingModelInfo(BaseModel):
-    """Info about the currently active embryo-similarity model.
-
-    Field names are kept close to the legacy classifier schema where they
-    still make sense (model_type, backbone, trained, timestamp) so existing
-    API consumers degrade gracefully; grade-classifier-only fields
-    (n_grades, grade_labels, best_val_acc, n_train/n_val) are gone since
-    there is no grade classifier anymore.
-    """
+    """Info about the grader that POST /grade/embryo serves."""
     model_type: str
     backbone: str
     trained: bool
-    n_index_cases: int | None = None
+    n_test_cases: int | None = None
     timestamp: str | None = None
 
 

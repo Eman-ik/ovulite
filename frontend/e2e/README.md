@@ -24,10 +24,12 @@ Settings (environment variables, all optional): `OVULITE_E2E_APP` (default `http
 |---|---|
 | A JavaScript exception on any screen | Viewers can open staff screens that show data (SEC-17, PLAN 2.1) |
 | An API call that fails (server error, 400 or no response) | Analytics trends fail for a month without results (FR7.22, PLAN 2.3) |
-| A blank screen | Invented figures on the landing page (FR7.33, PLAN 0.4) |
-| A staff screen reachable while signed out | Dead "Forgot password?" control and Terms link (USE-13, PLAN 0.4) |
+| A blank screen | |
+| A staff screen reachable while signed out | |
 | A field screen that scrolls sideways at phone width | |
 | A JavaScript exception or blank page while signed out, or a demonstration Google sign-in on the public sign-up page (FR1.23) | |
+| A percentage or a known invented claim on the landing page (FR7.33) | |
+| "Forgot password?" or a Terms line while neither works, a planned module in the sidebar, or a floating button on any screen (USE-13) | |
 | **A known gap that has closed** (remove it from `KNOWN_GAPS` and update docs/STATUS.md) | |
 
 Results go to `e2e/out/` (ignored by git): `report.md`, `report.json` and a screenshot of every screen visited.

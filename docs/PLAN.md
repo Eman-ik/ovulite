@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | Current. The order in which Ovulite is cleaned up, repaired and completed. |
-| **Version** | 1.1, 5 November 2026 |
-| **Based on** | [STATUS.md](STATUS.md) 1.1 (code reading plus the QA session of 1 November 2026), [SRS.md](SRS.md) 2.1, [DECISIONS.md](DECISIONS.md) |
+| **Version** | 1.2, 5 November 2026 |
+| **Based on** | [STATUS.md](STATUS.md) 1.1 (code reading plus the QA session of 1 November 2026), [SRS.md](SRS.md) 2.2, [DECISIONS.md](DECISIONS.md) |
 | **Approved** | Sequence approved by the owner on 1 November 2026 (DEC-57). Each step still needs the owner's go-ahead before it starts. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The progress log (§3) is updated at the end of every step. |
 
@@ -58,6 +58,7 @@
 
 | Date | Step | Result | STATUS / documents |
 |---|---|---|---|
+| 2026-11-05 | 0.4 Misleading screens and dead code | Done, and wider than the step listed: reading the whole landing page found false record counts and success rates, testimonials from invented people, wrong model names, a retraining claim and about 14 dead footer links, all removed. It keeps its design and now offers "Request access" and "Sign in". The agent API, its package and its Docker requirements file deleted (the Docker image was not rebuilt here: Docker does not start in this environment). The floating "Ovulite Assistant" on the prediction page removed: it looked like an AI chat but assembled canned text in the browser. A first pass missed it, because its position was set in the page's own stylesheet, so the walkthrough now fails on any floating button. Similar-image search deleted; "similar cases" on a case page and in a prediction are a different feature and stay. The grading screen's fields that saved nothing removed, and its "not trained" message moved into view. The walkthrough now fails on any percentage on the landing page. Backend 521 passed, 78 skipped; ML 5 passed; live API 20 passed, 34 known gaps; walkthrough 290 visits, 0 unexpected failures, 2 known gaps; type check, lint and build clean. Committed with the owner's permission, not pushed | STATUS 1.3 (§1, FR1.10, FR6.13, FR7.33, FR11.1, FR11.13, SEC-10, SEC-18, USE-13, MAINT-5, §6, §7, §8); DECISIONS (DEC-07, DEC-57, DEC-76, §9); `CLAUDE.md`; `frontend/e2e/README.md`; README |
 | 2026-11-05 | 0.3 Configuration that misleads | Done: the backend, Alembic and scripts refuse to run without `DATABASE_URL`, and an unreachable database stops start-up (checked on real `uvicorn` starts); the SQLite file and its fallback removed; the test suite, which had been writing to that file on every run, uses a throwaway file; `scripts/seed_dev_accounts.py` replaces two seed scripts that never reached the configured database (run on PostgreSQL, all six logins signed in); demonstration Google login off unless enabled, its button removed; the real Google button repaired (it blanked the sign-up page); exception text removed from model, quality-control, database-health and Google-token errors. The new tests fail on the previous commit (21 of 23; the other 2 guard behaviour that already held). Backend 524 passed, 78 skipped; ML 5 passed; live API 17 passed, 34 known gaps; walkthrough 290 visits, 0 unexpected failures, 5 known gaps; type check, lint and build clean. SEC-18 stays Partly: the remainder is in PLAN 0.4 and 2.6 | STATUS 1.2 (§1, FR1.23, FR6.19, REL-11, SEC-18, MAINT-5, §6, §7, §8); DECISIONS 1.1 (DEC-57, DEC-74, §9); PLAN 1.1 (0.3, 2.6, 5.1); RUNNING 1.1; `CLAUDE.md`; README |
 | 2026-11-02 | 0.2 Development setup and repository leftovers | Done: live checks in the repository, split between `backend/tests/e2e/` (API, every role; known gaps as strict xfail) and `frontend/e2e/walkthrough.mjs` (every screen, every role), on a QA copy made by `make_qa_db.py`; `scripts/smoke_test.py` deleted; `RUNNING.md` written; Docker database bound to 127.0.0.1, dead mount and `version` key removed, `.env.example` added; the `qa-inshal` worktree and the two old database folders removed. Backend 491 passed, 77 skipped; ML 5 passed; live API 15 passed, 35 known gaps; walkthrough 290 visits, 0 unexpected failures, 6 known gaps; type check, lint and build clean | STATUS 1.1 §7, §8, MAINT-5, SEC-19; DECISIONS DEC-58, DEC-65, §9; RUNNING.md (new); `CLAUDE.md`; README change log |
 | 2026-11-01 | 0.1 Stale branches, database and files | Done: four merged local branches deleted; development database rebuilt inside the folder (`.devdb/`, all 20 table counts match the import report); obsolete files deleted; two tests adjusted. Backend 491 passed, 27 skipped, 0 failed; ML 5 passed; frontend type check, lint and build clean | STATUS 1.1 §8; DECISIONS DEC-31, DEC-60, DEC-65; README change log |
@@ -76,7 +77,7 @@ the QA harness pass; STATUS is refreshed.
 | **0.1** | Stale branches, database and files | ✅ Done 1 November 2026 (§3) | DEC-60, DEC-65, DEC-31 |
 | **0.2** | Development setup and repository leftovers | ✅ Done 2 November 2026 (§3): live checks split between `backend/tests/e2e/` and `frontend/e2e/` (DEC-58), replacing `scripts/smoke_test.py`; `RUNNING.md`; Docker database bound to 127.0.0.1, with a root `.env.example`; the stale worktree and the two old database folders removed (owner's request) | MAINT-5, SEC-19, DEC-55, DEC-58 |
 | **0.3** | Configuration that misleads | ✅ Done 5 November 2026 (§3): the SQLite fallback removed, so the backend refuses to start without a reachable database; one working script for the development logins; demonstration Google login off unless explicitly enabled, and its button removed from the public sign-up page; no server paths or exception text in model, quality-control, database-health and Google-token errors | REL-11, FR1.23, SEC-18, FR6.19 |
-| **0.4** | Misleading screens and dead code | Landing page: remove the invented grades, confidences and scores, the testimonials and the demo-video and request-demo links; remove the "Forgot password?" control and the dead Terms link; hide Client Orders, Artificial Insemination and Decision Support until built; retire the general agent API and its floating "intelligence" button; remove the grading similarity search | FR7.33, USE-13, DEC-07, FR6.13 |
+| **0.4** | Misleading screens and dead code | ✅ Done 5 November 2026 (§3): landing page cleared of invented figures, the mock dashboard, fabricated testimonials, false claims and dead links; "Forgot password?" and the Terms line removed; Client Orders, Artificial Insemination and Decision Support hidden until built; general agent API and the floating "Ovulite Assistant" retired; similar-image search removed; the grading screen's form that saved nothing removed | FR7.33, USE-13, DEC-07, FR6.13, FR11.13 |
 | **0.5** | Data hygiene | Fix the dataset build for the May 2026 insemination group and the repeated client-view rows; align the meaning of "Open" in `OVULITE_DATASETS`; rebuild `.devdb` and reconcile with the import reports; book the vet-team session on the 136 review flags | OI-4, DR-33, FR2.48 |
 | **0.6** | Continuous integration and baseline | CI triggers on the branch actually used; CI runs the backend and ML tests, the frontend type check, lint and build, and the QA harness's API sweep; STATUS refreshed | MAINT-7 |
 
@@ -160,6 +161,7 @@ No step retrains, promotes or replaces a model without the owner's approval (DEC
 | **6.2** | Retrain the pregnancy model from the database's records, with the shuffled-label check | DR-24, OI-8 |
 | **6.3** | Train and install the grading model | FR6.3–FR6.19 |
 | **6.4** | Embryo–recipient matching, only if the pregnancy model clearly beats chance | FR11.4–FR11.13 |
+| **6.5** | **Embryo description:** describe one embryo, chosen by its ID, from its saved records and installed model results. Description only, no follow-up questions. A fixed format first; a language model may later reword the same facts. Needs steps 3.2, 6.2 and 6.3, and embryo images from the lab | FR6.20, DEC-77 |
 
 ## 11. Phase 7 — Verify, pilot, deliver
 
@@ -179,7 +181,7 @@ No step retrains, promotes or replaces a model without the owner's approval (DEC
 | ARCHITECTURE.md | Step 3.1 | To write |
 | Frontend structure and design specification | Step 4.1 | To write |
 | TEST_PLAN.md, user guides | Phase 7 | To write |
-| **Commit of the documentation** | Only with permission (DEC-56). A checkpoint of steps 0.1 to 0.3 included the documents (DEC-75) | Checkpoint made 5 November 2026, not pushed. Final commit waits until the owner declares the documentation final |
+| **Commit of the documentation** | Only with permission (DEC-56). A checkpoint of steps 0.1 to 0.3 included the documents (DEC-75) | Checkpoints of steps 0.1 to 0.3 and of step 0.4 made 5 November 2026, not pushed. Final commit waits until the owner declares the documentation final |
 
 ## 13. Decisions needed along the way
 
@@ -193,6 +195,7 @@ No step retrains, promotes or replaces a model without the owner's approval (DEC
 | Step 3.2 | The schema proposal's four changes and every new table | — |
 | Step 4.1 | Structure, theme and page specification | — |
 | Phase 6 | Every retraining or model change | — |
+| Phase 6 | When the lab starts photographing embryos and uploading the images (none exist today; without one, an embryo can never get an AI grade) | As soon as the lab can |
 | Throughout | The open issues in SRS Appendix G and DECISIONS.md §9 | — |
 
 ## 14. Risks

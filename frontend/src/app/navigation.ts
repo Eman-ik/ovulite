@@ -39,7 +39,7 @@ import type { Permission, PermissionSet } from "@/lib/roleRoutes";
 /**
  * connected — reads (and where stated writes) the live API.
  * partial   — live, but part of what the spec describes has no backend yet.
- * planned   — no backend; the screen says so and does nothing else.
+ * planned   — no backend; hidden from the sidebar and search (USE-13). Its URL says so and does nothing else.
  */
 export type Availability = "connected" | "partial" | "planned";
 

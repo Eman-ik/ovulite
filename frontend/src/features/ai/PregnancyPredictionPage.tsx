@@ -5,7 +5,6 @@ import {
   AlertCircle,
   AlertTriangle,
   Baby,
-  Brain,
   Building2,
   CalendarDays,
   CheckCircle2,
@@ -29,7 +28,6 @@ import api from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { getPermissions } from "@/lib/roleRoutes";
 import type { ModelPerformanceResponse, PaginatedResponse, Protocol, Technician } from "@/lib/types";
-import PredictionAssistantChatbox from "@/components/PredictionAssistantChatbox";
 import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
 
 interface ShapContribution {
@@ -388,7 +386,6 @@ export default function PredictionPage() {
       cancelled = true;
     };
   }, [recentRefreshKey]);
-  const [assistantOpen, setAssistantOpen] = useState(false);
 
   const setField = <K extends keyof FormState>(key: K) => (value: FormState[K]) => {
     setForm((previous) => ({ ...previous, [key]: value }));
@@ -776,7 +773,6 @@ export default function PredictionPage() {
                   modelQuality={modelQuality}
                   bandTone={bandTone}
                   dataQuality={dataQuality}
-                  onOpenAssistant={() => setAssistantOpen(true)}
                 />
               </div>
             </div>
@@ -809,15 +805,6 @@ export default function PredictionPage() {
         </footer>
       </div>
 
-      <button type="button" className="pp-assistant-trigger" onClick={() => setAssistantOpen((open) => !open)}>
-        {assistantOpen ? <Sparkles className="h-6 w-6" /> : <Brain className="h-6 w-6" />}
-      </button>
-
-      {assistantOpen && (
-        <div className="pp-assistant-popover">
-          <PredictionAssistantChatbox prediction={prediction} loading={loading} />
-        </div>
-      )}
     </>
   );
 }
@@ -836,7 +823,6 @@ function ResultPanel({
   modelQuality: ModelQuality | null;
   bandTone: { label: string; tone: "success" | "sage" | "warning" | "destructive" } | null;
   dataQuality: DataQuality;
-  onOpenAssistant: () => void;
 }) {
   const probabilityPct = prediction ? Math.round(prediction.probability * 100) : 0;
 
@@ -1466,44 +1452,4 @@ const predictionPageStyles = `
   .pp-badge-sage { border-color: rgba(148, 169, 190,0.45); background: rgba(148, 169, 190,0.2); color: var(--pp-foreground); }
   .pp-badge-warning { border-color: rgba(214,158,46,0.38); background: rgba(214,158,46,0.15); color: #8a5a00; }
   .pp-badge-destructive { border-color: rgba(217,77,77,0.3); background: rgba(217,77,77,0.12); color: var(--pp-destructive); }
-
-  .pp-assistant-trigger {
-    position: fixed;
-    bottom: 32px;
-    right: 32px;
-    z-index: 50;
-    display: grid;
-    height: 56px;
-    width: 56px;
-    place-items: center;
-    border-radius: 999px;
-    background: #17332f;
-    color: white;
-    box-shadow: 0 12px 28px rgba(0,0,0,0.22);
-    transition: transform 0.2s;
-  }
-
-  .pp-assistant-trigger:hover {
-    transform: scale(1.08);
-  }
-
-  .pp-assistant-popover {
-    position: fixed;
-    bottom: 100px;
-    right: 32px;
-    z-index: 49;
-    width: min(380px, calc(100vw - 32px));
-    max-height: 620px;
-  }
-
-  @media (max-width: 640px) {
-    .pp-assistant-trigger {
-      bottom: 18px;
-      right: 18px;
-    }
-    .pp-assistant-popover {
-      right: 16px;
-      bottom: 84px;
-    }
-  }
 `;

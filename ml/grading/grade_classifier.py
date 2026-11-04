@@ -1,4 +1,4 @@
-"""Embryo grade classifier inference (singleton, mirrors similarity.py / ml/predict.py).
+"""Embryo grade classifier inference (singleton, mirrors ml/predict.py).
 
 Serves the model trained by train_real_grading.py: a 3-class IETS-style
 grade classifier (1=excellent/good, 2=fair, 3=poor), trained on the verified

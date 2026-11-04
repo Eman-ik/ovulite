@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. This is the single source of truth for what Ovulite is, why it exists and who it is for. |
-| **Version** | 2.0, 1 November 2026 |
+| **Version** | 2.1, 5 November 2026 |
 | **Replaces** | The earlier idea draft (22 October 2026), and the idea sections of the original SRS and of the 60% report. The old documents are in [archive/](archive/). |
 | **Detail** | What the system must do, requirement by requirement, is in [SRS.md](SRS.md). |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -185,7 +185,7 @@ data supports more. **Later** means in scope, but after the core.
 | C8 | **Analytics for staff** | Pregnancy rates, trends, a funnel from egg to pregnancy, and comparisons by protocol, donor, sire, breed, farm and technician. A difference is marked real only when its 95% interval supports it. | Core |
 | C9 | **Public results and prospective clients** | A public page shows the programme's real results as totals. A prospective client can apply for a viewer account, giving a reason, and see a few more results once approved. | Core |
 | C10 | **Pregnancy-likelihood estimate** | An estimate for a planned transfer, requested from the transfer itself so it can later be compared with the outcome. Shown with its limits. | Experimental |
-| C11 | **Embryo-grading assistance** | A suggested grade from a microscope image, as a second opinion for the embryologist. It says when an image is outside what it can assess. | Experimental |
+| C11 | **Embryo-grading assistance** | A suggested grade from a microscope image, as a second opinion for the embryologist. It says when an image is outside what it can assess. After the models are trained, staff can also ask for a description of one embryo, written only from its saved records and model results. | Experimental |
 | C12 | **Lab quality warnings** | Early warnings when a lab measure or an operator's results drift from normal, with each alert acknowledged and resolved by a person. | Core |
 | C13 | **Literature assistant** | Questions answered from a collection of openly licensed papers on cattle reproduction. Answers cite the passages they rely on, or say plainly that the papers don't answer the question. | Core |
 | C14 | **Accountability and security** | Every change records who made it and when. People see only what their role allows. Outsiders never see private records. | Core |

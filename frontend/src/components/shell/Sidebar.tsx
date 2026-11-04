@@ -19,7 +19,7 @@ export function Sidebar({
 }) {
   const { pathname } = useLocation();
   const active = findActiveItem(pathname);
-  const sections = NAV_SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => canSee(permissions, i)) })).filter(
+  const sections = NAV_SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => i.availability !== "planned" && canSee(permissions, i)) })).filter(
     (s) => s.items.length > 0
   );
 
@@ -60,13 +60,12 @@ export function Sidebar({
                   to={item.path}
                   onClick={onNavigate}
                   aria-current={isActive ? "page" : undefined}
-                  title={collapsed ? `${item.label}${item.availability === "planned" ? " (planned)" : ""}` : undefined}
+                  title={collapsed ? item.label : undefined}
                   aria-label={collapsed ? item.label : undefined}
                   className={cn("nav-item", isActive && "nav-item-active", collapsed && "justify-center px-0")}
                 >
                   <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
                   {!collapsed && <span className="truncate">{item.label}</span>}
-                  {!collapsed && item.availability === "planned" && <span className="nav-planned">Planned</span>}
                 </Link>
               );
             })}

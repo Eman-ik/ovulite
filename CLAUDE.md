@@ -88,6 +88,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   because driver and file errors name hosts and absolute paths. Keep the `except` blocks that do this: the error
   middleware sits outside CORS, so its generic 500 reaches the browser as "unreachable". That, and
   `value_error_handler` returning the text of any uncaught `ValueError`, are PLAN step 2.6.
+- "Similar cases" on a case page (`api/cases.py`) and in a prediction (`ml/predict.py`) are built from transfer records
+  and are not the similar-image search removed under FR6.13. The general agent API and the floating "Ovulite Assistant"
+  (canned text presented as a chat) are gone too (FR11.1, DEC-07).
 - Several `*Update` schemas (`OPUSessionUpdate`, `IVFBatchUpdate`, `EmbryoUpdate`, …) are
   standalone `BaseModel`s, not subclasses of their `*Base`. A field missing from them is
   **silently dropped on PUT** — the API returns 200 and saves nothing. Add new fields to the
@@ -152,7 +155,8 @@ route map and feature matrix.
 - **Reads** use `useApiQuery()` (`src/lib/useApiQuery.ts`); the topbar's farm and date range are
   `useWorkspace()`. A screen that cannot honour them says so through PageHeader `scope`.
 - **Planned modules** (client orders, artificial insemination, decision support) have no backend and render
-  `PlannedFeature`: no sample rows, no buttons that pretend to save.
+  `PlannedFeature`: no sample rows, no buttons that pretend to save. They are hidden from the sidebar and search until
+  built (`availability: "planned"`); their URLs still open the notice, and Settings still lists them.
 - **Group rates** (analytics, technicians, farms) go through `GroupRateTable`: rate, 95% Wilson interval, the
   `verdict()` colour, a flag under 20 results, sorted by number of results. Never rank by rate or raw count.
 - **Tailwind purges class names it cannot see.** A class built at runtime (`ov-tone-${tone}`) inside `@layer` is
@@ -214,8 +218,7 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
   (`CHART_SERIES`, from the pastel reference palettes). Teal and lime were removed from the series on
   2026-10-15 to make the dashboard less green; the set is now wave, watermelon, mango, grape, blush,
   old rose, lemon and hazelnut. Don't hard-code chart
-  colours; import from there. Axes, gridlines and status colours are not part of it. The
-  landing page's own charts keep the photo-sampled colours it was given. The pastels are
+  colours; import from there. Axes, gridlines and status colours are not part of it. The pastels are
   light, so strokes sit near 1.5:1 on white. Charts rely on hue plus labels.
 - **Site background:** `components/backdrop/SilkBackdrop.tsx` is the one shared background. It shows the silk
   picture (`/backdrop/silk.jpg`) with a light wash, and twelve glassy bubbles of different sizes drifting over
@@ -224,7 +227,8 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
 - **Retired:** the Minimal Green values (`#051F20`, `#235347`, `#8EB69B`, `#DAF1DE`, `#f2f7f3` and
   the green rgba family). Do not reintroduce them.
 - **Scoping:** `.dash-blue` (dashboard) is now redundant with the global tokens but harmless.
-- **Landing page** keeps its black-text rule and its own scroll character and background story.
+- **Landing page** keeps its black-text rule and its own scroll character and background story. It shows no figure the
+  system did not compute, and claims only what exists (FR7.33); the walkthrough fails on any percentage there.
 - **Companion character** is a separate system (below), coloured in lilac and blue.
 - **Login and signup** share the same light frosted-glass design over the site background. Signup shows the Google button only when `VITE_GOOGLE_CLIENT_ID` is set; login has none.
 - Verified: login, signup, dashboard, cases, laboratory and landing had zero AA failures on the

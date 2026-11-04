@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.1 |
-| **Date** | 1 November 2026 |
+| **Version** | 2.2 |
+| **Date** | 5 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -21,6 +21,7 @@
 | 1.0 | 22 October 2026 | Consolidated SRS: merged both, added data, intake, literature and AI-governance requirements ([archive/SRS.md](archive/SRS.md)) |
 | **2.0** | **1 November 2026** | This edition. It applies the project idea v2.0 ([idea.md](idea.md)), the owner's decisions of 1 November 2026, and the 136 recommendations in the amendments draft ([archive/AMENDMENTS_DRAFT.md](archive/AMENDMENTS_DRAFT.md)), except where a decision overrode one. Main changes: one organization only; the viewer becomes an external prospective client with a public results page; new modules for client orders and reports (12) and artificial insemination (13); a frozen embryo bank; Module 11 narrowed to embryo–recipient matching; state models, an error catalogue and a configuration catalogue; about 140 new requirements for edge cases. Every amendment's outcome is in [Appendix E](#appendix-e-disposition-of-the-amendments). |
 | **2.1** | **1 November 2026** | No new modules (owner's decision). The proposed Modules 12 and 13 are withdrawn and their requirements moved into existing modules: clients and orders into Module 2 (FR2.51–FR2.59), insemination into Module 4 (FR4.30–FR4.36), the insemination rate into FR7.29, client reports into Module 10 (FR10.14–FR10.16). State models renumbered from §3.14 to §3.12. The old-to-new ID map is in [Appendix E.6](#e6-requirements-moved-in-version-21). |
+| **2.2** | **5 November 2026** | Adds FR6.20 (embryo description after model training, DEC-77), with AT-57 and a line in UI-6. It stays inside Module 6: no new module. |
 
 ---
 
@@ -682,6 +683,7 @@ priority M.
 | FR6.17 | S | The system shall warn when the same image file is uploaded for a different embryo. | | AM B7-10 |
 | FR6.18 | S | When the AI grade and the embryologist's differ by 2 grades, the embryo shall be flagged for review. The agreement rate shall be tracked over time. | | AM B7-11 |
 | FR6.19 | M | When no trained grading model is installed, the grading screen shall say so instead of showing an error. | | AU; AM B9-02 |
+| FR6.20 | S | **Embryo description.** Once the models are trained, a staff member shall be able to ask for a description of one embryo, chosen by its ID. It shall use only that embryo's saved records and the results of installed models, label any AI part as decision support, and state anything not recorded. It answers no follow-up questions. | An embryo with no image is described as having no AI grade; no value is invented. It is looked up by ID, never by a free-form query (FR11.13), and viewers are not offered it. It is separate from the literature assistant, which still declines case questions (FR9.13). | OD (DEC-77) |
 
 ### 3.7 Module 7 — Dashboard, analytics and public results
 
@@ -1156,7 +1158,7 @@ summarizes it and lists the changes this edition requires.
 | UI-3 | **Laboratory workflow:** OPU, IVM, IVF and embryo records shown so that stage relationships and status are clear. | SDS UI-3 |
 | UI-4 | **Veterinary / ET:** recipient assessment, embryo selection, transfer recording and outcome documentation, laid out for phone use in the field. | SDS UI-4; PORT-3 |
 | UI-5 | **Pregnancy prediction:** inputs (pre-filled from the transfer), submission, and the probability, band, uncertainty (where valid), factors, missing inputs, summary and OOD warning. | SDS UI-5 |
-| UI-6 | **Embryo grading:** upload, preview, progress, grade, probabilities, confidence, heatmap toggle and refusal reasons. | SDS UI-6 |
+| UI-6 | **Embryo grading:** upload, preview, progress, grade, probabilities, confidence, heatmap toggle and refusal reasons; on the embryo's page, the embryo description (FR6.20). | SDS UI-6; OD |
 | UI-7 | **Dashboard and analytics:** KPI cards, charts with legends, tables and filters, with active filters shown as removable chips. | SDS UI-7; HS |
 | UI-8 | **Quality control:** charts, alerts and their lifecycle. | SDS UI-8 |
 | UI-9 | **Literature:** questions, retrieved evidence and sources, with evidence kept visually separate from generated text. | SDS UI-9 |
@@ -1241,7 +1243,7 @@ Every error the system reports falls into one of these categories, and is shown 
 | UC-07 | Record an IVM batch | Embryologist | FR3.2, FR3.5 |
 | UC-08 | Record an IVF batch | Embryologist | FR3.3, FR3.5 |
 | UC-09 | Create and update embryo records | Embryologist | FR3.4, FR3.7, FR3.8, FR3.13, FR3.14 |
-| UC-10 | Grade an embryo | Embryologist | FR6.1–FR6.11, FR6.14–FR6.19 |
+| UC-10 | Grade an embryo | Embryologist | FR6.1–FR6.11, FR6.14–FR6.20 |
 | UC-11 | Synchronize and assess a recipient | Veterinarian | FR4.1, FR4.10–FR4.12, FR4.29 |
 | UC-12 | Match an embryo to a recipient | Veterinarian, embryologist | FR11.4–FR11.13 |
 | UC-13 | Record an embryo transfer | Veterinarian, administrator | FR4.2, FR4.3, FR4.6, FR4.7, FR4.13–FR4.19, FR4.27, FR4.28 |
@@ -1443,6 +1445,7 @@ Every error the system reports falls into one of these categories, and is shown 
 | AT-54 | Order 2 pregnancies; confirm 1 | Progress: 1 delivered, 1 to deliver; reported figures shown beside, not added | FR2.56, FR2.57 |
 | AT-55 | Produce a client report, then produce the sent version again | Only that client's records; the sent version is reproduced exactly | FR10.14, FR10.15 |
 | AT-56 | Record 5 inseminations with results | Their rate is shown separately as "too few results to state a rate", and no ET figure changes | FR7.29 |
+| AT-57 | Ask for a description of an embryo with no image and no recorded OPU date, then try the same as a viewer | The recorded facts are shown, with "not recorded" and "no AI grade" stated and nothing invented; the viewer is refused | FR6.20 |
 
 AT-1 to AT-10 come from RQ §6, updated. AT-11 to AT-16 come from the SDS tests and v1.0. AT-17 onwards cover this
 edition's Must requirements, including the Must edge cases from the amendments (AM B10-04).
@@ -1486,7 +1489,7 @@ Source: SDS §5.3, with v1.0's rule R4 split into R4a and R4b (AM D-01).
 | BO-1 Centralized data | 2 | FR2.1–FR2.50, §5 |
 | BO-2 Lab traceability and storage | 3 | FR3.1–FR3.23 |
 | BO-3 Pregnancy prediction | 5 | FR5.1–FR5.26, AIG |
-| BO-4 Embryo grading | 6 | FR6.1–FR6.19 |
+| BO-4 Embryo grading | 6 | FR6.1–FR6.20 |
 | BO-5 Veterinary decision support | 4 | FR4.1–FR4.29 |
 | BO-6 Analytics | 7 | FR7.1–FR7.29 |
 | BO-7 Quality monitoring | 8 | FR8.1–FR8.17 |

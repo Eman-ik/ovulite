@@ -46,9 +46,6 @@ const KNOWN_GAPS = {
   "SEC-17 viewer sees staff data": { plan: "2.1", check: (r) => r.viewerStaffWithData.length === 0 },
   "FR7.22 analytics trends fail for a month without results": { plan: "2.3",
     check: (r) => !r.apiErrors.some((e) => e.includes("/analytics/trends")) },
-  "FR7.33 landing page shows invented figures": { plan: "0.4", check: (r) => !r.landingInvented },
-  "USE-13 dead Forgot password control": { plan: "0.4", check: (r) => !r.forgotPassword },
-  "USE-13 dead Terms and Conditions link": { plan: "0.4", check: (r) => !r.termsLink },
 };
 
 if (!CHROME) throw new Error("No Chrome or Edge found; set CHROME_PATH");
@@ -105,7 +102,8 @@ async function visit(role, route, tag = "") {
   const page = await evaluate(`(() => { const text = document.body.innerText;
     return { path: location.pathname, heading: document.querySelector('h1')?.innerText.trim().slice(0, 80) ?? null,
       denied: ${DENIED}.test(text), blank: text.trim().length < 40,
-      overflowX: document.documentElement.scrollWidth > window.innerWidth + 2, text: text.slice(0, 4000) }; })()`);
+      overflowX: document.documentElement.scrollWidth > window.innerWidth + 2, text: text.slice(0, 40000),
+      floating: [...document.querySelectorAll('button')].filter((b) => getComputedStyle(b).position === 'fixed').map((b) => b.className || b.innerText) }; })()`);
   const shot = await send("Page.captureScreenshot", { format: "png" });
   const file = `${role}${tag}${route.replace(/[/:]/g, "_") || "_root"}.png`;
   writeFileSync(join(SHOTS, file), Buffer.from(shot.result.data, "base64"));
@@ -158,6 +156,8 @@ for (const row of visits) {
   if (row.exceptions.length) failures.push(`${row.role} ${row.route}: JavaScript exception ${row.exceptions[0]}`);
   for (const error of row.apiErrors.filter((e) => !e.includes("/analytics/trends"))) failures.push(`${row.role} ${row.route}: ${error}`);
   if (row.blank) failures.push(`${row.role} ${row.route}: blank page`);
+  // USE-13: a floating assistant was missed once because its position was set in the page's own stylesheet.
+  if (row.floating.length) failures.push(`${row.role} ${row.route}: floating button ${row.floating[0]}`);
 }
 for (const row of signedOut.filter((r) => !["/", "/login", "/signup"].includes(r.route))) {
   if (row.path !== "/login") failures.push(`SEC-1 signed-out visit to ${row.route} was not sent to sign-in`);
@@ -169,6 +169,14 @@ for (const row of signedOut) {
 if (/Google \(Demo\)/i.test(signedOut.find((r) => r.route === "/signup").text ?? "")) {
   failures.push("FR1.23 demonstration Google sign-in on the public sign-up page");
 }
+const signedOutText = (route) => signedOut.find((r) => r.route === route).text ?? "";
+// FR7.33: no percentage on the public page, and none of the claims it used to make up.
+const invented = signedOutText("/").match(/\d\s?%|4,400|Grade A|\bconf\b|Hayat|Testimonial|Request Demo|2-min Demo|Learn more|Recipient Matching|Continuous Learning|TabPFN|ResNet18/);
+if (invented) failures.push(`FR7.33 landing page shows "${invented[0]}"`);
+if (/Forgot password/i.test(signedOutText("/login"))) failures.push("USE-13 dead Forgot password control");
+if (/Terms and Conditions/i.test(signedOutText("/signup"))) failures.push("USE-13 dead Terms and Conditions link");
+const planned = (visits.find((v) => v.role === "admin" && v.route === "/dashboard")?.text ?? "").match(/Client Orders|Artificial Insemination|Decision Support/);
+if (planned) failures.push(`USE-13 planned module "${planned[0]}" is offered in the sidebar`);
 
 const page = (role, route) => visits.find((v) => v.role === role && v.route === route) ?? {};
 const facts = {
@@ -177,9 +185,6 @@ const facts = {
     return row.path === route && !row.denied && !row.blank;
   }),
   apiErrors: visits.flatMap((v) => v.apiErrors),
-  landingInvented: /92% conf|Grade A|Confidence: High|Testimonials/.test(signedOut.find((r) => r.route === "/").text ?? ""),
-  forgotPassword: /Forgot password/i.test(signedOut.find((r) => r.route === "/login").text ?? ""),
-  termsLink: /Terms and Conditions/i.test(signedOut.find((r) => r.route === "/signup").text ?? ""),
 };
 const gaps = Object.entries(KNOWN_GAPS).map(([name, gap]) => ({ name, plan: gap.plan, closed: gap.check(facts) }));
 const closed = gaps.filter((g) => g.closed);

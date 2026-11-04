@@ -19,7 +19,6 @@ export function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -31,10 +30,6 @@ export function SignupPage() {
 
     if (password !== confirmPassword) {
       setError("Passwords do not match");
-      return;
-    }
-    if (!agreedToTerms) {
-      setError("You must agree to the terms and conditions");
       return;
     }
     if (password.length < 8) {
@@ -174,22 +169,6 @@ export function SignupPage() {
             >
               {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
             </button>
-          </label>
-
-          <label className="flex cursor-pointer items-center gap-2 px-1 text-sm text-[#0F1B24]">
-            <input
-              type="checkbox"
-              checked={agreedToTerms}
-              onChange={(e) => setAgreedToTerms(e.target.checked)}
-              className="h-4 w-4 rounded"
-              style={{ accentColor: "#1F5468" }}
-            />
-            <span>
-              I agree to the{" "}
-              <button type="button" className="font-semibold text-[#1F5468] underline">
-                Terms and Conditions
-              </button>
-            </span>
           </label>
 
           {error && (

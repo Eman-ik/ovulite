@@ -73,7 +73,7 @@ function GlobalSearch({ permissions }: { permissions: PermissionSet }) {
     if (et) out.push({ key: `et-${et}`, label: `ET ${Number(et)}`, hint: "Open the transfer with this ET number", to: `/transfers/by-et/${Number(et)}` });
     for (const section of NAV_SECTIONS) {
       for (const item of section.items) {
-        if (!canSee(permissions, item)) continue;
+        if (item.availability === "planned" || !canSee(permissions, item)) continue;
         const hay = [item.label, section.label, item.summary, ...(item.keywords ?? [])].join(" ").toLowerCase();
         if (hay.includes(needle)) out.push({ key: item.path, label: item.label, hint: section.label, to: item.path, icon: item.icon });
         for (const tab of item.tabs ?? []) {

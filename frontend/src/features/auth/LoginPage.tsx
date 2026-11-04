@@ -131,12 +131,6 @@ export function LoginPage() {
             </button>
           </label>
 
-          <div className="flex justify-end px-1">
-            <button type="button" className="text-sm font-semibold text-[#1F5468] hover:underline">
-              Forgot password?
-            </button>
-          </div>
-
           {error && (
             <div role="alert" className="rounded-2xl border border-[#fecaca] bg-[#fef2f2] p-3 text-sm text-[#b91c1c]">
               {error}

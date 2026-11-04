@@ -6,7 +6,6 @@ import {
   type MotionValue,
   useScroll,
   useTransform,
-  useSpring,
   useReducedMotion,
   useMotionValueEvent,
   AnimatePresence,
@@ -15,17 +14,12 @@ import {
   ArrowRight,
   ArrowUpRight,
   Brain,
-  ChevronRight,
   CircleDot,
   Database,
   FlaskConical,
   Gauge,
-  GitMerge,
   LineChart,
   Menu,
-  Microscope,
-  Play,
-  Quote,
   ScanLine,
   ShieldCheck,
   Sparkles,
@@ -71,7 +65,6 @@ const NAV = [
   { label: "Pillars", id: "pillars" },
   { label: "How it Works", id: "how" },
   { label: "Features", id: "features" },
-  { label: "Testimonials", id: "testimonials" },
 ];
 
 export default function OvuliteLandingPage() {
@@ -150,11 +143,7 @@ export default function OvuliteLandingPage() {
 
       <FeaturesSection />
 
-      <DashboardPreviewSection />
-
       <TrustSection />
-
-      <TestimonialsSection />
 
       <Footer />
     </div>
@@ -788,7 +777,7 @@ function Header({
             Sign in
           </button>
           <button
-            onClick={() => navigate("/login")}
+            onClick={() => navigate("/signup")}
             className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold transition-all duration-200 hover:-translate-y-0.5"
             style={{
               background: "linear-gradient(135deg, #D6E2EB 0%, #FFFFFF 100%)",
@@ -798,7 +787,7 @@ function Header({
                 "0 10px 24px -10px rgba(46, 54, 69, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
             }}
           >
-            Request Demo
+            Request access
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -841,10 +830,10 @@ function Header({
                 Sign in
               </button>
               <button
-                onClick={() => navigate("/login")}
+                onClick={() => navigate("/signup")}
                 className="ov-btn-primary flex-1 rounded-full py-2.5 text-sm font-semibold"
               >
-                Demo
+                Request access
               </button>
             </div>
           </motion.div>
@@ -893,6 +882,7 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
   const y2 = useTransform(scrollYProgress, [0, 1], [0, -160]);
   const y3 = useTransform(scrollYProgress, [0, 1], [0, -240]);
   const opacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
+  const reduceMotion = useReducedMotion();
 
   return (
     <section
@@ -1013,9 +1003,9 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
             className="max-w-xl text-[17px] leading-relaxed"
             style={{ color: "#000000" }}
           >
-            AI-driven embryo grading, pregnancy prediction, and lab QC — engineered for
-            bovine embryo transfer programs that demand objective, traceable, and
-            explainable decisions at every stage of the IVF–ET cycle.
+            Embryo grading, pregnancy prediction, and lab QC for bovine embryo transfer
+            programs: one traceable record through the IVF–ET cycle, and estimates that
+            support a person's decision rather than replace it.
           </motion.p>
 
           <motion.div
@@ -1025,20 +1015,17 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
             className="flex flex-wrap items-center gap-3 pt-2"
           >
             <button
-              onClick={() => navigate("/login")}
+              onClick={() => navigate("/signup")}
               className="ov-btn-primary group inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold"
             >
-              Explore the Platform
+              Request access
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </button>
-            <button className="ov-btn-ghost inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold">
-              <span
-                className="grid h-6 w-6 place-items-center rounded-full"
-                style={{ background: "rgba(178, 205, 223, 0.18)" }}
-              >
-                <Play className="h-3 w-3" fill="#B2CDDF" stroke="#B2CDDF" />
-              </span>
-              Watch 2-min Demo
+            <button
+              onClick={() => navigate("/login")}
+              className="ov-btn-ghost inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold"
+            >
+              Sign in
             </button>
           </motion.div>
 
@@ -1088,35 +1075,11 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
             ))}
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.7 }}
-            className="grid max-w-xl grid-cols-3 gap-6 pt-8"
-          >
-            {[
-              { k: "4,400", l: "Clinical Records" },
-              { k: "39", l: "Variables Modeled" },
-              { k: "9", l: "Intelligence Modules" },
-            ].map((s) => (
-              <div key={s.l}>
-                <div
-                  className="ov-serif text-3xl font-medium"
-                  style={{ color: "#000000" }}
-                >
-                  {s.k}
-                </div>
-                <div className="ov-eyebrow mt-1" style={{ color: "#000000" }}>
-                  {s.l}
-                </div>
-              </div>
-            ))}
-          </motion.div>
         </div>
 
-        {/* Right column — floating product chips */}
-        <div className="relative">
-          <FloatingHeroChips />
+        {/* Right column — an illustration, not a result */}
+        <div aria-hidden className="relative hidden aspect-square w-full max-w-[520px] justify-self-center lg:block">
+          <BiologyScene reduceMotion={Boolean(reduceMotion)} />
         </div>
         </motion.div>
 
@@ -1390,7 +1353,7 @@ function BiologyScene({ reduceMotion }: { reduceMotion: boolean }) {
             fontFamily="Fraunces, serif"
             fontStyle="italic"
             fontSize="14"
-            fill="rgba(255, 255, 255, 0.6)"
+            fill="#000000"
             initial={false}
             animate={{ opacity: 1 }}
           >
@@ -1416,155 +1379,6 @@ function BiologyScene({ reduceMotion }: { reduceMotion: boolean }) {
   );
 }
 
-function FloatingHeroChips() {
-  // Solid-cream glass card style — high contrast for readable text on top of
-  // the cow image. Reused inline so we don't disturb the page-wide .ov-glass-card.
-  const chipBg: React.CSSProperties = {
-    background: "rgba(255, 255, 255, 0.94)",
-    backdropFilter: "blur(14px) saturate(150%)",
-    WebkitBackdropFilter: "blur(14px) saturate(150%)",
-    border: "1px solid rgba(255, 255, 255, 0.22)",
-    boxShadow:
-      "inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 24px 60px -22px rgba(46, 54, 69, 0.315), 0 6px 18px -6px rgba(89, 96, 112, 0.2)",
-    borderRadius: 18,
-  };
-  const eyebrow: React.CSSProperties = {
-    color: "#000000",
-    fontSize: 9,
-    letterSpacing: "0.16em",
-    textTransform: "uppercase",
-    fontWeight: 700,
-  };
-
-  return (
-    <>
-      {/* SHAP Explanation — top-right */}
-      <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.92 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ delay: 0.9, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-        className="ov-float pointer-events-none absolute -top-6 -right-6 hidden w-56 p-4 lg:block"
-        style={chipBg}
-      >
-        <div className="mb-2" style={eyebrow}>
-          SHAP Explanation
-        </div>
-        <div className="space-y-1.5">
-          {[
-            { k: "CL Size", v: 0.84, c: "#B2CDDF" },
-            { k: "Progesterone", v: 0.67, c: "#B2CDDF" },
-            { k: "Day 7 Stage", v: 0.51, c: "#C9D9E6" },
-            { k: "Blood Flow", v: 0.38, c: "#596070" },
-          ].map((b) => (
-            <div key={b.k} className="flex items-center gap-2">
-              <span
-                className="w-20 text-[10.5px] font-medium"
-                style={{ color: "#000000" }}
-              >
-                {b.k}
-              </span>
-              <div
-                className="relative h-1.5 flex-1 overflow-hidden rounded-full"
-                style={{ background: "rgba(255, 255, 255, 0.12)" }}
-              >
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${b.v * 100}%` }}
-                  transition={{ delay: 1.1, duration: 1.2, ease: "easeOut" }}
-                  className="absolute inset-y-0 left-0 rounded-full"
-                  style={{ background: b.c, boxShadow: `0 0 6px ${b.c}` }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </motion.div>
-
-      {/* Pregnancy Probability — bottom-right of the cow */}
-      <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.92 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ delay: 1.05, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-        className="ov-float-slow pointer-events-none absolute -bottom-4 -right-4 hidden w-56 p-4 lg:block"
-        style={chipBg}
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <div style={eyebrow}>Pregnancy Probability</div>
-            <div
-              className="ov-serif mt-1 text-3xl font-semibold leading-none"
-              style={{ color: "#000000" }}
-            >
-              74<span className="text-base font-medium">%</span>
-            </div>
-          </div>
-          <RagGauge value={74} />
-        </div>
-        <div
-          className="mt-2 flex items-center gap-1.5 text-[10.5px] font-semibold"
-          style={{ color: "#000000" }}
-        >
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{ background: "#B2CDDF", boxShadow: "0 0 6px #B2CDDF" }}
-          />
-          Confidence: High · RAG · Green
-        </div>
-      </motion.div>
-
-      {/* Grad-CAM — bottom-left of the cow */}
-      <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.92 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ delay: 1.2, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-        className="ov-float pointer-events-none absolute bottom-10 -left-8 hidden w-44 p-3 lg:block"
-        style={chipBg}
-      >
-        <div className="mb-1.5" style={eyebrow}>
-          Grad-CAM
-        </div>
-        <div
-          className="h-14 w-full rounded-lg"
-          style={{
-            background:
-              "radial-gradient(circle at 30% 40%, rgba(255, 255, 255, 0.9), transparent 45%), radial-gradient(circle at 70% 60%, rgba(178, 205, 223, 0.85), transparent 50%), linear-gradient(135deg, #D6E2EB, #B2CDDF)",
-          }}
-        />
-        <div
-          className="mt-2 text-[10.5px] font-medium"
-          style={{ color: "#000000" }}
-        >
-          E-211 · Grade A · 92% conf
-        </div>
-      </motion.div>
-    </>
-  );
-}
-
-function RagGauge({ value }: { value: number }) {
-  const r = 18;
-  const c = 2 * Math.PI * r;
-  const dash = (value / 100) * c;
-  return (
-    <svg viewBox="0 0 50 50" width={50} height={50} className="-rotate-90">
-      <circle cx="25" cy="25" r={r} fill="none" stroke="rgba(255, 255, 255, 0.1)" strokeWidth="3" />
-      <motion.circle
-        cx="25"
-        cy="25"
-        r={r}
-        fill="none"
-        stroke="#B2CDDF"
-        strokeWidth="3"
-        strokeLinecap="round"
-        initial={{ strokeDasharray: `0 ${c}` }}
-        animate={{ strokeDasharray: `${dash} ${c}` }}
-        transition={{ duration: 1.4, delay: 1.2, ease: "easeOut" }}
-        style={{ filter: "drop-shadow(0 0 4px rgba(178, 205, 223, 0.7))" }}
-      />
-    </svg>
-  );
-}
-
 /* -----------------------------------------------------------
    PROBLEM SECTION — scrollytelling
    ----------------------------------------------------------- */
@@ -1573,7 +1387,6 @@ function ProblemSection() {
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
   const blur = useTransform(scrollYProgress, [0.05, 0.45], [12, 0]);
   const blurFilter = useTransform(blur, (v) => `blur(${v}px)`);
-  const aiLabelOpacity = useTransform(scrollYProgress, [0.35, 0.55], [0, 1]);
   const heatOpacity = useTransform(scrollYProgress, [0.4, 0.6], [0, 1]);
 
   return (
@@ -1589,19 +1402,8 @@ function ProblemSection() {
           earn different grades from different technicians on different days.
         </SectionLead>
 
-        <div className="mt-20 grid gap-12 lg:grid-cols-2 lg:gap-20">
-          {/* Left: counters */}
-          <div className="space-y-6">
-            {[
-              { v: 35, suffix: "%", label: "Grading Variance Between Technicians", color: "#000000" },
-              { v: 42, suffix: "%", label: "Average ET Pregnancy Success Rate", color: "#000000" },
-              { v: 58, suffix: "%", label: "Embryo Wastage From Suboptimal Selection", color: "#000000" },
-            ].map((s) => (
-              <CounterCard key={s.label} {...s} />
-            ))}
-          </div>
-
-          {/* Right: subjective → objective transformation */}
+        <div className="mt-20 max-w-3xl">
+          {/* Subjective → objective transformation */}
           <div className="ov-glass-card relative overflow-hidden p-6 sm:p-8">
             <div className="ov-eyebrow mb-3" style={{ color: "#000000" }}>
               From Subjective → Objective
@@ -1635,62 +1437,19 @@ function ProblemSection() {
                   <motion.div style={{ opacity: heatOpacity }} className="pointer-events-none absolute inset-0">
                     <GradCamOverlay />
                   </motion.div>
-                  <motion.div
-                    style={{ opacity: aiLabelOpacity }}
-                    className="absolute bottom-2 left-2 rounded-full px-2.5 py-1 text-[10px] font-semibold"
-                    initial={false}
-                  >
-                    <span
-                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1"
-                      style={{
-                        background: "rgba(255, 255, 255, 0.85)",
-                        color: "#000000",
-                        border: "1px solid rgba(178, 205, 223, 0.4)",
-                      }}
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full" style={{ background: PALETTE.bio }} />
-                      Grade 1 · 94%
-                    </span>
-                  </motion.div>
                 </div>
                 <div className="mt-2 text-xs" style={{ color: "#000000" }}>
-                  Grade <span style={{ color: "#000000" }}>Objective · Reproducible</span>
+                  Grade? <span style={{ color: "#000000" }}>Measured the same way every time</span>
                 </div>
               </div>
             </div>
+            <p className="mt-4 text-[11px]" style={{ color: "#000000" }}>
+              An illustration, not a real embryo or a real result.
+            </p>
           </div>
         </div>
       </div>
     </section>
-  );
-}
-
-function CounterCard({ v, suffix, label }: { v: number; suffix: string; label: string; color?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "center center"] });
-  const motionVal = useTransform(scrollYProgress, [0, 1], [0, v]);
-  const smooth = useSpring(motionVal, { stiffness: 80, damping: 20 });
-  const [n, setN] = useState(0);
-  useMotionValueEvent(smooth, "change", (val) => setN(Math.round(val)));
-
-  return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-100px" }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ y: -4 }}
-      className="ov-glass-card ov-glow flex items-center gap-6 p-7"
-    >
-      <div className="ov-serif text-6xl font-light" style={{ color: "#000000" }}>
-        {n}
-        <span className="text-3xl">{suffix}</span>
-      </div>
-      <div className="flex-1 text-sm leading-relaxed" style={{ color: "#000000" }}>
-        {label}
-      </div>
-    </motion.div>
   );
 }
 
@@ -1739,30 +1498,30 @@ function GradCamOverlay() {
 function PillarsSection() {
   const pillars = [
     {
-      tag: "Module 01",
+      tag: "Prediction",
       title: "Pregnancy Predictor",
-      sub: "TabPFN · XGBoost",
-      body: "Forecast transfer-level pregnancy probability using CL size, progesterone, blood flow, embryo metadata, and protocol history. Every prediction is paired with a RAG confidence band and SHAP-based explanations.",
+      sub: "An estimate, not a promise",
+      body: "Estimates the chance of pregnancy for a transfer from the records a program already keeps, and shows which recorded factors moved the estimate.",
       icon: Brain,
-      points: ["RAG confidence scoring", "SHAP feature attribution", "Calibrated reliability bands"],
+      points: ["A likelihood band in plain words", "The factors behind each estimate", "Support for the veterinarian's decision"],
       accent: PALETTE.bio,
     },
     {
-      tag: "Module 02",
+      tag: "Grading",
       title: "AI Embryo Grader",
-      sub: "ResNet18 · Grad-CAM",
-      body: "Image-metadata fusion combines deep visual features with day, stage, and media type to produce objective Grade 1/2/3 outputs — with Grad-CAM heatmaps that show exactly what the model saw.",
+      sub: "A second opinion for the embryologist",
+      body: "Measures an embryo image and suggests a grade of 1, 2 or 3. It is trained on a published bovine blastocyst image set (Rocha et al., 2017), and says so wherever it shows a grade.",
       icon: ScanLine,
-      points: ["Image + metadata fusion", "Grad-CAM heatmaps", "Day 6–8 viability scoring"],
+      points: ["Measured from the image", "Kept beside the manual grade", "Never overwrites the embryologist's grade"],
       accent: PALETTE.emeraldGlow,
     },
     {
-      tag: "Module 03",
+      tag: "Quality control",
       title: "Lab QC Indicator",
-      sub: "Isolation Forest",
-      body: "Unsupervised anomaly detection continuously monitors media batches, technician performance, and model drift — flagging deviations before they cascade into wasted embryos or failed cycles.",
+      sub: "Patterns for a person to review",
+      body: "Looks across the program's own transfer records for results that stand out, and flags them for review. A person decides what each flag means.",
       icon: ShieldCheck,
-      points: ["Media batch anomalies", "Operator drift detection", "Auto QC reports"],
+      points: ["Computed from your own records", "Flags for a person to review", "Says when a value is unavailable"],
       accent: PALETTE.emeraldGlow,
     },
   ];
@@ -1856,10 +1615,6 @@ function PillarCard({
           </li>
         ))}
       </ul>
-
-      <div className="mt-7 flex items-center gap-2 text-[12px] font-medium" style={{ color: "#000000"}}>
-        Learn more <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-      </div>
     </motion.div>
   );
 }
@@ -1876,25 +1631,25 @@ function HowItWorksSection() {
     {
       n: "01",
       title: "Data Intake",
-      body: "Standardize 39 clinical variables — donor, embryo, recipient, technician, hormones — through structured forms, CSV import, and validation gates.",
+      body: "Donor, embryo, recipient, technician and outcome records, entered through forms or CSV import, and validated before anything is saved.",
       icon: Database,
     },
     {
       n: "02",
       title: "AI Inference",
-      body: "Multi-model orchestration runs CNN-based grading, TabPFN/XGBoost prediction, and Isolation Forest anomaly scoring against a calibrated baseline.",
+      body: "The grading, prediction and quality-control models run on those records. Each one says when it is unavailable instead of guessing.",
       icon: Brain,
     },
     {
       n: "03",
       title: "Explainable Insight",
-      body: "Every output ships with SHAP attributions, Grad-CAM heatmaps, and RAG-coded confidence bands — never a black box, always a biological argument.",
+      body: "Estimates show which factors moved them. Group rates show their uncertainty and how many results they rest on.",
       icon: Sparkles,
     },
     {
       n: "04",
-      title: "Better Outcomes",
-      body: "Outcomes are recorded, the continuous learning loop ingests them, and the models retrain — closing the feedback loop from OPU to confirmed pregnancy.",
+      title: "Recorded Outcomes",
+      body: "Pregnancy checks and outcomes are recorded against each transfer, so the program's results are counted from its own records.",
       icon: Target,
     },
   ];
@@ -1984,43 +1739,33 @@ function FeaturesSection() {
   const features = [
     {
       icon: Sparkles,
-      title: "SHAP Explanations",
-      body: "Per-prediction feature attribution that surfaces which clinical variables drove the score — and by how much.",
+      title: "Factor Explanations",
+      body: "Each pregnancy estimate shows which recorded factors moved it, and in which direction.",
     },
     {
       icon: Gauge,
-      title: "RAG Confidence",
-      body: "Red-Amber-Green bands convert raw probabilities into clinically interpretable trust signals.",
-    },
-    {
-      icon: Microscope,
-      title: "Grad-CAM Heatmaps",
-      body: "Visual overlays on embryo images expose the regions that influenced the AI's grading decision.",
+      title: "Likelihood Bands",
+      body: "Bands that put a probability into plain words, alongside the number behind them.",
     },
     {
       icon: Workflow,
       title: "IVF Funnel Analytics",
-      body: "Track loss at every stage — OPU → Embryo → ET → Pregnancy — with stage-level conversion KPIs.",
+      body: "Follow the program from OPU to embryo, transfer and pregnancy, with the count at each stage.",
     },
     {
       icon: LineChart,
       title: "Sweet-Spot Charts",
-      body: "Optimal CL size and progesterone windows surfaced from outcome data — your biological success bands.",
+      body: "Outcomes by CL size, body condition and heat day, drawn from the program's own transfers.",
     },
     {
-      icon: GitMerge,
-      title: "Recipient Matching",
-      body: "Prioritize biologically aligned donor–recipient pairings backed by historical outcome correlations.",
+      icon: FlaskConical,
+      title: "Literature Assistant",
+      body: "Answers questions from a set of published papers, and names the sources it used.",
     },
     {
       icon: ShieldCheck,
       title: "Role-Based Access",
-      body: "Granular permissions across Vet, Embryologist, Farm Manager, and Admin — protected with JWT.",
-    },
-    {
-      icon: FlaskConical,
-      title: "Continuous Learning",
-      body: "Outcome data feeds a monitored retraining loop — drift surfaces fast, accuracy keeps improving.",
+      body: "Separate permissions for administrators, embryologists, veterinarians and researchers.",
     },
   ];
 
@@ -2032,10 +1777,10 @@ function FeaturesSection() {
           Built for teams that need <em className="ov-text-grad not-italic">more than a spreadsheet.</em>
         </SectionTitle>
         <SectionLead>
-          Eight capabilities. One coherent intelligence layer. No black boxes.
+          What the platform does with a program's own records.
         </SectionLead>
 
-        <div className="mt-16 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-16 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f, i) => (
             <motion.div
               key={f.title}
@@ -2070,281 +1815,17 @@ function FeaturesSection() {
 }
 
 /* -----------------------------------------------------------
-   DASHBOARD PREVIEW
-   ----------------------------------------------------------- */
-function DashboardPreviewSection() {
-  return (
-    <section className="relative px-4 py-16 sm:px-6 lg:py-24">
-      <div className="mx-auto max-w-[1600px]">
-        <SectionEyebrow text="The Command Center" />
-        <SectionTitle>
-          A single pane of glass for <em className="ov-text-warm not-italic">reproductive performance.</em>
-        </SectionTitle>
-
-        <motion.div
-          initial={{ opacity: 0, y: 40, scale: 0.97 }}
-          whileInView={{ opacity: 1, y: 0, scale: 1 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-          className="ov-glass-card relative mt-16 overflow-hidden p-4 sm:p-7"
-          style={{ borderRadius: 28 }}
-        >
-          {/* Window chrome */}
-          <div className="mb-5 flex items-center justify-between border-b pb-4" style={{ borderColor: "rgba(255, 255, 255, 0.06)" }}>
-            <div className="flex items-center gap-2">
-              <div className="h-2.5 w-2.5 rounded-full" style={{ background: "#596070" }} />
-              <div className="h-2.5 w-2.5 rounded-full" style={{ background: "rgba(255, 255, 255, 0.25)" }} />
-              <div className="h-2.5 w-2.5 rounded-full" style={{ background: "rgba(255, 255, 255, 0.25)" }} />
-              <div className="ov-mono ml-3 text-[10px]" style={{ color: "#000000" }}>
-                ovulite.app / dashboard
-              </div>
-            </div>
-            <div className="ov-eyebrow text-[9px]" style={{ color: "#000000" }}>
-              Live · Synced
-            </div>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-            <div className="space-y-4">
-              {/* KPI tiles */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {[
-                  { k: "Active Cases", v: "128", d: "+12 this week", c: PALETTE.bio },
-                  { k: "Pregnancy Rate", v: "61%", d: "+8% vs Q3", c: PALETTE.bio },
-                  { k: "Avg Confidence", v: "82.4%", d: "RAG: Green", c: PALETTE.bio },
-                  { k: "QC Anomalies", v: "3", d: "Media batch B-7", c: PALETTE.emeraldGlow },
-                ].map((kpi) => (
-                  <motion.div
-                    key={kpi.k}
-                    whileHover={{ y: -3 }}
-                    className="rounded-xl p-3.5"
-                    style={{ background: "rgba(255, 255, 255, 0.025)", border: "1px solid rgba(255, 255, 255, 0.05)" }}
-                  >
-                    <div className="ov-eyebrow text-[9px]" style={{ color: "#000000" }}>
-                      {kpi.k}
-                    </div>
-                    <div className="ov-serif mt-1 text-2xl font-medium" style={{ color: "#000000"}}>
-                      {kpi.v}
-                    </div>
-                    <div className="mt-1 text-[10px]" style={{ color: "#000000" }}>
-                      {kpi.d}
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-
-              {/* IVF Funnel */}
-              <div
-                className="rounded-2xl p-5"
-                style={{ background: "rgba(255, 255, 255, 0.025)", border: "1px solid rgba(255, 255, 255, 0.05)" }}
-              >
-                <div className="mb-4 flex items-center justify-between">
-                  <div>
-                    <div className="ov-eyebrow text-[9px]" style={{ color: "#000000" }}>
-                      IVF Funnel
-                    </div>
-                    <div className="ov-serif mt-1 text-base font-medium" style={{ color: "#000000" }}>
-                      OPU → Embryo → ET → Pregnancy
-                    </div>
-                  </div>
-                  <div className="ov-mono text-[10px]" style={{ color: "#000000" }}>
-                    Last 90 days
-                  </div>
-                </div>
-                <FunnelChart />
-              </div>
-            </div>
-
-            {/* Right: grading queue */}
-            <div className="space-y-3">
-              <div
-                className="rounded-2xl p-4"
-                style={{ background: "rgba(255, 255, 255, 0.025)", border: "1px solid rgba(255, 255, 255, 0.05)" }}
-              >
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="ov-eyebrow text-[9px]" style={{ color: "#000000" }}>
-                    Grading Queue · Today
-                  </div>
-                  <Microscope className="h-3.5 w-3.5" style={{ color: "#000000" }} />
-                </div>
-                <div className="space-y-2">
-                  {[
-                    { id: "E-211", grade: "1", conf: 94, day: 7 },
-                    { id: "E-209", grade: "1", conf: 89, day: 7 },
-                    { id: "E-204", grade: "2", conf: 76, day: 8 },
-                    { id: "E-198", grade: "3", conf: 81, day: 6 },
-                  ].map((e, i) => (
-                    <motion.div
-                      key={e.id}
-                      initial={{ opacity: 0, x: 20 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: i * 0.06 }}
-                      whileHover={{ x: 3 }}
-                      className="flex items-center gap-3 rounded-xl p-2.5"
-                      style={{ background: "rgba(178, 205, 223, 0.04)", border: "1px solid rgba(178, 205, 223, 0.1)" }}
-                    >
-                      <div
-                        className="h-9 w-9 rounded-lg"
-                        style={{
-                          background:
-                            "radial-gradient(circle at 35% 45%, rgba(89, 96, 112, 0.6), transparent 50%), radial-gradient(circle at 65% 55%, rgba(178, 205, 223, 0.5), transparent 50%), #D6E2EB",
-                        }}
-                      />
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between">
-                          <span className="ov-mono text-xs font-semibold" style={{ color: "#000000" }}>
-                            {e.id}
-                          </span>
-                          <span
-                            className="rounded-full px-2 py-0.5 text-[9px] font-bold"
-                            style={{
-                              // Three light tints rather than three inks: the
-                              // chips sit on the dark page, so tier is carried
-                              // by brightness instead of depth.
-                              background:
-                                e.grade === "1"
-                                  ? "rgba(255, 255, 255, 0.18)"
-                                  : e.grade === "2"
-                                  ? "rgba(178, 205, 223, 0.16)"
-                                  : "rgba(178, 205, 223, 0.1)",
-                              color: "#000000",
-                              border: `1px solid ${
-                                e.grade === "1"
-                                  ? "rgba(255, 255, 255, 0.35)"
-                                  : e.grade === "2"
-                                  ? "rgba(178, 205, 223, 0.32)"
-                                  : "rgba(178, 205, 223, 0.22)"
-                              }`,
-                            }}
-                          >
-                            Grade {e.grade}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 text-[10px]" style={{ color: "#000000" }}>
-                          Day {e.day} · {e.conf}% conf
-                        </div>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-
-              <div
-                className="rounded-2xl p-4"
-                style={{ background: "rgba(255, 255, 255, 0.025)", border: "1px solid rgba(255, 255, 255, 0.05)" }}
-              >
-                <div className="ov-eyebrow text-[9px]" style={{ color: "#000000" }}>
-                  Sweet Spot · CL Size
-                </div>
-                <SweetSpotChart />
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-
-function FunnelChart() {
-  const stages = [
-    { label: "OPU", value: 100, count: "412" },
-    { label: "Embryo", value: 78, count: "321" },
-    { label: "ET", value: 62, count: "256" },
-    { label: "Pregnancy", value: 38, count: "156" },
-  ];
-  return (
-    <div className="space-y-2">
-      {stages.map((s, i) => (
-        <div key={s.label} className="flex items-center gap-3">
-          <div className="ov-mono w-20 text-[10px]" style={{ color: "#000000" }}>
-            {s.label}
-          </div>
-          <div className="relative h-8 flex-1 overflow-hidden rounded-lg" style={{ background: "rgba(255, 255, 255, 0.04)" }}>
-            <motion.div
-              initial={{ width: 0 }}
-              whileInView={{ width: `${s.value}%` }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.15, duration: 1, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute inset-y-0 left-0 rounded-lg"
-              style={{
-                // Sampled from the reference photo: sky blue, yellow, orange, and green for the outcome.
-                background: `linear-gradient(90deg, ${["#6FB4ED", "#DBD723", "#F76602", "#5E983C"][i]}99, ${["#6FB4ED", "#DBD723", "#F76602", "#5E983C"][i]})`,
-                boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.1)",
-              }}
-            />
-            <div className="ov-mono absolute inset-y-0 right-3 flex items-center text-[10px]" style={{ color: "#000000" }}>
-              {s.count} · {s.value}%
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function SweetSpotChart() {
-  const points = [
-    { x: 8, y: 62 }, { x: 15, y: 52 }, { x: 22, y: 38 }, { x: 30, y: 28 },
-    { x: 38, y: 18 }, { x: 46, y: 14 }, { x: 54, y: 18 }, { x: 62, y: 26 },
-    { x: 70, y: 36 }, { x: 78, y: 48 }, { x: 86, y: 58 },
-  ];
-  const path = points
-    .map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`))
-    .join(" ");
-  return (
-    <div className="relative mt-2 aspect-[2/1] w-full">
-      <svg viewBox="0 0 100 70" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="sweetFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#83BBAE" stopOpacity="0.5" />
-            <stop offset="100%" stopColor="#83BBAE" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <motion.path
-          d={`${path} L 86 70 L 8 70 Z`}
-          fill="url(#sweetFill)"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.4, duration: 1 }}
-        />
-        <motion.path
-          d={path}
-          fill="none"
-          stroke="#5E983C"
-          strokeWidth="1.2"
-          strokeLinecap="round"
-          initial={{ pathLength: 0 }}
-          whileInView={{ pathLength: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 1.4, ease: "easeInOut" }}
-        />
-        {/* Sweet spot band */}
-        <rect x="38" y="0" width="16" height="70" fill="rgba(244, 170, 202, 0.3)" />
-        <line x1="46" y1="0" x2="46" y2="70" stroke="#59A2BA" strokeWidth="0.6" strokeDasharray="2 2" />
-        <circle cx="46" cy="14" r="1.8" fill="#F76602" style={{ filter: "drop-shadow(0 0 3px #F76602)" }} />
-      </svg>
-      <div className="absolute bottom-1 right-2 ov-mono text-[9px]" style={{ color: "#000000" }}>
-        Optimum: 18–22 mm
-      </div>
-    </div>
-  );
-}
-
-/* -----------------------------------------------------------
    TRUST + TECH
    ----------------------------------------------------------- */
 function TrustSection() {
   const principles = [
-    { title: "Explainable by Design", body: "SHAP + Grad-CAM ship with every prediction.", icon: Sparkles },
-    { title: "Biology-First", body: "Models calibrated against clinical sweet-spot data.", icon: FlaskConical },
+    { title: "Explainable by Design", body: "Estimates show the factors behind them.", icon: Sparkles },
+    { title: "Honest About Uncertainty", body: "Rates come with intervals and counts, and small groups are flagged.", icon: FlaskConical },
     { title: "Human-in-the-Loop", body: "AI augments, never replaces, expert judgment.", icon: ShieldCheck },
-    { title: "Traceable", body: "Unique Case IDs from OPU through confirmed pregnancy.", icon: Workflow },
+    { title: "Traceable", body: "Each transfer keeps its record from OPU through pregnancy check.", icon: Workflow },
   ];
 
-  const stack = ["React 19", "FastAPI", "PyTorch", "PostgreSQL", "XGBoost", "TabPFN", "SHAP", "Docker", "Tailwind", "ResNet18"];
+  const stack = ["React 19", "FastAPI", "PyTorch", "PostgreSQL", "XGBoost", "SHAP", "Docker", "Tailwind"];
 
   return (
     <section className="relative px-4 py-16 sm:px-6 lg:py-24">
@@ -2402,86 +1883,6 @@ function TrustSection() {
 }
 
 /* -----------------------------------------------------------
-   TESTIMONIALS
-   ----------------------------------------------------------- */
-function TestimonialsSection() {
-  const t = [
-    {
-      quote:
-        "We stopped arguing about grades. The Grad-CAM overlays gave the team a shared visual language — and our transfer success rate climbed within the first quarter.",
-      name: "Dr. M. Hayat",
-      role: "Senior Veterinarian",
-      org: "Reproductive Program Lead",
-    },
-    {
-      quote:
-        "The QC indicator caught a media batch issue three days before we would have noticed it manually. That's six embryos saved on a single anomaly alert.",
-      name: "S. Aslam",
-      role: "Lead Embryologist",
-      org: "IVF Lab",
-    },
-    {
-      quote:
-        "I finally have a single dashboard that tells me where my pregnancies are leaking — OPU, embryo, transfer, or recipient. Decisions stopped being guesses.",
-      name: "R. Tariq",
-      role: "Farm Manager",
-      org: "Bovine Reproduction",
-    },
-  ];
-
-  return (
-    <section id="testimonials" className="relative px-4 py-16 sm:px-6 lg:py-24">
-      <div className="mx-auto max-w-[1600px]">
-        <SectionEyebrow text="Voices From The Field" />
-        <SectionTitle>
-          Trusted by teams who can't afford to <em className="ov-text-warm not-italic">guess.</em>
-        </SectionTitle>
-
-        <div className="mt-16 grid gap-5 lg:grid-cols-3">
-          {t.map((q, i) => (
-            <motion.figure
-              key={q.name}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-80px" }}
-              transition={{ duration: 0.7, delay: i * 0.1 }}
-              whileHover={{ y: -6 }}
-              className="ov-glass-card ov-glow relative p-7"
-            >
-              <Quote className="absolute right-6 top-6 h-7 w-7 opacity-20" style={{ color: "#000000" }} />
-              <blockquote className="ov-serif text-[18px] font-light leading-relaxed" style={{ color: "#000000" }}>
-                "{q.quote}"
-              </blockquote>
-              <figcaption className="mt-6 flex items-center gap-3 border-t pt-5" style={{ borderColor: "rgba(255, 255, 255, 0.08)" }}>
-                <div
-                  className="grid h-10 w-10 place-items-center rounded-full"
-                  style={{
-                    background: `linear-gradient(135deg, ${PALETTE.emerald}, ${PALETTE.terracotta})`,
-                    color: "#000000",
-                    fontFamily: "Fraunces, serif",
-                    fontWeight: 600,
-                  }}
-                >
-                  {q.name.split(" ")[1]?.[0] || q.name[0]}
-                </div>
-                <div>
-                  <div className="text-sm font-semibold" style={{ color: "#000000" }}>
-                    {q.name}
-                  </div>
-                  <div className="text-[11px]" style={{ color: "#000000" }}>
-                    {q.role} · {q.org}
-                  </div>
-                </div>
-              </figcaption>
-            </motion.figure>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* -----------------------------------------------------------
    FOOTER
    ----------------------------------------------------------- */
 function Footer() {
@@ -2496,32 +1897,10 @@ function Footer() {
             </div>
           </div>
           <p className="mt-4 text-[13px] leading-relaxed" style={{ color: "#000000" }}>
-            Reproductive intelligence for bovine embryo transfer. Objective. Explainable. Continuous.
+            Records and decision support for bovine embryo transfer programs.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-12 gap-y-6 sm:grid-cols-3">
-          {[
-            { h: "Product", l: ["Pregnancy Predictor", "Embryo Grader", "Lab QC", "Dashboard"] },
-            { h: "Platform", l: ["Pricing", "Integrations", "Security", "Roadmap"] },
-            { h: "Company", l: ["About", "Contact", "Careers", "Press"] },
-          ].map((g) => (
-            <div key={g.h}>
-              <div className="ov-eyebrow mb-4" style={{ color: "#000000" }}>
-                {g.h}
-              </div>
-              <ul className="space-y-2.5">
-                {g.l.map((x) => (
-                  <li key={x}>
-                    <a href="#" className="ov-link text-[13px]" style={{ color: "#000000" }}>
-                      {x}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
       </div>
 
       <div
@@ -2529,11 +1908,6 @@ function Footer() {
         style={{ borderColor: "rgba(255, 255, 255, 0.06)", color: "#000000" }}
       >
         <div>© {new Date().getFullYear()} Ovulite. All rights reserved.</div>
-        <div className="flex gap-6">
-          <a href="#" className="ov-link">Privacy</a>
-          <a href="#" className="ov-link">Terms</a>
-          <a href="mailto:hello@ovulite.ai" className="ov-link">hello@ovulite.ai</a>
-        </div>
       </div>
     </footer>
   );
@@ -2588,4 +1962,3 @@ function SectionLead({ children }: { children: ReactNode }) {
   );
 }
 
-void BiologyScene;

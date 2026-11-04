@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.1, 5 November 2026 |
+| **Version** | 1.2, 5 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -41,7 +41,7 @@ requirement by requirement.
 | DEC-04 | 2026-11-01 | **Client orders are records linked to the transfers that serve them**, with progress computed from the records. Billing and payments are out of scope. | idea C6, §10; SRS §3.2.4, CO-13 | Not yet: the Client Orders page is a placeholder |
 | DEC-05 | 2026-10-22 | **A frozen embryo bank is in scope**, and the documents explain how freezing, storage and thawing work. | idea §4, C3; SRS §3.3.2 | Partly: only cane number and freezing date are stored |
 | DEC-06 | 2026-11-01 | **Artificial insemination is in scope** as part of each cow's breeding history, kept separate from embryo transfer in every count, rate and model. The results missing from the historical records will be supplied by the programme and entered by hand. | idea C5, §11; SRS §3.4.2, FR7.29, FR5.16 | Not yet: the Insemination page is a placeholder |
-| DEC-07 | 2026-11-01 | **Decision support is narrowed to embryo–recipient matching** with recommendations, approved by a veterinarian. The general-purpose agent moves to the roadmap. | idea C15, §10, §13; SRS §3.11 | Not yet: the Decision Support page is a placeholder |
+| DEC-07 | 2026-11-01 | **Decision support is narrowed to embryo–recipient matching** with recommendations, approved by a veterinarian. The general-purpose agent moves to the roadmap. | idea C15, §10, §13; SRS §3.11 | Partly: the general agent API is removed (PLAN 0.4); matching is not built |
 | DEC-08 | 2026-11-01 | **Technician comparisons are kept, with fairness rules**: adjusted for case mix, shown only to administrators and researchers, worded as "worth reviewing", never shown outside the programme. | idea §9 (principle 8); SRS FR7.27, FR8.17 | Not checked |
 | DEC-09 | 2026-11-01 | **Responsive web pages, no native app.** Field forms work on a phone and keep a draft if the connection drops. | idea §5, §10, §12; SRS PORT-3, USE-12 | Not checked |
 | DEC-10 | 2026-11-01 | **No competitor comparison** in the project documents. | idea (section removed) | n/a |
@@ -79,6 +79,7 @@ requirement by requirement.
 |---|---|---|---|---|
 | DEC-40 | 2026-10-30 | **No model is retrained without approval.** | SRS FR5.15, AIG-11 | n/a: respected so far |
 | DEC-41 | Standing rule | **House style: never show more certainty than the data supports.** A number that cannot be computed honestly is replaced by a statement that it cannot. | idea §9 (principle 2); SRS §4.8; `CLAUDE.md` (house style) | Partly: the prediction screen still shows a fixed-noise "interval" |
+| DEC-77 | 2026-11-05 | **Embryo description after model training; the floating assistant stays removed.** The removed "Ovulite Assistant" assembled canned text in the browser. After training, staff can instead ask for a description of one embryo by its ID, written only from its saved records and installed model results. Description only, no follow-up questions; a fixed format first, and a language model may later reword the same facts. It stays in Module 6, and the literature assistant still declines case questions. | SRS FR6.20, AT-57, UI-6; idea C11; PLAN 6.5 | Not yet |
 
 ## 5. Documentation and process
 
@@ -91,7 +92,7 @@ requirement by requirement.
 | DEC-54 | 2026-11-01 | **Nothing is committed until the owner asks.** | — | n/a |
 | DEC-55 | 2026-11-01 | **Work happens only in this repository and this folder** (`Eman-ik/ovulite` and its branches). Other repositories (`ovulite-inshal`, the `ovulite-private` copies) and folders outside this one are not used as sources or as code to port. Work that exists only there is rebuilt here from the SRS. | README; SRS §1.4 (source MS now cites an archived document in this repository) | n/a |
 | DEC-56 | 2026-11-01 | **The documents are committed only once documentation is finalized**, and only with the owner's permission. Nothing else is committed without it either. | — | n/a |
-| DEC-57 | 2026-11-01 | **Implementation follows PLAN.md**: Phase 0 clean slate first, then consolidation, safety and correctness, architecture and schema, frontend revamp, new capabilities, AI and models, and verification and pilot. Each step starts only after the owner has read its description and approved it. | PLAN.md | In progress: steps 0.1 to 0.3 done |
+| DEC-57 | 2026-11-01 | **Implementation follows PLAN.md**: Phase 0 clean slate first, then consolidation, safety and correctness, architecture and schema, frontend revamp, new capabilities, AI and models, and verification and pilot. Each step starts only after the owner has read its description and approved it. | PLAN.md | In progress: steps 0.1 to 0.4 done |
 | DEC-58 | 2026-11-02 | **The QA harness is split between backend and frontend**: live API checks for every role in `backend/tests/e2e/` (pytest, skipped unless a running backend is given), the screen walkthrough for every role in `frontend/e2e/`. Both run only against the QA copy of the database. Requirements not built yet are listed as known gaps with their PLAN step. | RUNNING.md §5; the two README files | Done |
 
 ## 6. Development, branches and approvals
@@ -105,7 +106,8 @@ requirement by requirement.
 | DEC-64 | 2026-10-30 | *Superseded by DEC-65.* A separate development database outside the repository (`../ovulite-devdb`, port 55460) held the imported data. | — | — |
 | DEC-65 | 2026-11-01 | **The development database lives inside this folder**, in `.devdb/` (PostgreSQL 17, port 15460, 127.0.0.1 only), ignored by git so its data and passwords are never committed. It was rebuilt from this repository alone (migrations, then the dataset importer), and all 20 table counts match the committed import report. Tests run on scratch copies, never on it. The two older database folders outside this one (`../ovulite-devdb`, `../pgdata`) were deleted on 2 November with the owner's approval. | `CLAUDE.md` (Running it); RUNNING.md §3; `.devdb/README.md`; STATUS §5 | Done |
 | DEC-74 | 2026-11-05 | **No substitute database, and one way to add development logins** (PLAN step 0.3). The backend, Alembic and the scripts that use the app's engine refuse to run without `DATABASE_URL`. The test suite gives the app a throwaway file of its own, whatever the shell says, so it can never write to the development database. `backend/scripts/seed_dev_accounts.py` replaces `seed_admin.py` and `seed_roles_local.py`. The demonstration Google login stays in the API for development, off unless `OVULITE_ENABLE_DEMO_GOOGLE=true`, with no button. | RUNNING.md §4, §8; `CLAUDE.md`; `backend/.env.example` | Done |
-| DEC-75 | 2026-11-05 | **One checkpoint commit of PLAN steps 0.1 to 0.3**, with the owner's permission, before step 0.4 deletes code. Local only, not pushed. It includes the documents, which DEC-56 had held until they were final; they keep changing in later commits. Left out of git for now, and still on disk: the audit's evidence folders and the 60% report (about 169 MB, never in git). Adding them later is easy; removing them from history is not. | PLAN.md §12; README.md (Archive) | Done |
+| DEC-75 | 2026-11-05 | **One checkpoint commit of PLAN steps 0.1 to 0.3**, with the owner's permission, before step 0.4 deletes code. Local only, not pushed. It includes the documents, which DEC-56 had held until they were final; they keep changing in later commits. Left out of git for now, and still on disk: the audit's evidence folders and the 60% report (about 169 MB, never in git). Adding them later is easy; removing them from history is not. Step 0.4 was committed the same way, with permission, the same day. | PLAN.md §12; README.md (Archive) | Done |
+| DEC-76 | 2026-11-05 | **Until a feature works, it is not offered** (PLAN step 0.4). Planned modules are hidden from the sidebar and search, and their URLs still say they are planned. "Forgot password?" and the Terms line return only with a working reset and real terms. The landing page shows no figure the system did not compute, and "Request access" replaces "Request Demo". | `CLAUDE.md`; STATUS.md USE-13, FR7.33 | Done |
 
 ## 7. User interface and design
 
@@ -141,7 +143,7 @@ Each item is described in full in [SRS Appendix G](SRS.md#appendix-g-open-issues
 |---|---|
 | **Inshal Zafar** | Literature assistant for viewers (OI-1) · inactivity timeout (OI-2) · whether the researcher role can go to outsiders (OI-3) · likelihood-band thresholds (OI-7) · when training moves to the database (OI-8) · who grades embryos (OI-10) · who imports data (OI-11) · exact content of the viewer page (OI-12) · export formats (OI-16) · capacity and backup targets (OI-17) |
 | **With the vet team** | Losses between checks (OI-5) · pooled sessions in donor statistics (OI-6) · "Abort 152 days" (OI-9) · storage and insemination-block periods (OI-14) · routine P4 collection (OI-15) · six possibly duplicated clients (OI-18) |
-| **Inshal Zafar (plan)** | Go-ahead for each next PLAN step (0.4 approved, 5 November) · whether the audit evidence and the 60% report go into git (DEC-75) · make the ET number required (PLAN 2.2) · embryo status words: keep the code's or the SRS's (PLAN 3.2) · the Phase 1 port list |
+| **Inshal Zafar (plan)** | Go-ahead for each next PLAN step (0.5 next) · the frontend reference image shared on 5 November (20 screens): its conflicts with one organization and the sign-up rule, and the proposed structure, before PLAN 4.1 · when the lab starts photographing embryos (PLAN 6.5) · whether the audit evidence and the 60% report go into git (DEC-75) · make the ET number required (PLAN 2.2) · embryo status words: keep the code's or the SRS's (PLAN 3.2) · the Phase 1 port list |
 | **Approvals pending** | The schema proposal's four changes · security review items P3–P10 |
 
 ## 10. Superseded decisions

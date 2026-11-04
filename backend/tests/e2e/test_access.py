@@ -47,6 +47,12 @@ def test_fr1_23_demonstration_sign_in_is_off(client):
     assert "disabled" in response.json()["detail"]
 
 
+@pytest.mark.parametrize("method,path", [("post", "/api/autonomous-agent/query"), ("get", "/api/autonomous-agent/watchdog/status"),
+                                         ("post", "/grade/similar-cases")])
+def test_fr11_1_and_fr6_13_retired_features_are_gone(client, admin, method, path):
+    assert getattr(client, method)(path, headers=admin).status_code == 404
+
+
 @known_gap("FR1.9", "2.5")
 def test_fr1_9_short_password_refused(client):
     response = client.post("/auth/register", json={"username": unique("qa_short"), "password": "abcd1234",

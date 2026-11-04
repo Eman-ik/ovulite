@@ -1,27 +1,16 @@
-"""Embryo grading / similarity API endpoints.
+"""Embryo grading API endpoints.
 
 Provides:
 - POST /grade/embryo — upload image → Grade 1/2/3 prediction (real trained classifier)
 - POST /grade/embryo-with-heatmap — same, plus a Grad-CAM visual explanation
-- POST /grade/similar-cases — upload image → nearest visually-similar known cases
-- GET  /grade/model-info — similarity model metadata
+- GET  /grade/model-info — metadata of the grader that POST /grade/embryo serves
 - POST /grade/upload — upload and store an embryo image
 
-Note on history: /grade/embryo and /grade/embryo-with-heatmap were removed in
-an earlier version of this router because the classifier had never been
-trained on real labels — the local ET dataset's `Embryo Grade` column is
-482/488 rows = Grade 1, no exploitable signal. /grade/similar-cases was
-added as an honest replacement (SimCLR nearest-neighbor search, no labels
-required). That gap is now closed: the same 482 images were verified
-(MD5, byte-identical) to be a published, openly licensed dataset — Rocha
-et al. 2017, Scientific Data — which carries real, varied expert grade
-labels for those exact images. See
-docs/dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md and
-ml/grading/real_labels.py / train_real_grading.py. /grade/embryo and
-/grade/embryo-with-heatmap are restored here, now backed by a real trained
-classifier — see GradePredictionResponse.caveats for what it does and does
-not support (trained on an external dataset, not Ovulite's own farm data).
-/grade/similar-cases remains available as a complementary tool.
+The classifiers are trained on a published, openly licensed dataset (Rocha et al. 2017, Scientific Data), byte-identical
+to the 482 local images and carrying real expert grade labels; the local ET dataset's `Embryo Grade` column is 482/488
+rows = Grade 1, with no exploitable signal. See docs/dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md and
+GradePredictionResponse.caveats for what the model does and does not support. The similar-image search that used to
+live here was removed from the SRS (FR6.13).
 """
 
 import hashlib
@@ -50,9 +39,6 @@ from app.schemas.grading import (
     GradePredictionWithHeatmapResponse,
     GradingModelInfo,
     ImageUploadResponse,
-    SimilarCase,
-    SimilarCaseMetadata,
-    SimilarCasesResponse,
 )
 
 from ml.grading.morphometrics import BlastocystNotFound
@@ -110,13 +96,6 @@ def _validate_and_normalize_image(image_bytes: bytes) -> tuple[bytes, int, int]:
         raise
     except Exception:
         raise HTTPException(400, "Invalid image file")
-
-
-def _get_similarity_index():
-    """Lazy-load the singleton similarity index. Raises on failure (no fake fallback)."""
-    from ml.grading.similarity import get_similarity_index
-
-    return get_similarity_index()
 
 
 def _get_tabular_classifier():
@@ -215,53 +194,12 @@ async def grade_embryo_with_heatmap(
     )
 
 
-@router.post("/similar-cases", response_model=SimilarCasesResponse)
-async def grade_similar_cases(
-    image: UploadFile = File(..., description="Embryo image (any file format)"),
-    k: int = Form(5, ge=1, le=20, description="Number of similar cases to return"),
-    _current_user: User = Depends(require_role(*PREDICTION_RUN_ROLES)),
-):
-    """Find the k most visually similar known embryo cases for an uploaded image.
-
-    This is a nearest-neighbor visual reference tool built on unsupervised
-    SimCLR embeddings — it does NOT assign a grade or a calibrated confidence
-    score. Use it to see which historical cases (and their recorded outcomes,
-    where available) looked most similar to the new image.
-    """
-    raw_image_bytes = await image.read()
-    image_bytes, _, _ = _validate_and_normalize_image(raw_image_bytes)
-
-    try:
-        index = _get_similarity_index()
-        matches = index.find_similar(image_bytes, k=k)
-    except (FileNotFoundError, ImportError) as e:
-        raise _model_unavailable("Embryo similarity model", e)
-    except Exception:
-        logger.exception("Similarity search failed")
-        raise HTTPException(500, "Similarity search failed; the details are in the server log")
-
-    return SimilarCasesResponse(
-        matches=[
-            SimilarCase(
-                rank=m["rank"],
-                filename=m["filename"],
-                similarity=m["similarity"],
-                metadata=SimilarCaseMetadata(**m["metadata"]),
-            )
-            for m in matches
-        ],
-        n_index_cases=len(index.filenames),
-        model_type="simclr_efficientnet_b0",
-    )
-
-
 @router.get("/model-info", response_model=GradingModelInfo)
 async def grading_model_info(_current_user: User = Depends(get_current_user)):
     """Describe the model that POST /grade/embryo actually serves.
 
-    This reported the SimCLR similarity index, which backs /grade/similar-cases
-    rather than grading. Naming the wrong model here is how one model's metrics
-    end up attributed to another.
+    This once reported a similarity index that graded nothing. Naming the wrong
+    model here is how one model's metrics end up attributed to another.
     """
     try:
         classifier = _get_tabular_classifier()
@@ -271,7 +209,7 @@ async def grading_model_info(_current_user: User = Depends(get_current_user)):
             model_type=f"morphometric tabular grader (unavailable: {_unavailable_reason(exc)})",
             backbone="none",
             trained=False,
-            n_index_cases=None,
+            n_test_cases=None,
             timestamp=None,
         )
     except Exception:
@@ -289,7 +227,7 @@ async def grading_model_info(_current_user: User = Depends(get_current_user)):
         ),
         backbone="ml/grading/morphometrics.py — Hough + watershed + GLCM, 36 features",
         trained=True,
-        n_index_cases=summary.get("n_test"),
+        n_test_cases=summary.get("n_test"),
         timestamp=classifier.version,
     )
 

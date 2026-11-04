@@ -255,24 +255,6 @@
     color: var(--sidebar-label);
   }
 
-  /* "Planned" pill in the sidebar: outlined, so it reads as a label, not a count. */
-  .nav-planned {
-    margin-left: auto;
-    border: 1px solid rgba(178, 205, 223, 0.45);
-    border-radius: 999px;
-    padding: 0 0.4rem;
-    font-size: 0.6rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    line-height: 1.1rem;
-    color: var(--sidebar-muted);
-  }
-
-  .nav-item-active .nav-planned {
-    border-color: rgba(46, 54, 69, 0.3);
-    color: #3F4758;
-  }
-
   /* ---- Module tabs (sub-pages of a sidebar item) ---- */
 
   .module-tab {

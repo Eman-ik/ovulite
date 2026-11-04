@@ -327,17 +327,3 @@ def test_predict_pregnancy_endpoint(client, auth_headers):
     assert response.status_code in (200, 503), response.text
     if response.status_code == 503:
         assert "model" in response.text.lower()
-
-
-@pytest.mark.integration
-def test_grade_similar_cases_rejects_invalid_content_type(client, auth_headers):
-    # This covers /grade/similar-cases (SimCLR embedding nearest-neighbor
-    # search); /grade/embryo (Grade 1/2/3 classifier) is covered separately
-    # in test_grading_api.py — see backend/app/api/grading.py's module
-    # docstring for the history of both endpoints.
-    response = client.post(
-        "/grade/similar-cases",
-        files={"image": ("not-image.txt", b"hello", "text/plain")},
-        headers=auth_headers,
-    )
-    assert response.status_code == 400

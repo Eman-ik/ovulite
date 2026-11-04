@@ -14,7 +14,6 @@ from sqlalchemy.orm import sessionmaker
 from app.api.auth import router as auth_router
 from app.api.auth import ensure_default_admin, ensure_default_organization
 from app.api.analytics import router as analytics_router
-from app.api.autonomous_agent import router as autonomous_agent_router
 from app.api.cases import router as cases_router
 from app.api.dashboard import router as dashboard_router
 from app.api.research import router as research_router
@@ -142,7 +141,6 @@ app.add_middleware(
 )
 
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
-app.include_router(autonomous_agent_router, tags=["autonomous_agent"])
 app.include_router(cases_router, prefix="/cases", tags=["cases"])
 app.include_router(donors_router, prefix="/donors", tags=["donors"])
 app.include_router(sires_router, prefix="/sires", tags=["sires"])

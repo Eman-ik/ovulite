@@ -49,7 +49,6 @@ def test_grading_model_info_says_why_without_the_path(client, auth_headers, monk
 @pytest.mark.parametrize("path,loader", [
     ("/grade/embryo", "_get_tabular_classifier"),
     ("/grade/embryo-with-heatmap", "_get_grade_classifier"),
-    ("/grade/similar-cases", "_get_similarity_index"),
 ])
 @pytest.mark.parametrize("error,status", [
     (FileNotFoundError(SECRET), 503),

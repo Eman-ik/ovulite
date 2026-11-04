@@ -1,15 +1,7 @@
-"""Integration tests for embryo grading/similarity API endpoints.
+"""Integration tests for the embryo grading API endpoints.
 
-/grade/embryo and /grade/embryo-with-heatmap were removed in an earlier
-version of this API (the classifier had never been trained on real labels)
-and /grade/similar-cases was added as an honest replacement (nearest-
-neighbor visual similarity, no labels required). Real grade labels for
-these exact 482 images were subsequently sourced from a published dataset
-(Rocha et al. 2017, see docs/dataset/external/rocha2017_bovine_blastocyst/
-DATASET_CARD.md) and a classifier trained on them
-(ml/grading/train_real_grading.py) — /grade/embryo and
-/grade/embryo-with-heatmap are tested here again, now backed by that real
-model. /grade/similar-cases remains available as a complementary tool.
+The classifier behind /grade/embryo and /grade/embryo-with-heatmap is trained on a published dataset (Rocha et al. 2017,
+see docs/dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) by ml/grading/train_real_grading.py.
 """
 
 import io
@@ -132,85 +124,6 @@ def test_grade_embryo_with_heatmap(client, auth_headers):
 
 
 @pytest.mark.integration
-def test_similar_cases_requires_image(client, auth_headers):
-    """Test that /grade/similar-cases rejects requests without an image."""
-    response = client.post("/grade/similar-cases", headers=auth_headers)
-    assert response.status_code == 422  # FastAPI validation error
-
-
-@pytest.mark.integration
-def test_similar_cases_rejects_invalid_content_type(client, auth_headers):
-    """Test that /grade/similar-cases rejects non-image files."""
-    fake_text = b"This is not an image"
-    files = {"image": ("test.txt", io.BytesIO(fake_text), "text/plain")}
-
-    response = client.post("/grade/similar-cases", files=files, headers=auth_headers)
-    assert response.status_code == 400
-    assert "invalid image" in response.text.lower()
-
-
-@pytest.mark.integration
-def test_similar_cases_rejects_invalid_image_bytes(client, auth_headers):
-    """Reject malformed bytes even if the MIME type claims JPEG."""
-    malformed = b"not-a-real-jpeg"
-    files = {"image": ("fake.jpg", io.BytesIO(malformed), "image/jpeg")}
-
-    response = client.post("/grade/similar-cases", files=files, headers=auth_headers)
-    assert response.status_code == 400
-    assert "invalid image" in response.text.lower()
-
-
-@pytest.mark.integration
-def test_similar_cases_rejects_empty_image(client, auth_headers):
-    """Test that /grade/similar-cases rejects empty image files."""
-    files = {"image": ("empty.jpg", io.BytesIO(b""), "image/jpeg")}
-
-    response = client.post("/grade/similar-cases", files=files, headers=auth_headers)
-    assert response.status_code == 400
-    assert "empty" in response.text.lower()
-
-
-@pytest.mark.integration
-def test_similar_cases_with_real_image(client, auth_headers):
-    """Test similarity search against a real embryo image."""
-    image_dir = Path(__file__).resolve().parents[3] / "docs" / "Blastocystimages" / "Blastocyst images"
-
-    if not image_dir.exists():
-        pytest.skip(f"Embryo images not found at {image_dir}")
-
-    images = list(image_dir.glob("*.jpg"))
-    if not images:
-        pytest.skip("No JPEG images found in Blastocyst images directory")
-
-    test_image = images[0]
-
-    with open(test_image, "rb") as f:
-        files = {"image": (test_image.name, f, "image/jpeg")}
-        data = {"k": "5"}
-
-        response = client.post("/grade/similar-cases", files=files, data=data, headers=auth_headers)
-
-    # 200: similarity index available and search succeeded
-    # 503: similarity index/backbone not built yet in this environment
-    assert response.status_code in (200, 503), response.text
-
-    if response.status_code == 200:
-        body = response.json()
-        assert "matches" in body
-        assert "n_index_cases" in body
-        assert "model_type" in body
-        assert isinstance(body["matches"], list)
-        assert len(body["matches"]) <= 5
-
-        for match in body["matches"]:
-            assert "rank" in match
-            assert "filename" in match
-            assert "similarity" in match
-            assert "metadata" in match
-            assert -1.0 <= match["similarity"] <= 1.0
-
-
-@pytest.mark.integration
 @pytest.mark.skipif(REQUIRES_POSTGRES, reason="Requires PostgreSQL TEST_DATABASE_URL")
 def test_upload_embryo_image(client, auth_headers):
     """Test /grade/upload endpoint for image storage."""
@@ -264,13 +177,3 @@ def test_upload_rejects_invalid_image_bytes(client, auth_headers):
     response = client.post("/grade/upload", files=files, headers=auth_headers)
     assert response.status_code == 400
     assert "invalid image" in response.text.lower()
-
-
-@pytest.mark.integration
-def test_similar_cases_size_limit(client, auth_headers):
-    """Test that the similarity endpoint rejects oversized images."""
-    fake_large = io.BytesIO(b"x" * (11 * 1024 * 1024))
-    files = {"image": ("large.jpg", fake_large, "image/jpeg")}
-
-    response = client.post("/grade/similar-cases", files=files, headers=auth_headers)
-    assert response.status_code in (400, 413, 422)

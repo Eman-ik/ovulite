@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.1. |
-| **Version** | 1.2, 5 November 2026 (1.1 plus PLAN steps 0.2 and 0.3; §7 has the latest test results) |
-| **Checked against** | Branch `integration/ovulite-complete` at `399bfd6`, the development branch (DEC-60), plus the checkpoint commit of 5 November 2026 (PLAN steps 0.1 to 0.3, DEC-75). File paths below are on that branch. |
+| **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.2. |
+| **Version** | 1.3, 5 November 2026 (1.1 plus PLAN steps 0.2 to 0.4; §7 has the latest test results) |
+| **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at the commit of PLAN step 0.4 (5 November 2026). File paths below are on that branch. |
 | **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
 | **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
 | **Changes** | Updated at the end of every phase of work, following [Changing the documentation](README.md#changing-the-documentation). |
@@ -38,14 +38,14 @@ this repository has work towards the requirement which the development branch la
 | 3 Laboratory and embryo bank | 3 | 8 | 11 | 0 | 1 | 23 |
 | 4 Veterinary: transfer and insemination | 5 | 8 | 22 | 1 | 0 | 36 |
 | 5 Pregnancy prediction | 10 | 5 | 9 | 1 | 1 | 26 |
-| 6 Embryo grading | 7 | 2 | 5 | 3 | 2 | 19 |
-| 7 Dashboard, analytics and public results | 14 | 7 | 10 | 2 | 0 | 33 |
+| 6 Embryo grading | 7 | 2 | 6 | 3 | 2 | 20 |
+| 7 Dashboard, analytics and public results | 14 | 8 | 9 | 2 | 0 | 33 |
 | 8 Quality control | 5 | 3 | 9 | 0 | 0 | 17 |
 | 9 Literature assistant | 9 | 3 | 2 | 3 | 0 | 17 |
 | 10 Reports, audit and export | 2 | 3 | 9 | 1 | 1 | 16 |
-| 11 Matching | 0 | 1 | 9 | 0 | 3 | 13 |
+| 11 Matching | 1 | 0 | 9 | 0 | 3 | 13 |
 | Non-functional | 23 | 20 | 13 | 24 | 1 | 81 |
-| **All requirements** | **102** | **89** | **128** | **36** | **10** | **365** |
+| **All requirements** | **103** | **89** | **128** | **36** | **10** | **366** |
 
 **The five gaps that matter most now**
 
@@ -58,7 +58,7 @@ this repository has work towards the requirement which the development branch la
    judged, and the "interval" it shows is fixed noise (FR5.5, FR5.8).
 4. **The schema cannot hold the programme's real data**: 59 insemination rows, 20 orders, 35 clients, 135 pooled OPU
    sessions with their 136 IVF batches, and 22 undated losses and calvings are held back from the import (§5).
-5. **The public landing page shows invented figures**: grades, confidences and testimonials that never happened (FR7.33, PLAN 0.4).
+5. **Accounts have no lockout, and eight-character passwords are accepted** (FR1.6, FR1.9; PLAN 1.1 and 2.5).
 
 ---
 
@@ -94,7 +94,7 @@ outside this one.
 | FR1.7 | Not built | No inactivity handling in the frontend |
 | FR1.8 | Removed | — |
 | FR1.9 | Partly | QA 1 November: sign-up accepted the 8-character password `abcd1234`; staff accounts need 10. *Password policy on integration/inshal* (`5f175c8`) |
-| FR1.10 | Partly | An administrator can reset a password. No self-service reset, yet the sign-in page shows a "Forgot password?" control that does nothing (`frontend/src/features/auth/LoginPage.tsx`). *Reset screens on integration/inshal* (`47966c9`) |
+| FR1.10 | Partly | An administrator can reset a password. No self-service reset; the "Forgot password?" control that did nothing was removed on 5 November (PLAN 0.4). *Reset screens on integration/inshal* (`47966c9`) |
 | FR1.11 | Partly | Format checked; email addresses are not unique regardless of letter case (audit S-12) |
 | FR1.12 | Partly | QA 1 November: sign-up creates an inactive viewer pending approval, and a request for `role=admin` is refused (403). The form asks only for name, email and password ("min. 8 characters"): no reason, phone or farm |
 | FR1.13 | Built | QA 1 November: creating an organization returns 410 for everyone; startup warns if more than one exists (`399bfd6`) |
@@ -291,13 +291,14 @@ outside this one.
 | FR6.10 | Built | The grading screen says the grade is decision support from a model trained on a published external dataset |
 | FR6.11 | Not checked | — |
 | FR6.12 | Removed | — |
-| FR6.13 | Removed | Code still present: `ml/grading/similarity.py`, `ml/grading/build_index.py` |
+| FR6.13 | Removed | Code removed 5 November (PLAN 0.4): `/grade/similar-cases`, `ml/grading/similarity.py`, `ml/grading/build_index.py` and the screen's tab. "Similar cases" on a case page and in a prediction are a different feature and stay |
 | FR6.14 | Built | "No blastocyst could be located in this image" refusal (`api/grading.py`) |
 | FR6.15 | Not built | — |
 | FR6.16 | Not built | — |
 | FR6.17 | Not built | — |
 | FR6.18 | Not built | — |
 | FR6.19 | Built | The grading screen says the classifier is not trained when the API answers 503. 5 November (PLAN 0.3): model-info says the grader is unavailable and why, with no server path |
+| FR6.20 | Not built | Planned for PLAN 6.5, after model training (DEC-77). Today there are no embryo images, AI assessments or saved predictions in the development database |
 
 ### 3.7 Module 7 — Dashboard, analytics and public results
 
@@ -335,7 +336,7 @@ outside this one.
 | FR7.30 | Not built | — |
 | FR7.31 | Not built | — |
 | FR7.32 | Not built | — |
-| FR7.33 | Not built | QA 1 November: the public landing page shows "E-211 · Grade A · 92% conf" and "Pregnancy probability 74% · Confidence: High", lists progesterone and blood flow as inputs (never recorded), and links to "Testimonials", "Watch 2-min Demo" and "Request Demo" (`frontend/src/features/landing/OvuliteLandingPage.tsx`) |
+| FR7.33 | Partly | 5 November (PLAN 0.4): the landing page shows no invented grades, confidences, scores, counts or rates, and no fabricated testimonials; the walkthrough fails on any percentage there. The public and viewer results pages are not built, so their definitions and counts cannot be checked yet (PLAN 5.1) |
 
 ### 3.8 Module 8 — Quality control and monitoring
 
@@ -406,7 +407,7 @@ outside this one.
 
 | ID | Status | Evidence or gap |
 |---|---|---|
-| FR11.1 | Removed | The general agent API is still live (`backend/app/api/autonomous_agent.py`: vector search, diagnostics, watchdog, research discovery) and is to be retired (DEC-07) |
+| FR11.1 | Removed | Code removed 5 November (PLAN 0.4): `backend/app/api/autonomous_agent.py`, `backend/app/autonomous_agent/` and `backend/autonomous_agent_requirements.txt` (DEC-07). The floating "Ovulite Assistant" on the prediction page, which assembled canned text in the browser, went too |
 | FR11.2 | Removed | As above |
 | FR11.3 | Removed | As above |
 | FR11.4 | Not built | — |
@@ -418,7 +419,7 @@ outside this one.
 | FR11.10 | Not built | — |
 | FR11.11 | Not built | — |
 | FR11.12 | Not built | — |
-| FR11.13 | Partly | The free-form query endpoint returns 410; the other agent endpoints remain |
+| FR11.13 | Built | The agent API, with its free-form query, was removed (PLAN 0.4), so no function runs free-form database queries. Matching itself is not built, and must use approved services when it is |
 
 ---
 
@@ -461,7 +462,7 @@ outside this one.
 | USE-10 | Not checked | — |
 | USE-11 | Not checked | — |
 | USE-12 | Not built | — |
-| USE-13 | Partly | Planned pages are labelled. QA 1 November: "Forgot password?" does nothing; the sign-up "Terms and Conditions" link leads nowhere; the landing page links to a demo video and testimonials that do not exist |
+| USE-13 | Partly | 5 November (PLAN 0.4): "Forgot password?", the Terms line, the demo links, about 14 dead footer links, "Learn more", the grading form that saved nothing and the floating assistant removed; planned modules hidden. The walkthrough fails on any floating button. Not audited control by control across every screen (Phase 4) |
 | USE-14 | Not built | — |
 | SEC-1 | Built | 181 of 181 protected routes refuse a request without credentials |
 | SEC-2 | Built | — |
@@ -472,7 +473,7 @@ outside this one.
 | SEC-7 | Built | 0 leaks by record id; cross-organization writes refused (`76b538c`) |
 | SEC-8 | Partly | Image checks exist; upload limits are incomplete (audit S-13) |
 | SEC-9 | Not checked | A TLS reverse-proxy file exists for production (`deploy/Caddyfile`) |
-| SEC-10 | Built | Agent endpoints scoped to the organization and to administrators |
+| SEC-10 | Built | The agent API was removed (PLAN 0.4). Prediction runs through endpoints limited by role (`PREDICTION_RUN_ROLES`) |
 | SEC-11 | Built | The backend refuses to start without a deployment mode, and production refuses placeholder secrets (`e374f2a`) |
 | SEC-12 | Partly | See FR1.22 |
 | SEC-13 | Built | No case data leaves the system |
@@ -480,7 +481,7 @@ outside this one.
 | SEC-15 | Partly | SQL parameters hidden from errors; the browser logs sign-in events (security review P9) |
 | SEC-16 | Not built | Credentials kept in `localStorage` (audit S-10) |
 | SEC-17 | Not built | QA 1 November: a viewer received 200 from 46 read endpoints, including transfers, cases, donors, recipients, embryos, OPU sessions, IVF batches, the lab board, QC, all four research views and prediction history |
-| SEC-18 | Partly | Generic errors with a request identifier (`e374f2a`). 5 November (PLAN 0.3): model, quality control, database-health and Google-token errors give fixed messages, with the detail in the log only (`tests/regression/test_errors_name_no_internals.py`). Still open: the agent API's `str(e)` (removed in PLAN 0.4); the handler that returns the text of any uncaught `ValueError`, fixed messages without a request identifier, and generic 500s without CORS headers, which the browser reports as unreachable (PLAN 2.6) |
+| SEC-18 | Partly | Generic errors with a request identifier (`e374f2a`). PLAN 0.3 and 0.4: model, quality control, database-health and Google-token errors give fixed messages, with the detail in the log only (`tests/regression/test_errors_name_no_internals.py`); the agent API's `str(e)` went with the API. Still open: the handler that returns the text of any uncaught `ValueError`, fixed messages without a request identifier, and generic 500s without CORS headers, which the browser reports as unreachable (PLAN 2.6) |
 | SEC-19 | Built | 2 November: `docker-compose.yml` publishes PostgreSQL on 127.0.0.1 only, with a configurable host port; validated with `docker compose config` (Docker itself does not run on this machine) |
 | ACC-1 | Not checked | — |
 | ACC-2 | Not checked | — |
@@ -492,7 +493,7 @@ outside this one.
 | MAINT-2 | Built | Alembic migrations `001` to `018` |
 | MAINT-3 | Not built | — |
 | MAINT-4 | Partly | `CLAUDE.md` and `docs/` |
-| MAINT-5 | Partly | 5 November: 524 backend tests and 5 ML tests pass; live checks (DEC-58): `backend/tests/e2e/` (51 API checks for every role, 17 pass and 34 are known gaps naming their PLAN step) and `frontend/e2e/` (every screen for every role). No frontend unit tests; the live checks are not yet in CI (PLAN 0.6) |
+| MAINT-5 | Partly | 5 November: 521 backend tests and 5 ML tests pass; live checks (DEC-58): `backend/tests/e2e/` (54 API checks for every role, 20 pass and 34 are known gaps naming their PLAN step) and `frontend/e2e/` (every screen for every role). No frontend unit tests; the live checks are not yet in CI (PLAN 0.6) |
 | MAINT-6 | Built | Seeds, configuration and run registry recorded |
 | MAINT-7 | Not built | CI runs only on `main` and `develop`, which do not exist in the shared repository |
 | MAINT-8 | Not built | — |
@@ -557,7 +558,7 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 | Finding | Status |
 |---|---|
 | S-01 to S-06 (the six HIGH findings) | Fixed (Phase 1 and the owner's decisions) |
-| S-07 error details | Fixed (`e374f2a`, PLAN 0.3), except the remainder under SEC-18 (PLAN 0.4, 2.6) |
+| S-07 error details | Fixed (`e374f2a`, PLAN 0.3, 0.4), except the remainder under SEC-18 (PLAN 2.6) |
 | S-08 sign-in throttling and forwarded headers | Open |
 | S-09 two administrator roles | Settled by decision (DEC-25) |
 | S-10 credentials in `localStorage` | Open |
@@ -571,7 +572,7 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 | F-03 dashboard window follows the latest date | Open |
 | F-04 fixed-noise interval; explanations of absent features | Open |
 | F-05 analytics overview from a static file | Fixed (`8944563`) |
-| F-06 dead "Forgot password?" and terms link | Open |
+| F-06 dead "Forgot password?" and terms link | Fixed (PLAN 0.4): both removed until they work |
 | F-07 access-denied wording | Fixed for analytics and export by the owner's decisions; recheck once viewers are closed out |
 | F-08 prediction message blames the backend | Open |
 | F-09 heavy pages | Open |
@@ -585,10 +586,10 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 
 | Item | Status |
 |---|---|
-| Backend tests | **524 passed, 78 skipped, 0 failed** on 5 November 2026 (10 minutes). 51 of the skips are the live checks, which run only against a running app |
+| Backend tests | **521 passed, 78 skipped, 0 failed** on 5 November 2026 (4 to 10 minutes). 54 of the skips are the live checks, which run only against a running app |
 | ML tests | 5 passed on 5 November 2026 |
-| Live API checks (`backend/tests/e2e/`) | 5 November 2026, on the QA copy: **17 passed, 34 known gaps, 0 failed**. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed |
-| Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 5 November 2026: **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 5 known gaps open: SEC-17 (2.1), FR7.22 (2.3), FR7.33 (0.4), USE-13 Forgot password (0.4), USE-13 Terms link (0.4). Viewer screens showing staff data: `/transfers`, `/transfers/1`, `/animals`, `/recipients`, `/embryos`, `/opu`, `/lab/batches`, `/pregnancy`, `/farms`, `/clients`, `/quality/issues`, `/dashboard` |
+| Live API checks (`backend/tests/e2e/`) | 5 November 2026, on the QA copy: **20 passed, 34 known gaps, 0 failed**. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed |
+| Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 5 November 2026: **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 2 known gaps open: SEC-17 (2.1), FR7.22 (2.3). The landing page is checked for any percentage and for the claims it used to make up. Viewer screens showing staff data: `/transfers`, `/transfers/1`, `/animals`, `/recipients`, `/embryos`, `/opu`, `/lab/batches`, `/pregnancy`, `/farms`, `/clients`, `/quality/issues`, `/dashboard` |
 | SDS test plan as tests | Only on `integration/inshal` (`8a28345`) |
 | Frontend unit tests | None. The walkthrough above is the only frontend check |
 | Type check, lint and production build | All clean on 5 November 2026 (`tsc -p tsconfig.app.json`, `tsc -p tsconfig.node.json`, `npm run lint`, `vite build`) |
@@ -600,7 +601,7 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 ## 8. Repository clean-up candidates
 
 Inside this repository only. Each item needs approval, and the ones that touch code need the test suite run
-afterwards. The remaining clean-up is scheduled in [PLAN.md](PLAN.md) Phase 0 (steps 0.4 to 0.6).
+afterwards. The remaining clean-up is scheduled in [PLAN.md](PLAN.md) Phase 0 (steps 0.5 and 0.6).
 
 **Done on 1 November 2026:**
 - the four merged local branches deleted;
@@ -622,7 +623,8 @@ deleted and replaced by the live checks in `backend/tests/e2e/` and `frontend/e2
 
 **Done on 5 November 2026 (PLAN step 0.3):** the SQLite fallback removed from `backend/app/database.py` and `backend/alembic/env.py`, and `backend/ovulite_local.db` deleted (the test suite itself had been writing to it on every run; it now gives the app a throwaway file); `seed_admin.py` (forced the SQLite file) and `seed_roles_local.py` (failed at once) replaced by `backend/scripts/seed_dev_accounts.py`; `backend/scripts/repair_local_sqlite_schema.py` deleted; the demonstration Google button removed; error responses cleaned (SEC-18).
 
+**Done on 5 November 2026 (PLAN step 0.4):** the landing page's invented figures, mock dashboard, fabricated testimonials, false claims and dead links removed; "Forgot password?" and the sign-up Terms line removed; planned modules hidden from the sidebar and search; the general agent API, its package, its requirements file and the unused `IntelligenceFeed.tsx` deleted; the similar-image search deleted (`/grade/similar-cases`, `ml/grading/similarity.py`, `ml/grading/build_index.py`, `backend/scripts/grading_audit_probe.py`); the grading screen's form that saved nothing removed; the floating "Ovulite Assistant" and `PredictionAssistantChatbox.tsx` deleted.
+
 | Item | Why | What removing it involves |
 |---|---|---|
 | The QA copy of the database (`ovulite_qa` in `.devdb/`) | Rebuilt by `backend/tests/e2e/make_qa_db.py` for every live run | Nothing: it is replaced on each run |
-| General agent endpoints, similarity-search code, the dead "Forgot password?" control, the landing page's invented figures, three placeholder pages | Removed from the SRS or misleading (DEC-07, FR6.13, USE-13, FR7.33) | Code and screen changes, with tests |

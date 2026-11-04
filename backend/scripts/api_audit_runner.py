@@ -7,7 +7,6 @@ Usage (PowerShell):
 
 from __future__ import annotations
 
-import io
 import os
 import sys
 from pathlib import Path
@@ -222,15 +221,6 @@ def main() -> None:
         }
         status, body = call(client, "POST", "/predict/pregnancy", headers=headers, json=predict_payload)
         results["predict/pregnancy"] = (status, "ok" if status in (200, 503) else str(body))
-
-        bad_file = io.BytesIO(b"hello")
-        status, body = call(
-            client,
-            "POST",
-            "/grade/similar-cases",
-            files={"image": ("not-image.txt", bad_file, "text/plain")},
-        )
-        results["grade/similar-cases"] = (status, "ok" if status == 400 else str(body))
 
     ordered = sorted(results.items(), key=lambda item: item[0])
     failures = [(k, v) for k, v in ordered if v[1] != "ok"]

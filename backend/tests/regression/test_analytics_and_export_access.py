@@ -2,7 +2,7 @@
 
 Owner decisions (2026-11-01): exports and analytics are not available to viewers, analytics are blocked for
 embryologists and vets for now (matching the screens), and admin and organization_admin are the same role, so the
-decision-support agent and the file import accept both.
+file import accepts both.
 """
 import pytest
 
@@ -38,8 +38,7 @@ def test_exports_are_for_everyone_but_viewers(client, role_headers, role, path):
 
 
 @pytest.mark.parametrize("role", ["admin", "organization_admin"])
-def test_both_admin_roles_reach_the_agent_and_the_import(client, role_headers, role):
-    assert client.get("/api/autonomous-agent/watchdog/status", headers=role_headers[role]).status_code == 200
+def test_both_admin_roles_reach_the_import(client, role_headers, role):
     assert client.get("/import/reports", headers=role_headers[role]).status_code == 200
 
 
