@@ -89,7 +89,8 @@ def test_an_account_an_admin_created_needs_no_approval(client, auth_headers):
     assert client.post(f"/admin/users/{created.json()['user_id']}/approve", headers=auth_headers).status_code == 409
 
 
-def test_the_demo_google_login_waits_for_approval_too(client, auth_headers, db_session):
+def test_the_demo_google_login_waits_for_approval_too(client, auth_headers, db_session, monkeypatch):
+    monkeypatch.setenv("OVULITE_ENABLE_DEMO_GOOGLE", "true")
     first = client.post("/auth/google/mock")
     assert first.status_code == 403 and "approval" in first.json()["detail"]
     demo = db_session.query(User).filter_by(username="google_demo").one()

@@ -12,5 +12,7 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 5174,
+    // The screen walkthrough's screenshots and reports (e2e/README.md) must not trigger reloads.
+    watch: { ignored: ["**/e2e/out/**"] },
   },
 });

@@ -3,14 +3,14 @@ import os
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://ovulite:ovulite_dev_password@db:5432/ovulite",
-)
-
-# Fallback to local SQLite if running outside Docker and DATABASE_URL points to 'db' host
-if "@db" in DATABASE_URL and not os.path.exists("/.dockerenv"):
-    DATABASE_URL = "sqlite:///./ovulite_local.db"
+# The database must be stated. Without an address, or with the Docker host named outside Docker, this used to switch to
+# a local SQLite file: the backend started normally and showed an empty app, with nothing saying why (REL-11).
+DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
+if not DATABASE_URL:
+    raise RuntimeError(
+        "DATABASE_URL is not set. Refusing to start rather than guess which database to use; "
+        "docs/RUNNING.md gives the development database's address."
+    )
 
 engine_args = {
     "pool_pre_ping": False,  # Disable ping - can cause hangs

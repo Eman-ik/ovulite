@@ -67,6 +67,25 @@ def test_production_admin_uses_the_configured_password(db_session, monkeypatch):
     assert not verify_password("ovulite2026", admin.password_hash)
 
 
+@pytest.mark.parametrize("environment,enabled,allowed", [
+    ("development", None, False),
+    ("development", "false", False),
+    ("development", "true", True),
+    ("production", "true", False),
+])
+def test_demo_google_login_is_off_unless_enabled_and_never_in_production(client, monkeypatch, environment, enabled,
+                                                                         allowed):
+    monkeypatch.setattr(auth_api, "ENVIRONMENT", environment)
+    if enabled is None:
+        monkeypatch.delenv("OVULITE_ENABLE_DEMO_GOOGLE", raising=False)
+    else:
+        monkeypatch.setenv("OVULITE_ENABLE_DEMO_GOOGLE", enabled)
+    response = client.post("/auth/google/mock")
+    assert response.status_code == 403
+    # Past the switch, a first demo sign-in creates the pending account and is told it waits for approval.
+    assert ("approval" in response.json()["detail"]) is allowed
+
+
 def test_development_keeps_the_documented_login(db_session, monkeypatch):
     monkeypatch.setattr(auth_api, "ENVIRONMENT", "development")
     monkeypatch.delenv("OVULITE_INITIAL_ADMIN_PASSWORD", raising=False)

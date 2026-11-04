@@ -1,4 +1,3 @@
-import os
 from logging.config import fileConfig
 
 from alembic import context
@@ -8,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))  
-from app.database import Base
+from app.database import DATABASE_URL, Base
 from app.models import (  # noqa: F401 — ensure all models registered
     Anomaly,
     Donor,
@@ -28,16 +27,8 @@ from app.models import (  # noqa: F401 — ensure all models registered
 
 config = context.config
 
-# Override sqlalchemy.url from environment
-database_url = os.getenv(
-    "DATABASE_URL",
-    "postgresql://ovulite:ovulite_dev_password@db:5432/ovulite",
-)
-# Fallback to local SQLite if running outside Docker and DATABASE_URL points to 'db' host
-if "@db" in database_url and not os.path.exists("/.dockerenv"):
-    database_url = "sqlite:///./ovulite_local.db"
-
-config.set_main_option("sqlalchemy.url", database_url)
+# Override sqlalchemy.url from environment; app.database refuses to continue without an address
+config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

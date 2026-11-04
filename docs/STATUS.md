@@ -1,0 +1,628 @@
+# Ovulite: implementation status
+
+| | |
+|---|---|
+| **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.1. |
+| **Version** | 1.2, 5 November 2026 (1.1 plus PLAN steps 0.2 and 0.3; §7 has the latest test results) |
+| **Checked against** | Branch `integration/ovulite-complete` at `399bfd6`, the development branch (DEC-60), plus the checkpoint commit of 5 November 2026 (PLAN steps 0.1 to 0.3, DEC-75). File paths below are on that branch. |
+| **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
+| **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
+| **Changes** | Updated at the end of every phase of work, following [Changing the documentation](README.md#changing-the-documentation). |
+
+**Status words.** **Built**: the requirement is met in code. **Partly**: some of it is built; the note says what is
+missing. **Not built**: nothing yet. **Not checked**: not verified for this edition. **Removed**: the SRS removed
+the requirement; the note says if code for it is still present. A note *on integration/inshal* means that branch of
+this repository has work towards the requirement which the development branch lacks (§2).
+
+---
+
+## Contents
+
+1. [Summary](#1-summary)
+2. [Branches of this repository](#2-branches-of-this-repository)
+3. [Functional requirements](#3-functional-requirements)
+4. [Non-functional requirements](#4-non-functional-requirements)
+5. [Data in the development database](#5-data-in-the-development-database)
+6. [Findings from the October audit](#6-findings-from-the-october-audit)
+7. [Tests, CI and build](#7-tests-ci-and-build)
+8. [Repository clean-up candidates](#8-repository-clean-up-candidates)
+
+---
+
+## 1. Summary
+
+| Area | Built | Partly | Not built | Not checked | Removed | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 Accounts and access | 9 | 11 | 4 | 0 | 1 | 25 |
+| 2 Core case, animal and client data | 15 | 18 | 25 | 1 | 0 | 59 |
+| 3 Laboratory and embryo bank | 3 | 8 | 11 | 0 | 1 | 23 |
+| 4 Veterinary: transfer and insemination | 5 | 8 | 22 | 1 | 0 | 36 |
+| 5 Pregnancy prediction | 10 | 5 | 9 | 1 | 1 | 26 |
+| 6 Embryo grading | 7 | 2 | 5 | 3 | 2 | 19 |
+| 7 Dashboard, analytics and public results | 14 | 7 | 10 | 2 | 0 | 33 |
+| 8 Quality control | 5 | 3 | 9 | 0 | 0 | 17 |
+| 9 Literature assistant | 9 | 3 | 2 | 3 | 0 | 17 |
+| 10 Reports, audit and export | 2 | 3 | 9 | 1 | 1 | 16 |
+| 11 Matching | 0 | 1 | 9 | 0 | 3 | 13 |
+| Non-functional | 23 | 20 | 13 | 24 | 1 | 81 |
+| **All requirements** | **102** | **89** | **128** | **36** | **10** | **365** |
+
+**The five gaps that matter most now**
+
+1. **Viewers can read every record through the API** (SEC-17, DEC-21). An approved prospective client would see
+   private data. All read endpoints are open to every signed-in role.
+2. **Transfers break the rules the data depends on**: an embryo can be transferred twice, saving a transfer does not
+   mark the embryo Transferred, future dates are accepted, and nothing checks whether the recipient is pregnant or
+   awaiting a check (FR4.2, FR4.6, FR4.15, FR4.28).
+3. **Predictions are never linked to outcomes**: the screen does not send the transfer, so no prediction can be
+   judged, and the "interval" it shows is fixed noise (FR5.5, FR5.8).
+4. **The schema cannot hold the programme's real data**: 59 insemination rows, 20 orders, 35 clients, 135 pooled OPU
+   sessions with their 136 IVF batches, and 22 undated losses and calvings are held back from the import (§5).
+5. **The public landing page shows invented figures**: grades, confidences and testimonials that never happened (FR7.33, PLAN 0.4).
+
+---
+
+## 2. Branches of this repository
+
+| Branch | Where | Tip | What it holds | State |
+|---|---|---|---|---|
+| `integration/ovulite-complete` | Local only, not pushed; **checked out in this folder** | `399bfd6` | Four earlier local branches merged (the datasets and importer, the transfer-list fixes, the open-questions panel, the frontend restructure), the Phase 1 security repairs, the owner's access decisions, one organization. The new `docs/` files are uncommitted in this working tree | **Development branch** |
+| `feat/admin-laboratory-ordinal-grading` | Local and `origin` (default) | `56cf6be` | The shared base | Never touched (DEC-60) |
+| `integration/inshal` | `origin` only | `53a68ae` | 26 commits on the shared base, the last 4 pushed on 18 October: model monitoring (migration 019), account security with lockout, password policy and resets (020), four roles (021), per-role dashboards, the SDS test plan as tests, nine workflow rules, form rules, IVM on the timeline | **Not in the development branch.** A merge would conflict in 28 files, and the four-role model and invitation-only sign-up contradict DEC-20, DEC-23 and SRS FR1.3 |
+
+The four merged local branches (`data/et-summary-datasets` `b0426c7`, `fix/transfer-list-and-pregnancy-results`
+`eed5940`, `feat/transfer-open-questions` `c62bae6`, `refactor/frontend-restructure` `e1d1368`) were deleted on
+1 November 2026 with the owner's approval; every commit in them is in the development branch.
+
+A worktree registration named `qa-inshal` (at `32b1c5f`) is still recorded in this repository; its folder lies
+outside this one.
+
+---
+
+## 3. Functional requirements
+
+### 3.1 Module 1 — Authentication, accounts and access
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| FR1.1 | Built | Sign-in by username or email, case-insensitive (`backend/app/api/auth.py`, `login`) |
+| FR1.2 | Built | `/admin/users`: create, update, deactivate |
+| FR1.3 | Built | `ck_users_role` allows the five roles plus the synonyms `organization_admin` and `et team` (`backend/app/models/user.py`) |
+| FR1.4 | Built | The October sweep matched every route's declared roles: 1,015 of 1,015 calls |
+| FR1.5 | Built | Logout and password reset end sessions; refresh credentials rotate; a replayed one is refused (Phase 1, `ab463b3`) |
+| FR1.6 | Not built | No lockout: in the 1 November QA session a correct sign-in succeeded after six wrong passwords. *On integration/inshal* (`307d1ee`) |
+| FR1.7 | Not built | No inactivity handling in the frontend |
+| FR1.8 | Removed | — |
+| FR1.9 | Partly | QA 1 November: sign-up accepted the 8-character password `abcd1234`; staff accounts need 10. *Password policy on integration/inshal* (`5f175c8`) |
+| FR1.10 | Partly | An administrator can reset a password. No self-service reset, yet the sign-in page shows a "Forgot password?" control that does nothing (`frontend/src/features/auth/LoginPage.tsx`). *Reset screens on integration/inshal* (`47966c9`) |
+| FR1.11 | Partly | Format checked; email addresses are not unique regardless of letter case (audit S-12) |
+| FR1.12 | Partly | QA 1 November: sign-up creates an inactive viewer pending approval, and a request for `role=admin` is refused (403). The form asks only for name, email and password ("min. 8 characters"): no reason, phone or farm |
+| FR1.13 | Built | QA 1 November: creating an organization returns 410 for everyone; startup warns if more than one exists (`399bfd6`) |
+| FR1.14 | Partly | Self-deactivation and removing the last administrator are refused (`api/admin.py`); the case of a missing or empty "active" value is not re-tested |
+| FR1.15 | Built | QA 1 November: a pending account gets 403 "Your account is waiting for an administrator's approval" after a correct password; unknown user and wrong password share one message |
+| FR1.16 | Built | `auth.login.success` and `auth.login.failure` audit events (`models/audit_event.py`) |
+| FR1.17 | Partly | QA 1 November: the sidebar hides some links, but a viewer opened and read real data on 30 staff screens (dashboard, farms, clients, animals, OPU, IVF batches, embryos, recipients, transfers, pregnancy monitoring, QC issue queue, literature). Viewers land on the transfer list |
+| FR1.18 | Partly | QA 1 November: the Users page approves a sign-up as a viewer, but the API accepts a role: approving with `role=veterinarian` turned a prospective client into a veterinarian. The reason is not collected |
+| FR1.19 | Partly | QA 1 November: an invitation was created (201), but no endpoint accepts one |
+| FR1.20 | Built | The role is read from the database on every request; a deactivated user's credentials are refused |
+| FR1.21 | Partly | A reset ends other sessions; users cannot change their own password |
+| FR1.22 | Partly | 120 requests a minute, only on `/predict`, `/grade`, `/analytics` and `/qc`; nothing on sign-in; forwarding headers trusted from anyone (audit S-08) |
+| FR1.23 | Partly | 5 November (PLAN 0.3): the demonstration login is off unless `OVULITE_ENABLE_DEMO_GOOGLE=true`, never works in production and has no button on the sign-up page. The real Google button shows only when a client ID is set, and now works: without `GoogleOAuthProvider` it blanked the page. Missing: a Google sign-up asks for no contact details or reason (PLAN 5.1) |
+| FR1.24 | Not built | — |
+| FR1.25 | Not built | — |
+
+### 3.2 Module 2 — Core case, animal and client data
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| FR2.1 | Partly | Recipients are unique by farm and tag. Donors have no farm, so the importer writes the farm into the tag text to keep same-tag donors apart |
+| FR2.2 | Built | Donor, sire and recipient models carry these fields (not re-verified field by field) |
+| FR2.3 | Partly | ET number unique within the organization (migration `005`), but optional: QA 1 November saved four transfers without one, listed as "Transfer record 933 (no ET number)" |
+| FR2.4 | Built | Links to another organization's records are refused on every write path (`76b538c`) |
+| FR2.5 | Partly | Case timeline with review flags. The IVM stage is missing (*added on integration/inshal* `53a68ae`); undated events and thaws are not shown |
+| FR2.6 | Built | Donor and recipient history on the case (60% release) |
+| FR2.7 | Partly | Search by ET number, embryo and sire; client and farm only as free text; no earlier tags |
+| FR2.8 | Partly | Filters by protocol, technician, PC1 result and data issue; farm and client are free text |
+| FR2.9 | Built | Paginated lists, page size capped at 100 |
+| FR2.10 | Built | Case and transfer detail pages |
+| FR2.11 | Built | Shared loading, empty and error states |
+| FR2.12 | Partly | Technicians, protocols and laboratories or sites are lists. No lists for culture media, semen suppliers or storage locations |
+| FR2.13 | Not built | QA 1 November: deleting a technician removed the row (DELETE 204, then GET 404); 14 delete handlers in `backend/app/api` do this |
+| FR2.14 | Built | Provenance in case metadata and intake governance (migration `011`) |
+| FR2.15 | Built | Manual canonical entry (`/intake/manual`) |
+| FR2.16 | Partly | Heat observed is true or false, not Unknown / Yes / No |
+| FR2.17 | Built | Inspect, map, preview, commit (`backend/app/api/canonical_intake.py`) |
+| FR2.18 | Partly | Normalization exists; no declared date format; a blank heat observed is not mapped to Unknown |
+| FR2.19 | Built | Valid rows commit in one transaction |
+| FR2.20 | Built | Import report and rejection log (60% release; not re-tested) |
+| FR2.21 | Built | Duplicates by ET number and embryo identifier (migration `011`) |
+| FR2.22 | Built | Original file and checksum kept; downloadable (`/intake/batches/{id}/source`) |
+| FR2.23 | Built | Mapping revisions (`/intake/batches/{id}/revisions`) |
+| FR2.24 | Built | Synthetic files quarantined; demonstration seeding refuses a database holding real records |
+| FR2.25 | Partly | `/intake/schema` publishes the definition; a downloadable blank template was not found |
+| FR2.26 | Partly | QA 1 November: a veterinarian can inspect an import file; only administrators and data managers should (Appendix G, OI-11) |
+| FR2.27 | Not built | — |
+| FR2.28 | Not built | — |
+| FR2.29 | Not built | — |
+| FR2.30 | Not built | — |
+| FR2.31 | Partly | The offline importer reads identifiers as displayed text; the screen import was not checked |
+| FR2.32 | Not built | A sire needs a full record |
+| FR2.33 | Partly | Farms exist as sites (`laboratories`, type Farm). Transfers and recipients also hold the farm as free text |
+| FR2.34 | Not built | — |
+| FR2.35 | Not checked | The checksum is stored; whether a repeat import is stopped was not checked |
+| FR2.36 | Not built | — |
+| FR2.37 | Not built | — |
+| FR2.38 | Not built | No handling of multi-values, ranges or placeholders in `backend/app/services/canonical_intake.py` |
+| FR2.39 | Not built | — |
+| FR2.40 | Not built | — |
+| FR2.41 | Not built | — |
+| FR2.42 | Partly | `.ods` only through the offline importer (`backend/scripts/import_ovulite_datasets.py`); the screen takes CSV |
+| FR2.43 | Not built | No file-size or row limit in the intake code |
+| FR2.44 | Not built | — |
+| FR2.45 | Partly | The legacy loaders are retired and seeding is guarded. The offline importer is a second path with its own validation |
+| FR2.46 | Not built | — |
+| FR2.47 | Not built | — |
+| FR2.48 | Partly | Flags are stored and shown on the case and the transfer list; nothing resolves them (`backend/app/api/transfers.py`) |
+| FR2.49 | Partly | Transfer responses tolerate old rows and mark data issues; other lists were not checked |
+| FR2.50 | Partly | Client-report differences are kept as review flags on the transfer; there is no record of reported figures |
+| FR2.51 | Not built | No client table: the client is text in case metadata |
+| FR2.52 | Partly | `customer_id` is free text on transfers |
+| FR2.53 | Not built | Client Orders is a placeholder page |
+| FR2.54 | Not built | — |
+| FR2.55 | Not built | — |
+| FR2.56 | Not built | — |
+| FR2.57 | Not built | — |
+| FR2.58 | Not built | — |
+| FR2.59 | Not built | — |
+
+### 3.3 Module 3 — Laboratory workflow and frozen embryo bank
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| FR3.1 | Partly | One donor per OPU session; pooled sessions cannot be stored (§5) |
+| FR3.2 | Built | IVM batches (`models/ivm_batch.py`, `/lab`) |
+| FR3.3 | Partly | Semen type, no sorted sex |
+| FR3.4 | Partly | Stage, grade, status and lineage; no mixed lineage for pooled sessions |
+| FR3.5 | Partly | An IVF batch can skip IVM. *Fixed on integration/inshal* (`19ac319`) |
+| FR3.6 | Built | Lab board, inventory and embryo timeline (`/lab`) |
+| FR3.7 | Partly | Statuses are In Culture, Transferable, Frozen, Assigned, Transferred and Discarded (not the SRS's names); a discard needs a reason; no Thawed state; QA 1 November: a transferred embryo stayed Transferable (FR4.6) |
+| FR3.8 | Partly | Inventory without owner or storage location |
+| FR3.9 | Not built | No per-donor laboratory summary in `backend/app/api/lab.py` or `research.py` |
+| FR3.10 | Removed | Merged into FR2.12 |
+| FR3.11 | Built | Counts accept zero (`ge=0` in the lab schemas) |
+| FR3.12 | Not built | — |
+| FR3.13 | Not built | No re-check of child records when a parent count is edited |
+| FR3.14 | Not built | — |
+| FR3.15 | Not built | — |
+| FR3.16 | Not built | — |
+| FR3.17 | Partly | Freezing date and cane number only |
+| FR3.18 | Not built | — |
+| FR3.19 | Not built | — |
+| FR3.20 | Not built | — |
+| FR3.21 | Not built | — |
+| FR3.22 | Not built | — |
+| FR3.23 | Partly | Missing values show as a dash, not as "not recorded" |
+
+### 3.4 Module 4 — Veterinary workflow: embryo transfer and insemination
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| FR4.1 | Built | Recipient evaluations (`/vet/recipients/{id}/evaluations`) |
+| FR4.2 | Not built | QA 1 November: transferring an embryo already marked Transferred was accepted (201) |
+| FR4.3 | Partly | Transfer recorded; no check that the recipient is active; farm and client as text |
+| FR4.4 | Partly | Checks with number and result; no method |
+| FR4.5 | Built | Transfer history by recipient, embryo and case |
+| FR4.6 | Not built | QA 1 November: after its transfer a new embryo was still Transferable, so it can be used again (`api/transfers.py` never sets the status) |
+| FR4.7 | Not built | QA 1 November: an exact duplicate (same embryo, recipient and date) was accepted (201); only the ET number is unique |
+| FR4.8 | Built | A Recheck is not counted as a result |
+| FR4.9 | Partly | QA 1 November: a calving recorded 100 days after transfer returned 500, and the transfer's outcome chain then failed with 400 on every read (audit F-01). Losses and calvings need a date, so 22 undated ones are held back |
+| FR4.10 | Partly | Protocol templates exist; no natural-heat type |
+| FR4.11 | Built | Enrolment and day-by-day schedule (migration `014`) |
+| FR4.12 | Partly | Activity & Tasks lists due and overdue treatments and pending checks; no inseminations |
+| FR4.13 | Partly | QA 1 November: a first check dated before its transfer is refused (422); the other date-order rules were not tested |
+| FR4.14 | Built | Audit snapshots (migration `016`) |
+| FR4.15 | Not built | QA 1 November: a new transfer for a recipient recorded Pregnant was accepted (201) |
+| FR4.16 | Not built | — |
+| FR4.17 | Not built | — |
+| FR4.18 | Not built | — |
+| FR4.19 | Not built | — |
+| FR4.20 | Not built | No lost-to-follow-up outcome anywhere |
+| FR4.21 | Partly | Overdue treatment steps are listed; overdue checks and rechecks were not checked |
+| FR4.22 | Not built | — |
+| FR4.23 | Not built | — |
+| FR4.24 | Partly | Imported PC1-pregnant/PC2-open transfers are flagged (46); new entries are not recorded as losses |
+| FR4.25 | Not checked | — |
+| FR4.26 | Not built | Calving outcome is one field |
+| FR4.27 | Not built | — |
+| FR4.28 | Not built | QA 1 November: a transfer dated 2031-01-01 was accepted (201) |
+| FR4.29 | Not built | — |
+| FR4.30 | Not built | Insemination is a placeholder page; no table |
+| FR4.31 | Not built | — |
+| FR4.32 | Not built | — |
+| FR4.33 | Not built | — |
+| FR4.34 | Not built | — |
+| FR4.35 | Not built | — |
+| FR4.36 | Not built | — |
+
+### 3.5 Module 5 — Pregnancy prediction AI
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| FR5.1 | Built | Inputs validated before inference |
+| FR5.2 | Built | — |
+| FR5.3 | Partly | QA 1 November: the locally trained LogisticRegression `v20261018_023917` serves predictions; it is not in the repository (`ml/artifacts/` is ignored by git) and is at chance (ROC-AUC 0.489) |
+| FR5.4 | Built | Probability, band and summary (thresholds open, OI-7) |
+| FR5.5 | Partly | Inputs, version and user are saved, but the screen never sends the transfer. QA 1 November: the prediction page showed 5 predictions, all "Awaiting Outcome", and an observed rate of "—" |
+| FR5.6 | Not built | The estimate is a separate form, not offered from the transfer |
+| FR5.7 | Built | Out-of-distribution warning (`api/predictions.py`) |
+| FR5.8 | Not built | QA 1 November: every interval is the probability plus or minus about 0.09 (20.6% → 11.8–29.9%; 18.2% → 9.4–27.6%), whatever was entered (`ml/predict.py`) |
+| FR5.9 | Partly | QA 1 November: for a Fresh embryo with the CL on the left and no technician, client or protocol entered, the explanation named `cl_side__Right`, `fresh_or_frozen__Frozen`, `technician_name__Ruben`, `customer_id__DZF` and a protocol |
+| FR5.10 | Built | Prediction history |
+| FR5.11 | Not checked | — |
+| FR5.12 | Built | Model performance page from the recorded evaluation |
+| FR5.13 | Built | Outcome recorded against a prediction (`/predict/{id}/outcome`) |
+| FR5.14 | Not built | *Monitoring on integration/inshal* (`8fc632d` to `a4c8907`) |
+| FR5.15 | Not built | *Retrain jobs on integration/inshal* |
+| FR5.16 | Partly | Training reads `docs/dataset/ovulite_cleaned_et_data.csv` (`ml/config.py`), not the database |
+| FR5.17 | Built | Run reports (`ml/artifacts/v…/MODEL_COMPARISON.md`, `outputs/pregnancy_prediction/`) |
+| FR5.18 | Built | Each prediction response includes `similar_cases` |
+| FR5.19 | Removed | — |
+| FR5.20 | Not built | — |
+| FR5.21 | Not built | — |
+| FR5.22 | Not built | QA 1 November: a prediction with only CL size and embryo stage returned 18.2% with no warning about missing inputs |
+| FR5.23 | Not built | — |
+| FR5.24 | Not built | — |
+| FR5.25 | Built | QA 1 November: identical inputs gave identical probability and interval |
+| FR5.26 | Partly | Without a model the screen shows a message that blames the backend (audit F-08) |
+
+### 3.6 Module 6 — Embryo grading AI
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| FR6.1 | Built | Upload with type and size checks (`api/grading.py`) |
+| FR6.2 | Built | — |
+| FR6.3 | Partly | QA 1 November: `/grade/model-info` reports the grader unavailable: no trained grading model is installed |
+| FR6.4 | Not built | No low-confidence threshold found in the grading code |
+| FR6.5 | Built | AI assessments saved to the embryo (migration `018`) |
+| FR6.6 | Not checked | — |
+| FR6.7 | Partly | Heatmap endpoint exists; needs a model |
+| FR6.8 | Built | AI assessments stored apart from the human grade (migration `018`) |
+| FR6.9 | Not checked | — |
+| FR6.10 | Built | The grading screen says the grade is decision support from a model trained on a published external dataset |
+| FR6.11 | Not checked | — |
+| FR6.12 | Removed | — |
+| FR6.13 | Removed | Code still present: `ml/grading/similarity.py`, `ml/grading/build_index.py` |
+| FR6.14 | Built | "No blastocyst could be located in this image" refusal (`api/grading.py`) |
+| FR6.15 | Not built | — |
+| FR6.16 | Not built | — |
+| FR6.17 | Not built | — |
+| FR6.18 | Not built | — |
+| FR6.19 | Built | The grading screen says the classifier is not trained when the API answers 503. 5 November (PLAN 0.3): model-info says the grader is unavailable and why, with no server path |
+
+### 3.7 Module 7 — Dashboard, analytics and public results
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| FR7.1 | Built | KPI cards from live records |
+| FR7.2 | Built | Day / Week / Month; Day refused over a year |
+| FR7.3 | Built | Funnel; live births kept out of the steepest-drop claim |
+| FR7.4 | Built | Filters on every panel, click-to-filter, removable chips |
+| FR7.5 | Built | Comparisons with counts and intervals; administrators and researchers only |
+| FR7.6 | Built | Wilson-interval verdicts (`frontend/src/lib/chartPalette.ts`) |
+| FR7.7 | Built | Groups under 20 results faded |
+| FR7.8 | Built | Computed takeaways, including the number of chance differences |
+| FR7.9 | Built | — |
+| FR7.10 | Built | A legend on every chart |
+| FR7.11 | Partly | QA 1 November: every staff role sees the same "Performance Overview" with an "Explore your program" banner; the embryologist adds only a small "Today" panel. Viewers can open the dashboard too |
+| FR7.12 | Built | — |
+| FR7.13 | Partly | CL-size bins exist; no P4 (correct while P4 is not recorded) |
+| FR7.14 | Partly | Month-stratified protocol comparison with confound flags (`/research/protocols`). No IPW or AIPW steps in this repository |
+| FR7.15 | Not built | No technician × protocol analysis |
+| FR7.16 | Built | Donor × sire (`/research/donor-sire`) |
+| FR7.17 | Not checked | — |
+| FR7.18 | Built | Sortable donor table |
+| FR7.19 | Partly | "What changed" view (`/research/attribution`) |
+| FR7.20 | Built | Analytics computed per organization from the database (`8944563`) |
+| FR7.21 | Partly | QA 1 November: for a period with no records the KPI rates are null, not 0%; the screen display was not checked |
+| FR7.22 | Not built | QA 1 November: `/analytics/trends` fails (400) for every role once a month has transfers but no result yet, because the month's rate is empty; the whole analytics trend chart then fails. Incomplete periods are not marked |
+| FR7.23 | Partly | PC1 rate named; retained rate in the retention view; no lost-to-follow-up |
+| FR7.24 | Not checked | — |
+| FR7.25 | Partly | `/dashboard/data-quality` exists; its panel was removed from the homepage |
+| FR7.26 | Not built | — |
+| FR7.27 | Not built | — |
+| FR7.28 | Not built | QA 1 November: after one transfer dated 2031-01-01 the default dashboard window moved to 2030-10-04 – 2031-01-01, hiding every real record (audit F-03) |
+| FR7.29 | Not built | — |
+| FR7.30 | Not built | — |
+| FR7.31 | Not built | — |
+| FR7.32 | Not built | — |
+| FR7.33 | Not built | QA 1 November: the public landing page shows "E-211 · Grade A · 92% conf" and "Pregnancy probability 74% · Confidence: High", lists progesterone and blood flow as inputs (never recorded), and links to "Testimonials", "Watch 2-min Demo" and "Request Demo" (`frontend/src/features/landing/OvuliteLandingPage.tsx`) |
+
+### 3.8 Module 8 — Quality control and monitoring
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| FR8.1 | Built | QC reads the organization's records from the database. Dates are still parsed day-first (`ml/qc/features.py`); this needs a test now that the input is database dates |
+| FR8.2 | Partly | Anomaly detection and EWMA/CUSUM charts (`ml/qc/`); no z-score rule and no combination of the three |
+| FR8.3 | Not built | No Critical/Warning rule by method agreement |
+| FR8.4 | Built | Summary, charts, alerts, technicians (`/qc/*`) |
+| FR8.5 | Not built | — |
+| FR8.6 | Not built | Alerts have no lifecycle |
+| FR8.7 | Built | Only administrators run QC |
+| FR8.8 | Partly | Minimums are 5 technician transfers and 3 records a month (`ml/qc/config.py`), not 12 observations |
+| FR8.9 | Built | Synthetic anomaly check (`ml/qc/acceptance_demo.py`) |
+| FR8.10 | Built | Alerts on the dashboard (`/dashboard/alerts`) |
+| FR8.11 | Not built | — |
+| FR8.12 | Not built | — |
+| FR8.13 | Partly | A minimum of 5 transfers per technician |
+| FR8.14 | Not built | — |
+| FR8.15 | Not built | — |
+| FR8.16 | Not built | — |
+| FR8.17 | Not built | No confound check in this repository |
+
+### 3.9 Module 9 — Literature assistant
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| FR9.1 | Partly | QA 1 November: a viewer could query the literature assistant (200); it should be staff only (DEC-21, OI-1) |
+| FR9.2 | Built | Retrieval (`/literature/query`) |
+| FR9.3 | Built | Generation with a local model when available |
+| FR9.4 | Built | Citations checked against retrieved passages (60% release) |
+| FR9.5 | Built | Abstains |
+| FR9.6 | Built | — |
+| FR9.7 | Built | Licensed corpus with a manifest (`backend/resources/`) |
+| FR9.8 | Built | Passages returned when generation is unavailable |
+| FR9.9 | Built | No case data sent to the model |
+| FR9.10 | Partly | QA 1 November: 0 documents loaded and generation disabled (`/literature/status`); 61 papers sit in the repository |
+| FR9.11 | Built | Local model by default |
+| FR9.12 | Partly | The system prompt tells the model to answer only from the passages (`backend/app/services/literature_rag.py`); not tested with hostile document text |
+| FR9.13 | Not built | No rule declines questions about a specific animal or case |
+| FR9.14 | Not checked | — |
+| FR9.15 | Not checked | — |
+| FR9.16 | Not built | — |
+| FR9.17 | Not checked | — |
+
+### 3.10 Module 10 — Reports, audit and export
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| FR10.1 | Partly | Three CSV datasets (transfers, embryos, OPU sessions); no other reports |
+| FR10.2 | Partly | QA 1 November: viewers are refused (403); a veterinarian exported 934 transfer rows as CSV; no PDF |
+| FR10.3 | Partly | Audit events for records and sign-ins; organization, membership and invitation changes and refreshes are missing (audit S-14) |
+| FR10.4 | Built | Audit page with filters |
+| FR10.5 | Not checked | — |
+| FR10.6 | Built | The audit routes are read-only |
+| FR10.7 | Not built | The CSV export has no generation time, filters or source metadata |
+| FR10.8 | Not built | — |
+| FR10.9 | Not built | — |
+| FR10.10 | Removed | Moved to SRS §2.8 |
+| FR10.11 | Not built | No escaping of formula-like cells |
+| FR10.12 | Not built | — |
+| FR10.13 | Not built | — |
+| FR10.14 | Not built | — |
+| FR10.15 | Not built | — |
+| FR10.16 | Not built | — |
+
+### 3.11 Module 11 — Embryo–recipient matching
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| FR11.1 | Removed | The general agent API is still live (`backend/app/api/autonomous_agent.py`: vector search, diagnostics, watchdog, research discovery) and is to be retired (DEC-07) |
+| FR11.2 | Removed | As above |
+| FR11.3 | Removed | As above |
+| FR11.4 | Not built | — |
+| FR11.5 | Not built | — |
+| FR11.6 | Not built | — |
+| FR11.7 | Not built | — |
+| FR11.8 | Not built | — |
+| FR11.9 | Not built | — |
+| FR11.10 | Not built | — |
+| FR11.11 | Not built | — |
+| FR11.12 | Not built | — |
+| FR11.13 | Partly | The free-form query endpoint returns 410; the other agent endpoints remain |
+
+---
+
+## 4. Non-functional requirements
+
+| ID | Status | Evidence or gap |
+|---|---|---|
+| PER-1 | Not checked | Not measured |
+| PER-2 | Not checked | Not measured |
+| PER-3 | Not checked | Not measured |
+| PER-4 | Not checked | Not measured |
+| PER-5 | Partly | QA 1 November: 2.6 s after opening, the dashboard cards and "Today" panel were still loading and the analytics summary cards were empty; the dashboard makes 68 requests on load (audit F-09) |
+| PER-6 | Not checked | — |
+| PER-7 | Removed | — |
+| PER-8 | Not checked | — |
+| PER-9 | Not built | — |
+| REL-1 | Built | Transactions roll back on failure |
+| REL-2 | Built | — |
+| REL-3 | Partly | Missing models give controlled errors; the prediction message is misleading (F-08) |
+| REL-4 | Partly | ET number and embryo identifier are unique; embryo reuse is not prevented (FR4.2) |
+| REL-5 | Built | — |
+| REL-6 | Not built | No documented backup procedure |
+| REL-7 | Not checked | — |
+| REL-8 | Not built | No version check on save |
+| REL-9 | Not checked | — |
+| REL-10 | Partly | Transfer lists tolerate old rows; elsewhere not checked |
+| REL-11 | Built | 5 November (PLAN 0.3): the backend, Alembic and scripts refuse to run without `DATABASE_URL`, and an unreachable database stops start-up; the SQLite fallback and its file are gone (`tests/regression/test_database_configuration.py`, AT-41 run by hand). The deployment-mode check is built (`e374f2a`) |
+| REL-12 | Partly | Health endpoints (`/health`, 5 routes); model status in Settings |
+| REL-13 | Not built | — |
+| REL-14 | Partly | Migrations run on a fresh PostgreSQL database after the version-column fix; no backup before upgrade |
+| USE-1 | Not checked | — |
+| USE-2 | Not checked | — |
+| USE-3 | Not checked | — |
+| USE-4 | Built | AI results labelled as decision support |
+| USE-5 | Built | Sidebar on every staff screen |
+| USE-6 | Not checked | — |
+| USE-7 | Not checked | — |
+| USE-8 | Not checked | — |
+| USE-9 | Not checked | — |
+| USE-10 | Not checked | — |
+| USE-11 | Not checked | — |
+| USE-12 | Not built | — |
+| USE-13 | Partly | Planned pages are labelled. QA 1 November: "Forgot password?" does nothing; the sign-up "Terms and Conditions" link leads nowhere; the landing page links to a demo video and testimonials that do not exist |
+| USE-14 | Not built | — |
+| SEC-1 | Built | 181 of 181 protected routes refuse a request without credentials |
+| SEC-2 | Built | — |
+| SEC-3 | Built | argon2 |
+| SEC-4 | Built | — |
+| SEC-5 | Partly | Several update schemas silently drop unknown fields (`CLAUDE.md`, schema gotchas) |
+| SEC-6 | Built | — |
+| SEC-7 | Built | 0 leaks by record id; cross-organization writes refused (`76b538c`) |
+| SEC-8 | Partly | Image checks exist; upload limits are incomplete (audit S-13) |
+| SEC-9 | Not checked | A TLS reverse-proxy file exists for production (`deploy/Caddyfile`) |
+| SEC-10 | Built | Agent endpoints scoped to the organization and to administrators |
+| SEC-11 | Built | The backend refuses to start without a deployment mode, and production refuses placeholder secrets (`e374f2a`) |
+| SEC-12 | Partly | See FR1.22 |
+| SEC-13 | Built | No case data leaves the system |
+| SEC-14 | Not built | QA 1 November: updating a donor with an unknown field `bogus_field` returned 200 and silently ignored it |
+| SEC-15 | Partly | SQL parameters hidden from errors; the browser logs sign-in events (security review P9) |
+| SEC-16 | Not built | Credentials kept in `localStorage` (audit S-10) |
+| SEC-17 | Not built | QA 1 November: a viewer received 200 from 46 read endpoints, including transfers, cases, donors, recipients, embryos, OPU sessions, IVF batches, the lab board, QC, all four research views and prediction history |
+| SEC-18 | Partly | Generic errors with a request identifier (`e374f2a`). 5 November (PLAN 0.3): model, quality control, database-health and Google-token errors give fixed messages, with the detail in the log only (`tests/regression/test_errors_name_no_internals.py`). Still open: the agent API's `str(e)` (removed in PLAN 0.4); the handler that returns the text of any uncaught `ValueError`, fixed messages without a request identifier, and generic 500s without CORS headers, which the browser reports as unreachable (PLAN 2.6) |
+| SEC-19 | Built | 2 November: `docker-compose.yml` publishes PostgreSQL on 127.0.0.1 only, with a configurable host port; validated with `docker compose config` (Docker itself does not run on this machine) |
+| ACC-1 | Not checked | — |
+| ACC-2 | Not checked | — |
+| ACC-3 | Partly | AA contrast was verified on the earlier screens; some colour tokens with transparency are still open |
+| PORT-1 | Partly | Container files exist and validate; `.env.example` documents the settings they need (2 November); the backend container does not run migrations on start; trained model files are not distributed with the code |
+| PORT-2 | Not checked | — |
+| PORT-3 | Partly | QA 1 November: five field screens at 390 px wide (new transfer, pregnancy checks, recipients, synchronization, dashboard) did not scroll sideways; forms become one long column. Drafts on a dropped connection are not built (USE-12) |
+| MAINT-1 | Not checked | — |
+| MAINT-2 | Built | Alembic migrations `001` to `018` |
+| MAINT-3 | Not built | — |
+| MAINT-4 | Partly | `CLAUDE.md` and `docs/` |
+| MAINT-5 | Partly | 5 November: 524 backend tests and 5 ML tests pass; live checks (DEC-58): `backend/tests/e2e/` (51 API checks for every role, 17 pass and 34 are known gaps naming their PLAN step) and `frontend/e2e/` (every screen for every role). No frontend unit tests; the live checks are not yet in CI (PLAN 0.6) |
+| MAINT-6 | Built | Seeds, configuration and run registry recorded |
+| MAINT-7 | Not built | CI runs only on `main` and `develop`, which do not exist in the shared repository |
+| MAINT-8 | Not built | — |
+| AIG-1 | Built | — |
+| AIG-2 | Built | — |
+| AIG-3 | Not built | See FR5.8 |
+| AIG-4 | Partly | See FR7.33 |
+| AIG-5 | Partly | Model version stored; the content hash was not checked |
+| AIG-6 | Built | See FR5.7 |
+| AIG-7 | Not checked | — |
+| AIG-8 | Partly | The prediction page says the model is at chance |
+| AIG-9 | Built | See FR2.24 |
+| AIG-10 | Not checked | — |
+| AIG-11 | Built | Nothing retrains automatically |
+
+---
+
+## 5. Data in the development database
+
+The development database is the PostgreSQL cluster in `.devdb/` inside this folder (DEC-65; port 15460). It was
+rebuilt on 1 November 2026 from this repository alone, and all 20 table counts match the committed import of
+30 October 2026, which the figures below come from
+(`OVULITE_DATASETS/_audit/import_runs/2026-10-30_postgres_first_import.md`; a second run inserted nothing).
+
+| Imported | Count |
+|---|---:|
+| Embryo transfers, with their embryos and provenance | 931 |
+| Pregnancy checks (dated first and second checks) | 959 |
+| Recipients / donors / sires | 629 / 385 / 43 |
+| Recipient evaluations | 1,301 |
+| Synchronization enrolments / protocol steps | 764 / 2,551 |
+| OPU sessions / IVF batches (single-donor sessions with a date) | 137 / 27 |
+| Farms and the laboratory (as sites) / technicians / protocols | 11 / 7 / 6 |
+| Calving or loss records | 1 |
+
+| Held back, because the schema has no place for it | Count | Needs |
+|---|---:|---|
+| Artificial-insemination records / their treatment steps | 59 / 201 | FR4.30–FR4.36 |
+| Client orders / order lines | 20 / 379 | FR2.53–FR2.57 |
+| Clients | 35 | FR2.51 |
+| Client-report lines (differences kept as flags) | 189 | FR2.50, FR2.57 |
+| Pooled OPU sessions / their IVF batches | 135 / 136 | FR3.12 |
+| OPU sessions without a date | 2 | — |
+| Undated losses / calvings | 12 / 10 | FR4.9, DR-31 |
+| Treatment cycles not linked to a transfer / their steps | 587 / 1,824 | FR4.29 |
+| Reported summary figures | 139 | DR-32 |
+
+**Open review flags** (awaiting the vet team): 18 possible duplicate sires, 79 values recorded differently in two
+places, 2 donor codes that are not one-to-one, 6 ambiguous clients, 47 client-report differences, 46 transfers
+pregnant at PC1 and not at PC2, 32 treatment cycles linked to no transfer or to two.
+
+**Known data problems:** the dataset build misreads the May 2026 insemination group and counts two client-view
+rows twice (OI-4); `OVULITE_DATASETS` uses "Open" for "no confirmed result" (DR-33); 10 CL sizes are rounded to
+0.1 mm by the database (DR-1).
+
+---
+
+## 6. Findings from the October audit
+
+From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated with the work since.
+
+| Finding | Status |
+|---|---|
+| S-01 to S-06 (the six HIGH findings) | Fixed (Phase 1 and the owner's decisions) |
+| S-07 error details | Fixed (`e374f2a`, PLAN 0.3), except the remainder under SEC-18 (PLAN 0.4, 2.6) |
+| S-08 sign-in throttling and forwarded headers | Open |
+| S-09 two administrator roles | Settled by decision (DEC-25) |
+| S-10 credentials in `localStorage` | Open |
+| S-11 demonstration login | Fixed (PLAN 0.3): off unless enabled, never in production, no button |
+| S-12 account validation | Open |
+| S-13 upload limits | Open |
+| S-14 audit gaps | Open |
+| S-15, S-16 | Open |
+| F-01 calving under 150 days breaks the transfer page | Open |
+| F-02 embryo reused; future dates | Open |
+| F-03 dashboard window follows the latest date | Open |
+| F-04 fixed-noise interval; explanations of absent features | Open |
+| F-05 analytics overview from a static file | Fixed (`8944563`) |
+| F-06 dead "Forgot password?" and terms link | Open |
+| F-07 access-denied wording | Fixed for analytics and export by the owner's decisions; recheck once viewers are closed out |
+| F-08 prediction message blames the backend | Open |
+| F-09 heavy pages | Open |
+| F-10 empty literature collection | Open |
+| F-11 no frontend tests | Open |
+| Security review P3 to P10 | Waiting for approval |
+
+---
+
+## 7. Tests, CI and build
+
+| Item | Status |
+|---|---|
+| Backend tests | **524 passed, 78 skipped, 0 failed** on 5 November 2026 (10 minutes). 51 of the skips are the live checks, which run only against a running app |
+| ML tests | 5 passed on 5 November 2026 |
+| Live API checks (`backend/tests/e2e/`) | 5 November 2026, on the QA copy: **17 passed, 34 known gaps, 0 failed**. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed |
+| Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 5 November 2026: **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 5 known gaps open: SEC-17 (2.1), FR7.22 (2.3), FR7.33 (0.4), USE-13 Forgot password (0.4), USE-13 Terms link (0.4). Viewer screens showing staff data: `/transfers`, `/transfers/1`, `/animals`, `/recipients`, `/embryos`, `/opu`, `/lab/batches`, `/pregnancy`, `/farms`, `/clients`, `/quality/issues`, `/dashboard` |
+| SDS test plan as tests | Only on `integration/inshal` (`8a28345`) |
+| Frontend unit tests | None. The walkthrough above is the only frontend check |
+| Type check, lint and production build | All clean on 5 November 2026 (`tsc -p tsconfig.app.json`, `tsc -p tsconfig.node.json`, `npm run lint`, `vite build`) |
+| CI | Never runs on the shared repository (MAINT-7) |
+| Code splitting | Screens load lazily (`frontend/src/App.tsx`) |
+
+---
+
+## 8. Repository clean-up candidates
+
+Inside this repository only. Each item needs approval, and the ones that touch code need the test suite run
+afterwards. The remaining clean-up is scheduled in [PLAN.md](PLAN.md) Phase 0 (steps 0.4 to 0.6).
+
+**Done on 1 November 2026:**
+- the four merged local branches deleted;
+- the development database moved into `.devdb/` (ignored by git), and `dev-env.ps1` (ignored by git) pointed at it;
+- `CLAUDE.md` updated (the development database, the reserved-port warning, the missing `SETUP.md` reference removed);
+- deleted: `load_all_data.py`, `load_csv_files.py`, the six synthetic `docs/dataset/New_Records_*.csv`, the seven
+  unused model files in `outputs/pregnancy_prediction/trained_models/` (the run's reports remain;
+  `experiment_registry.json` still lists the files as that run's outputs), `eval/pipeline_trigger.txt`, and the two
+  folders left empty;
+- the two regression tests that loaded the root loaders now check that the files are gone;
+- `frontend/README.md` replaced with a short guide;
+- the full backend suite passed afterwards (§7).
+
+**Done on 2 November 2026 (PLAN step 0.2):** the stale `qa-inshal` worktree removed (registration and folder); the two
+old database folders outside this one deleted (`../ovulite-devdb`, `../pgdata`); the untracked `scripts/smoke_test.py`
+deleted and replaced by the live checks in `backend/tests/e2e/` and `frontend/e2e/`; `docs/RUNNING.md` written;
+`docker-compose.yml` binds the database to 127.0.0.1, drops a mount of a folder that does not exist and the obsolete
+`version` key; a root `.env.example` documents the Docker settings.
+
+**Done on 5 November 2026 (PLAN step 0.3):** the SQLite fallback removed from `backend/app/database.py` and `backend/alembic/env.py`, and `backend/ovulite_local.db` deleted (the test suite itself had been writing to it on every run; it now gives the app a throwaway file); `seed_admin.py` (forced the SQLite file) and `seed_roles_local.py` (failed at once) replaced by `backend/scripts/seed_dev_accounts.py`; `backend/scripts/repair_local_sqlite_schema.py` deleted; the demonstration Google button removed; error responses cleaned (SEC-18).
+
+| Item | Why | What removing it involves |
+|---|---|---|
+| The QA copy of the database (`ovulite_qa` in `.devdb/`) | Rebuilt by `backend/tests/e2e/make_qa_db.py` for every live run | Nothing: it is replaced on each run |
+| General agent endpoints, similarity-search code, the dead "Forgot password?" control, the landing page's invented figures, three placeholder pages | Removed from the SRS or misleading (DEC-07, FR6.13, USE-13, FR7.33) | Code and screen changes, with tests |

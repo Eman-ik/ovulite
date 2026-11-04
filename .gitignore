@@ -41,6 +41,9 @@ ml/artifacts/
 ml/artifacts/*.pkl
 ml/artifacts/*.joblib
 
+# Local development database (PostgreSQL cluster, passwords, logs, import reports): never committed
+.devdb/
+
 # Local backend runtime/test outputs
 backend/*.db
 backend/*_output.txt

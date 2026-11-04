@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Screen walkthrough output (screenshots and reports)
+e2e/out
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

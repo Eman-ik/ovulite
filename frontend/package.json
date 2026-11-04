@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0 --port 5174",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "e2e:walkthrough": "node e2e/walkthrough.mjs"
   },
   "dependencies": {
     "@react-oauth/google": "^0.13.5",

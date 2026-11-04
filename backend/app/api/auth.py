@@ -428,9 +428,10 @@ def google_login(
             payload.token, google_requests.Request(), GOOGLE_CLIENT_ID
         )
     except ValueError as exc:
+        logger.info("Google token refused: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Invalid Google token: {exc}",
+            detail="Invalid Google token",
         )
 
     email = claims.get("email")
@@ -455,18 +456,22 @@ def google_login(
     return _issue_tokens_for(user)
 
 
+def _demo_google_enabled() -> bool:
+    """FR1.23: the password-less demo login is off unless explicitly enabled, and never works in production."""
+    return ENVIRONMENT != "production" and os.getenv("OVULITE_ENABLE_DEMO_GOOGLE", "").strip().lower() == "true"
+
+
 @router.post("/google/mock", response_model=TokenResponse)
 def google_login_mock(db: Session = Depends(get_db)) -> TokenResponse:
-    """Demo Google Sign-In, used by the frontend only when no real
-    GOOGLE_CLIENT_ID/VITE_GOOGLE_CLIENT_ID is configured. Logs into (or
-    provisions) a fixed local demo account — no real Google verification
-    happens here. Refuses to run when ENVIRONMENT=production so this
-    password-less login path can never reach a real deployment.
+    """Demo Google Sign-In, for exercising the Google sign-up path in development without a Google account.
+
+    Logs into (or provisions) a fixed local demo account; no real Google verification happens here. It has no button
+    in the frontend, and is refused unless OVULITE_ENABLE_DEMO_GOOGLE=true outside production.
     """
-    if ENVIRONMENT == "production":
+    if not _demo_google_enabled():
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Mock Google Sign-In is disabled in production.",
+            detail="Demonstration sign-in is disabled.",
         )
 
     user = db.query(User).filter(func.lower(User.username) == "google_demo").first()

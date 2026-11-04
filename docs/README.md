@@ -1,0 +1,154 @@
+# Ovulite documentation
+
+This folder is the single source of truth for Ovulite. Each topic has exactly one current document. If two
+current documents disagree, raise it and fix one of them. Nothing in [archive/](archive/) overrides a current
+document.
+
+**Before changing any document, read [Changing the documentation](#changing-the-documentation).** A change is made
+in every document it affects, at the same time, and recorded in the [change log](#change-log).
+
+## Current documents
+
+| Document | What it answers | Status |
+|---|---|---|
+| [idea.md](idea.md) | What Ovulite is, the problem it solves, who it is for, its scope and principles | Current (v2.0, 1 November 2026) |
+| [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.1, 1 November 2026). Its open issues are in Appendix G. |
+| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.1, 5 November 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.2, 5 November 2026: code reading plus live checks, against `integration/ovulite-complete` at `399bfd6` and the checkpoint commit of steps 0.1 to 0.3) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.1, 5 November 2026; sequence approved, DEC-57) |
+| [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting | Current (v1.1, 5 November 2026) |
+| [CANONICAL_ET_DICTIONARY.md](CANONICAL_ET_DICTIONARY.md) | The standard 58-field embryo-transfer record | Current. Generated from the code by `backend/scripts/export_canonical_dictionary.py`; do not edit by hand. |
+
+## Proposals and working records
+
+Written on the development branch before this structure existed. They are neither current requirements nor archive, and they do not override the documents above.
+
+| Document | What it is | What happens to it |
+|---|---|---|
+| [SCHEMA_PROPOSAL.md](SCHEMA_PROPOSAL.md) | Proposed schema changes (source SP in the SRS) | Waits for approval at PLAN step 3.2 |
+| [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Security review items P1 to P10 (source SR in the SRS) | P3 to P10 wait for approval (DECISIONS.md §9) |
+| [FRONTEND_RESTRUCTURE.md](FRONTEND_RESTRUCTURE.md) | The frontend restructure of 25 October 2026: decisions, route map, feature matrix. Its environment notes describe that date | Moves to the archive when the step 4.1 specification replaces it |
+
+## Data
+
+| Location | What it holds |
+|---|---|
+| [dataset/ET Summary.ods](dataset/) | The programme's master workbook (38 sheets, 931 transfers to 22 May 2026). The source for everything else. |
+| [../OVULITE_DATASETS/](../OVULITE_DATASETS/README.md) | Structured CSVs built from the workbook, with a data dictionary, relationships, KPI rules and a validation report |
+| `dataset/*.csv` | Older CSV exports of single sheets. They are stale subsets of the workbook (482 or 488 transfers). `ovulite_cleaned_et_data.csv` is still what model training reads. |
+| `dataset/New_Records_*.csv` | **Deleted on 1 November 2026.** They were synthetic (resampled columns, no real animal) and had once been loaded as real data. The import screen still quarantines any file with that name. |
+| [dataset/external/](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) | The published, public-domain bovine blastocyst image set used for grading (Rocha et al., 2017) |
+
+## Background reading
+
+| Document | Note |
+|---|---|
+| [research/Dataset Analysis for IVF Success.pdf](research/) | A technical assessment of small-data approaches for Ovulite |
+| [research/Ovulite Decision Support with Metadata-Only Inputs.pdf](research/) | A survey of decision support without embryo images |
+
+Both quote results from **human** IVF studies (for example about 78% accuracy, or an AUC of 0.999). Those
+numbers say nothing about cattle or about Ovulite, and must not be cited as Ovulite's expected performance.
+
+## Archive
+
+Superseded documents, kept so that nothing is lost. Read them for history only. The audit's evidence folders and screenshots
+folders and the 60% report are on disk here but not in git (DEC-75), so a fresh clone does not have them.
+
+| Document | What it was | Why it was archived |
+|---|---|---|
+| [SRS.md](archive/SRS.md) | Consolidated SRS v1.0 (22 October 2026) | Replaced by SRS v2.0. Its access rules and organization model contradict later decisions. |
+| [AMENDMENTS_DRAFT.md](archive/AMENDMENTS_DRAFT.md) | 136 proposed changes to the idea and the SRS, with some decisions | Applied: Part A in idea.md, Parts B–D in SRS v2.0. Where each row went is in SRS Appendix E. |
+| Ovulite SRS Document (.docx, .pdf) | The original SRS | Replaced by the consolidated SRS |
+| Ovulite 60% Implementation.docx | The final-year project's 60% report | Contains statements that do not match the code |
+| [RELEASE_60_IMPLEMENTATION.md](archive/RELEASE_60_IMPLEMENTATION.md) | Notes on the 60% release | Historical; uses an old module numbering |
+| [DATA_ACQUISITION_60.md](archive/DATA_ACQUISITION_60.md) | Leads for external datasets, and an unsent outreach draft | Historical; still useful when looking for research partners |
+| [REQUIREMENTS.md](archive/REQUIREMENTS.md) | Early data audit and requirements | Based on a 488-row export that the workbook superseded |
+| Ovulite AI Platform — Modules 2–5 Plan | Early architecture plan | Describes modules that were never built, under another numbering |
+| [PROJECT_OVERVIEW.md](archive/PROJECT_OVERVIEW.md) | Project overview (18 October 2026) | Several statements no longer match the code |
+| [MODULE_STATUS.md](archive/MODULE_STATUS.md) | Module status against the SDS (15 October 2026) | Out of date |
+| [QA_REPORT_MODULES_0_4_5_7.md](archive/QA_REPORT_MODULES_0_4_5_7.md) | QA of one team member's modules (18 October 2026) | Out of date; uses its own module numbering |
+| [RUNNING.md](archive/RUNNING.md) | Windows run guide (18 October 2026) | Written for an older branch |
+| [audit-2026-10-31/](archive/audit-2026-10-31/README.md) | Security and functional audit, with the Phase 1 report and the Phase 3 theme specification | Point-in-time audit. Phase 1 and the owner's access decisions were implemented after it was written. |
+
+## Module numbering
+
+Archived documents use five different module numberings. From now on, every document uses the numbering of
+[SRS.md](SRS.md) §2.2: **eleven modules, and no others.** A new capability joins the module it belongs to:
+clients and orders are part of Module 2, artificial insemination of Module 4, and client reports of Module 10.
+
+## Changing the documentation
+
+**The rule: one change, every document.** When something changes (a decision, a requirement, a definition, a
+role, a number), every document that mentions it is updated in the same change. A change is not finished while
+any document still says the old thing.
+
+1. **Record why.** Add the decision to [DECISIONS.md](DECISIONS.md) with its date and who made it. A decision that
+   replaces an earlier one marks the earlier one *Superseded*; nothing is deleted.
+2. **Find every place the topic appears.** Start from the [topic map](#topic-map), then search all current
+   documents for the topic's key words and requirement IDs. Include `CLAUDE.md` in the repository root and the
+   documents in `OVULITE_DATASETS/`, which repeat some of the same rules and definitions.
+3. **Update them all together.** A requirement that moves or is removed keeps a traceable ID: IDs are never
+   reused, and moved IDs are mapped (SRS §1.5, Appendix E.6).
+4. **Raise the version** of each document whose meaning changed (the revision history in SRS.md, the version
+   line in idea.md). A wording-only fix does not raise the version.
+5. **Log it.** Add one row to the change log: what changed, why, every document changed, and any document that
+   still needs changing and why it could not be changed now (for example, it is generated from code).
+6. **Never edit [archive/](archive/).** It is history.
+
+### Topic map
+
+Where each topic is written down. When one of these changes, check every place in its row.
+
+| Topic | idea.md | SRS.md | Also in |
+|---|---|---|---|
+| Decisions and who made them | throughout | source code OD (§1.4) | `DECISIONS.md` (the record) |
+| What is built so far | — | every requirement | `STATUS.md` (one row per requirement; update when code or requirements change) |
+| What is done next, and in what order | — | — | `PLAN.md` (progress log updated at the end of every step), `DECISIONS.md` DEC-57 |
+| Development environment and database | — | §2.4 | `RUNNING.md`, `CLAUDE.md` (Running it), `.devdb/README.md`, `dev-env.ps1`, `.env.example`, `backend/.env.example` and `docker-compose.yml`, `DECISIONS.md` DEC-65, DEC-74, `STATUS.md` §5 |
+| Live checks (QA harness) | — | §8 | `backend/tests/e2e/README.md`, `frontend/e2e/README.md`, `RUNNING.md` §5, `DECISIONS.md` DEC-58, `STATUS.md` §7 |
+| What Ovulite is; what is in and out of scope | §5, §10 | §1.2, §2.5 | `DECISIONS.md` §1 |
+| One organization | §1, §15 | §1.2, FR1.13, CO-12, DR-15 | `CLAUDE.md` (tenancy notes) |
+| Users, roles and access | §6 | §2.3, §2.3.1, Module 1 | `CLAUDE.md` (account rules, test logins) |
+| Outsiders: public results page and viewers | §6, §8.4 | §2.3.2, FR1.12, FR1.18, FR1.25, FR7.30–FR7.33, SEC-17 | — |
+| Laboratory workflow | §4, §5 (C2), §8.1 | §3.3.1 | `CANONICAL_ET_DICTIONARY.md` |
+| Frozen embryo bank | §4, §5 (C3) | §3.3.2, §3.12.3 | — |
+| Embryo transfer, pregnancy checks, loss and calving | §4, §8.1, §8.2 | §3.4.1, §3.12.6–§3.12.7 | `CANONICAL_ET_DICTIONARY.md` |
+| Artificial insemination | §4, §5 (C5), §11 | §3.4.2, FR7.29, §3.12.8 | `OVULITE_DATASETS/` (insemination files) |
+| Clients, orders and client reports | §3, §5 (C6), §8.3 | §3.2.4, FR10.14–FR10.16, §3.12.9 | `OVULITE_DATASETS/` (order files) |
+| Import, review flags and corrections | §5 (C7) | §3.2.2, §3.2.3, §3.12.11, §3.12.13 | `CLAUDE.md` (importer notes) |
+| Rate and outcome definitions (Open, awaiting, lost to follow-up) | §15 | §1.3, FR7.21–FR7.23, DR-33 | `OVULITE_DATASETS/DASHBOARD_METRICS.md`, `CLAUDE.md` |
+| Honesty rules for figures (intervals, groups under 20, legends) | §9 | FR7.6–FR7.10, §4.8 | `CLAUDE.md` (dashboard rules) |
+| Pregnancy prediction | §5 (C10), §12 | Module 5, §5.5 | — |
+| Embryo grading | §5 (C11), §11 | Module 6 | `dataset/external/` dataset card |
+| Lab quality control | §5 (C12) | Module 8 | — |
+| Literature assistant | §5 (C13) | Module 9 | — |
+| Reports, export and audit | §5 (C14) | Module 10 | — |
+| Embryo–recipient matching | §5 (C15), §13 | Module 11 | — |
+| Principles | §9 | §2.5, §4.8 | `CLAUDE.md` (house style) |
+| The data we start from | §11 | §2.6, §2.7 | `OVULITE_DATASETS/` |
+| Configurable values | — | Appendix F | — |
+| Open questions | §14 | Appendix G | `DECISIONS.md` §8, §9 |
+| Roadmap | §13 | Appendix D.1 | — |
+| Terms and glossary | §15 | §1.3 | — |
+| Module list | — | §2.2 | This file ([Module numbering](#module-numbering)) |
+
+### Change log
+
+Newest first.
+
+| Date | Change | Why | Documents changed | Still to change |
+|---|---|---|---|---|
+| 2026-11-05 | Checkpoint commit of PLAN steps 0.1 to 0.3, documents included, before step 0.4 deletes code. The audit evidence and the 60% report stay out of git for now | Owner gave permission; about 169 MB that a rollback point does not need | DECISIONS.md (DEC-75, §9); PLAN.md §12; STATUS.md header; README.md (table, Archive) | Whether those files go into git is the owner's decision (DECISIONS.md §9) |
+| 2026-11-05 | PLAN step 0.3 done. No substitute database: the backend, Alembic and scripts refuse to run without `DATABASE_URL` (REL-11); one seed script for the development logins; demonstration Google login off unless enabled, with no button, and the real Google button repaired (FR1.23); exception text removed from model, quality-control, database-health and Google-token errors (SEC-18, FR6.19). STATUS 1.2 now counts 102 built, 89 partly, 128 not built, 36 not checked, 10 removed. New section here listing the three proposals and working records that were in this folder without an index entry | Owner approved step 0.3 and the index fix | DECISIONS.md 1.1 (DEC-57, DEC-74, §9); STATUS.md 1.2 (§1, FR1.23, FR6.19, REL-11, SEC-18, MAINT-5, §6, §7, §8); PLAN.md 1.1 (0.3, 2.6, 5.1, §3); RUNNING.md 1.1 (§4, §5, §8); README.md (table, proposals section, topic map); `CLAUDE.md` (Running it, logins, API gotchas, sign-up note); `backend/.env.example`, `frontend/.env.example`; `frontend/e2e/README.md`; `.github/workflows/test.yml` (seed step) | SEC-18 remainder: agent API (PLAN 0.4); uncaught `ValueError` text, request identifier on fixed messages, CORS on generic 500s (PLAN 2.6). FR1.23 remainder: contact details and reason on a Google sign-up (PLAN 5.1) |
+| 2026-11-02 | PLAN step 0.2 done. Live checks split between `backend/tests/e2e/` (API) and `frontend/e2e/` (screens), replacing `scripts/smoke_test.py`; RUNNING.md written; Docker database bound to 127.0.0.1 with a root `.env.example`; the stale `qa-inshal` worktree and the two old database folders removed. Results: live API 15 passed and 35 known gaps, walkthrough 290 visits with 0 unexpected failures and 6 known gaps | Owner approved step 0.2, the QA split and the Docker change | RUNNING.md (new); DECISIONS.md (DEC-57 progress, DEC-58, DEC-65, §9); STATUS.md (MAINT-5, SEC-19, PORT-1, §7, §8); PLAN.md (step 0.2, §3, §12, §13); README.md (table, topic map); `CLAUDE.md` (Running it, Verification rules); `docker-compose.yml`, `docker-compose.prod.yml`, `.env.example`; `backend/pytest.ini`; `frontend/package.json`, `vite.config.ts`, `.gitignore`, `README.md` | — |
+| 2026-11-01 | PLAN.md 1.0 written from the approved draft: eight phases, clean-up first, every step with requirements, approval and "done when"; progress log started (step 0.1 done) | Owner approved the sequence | PLAN.md (new); DECISIONS.md (DEC-57, §9); README.md (table, topic map); idea.md (related documents); STATUS.md (§8 points to the plan) | RUNNING.md (PLAN step 0.2) |
+| 2026-11-01 | Obsolete files deleted (two retired loaders, six synthetic CSVs, seven unused model files, a stray timestamp file); two regression tests adjusted; `frontend/README.md` replaced. QA session: backend and frontend run against a copy of the development database, every role exercised through the API and every screen. STATUS 1.1 records the results (99 built, 90 partly, 130 not built, 36 not checked, 10 removed) | Owner: clean up first, then QA before planning | STATUS.md (1.1: 56 rows from QA, §7 tests, §8 clean-up); README.md (data table, this table); DECISIONS.md (DEC-31); `frontend/README.md`; two test files | PLAN.md, after the plan draft is approved. The `qa-inshal` worktree registration (needs the owner) |
+| 2026-11-01 | Four merged local branches deleted; this folder now has `integration/ovulite-complete` checked out. Development database rebuilt inside the folder (`.devdb/`, port 15460, ignored by git): all 20 table counts match the committed import. Docs to be committed only when finalized and with permission | Owner: clean up, keep the database in this folder, commit nothing without permission | DECISIONS.md (DEC-56, DEC-60, DEC-64 superseded by DEC-65, §9, §10); STATUS.md §2, §5, §8; `CLAUDE.md` (Running it); README.md; `.gitignore` (`.devdb/`); `dev-env.ps1` and `.devdb/README.md` (both outside git) | The clean-up items in STATUS §8 that touch code or tests |
+| 2026-11-01 | STATUS.md 1.0: all 365 SRS requirements with status and evidence (97 built, 86 partly, 120 not built, 52 not checked, 10 removed), checked against the development branch at `399bfd6` | Know the gap before planning | STATUS.md (new); SRS.md §1.1, DECISIONS.md header, idea.md related documents and README.md (table, topic map) now point to it | PLAN.md, after the plan draft is approved |
+| 2026-11-01 | Work limited to this repository and folder (DEC-55). The SRS source "MS" now cites the archived QA report instead of a file outside the repository | Owner: use only this repo | DECISIONS.md (DEC-55, new open question); SRS.md §1.4; README.md | `CLAUDE.md` still documents the development database outside the folder (`../ovulite-devdb`), pending the open question in DECISIONS.md §9 |
+| 2026-11-01 | DECISIONS.md 1.0: 43 decisions with date, author, where written and code status; items adopted without explicit confirmation; items waiting for a decision | Record why each document says what it says | DECISIONS.md (new); SRS.md §1.4 (source OD now points to it); idea.md (related documents, §14 pointer); README.md (table, rule step 1, topic map) | `CLAUDE.md` in this checkout predates DEC-01 (see the row below) |
+| 2026-11-01 | Change rule, topic map and change log added; idea.md and SRS.md point to them | Owner: any change must appear in every document | README.md; idea.md and SRS.md (headers only) | — |
+| 2026-11-01 | SRS 2.1: no new modules. Proposed Modules 12 and 13 withdrawn; clients and orders moved into Module 2, insemination into Module 4, the insemination rate into FR7.29, client reports into Module 10; state models renumbered §3.12 | Owner: do not add modules | SRS.md (2.1); README.md (module numbering, topic map). idea.md checked: it names no modules, so no change | — |
+| 2026-11-01 | SRS 2.0 written from SRS 1.0, idea.md 2.0 and the amendments | Single requirements baseline | SRS.md; idea.md and README.md (links and status) | `CANONICAL_ET_DICTIONARY.md` and the code definition behind it need the changes in SRS Appendix B (generated from code; open issue OI-13) |
+| 2026-11-01 | idea.md 2.0: one organization; viewer is an external prospective client with a public results page; insemination, client orders and the frozen embryo bank in scope; competitor section removed | Owner's decisions in review | idea.md | `OVULITE_DATASETS/` still uses "Open" for "no confirmed result" (built by its scripts; needs a data change with approval). This checkout's `CLAUDE.md` predates the one-organization rule; the integration branch's copy already has it, and the two meet when the docs are committed there |
+| 2026-11-01 | Documentation restructured: earlier documents moved to archive/, research PDFs to research/, this index created | Single source of truth | README.md, archive/, research/ | — |

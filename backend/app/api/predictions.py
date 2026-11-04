@@ -53,13 +53,18 @@ def _get_predictor():
 
         return get_predictor()
     except FileNotFoundError as exc:
+        # The exception names server paths (SEC-18), so it stays in the log.
+        logger.warning("No trained prediction model: %s", exc)
         raise HTTPException(
             status_code=503,
-            detail=f"No trained model found: {exc}",
+            detail="Prediction is not available: no trained model is installed",
         )
     except Exception as exc:
         logger.error("Failed to load predictor: %s", exc)
-        raise HTTPException(status_code=503, detail=f"Model loading error: {exc}")
+        raise HTTPException(
+            status_code=503,
+            detail="Prediction is not available: the model could not be loaded; the details are in the server log",
+        )
 
 
 # Generating a prediction writes a Prediction row, so it is a write path — but
@@ -86,7 +91,7 @@ def predict_pregnancy(
         result = predictor.predict(features)
     except Exception as exc:
         logger.error("Prediction failed: %s", exc)
-        raise HTTPException(status_code=500, detail=f"Prediction error: {exc}")
+        raise HTTPException(status_code=500, detail="Prediction failed; the details are in the server log")
 
     # Build SHAP explanation
     shap_raw = result.get("shap_values", {})

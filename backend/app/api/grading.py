@@ -68,6 +68,16 @@ if str(_project_root) not in sys.path:
 _MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10MB
 
 
+def _unavailable_reason(error: Exception) -> str:
+    """Why a model cannot be used, in fixed words: the exception itself names server paths (SEC-18)."""
+    return "its software dependencies are not installed" if isinstance(error, ImportError) else "no trained model is installed"
+
+
+def _model_unavailable(model: str, error: Exception) -> HTTPException:
+    logger.warning("%s not available: %s", model, error)
+    return HTTPException(503, f"{model} not available: {_unavailable_reason(error)}")
+
+
 def _validate_and_normalize_image(image_bytes: bytes) -> tuple[bytes, int, int]:
     """Validate image bytes and normalize output while stripping metadata.
 
@@ -155,13 +165,11 @@ async def grade_embryo(
             f"No blastocyst could be located in this image ({e}). It should show a "
             "single, roughly centred embryo filling a good part of the frame.",
         )
-    except FileNotFoundError as e:
-        raise HTTPException(503, f"Embryo grade classifier not available: {e}")
-    except ImportError as e:
-        raise HTTPException(503, f"Grade classifier dependencies not available: {e}")
-    except Exception as e:
+    except (FileNotFoundError, ImportError) as e:
+        raise _model_unavailable("Embryo grade classifier", e)
+    except Exception:
         logger.exception("Grade prediction failed")
-        raise HTTPException(500, f"Grade prediction failed: {str(e)}")
+        raise HTTPException(500, "Grade prediction failed; the details are in the server log")
 
     return GradePredictionResponse(
         predicted_grade=result["predicted_grade"],
@@ -190,13 +198,11 @@ async def grade_embryo_with_heatmap(
     try:
         classifier = _get_grade_classifier()
         result, overlay_bytes = classifier.predict_with_heatmap(image_bytes)
-    except FileNotFoundError as e:
-        raise HTTPException(503, f"Embryo grade classifier not available: {e}")
-    except ImportError as e:
-        raise HTTPException(503, f"Grade classifier dependencies not available: {e}")
-    except Exception as e:
+    except (FileNotFoundError, ImportError) as e:
+        raise _model_unavailable("Embryo grade classifier", e)
+    except Exception:
         logger.exception("Grade prediction with heatmap failed")
-        raise HTTPException(500, f"Grade prediction failed: {str(e)}")
+        raise HTTPException(500, "Grade prediction failed; the details are in the server log")
 
     return GradePredictionWithHeatmapResponse(
         predicted_grade=result["predicted_grade"],
@@ -228,13 +234,11 @@ async def grade_similar_cases(
     try:
         index = _get_similarity_index()
         matches = index.find_similar(image_bytes, k=k)
-    except FileNotFoundError as e:
-        raise HTTPException(503, f"Embryo similarity model not available: {e}")
-    except ImportError as e:
-        raise HTTPException(503, f"Similarity model dependencies not available: {e}")
-    except Exception as e:
+    except (FileNotFoundError, ImportError) as e:
+        raise _model_unavailable("Embryo similarity model", e)
+    except Exception:
         logger.exception("Similarity search failed")
-        raise HTTPException(500, f"Similarity search failed: {str(e)}")
+        raise HTTPException(500, "Similarity search failed; the details are in the server log")
 
     return SimilarCasesResponse(
         matches=[
@@ -262,16 +266,17 @@ async def grading_model_info(_current_user: User = Depends(get_current_user)):
     try:
         classifier = _get_tabular_classifier()
     except (FileNotFoundError, ImportError) as exc:
+        logger.warning("Grading model info: %s", exc)
         return GradingModelInfo(
-            model_type=f"morphometric tabular grader (unavailable: {exc})",
+            model_type=f"morphometric tabular grader (unavailable: {_unavailable_reason(exc)})",
             backbone="none",
             trained=False,
             n_index_cases=None,
             timestamp=None,
         )
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to get grading model info")
-        raise HTTPException(500, str(e))
+        raise HTTPException(500, "Grading model information could not be read; the details are in the server log")
 
     summary = classifier.accuracy_summary()
     cv = summary.get("cv_accuracy")
@@ -393,10 +398,10 @@ async def grade_and_record(
             "single, roughly centred embryo filling a good part of the frame.",
         )
     except (FileNotFoundError, ImportError) as e:
-        raise HTTPException(503, f"Embryo grade classifier not available: {e}")
-    except Exception as e:
+        raise _model_unavailable("Embryo grade classifier", e)
+    except Exception:
         logger.exception("Grade prediction failed")
-        raise HTTPException(500, f"Grade prediction failed: {e}")
+        raise HTTPException(500, "Grade prediction failed; the details are in the server log")
 
     assessment = EmbryoAIAssessment(
         organization_id=current_user.organization_id,

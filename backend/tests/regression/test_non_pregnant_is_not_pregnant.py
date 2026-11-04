@@ -5,7 +5,6 @@ as Pregnant, turning a negative check into a pregnancy. The API reader matched w
 negative phrasings, so it dropped them from every rate instead.
 """
 import csv
-import importlib.util
 from datetime import date
 from pathlib import Path
 
@@ -26,19 +25,11 @@ NEGATIVE = ["Non Pregnant", "non pregnant", "Non-Pregnant", "NON PREGNANT", "Non
 POSITIVE = ["Pregnant", "pregnant ", "PREGNANT", "P", "Positive"]
 
 
-def load_root_loader():
-    spec = importlib.util.spec_from_file_location("load_all_data", REPO / "load_all_data.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 @pytest.mark.parametrize("value", NEGATIVE)
 def test_negative_results_are_open_everywhere(value):
     assert normalize_pregnancy_result(value) == "Open"
     assert _clean_pregnancy_result(value) == "Open"
     assert normalize_pc_result(value) == "Open"
-    assert load_root_loader().normalize_pc_result(value) == "Open"
 
 
 @pytest.mark.parametrize("value", POSITIVE)

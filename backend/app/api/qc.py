@@ -57,9 +57,9 @@ def _organization_qc(db: Session, user: User, *, with_synthetic: bool = False, f
     from app.services.qc_data import run_organization_qc
     try:
         return run_organization_qc(db, user.organization_id, with_synthetic=with_synthetic, fresh=fresh)
-    except Exception as e:
+    except Exception:
         logger.exception("QC pipeline failed")
-        raise HTTPException(503, f"QC could not be computed: {e}")
+        raise HTTPException(503, "Quality control could not be computed; the details are in the server log")
 
 
 def _normalize_qc_alert(raw: dict, default_metric: str | None = None) -> dict:

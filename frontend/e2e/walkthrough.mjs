@@ -1,0 +1,198 @@
+// Screen-by-screen walkthrough: sign in through the real form as each role, open every screen, and check what a user
+// meets. Drives headless Chrome over the DevTools protocol (Node 22+, no extra packages). See e2e/README.md.
+//
+//   node e2e/walkthrough.mjs            (npm run e2e:walkthrough)
+//
+// Exit code 0: no unexpected failure and no known gap closed. Screenshots and the report go to e2e/out/.
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const OUT = join(import.meta.dirname, "out");
+const SHOTS = join(OUT, "screens");
+const APP = process.env.OVULITE_E2E_APP ?? "http://localhost:5174";
+const API_PORT = process.env.OVULITE_E2E_API_PORT ?? "8000";
+const CHROME = process.env.CHROME_PATH ?? ["C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"]
+  .find((path) => existsSync(path));
+const DEBUG_PORT = 9333;
+const PASSWORD = "QaStrongPass2026!";
+const SETTLE_MS = Number(process.env.OVULITE_E2E_SETTLE_MS ?? 2600);
+
+// The accounts the backend's e2e checks create (backend/tests/e2e); run those first.
+const ROLES = [["admin", "admin", process.env.OVULITE_E2E_ADMIN_PASSWORD ?? "ovulite2026"],
+  ["embryologist", "qa_lab", PASSWORD], ["veterinarian", "qa_vet", PASSWORD],
+  ["researcher", "qa_research", PASSWORD], ["viewer", "qa_viewer", PASSWORD]];
+
+// Every screen; detail screens use records that exist in the development database.
+const ROUTES = ["/dashboard", "/activity", "/farms", "/farms/site-1", "/clients", "/clients/DZF", "/animals", "/animals/new",
+  "/animals/donor-1", "/animals/sire-1", "/orders", "/orders/1", "/insemination", "/insemination/1", "/opu", "/opu/new",
+  "/opu/1", "/lab", "/lab/batches", "/lab/batches/1", "/lab/oocytes", "/lab/manage", "/embryos", "/embryos/1",
+  "/recipients", "/recipients/1", "/treatments", "/treatments/protocols", "/transfers", "/transfers/manage",
+  "/transfers/new", "/transfers/by-et/1", "/transfers/1", "/transfers/1/edit", "/pregnancy", "/pregnancy/calendar",
+  "/pregnancy/diagnosis", "/pregnancy/1", "/ai/pregnancy-prediction", "/ai/model-performance", "/ai/embryo-grading",
+  "/quality", "/quality/issues", "/assistant", "/intelligence", "/analytics", "/analytics/research", "/analytics/lab",
+  "/analytics/et", "/analytics/pregnancy", "/analytics/farms", "/analytics/technicians", "/reports", "/data/import",
+  "/settings", "/settings/users", "/audit"];
+const FIELD_SCREENS = ["/transfers/new", "/pregnancy/diagnosis", "/recipients", "/treatments", "/dashboard"];
+const STAFF_SCREENS_WITH_DATA = ["/transfers", "/transfers/1", "/animals", "/recipients", "/embryos", "/opu", "/lab/batches",
+  "/pregnancy", "/farms", "/clients", "/quality/issues", "/dashboard"];
+const DENIED = /does not have access|do not have access|don't have access|access denied|not authori[sz]ed/i;
+
+// Known gaps: SRS requirements the code does not meet yet, with the PLAN step that fixes each. A known gap is
+// reported, not failed; one that starts passing is flagged so the list is kept honest (like a strict xfail).
+const KNOWN_GAPS = {
+  "SEC-17 viewer sees staff data": { plan: "2.1", check: (r) => r.viewerStaffWithData.length === 0 },
+  "FR7.22 analytics trends fail for a month without results": { plan: "2.3",
+    check: (r) => !r.apiErrors.some((e) => e.includes("/analytics/trends")) },
+  "FR7.33 landing page shows invented figures": { plan: "0.4", check: (r) => !r.landingInvented },
+  "USE-13 dead Forgot password control": { plan: "0.4", check: (r) => !r.forgotPassword },
+  "USE-13 dead Terms and Conditions link": { plan: "0.4", check: (r) => !r.termsLink },
+};
+
+if (!CHROME) throw new Error("No Chrome or Edge found; set CHROME_PATH");
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(SHOTS, { recursive: true });
+// The browser profile lives in the system temp folder: inside the project, the dev server's file watcher trips over
+// Chrome's locked files and stops.
+const PROFILE = mkdtempSync(join(tmpdir(), "ovulite-walkthrough-"));
+const chrome = spawn(CHROME, [`--remote-debugging-port=${DEBUG_PORT}`, "--headless=new",
+  `--user-data-dir=${PROFILE}`, "--window-size=1440,900", "--no-first-run",
+  "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let targets = [];
+for (let i = 0; i < 60 && !targets.some((t) => t.type === "page"); i++) {
+  try { targets = await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`)).json(); } catch { await sleep(300); }
+}
+const socket = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
+await new Promise((resolve) => socket.addEventListener("open", resolve));
+let sequence = 0;
+const pending = new Map();
+const listeners = [];
+socket.addEventListener("message", (event) => {
+  const message = JSON.parse(event.data);
+  if (message.id && pending.has(message.id)) { pending.get(message.id)(message); pending.delete(message.id); }
+  else if (message.method) listeners.forEach((listener) => listener(message));
+});
+const send = (method, params = {}) => new Promise((resolve) => {
+  const id = ++sequence; pending.set(id, resolve); socket.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async (expression) =>
+  (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
+for (const domain of ["Page.enable", "Runtime.enable", "Network.enable"]) await send(domain);
+
+let current = null;
+listeners.push((m) => {
+  if (!current) return;
+  if (m.method === "Runtime.exceptionThrown") {
+    current.exceptions.push((m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text ?? "").slice(0, 200));
+  }
+  if (m.method === "Network.responseReceived" && m.params.response.url.includes(`:${API_PORT}`)) {
+    const { status, url } = m.params.response;
+    const path = new URL(url).pathname;
+    if (status >= 500 || status === 400) current.apiErrors.push(`${status} ${path}`);
+    else if (status >= 401) current.apiRefusals.push(`${status} ${path}`);
+  }
+  if (m.method === "Network.loadingFailed" && !m.params.canceled) current.apiErrors.push(`failed ${m.params.errorText}`);
+});
+
+async function visit(role, route, tag = "") {
+  current = { role, route, exceptions: [], apiErrors: [], apiRefusals: [] };
+  await send("Page.navigate", { url: APP + route });
+  await sleep(SETTLE_MS);
+  const page = await evaluate(`(() => { const text = document.body.innerText;
+    return { path: location.pathname, heading: document.querySelector('h1')?.innerText.trim().slice(0, 80) ?? null,
+      denied: ${DENIED}.test(text), blank: text.trim().length < 40,
+      overflowX: document.documentElement.scrollWidth > window.innerWidth + 2, text: text.slice(0, 4000) }; })()`);
+  const shot = await send("Page.captureScreenshot", { format: "png" });
+  const file = `${role}${tag}${route.replace(/[/:]/g, "_") || "_root"}.png`;
+  writeFileSync(join(SHOTS, file), Buffer.from(shot.result.data, "base64"));
+  const row = { ...current, ...page, screenshot: file };
+  current = null;
+  return row;
+}
+
+async function signIn(username, password) {
+  await send("Page.navigate", { url: `${APP}/login` });
+  await sleep(1500);
+  await evaluate("localStorage.clear(); sessionStorage.clear(); true");
+  await send("Page.navigate", { url: `${APP}/login` });
+  await sleep(1800);
+  await evaluate(`(() => { const set = (id, value) => { const el = document.getElementById(id);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value);
+      el.dispatchEvent(new Event('input', { bubbles: true })); };
+    set('email', ${JSON.stringify(username)}); set('password', ${JSON.stringify(password)});
+    document.getElementById('loginBtn').click(); return true; })()`);
+  await sleep(3500);
+  return evaluate("location.pathname");
+}
+
+const visits = [];
+const failures = [];
+for (const [role, username, password] of ROLES) {
+  const landing = await signIn(username, password);
+  if (landing === "/login") { failures.push(`${role}: could not sign in as ${username} (run backend/tests/e2e first)`); continue; }
+  for (const route of ROUTES) visits.push(await visit(role, route));
+  if (role === "veterinarian") {
+    await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    for (const route of FIELD_SCREENS) {
+      const row = await visit(role, route, "_phone");
+      visits.push(row);
+      if (row.overflowX) failures.push(`PORT-3 ${route} scrolls sideways at 390 px`);
+    }
+    await send("Emulation.clearDeviceMetricsOverride");
+  }
+  console.log(`${role}: signed in, landed on ${landing}`);
+}
+await evaluate("localStorage.clear(); sessionStorage.clear(); true");
+const signedOut = [];
+for (const route of ["/", "/login", "/signup", "/dashboard", "/transfers", "/settings/users"]) signedOut.push(await visit("signed-out", route));
+socket.close();
+chrome.kill();
+await sleep(1000);
+rmSync(PROFILE, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+
+for (const row of visits) {
+  if (row.exceptions.length) failures.push(`${row.role} ${row.route}: JavaScript exception ${row.exceptions[0]}`);
+  for (const error of row.apiErrors.filter((e) => !e.includes("/analytics/trends"))) failures.push(`${row.role} ${row.route}: ${error}`);
+  if (row.blank) failures.push(`${row.role} ${row.route}: blank page`);
+}
+for (const row of signedOut.filter((r) => !["/", "/login", "/signup"].includes(r.route))) {
+  if (row.path !== "/login") failures.push(`SEC-1 signed-out visit to ${row.route} was not sent to sign-in`);
+}
+for (const row of signedOut) {
+  if (row.exceptions.length) failures.push(`signed-out ${row.route}: JavaScript exception ${row.exceptions[0]}`);
+  if (row.blank) failures.push(`signed-out ${row.route}: blank page`);
+}
+if (/Google \(Demo\)/i.test(signedOut.find((r) => r.route === "/signup").text ?? "")) {
+  failures.push("FR1.23 demonstration Google sign-in on the public sign-up page");
+}
+
+const page = (role, route) => visits.find((v) => v.role === role && v.route === route) ?? {};
+const facts = {
+  viewerStaffWithData: STAFF_SCREENS_WITH_DATA.filter((route) => {
+    const row = page("viewer", route);
+    return row.path === route && !row.denied && !row.blank;
+  }),
+  apiErrors: visits.flatMap((v) => v.apiErrors),
+  landingInvented: /92% conf|Grade A|Confidence: High|Testimonials/.test(signedOut.find((r) => r.route === "/").text ?? ""),
+  forgotPassword: /Forgot password/i.test(signedOut.find((r) => r.route === "/login").text ?? ""),
+  termsLink: /Terms and Conditions/i.test(signedOut.find((r) => r.route === "/signup").text ?? ""),
+};
+const gaps = Object.entries(KNOWN_GAPS).map(([name, gap]) => ({ name, plan: gap.plan, closed: gap.check(facts) }));
+const closed = gaps.filter((g) => g.closed);
+
+const lines = [
+  `# Screen walkthrough — ${new Date().toISOString().slice(0, 16).replace("T", " ")}`, "",
+  `${visits.length} screen visits as ${ROLES.length} roles, plus ${signedOut.length} signed out. Screenshots: e2e/out/screens/.`, "",
+  `## Unexpected failures (${failures.length})`, "", ...(failures.length ? failures.map((f) => `- ${f}`) : ["- none"]), "",
+  "## Known gaps", "", "| Gap | PLAN step | State |", "|---|---|---|",
+  ...gaps.map((g) => `| ${g.name} | ${g.plan} | ${g.closed ? "**closed: remove it from KNOWN_GAPS and update STATUS**" : "still open"} |`),
+  "", `Viewer screens showing staff data: ${facts.viewerStaffWithData.join(", ") || "none"}`, "",
+];
+writeFileSync(join(OUT, "report.md"), lines.join("\n"));
+writeFileSync(join(OUT, "report.json"), JSON.stringify({ visits, signedOut, failures, gaps, facts }, null, 1));
+console.log(lines.join("\n"));
+process.exit(failures.length || closed.length ? 1 : 0);

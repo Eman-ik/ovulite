@@ -1,4 +1,4 @@
-version: "3.9"
+# Local stack: PostgreSQL, backend, frontend. Copy .env.example to .env first (docs/RUNNING.md, "Docker").
 
 services:
   db:
@@ -7,7 +7,8 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      # This machine only (SRS SEC-19). Set POSTGRES_HOST_PORT when 5432 is already taken on the host.
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -23,7 +24,6 @@ services:
       - ./backend:/app
       - ./ml:/app/ml
       - ./docs:/app/docs
-      - ./dataset:/app/dataset
       - uploads:/app/uploads
     depends_on:
       db:

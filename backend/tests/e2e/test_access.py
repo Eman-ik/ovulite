@@ -1,0 +1,98 @@
+"""Accounts and access, checked live (SRS Module 1, §2.3.1, SEC-1, SEC-17)."""
+import pytest
+
+from tests.e2e.helpers import PASSWORD, known_gap, login, unique
+
+pytestmark = pytest.mark.e2e
+
+# Read endpoints that answer without signing in, on purpose.
+PUBLIC_READS = {"/", "/health"}
+
+# Staff data an outsider must never read (SEC-17). Today every one of them answers a viewer.
+STAFF_READS = ["/transfers/", "/cases/", "/donors/", "/recipients/", "/sires/", "/embryos/", "/opu-sessions/",
+               "/ivf-batches/", "/lab/board", "/lab/inventory", "/vet/board", "/qc/summary", "/research/donor-sire",
+               "/research/protocols", "/predict/history"]
+
+
+def test_sec1_reads_need_a_login(client, read_endpoints):
+    open_without_login = [p for p in read_endpoints if p not in PUBLIC_READS and client.get(p).status_code != 401]
+    assert open_without_login == []
+
+
+def test_fr1_13_no_second_organization(client):
+    response = client.post("/auth/register-organization",
+                           json={"name": "Second", "slug": unique("second"), "username": unique("x"), "password": PASSWORD})
+    assert response.status_code == 410
+
+
+def test_fr1_12_sign_up_cannot_choose_a_role(client):
+    response = client.post("/auth/register", json={"username": unique("qa_role"), "password": PASSWORD,
+                                                   "email": f"{unique('r')}@ovulite-qa.org", "role": "admin"})
+    assert response.status_code == 403
+
+
+def test_fr1_15_pending_account_is_told_it_waits(client):
+    username = unique("qa_pending")
+    signed_up = client.post("/auth/register", json={"username": username, "password": PASSWORD,
+                                                    "email": f"{username}@ovulite-qa.org"})
+    assert signed_up.status_code == 201
+    response = login(client, username)
+    assert response.status_code == 403
+    assert "approval" in response.json()["detail"].lower()
+
+
+def test_fr1_23_demonstration_sign_in_is_off(client):
+    response = client.post("/auth/google/mock")
+    assert response.status_code == 403
+    assert "disabled" in response.json()["detail"]
+
+
+@known_gap("FR1.9", "2.5")
+def test_fr1_9_short_password_refused(client):
+    response = client.post("/auth/register", json={"username": unique("qa_short"), "password": "abcd1234",
+                                                   "email": f"{unique('s')}@ovulite-qa.org"})
+    assert response.status_code == 422
+
+
+@known_gap("FR1.18", "2.1")
+def test_fr1_18_approval_grants_viewer_only(client, admin):
+    username = unique("qa_prospect")
+    signed_up = client.post("/auth/register", json={"username": username, "password": PASSWORD,
+                                                    "email": f"{username}@ovulite-qa.org"})
+    approved = client.post(f"/admin/users/{signed_up.json()['user_id']}/approve", headers=admin,
+                           json={"role": "veterinarian"})
+    assert approved.status_code >= 400 or approved.json()["role"] == "viewer"
+
+
+@known_gap("FR1.6", "1.1")
+def test_fr1_6_lockout_after_five_failures(client, admin):
+    username = unique("qa_lockout")
+    created = client.post("/admin/users", headers=admin, json={"username": username, "password": PASSWORD,
+                                                               "role": "veterinarian", "email": f"{username}@ovulite-qa.org"})
+    assert created.status_code == 201
+    for _ in range(5):
+        login(client, username, "wrong-password")
+    assert login(client, username).status_code != 200
+
+
+def test_od_analytics_for_administrators_and_researchers_only(client, headers):
+    assert client.get("/analytics/kpis", headers=headers["veterinarian"]).status_code == 403
+    assert client.get("/analytics/kpis", headers=headers["embryologist"]).status_code == 403
+    assert client.get("/analytics/kpis", headers=headers["researcher"]).status_code == 200
+
+
+def test_fr10_2_viewers_cannot_export(client, headers):
+    assert client.get("/reports/export/transfers", headers=headers["viewer"]).status_code == 403
+    assert client.get("/reports/export/transfers", headers=headers["veterinarian"]).status_code == 200
+
+
+@pytest.mark.parametrize("path", STAFF_READS)
+@known_gap("SEC-17", "2.1")
+def test_sec17_viewer_cannot_read_staff_data(client, headers, path):
+    assert client.get(path, headers=headers["viewer"]).status_code in (401, 403)
+
+
+@known_gap("FR9.1", "2.1")
+def test_fr9_1_viewer_cannot_use_the_literature_assistant(client, headers):
+    response = client.post("/literature/query", headers=headers["viewer"], json={"question": "CL size and pregnancy"})
+    assert response.status_code in (401, 403)

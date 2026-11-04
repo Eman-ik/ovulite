@@ -1,3 +1,4 @@
+import logging
 import os
 import time
 from pathlib import Path
@@ -10,6 +11,7 @@ from app.auth.dependencies import get_current_user
 from app.database import get_db
 from app.models.user import User
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 START_TIME = time.time()
@@ -30,8 +32,10 @@ async def health_check_db(db: Session = Depends(get_db), _current_user: User = D
     try:
         db.execute(text("SELECT 1"))
         return {"database": "healthy"}
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"DB error: {exc}")
+    except Exception:
+        # The driver's message names the database host and user (SEC-18), so it stays in the log.
+        logger.exception("Database health check failed")
+        raise HTTPException(status_code=503, detail="The database is not reachable")
 
 
 @router.get("/health/ml")

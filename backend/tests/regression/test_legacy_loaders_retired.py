@@ -1,10 +1,10 @@
-"""The three legacy CSV loaders are retired, and nothing may mix demo or stale rows into real imported data.
+"""The legacy CSV loaders are retired, and nothing may mix demo or stale rows into real imported data.
 
-ingest_et_data.py and load_all_data.py read stale exports (482 of the workbook's 931 transfers); load_all_data.py
-and load_csv_files.py also loaded the synthetic New_Records file as real transfers. Demo seeding invents values
-around existing records. Each would sit beside the imported records with nothing to tell them apart.
+ingest_et_data.py and the deleted load_all_data.py read stale exports (482 of the workbook's 931 transfers);
+load_all_data.py and load_csv_files.py also loaded the synthetic New_Records file as real transfers. Both root
+loaders were deleted on 2026-11-01. Demo seeding invents values around existing records. Each would sit beside the
+imported records with nothing to tell them apart.
 """
-import importlib.util
 import sys
 from pathlib import Path
 
@@ -17,23 +17,16 @@ from scripts import ingest_et_data
 REPO = Path(__file__).resolve().parents[3]
 
 
-def load_root_script(name):
-    spec = importlib.util.spec_from_file_location(name, REPO / f"{name}.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-@pytest.mark.parametrize("main", [
-    lambda: ingest_et_data.main(),
-    lambda: load_root_script("load_all_data").main(),
-    lambda: load_root_script("load_csv_files").main(),
-])
-def test_legacy_loaders_refuse_to_run(main):
+def test_legacy_loader_refuses_to_run():
     with pytest.raises(SystemExit) as exited:
-        main()
+        ingest_et_data.main()
     assert "Retired" in str(exited.value.code)
     assert "import_ovulite_datasets.py" in str(exited.value.code)
+
+
+@pytest.mark.parametrize("name", ["load_all_data", "load_csv_files"])
+def test_root_loaders_are_gone(name):
+    assert not (REPO / f"{name}.py").exists()
 
 
 def add_batch(db_session, status, source_type):

@@ -5,36 +5,44 @@ React 19 + TypeScript + Vite + Tailwind frontend, Python ML.
 
 ## Running it
 
-The backend reads `DATABASE_URL` from its environment. If it is unset — or set to the
-docker-compose hostname `@db:5432` — `app/database.py` silently falls back to a local
-**SQLite file that contains none of the real data**. A backend that starts fine but shows
-an empty app is almost always this.
+Full setup, the development database, checks and Docker: **`docs/RUNNING.md`**. The project documents (idea, SRS,
+decisions, status, plan) are indexed in `docs/README.md`; follow its change rule when editing any of them.
+
+The backend reads `DATABASE_URL` from its environment and **refuses to start** if it is unset or the database
+cannot be reached. It used to fall back silently to an empty local SQLite file (REL-11). The test suite gives the
+app a throwaway file of its own in `tests/conftest.py`, whatever the shell says, so it never touches `.devdb`.
 
 ```bash
-# Backend — the DATABASE_URL is not optional, and neither is ENVIRONMENT
-cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite:ovulite_dev_password@127.0.0.1:5432/ovulite" \
+# Backend — the DATABASE_URL is not optional, and neither is ENVIRONMENT (PowerShell: `. .\dev-env.ps1` sets both)
+cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(cat ../.devdb/app.pw)@127.0.0.1:15460/ovulite_dev" \
   ./venv/Scripts/python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 - `ENVIRONMENT` must be `development`, `test` or `production`; the API refuses to start without it rather than
   assume development (the test suite sets `test` in `tests/conftest.py`). Production also refuses a missing,
   published (placeholder, Jenkinsfile, CI) or under-32-character `SECRET_KEY`. Scripts that import
-  `app.auth.security` (`seed_admin.py`, `seed_roles_local.py`) need it too.
+  `app.auth.security` (`scripts/seed_dev_accounts.py`) need it too.
 
-- Frontend dev server: **port 5174** (`npm run dev` in `frontend/`). SETUP.md says 5173; it is wrong.
+- Frontend dev server: **port 5174** (`npm run dev` in `frontend/`).
 - Postgres runs on the host, not in Docker. Docker Desktop does not start in this environment.
 - PostgreSQL **17** is installed (`C:/Program Files/PostgreSQL/17/bin/`, including `pg_dump.exe`); there is no 18
-  directory. Its service on 5432 rejects the documented `ovulite_dev_password` credentials.
-- An isolated dev cluster with the OVULITE_DATASETS import runs on **127.0.0.1:55460**, outside the repo at
-  `../ovulite-devdb/` (README there: start/stop, users, password files). Use it instead of guessing credentials.
+  directory. Its service on 5432 is not the project's database and rejects the documented `ovulite_dev_password`.
+- **The development database is the PostgreSQL cluster in `.devdb/`** inside this folder: port **15460**, 127.0.0.1
+  only, holding the OVULITE_DATASETS import (931 transfers). The whole folder is ignored by git. `.devdb/README.md`
+  has start/stop, the password files and how it was built. Work only in this folder (docs/DECISIONS.md DEC-55, DEC-65).
+- Do not use ports from 49152 up for local servers: Windows reserves ranges there after a reboot (55460 was taken
+  this way, and `bind` then fails with "Permission denied"). Check `netsh interface ipv4 show excludedportrange protocol=tcp`.
+- On Windows, never pipe `pg_ctl start` into another command: the pipe stays open and the shell waits for ever.
 - Revision `002_organization_tenant_foundation` is 34 characters and Alembic's default `alembic_version.version_num`
   is VARCHAR(32), so `alembic upgrade head` used to fail on every fresh PostgreSQL database. `alembic/env.py` now
   creates that table as VARCHAR(64), or widens a narrower one, before migrating. Tested on a fresh database, on one
   left at 001 by the old code, and on one already at head. SQLite never showed it (no length limits).
-- Logins: `admin` / `lab_tech` / `et_tech` / `test_vet` / `researcher` / `test_viewer`, password `ovulite2026`.
+- Logins: `admin` / `lab_tech` / `et_tech` / `test_vet` / `researcher` / `test_viewer`, password `ovulite2026`. The
+  `.devdb` database has only `admin` (created at first start); `backend/scripts/seed_dev_accounts.py` adds the others.
   `/auth/login` takes **form-encoded** fields, not JSON. These are development logins only: with
   `ENVIRONMENT=production` no first admin is created unless `OVULITE_INITIAL_ADMIN_PASSWORD` (12+ characters) is set,
-  and `/auth/seed` and `/auth/google/mock` are refused.
+  and `/auth/seed` and `/auth/google/mock` are refused. `/auth/google/mock` has no button and is off everywhere
+  unless `OVULITE_ENABLE_DEMO_GOOGLE=true`.
 - Accounts and access (owner decisions, 2026-11-01):
   - `/auth/register` (and a first Google or demo-Google sign-in) makes an **inactive viewer awaiting approval** in the
     default organization (`organization_memberships.status = "pending"`). Login answers 403 "waiting for an
@@ -53,6 +61,13 @@ entry to `.claude/launch.json` and use the preview tooling.
 
 ## Verification rules
 
+- **Live checks:** `backend/tests/e2e/` (API, every role) and `frontend/e2e/` (every screen, every role) run against a
+  running app on `ovulite_qa`, a copy made by `backend/tests/e2e/make_qa_db.py`; they refuse to write anywhere else.
+  A requirement not built yet is a *known gap* (strict xfail, or `KNOWN_GAPS` in the walkthrough) naming its PLAN step;
+  when one closes, remove the marker and update docs/STATUS.md.
+- Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
+  `e2e/out/`: Vite watches the folder, and a locked file crashes it.
+
 - **Type checking:** the root `frontend/tsconfig.json` only holds `references`, so `npx tsc --noEmit` checks
   nothing and always exits 0. Use `npx tsc -p tsconfig.app.json --noEmit`. Until this was caught, every earlier
   "tsc clean" in this repo had checked no files. `vite build` does not type-check either, so run both.
@@ -69,6 +84,10 @@ entry to `.claude/launch.json` and use the preview tooling.
 
 ## Schema and API gotchas
 
+- Exception text never goes into a response (SEC-18): an endpoint raises a fixed message and logs the exception,
+  because driver and file errors name hosts and absolute paths. Keep the `except` blocks that do this: the error
+  middleware sits outside CORS, so its generic 500 reaches the browser as "unreachable". That, and
+  `value_error_handler` returning the text of any uncaught `ValueError`, are PLAN step 2.6.
 - Several `*Update` schemas (`OPUSessionUpdate`, `IVFBatchUpdate`, `EmbryoUpdate`, …) are
   standalone `BaseModel`s, not subclasses of their `*Base`. A field missing from them is
   **silently dropped on PUT** — the API returns 200 and saves nothing. Add new fields to the
@@ -207,7 +226,7 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
 - **Scoping:** `.dash-blue` (dashboard) is now redundant with the global tokens but harmless.
 - **Landing page** keeps its black-text rule and its own scroll character and background story.
 - **Companion character** is a separate system (below), coloured in lilac and blue.
-- **Login and signup** share the same light frosted-glass design over the site background. Signup still shows the Google button, which login no longer does.
+- **Login and signup** share the same light frosted-glass design over the site background. Signup shows the Google button only when `VITE_GOOGLE_CLIENT_ID` is set; login has none.
 - Verified: login, signup, dashboard, cases, laboratory and landing had zero AA failures on the
   gradient-aware check. Run the same check after any colour change.
 

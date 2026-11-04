@@ -9,6 +9,8 @@ This module provides pytest fixtures for:
 """
 import pytest
 import os
+import tempfile
+from pathlib import Path
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -17,8 +19,19 @@ from fastapi.testclient import TestClient
 # The API refuses to start without a stated ENVIRONMENT; the suite runs as "test" unless the caller says otherwise.
 os.environ.setdefault("ENVIRONMENT", "test")
 
+# The API also refuses to start without a database address. Its own engine serves app start-up and the failed-login
+# audit rows, so the suite gives it a throwaway file, whatever the shell says: with dev-env.ps1 loaded, those writes
+# would otherwise land in the development database. The fixtures below use TEST_DATABASE_URL.
+_app_database = tempfile.TemporaryDirectory(prefix="ovulite-tests-", ignore_cleanup_errors=True)
+os.environ["DATABASE_URL"] = f"sqlite:///{Path(_app_database.name).as_posix()}/app.db"
+
 from app.main import app  # noqa: E402
-from app.database import Base, get_db  # noqa: E402
+from app.database import Base, engine as app_engine, get_db  # noqa: E402
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """Close the app engine's connections so the throwaway file can be removed (Windows locks open files)."""
+    app_engine.dispose()
 
 
 # Test database URL - use in-memory SQLite for speed or PostgreSQL for production-like tests

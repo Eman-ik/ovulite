@@ -1,8 +1,6 @@
-version: "3.9"
-
-# TLS-termination overlay (NFR-SEC-01). The base docker-compose.yml is
-# unchanged and stays exactly as documented in SETUP.md/VERIFY.md for local
-# dev — this file only adds a Caddy service in front of it.
+# TLS-termination overlay (SRS SEC-9). The base docker-compose.yml is the
+# local stack described in docs/RUNNING.md ("Docker"); this file only adds a
+# Caddy service in front of it.
 #
 # Usage:
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build

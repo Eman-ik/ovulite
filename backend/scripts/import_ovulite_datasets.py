@@ -20,11 +20,16 @@ columns that are empty in the database. Reports go to OVULITE_DATASETS/_audit/ u
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+# This script opens only the database given by --database-url. Importing the models still builds the app's engine,
+# which needs an address; an in-memory one is never connected to, so the offline dry run needs no configuration.
+os.environ.setdefault("DATABASE_URL", "sqlite://")
 
 from sqlalchemy import create_engine, inspect, text  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402

@@ -208,12 +208,6 @@ export function SignupPage() {
           </button>
         </form>
 
-        <div className="my-6 flex items-center gap-3">
-          <div className="h-px flex-1 bg-[#1F5468]/20" />
-          <span className="text-xs uppercase tracking-wider text-[#3F5A66]">or</span>
-          <div className="h-px flex-1 bg-[#1F5468]/20" />
-        </div>
-
         <GoogleAuthButton isDark={false} onLoading={setIsLoading} onError={setError} />
 
         <p className="mt-8 text-center text-sm text-[#3F5A66]">

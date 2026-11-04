@@ -1,0 +1,156 @@
+# Ovulite: decision log
+
+| | |
+|---|---|
+| **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
+| **Version** | 1.1, 5 November 2026 |
+| **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
+
+Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
+decisions that change shared code should be confirmed with her before that code is merged.
+
+**How to read the tables.** *Written in* names the document sections that carry the decision. *In code* says
+whether the code on `integration/ovulite-complete` follows it yet: **Done**, **Partly**, **Not yet**, **Not
+checked**, or **n/a** for decisions about documents or process. [STATUS.md](STATUS.md) tracks the code side
+requirement by requirement.
+
+---
+
+## Contents
+
+1. [Product and scope](#1-product-and-scope)
+2. [Users, accounts and access](#2-users-accounts-and-access)
+3. [Data and the vet team](#3-data-and-the-vet-team)
+4. [AI and models](#4-ai-and-models)
+5. [Documentation and process](#5-documentation-and-process)
+6. [Development, branches and approvals](#6-development-branches-and-approvals)
+7. [User interface and design](#7-user-interface-and-design)
+8. [Adopted in the documents, awaiting explicit confirmation](#8-adopted-in-the-documents-awaiting-explicit-confirmation)
+9. [Waiting for a decision](#9-waiting-for-a-decision)
+10. [Superseded decisions](#10-superseded-decisions)
+
+---
+
+## 1. Product and scope
+
+| ID | Date | Decision | Written in | In code |
+|---|---|---|---|---|
+| DEC-01 | 2026-11-01 | **One organization only.** Ovulite serves the programme itself, and no other organization may exist. Farms and clients are records inside it. The organization columns and tenancy checks stay in the code as a safety net. Multi-organization features are never proposed. | idea §1, §15; SRS §1.2, FR1.13, CO-12, DR-15 | Done: creating an organization is refused for everyone |
+| DEC-02 | 2026-10-22 | **Embryos from outside the programme's lab are out of scope** (purchased, imported, or flushed in-vivo embryos). | idea §10; SRS §1.2, DR-7 | Not yet: the record definition still accepts MOET and Other |
+| DEC-03 | 2026-10-22 | **Client reporting is in scope**, with a full history for every client. | idea C6, §8.3; SRS FR10.14–FR10.16 | Not yet |
+| DEC-04 | 2026-11-01 | **Client orders are records linked to the transfers that serve them**, with progress computed from the records. Billing and payments are out of scope. | idea C6, §10; SRS §3.2.4, CO-13 | Not yet: the Client Orders page is a placeholder |
+| DEC-05 | 2026-10-22 | **A frozen embryo bank is in scope**, and the documents explain how freezing, storage and thawing work. | idea §4, C3; SRS §3.3.2 | Partly: only cane number and freezing date are stored |
+| DEC-06 | 2026-11-01 | **Artificial insemination is in scope** as part of each cow's breeding history, kept separate from embryo transfer in every count, rate and model. The results missing from the historical records will be supplied by the programme and entered by hand. | idea C5, §11; SRS §3.4.2, FR7.29, FR5.16 | Not yet: the Insemination page is a placeholder |
+| DEC-07 | 2026-11-01 | **Decision support is narrowed to embryo–recipient matching** with recommendations, approved by a veterinarian. The general-purpose agent moves to the roadmap. | idea C15, §10, §13; SRS §3.11 | Not yet: the Decision Support page is a placeholder |
+| DEC-08 | 2026-11-01 | **Technician comparisons are kept, with fairness rules**: adjusted for case mix, shown only to administrators and researchers, worded as "worth reviewing", never shown outside the programme. | idea §9 (principle 8); SRS FR7.27, FR8.17 | Not checked |
+| DEC-09 | 2026-11-01 | **Responsive web pages, no native app.** Field forms work on a phone and keep a draft if the connection drops. | idea §5, §10, §12; SRS PORT-3, USE-12 | Not checked |
+| DEC-10 | 2026-11-01 | **No competitor comparison** in the project documents. | idea (section removed) | n/a |
+| DEC-11 | 2026-11-01 | **No new modules.** Ovulite has the SRS's eleven modules; a new capability joins the module it belongs to. Clients and orders are in Module 2, insemination in Module 4, client reports in Module 10. | SRS §2.2, revision 2.1; README (module numbering) | n/a |
+| DEC-12 | 2026-10-22 | **Success is measured by end-to-end traceability**: every embryo followed through to the transfer and the pregnancy result. No measure promises a higher pregnancy rate. | idea §7 | n/a |
+| DEC-13 | 2026-10-22 | **Data must be complete, validated and of the quality the project needs**, so the programme can see which measurements are missing. | idea C7; SRS FR7.25 | Not yet |
+| DEC-14 | 2026-10-22 | **Failed journeys are recorded too** (recipient not ready, transfer cancelled, animal lost before the check), because they are valuable data. | idea §8.2; SRS FR4.19, FR4.20, FR4.29 | Not yet |
+| DEC-15 | 2026-10-22 | **The documents explain synchrony and the CL side** ("very important"). | idea §4; SRS FR4.16, FR4.17 | Not yet (the warnings) |
+| DEC-16 | 2026-10-22 | **Data ownership and consent**: the programme owns its data; client data is used for research only with consent; anything shared outside is anonymized. | idea §9 (principle 7); SRS FR10.13 | Not yet |
+| DEC-17 | 2026-10-22 | **Ovulite is tested with real users** in a pilot before wider use. | idea §7, §13 | n/a |
+
+## 2. Users, accounts and access
+
+| ID | Date | Decision | Written in | In code |
+|---|---|---|---|---|
+| DEC-20 | 2026-11-01 | **Self sign-up needs an administrator's approval.** No data is visible until approval. | SRS FR1.12, FR1.18 | Done |
+| DEC-21 | 2026-11-01 | **The viewer is an external prospective client**, for example a farm manager deciding whether to work with the programme. Viewers are not trusted with the programme's data. They see a limited set of outcome totals only: no lab data, no individual records, no identities, and not every dashboard. | idea §6, §8.4; SRS §2.3.2, FR7.31–FR7.33, SEC-17 | **Not yet: viewers can still read every record through the API.** This is the most urgent gap |
+| DEC-22 | 2026-11-01 | **A public results page needs no login.** It shows limited totals and never leaks private data. To see more, a person signs up. | idea §6, C9; SRS FR7.30, UI-13 | Not yet |
+| DEC-23 | 2026-11-01 | **Sign-up asks for the reason** the person is signing up. An administrator reads it and approves or rejects the request. | idea §6, §8.4; SRS FR1.12, FR1.18 | Not yet: approval exists, the reason field does not |
+| DEC-24 | 2026-11-01 | **No exports or analytics for viewers.** Programme analytics are also closed to embryologists and veterinarians for now. | SRS §2.3.1, FR7.5, FR10.2 | Done: analytics for administrators and researchers; exports for all staff |
+| DEC-25 | 2026-11-01 | **`admin` and `organization_admin` are the same role.** | SRS FR1.3 | Done |
+
+## 3. Data and the vet team
+
+| ID | Date | Decision | By | Written in | In code |
+|---|---|---|---|---|---|
+| DEC-30 | 2026-10-22 | **Consolidating the data loses nothing.** Two records are duplicates only when every comparable clinical field matches; if one field differs, both are kept. | Inshal Zafar | `OVULITE_DATASETS/DATA_VALIDATION_REPORT.md` §2; SRS FR2.21 | Done (dataset build) |
+| DEC-31 | 2026-10-22; updated 2026-11-01 | **The `New_Records_*` files are synthetic** (resampled columns, no real row) and are never loaded as data. They were deleted on 1 November with the owner's approval, along with the retired loaders that had loaded them. | Team, from the data audit | README (data table); SRS FR2.24, FR2.45 | Done: the old loaders are retired |
+| DEC-32 | 2026-10-28 | **The 46 transfers pregnant at the first check and not at the second are not counted as losses** until the vet team confirms what happened. | Inshal Zafar | SRS FR4.24, Appendix G OI-5; `CLAUDE.md` | Done: imported as review flags |
+| DEC-33 | 2026-10-30 | **Open questions in the data are imported as review flags, not resolved**: possible duplicate sires, ambiguous clients, PC1-pregnant/PC2-open transfers, client reports that differ. Nothing is merged or reclassified without the vet team. | Inshal Zafar | SRS FR2.48; `CLAUDE.md` | Done (importer); the resolution workflow is not built |
+
+## 4. AI and models
+
+| ID | Date | Decision | Written in | In code |
+|---|---|---|---|---|
+| DEC-40 | 2026-10-30 | **No model is retrained without approval.** | SRS FR5.15, AIG-11 | n/a: respected so far |
+| DEC-41 | Standing rule | **House style: never show more certainty than the data supports.** A number that cannot be computed honestly is replaced by a statement that it cannot. | idea §9 (principle 2); SRS §4.8; `CLAUDE.md` (house style) | Partly: the prediction screen still shows a fixed-noise "interval" |
+
+## 5. Documentation and process
+
+| ID | Date | Decision | Written in | In code |
+|---|---|---|---|---|
+| DEC-50 | 2026-11-01 | **`docs/` is the single source of truth**, starting with the idea, and holds only one `idea.md`. | README | n/a |
+| DEC-51 | 2026-11-01 | **All earlier documentation goes to `docs/archive/`**, and the new structure is followed. | README (archive table) | n/a |
+| DEC-52 | 2026-11-01 | **The amendments are adopted** into the SRS, except where a decision in this log overrides one. | SRS revision 2.0, Appendix E | n/a |
+| DEC-53 | 2026-11-01 | **One change, every document.** A change is made in every document it affects, at the same time, and logged. | README ([Changing the documentation](README.md#changing-the-documentation)) | n/a |
+| DEC-54 | 2026-11-01 | **Nothing is committed until the owner asks.** | — | n/a |
+| DEC-55 | 2026-11-01 | **Work happens only in this repository and this folder** (`Eman-ik/ovulite` and its branches). Other repositories (`ovulite-inshal`, the `ovulite-private` copies) and folders outside this one are not used as sources or as code to port. Work that exists only there is rebuilt here from the SRS. | README; SRS §1.4 (source MS now cites an archived document in this repository) | n/a |
+| DEC-56 | 2026-11-01 | **The documents are committed only once documentation is finalized**, and only with the owner's permission. Nothing else is committed without it either. | — | n/a |
+| DEC-57 | 2026-11-01 | **Implementation follows PLAN.md**: Phase 0 clean slate first, then consolidation, safety and correctness, architecture and schema, frontend revamp, new capabilities, AI and models, and verification and pilot. Each step starts only after the owner has read its description and approved it. | PLAN.md | In progress: steps 0.1 to 0.3 done |
+| DEC-58 | 2026-11-02 | **The QA harness is split between backend and frontend**: live API checks for every role in `backend/tests/e2e/` (pytest, skipped unless a running backend is given), the screen walkthrough for every role in `frontend/e2e/`. Both run only against the QA copy of the database. Requirements not built yet are listed as known gaps with their PLAN step. | RUNNING.md §5; the two README files | Done |
+
+## 6. Development, branches and approvals
+
+| ID | Date | Decision | Written in | In code |
+|---|---|---|---|---|
+| DEC-60 | 2026-10-30; updated 2026-11-01 | **Development continues only on `integration/ovulite-complete`**, now the branch checked out in this folder. The four local branches already merged into it (`data/et-summary-datasets`, `fix/transfer-list-and-pregnancy-results`, `feat/transfer-open-questions`, `refactor/frontend-restructure`) were deleted on 1 November with the owner's approval. `feat/admin-laboratory-ordinal-grading` is never touched. | STATUS §2 | n/a |
+| DEC-61 | 2026-10-30 | **No branch is merged and no database schema is changed without approval.** The schema proposal's four changes are waiting for it. | SRS Appendix C (pooled sessions, undated outcomes) | n/a |
+| DEC-62 | 2026-11-01 | **Work follows the master implementation plan's approval gates.** Gate 0 and Phase 1 (the high-priority security repairs) are done. Phase 2 (account lifecycle) and Phase 3 (redesign) need approval. | [archive/audit-2026-10-31/phase1/01_PHASE1_REPORT.md](archive/audit-2026-10-31/phase1/01_PHASE1_REPORT.md) | Phase 1 done |
+| DEC-63 | 2026-11-01 | **No action on Jenkins for now.** Once the integration branch is merged, Jenkins' backend will refuse to start until its environment sets the deployment mode. | Phase 1 report | n/a |
+| DEC-64 | 2026-10-30 | *Superseded by DEC-65.* A separate development database outside the repository (`../ovulite-devdb`, port 55460) held the imported data. | — | — |
+| DEC-65 | 2026-11-01 | **The development database lives inside this folder**, in `.devdb/` (PostgreSQL 17, port 15460, 127.0.0.1 only), ignored by git so its data and passwords are never committed. It was rebuilt from this repository alone (migrations, then the dataset importer), and all 20 table counts match the committed import report. Tests run on scratch copies, never on it. The two older database folders outside this one (`../ovulite-devdb`, `../pgdata`) were deleted on 2 November with the owner's approval. | `CLAUDE.md` (Running it); RUNNING.md §3; `.devdb/README.md`; STATUS §5 | Done |
+| DEC-74 | 2026-11-05 | **No substitute database, and one way to add development logins** (PLAN step 0.3). The backend, Alembic and the scripts that use the app's engine refuse to run without `DATABASE_URL`. The test suite gives the app a throwaway file of its own, whatever the shell says, so it can never write to the development database. `backend/scripts/seed_dev_accounts.py` replaces `seed_admin.py` and `seed_roles_local.py`. The demonstration Google login stays in the API for development, off unless `OVULITE_ENABLE_DEMO_GOOGLE=true`, with no button. | RUNNING.md §4, §8; `CLAUDE.md`; `backend/.env.example` | Done |
+| DEC-75 | 2026-11-05 | **One checkpoint commit of PLAN steps 0.1 to 0.3**, with the owner's permission, before step 0.4 deletes code. Local only, not pushed. It includes the documents, which DEC-56 had held until they were final; they keep changing in later commits. Left out of git for now, and still on disk: the audit's evidence folders and the 60% report (about 169 MB, never in git). Adding them later is easy; removing them from history is not. | PLAN.md §12; README.md (Archive) | Done |
+
+## 7. User interface and design
+
+| ID | Date | Decision | Written in | In code |
+|---|---|---|---|---|
+| DEC-70 | 2026-10-15 | **Blue-grey palette** ("Sebum to Antibiotics") for the whole website, replacing Minimal Green. Teal and lime removed from the chart colours. | `CLAUDE.md` (design system) | Done. To be replaced by DEC-73 when Phase 3 is approved |
+| DEC-71 | 2026-10-15 | **The companion character is removed** from app and sign-in pages. The landing page keeps its own scroll character. | `CLAUDE.md` | Done |
+| DEC-72 | 2026-10-25 | **Frontend restructure:** keep the blue-grey palette (not the specification's green), use the specification's top-level routes with redirects from the old `/app/*` paths, one commit per phase. | — | Done |
+| DEC-73 | 2026-11-01 | **Phase 3 theme: brown, bronze and gold** (espresso sidebar, bronze actions, champagne gold on dark surfaces only, warm ivory workspace, serif headings). It will replace the blue-grey rules rather than mix with them. A page-by-page specification is still to come. | [archive/audit-2026-10-31/phase3/00_THEME_SPEC.md](archive/audit-2026-10-31/phase3/00_THEME_SPEC.md) | Not yet: waiting for Phase 3 approval |
+
+## 8. Adopted in the documents, awaiting explicit confirmation
+
+These were written into idea.md or the SRS during review. Nobody objected, but no explicit decision was given.
+Confirm or change each one; a confirmed item moves to the tables above.
+
+| Item | Where |
+|---|---|
+| Approving a sign-up grants only the viewer role. A staff role is a separate, audited change by an administrator | SRS FR1.18, FR1.19 |
+| Viewers have a "Request a consultation" button | idea §6, §8.4; SRS FR1.25 |
+| Groups with fewer than 20 transfers with a result are hidden from outsiders | idea §6; SRS FR7.32 |
+| Passwords need at least 10 characters everywhere (sign-up currently asks for 8) | SRS FR1.9 |
+| A "Challenges and risks" section in the idea (amendment A-09, left pending) | idea §12 |
+| Viability scoring and biomarker re-scoring on the roadmap (A-14) | idea §13; SRS Appendix D.1 |
+| New glossary terms (A-15) | idea §15; SRS §1.3 |
+| Module names: Module 2 "Core case, animal and client data"; Module 4 "Veterinary workflow: embryo transfer and insemination" | SRS §2.2 |
+| Default values marked *proposed* (for example the 60-day insemination block and the 2-year storage period) | SRS Appendix F |
+
+## 9. Waiting for a decision
+
+Each item is described in full in [SRS Appendix G](SRS.md#appendix-g-open-issues), with the value assumed until it is decided.
+
+| Who decides | Items |
+|---|---|
+| **Inshal Zafar** | Literature assistant for viewers (OI-1) · inactivity timeout (OI-2) · whether the researcher role can go to outsiders (OI-3) · likelihood-band thresholds (OI-7) · when training moves to the database (OI-8) · who grades embryos (OI-10) · who imports data (OI-11) · exact content of the viewer page (OI-12) · export formats (OI-16) · capacity and backup targets (OI-17) |
+| **With the vet team** | Losses between checks (OI-5) · pooled sessions in donor statistics (OI-6) · "Abort 152 days" (OI-9) · storage and insemination-block periods (OI-14) · routine P4 collection (OI-15) · six possibly duplicated clients (OI-18) |
+| **Inshal Zafar (plan)** | Go-ahead for each next PLAN step (0.4 approved, 5 November) · whether the audit evidence and the 60% report go into git (DEC-75) · make the ET number required (PLAN 2.2) · embryo status words: keep the code's or the SRS's (PLAN 3.2) · the Phase 1 port list |
+| **Approvals pending** | The schema proposal's four changes · security review items P3–P10 |
+
+## 10. Superseded decisions
+
+| Decision | Date | Replaced by |
+|---|---|---|
+| Only administrators of the main organization may create organizations | 2026-11-01 | DEC-01: no other organization may exist |
+| Research views stay open to viewers | 2026-11-01 | DEC-21: viewers see outcome totals only |
+| Self-registration is optional and creates an inactive lowest-privilege account (SRS 1.0) | 2026-10-22 | DEC-20, DEC-23 |
+| Modules 12 and 13 for client orders and insemination (SRS 2.0) | 2026-11-01 | DEC-11 |
+| Amendments A-05, A-07 and A-11 left pending | 2026-10-22 | DEC-09, DEC-08, DEC-10 |
+| DEC-64: development database outside the repository | 2026-10-30 | DEC-65: database inside this folder |

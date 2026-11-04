@@ -129,7 +129,7 @@ jobs:
           # Run migrations
           alembic upgrade head
           # Seed admin user for auth tests
-          python seed_admin.py
+          python scripts/seed_dev_accounts.py
       
       - name: Run integration tests
         env:
@@ -244,7 +244,7 @@ jobs:
         run: |
           cd backend
           alembic upgrade head
-          python seed_admin.py
+          python scripts/seed_dev_accounts.py
       
       - name: Run regression tests
         env:

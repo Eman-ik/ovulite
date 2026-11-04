@@ -1,0 +1,173 @@
+# Running Ovulite
+
+| | |
+|---|---|
+| **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
+| **Version** | 1.1, 5 November 2026 |
+| **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
+| **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
+
+---
+
+## Contents
+
+1. [What you need](#1-what-you-need)
+2. [First-time setup](#2-first-time-setup)
+3. [The development database](#3-the-development-database)
+4. [Run the backend and frontend](#4-run-the-backend-and-frontend)
+5. [Check your work](#5-check-your-work)
+6. [Docker (alternative)](#6-docker-alternative)
+7. [Optional: literature assistant](#7-optional-literature-assistant)
+8. [Troubleshooting](#8-troubleshooting)
+
+---
+
+## 1. What you need
+
+| Tool | Version used | Notes |
+|---|---|---|
+| Python | 3.14 (Docker image: 3.11) | For the backend and ML |
+| Node.js | 24 (22 or later) | For the frontend and the screen walkthrough |
+| PostgreSQL | 17, installed at `C:/Program Files/PostgreSQL/17/bin` | Only its programs are used; the project's database lives in `.devdb/` |
+| Chrome or Edge | Any current version | For the screen walkthrough (`frontend/e2e/`) |
+| Git Bash | — | For the commands below |
+
+Docker is optional (§6); Docker Desktop does not start in every environment.
+
+## 2. First-time setup
+
+```bash
+git checkout integration/ovulite-complete
+
+# Backend and ML
+cd backend
+python -m venv venv
+./venv/Scripts/pip install -r requirements.txt -r ../ml/requirements.txt
+cd ..
+
+# Frontend
+cd frontend && npm install && cd ..
+```
+
+## 3. The development database
+
+The development database is a PostgreSQL 17 cluster inside this folder, in **`.devdb/`** (port **15460**,
+127.0.0.1 only). The whole folder is ignored by git, so its data and passwords are never committed. It holds the
+import of the programme's workbook (931 transfers). `.devdb/README.md`, written when the cluster is built, repeats the
+details for that machine.
+
+### Start and stop an existing cluster
+
+```bash
+PG="/c/Program Files/PostgreSQL/17/bin"; D="$(pwd)/.devdb"
+"$PG/pg_ctl.exe" -D "$D/pgdata" -l "$D/server.log" -o "-p 15460 -c listen_addresses=127.0.0.1" -w start > "$D/pg_ctl.log" 2>&1
+"$PG/pg_isready.exe" -h 127.0.0.1 -p 15460
+"$PG/pg_ctl.exe" -D "$D/pgdata" stop
+```
+
+Never pipe the `start` command into another program (§8).
+
+### Build it from scratch
+
+Only this repository is needed. Passwords are generated into `.devdb/admin.pw` and `.devdb/app.pw`; keep them out of
+chat and out of git.
+
+```bash
+PG="/c/Program Files/PostgreSQL/17/bin"; D="$(pwd)/.devdb"; mkdir -p "$D/reports"
+for f in admin.pw app.pw; do backend/venv/Scripts/python.exe -c "import secrets; print(secrets.token_urlsafe(24), end='')" > "$D/$f"; done
+
+# 1. Cluster, started on 15460
+"$PG/initdb.exe" -D "$D/pgdata" -U ovulite_admin -A scram-sha-256 -E UTF8 --no-locale --pwfile="$D/admin.pw"
+"$PG/pg_ctl.exe" -D "$D/pgdata" -l "$D/server.log" -o "-p 15460 -c listen_addresses=127.0.0.1" -w start > "$D/pg_ctl.log" 2>&1
+
+# 2. Role and database
+PGPASSWORD="$(cat "$D/admin.pw")" "$PG/psql.exe" -h 127.0.0.1 -p 15460 -U ovulite_admin -d postgres \
+  -c "CREATE ROLE ovulite_dev LOGIN PASSWORD '$(cat "$D/app.pw")';" -c "CREATE DATABASE ovulite_dev OWNER ovulite_dev;"
+
+# 3. Schema, the organization and the first administrator, then the import (run it twice: the second inserts nothing)
+cd backend
+export ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(cat ../.devdb/app.pw)@127.0.0.1:15460/ovulite_dev"
+./venv/Scripts/python.exe -m alembic upgrade head
+./venv/Scripts/python.exe -c "from app.database import SessionLocal; from app.api.auth import ensure_default_organization, ensure_default_admin; db = SessionLocal(); ensure_default_organization(db); ensure_default_admin(db); db.commit()"
+./venv/Scripts/python.exe scripts/import_ovulite_datasets.py --database-url "$DATABASE_URL" --commit --report-dir ../.devdb/reports
+./venv/Scripts/python.exe scripts/import_ovulite_datasets.py --database-url "$DATABASE_URL" --commit --report-dir ../.devdb/reports/second_run
+cd ..
+```
+
+Check the table counts in `.devdb/reports/` against `OVULITE_DATASETS/_audit/import_runs/2026-10-30_postgres_first_import.md`.
+
+## 4. Run the backend and frontend
+
+```bash
+# Terminal 1: backend on 8000. Both variables are required (§8).
+cd backend
+ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(cat ../.devdb/app.pw)@127.0.0.1:15460/ovulite_dev" \
+  ./venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+
+# Terminal 2: frontend on 5174
+cd frontend && npm run dev
+```
+
+PowerShell: `. .\dev-env.ps1` in the repository root sets `DATABASE_URL`, `SECRET_KEY` and `ENVIRONMENT` for the
+session (the file is ignored by git).
+
+Open http://localhost:5174 and sign in as **admin / ovulite2026** (the development administrator). `/auth/login` takes
+form-encoded fields, not JSON. The other development logins (`lab_tech`, `et_tech`, `test_vet`, `researcher`,
+`test_viewer`, same password) are added by `scripts/seed_dev_accounts.py`, run from `backend/` with the same two
+variables. Re-running it adds only what is missing, and it refuses `ENVIRONMENT=production`. The e2e checks create
+their own accounts in the QA database (§5).
+
+## 5. Check your work
+
+| Check | Command | Notes |
+|---|---|---|
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest tests` | In memory (SQLite), with a throwaway file for the app's own engine, whatever `DATABASE_URL` your shell has; about 10 minutes; the live e2e checks are skipped |
+| ML tests | `backend/venv/Scripts/python.exe -m pytest ml/tests` | |
+| Frontend type check | `cd frontend && npx tsc -p tsconfig.app.json --noEmit` | Plain `npx tsc --noEmit` checks nothing in this repository |
+| Frontend lint | `cd frontend && npm run lint` | |
+| Frontend build | `cd frontend && npx vite build` | Catches JSX structure errors the type check misses |
+| Live API checks, every role | `backend/tests/e2e/README.md` | Need the QA copy of the database and a running backend |
+| Screen walkthrough, every screen and role | `frontend/e2e/README.md` | Run after the live API checks |
+
+The live checks write records, so they run only against **`ovulite_qa`**, a copy made by
+`backend/tests/e2e/make_qa_db.py`; they refuse to run against `ovulite_dev`. A check of something not built yet is
+listed as a **known gap** with the PLAN step that fixes it.
+
+## 6. Docker (alternative)
+
+```bash
+cp .env.example .env        # then change the passwords; .env is ignored by git
+docker compose up --build
+docker compose exec backend alembic upgrade head      # the container does not migrate on start
+```
+
+| Service | Address |
+|---|---|
+| Frontend | http://localhost:5174 |
+| Backend | http://localhost:8000 |
+| PostgreSQL | 127.0.0.1 on `POSTGRES_HOST_PORT` (default 5432; this machine's own PostgreSQL service also uses 5432, so set another port here) |
+
+The Docker database starts empty: import the workbook with `scripts/import_ovulite_datasets.py` inside the backend
+container. `docker-compose.prod.yml` adds a TLS front end (Caddy); `docker-compose.literature.yml` adds the local
+language model (§7).
+
+## 7. Optional: literature assistant
+
+The assistant answers from openly licensed papers; 61 are in `backend/resources/`, and none is loaded until an
+administrator calls `POST /literature/seed`. Answers are generated only when a local model runtime is available
+(Ollama with `qwen2.5:1.5b`; `docker-compose.literature.yml` runs one). Without it the assistant returns the retrieved
+passages.
+
+## 8. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| The backend refuses to start: "DATABASE_URL is not set" | Set `DATABASE_URL` as in §4. There is no fallback database. |
+| Start-up fails: `could not translate host name "db"` | The address names the Docker host outside Docker. Use the address in §4. |
+| Start-up fails: `connection refused` on port 15460 | The development database is not running. Start it (§3). |
+| The backend refuses to start: "ENVIRONMENT must be one of …" | Set `ENVIRONMENT=development`. |
+| PostgreSQL: `could not bind IPv4 address "127.0.0.1": Permission denied` | The port is in a range Windows reserves (they change after a reboot). Check `netsh interface ipv4 show excludedportrange protocol=tcp` and use a port below 49152; the project uses 15460. |
+| A shell hangs after `pg_ctl … start` | Its output was piped into another program; on Windows the pipe stays open. Redirect to a file instead (§3). Stopping that shell also stops the server. |
+| git: `Filename too long` | Paths over 260 characters (often under `node_modules`). Use `git -c core.longpaths=true …`. |
+| An API list returns 422 | `page_size` is capped at 100; the frontend uses `fetchAllPages()` in `src/lib/api.ts`. |
+| `localhost` does not answer but `127.0.0.1` does | `localhost` resolved to IPv6 while the server listens on IPv4; browsers usually cope, command-line tools may not. |
