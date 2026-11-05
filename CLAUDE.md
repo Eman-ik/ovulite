@@ -65,6 +65,10 @@ entry to `.claude/launch.json` and use the preview tooling.
   running app on `ovulite_qa`, a copy made by `backend/tests/e2e/make_qa_db.py`; they refuse to write anywhere else.
   A requirement not built yet is a *known gap* (strict xfail, or `KNOWN_GAPS` in the walkthrough) naming its PLAN step;
   when one closes, remove the marker and update docs/STATUS.md.
+- **CI** (`.github/workflows/test.yml`) has not run on GitHub: this branch is not pushed, because `Eman-ik/ovulite` is
+  **public** and the branch adds client data. Do not push until the owner decides (DECISIONS.md §9). Its commands were run by hand on a clean copy of the tracked files, which has no
+  `ml/artifacts` or unpacked images: backend 501 passed, 98 skipped; live API 19 passed, 4 skipped, 31 known gaps. Do not
+  describe CI as passing until it has run there. It checks Python errors, not formatting (DEC-81).
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
 

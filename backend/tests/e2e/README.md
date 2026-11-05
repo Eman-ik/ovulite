@@ -24,6 +24,10 @@ OVULITE_E2E_URL=http://127.0.0.1:8000 ./venv/Scripts/python.exe -m pytest tests/
 
 Without `OVULITE_E2E_URL` the checks are skipped, so the ordinary `pytest tests` run is unaffected.
 
+`make_qa_db.py` uses the `.devdb` cluster unless the `OVULITE_QA_HOST`, `OVULITE_QA_PORT`, `OVULITE_QA_ADMIN_USER`,
+`OVULITE_QA_ADMIN_PASSWORD` and `OVULITE_QA_APP_PASSWORD` variables name another. CI sets them for its throwaway
+PostgreSQL service (`.github/workflows/test.yml`). With no model files, as in CI, the prediction checks are skipped.
+
 ## Reading the result
 
 | Outcome | Meaning |

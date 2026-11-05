@@ -3,8 +3,10 @@ import pytest
 
 pytestmark = pytest.mark.e2e
 
-# A 503 that says a model or service is not installed is a controlled answer (REL-3), not a failure.
-CONTROLLED_UNAVAILABLE = {"/health/ml"}
+# A 503 that says a model or service is not installed is a controlled answer (REL-3), not a failure. Model files are not
+# in git (PLAN 6.1), so a clean checkout such as CI has no pregnancy model. tests/regression/test_errors_name_no_internals.py
+# checks that these messages name no internals.
+CONTROLLED_UNAVAILABLE = {"/health/ml", "/predict/model-info"}
 
 
 @pytest.mark.parametrize("role", ["admin", "embryologist", "veterinarian", "researcher", "viewer"])

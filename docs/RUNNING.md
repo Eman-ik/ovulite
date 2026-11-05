@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.2, 5 November 2026 |
+| **Version** | 1.3, 5 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -133,6 +133,16 @@ their own accounts in the QA database (§5).
 The live checks write records, so they run only against **`ovulite_qa`**, a copy made by
 `backend/tests/e2e/make_qa_db.py`; they refuse to run against `ovulite_dev`. A check of something not built yet is
 listed as a **known gap** with the PLAN step that fixes it.
+
+**CI.** `.github/workflows/test.yml` runs these checks, except the screen walkthrough, on every pull request and on
+pushes to this branch and the default branch. **It has not run on GitHub yet:** this branch is not pushed. Its commands
+were run by hand on a clean copy of the tracked files. A clean copy has no model files or unpacked images, so it shows
+fewer checks than this folder does:
+
+| Check | This folder | Clean copy |
+|---|---|---|
+| Backend tests | 524 passed, 75 skipped | 501 passed, 98 skipped |
+| Live API checks | 20 passed, 34 known gaps | 19 passed, 4 skipped, 31 known gaps |
 
 ## 6. Docker (alternative)
 

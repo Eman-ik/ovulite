@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.5. |
-| **Version** | 1.6, 5 November 2026 (1.1 plus PLAN steps 0.2 to 0.5 and the documentation update of the same day; §7 has the latest test results) |
+| **Version** | 1.7, 5 November 2026 (1.1 plus PLAN steps 0.2 to 0.6 and the documentation update of the same day; §7 has the latest test results) |
 | **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at the commit of PLAN step 0.5 (5 November 2026); the application code last changed in step 0.4. File paths below are on that branch. |
 | **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
 | **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
@@ -44,8 +44,8 @@ this repository has work towards the requirement which the development branch la
 | 9 Literature assistant | 9 | 3 | 2 | 3 | 0 | 17 |
 | 10 Reports, audit and export | 2 | 3 | 9 | 1 | 1 | 16 |
 | 11 Matching | 1 | 0 | 9 | 0 | 3 | 13 |
-| Non-functional | 23 | 20 | 13 | 24 | 1 | 81 |
-| **All requirements** | **102** | **90** | **128** | **36** | **10** | **366** |
+| Non-functional | 23 | 21 | 12 | 24 | 1 | 81 |
+| **All requirements** | **102** | **91** | **127** | **36** | **10** | **366** |
 
 **The five gaps that matter most now**
 
@@ -59,6 +59,9 @@ this repository has work towards the requirement which the development branch la
 4. **The schema cannot hold the programme's real data**: 57 insemination records, 20 orders, 35 clients, 135 pooled OPU
    sessions with their 136 IVF batches, and 22 undated losses and calvings are held back from the import (§5).
 5. **Accounts have no lockout, and eight-character passwords are accepted** (FR1.6, FR1.9; PLAN 1.1 and 2.5).
+
+**Also urgent, outside the code:** the shared repository `Eman-ik/ovulite` is public, and its default branch holds the
+programme's workbook with client names (DEC-16). This branch is not pushed until the owner decides (DECISIONS.md §9).
 
 ---
 
@@ -491,9 +494,9 @@ worktree was removed on 2 November (§8).
 | MAINT-2 | Built | Alembic migrations `001` to `018` |
 | MAINT-3 | Not built | — |
 | MAINT-4 | Partly | `CLAUDE.md` and `docs/` |
-| MAINT-5 | Partly | 5 November: 521 backend tests and 5 ML tests pass; live checks (DEC-58): `backend/tests/e2e/` (54 API checks for every role, 20 pass and 34 are known gaps naming their PLAN step) and `frontend/e2e/` (every screen for every role). No frontend unit tests; the live checks are not yet in CI (PLAN 0.6) |
+| MAINT-5 | Partly | 5 November: 524 backend tests and 5 ML tests pass; live checks (DEC-58): `backend/tests/e2e/` (54 API checks for every role, 20 pass and 34 are known gaps naming their PLAN step) and `frontend/e2e/` (every screen for every role). No frontend unit tests. The live API checks are in the CI workflow, which has not run on GitHub yet (MAINT-7); the screen walkthrough is not in it |
 | MAINT-6 | Built | Seeds, configuration and run registry recorded |
-| MAINT-7 | Not built | CI runs only on `main` and `develop`, which do not exist in the shared repository |
+| MAINT-7 | Partly | Written 5 November (PLAN 0.6): `.github/workflows/test.yml` runs on every pull request and on pushes to this branch and the default branch. Every command in it passed on a clean copy of the tracked files. **It has not run on GitHub:** this branch is not pushed, and the default branch gets the file only when merged. Linux, Python 3.11, PostgreSQL 15 and the install steps stay unproven until then. Formatting is not enforced (DEC-81) |
 | MAINT-8 | Not built | — |
 | AIG-1 | Built | — |
 | AIG-2 | Built | — |
@@ -587,6 +590,7 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 | F-10 empty literature collection | Open |
 | F-11 no frontend tests | Open |
 | Security review P1 to P10 | P1, P2, P3 and P6 done; P4, P5, the rest of P7, P8 and P9 are in PLAN 2.5; P10 needs no action ([SECURITY_REVIEW.md](SECURITY_REVIEW.md#where-these-stand-on-5-november-2026)) |
+| New, 5 November: the repository is public | Open, the owner's decision ([SECURITY_REVIEW.md](SECURITY_REVIEW.md#where-these-stand-on-5-november-2026)) |
 
 ---
 
@@ -594,16 +598,16 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 
 | Item | Status |
 |---|---|
-| Backend tests | **524 passed, 75 skipped, 0 failed** on 5 November 2026 (4 to 10 minutes). 54 of the skips are the live checks, which run only against a running app. On a fresh clone it is 521 and 78: 3 grading tests skip until the images are unpacked (RUNNING.md §9) |
+| Backend tests | **524 passed, 75 skipped, 0 failed** on 5 November 2026 (4 to 10 minutes). 54 of the skips are the live checks, which run only against a running app. A clean copy of the tracked files has no model files or unpacked images: **501 passed, 98 skipped, 0 failed**, in about 3.5 minutes. One earlier run of that took 73 minutes; it did not happen again, no test ran longer than 5 seconds on the rerun, and the cause is not known |
 | Dataset validation (`OVULITE_DATASETS/_audit/validate_datasets.py`) | **80 checks, all passed** on 5 November 2026. A separate rebuild matched the development database (§5) |
 | ML tests | 5 passed on 5 November 2026 |
-| Live API checks (`backend/tests/e2e/`) | 5 November 2026, on the QA copy: **20 passed, 34 known gaps, 0 failed**. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed |
+| Live API checks (`backend/tests/e2e/`) | 5 November 2026, on the QA copy: **20 passed, 34 known gaps, 0 failed**. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed. On a clean copy, with a throwaway database built from the migrations and datasets: **19 passed, 4 skipped, 31 known gaps, 0 failed**. The prediction checks skip there, because model files are not in git (PLAN 6.1) |
 | Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 5 November 2026: **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 2 known gaps open: SEC-17 (2.1), FR7.22 (2.3). The landing page is checked for any percentage and for the claims it used to make up. Viewer screens showing staff data: `/transfers`, `/transfers/1`, `/animals`, `/recipients`, `/embryos`, `/opu`, `/lab/batches`, `/pregnancy`, `/farms`, `/clients`, `/quality/issues`, `/dashboard` |
 | Embryo grader evaluation (not an application test) | 5 November 2026, nothing installed. Locked test, read once: **46 of 72 = 63.9% on three grades** (range 52.4 to 74.0%), against 40.5% for always guessing the commonest grade; 83.3% on poor against usable. Shuffled labels 38.8%. Scripts and results are in [the dataset card's folder](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md#evaluation-of-5-november-2026) |
 | SDS test plan as tests | Only on `integration/inshal` (`8a28345`) |
 | Frontend unit tests | None. The walkthrough above is the only frontend check |
 | Type check, lint and production build | All clean on 5 November 2026 (`tsc -p tsconfig.app.json`, `tsc -p tsconfig.node.json`, `npm run lint`, `vite build`) |
-| CI | Never runs on the shared repository (MAINT-7) |
+| CI (`.github/workflows/test.yml`) | Written, and has **not run on GitHub** (MAINT-7). Three jobs: backend and ML tests with a Python error check; frontend type check, lint and build; live API checks on PostgreSQL. Tests that need `TEST_DATABASE_URL` stay skipped, and the screen walkthrough is not in it |
 | Code splitting | Screens load lazily (`frontend/src/App.tsx`) |
 
 ---
@@ -611,7 +615,7 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 ## 8. Repository clean-up candidates
 
 Inside this repository only. Each item needs approval, and the ones that touch code need the test suite run
-afterwards. The remaining clean-up is scheduled in [PLAN.md](PLAN.md) Phase 0 (step 0.6).
+afterwards. [PLAN.md](PLAN.md) Phase 0 is finished; what remains is in the table at the end of this section.
 
 **Done on 1 November 2026:**
 - the four merged local branches deleted;
@@ -645,3 +649,4 @@ deleted and replaced by the live checks in `backend/tests/e2e/` and `frontend/e2
 | `docs/dataset/external/rocha2017_bovine_blastocyst/evaluation_2026-11-05/` | The evidence behind the grader figures | Keep. The scripts move into `ml/grading/` when the grader resumes (PLAN 6.3) |
 | `docs/Blastocystimages/`, `ml/artifacts/grading/extracted/` (ignored by git) | Unpacked images and measurements for the evaluation | Safe to delete; RUNNING.md §9 rebuilds them |
 | Five scripts in `backend/scripts/` that hold the documented development password | Security review P7 | PLAN 2.5 |
+| `.github/workflows/deploy-prod.yml` | Runs only on `main`, which does not exist. Despite its name it runs two test files and a build, and deploys nothing | The owner's call: delete it, or point it at a real deployment. `Jenkinsfile` is left alone (DEC-63) |
