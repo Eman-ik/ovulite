@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.4 |
+| **Version** | 2.5 |
 | **Date** | 5 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -24,6 +24,7 @@
 | **2.2** | **5 November 2026** | Adds FR6.20 (embryo description after model training, DEC-77), with AT-57 and a line in UI-6. It stays inside Module 6: no new module. |
 | **2.3** | **5 November 2026** | Adds two open issues in Appendix G: OI-19 (what a grading model must answer and reach before it is installed, with the owner's target and the measured results, DEC-78) and OI-20 (whether and when the lab photographs embryos). No requirement changes. |
 | **2.4** | **5 November 2026** | DR-33 and Appendix C: the structured datasets now write a missing result as "No result", not "Open" (DEC-80). OI-4 records that 18 of the 22 inseminations with no result name no sire or technician. |
+| **2.5** | **5 November 2026** | OI-4: the dataset build no longer misreads the May 2026 insemination group or counts two client-view rows twice, so that part is closed. The results and the 18 unconfirmed inseminations stay open. No requirement changes. |
 
 ---
 
@@ -1792,7 +1793,7 @@ Every value below can be changed by an administrator unless stated otherwise, an
 | OI-1 | Should approved viewers use the literature assistant? It uses only published papers, but it is an internal tool | Not offered | Owner | FR9.1, §2.3.1 |
 | OI-2 | Inactivity timeout value | 30 minutes | Owner | FR1.7 |
 | OI-3 | Can the researcher role ever be given to someone outside the programme? | No; outside partners get anonymized exports (FR10.13) | Owner | §2.3 |
-| OI-4 | 22 of the 41 historical inseminations have no recorded result. 18 of those 22 name no sire or technician (11 show only a "GnRH+AI" step, 7 an AI time), so some may not have taken place. The dataset build also misread the May 2026 group (results, sires and follicle sizes lost) and double-counted two rows | The programme supplies the results for manual entry and confirms the 18; the build is fixed before import | Programme; vet team; team | FR4.36 |
+| OI-4 | 22 of the 41 historical inseminations have no recorded result ([the list](review/insemination_results_needed.csv)). 18 of those 22 name no sire or technician (11 show only a "GnRH+AI" step, 7 an AI step with a time), so some may not have taken place | The programme supplies the results for manual entry and confirms the 18 | Programme; vet team | FR4.36 |
 | OI-5 | 46 imported transfers were pregnant at PC1 and not at PC2, 44 with no loss written: losses or recording errors? | Review flags, not counted as losses | Vet team | FR4.24, FR2.48 |
 | OI-6 | How pooled OPU sessions count in per-donor statistics | Left out of per-donor yields and shown separately | Owner with vet team | FR3.9, FR3.12 |
 | OI-7 | Likelihood-band thresholds | 30% / 60% | Owner, after calibration is known | FR5.4 |

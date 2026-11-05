@@ -124,7 +124,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   organization. Open questions (possible duplicate sires, ambiguous clients, PC1-pregnant/PC2-open, client reports
   that differ) are imported as `review_flags` in `case_metadata.data`, not resolved. Do not merge or reclassify them
   without the vet team. Its status columns say `Not Pregnant` and `No result`; the workbook's word, where "Open" means
-  not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80).
+  not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
+  and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
+  unless given `--force`.
 - Migrations give some NUMERIC columns a precision the models do not declare: `et_transfers.cl_measure_mm` is
   NUMERIC(5,1), `bc_score` (4,2), `birth_weight_epd` (6,2), prediction probabilities (5,4). PostgreSQL rounds silently
   (CL 10.25 mm is stored as 10.3); SQLite does not, so tests pass either way. The importer reads the real scale and

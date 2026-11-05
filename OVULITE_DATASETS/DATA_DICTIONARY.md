@@ -20,7 +20,7 @@ Conventions: dates are `YYYY-MM-DD`; blank means not recorded (never zero); IDs 
 | [`recipient_treatments.csv`](#recipient_treatments) | one treatment on one date | 4,375 |
 | [`embryo_transfers.csv`](#embryo_transfers) | one embryo transfer | 931 |
 | [`pregnancy_followups.csv`](#pregnancy_followups) | one follow-up event | 1,205 |
-| [`ai_records.csv`](#ai_records) | one animal's AI cycle | 59 |
+| [`ai_records.csv`](#ai_records) | one animal's AI cycle | 57 |
 | [`ai_treatments.csv`](#ai_treatments) | one treatment on one date | 201 |
 | [`client_orders.csv`](#client_orders) | one client's order | 20 |
 | [`client_order_lines.csv`](#client_order_lines) | one ordered pregnancy, or one dam × sire pairing with a quantity | 379 |
@@ -341,30 +341,30 @@ Each pregnancy check, loss and calving after a transfer. One row = one follow-up
 
 ## ai_records
 
-Artificial insemination (AI) records. Not embryo transfers; never counted in ET rates. One row = one animal's AI cycle. 59 rows.
+Artificial insemination (AI) records. Not embryo transfers; never counted in ET rates. One row = one animal's AI cycle. 57 rows.
 
 | Column | Meaning | Filled | Example |
 |---|---|---|---|
 | `ai_record_id` | AI-<n>. | 100% | AI-001 |
-| `client_id` | Client, where named (Omar Riaz). | 3% | CL-OMAR-RIAZ |
+| `client_id` | Client, where named (Omar Riaz). | 4% | CL-OMAR-RIAZ |
 | `animal_tag` | Animal tag as written in the workbook. | 100% | 51 |
-| `protocol_start_date` | First treatment date. | 95% | 2025-09-07 |
-| `follicle_check_date` | Follicle check date (rows that follow the header). | 39% | 2025-09-17 |
-| `follicle_status_recorded` | Dominant-follicle finding as written in the workbook. | 32% | SF |
-| `follicle_size_mm` | Follicle size in mm. | 14% | 16 |
-| `inseminated` | Yes when an insemination is recorded. | 73% | Yes |
-| `insemination_date` | Date of AI. | 73% | 2025-09-17 |
-| `insemination_time` | Time of AI, where recorded. | 69% | 18:00 |
-| `sire_recorded` | Bull or straw as written in the workbook. | 20% | 706 Conventional |
-| `technician` | Technician. | 46% | MS |
-| `pregnancy_check_date` | Pregnancy check date. | 27% | 2025-10-17 |
-| `pregnancy_result_recorded` | Result as written in the workbook. | 37% | Non Pregnant |
+| `protocol_start_date` | First treatment date. | 98% | 2025-09-07 |
+| `follicle_check_date` | Follicle check date (rows that follow the header). | 40% | 2025-09-17 |
+| `follicle_status_recorded` | Dominant-follicle finding as written in the workbook. | 44% | SF |
+| `follicle_size_mm` | Follicle size in mm. | 25% | 16 |
+| `inseminated` | Yes when an insemination is recorded. | 72% | Yes |
+| `insemination_date` | Date of AI. | 72% | 2025-09-17 |
+| `insemination_time` | Time of AI, where recorded. | 72% | 18:00 |
+| `sire_recorded` | Bull or straw as written in the workbook. | 19% | 706 |
+| `technician` | Technician. | 47% | MS |
+| `pregnancy_check_date` | Pregnancy check date. | 39% | 2025-10-17 |
+| `pregnancy_result_recorded` | Result as written in the workbook. | 35% | Non Pregnant |
 | `pregnancy_status` | Pregnant / Not Pregnant / No result. | 100% | Not Pregnant |
-| `body_weight_kg` | Body weight in kg. | 24% | 276 |
+| `body_weight_kg` | Body weight in kg. | 25% | 276 |
 | `days_in_calf_recorded` | The sheet's DCC column (days carrying the calf). | 12% | 294.25 |
 | `days_in_pregnancy_months` | The sheet's DIP(Month) column. | 19% | 9.808333 |
-| `days_in_pregnancy` | Days in pregnancy (Omar Riaz sheet). | 3% | 112 |
-| `notes` | Notes, including where a value was found in another column. | 14% | Heifer |
+| `days_in_pregnancy` | Days in pregnancy (Omar Riaz sheet). | 4% | 112 |
+| `notes` | Notes, including where a value was found in another column. | 19% | Heifer |
 
 ## ai_treatments
 

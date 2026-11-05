@@ -147,6 +147,12 @@ for n, rec_col, st_col in [("embryo_transfers", "pc1_result_recorded", "pregnanc
     xt = collections.Counter((r[rec_col] or "(blank)", r[st_col] or "(none)") for r in rows)
     check(f"{n}: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary",
           not wrong_open and not blank_neg and not odd, f"mapping {dict(xt.most_common(8))}")
+ai_seen = collections.Counter((r["animal_tag"], r["insemination_date"]) for r in D["ai_records"] if r["insemination_date"])
+ai_repeats = [k for k, n in ai_seen.items() if n > 1]
+check("ai_records: one record per animal and insemination date (a client's view is linked, not counted again)",
+      not ai_repeats, f"{len(D['ai_records'])} records, repeated: {ai_repeats[:5]}")
+ai_notes = [r["ai_record_id"] for r in D["ai_records"] if "seminated" in (r["pregnancy_result_recorded"] or "").casefold()]
+check("ai_records: no procedure note in the result column", not ai_notes, f"{ai_notes[:6]}")
 pc1_pos_lost = [r for r in ets if r["pregnancy_loss"] == "Yes"]
 overwritten = [r["transfer_id"] for r in ets if (r["pc1_result_recorded"] or "").casefold() == "pregnant" and r["pregnancy_status"] != "Pregnant"]
 check("A later loss never overwrites a positive PC1", not overwritten,

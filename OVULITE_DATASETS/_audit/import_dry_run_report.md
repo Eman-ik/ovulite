@@ -1,6 +1,6 @@
 # OVULITE_DATASETS import: dry run (offline, no database)
 
-Generated 2026-11-05T20:51:01 by `backend/scripts/import_ovulite_datasets.py`.
+Generated 2026-11-05T21:05:19 by `backend/scripts/import_ovulite_datasets.py`.
 
 No database was opened. Every planned row was checked against the SQLAlchemy model metadata: required columns, types, string lengths, numeric precision, CHECK lists, references between planned rows, and unique keys within the plan. Rows that already exist in a database can only be counted by a database dry run.
 
@@ -12,7 +12,7 @@ Workbook `docs/dataset/ET Summary.ods` sha256 `71266101434f33752958cb44ed6df727c
 
 | File | Rows | sha256 (first 16) |
 |---|---:|---|
-| ai_records.csv | 59 | `916b7c2702f3ffb5` |
+| ai_records.csv | 57 | `c5a0fa5359d8bb32` |
 | ai_treatments.csv | 201 | `9a7347a639a87a0d` |
 | animals.csv | 1057 | `0f7b25ab6ea7c3a3` |
 | client_order_lines.csv | 379 | `1bf978ff10bca0f7` |
@@ -66,7 +66,7 @@ Records with no honest place in the current schema. Nothing here is lost: it sta
 
 | Dataset | Reason | Records |
 |---|---|---:|
-| ai_records | No artificial insemination table. | 59 |
+| ai_records | No artificial insemination table. | 57 |
 | ai_treatments | No artificial insemination table. | 201 |
 | animals | Index of donors and recipients; both are imported from their own files. | 1057 |
 | client_order_lines | No order table. | 379 |

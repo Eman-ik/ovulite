@@ -29,13 +29,13 @@ AI-027,,FQF6,2026-03-08,,,,Yes,2026-03-18,15:00,,,,,No result,,,,,
 AI-028,,355,2026-03-09,2026-03-17,PG,,,,,,3/19/2026 15:00:00,,,No result,,,,,
 AI-029,,264,2026-03-09,2026-03-17,PG,,,,,,3/19/2026 15:00:00,,,No result,,,,,
 AI-030,,289,2026-03-09,,,,Yes,2026-03-19,15:00,,Ahmad,,,No result,,,0,,
-AI-031,,172,2026-03-09,,,,Yes,2026-03-19,15:00,,Talal,,Pregnant,Pregnant,,111.375,3.7125,,
+AI-031,CL-OMAR-RIAZ,172,2026-03-09,,,,Yes,2026-03-19,15:00,706,Talal,,Pregnant,Pregnant,,111.375,3.7125,112,"Client sheet Omar Riaz: sire 706, Pregnant, DIP 112"
 AI-032,,104,2026-03-09,2026-03-17,PG,,,,,,3/19/2026 15:00:00,,,No result,,,0,,
 AI-033,,184,2026-03-09,,,,Yes,2026-03-19,15:00,,Ahmad,,,No result,,,0,,
 AI-034,,189,2026-03-09,,,,Yes,2026-03-19,15:00,,Ahmad,,,No result,,,0,,
 AI-035,,348,2026-03-09,,,,Yes,2026-03-19,15:00,,Talal,,,No result,,,0,,
 AI-036,,C-4,,,,,,,,,3/20/2026,,,No result,,111,,,Naturally Bred
-AI-037,,26,2026-04-23,,,,Yes,2026-05-03,11:00,706 Conventional,Hamid,,Pregnant,Pregnant,,,,,
+AI-037,CL-OMAR-RIAZ,26,2026-04-23,,,,Yes,2026-05-03,11:00,706 Conventional,Hamid,,Pregnant,Pregnant,,,,67,"Client sheet Omar Riaz: sire 706, Pregnant, DIP 67"
 AI-038,,FQF6,2026-04-23,,,,Yes,2026-05-03,11:00,SK1,Talal,,Pregnant,Pregnant,,,,,
 AI-039,,FQF10,2026-04-23,,,,Yes,2026-05-03,11:00,,,,,No result,,,,,
 AI-040,,FQF5,2026-04-23,,,,Yes,2026-05-03,11:00,Lotto Sexed,Ahmad,,Open,Not Pregnant,,,,,
@@ -44,17 +44,15 @@ AI-042,,FQF3,2026-04-23,,,,Yes,2026-05-03,11:00,,,,,No result,,,,,
 AI-043,,FQF2,2026-04-23,,,,Yes,2026-05-03,11:00,,,,,No result,,,,,
 AI-044,,330,2026-04-23,,,,Yes,2026-05-03,11:00,,,,,No result,,,,,
 AI-045,,FQF4,2026-04-23,,,,Yes,2026-05-03,11:00,SK1,Faizan,,Pregnant,Pregnant,,,,,
-AI-046,,31591,2026-05-05,,,,Yes,2026-05-15,05:00,Talal,6/14/2026 5:00:00,,Inseminated LDF 10mm 706,No result,,,,,"Status column holds procedure detail, not a check result"
+AI-046,,31591,2026-05-05,,LDF,10,Yes,2026-05-15,05:00,706,Talal,2026-06-14,Pregnant,Pregnant,,,,,Status column reads: Inseminated LDF 10mm 706
 AI-047,,32141,2026-05-05,,,,Yes,2026-05-15,05:00,,,,,No result,,,,,
 AI-048,,33159,2026-05-05,,,,Yes,2026-05-15,05:00,,,,,No result,,,,,
-AI-049,,104,2026-05-05,,,,Yes,2026-05-15,05:00,Talal,6/14/2026 5:00:00,,Inseminated RDF 10mm Sk1,No result,,,,,"Status column holds procedure detail, not a check result"
-AI-050,,31890,2026-05-05,,,,Yes,2026-05-15,05:00,Talal,6/14/2026 5:00:00,,Inseminated RDF 12mm 706,No result,,,,,"Status column holds procedure detail, not a check result"
+AI-049,,104,2026-05-05,,RDF,10,Yes,2026-05-15,05:00,Sk1,Talal,2026-06-14,Pregnant,Pregnant,,,,,Status column reads: Inseminated RDF 10mm Sk1
+AI-050,,31890,2026-05-05,,RDF,12,Yes,2026-05-15,05:00,706,Talal,2026-06-14,Pregnant,Pregnant,,,,,Status column reads: Inseminated RDF 12mm 706
 AI-051,,209,2026-05-05,,,,Yes,2026-05-15,05:00,,,,,No result,,,,,
 AI-052,,181,2026-05-05,,,,Yes,2026-05-15,05:00,,,,,No result,,,,,
 AI-053,,274,2026-05-05,,,,Yes,2026-05-15,05:00,,,,,No result,,,,,
-AI-054,,304,2026-05-05,,,,Yes,2026-05-15,05:00,Talal,6/14/2026 5:00:00,,Inseminated LDF 10mm White lion,No result,,,,,"Status column holds procedure detail, not a check result"
-AI-055,,314,2026-05-05,,,,Yes,2026-05-15,05:00,Talal,6/14/2026 5:00:00,,Inseminated RDF 15mm White Lion,No result,,,,,"Status column holds procedure detail, not a check result"
+AI-054,,304,2026-05-05,,LDF,10,Yes,2026-05-15,05:00,White lion,Talal,2026-06-14,Pregnant,Pregnant,,,,,Status column reads: Inseminated LDF 10mm White lion
+AI-055,,314,2026-05-05,,RDF,15,Yes,2026-05-15,05:00,White Lion,Talal,2026-06-14,Pregnant,Pregnant,,,,,Status column reads: Inseminated RDF 15mm White Lion
 AI-056,,336,2026-05-05,,,,Yes,2026-05-15,05:00,,,,,No result,,,,,
-AI-057,,387,2026-05-05,,,,Yes,2026-05-15,05:00,Talal,6/14/2026 5:00:00,,Insseminated RDF 10mm 706,No result,,,,,
-AI-058,CL-OMAR-RIAZ,172,,,,,Yes,2026-03-19,,706,,,Pregnant,Pregnant,,,,112,
-AI-059,CL-OMAR-RIAZ,26,,,,,Yes,2026-05-03,,706,,,Pregnant,Pregnant,,,,67,
+AI-057,,387,2026-05-05,,RDF,10,Yes,2026-05-15,05:00,706,Talal,2026-06-14,Open,Not Pregnant,,,,,Status column reads: Insseminated RDF 10mm 706

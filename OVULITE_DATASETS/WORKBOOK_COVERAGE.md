@@ -41,7 +41,7 @@ Every one of the 38 worksheets in `docs/dataset/ET Summary.ods`, what it holds, 
 | 33 | Muhammad Arsalan | Order sheet for Muhammad Arsalan. | 11 | client_orders.csv ×6; client_order_lines.csv ×4; Column headings ×1 |
 | 34 | Ghulam Mohyuddin | Order sheet for Ghulam Mohyuddin. | 7 | client_orders.csv ×5; Column headings ×1; client_order_lines.csv ×1 |
 | 35 | Ali Nasir | Order sheet for Ali Nasir. | 9 | client_orders.csv ×6; client_order_lines.csv ×2; Column headings ×1 |
-| 36 | AI Data | Artificial insemination records (three layouts under one header). | 58 | ai_records.csv + ai_treatments.csv ×57; Column headings ×1 |
+| 36 | AI Data | Artificial insemination records (four layouts under one header). | 58 | ai_records.csv + ai_treatments.csv ×57; Column headings ×1 |
 | 37 | SFQ | Pairing plan for Sardar Fahad (SFQ). | 7 | client_order_lines.csv ×4; Order sheet title ×1; Column headings ×1; reported_summaries.csv ×1 |
 | 38 | Omar Riaz | Artificial insemination records for Omar Riaz. | 6 | Client heading ×3; ai_records.csv ×2; Column headings ×1 |
 
@@ -57,7 +57,7 @@ Every one of the 38 worksheets in `docs/dataset/ET Summary.ods`, what it holds, 
 - **ET Data**: two columns are headed 'Recipient ID' (the second holds the recipient's breed); two are headed 'Heat'.
 - **Sheet34**: no header row; column meanings were inferred by matching its rows to the Matrix Dairy sheet and are marked as inferred in DATA_DICTIONARY.md. Two columns are kept without a meaning.
 - **Matrix Dairy / Sheet34** describe the same sessions; they were merged into one session each, Sheet34's values kept where they disagree (listed in `_audit/recording_conflicts.csv`).
-- **AI Data**: three layouts under one header (see DATA_VALIDATION_REPORT.md).
+- **AI Data**: four layouts under one header (see `_audit/build_datasets.py`).
 - **Comparison**: dates written without a year ('26 Oct'); kept as written.
 - **Waleed**: the column headed 'DIM' holds the transfer date, written month/day/year.
 

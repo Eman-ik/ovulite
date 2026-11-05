@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-05T20:51:01",
+ "generated_at": "2026-11-05T21:05:19",
  "mode": "offline",
  "database": null,
  "organization": null,
@@ -8,8 +8,8 @@
  "manifest": [
   {
    "file": "ai_records.csv",
-   "rows": 59,
-   "sha256": "916b7c2702f3ffb585f0ff6094c10438c4d7f964267da361adf34157bbfcb682"
+   "rows": 57,
+   "sha256": "c5a0fa5359d8bb32a9a239ba841cd56bc59a11ee865d2c0cb835e1437b9492ce"
   },
   {
    "file": "ai_treatments.csv",
@@ -237,7 +237,7 @@
   {
    "dataset": "ai_records",
    "reason": "No artificial insemination table.",
-   "records": 59
+   "records": 57
   },
   {
    "dataset": "ai_treatments",
@@ -16418,7 +16418,7 @@
    "dataset": "ai_records",
    "record_id": "(whole file)",
    "reason": "No artificial insemination table.",
-   "records": 59
+   "records": 57
   },
   {
    "dataset": "ai_treatments",

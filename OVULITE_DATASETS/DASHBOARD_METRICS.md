@@ -50,7 +50,7 @@ build of 2026-10-28 (all dates, all farms); re-run `_audit/validate_datasets.py`
 | Embryo yield | ivf_lab_batches.csv | Σ`a_grade_embryos` ÷ Σ`oocytes_retrieved`, batches recording both | 252 ÷ 2,133 = 11.8 % (74 batches) |
 | Recipient preparation | recipient_treatment_cycles.csv | cycles with `transferred = Yes` ÷ cycles with `transferred` filled | 807 ÷ 857 |
 | Pending pregnancy checks | embryo_transfers.csv | `pregnancy_status = No result`, by days since `et_date` | 12 |
-| AI pregnancy rate | ai_records.csv | Pregnant ÷ (Pregnant + Not Pregnant), AI only | 11 ÷ 16 (43 of 59 have no result: too few to quote a rate) |
+| AI pregnancy rate | ai_records.csv | Pregnant ÷ (Pregnant + Not Pregnant), AI only | 14 ÷ 19 among the 41 inseminations, with 22 having no result; one more result (AI-001) has no insemination written. Too few to quote a rate |
 | Client order progress | client_orders.csv | `pregnancies_required`, `first_pd_reported`, `second_pd_reported`, `remaining_reported` — **reported** | — |
 
 ## Cautions

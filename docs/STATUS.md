@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.4. |
-| **Version** | 1.5, 5 November 2026 (1.1 plus PLAN steps 0.2 to 0.4, the documentation update of the same day and the first part of step 0.5; §7 has the latest test results) |
-| **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at the commit of PLAN step 0.4 (5 November 2026). File paths below are on that branch. |
+| **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.5. |
+| **Version** | 1.6, 5 November 2026 (1.1 plus PLAN steps 0.2 to 0.5 and the documentation update of the same day; §7 has the latest test results) |
+| **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at the commit of PLAN step 0.5 (5 November 2026); the application code last changed in step 0.4. File paths below are on that branch. |
 | **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
 | **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
 | **Changes** | Updated at the end of every phase of work, following [Changing the documentation](README.md#changing-the-documentation). |
@@ -56,7 +56,7 @@ this repository has work towards the requirement which the development branch la
    awaiting a check (FR4.2, FR4.6, FR4.15, FR4.28).
 3. **Predictions are never linked to outcomes**: the screen does not send the transfer, so no prediction can be
    judged, and the "interval" it shows is fixed noise (FR5.5, FR5.8).
-4. **The schema cannot hold the programme's real data**: 59 insemination rows, 20 orders, 35 clients, 135 pooled OPU
+4. **The schema cannot hold the programme's real data**: 57 insemination records, 20 orders, 35 clients, 135 pooled OPU
    sessions with their 136 IVF batches, and 22 undated losses and calvings are held back from the import (§5).
 5. **Accounts have no lockout, and eight-character passwords are accepted** (FR1.6, FR1.9; PLAN 1.1 and 2.5).
 
@@ -66,7 +66,7 @@ this repository has work towards the requirement which the development branch la
 
 | Branch | Where | Tip | What it holds | State |
 |---|---|---|---|---|
-| `integration/ovulite-complete` | Local only, not pushed; **checked out in this folder** | The checkpoint after `8ec18fb` | Four earlier local branches merged (the datasets and importer, the transfer-list fixes, the open-questions panel, the frontend restructure), the Phase 1 security repairs, the owner's access decisions, one organization, PLAN steps 0.1 to 0.4, and a checkpoint of the documentation update and the first part of step 0.5 (DEC-75). Later changes stay uncommitted until the owner gives permission (DEC-56) | **Development branch** |
+| `integration/ovulite-complete` | Local only, not pushed; **checked out in this folder** | The commit of PLAN step 0.5 | Four earlier local branches merged (the datasets and importer, the transfer-list fixes, the open-questions panel, the frontend restructure), the Phase 1 security repairs, the owner's access decisions, one organization, and PLAN steps 0.1 to 0.5 with the documents (DEC-75). Later changes stay uncommitted until the owner gives permission (DEC-56) | **Development branch** |
 | `feat/admin-laboratory-ordinal-grading` | Local and `origin` (default) | `56cf6be` | The shared base | Never touched (DEC-60) |
 | `integration/inshal` | `origin` only | `53a68ae` | 26 commits on the shared base, the last 4 pushed on 18 October: model monitoring (migration 019), account security with lockout, password policy and resets (020), four roles (021), per-role dashboards, the SDS test plan as tests, nine workflow rules, form rules, IVM on the timeline | **Not in the development branch.** A merge would conflict in 28 files, and the four-role model and invitation-only sign-up contradict DEC-20, DEC-23 and SRS FR1.3 |
 
@@ -240,7 +240,7 @@ worktree was removed on 2 November (§8).
 | FR4.33 | Not built | — |
 | FR4.34 | Not built | — |
 | FR4.35 | Not built | — |
-| FR4.36 | Not built | — |
+| FR4.36 | Not built | No table yet. 5 November (PLAN 0.5): the dataset now links the client-view rows and reads the May 2026 group correctly, ready for step 5.4 |
 
 ### 3.5 Module 5 — Pregnancy prediction AI
 
@@ -529,7 +529,7 @@ rebuilt on 1 November 2026 from this repository alone, and all 20 table counts m
 
 | Held back, because the schema has no place for it | Count | Needs |
 |---|---:|---|
-| Artificial-insemination records / their treatment steps | 59 / 201 | FR4.30–FR4.36 |
+| Artificial-insemination records / their treatment steps | 57 / 201 | FR4.30–FR4.36 |
 | Client orders / order lines | 20 / 379 | FR2.53–FR2.57 |
 | Clients | 35 | FR2.51 |
 | Client-report lines (differences kept as flags) | 189 | FR2.50, FR2.57 |
@@ -541,15 +541,21 @@ rebuilt on 1 November 2026 from this repository alone, and all 20 table counts m
 
 **Open review flags** (awaiting the vet team): 18 possible duplicate sires, 79 values recorded differently in two
 places, 2 donor codes that are not one-to-one, 6 ambiguous clients, 47 client-report differences, 46 transfers
-pregnant at PC1 and not at PC2, 32 treatment cycles linked to no transfer or to two.
+pregnant at PC1 and not at PC2, 32 treatment cycles linked to no transfer or to two, 57 differences between lab
+sheets, 2 client-report lines that match no transfer. That is 289 in all, and 136 transfers carry at least one. With 19
+questions on inseminations, they are listed for the vet team in [review/VET_QUESTIONS.md](review/VET_QUESTIONS.md).
 
-**Known data problems:** the dataset build misreads the May 2026 insemination group and counts two client-view
-rows twice (OI-4); of the 41 inseminations, 22 have no result, and 18 of those name no sire or technician, so some may
-not have taken place (OI-4); 10 CL sizes are rounded to 0.1 mm by the database (DR-1).
+**Known data problems:** of the 41 inseminations, 22 have no result, and 18 of those name no sire or technician, so some
+may not have taken place (OI-4); 10 CL sizes are rounded to 0.1 mm by the database (DR-1).
 
-**Fixed on 5 November (PLAN 0.5, DEC-80):** the datasets' status columns now say "No result" instead of "Open". This
-database's result columns never used that meaning. It still holds 22 old copies in `case_metadata` (12 `pregnancy_status`,
-10 `latest_status`), which nothing reads, until it is next rebuilt.
+**Fixed on 5 November (PLAN 0.5):** the dataset build reads the May 2026 insemination group correctly and links the two
+client-view rows to the inseminations they repeat. `ai_records.csv` now has 57 records; of the 41 inseminations, 14 are
+pregnant, 5 not pregnant and 22 have no result. The status columns say "No result" instead of "Open" (DEC-80).
+
+**Checked the same day:** a separate database rebuilt from the corrected files matched this one in the row counts of all
+37 tables and in every PC1 and PC2 result, and a second import inserted nothing
+(`OVULITE_DATASETS/_audit/import_runs/2026-11-05_*`). So this database was left as it is. It still holds 22 old copies of
+the word in `case_metadata` (12 `pregnancy_status`, 10 `latest_status`), which nothing reads, until it is next rebuilt.
 
 ---
 
@@ -588,7 +594,8 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 
 | Item | Status |
 |---|---|
-| Backend tests | **521 passed, 78 skipped, 0 failed** on 5 November 2026 (4 to 10 minutes). 54 of the skips are the live checks, which run only against a running app |
+| Backend tests | **524 passed, 75 skipped, 0 failed** on 5 November 2026 (4 to 10 minutes). 54 of the skips are the live checks, which run only against a running app. On a fresh clone it is 521 and 78: 3 grading tests skip until the images are unpacked (RUNNING.md §9) |
+| Dataset validation (`OVULITE_DATASETS/_audit/validate_datasets.py`) | **80 checks, all passed** on 5 November 2026. A separate rebuild matched the development database (§5) |
 | ML tests | 5 passed on 5 November 2026 |
 | Live API checks (`backend/tests/e2e/`) | 5 November 2026, on the QA copy: **20 passed, 34 known gaps, 0 failed**. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed |
 | Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 5 November 2026: **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 2 known gaps open: SEC-17 (2.1), FR7.22 (2.3). The landing page is checked for any percentage and for the claims it used to make up. Viewer screens showing staff data: `/transfers`, `/transfers/1`, `/animals`, `/recipients`, `/embryos`, `/opu`, `/lab/batches`, `/pregnancy`, `/farms`, `/clients`, `/quality/issues`, `/dashboard` |
@@ -604,7 +611,7 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 ## 8. Repository clean-up candidates
 
 Inside this repository only. Each item needs approval, and the ones that touch code need the test suite run
-afterwards. The remaining clean-up is scheduled in [PLAN.md](PLAN.md) Phase 0 (steps 0.5 and 0.6).
+afterwards. The remaining clean-up is scheduled in [PLAN.md](PLAN.md) Phase 0 (step 0.6).
 
 **Done on 1 November 2026:**
 - the four merged local branches deleted;

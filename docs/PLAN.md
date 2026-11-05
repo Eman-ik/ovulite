@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | Current. The order in which Ovulite is cleaned up, repaired and completed. |
-| **Version** | 1.4, 5 November 2026 |
-| **Based on** | [STATUS.md](STATUS.md) 1.5 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.4, [DECISIONS.md](DECISIONS.md) |
+| **Version** | 1.5, 5 November 2026 |
+| **Based on** | [STATUS.md](STATUS.md) 1.6 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.5, [DECISIONS.md](DECISIONS.md) |
 | **Approved** | Sequence approved by the owner on 1 November 2026 (DEC-57). Each step still needs the owner's go-ahead before it starts. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The progress log (§3) is updated at the end of every step. |
 
@@ -56,13 +56,14 @@
 
 ## 3. Progress log
 
-**Where things stand (5 November 2026).** Steps 0.1 to 0.4 are done and committed locally, not pushed. The documents are
-up to date. **On hold by the owner:** the frontend (Phase 4, DEC-79) and the embryo grader (step 6.3, DEC-78). **Step 0.5:**
-the wording of "Open" in the datasets is done and committed. **Next:** the rest of step 0.5, when the owner gives the
-go-ahead.
+**Where things stand (5 November 2026).** Steps 0.1 to 0.5 are done and committed locally, not pushed. The documents
+are up to date. **On hold by the owner:**
+the frontend (Phase 4, DEC-79) and the embryo grader (step 6.3, DEC-78). **With the owner:** arranging the vet team's
+session and supplying the insemination results (`review/`). **Next:** step 0.6, when the owner gives the go-ahead.
 
 | Date | Step | Result | STATUS / documents |
 |---|---|---|---|
+| 2026-11-05 | 0.5 Data hygiene, the rest | Done. The dataset build reads the May 2026 insemination group correctly (6 rows recover technician, check date, follicle side and size, sire and result) and links the 2 client-view rows to the inseminations they repeat, keeping what they add. `ai_records.csv` goes from 59 rows to 57 records; of the 41 inseminations, 14 are pregnant, 5 not pregnant and 22 have no result. A cell-by-cell comparison shows only the 8 expected records changed and the other 19 CSVs identical. Two new validation checks catch these faults and were shown to fail on the old data; all 80 pass. A separate database rebuilt from the corrected files matched `ovulite_dev` in the row counts of all 37 tables and in every PC1 and PC2 result, and a second import inserted nothing, so `ovulite_dev` was left as it is. Lists written for people to answer: 308 questions for the vet team and the 22 inseminations with no result. Backend 524 passed, 75 skipped (the same 599 tests; 3 grading tests run now that the images are unpacked); ML 5 passed. The frontend and live checks were not rerun: no application code or database changed. The vet session is for the owner to arrange | STATUS 1.6 (§1, FR4.36, §5, §7, §8); DECISIONS 1.5 (DEC-57, §9); SRS 2.5 (OI-4); idea 2.4 (§2, §11); `CLAUDE.md`; `OVULITE_DATASETS/` documents and scripts; `review/`; README |
 | 2026-11-05 | 0.5 Data hygiene, first part: the word "Open" | The datasets' status columns now say "No result" instead of "Open" (DEC-80). The unchanged build first reproduced every file exactly, so any later difference comes from this change. A cell-by-cell comparison with the committed files found 546 cells changed, in 5 columns of 4 files, and nothing else. All validation checks pass; PC1 stays 263 ÷ 919 = 28.6%; the offline dry run gives the same table counts, flags and held-back records; 57 dataset and acceptance tests pass. The full suite was not rerun, because no application code changed | STATUS 1.5 (§5); DECISIONS 1.4 (DEC-80, §9); SRS 2.4 (DR-33, Appendix C, OI-4); idea 2.3 (§15); `CLAUDE.md`; `OVULITE_DATASETS/` documents and scripts; README |
 | 2026-11-05 | Documentation update (not a PLAN step) | The owner paused the frontend and the grader and asked for the documentation to be finished first. Recorded the grader evaluation, the owner's target and the frontend direction. Corrected what the check found out of date: the dataset card (removed features, wrong links, and a claim about the herd's breeds that the workbook does not support), the security review's states, old database paths in the proposals, the tests README, the pull request template, and this plan's overstatement that the embryo description needs lab photos. No application code changed | STATUS 1.4; DECISIONS 1.3 (DEC-78, DEC-79, §9); SRS 2.3 (OI-19, OI-20); idea 2.2 (§11); RUNNING 1.2 (§9); dataset card; SCHEMA_PROPOSAL; SECURITY_REVIEW; FRONTEND_RESTRUCTURE; `CLAUDE.md`; `frontend/README.md`; `backend/tests/README.md`; `frontend/public/images/CREDITS.md`; pull request template; README |
 | 2026-11-05 | 0.4 Misleading screens and dead code | Done, and wider than the step listed: reading the whole landing page found false record counts and success rates, testimonials from invented people, wrong model names, a retraining claim and about 14 dead footer links, all removed. It keeps its design and now offers "Request access" and "Sign in". The agent API, its package and its Docker requirements file deleted (the Docker image was not rebuilt here: Docker does not start in this environment). The floating "Ovulite Assistant" on the prediction page removed: it looked like an AI chat but assembled canned text in the browser. A first pass missed it, because its position was set in the page's own stylesheet, so the walkthrough now fails on any floating button. Similar-image search deleted; "similar cases" on a case page and in a prediction are a different feature and stay. The grading screen's fields that saved nothing removed, and its "not trained" message moved into view. The walkthrough now fails on any percentage on the landing page. Backend 521 passed, 78 skipped; ML 5 passed; live API 20 passed, 34 known gaps; walkthrough 290 visits, 0 unexpected failures, 2 known gaps; type check, lint and build clean. Committed with the owner's permission, not pushed | STATUS 1.3 (§1, FR1.10, FR6.13, FR7.33, FR11.1, FR11.13, SEC-10, SEC-18, USE-13, MAINT-5, §6, §7, §8); DECISIONS (DEC-07, DEC-57, DEC-76, §9); `CLAUDE.md`; `frontend/e2e/README.md`; README |
@@ -85,7 +86,7 @@ the QA harness pass; STATUS is refreshed.
 | **0.2** | Development setup and repository leftovers | ✅ Done 2 November 2026 (§3): live checks split between `backend/tests/e2e/` and `frontend/e2e/` (DEC-58), replacing `scripts/smoke_test.py`; `RUNNING.md`; Docker database bound to 127.0.0.1, with a root `.env.example`; the stale worktree and the two old database folders removed (owner's request) | MAINT-5, SEC-19, DEC-55, DEC-58 |
 | **0.3** | Configuration that misleads | ✅ Done 5 November 2026 (§3): the SQLite fallback removed, so the backend refuses to start without a reachable database; one working script for the development logins; demonstration Google login off unless explicitly enabled, and its button removed from the public sign-up page; no server paths or exception text in model, quality-control, database-health and Google-token errors | REL-11, FR1.23, SEC-18, FR6.19 |
 | **0.4** | Misleading screens and dead code | ✅ Done 5 November 2026 (§3): landing page cleared of invented figures, the mock dashboard, fabricated testimonials, false claims and dead links; "Forgot password?" and the Terms line removed; Client Orders, Artificial Insemination and Decision Support hidden until built; general agent API and the floating "Ovulite Assistant" retired; similar-image search removed; the grading screen's form that saved nothing removed | FR7.33, USE-13, DEC-07, FR6.13, FR11.13 |
-| **0.5** | Data hygiene | **Part done 5 November 2026 (§3):** the meaning of "Open" in `OVULITE_DATASETS` is aligned (DEC-80). **Still to do, after the owner's go-ahead:** fix the dataset build for the May 2026 insemination group and the repeated client-view rows; check a rebuild in a separate database against the import reports, leaving `ovulite_dev` alone unless the counts differ; give the owner the list of the 22 inseminations with no result; prepare the vet team's question list (136 transfers carry review flags, and the import report holds 289 questions of 9 kinds), for a session the owner arranges | OI-4, DR-33, FR2.48 |
+| **0.5** | Data hygiene | ✅ Done 5 November 2026 (§3): the meaning of "Open" in `OVULITE_DATASETS` aligned (DEC-80); the May 2026 insemination group and the repeated client-view rows fixed in the build; a rebuild in a separate database matched `ovulite_dev`, which was left as it is; [the 22 inseminations with no result](review/insemination_results_needed.csv) and [the vet team's 308 questions](review/VET_QUESTIONS.md) listed (136 transfers carry review flags). The session itself is for the owner to arrange | OI-4, DR-33, FR2.48 |
 | **0.6** | Continuous integration and baseline | CI triggers on the branch actually used; CI runs the backend and ML tests, the frontend type check, lint and build, and the QA harness's API sweep; STATUS refreshed | MAINT-7 |
 
 ## 5. Phase 1 — Consolidate the other branch
@@ -151,7 +152,7 @@ Built into the new frontend, one feature at a time.
 | **5.1** | Public and viewer results pages, and consultation requests | FR7.30–FR7.33, FR1.12, FR1.18, FR1.23, FR1.25 |
 | **5.2** | Clients, orders and order progress; client reports with their history | FR2.51–FR2.59, FR10.14–FR10.16 |
 | **5.3** | Frozen embryo bank | FR3.16–FR3.23 |
-| **5.4** | Artificial insemination, including the 22 results the programme supplies | FR4.30–FR4.36, FR7.29 |
+| **5.4** | Artificial insemination, including the [22 results the programme supplies](review/insemination_results_needed.csv) | FR4.30–FR4.36, FR7.29 |
 | **5.5** | Field workflow: synchrony and CL-side warnings, overrides, cancelled transfers, lost to follow-up, check method, overdue lists, treatment-cycle outcome | FR4.16–FR4.29 |
 | **5.6** | Data quality: review-flag resolution, corrections and void, import improvements, the completeness view | FR2.27–FR2.50, FR7.25 |
 | **5.7** | Quality control: alert lifecycle, 2-of-3 triangulation, confound check; protocol comparison ladder with IPW and AIPW (built here, DEC-55) | FR8.2–FR8.17, FR7.14 |
@@ -188,7 +189,7 @@ No step retrains, promotes or replaces a model without the owner's approval (DEC
 | ARCHITECTURE.md | Step 3.1 | To write. It describes the schema that step 3.2 approves |
 | Frontend structure and design specification | Step 4.1 | To write. On hold (DEC-79); the owner's direction is recorded in steps 4.1 and 4.4 and DEC-79 |
 | TEST_PLAN.md, user guides | Phase 7 | To write. They describe the finished screens, so they follow Phases 4 and 5 |
-| **Commit of the documentation** | Only with permission (DEC-56). A checkpoint of steps 0.1 to 0.3 included the documents (DEC-75) | Checkpoints of steps 0.1 to 0.3, of step 0.4, and of the documentation update with the first part of step 0.5 made 5 November 2026, not pushed. Final commit waits until the owner declares the documentation final |
+| **Commit of the documentation** | Only with permission (DEC-56). A checkpoint of steps 0.1 to 0.3 included the documents (DEC-75) | Checkpoints of steps 0.1 to 0.3, of step 0.4, of the documentation update with the first part of step 0.5, and of the rest of step 0.5 made 5 November 2026, not pushed. Final commit waits until the owner declares the documentation final |
 
 ## 13. Decisions needed along the way
 
@@ -200,6 +201,7 @@ No step retrains, promotes or replaces a model without the owner's approval (DEC
 | Step 2.2 | Make the ET number required | Yes: four QA transfers were saved without one |
 | Step 3.2 | Embryo status words: the code uses In Culture, Transferable, Assigned, Transferred, Discarded; the SRS says Available, Reserved | Keep the code's words and update the SRS |
 | Step 3.2 | The schema proposal's four changes and every new table | — |
+| Steps 5.4, 5.6 | The vet team's answers ([review/VET_QUESTIONS.md](review/VET_QUESTIONS.md)) and the 22 insemination results | The owner arranges the session and supplies the results. Nothing waits for them before those steps |
 | Step 4.1 | Restarting the frontend, then the items listed before 4.1 in DECISIONS §9: the 20-screen board, sidebar, palette, the word for not pregnant, photos | Owner |
 | Step 4.1 | Structure, theme and page specification | — |
 | Phase 6 | Every retraining or model change | — |

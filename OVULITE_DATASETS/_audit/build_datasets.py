@@ -1192,16 +1192,20 @@ for r in range(len(T[SH])):
              notes=f"Second count column reads {tx(SH, r, 23)}" if tx(SH, r, 23) and tx(SH, r, 23) != tx(SH, r, 21) else None)
 
 # ================================================================= Artificial insemination
-# AI Data has three layouts under one header row (see WORKBOOK_COVERAGE.md):
+# AI Data has four layouts under one header row (see WORKBOOK_COVERAGE.md):
 #   A  rows that follow the header: two treatments, a follicle check (date, DF status, size,
 #      treatment), technician, pregnancy-check date, status;
 #   B  timed-AI rows: every column is a date followed by a treatment, ending in the AI time and "AI";
 #      the technician is under "Additional Notes";
 #   C  the April 2026 group: AI given with the GnRH+AI step, sire under "Tech", technician under
-#      "Preg Check Date".
+#      "Preg Check Date";
+#   D  the May 2026 group: as C, but the technician is under "Tech", the check date under "Preg Check
+#      Date", a note of side, follicle size and sire under "Status" ("Inseminated LDF 10mm 706"), and
+#      the result under "Body Weight (Kg)".
 ai, ai_steps = [], []
 SH = "AI Data"
 use(SH, 0, "Column headings")
+PROCEDURE_NOTE = re.compile(r"ins+eminated\s+([lr]df)\s+([\d.]+)\s*mm\s+(.+)", re.I)
 
 
 def is_dateish(sheet, r, c):
@@ -1237,12 +1241,22 @@ for r in range(1, len(T[SH])):
         fix("ai_records", aid, "technician", f"(Additional Notes) {tech}" if tech else "", tech or "",
             "Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes")
     elif is_dateish(SH, r, 8) and "ai" in key(tx(SH, r, 9)).replace("gnrh", ""):
-        layout, pairs = "C", [(2, 3), (4, 5), (6, 7), (8, 9)]
+        pairs = [(2, 3), (4, 5), (6, 7), (8, 9)]
         ai_date, ai_time = date_time(SH, r, 8)
-        sire_rec, tech, check_date = tx(SH, r, 10), tx(SH, r, 11), None
         notes_extra = tx(SH, r, 14)
-        fix("ai_records", aid, "sire_recorded", f"(Tech) {sire_rec}", sire_rec or "",
-            "April 2026 group: the sire is under Tech and the technician under Preg Check Date")
+        procedure = PROCEDURE_NOTE.fullmatch(tx(SH, r, 12) or "")
+        if procedure:
+            layout = "D"
+            sire_rec, tech = procedure.group(3), tx(SH, r, 10)
+            check_date = to_date(SH, r, 11, dataset="ai_records", record_id=aid, field="pregnancy_check_date")
+            fix("ai_records", aid, "sire_recorded", f"(Status) {tx(SH, r, 12)}", sire_rec,
+                "May 2026 group: side, follicle size and sire are written under Status")
+        else:
+            layout = "C"
+            sire_rec, tech, check_date = tx(SH, r, 10), tx(SH, r, 11), None
+            if sire_rec:
+                fix("ai_records", aid, "sire_recorded", f"(Tech) {sire_rec}", sire_rec,
+                    "April 2026 group: the sire is under Tech and the technician under Preg Check Date")
     else:
         layout, pairs = "A", [(2, 3), (4, 5)]
         trt = tx(SH, r, 9)
@@ -1265,20 +1279,29 @@ for r in range(1, len(T[SH])):
         ai_steps.append({"ai_treatment_id": f"{aid}-T{n}", "ai_record_id": aid, "animal_tag": tx(SH, r, 1), "step": n,
                          "treatment_date": d_, "treatment_time": hm, "treatment": trt_})
     status_raw = tx(SH, r, 12)
+    follicle_status = tx(SH, r, 7) if layout == "A" else None
+    follicle_size = num(SH, r, 8) if layout == "A" else None
+    weight = num(SH, r, 13)
+    if layout == "D":
+        size = float(procedure.group(2))
+        follicle_status, follicle_size = procedure.group(1).upper(), int(size) if size.is_integer() else size
+        fix("ai_records", aid, "follicle_size_mm", f"(Status) {status_raw}", follicle_size,
+            "May 2026 group: side, follicle size and sire are written under Status")
+        notes_extra = "; ".join(filter(None, [notes_extra, f"Status column reads: {status_raw}"]))
+        status_raw, weight = tx(SH, r, 13), None
+        fix("ai_records", aid, "pregnancy_result_recorded", f"(Body Weight) {status_raw}", status_raw,
+            "May 2026 group: the result is written under Body Weight (Kg)")
     st, kind = pregnancy(status_raw)
-    note = None
-    if status_raw and key(status_raw).startswith("inseminated"):
-        st, note = NO_RESULT, "Status column holds procedure detail, not a check result"
     ai.append({"ai_record_id": aid, "client_id": None, "animal_tag": tx(SH, r, 1),
                "protocol_start_date": steps_out[0][0] if steps_out else None,
                "follicle_check_date": date_time(SH, r, 6)[0] if layout == "A" else None,
-               "follicle_status_recorded": tx(SH, r, 7) if layout == "A" else None,
-               "follicle_size_mm": num(SH, r, 8) if layout == "A" else None,
+               "follicle_status_recorded": follicle_status,
+               "follicle_size_mm": follicle_size,
                "inseminated": "Yes" if ai_date else None, "insemination_date": ai_date, "insemination_time": ai_time,
                "sire_recorded": sire_rec, "technician": tech, "pregnancy_check_date": check_date,
-               "pregnancy_result_recorded": status_raw, "pregnancy_status": st, "body_weight_kg": num(SH, r, 13),
+               "pregnancy_result_recorded": status_raw, "pregnancy_status": st, "body_weight_kg": weight,
                "days_in_calf_recorded": num(SH, r, 15), "days_in_pregnancy_months": num(SH, r, 16), "days_in_pregnancy": None,
-               "notes": "; ".join(filter(None, [notes_extra, note])) or None})
+               "notes": notes_extra or None})
 SH = "Omar Riaz"
 h = find_header(SH, ["dam id", "sire id", "ai date"])
 mark_layout(SH, h, "Client heading")
@@ -1286,10 +1309,27 @@ use(SH, h, "Column headings")
 for r in range(h + 1, len(T[SH])):
     if not row_nonempty(SH, r):
         continue
+    st, _ = pregnancy(tx(SH, r, 3))
+    same = [a for a in ai if a["animal_tag"] == tx(SH, r, 0) and a["insemination_date"] == to_date(SH, r, 2)]
+    if len(same) == 1:
+        # A client's view of an insemination AI Data already holds: linked to it, not counted again (FR4.36).
+        rec, sire = same[0], tx(SH, r, 1)
+        use(SH, r, "ai_records.csv (same insemination as an AI Data row)")
+        src("ai_records", rec["ai_record_id"], SH, r)
+        rec["client_id"], rec["days_in_pregnancy"] = "CL-OMAR-RIAZ", num(SH, r, 4)
+        if not rec["sire_recorded"]:
+            rec["sire_recorded"] = sire
+            fix("ai_records", rec["ai_record_id"], "sire_recorded", f"(Omar Riaz) {sire}", sire,
+                "The sire is written only on the client's sheet")
+        elif sire not in rec["sire_recorded"]:
+            conflict("Insemination sire: client sheet vs AI Data", rec["ai_record_id"], rec["sire_recorded"], sire, "AI Data kept")
+        if st != rec["pregnancy_status"]:
+            conflict("Insemination result: client sheet vs AI Data", rec["ai_record_id"], rec["pregnancy_status"], st, "AI Data kept")
+        rec["notes"] = "; ".join(filter(None, [rec["notes"], f"Client sheet Omar Riaz: sire {sire}, {tx(SH, r, 3)}, DIP {tx(SH, r, 4)}"]))
+        continue
     aid = f"AI-{len(ai) + 1:03d}"
     use(SH, r, "ai_records.csv")
     src("ai_records", aid, SH, r)
-    st, _ = pregnancy(tx(SH, r, 3))
     ai.append({"ai_record_id": aid, "client_id": "CL-OMAR-RIAZ", "animal_tag": tx(SH, r, 0), "protocol_start_date": None,
                "follicle_check_date": None, "follicle_status_recorded": None, "follicle_size_mm": None, "inseminated": "Yes",
                "insemination_date": to_date(SH, r, 2), "insemination_time": None, "sire_recorded": tx(SH, r, 1),

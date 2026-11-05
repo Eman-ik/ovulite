@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. This is the single source of truth for what Ovulite is, why it exists and who it is for. |
-| **Version** | 2.3, 5 November 2026 |
+| **Version** | 2.4, 5 November 2026 |
 | **Replaces** | The earlier idea draft (22 October 2026), and the idea sections of the original SRS and of the 60% report. The old documents are in [archive/](archive/). |
 | **Detail** | What the system must do, requirement by requirement, is in [SRS.md](SRS.md). |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -96,7 +96,7 @@ The programme loses money and cannot see why.
   selection, embryo handling or protocol choice are worth finding. Telling them apart from noise needs
   connected, honest records.
 - **The work has outgrown spreadsheets.** In just over a year the programme recorded 931 transfers, 1,351
-  recipient treatment cycles, 163 lab sessions, 59 insemination rows and 20 client orders. Keeping these
+  recipient treatment cycles, 163 lab sessions, 57 insemination records and 20 client orders. Keeping these
   consistent by hand is no longer possible.
 - **The programme sells pregnancies to clients.** An order is for a number of confirmed pregnancies, often
   with leftover embryos stored for the client for up to two years. The client's question is "how far along is
@@ -396,7 +396,7 @@ contents as of 22 May 2026, the last transfer date in the workbook.
 | Lab sessions (egg collection and IVF) | 163 | From four lab sheets |
 | Client orders | 20 | 350 pregnancies ordered, 379 donor and sire pairing lines |
 | Client pregnancy reports | 9 | 189 lines, linked to the transfer register |
-| Insemination rows | 59 | 41 inseminations, 19 with a recorded result; the missing results are being added by hand |
+| Insemination records | 57 | 41 inseminations, 19 with a recorded result; the missing results are being added by hand |
 | Pregnancy losses / calvings | 13 / 10 | 12 losses and all 10 calvings undated |
 | Transfers with open data questions | 136 | Imported as review flags, not resolved |
 

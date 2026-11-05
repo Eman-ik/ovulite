@@ -7,7 +7,8 @@ value back to the workbook is here.
 |---|---|
 | `build_datasets.py` | Reads `docs/dataset/ET Summary.ods` (read-only, checksum verified before and after) and writes every CSV |
 | `ods_read.py` | Dependency-free .ods reader. Reads typed values for dates and numbers, displayed text for identifiers |
-| `validate_datasets.py` | The 78 validation checks; writes `validation_results.txt` |
+| `validate_datasets.py` | The 80 validation checks; writes `validation_results.txt` |
+| `write_review_lists.py` | Writes `docs/review/`: the vet team's questions and the inseminations with no result. An existing CSV may hold answers, so it is kept unless `--force` is given |
 | `write_docs.py` | Generates DATA_DICTIONARY.md and WORKBOOK_COVERAGE.md; fails if a column is undocumented |
 | `record_sources.csv` | Every output record → workbook sheet and row |
 | `value_corrections.csv` | Every value changed or blanked: recorded value, output value, reason |

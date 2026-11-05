@@ -1,5 +1,5 @@
 Datasets: 20
-  ai_records                       59 rows   20 columns
+  ai_records                       57 rows   20 columns
   ai_treatments                   201 rows    7 columns
   animals                        1057 rows    9 columns
   client_order_lines              379 rows   21 columns
@@ -23,7 +23,7 @@ Datasets: 20
 [PASS] Source workbook unchanged: sha256 71266101434f3375…
 [PASS] All 38 worksheets reviewed: 38 sheets in sheet_coverage.csv
 [PASS] Every non-empty workbook row accounted for: 3481 of 3481 non-empty rows used or recognised as layout; 0 unmapped
-[PASS] Dates are ISO YYYY-MM-DD: 18950 date cells; malformed: []
+[PASS] Dates are ISO YYYY-MM-DD: 18954 date cells; malformed: []
 [PASS] Dates fall in a plausible window (2023-2027): outside: []
 [PASS] No farm names left in semen type: 0 rows
 [PASS] Sire BW EPD is numeric where present: []
@@ -40,7 +40,7 @@ Datasets: 20
 [PASS] recipient_treatments: treatment_id unique and filled: 4375 ids, 0 duplicated []
 [PASS] embryo_transfers: transfer_id unique and filled: 931 ids, 0 duplicated []
 [PASS] pregnancy_followups: followup_id unique and filled: 1205 ids, 0 duplicated []
-[PASS] ai_records: ai_record_id unique and filled: 59 ids, 0 duplicated []
+[PASS] ai_records: ai_record_id unique and filled: 57 ids, 0 duplicated []
 [PASS] ai_treatments: ai_treatment_id unique and filled: 201 ids, 0 duplicated []
 [PASS] client_orders: order_id unique and filled: 20 ids, 0 duplicated []
 [PASS] client_order_lines: order_line_id unique and filled: 379 ids, 0 duplicated []
@@ -83,7 +83,9 @@ Datasets: 20
 [PASS] embryo_transfers: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('Open', 'Not Pregnant'): 656, ('Pregnant', 'Pregnant'): 263, ('(blank)', 'No result'): 8, ('Recheck', 'No result'): 4}
 [PASS] pregnancy_followups: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('Open', 'Not Pregnant'): 706, ('Pregnant', 'Pregnant'): 423, ('(blank)', 'No result'): 47, ('Calved', '(none)'): 8, ('Recheck', 'No result'): 4, ('Stillbirth', '(none)'): 2, ('Abort at 150 Day', '(none)'): 2, ('Abort 152 days', '(none)'): 2}
 [PASS] client_pregnancy_reports: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('Pregnant', 'Pregnant'): 159, ('Open', 'Not Pregnant'): 23, ('(blank)', '(none)'): 7}
-[PASS] ai_records: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('(blank)', 'No result'): 37, ('Pregnant', 'Pregnant'): 11, ('Non Pregnant', 'Not Pregnant'): 4, ('Open', 'Not Pregnant'): 1, ('Inseminated LDF 10mm 706', 'No result'): 1, ('Inseminated RDF 10mm Sk1', 'No result'): 1, ('Inseminated RDF 12mm 706', 'No result'): 1, ('Inseminated LDF 10mm White lion', 'No result'): 1}
+[PASS] ai_records: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('(blank)', 'No result'): 37, ('Pregnant', 'Pregnant'): 14, ('Non Pregnant', 'Not Pregnant'): 4, ('Open', 'Not Pregnant'): 2}
+[PASS] ai_records: one record per animal and insemination date (a client's view is linked, not counted again): 57 records, repeated: []
+[PASS] ai_records: no procedure note in the result column: []
 [PASS] A later loss never overwrites a positive PC1: 13 transfers with a loss, PC1 status of those: {'Pregnant': 13}; positive PC1 shown as anything else: 0
 [PASS] embryo_transfers.cl_size_mm numeric within 5-50: 885 values; non-numeric []; outside []
 [PASS] embryo_transfers.weight_kg numeric within 100-900: 87 values; non-numeric []; outside []
@@ -97,7 +99,7 @@ Datasets: 20
 [PASS] ivf_lab_batches.cleaved numeric within 0-200: 93 values; non-numeric []; outside []
 [PASS] ivf_lab_batches.cleavage_rate numeric within 0-1: 91 values; non-numeric []; outside []
 [PASS] ivf_lab_batches.a_grade_embryos numeric within 0-100: 139 values; non-numeric []; outside []
-[PASS] ai_records.follicle_size_mm numeric within 3-30: 8 values; non-numeric []; outside []
+[PASS] ai_records.follicle_size_mm numeric within 3-30: 14 values; non-numeric []; outside []
 [PASS] ai_records.body_weight_kg numeric within 100-900: 14 values; non-numeric []; outside []
 [PASS] pregnancy_followups.days_after_transfer numeric within 0-320: 1006 values; non-numeric []; outside []
 [PASS] Cleaved never exceeds oocytes in culture: []
@@ -114,7 +116,7 @@ Dashboard KPIs computed from the CSVs alone
   Frozen: 133/456 = 29.2% (no result 12)
   pregnancy losses recorded 13; calvings recorded 10
   OPU sessions 274 (lab reports 163, from transfer records 111); IVF batches 163
-  AI records 59 (kept out of ET rates); AI pregnant 11
+  AI records 57 (kept out of ET rates); AI pregnant 14
   transfers per month: {'2025-05': 31, '2025-06': 9, '2025-07': 11, '2025-09': 16, '2025-10': 80, '2025-11': 166, '2025-12': 165, '2026-02': 10, '2026-03': 225, '2026-04': 205, '2026-05': 13}
   workbook's own 'Breakdown of IVF Pregnancies': First PD 242, 2nd PD 189, Abortions 53 (reported totals; not recomputed or reconciled)
 

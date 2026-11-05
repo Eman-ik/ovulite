@@ -3,7 +3,7 @@
 Source: `docs/dataset/ET Summary.ods` (38 worksheets), SHA-256 `71266101434f33752958cb44ed6df727c2def6c8e7ebf4174282fff4af702c4e`,
 checked before and after the build: **unchanged**. No database was read or written.
 
-Built by `_audit/build_datasets.py` and checked by `_audit/validate_datasets.py` on 2026-10-28: **78 checks, all passed**
+Built by `_audit/build_datasets.py` and checked by `_audit/validate_datasets.py` on 2026-11-05: **80 checks, all passed**
 (`_audit/validation_results.txt`). Both scripts can be re-run at any time.
 
 ## 1. Record counts
@@ -14,7 +14,7 @@ Built by `_audit/build_datasets.py` and checked by `_audit/validate_datasets.py`
 | ET Data (PC1, PC2, losses, calvings) | — | pregnancy_followups.csv | 1,205 | 0 |
 | Recipients Data | 1,351 treatment cycles | recipient_treatment_cycles.csv | 1,351 | 0 |
 | Recipients Data (treatment steps) | up to 4 per cycle | recipient_treatments.csv | 4,375 | 0 |
-| AI Data + Omar Riaz | 57 + 2 | ai_records.csv / ai_treatments.csv | 59 / 201 | 0 |
+| AI Data + Omar Riaz | 57 + 2 | ai_records.csv / ai_treatments.csv | 57 / 201 | 0 (the 2 Omar Riaz rows repeat inseminations in AI Data, so they are linked to those records, and what they add is kept) |
 | Easter Dairy 2 OPU, Ghani DairyIVF, Matrix Dairy, Sheet34 | 24 + 51 + 89 + 89 session rows | opu_sessions.csv (lab), ivf_lab_batches.csv | 163, 163 | 0 (Matrix Dairy and Sheet34 rows describing the same session were combined, not dropped) |
 | ET Data (donor + OPU date) | — | opu_sessions.csv (from transfers) | 111 | — |
 | 9 client pregnancy reports | 189 report lines | client_pregnancy_reports.csv | 189 | 0 |
@@ -69,7 +69,7 @@ All 26 foreign-key links resolve (no orphan IDs). `animals.csv` equals recipient
 - In the treatment log, 'Aborted' (8) is shown as `Pregnant` with the abort date, because an abortion means the
   pregnancy had been confirmed.
 
-## 5. Values corrected (1,256, every one in `_audit/value_corrections.csv`)
+## 5. Values corrected (1,258, every one in `_audit/value_corrections.csv`)
 
 | Correction | Count |
 |---|---|
@@ -81,7 +81,7 @@ All 26 foreign-key links resolve (no orphan IDs). `animals.csv` equals recipient
 | 'No' in the CL-size column; left blank | 49 |
 | Spreadsheet errors (#VALUE!) in lab cleavage rates; left blank | 40 |
 | Farm name typed in the semen-type column (Zayyan and Wali rows); semen type not recorded | 32 |
-| AI Data rows in other layouts (sire, technician and AI time found in other columns) | 33 |
+| AI Data rows in other layouts (sire, technician, AI time, follicle size and result found in other columns) | 35 |
 | Two embryo stages written for one transfer ('6,7'); kept as written | 6 |
 | Unrecognisable dates ('AI', 'Natural', names in date columns); left blank | 5 |
 | One abortion in the expected-calving cell; recorded as a loss | 1 |

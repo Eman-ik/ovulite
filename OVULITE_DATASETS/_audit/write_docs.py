@@ -285,7 +285,7 @@ PURPOSE = {
     "Muhammad Arsalan": "Order sheet for Muhammad Arsalan.",
     "Ghulam Mohyuddin": "Order sheet for Ghulam Mohyuddin.",
     "Ali Nasir": "Order sheet for Ali Nasir.",
-    "AI Data": "Artificial insemination records (three layouts under one header).",
+    "AI Data": "Artificial insemination records (four layouts under one header).",
     "SFQ": "Pairing plan for Sardar Fahad (SFQ).",
     "Omar Riaz": "Artificial insemination records for Omar Riaz.",
 }
@@ -355,7 +355,7 @@ md += ["", "## Kinds of sheet", "",
        "marked as inferred in DATA_DICTIONARY.md. Two columns are kept without a meaning.",
        "- **Matrix Dairy / Sheet34** describe the same sessions; they were merged into one session each, Sheet34's values kept "
        "where they disagree (listed in `_audit/recording_conflicts.csv`).",
-       "- **AI Data**: three layouts under one header (see DATA_VALIDATION_REPORT.md).",
+       "- **AI Data**: four layouts under one header (see `_audit/build_datasets.py`).",
        "- **Comparison**: dates written without a year ('26 Oct'); kept as written.",
        "- **Waleed**: the column headed 'DIM' holds the transfer date, written month/day/year.", ""]
 (OUT / "WORKBOOK_COVERAGE.md").write_text("\n".join(md) + "\n", encoding="utf-8")

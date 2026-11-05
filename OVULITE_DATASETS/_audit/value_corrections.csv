@@ -1236,22 +1236,24 @@ ai_records,AI-034,technician,(Additional Notes) Ahmad,Ahmad,Timed-AI row: the AI
 ai_records,AI-035,technician,(Additional Notes) Talal,Talal,Timed-AI row: the AI time is in the Tech column and the technician under Additional Notes
 ai_records,AI-037,sire_recorded,(Tech) 706 Conventional,706 Conventional,April 2026 group: the sire is under Tech and the technician under Preg Check Date
 ai_records,AI-038,sire_recorded,(Tech) SK1,SK1,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-039,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
 ai_records,AI-040,sire_recorded,(Tech) Lotto Sexed,Lotto Sexed,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-041,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-042,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-043,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-044,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
 ai_records,AI-045,sire_recorded,(Tech) SK1,SK1,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-046,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-047,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-048,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-049,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-050,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-051,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-052,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-053,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-054,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-055,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-056,sire_recorded,(Tech) None,,April 2026 group: the sire is under Tech and the technician under Preg Check Date
-ai_records,AI-057,sire_recorded,(Tech) Talal,Talal,April 2026 group: the sire is under Tech and the technician under Preg Check Date
+ai_records,AI-046,sire_recorded,(Status) Inseminated LDF 10mm 706,706,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-046,follicle_size_mm,(Status) Inseminated LDF 10mm 706,10,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-046,pregnancy_result_recorded,(Body Weight) Pregnant,Pregnant,May 2026 group: the result is written under Body Weight (Kg)
+ai_records,AI-049,sire_recorded,(Status) Inseminated RDF 10mm Sk1,Sk1,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-049,follicle_size_mm,(Status) Inseminated RDF 10mm Sk1,10,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-049,pregnancy_result_recorded,(Body Weight) Pregnant,Pregnant,May 2026 group: the result is written under Body Weight (Kg)
+ai_records,AI-050,sire_recorded,(Status) Inseminated RDF 12mm 706,706,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-050,follicle_size_mm,(Status) Inseminated RDF 12mm 706,12,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-050,pregnancy_result_recorded,(Body Weight) Pregnant,Pregnant,May 2026 group: the result is written under Body Weight (Kg)
+ai_records,AI-054,sire_recorded,(Status) Inseminated LDF 10mm White lion,White lion,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-054,follicle_size_mm,(Status) Inseminated LDF 10mm White lion,10,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-054,pregnancy_result_recorded,(Body Weight) Pregnant,Pregnant,May 2026 group: the result is written under Body Weight (Kg)
+ai_records,AI-055,sire_recorded,(Status) Inseminated RDF 15mm White Lion,White Lion,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-055,follicle_size_mm,(Status) Inseminated RDF 15mm White Lion,15,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-055,pregnancy_result_recorded,(Body Weight) Pregnant,Pregnant,May 2026 group: the result is written under Body Weight (Kg)
+ai_records,AI-057,sire_recorded,(Status) Insseminated RDF 10mm 706,706,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-057,follicle_size_mm,(Status) Insseminated RDF 10mm 706,10,"May 2026 group: side, follicle size and sire are written under Status"
+ai_records,AI-057,pregnancy_result_recorded,(Body Weight) Open,Open,May 2026 group: the result is written under Body Weight (Kg)
+ai_records,AI-031,sire_recorded,(Omar Riaz) 706,706,The sire is written only on the client's sheet

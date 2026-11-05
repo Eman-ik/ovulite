@@ -37,7 +37,7 @@ Two things to know before using them:
 
 ```bash
 python OVULITE_DATASETS/_audit/build_datasets.py     # workbook -> CSVs and audit files
-python OVULITE_DATASETS/_audit/validate_datasets.py  # 78 checks
+python OVULITE_DATASETS/_audit/validate_datasets.py  # 80 checks
 python OVULITE_DATASETS/_audit/write_docs.py         # DATA_DICTIONARY.md and WORKBOOK_COVERAGE.md
 ```
 
