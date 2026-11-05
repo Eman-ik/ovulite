@@ -242,7 +242,7 @@ Recipient synchronisation cycles from the treatment log (Recipients Data). One r
 | `embryo_type_recorded` | Fresh / Frozen / DT / Vit, as written in the workbook. | 51% | Vit |
 | `et_technician` | ET technician. | 40% | Yaseen |
 | `pregnancy_check_result_recorded` | Pregnancy check result as written in the workbook. | 32% | Pregnant |
-| `pregnancy_status` | Pregnant / Not Pregnant / Open (see DASHBOARD_METRICS.md). 'Aborted' is shown as Pregnant with an abort date. | 60% | Pregnant |
+| `pregnancy_status` | Pregnant / Not Pregnant / No result (see DASHBOARD_METRICS.md). 'Aborted' is shown as Pregnant with an abort date. | 60% | Pregnant |
 | `pregnancy_check_date` | Date of the pregnancy check. | 35% | 2025-05-31 |
 | `expected_calving_date` | Expected calving date. | 2% | 2026-02-07 |
 | `heat_after_et` | Heat seen after transfer. | 6% | No |
@@ -309,14 +309,14 @@ Every embryo transfer in the ET register (ET Data sheet). One row = one embryo t
 | `et_assistant` | Assistant. | 100% | Hamid |
 | `pc1_date` | First pregnancy check date. | 81% | 2025-06-20 |
 | `pc1_result_recorded` | First check result as written in the workbook (Pregnant / Open / Recheck / blank). | 99% | Pregnant |
-| `pregnancy_status` | Status at the first check: Pregnant, Not Pregnant (recorded 'Open'), or Open (no confirmed result). Never changed by a later loss. | 100% | Pregnant |
+| `pregnancy_status` | Status at the first check: Pregnant, Not Pregnant (recorded 'Open'), or No result (no confirmed result). Never changed by a later loss. | 100% | Pregnant |
 | `pc2_date` | Second check date. | 27% | 2026-02-25 |
 | `pc2_result_recorded` | Second check as written in the workbook; may hold Calved, Stillbirth or an abortion. | 25% | Calved |
 | `pc2_status` | Status at the second check, when it was a check. | 23% | Pregnant |
 | `pregnancy_loss` | Yes if an abortion or fetal death is recorded. | 1% | Yes |
 | `pregnancy_loss_recorded` | The loss as written in the workbook (e.g. 'Abort 152 days'). | 1% | Abort at 185 Day |
 | `calving_outcome` | Calved or Stillbirth, where recorded. | 1% | Calved |
-| `latest_status` | Most recent known state: Pregnant, Not Pregnant, Open, Pregnancy lost, Calved or Stillbirth. | 100% | Calved |
+| `latest_status` | Most recent known state: Pregnant, Not Pregnant, No result, Pregnancy lost, Calved or Stillbirth. | 100% | Calved |
 | `followup_conflict` | Set when the checks disagree (e.g. pregnant at PC1, not pregnant at PC2). Says whether an abortion is written elsewhere on the row. | 5% | Pregnant at PC1, not pregnant at PC2: a  |
 | `days_in_pregnancy` | Days in pregnancy (DIP) as written. | 24% | 285 |
 | `expected_calving_date` | Expected calving date. | 24% | 2026-07-11 |
@@ -336,7 +336,7 @@ Each pregnancy check, loss and calving after a transfer. One row = one follow-up
 | `event_date` | Date, where recorded. | 83% | 2025-06-20 |
 | `days_after_transfer` | Days from transfer to this event. | 83% | 30 |
 | `result_recorded` | Result as written in the workbook. | 96% | Pregnant |
-| `pregnancy_status` | For checks: Pregnant / Not Pregnant / Open. | 98% | Pregnant |
+| `pregnancy_status` | For checks: Pregnant / Not Pregnant / No result. | 98% | Pregnant |
 | `detail` | Result missing, recheck requested, or where the event was recorded. | 5% | Result missing |
 
 ## ai_records
@@ -359,7 +359,7 @@ Artificial insemination (AI) records. Not embryo transfers; never counted in ET 
 | `technician` | Technician. | 46% | MS |
 | `pregnancy_check_date` | Pregnancy check date. | 27% | 2025-10-17 |
 | `pregnancy_result_recorded` | Result as written in the workbook. | 37% | Non Pregnant |
-| `pregnancy_status` | Pregnant / Not Pregnant / Open. | 100% | Not Pregnant |
+| `pregnancy_status` | Pregnant / Not Pregnant / No result. | 100% | Not Pregnant |
 | `body_weight_kg` | Body weight in kg. | 24% | 276 |
 | `days_in_calf_recorded` | The sheet's DCC column (days carrying the calf). | 12% | 294.25 |
 | `days_in_pregnancy_months` | The sheet's DIP(Month) column. | 19% | 9.808333 |
@@ -444,10 +444,10 @@ Pregnancy results as reported to clients, linked to the transfer register. One r
 | `client_on_line` | Sub-client code on the line. | 24% | WP |
 | `pc1_date` | First check date. | 4% | 2025-12-12 |
 | `pc1_result_recorded` | First check as written in the workbook. | 96% | Pregnant |
-| `pc1_status` | Pregnant / Not Pregnant / Open. | 96% | Pregnant |
+| `pc1_status` | Pregnant / Not Pregnant / No result. | 96% | Pregnant |
 | `pc2_date` | Second check date. | 5% | 2026-02-25 |
 | `pc2_result_recorded` | Second check as written in the workbook. | 69% | Stillbirth |
-| `pc2_status` | Pregnant / Not Pregnant / Open. | 55% | Not Pregnant |
+| `pc2_status` | Pregnant / Not Pregnant / No result. | 55% | Not Pregnant |
 | `pregnancy_loss_recorded` | Abortion recorded in the report. | 14% | Abort at 185 Day |
 | `calving_outcome_recorded` | Calved / Stillbirth. | 1% | Stillbirth |
 | `days_in_pregnancy` | Days in pregnancy. | 50% | 226 |

@@ -3,6 +3,25 @@
 Scope: how the first admin is created, development credentials, secret handling, sign-up and login paths, and
 whether secrets reach logs or git. Branch `integration/ovulite-complete`. No secret value is reproduced here.
 
+This is a record of the review on 31 October 2026, and the text below describes that date. What has happened to each
+item since is in the next section, and that section is kept current.
+
+## Where these stand on 5 November 2026
+
+| Item | State | Evidence or where it goes |
+|---|---|---|
+| F4 | Done, and gone further | The agent API was deleted in PLAN 0.4 and now answers 404, so its isolation test went with it (`tests/regression/test_retired_features.py`) |
+| P1 `ENVIRONMENT` fails open | Done | The API refuses to start without it (`app/auth/security.py`) |
+| P2 open sign-up | Done, option (a) | Sign-ups wait as inactive viewers until an administrator approves them (DEC-20) |
+| P3 demonstration Google login | Done (PLAN 0.3) | Off unless `OVULITE_ENABLE_DEMO_GOOGLE=true`, never in production, no button |
+| P4 login throttling | Open, PLAN 2.5 | The limiter still covers only `/predict`, `/grade`, `/analytics` and `/qc` |
+| P5 tokens in `localStorage` | Open, PLAN 2.5 | |
+| P6 Docker database on all interfaces | Done (PLAN 0.2) | Bound to 127.0.0.1 (SEC-19) |
+| P7 passwords in source | Partly, PLAN 2.5 | `alembic/env.py` and `app/database.py` are fixed (PLAN 0.3). `seed_demo_data.py`, `generate_predictions.py`, `check_db.py`, `api_audit_runner.py` and `prediction_audit_probe.py` still hold the documented password |
+| P8 password length | Open, PLAN 2.5 | Sign-up still asks for 8 |
+| P9 auth logging in the browser | Open, PLAN 2.5 | `AuthContext` and `GoogleAuthButton` log without a development-only guard |
+| P10 CORS list | No action | Informational, as written below |
+
 ## Fixed on this branch
 
 | # | Severity | Finding | Fix | Test |
@@ -81,4 +100,5 @@ widening it.
 
 - `dev-env.ps1` exists untracked in the main checkout and holds a `SECRET_KEY`. The new ignore rule protects it
   only on branches that carry this `.gitignore`. On other branches, do not `git add -A` there.
-- The development database's passwords live outside the repository (`../ovulite-devdb/*.pw`). Keep them there.
+- The development database's passwords are in `.devdb/*.pw`, inside this folder and ignored by git (DEC-65). Keep them
+  out of chat and out of git.

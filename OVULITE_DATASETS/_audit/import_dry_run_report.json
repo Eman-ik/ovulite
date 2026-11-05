@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-10-30T19:56:52",
+ "generated_at": "2026-11-05T20:51:01",
  "mode": "offline",
  "database": null,
  "organization": null,
@@ -9,7 +9,7 @@
   {
    "file": "ai_records.csv",
    "rows": 59,
-   "sha256": "b471c426038ba01bc7d5bbd2cf4613658dc4c6a0498c7e5cd2a7824c33690c57"
+   "sha256": "916b7c2702f3ffb585f0ff6094c10438c4d7f964267da361adf34157bbfcb682"
   },
   {
    "file": "ai_treatments.csv",
@@ -49,7 +49,7 @@
   {
    "file": "embryo_transfers.csv",
    "rows": 931,
-   "sha256": "089280a82f8dad2f5a83622d8b025f62fbb7bea29f663e77bab3f56662a796c7"
+   "sha256": "ec27c1b989dfe17264ef3ba480661947be962b03e01e1e780bbecdfe022f3ac3"
   },
   {
    "file": "embryos.csv",
@@ -79,12 +79,12 @@
   {
    "file": "pregnancy_followups.csv",
    "rows": 1205,
-   "sha256": "db7d2e75a1559eaaf1c9ff6200ea8b4ac0e2e50e69d2d563f61527160ee87115"
+   "sha256": "1a1a760a383dad922467284d0aeb216b1ea831e28f41b9d40471a385cad180ad"
   },
   {
    "file": "recipient_treatment_cycles.csv",
    "rows": 1351,
-   "sha256": "93c2f1e11d51ced938a04e66537bee8d63d18ff77d1302e27ae3b272c8949dfa"
+   "sha256": "ad337f61dd72b7c92070ba327de389761b93f05bd4361e636e226bea104c7555"
   },
   {
    "file": "recipient_treatments.csv",

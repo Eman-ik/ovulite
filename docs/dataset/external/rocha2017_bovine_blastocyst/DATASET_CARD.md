@@ -1,15 +1,22 @@
-# External Dataset: Rocha et al. 2017 Bovine Blastocyst Images
+# External dataset: Rocha et al. 2017 bovine blastocyst images
+
+| | |
+|---|---|
+| **Status** | Current. What this image set is, how to get it, and what a grader built on it can honestly do. |
+| **Updated** | 5 November 2026 |
+| **State of the grader** | **No grading model is installed, and the work is on hold until the owner gives further details ([DEC-78](../../../DECISIONS.md#4-ai-and-models)).** |
 
 ## What this is
 
-This confirms that Ovulite's existing 482-image embryo dataset at
-[`docs/Blastocystimages/Blastocyst images/`](../../Blastocystimages/Blastocyst%20images/)
-(referenced throughout the codebase as `blq{N}.jpg`, N = 1–482) **is** this published, peer-reviewed,
-publicly licensed dataset — verified by MD5 checksum, byte-for-byte identical across all 482 files.
+These 482 images (`blq1.jpg` to `blq482.jpg`) are the only embryo images Ovulite has. The programme has no images of
+its own embryos yet. The set was published with expert grades, and a checksum comparison showed Ovulite's copy to be
+byte-identical to the published files.
 
-Unlike the local ET data's `Embryo Grade` column (near-constant at Grade 1, unusable — see
-[`backend/app/api/grading.py`](../../../backend/app/api/grading.py) docstring), **this source dataset
-carries real, expert-assigned, varied grade labels** for every one of the 482 images.
+The programme's own `Embryo Grade` column cannot teach a model: 930 of its 931 embryos carry grade 1. This set has real
+variation across three grades.
+
+Git history holds no second embryo image set. The other archives there contain these same images, and the
+`New_Records_*` files that were deleted on 1 November were synthetic and had no images.
 
 ## Source
 
@@ -18,69 +25,145 @@ carries real, expert-assigned, varied grade labels** for every one of the 482 im
 - **Journal:** Scientific Data (Nature), 2017
 - **Article DOI:** [10.1038/sdata.2017.192](https://doi.org/10.1038/sdata.2017.192)
 - **Dataset DOI (collection):** [10.6084/m9.figshare.c.3825241](https://doi.org/10.6084/m9.figshare.c.3825241)
-- **License:** Article text CC-BY 4.0; dataset files CC0 (public domain) — fully reusable, redistributable, and adaptable, attribution given here as good academic practice.
-- **Species note:** *Bos indicus* blastocysts (per Figshare item description) — worth checking against Ovulite's own donor breed mix (`docs/dataset/ovulite_cleaned_et_data.csv` shows Brahman/Braford/Nukra donors, consistent with *indicus*-influenced breeds).
+- **Licence:** article text CC BY 4.0; dataset files CC0 (public domain). Attribution is given here as good academic practice.
+- **Species:** *Bos indicus* blastocysts, per the Figshare item description.
 
-## Files in this folder
+## Files
 
-| File | Contents |
-|---|---|
-| `quantitative_variables_and_classification.xls` | Original file as downloaded from Figshare (article id 5412988, direct file: https://ndownloader.figshare.com/files/9335503). 482 rows × 43 columns: figure name, 36 automated quantitative image variables (GLCM texture, Hough transform, watershed segmentation, grey-level statistics — trophectoderm/ICM/expansion region measures), and **3 independent classification methods** (`MFA Classification`, `TGA Classification`, `BLC Classification`) plus a consensus `Modal value` grade. |
-| `labels_clean.csv` | Same data, cleaned: proper header row, `figure_name` normalized to match `blq{N}` image filenames exactly. |
-
-## Grade label distribution (`Modal value` column — the consensus grade to use)
-
-| Grade | Meaning (IETS-style) | Count |
+| Location | Contents | In git |
 |---|---|---|
-| 1 | Excellent/Good | 112 |
+| [`docs/dataset/Blastocystimages.zip`](../../Blastocystimages.zip) | The 482 images (27 MB) | Yes |
+| `docs/Blastocystimages/Blastocyst images/` | The same images unpacked, where the code reads them. [RUNNING.md §9](../../../RUNNING.md#9-optional-grading-images-and-measurements) gives the command | No, ignored |
+| `quantitative_variables_and_classification.xls` | The published file (Figshare article 5412988): 482 rows, 36 measured image variables, three graders' classifications and the modal grade | Yes |
+| `labels_clean.csv` | The same data with a proper header and `figure_name` matching the image names | Yes |
+| [`evaluation_2026-11-05/`](evaluation_2026-11-05/) | The scripts and results behind the evaluation below | Yes |
+| `ml/artifacts/grading/extracted/` | This project's own 36 measurements of each image, made by `ml/grading/extract_all_features.py` | No, ignored |
+
+## Labels and how far the experts agree
+
+The label is the modal (majority) grade of three embryologists. Three images have no majority (blq35, blq46, blq53), so
+479 are usable.
+
+| Grade | Meaning | Images |
+|---|---|---:|
+| 1 | Excellent or good | 112 |
 | 2 | Fair | 173 |
 | 3 | Poor | 194 |
 
-(Paper reports 113/175/194 — the 1–2 row discrepancy is very likely a tie-break/rounding difference in how the paper computed its own modal value versus how it's stored in this file; negligible either way.)
+| Agreement | On all 482 | On the 479 with a majority |
+|---|---:|---:|
+| All three graders | 283 images, 58.7% | 59.1% |
+| MFA and BLC | 82.0% (kappa 0.727) | 82.5% (kappa 0.735) |
+| MFA and TGA | 73.7% (kappa 0.585) | 74.1% (kappa 0.592) |
+| TGA and BLC | 61.2% (kappa 0.411) | 61.6% (kappa 0.416) |
 
-Verified: **all 482 `figure_name` values match the existing `blq{N}.jpg` filenames in `docs/Blastocystimages/` exactly** — no missing images, no orphaned labels.
+## Limits to keep in mind
 
-## Why this matters for Ovulite
+- **Another study's embryos.** No `blq` image links to a transfer in this programme, so the set says nothing about
+  pregnancy outcomes.
+- **Another kind of cattle.** The images are *Bos indicus*. Of the programme's 385 donors, 308 are Holstein Friesian, a
+  *Bos taurus* breed (`OVULITE_DATASETS/donors.csv`). An earlier version of this card called the herd
+  indicus-influenced, from an older export; the workbook does not support that.
+- **Never tested here.** Every figure below is on this study's images. Nobody knows how a model would do on the
+  programme's embryos, under its microscope, until the lab has graded images of its own.
 
-[`ROADMAP.md`](../../../ROADMAP.md) Phase 3 and the SRS (§5.7) both specify a CNN + Grad-CAM embryo grading model.
-That was explicitly descoped — see `grading.py`'s docstring — because the *local* embryo images had no usable
-grade signal. This dataset removes that specific blocker: it's the original, correctly labeled source of those
-same 482 images, openly licensed, with real class variance across all 3 grades.
+## Evaluation of 5 November 2026
 
-**This is not yet wired into any model or pipeline** — it's delivered here as verified, documented, ready-to-use
-data. Building/re-enabling a supervised CNN grading classifier (or a metadata-fusion model using the 36
-pre-extracted variables directly, skipping CNN training entirely) on top of it is a separate implementation task.
+The owner asked whether grading can work from these images, with a target of **75 to 80% accuracy**.
 
-## Caveats before training on this
+**Result: the target is not met on three grades. The best model reached about 60 to 64%.** On the different question of
+poor against usable it reached 77 to 83%. Nothing was installed.
 
-- These are the *only* 482 embryo images Ovulite has — this dataset relabels them, it doesn't add new images.
-  Small-N caution from `ROADMAP.md`'s risk register still applies.
-- Grades here come from a **different study's own embryos**, not from Ovulite's own ET records — there is no
-  guaranteed 1:1 correspondence between a `blq{N}` image and any specific row in
-  `docs/dataset/ovulite_cleaned_et_data.csv`. Treat this as its own labeled image-classification dataset (image →
-  grade), not as a bridge that also supplies pregnancy-outcome ground truth for those same embryos.
+**Method.** 72 images were locked away first. Choices were made by cross-validation (5 folds, 4 repeats) on the other
+407, and the locked set was read once, for the chosen model only. These 72 are the same test split that earlier runs in
+this repository used, so over the project's history they are not unseen; nothing in this selection read them before the
+final test. With shuffled labels the method scored 38.8%, below the 40.5% of always guessing the commonest grade, so no
+information is leaking.
 
-## Status: wired in and trained (2026-09-04)
+### Locked test: 72 images, read once
 
-A classifier has been trained on these labels — see [`ml/grading/train_real_grading.py`](../../../../ml/grading/train_real_grading.py)
-(pipeline) and [`ml/grading/real_labels.py`](../../../../ml/grading/real_labels.py) (label loader). Architecture:
-`EmbryoGradeClassifier` in [`ml/grading/models.py`](../../../../ml/grading/models.py) — EfficientNet-B0 backbone
-initialized from the project's existing SimCLR self-supervised pretraining (`ml/artifacts/grading/simclr_backbone.pt`),
-fine-tuned on a 335/72/72 stratified train/val/test split (image-only, no metadata fusion — see caveats above).
+| Measure | Result |
+|---|---|
+| Three grades | **46 of 72 = 63.9%**, 95% range 52.4 to 74.0% |
+| Always guessing the commonest grade | About 40.5% |
+| Macro F1 / kappa | 0.587 / 0.432 |
+| Within one grade | 97.2% |
+| Poor (3) against usable (1, 2), read from the same model | 60 of 72 = 83.3%, 95% range 73 to 90% |
 
-**Test-set results** (n=72, held out, never seen during training):
-- Accuracy: 54.2% (vs. ~40% majority-class baseline)
-- Macro F1: 0.475
-- The model separates Grade 3 (poor) well (27/29 correct) but struggles with Grade 1 vs. Grade 2, which is a
-  known hard distinction even for human embryologists on this exact published dataset's images.
+### Choosing the model: the 407 selection images
 
-Full model card with confusion matrix and per-class metrics: `ml/artifacts/grading/real_labels_v1/metadata.json`.
-Grad-CAM visual explanations are supported (`GradCAMClassifier` in `models.py`) and verified to highlight the
-trophectoderm/ICM region — the area embryologists actually look at.
+Best result per set of inputs. The best of many comparisons is slightly flattered: a single 5-fold pass of the chosen
+model on the same images gave 59.7%, not 62.6%. That is why the result above is given as about 60 to 64%.
 
-Served via the API: `POST /grade/embryo` (grade + probabilities) and `POST /grade/embryo-with-heatmap`
-(same, plus a Grad-CAM overlay image) in [`backend/app/api/grading.py`](../../../../backend/app/api/grading.py).
-The similarity-search endpoint (`/grade/similar-cases`) remains available as a complementary tool.
+| Inputs | Best model | Accuracy |
+|---|---|---:|
+| **This project's 36 measurements (chosen)** | SVM, C=1 | **62.6% ± 5.0** |
+| Blend of three models, each the best on its inputs | | 61.0% ± 3.7 |
+| The study's 36 published measurements (cannot be computed for a new photo) | Logistic regression | 57.7% ± 4.2 |
+| Measurements plus pretrained deep features | Various | 52.2 to 56.7% |
+| ConvNeXt deep features | Logistic regression | 54.9% ± 4.7 |
+| EfficientNet deep features | SVM | 54.8% ± 4.7 |
+| ResNet50 deep features | Random forest | 51.0% ± 5.7 |
 
-**Not yet done**: frontend UI wiring (`frontend/src/pages/GradingPage.tsx` currently only calls
-`/grade/similar-cases`) — the new endpoints are live but not yet surfaced in the app.
+### What would raise it
+
+Also on the 407 selection images.
+
+| What was tried | Result | Reading |
+|---|---|---|
+| More training images: 81, 162, 243, 325 | 54.0, 57.7, 60.6, 62.6% | About 4 to 5 points per doubling. A straight-line guess is 70% near 1,000 images and 80% near 5,000. This is a rough projection, not a promise: such curves usually flatten |
+| Training only on images all three graders agree on | 58.3% on all images | Worse. On agreed images only it scores 67.7%, but those are the easy ones |
+| A neural network like the study's | 58.5% (this project's measurements), 54.5% (the study's) | No gain |
+| Answering only when most confident | 62.6% on 90% of images, 67.5% on 75%, 70.1% on 50% | Half the images get no answer, and it still falls short of 75% |
+| Poor against usable, with a model trained for that question | 77.2% ± 3.9; always guessing "usable" scores 59.5% | Meets the target's range, on a simpler question |
+| Good (1) against the rest | 79.1% ± 4.5; always guessing "not good" scores 76.7% | Barely better than guessing |
+
+The published study reports 76.4% on a 15% holdout ([PMC5550425](https://pmc.ncbi.nlm.nih.gov/articles/PMC5550425)). It
+was not reproduced here. Its test was also about 72 images, so it carries a similarly wide range.
+
+### Options recorded, none decided
+
+| Option | What changes | Cost |
+|---|---|---|
+| **A. Change the question** | The grader answers poor or usable, and the screen also states the three-grade figure | Needs the vet team to confirm that grades 1 and 2 are both usable |
+| **B. More images** | The lab's own images, each graded by two or three embryologists under the same microscope settings | Long; about 5,000 images on the rough projection above |
+| **C. Confident cases only** | The model declines hard images | Reaches about 70% on half the images, still short of the target |
+
+SRS [OI-19](../../../SRS.md#appendix-g-open-issues) holds this as an open issue. Showing 80% by testing on training
+images, choosing a lucky split or quietly dropping hard images would break the house style (DEC-41), and is not an option.
+
+### Repeating it
+
+The scripts are evidence, not part of the application. They need the images and measurements from RUNNING.md §9, and
+`torch` and `torchvision` for the deep features. Running `search.py` reads the locked set again, so a second run is a
+repeat of this test, not a new one.
+
+```bash
+EV=docs/dataset/external/rocha2017_bovine_blastocyst/evaluation_2026-11-05
+OUT=/path/to/an/empty/scratch/folder
+backend/venv/Scripts/python.exe $EV/deep_features.py "$OUT" .
+backend/venv/Scripts/python.exe $EV/search.py "$OUT" .
+backend/venv/Scripts/python.exe $EV/what_helps.py .
+```
+
+## What the code has today
+
+- `ml/grading/` holds the feature extraction and training scripts, and Grad-CAM support in `models.py`.
+- `backend/app/api/grading.py` holds `POST /grade/embryo`, `POST /grade/embryo-with-heatmap`, `GET /grade/model-info`,
+  `POST /grade/upload`, `POST /grade/embryo/{embryo_id}` and `GET /grade/embryo/{embryo_id}/assessments`. With no model
+  installed, the grading screen says so (FR6.19).
+- The screen is `frontend/src/features/ai/EmbryoGradingPage.tsx`. The similar-image search this card used to mention
+  was removed on 5 November (FR6.13).
+- Earlier runs are recorded only as figures: EfficientNet-B0 at 54.2% (macro F1 0.475) on 4 September 2026, and a
+  measurement-based model at 58.7% ± 4.1 cross-validated. Their model files (`ml/artifacts/grading/real_labels_v1`,
+  `simclr_backbone.pt`) are not on disk and `ml/artifacts/` is ignored by git, so they cannot be checked again.
+
+### Wording to fix when the grader resumes
+
+The code calls 58.7% a "human-agreement ceiling". The figure is right, but the conclusion is not. It is how often all
+three graders agree. The label needs only two of them, and pairs agree up to 82%, so 58.7% is not an upper limit on
+accuracy against that label. The old model's accuracy happening to be the same number made the sentence look meaningful.
+
+It appears in `backend/app/api/grading.py`, `backend/app/schemas/grading.py`, `ml/grading/tabular_predict.py`,
+`ml/grading/train_tabular_grading.py`, `ml/grading/train_ordinal_fusion.py` and `ml/grading/run_ablation.py`. PLAN step
+6.3 includes the fix.

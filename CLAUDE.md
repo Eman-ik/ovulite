@@ -123,7 +123,8 @@ entry to `.claude/launch.json` and use the preview tooling.
   `--database-url` it rolls back; only `--commit` keeps rows, and it refuses SQLite. It never creates tables or an
   organization. Open questions (possible duplicate sires, ambiguous clients, PC1-pregnant/PC2-open, client reports
   that differ) are imported as `review_flags` in `case_metadata.data`, not resolved. Do not merge or reclassify them
-  without the vet team.
+  without the vet team. Its status columns say `Not Pregnant` and `No result`; the workbook's word, where "Open" means
+  not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80).
 - Migrations give some NUMERIC columns a precision the models do not declare: `et_transfers.cl_measure_mm` is
   NUMERIC(5,1), `bc_score` (4,2), `birth_weight_epd` (6,2), prediction probabilities (5,4). PostgreSQL rounds silently
   (CL 10.25 mm is stored as 10.3); SQLite does not, so tests pass either way. The importer reads the real scale and
@@ -229,7 +230,7 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
 - **Scoping:** `.dash-blue` (dashboard) is now redundant with the global tokens but harmless.
 - **Landing page** keeps its black-text rule and its own scroll character and background story. It shows no figure the
   system did not compute, and claims only what exists (FR7.33); the walkthrough fails on any percentage there.
-- **Companion character** is a separate system (below), coloured in lilac and blue.
+- **Companion character:** removed (below).
 - **Login and signup** share the same light frosted-glass design over the site background. Signup shows the Google button only when `VITE_GOOGLE_CLIENT_ID` is set; login has none.
 - Verified: login, signup, dashboard, cases, laboratory and landing had zero AA failures on the
   gradient-aware check. Run the same check after any colour change.
@@ -241,6 +242,23 @@ The lilac companion that walked and reacted to actions on app and auth pages was
 scroll-driven character (`OvuliteLandingPage.tsx`, `RollingCharacter` and `HitBubble`), which is a
 separate piece of code. Login and signup use the shared `components/backdrop/SilkBackdrop.tsx`
 (see the site background note above).
+
+## On hold by the owner (5 November 2026)
+
+- **Frontend revamp** (DEC-79): no frontend work until the documentation is finished and the owner restarts it. The
+  owner rejected the design board made on 5 November. The landing page is to look like
+  `docs/design-references/landing.png`, breeds like `docs/design-references/breed-cards.png`, and the dashboard shows
+  the whole programme first, then the cows, then what to do. Take the look from those images, not their words or counts:
+  counts come from the records, and the landing page claims only what exists. The rules above (blue-grey palette,
+  landing page character) describe today's code and change at PLAN 4.1.
+- **Embryo grader** (DEC-78): nothing is installed; do not install, train or change it until the owner gives details.
+  The owner's target is 75 to 80%. Measured on 72 locked images: 63.9% on three grades (range 52.4 to 74.0%), 83.3% on
+  poor against usable. Everything is in `docs/dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md`.
+- The grading code calls 58.7% a "human-agreement ceiling". That figure is how often all three graders agree. The label
+  needs only two, so it is no ceiling. Fix the wording when the grader resumes; do not repeat it.
+- `docs/Blastocystimages/` is unpacked from the tracked `docs/dataset/Blastocystimages.zip` (`docs/RUNNING.md` §9).
+  `frontend/public/images/` holds licensed photos that the app does not use yet (`CREDITS.md` there). A photo from a
+  Google search has no known licence and does not go on the site.
 
 ## House style
 

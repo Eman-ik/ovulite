@@ -1,0 +1,43 @@
+images 479; choosing on 407; locked 72; majority rate 0.405
+morph                                  best 0.626 +/- 0.050  (svm C=1)
+published (benchmark, not servable)    best 0.577 +/- 0.042  (logistic C=0.1)
+efficientnet                           best 0.548 +/- 0.047  (svm C=1)
+resnet50                               best 0.510 +/- 0.057  (random forest)
+convnext                               best 0.549 +/- 0.047  (logistic C=1)
+morph+efficientnet                     best 0.551 +/- 0.048  (logistic C=0.1)
+morph+resnet50                         best 0.522 +/- 0.060  (random forest)
+morph+convnext                         best 0.558 +/- 0.040  (logistic C=1)
+morph+all deep                         best 0.567 +/- 0.071  (random forest)
+published+convnext (benchmark)         best 0.562 +/- 0.038  (logistic C=0.1)
+
+Top 8 servable:
+  0.626 +/- 0.050  morph + svm C=1
+  0.610 +/- 0.059  morph + svm C=3
+  0.591 +/- 0.044  morph + random forest
+  0.579 +/- 0.041  morph + logistic C=0.1
+  0.577 +/- 0.054  morph + gradient boosting
+  0.567 +/- 0.071  morph+all deep + random forest
+  0.566 +/- 0.044  morph + logistic C=1
+  0.558 +/- 0.040  morph+convnext + logistic C=1
+Best benchmark (cannot run on a new photo):
+  0.577 +/- 0.042  published (benchmark, not servable) + logistic C=0.1
+  0.568 +/- 0.051  published (benchmark, not servable) + logistic C=1
+
+Blend of [('morph', 'svm C=1'), ('morph+all deep', 'random forest'), ('morph+convnext', 'logistic C=1')]: 0.610 +/- 0.037
+CHOSEN: morph + svm C=1
+Shuffled labels: 0.388 (should be about 0.405)
+
+Out-of-fold on the 407:
+  three grades: 0.597
+  macro F1: 0.584
+  kappa: 0.375
+  within one grade: 0.973
+  poor (3) vs usable (1,2): 0.762
+  images all three experts agree on: 0.665
+  n unanimous: 242
+  when it answers only on its most confident 90%: 0.626
+  when it answers only on its most confident 75%: 0.675
+  when it answers only on its most confident 60%: 0.689
+  when it answers only on its most confident 50%: 0.701
+
+LOCKED TEST (46/72): accuracy 0.639, 95% range 0.524-0.740, macro F1 0.587, kappa 0.432, within one grade 0.972, poor vs usable 0.833

@@ -4,21 +4,22 @@
 
 ## Why
 
-<!-- One sentence: why is this change needed? -->
+<!-- One sentence: why is this change needed? Name the requirement or PLAN step. -->
 
-## Testing
+## Checks
 
-- [ ] Tested on macOS
-- [ ] Tested on Windows
-- [ ] Tested on Linux
+<!-- docs/RUNNING.md §5 has the commands. Say which you ran, and paste any failure. -->
 
-## Checklist
+- [ ] Backend tests
+- [ ] ML tests
+- [ ] Frontend type check (`npx tsc -p tsconfig.app.json --noEmit`), lint and `npx vite build`
+- [ ] Live API checks and the screen walkthrough, if behaviour changed
 
-- [ ] Follows GSD style (no enterprise patterns, no filler)
-- [ ] Updates CHANGELOG.md for user-facing changes
-- [ ] No unnecessary dependencies added
-- [ ] Works on Windows (backslash paths tested)
+## Documents
 
-## Breaking Changes
+- [ ] Every document this change affects is updated, with a row in the `docs/README.md` change log
+- [ ] `docs/STATUS.md` is updated for the requirements this touches
 
-None
+## Data and models
+
+- [ ] No schema change, retraining or merged record without the owner's approval, or that approval is named here

@@ -163,26 +163,30 @@ def key(s):
 
 
 # ---------------------------------------------------------------- vocabularies
+# A missing or unconfirmed result. Never "Open": in the workbook and the application that word means not pregnant.
+NO_RESULT = "No result"
+
+
 def pregnancy(recorded):
     """(status, kind). Recorded 'Open' is this programme's word for a negative
     check, so it becomes 'Not Pregnant'; a missing or unconfirmed result is
-    'Open' (operational status). Loss and calving are events, not statuses."""
+    NO_RESULT. Loss and calving are events, not statuses."""
     if recorded is None:
-        return "Open", "missing"
+        return NO_RESULT, "missing"
     k = key(recorded)
     if k in ("pregnant", "p", "+", "preg"):
         return "Pregnant", "check"
     if k in ("open", "not pregnant", "non pregnant", "non-pregnant", "nonpregnant", "empty", "negative"):
         return "Not Pregnant", "check"
     if k in ("recheck", "re-check", "re check"):
-        return "Open", "recheck"
+        return NO_RESULT, "recheck"
     if "abort" in k or k.startswith("dead"):
         return None, "loss"
     if k in ("calved", "calving", "delivered"):
         return None, "calving"
     if "still" in k:
         return None, "stillbirth"
-    return "Open", "unrecognised"
+    return NO_RESULT, "unrecognised"
 
 
 BREEDS = {
@@ -569,7 +573,7 @@ for r in range(1, len(T[SH])):
         if label.startswith("2nd") and not (rec_ or d_):
             continue
         if kind is None:  # a check date with no result written
-            kind, st_ = "missing", "Open"
+            kind, st_ = "missing", NO_RESULT
         n += 1
         event = {"check": "Pregnancy check", "missing": "Pregnancy check", "recheck": "Pregnancy check",
                  "unrecognised": "Pregnancy check", "loss": "Pregnancy loss", "calving": "Calving",
@@ -1264,7 +1268,7 @@ for r in range(1, len(T[SH])):
     st, kind = pregnancy(status_raw)
     note = None
     if status_raw and key(status_raw).startswith("inseminated"):
-        st, note = "Open", "Status column holds procedure detail, not a check result"
+        st, note = NO_RESULT, "Status column holds procedure detail, not a check result"
     ai.append({"ai_record_id": aid, "client_id": None, "animal_tag": tx(SH, r, 1),
                "protocol_start_date": steps_out[0][0] if steps_out else None,
                "follicle_check_date": date_time(SH, r, 6)[0] if layout == "A" else None,

@@ -54,10 +54,10 @@ All 26 foreign-key links resolve (no orphan IDs). `animals.csv` equals recipient
 |---|---|---|
 | Open | 656 | Not Pregnant |
 | Pregnant | 263 | Pregnant |
-| (blank) | 8 | Open |
-| Recheck | 4 | Open |
+| (blank) | 8 | No result |
+| Recheck | 4 | No result |
 
-- No recorded negative was converted to `Open`; no blank was converted to `Not Pregnant` (checked in every file).
+- No recorded negative was converted to `No result`; no blank was converted to `Not Pregnant` (checked in every file).
 - **13 pregnancy losses** are recorded (abortion at 118–231 days, one fetal death at 200 days, one abortion written in
   the expected-calving cell as 'Abort 6/23/2026'). All 13 keep `pregnancy_status = Pregnant`; the loss is in
   `pregnancy_loss` / `pregnancy_loss_recorded` and `pregnancy_followups.csv`.

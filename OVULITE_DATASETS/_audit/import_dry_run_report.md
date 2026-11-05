@@ -1,6 +1,6 @@
 # OVULITE_DATASETS import: dry run (offline, no database)
 
-Generated 2026-10-30T19:56:52 by `backend/scripts/import_ovulite_datasets.py`.
+Generated 2026-11-05T20:51:01 by `backend/scripts/import_ovulite_datasets.py`.
 
 No database was opened. Every planned row was checked against the SQLAlchemy model metadata: required columns, types, string lengths, numeric precision, CHECK lists, references between planned rows, and unique keys within the plan. Rows that already exist in a database can only be counted by a database dry run.
 
@@ -12,7 +12,7 @@ Workbook `docs/dataset/ET Summary.ods` sha256 `71266101434f33752958cb44ed6df727c
 
 | File | Rows | sha256 (first 16) |
 |---|---:|---|
-| ai_records.csv | 59 | `b471c426038ba01b` |
+| ai_records.csv | 59 | `916b7c2702f3ffb5` |
 | ai_treatments.csv | 201 | `9a7347a639a87a0d` |
 | animals.csv | 1057 | `0f7b25ab6ea7c3a3` |
 | client_order_lines.csv | 379 | `1bf978ff10bca0f7` |
@@ -20,14 +20,14 @@ Workbook `docs/dataset/ET Summary.ods` sha256 `71266101434f33752958cb44ed6df727c
 | client_pregnancy_reports.csv | 189 | `9b1e4bdb686a1f8a` |
 | clients.csv | 35 | `5e6764f09a979462` |
 | donors.csv | 385 | `5c28696ff6bf2258` |
-| embryo_transfers.csv | 931 | `089280a82f8dad2f` |
+| embryo_transfers.csv | 931 | `ec27c1b989dfe172` |
 | embryos.csv | 931 | `c47f31111f04efa0` |
 | farms.csv | 11 | `66081d3bbe8dfde5` |
 | ivf_lab_batches.csv | 163 | `4f7d6bcdd790c3c2` |
 | opu_session_donors.csv | 410 | `35c598db1998d274` |
 | opu_sessions.csv | 274 | `40433c102c1eb161` |
-| pregnancy_followups.csv | 1205 | `db7d2e75a1559eaa` |
-| recipient_treatment_cycles.csv | 1351 | `93c2f1e11d51ced9` |
+| pregnancy_followups.csv | 1205 | `1a1a760a383dad92` |
+| recipient_treatment_cycles.csv | 1351 | `ad337f61dd72b7c9` |
 | recipient_treatments.csv | 4375 | `b18b70bf582f0a7f` |
 | recipients.csv | 629 | `872d24ea84620a52` |
 | reported_summaries.csv | 139 | `aa6c62be743e26b7` |

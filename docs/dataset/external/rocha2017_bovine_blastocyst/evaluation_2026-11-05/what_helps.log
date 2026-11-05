@@ -1,0 +1,22 @@
+Baseline, morphometric SVM, three grades: 0.626 +/- 0.050
+
+(a) More images? Accuracy by training size
+     81 training images: 0.540 +/- 0.049
+    162 training images: 0.577 +/- 0.048
+    243 training images: 0.606 +/- 0.047
+    325 training images: 0.626 +/- 0.050
+
+(b) Cleaner grades? Train only on images all three graders agree on
+   tested on every image: 0.583 +/- 0.041
+   tested only on agreed images: 0.677 +/- 0.058  (242 of 407 images agree)
+
+(c) A neural network with feature selection, like the study's approach (choosing the best here flatters it slightly)
+   our measurements: best 0.585 +/- 0.064  (k=20, layers=(16,), alpha=0.1)
+   study's measurements: best 0.545 +/- 0.032  (k=36, layers=(32, 16), alpha=0.1)
+
+(d) A different question: poor (3) against usable (1, 2), with a model trained for that question
+   always guessing 'usable': 0.595
+   our measurements: 0.772 +/- 0.039
+
+(e) Good (1) against the rest: always guessing 'not good' scores 0.767
+   our measurements: 0.791 +/- 0.045

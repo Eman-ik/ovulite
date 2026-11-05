@@ -10,8 +10,8 @@ npm install
 npm run dev        # http://localhost:5174 ; the backend is expected on http://localhost:8000
 ```
 
-The backend and the development database are started as described in the repository's `CLAUDE.md`
-("Running it").
+The backend and the development database are started as described in
+[`../docs/RUNNING.md`](../docs/RUNNING.md). The screen walkthrough is in [`e2e/README.md`](e2e/README.md).
 
 ## Check a change
 
@@ -28,5 +28,5 @@ npm run lint
 | `src/app/` | Navigation table (`navigation.ts`) and route permission guard |
 | `src/features/` | One folder per area of the product; each screen is a `*Page.tsx` |
 | `src/components/` | Shared shell, dashboard widgets and UI parts |
-| `src/contexts/` | Authentication and theme |
+| `src/contexts/` | Authentication, theme, and the topbar's farm and date range |
 | `src/lib/` | API client (`api.ts`, with `fetchAllPages()` for the 100-row page cap), role permissions (`roleRoutes.ts`), chart colours (`chartPalette.ts`), types |

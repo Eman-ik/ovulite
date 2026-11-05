@@ -80,10 +80,10 @@ Datasets: 20
 [PASS] animals.csv = recipients + donors + sires: 1057 animals, 1057 role records
        treatment cycles marked ET=Yes: 807; linked to a transfer: 775
        client report lines: 189; matched to a transfer: 187; agreeing: 140; differing: 47
-[PASS] embryo_transfers: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('Open', 'Not Pregnant'): 656, ('Pregnant', 'Pregnant'): 263, ('(blank)', 'Open'): 8, ('Recheck', 'Open'): 4}
-[PASS] pregnancy_followups: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('Open', 'Not Pregnant'): 706, ('Pregnant', 'Pregnant'): 423, ('(blank)', 'Open'): 47, ('Calved', '(none)'): 8, ('Recheck', 'Open'): 4, ('Stillbirth', '(none)'): 2, ('Abort at 150 Day', '(none)'): 2, ('Abort 152 days', '(none)'): 2}
+[PASS] embryo_transfers: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('Open', 'Not Pregnant'): 656, ('Pregnant', 'Pregnant'): 263, ('(blank)', 'No result'): 8, ('Recheck', 'No result'): 4}
+[PASS] pregnancy_followups: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('Open', 'Not Pregnant'): 706, ('Pregnant', 'Pregnant'): 423, ('(blank)', 'No result'): 47, ('Calved', '(none)'): 8, ('Recheck', 'No result'): 4, ('Stillbirth', '(none)'): 2, ('Abort at 150 Day', '(none)'): 2, ('Abort 152 days', '(none)'): 2}
 [PASS] client_pregnancy_reports: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('Pregnant', 'Pregnant'): 159, ('Open', 'Not Pregnant'): 23, ('(blank)', '(none)'): 7}
-[PASS] ai_records: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('(blank)', 'Open'): 37, ('Pregnant', 'Pregnant'): 11, ('Non Pregnant', 'Not Pregnant'): 4, ('Open', 'Not Pregnant'): 1, ('Inseminated LDF 10mm 706', 'Open'): 1, ('Inseminated RDF 10mm Sk1', 'Open'): 1, ('Inseminated RDF 12mm 706', 'Open'): 1, ('Inseminated LDF 10mm White lion', 'Open'): 1}
+[PASS] ai_records: recorded negative -> Not Pregnant, blank never negative, statuses in vocabulary: mapping {('(blank)', 'No result'): 37, ('Pregnant', 'Pregnant'): 11, ('Non Pregnant', 'Not Pregnant'): 4, ('Open', 'Not Pregnant'): 1, ('Inseminated LDF 10mm 706', 'No result'): 1, ('Inseminated RDF 10mm Sk1', 'No result'): 1, ('Inseminated RDF 12mm 706', 'No result'): 1, ('Inseminated LDF 10mm White lion', 'No result'): 1}
 [PASS] A later loss never overwrites a positive PC1: 13 transfers with a loss, PC1 status of those: {'Pregnant': 13}; positive PC1 shown as anything else: 0
 [PASS] embryo_transfers.cl_size_mm numeric within 5-50: 885 values; non-numeric []; outside []
 [PASS] embryo_transfers.weight_kg numeric within 100-900: 87 values; non-numeric []; outside []
@@ -108,10 +108,10 @@ Datasets: 20
 
 Dashboard KPIs computed from the CSVs alone
   registered animals 1057 (recipients 629, donors 385, sires 43)
-  embryo transfers 931; PC1 pregnant 263, not pregnant 656, open 12
+  embryo transfers 931; PC1 pregnant 263, not pregnant 656, no result 12
   PC1 pregnancy rate 263/919 = 28.6%
-  Fresh: 130/463 = 28.1% (open 0)
-  Frozen: 133/456 = 29.2% (open 12)
+  Fresh: 130/463 = 28.1% (no result 0)
+  Frozen: 133/456 = 29.2% (no result 12)
   pregnancy losses recorded 13; calvings recorded 10
   OPU sessions 274 (lab reports 163, from transfer records 111); IVF batches 163
   AI records 59 (kept out of ET rates); AI pregnant 11

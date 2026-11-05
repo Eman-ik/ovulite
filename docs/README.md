@@ -11,12 +11,12 @@ in every document it affects, at the same time, and recorded in the [change log]
 
 | Document | What it answers | Status |
 |---|---|---|
-| [idea.md](idea.md) | What Ovulite is, the problem it solves, who it is for, its scope and principles | Current (v2.1, 5 November 2026) |
-| [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.2, 5 November 2026). Its open issues are in Appendix G. |
-| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.2, 5 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.3, 5 November 2026: code reading plus live checks, against `integration/ovulite-complete` at the commit of PLAN step 0.4) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.2, 5 November 2026; sequence approved, DEC-57) |
-| [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting | Current (v1.1, 5 November 2026) |
+| [idea.md](idea.md) | What Ovulite is, the problem it solves, who it is for, its scope and principles | Current (v2.3, 5 November 2026) |
+| [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.4, 5 November 2026). Its open issues are in Appendix G. |
+| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.4, 5 November 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.5, 5 November 2026: code reading plus live checks, against `integration/ovulite-complete` at the commit of PLAN step 0.4) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.4, 5 November 2026; sequence approved, DEC-57) |
+| [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.2, 5 November 2026) |
 | [CANONICAL_ET_DICTIONARY.md](CANONICAL_ET_DICTIONARY.md) | The standard 58-field embryo-transfer record | Current. Generated from the code by `backend/scripts/export_canonical_dictionary.py`; do not edit by hand. |
 
 ## Proposals and working records
@@ -26,8 +26,9 @@ Written on the development branch before this structure existed. They are neithe
 | Document | What it is | What happens to it |
 |---|---|---|
 | [SCHEMA_PROPOSAL.md](SCHEMA_PROPOSAL.md) | Proposed schema changes (source SP in the SRS) | Waits for approval at PLAN step 3.2 |
-| [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Security review items P1 to P10 (source SR in the SRS) | P3 to P10 wait for approval (DECISIONS.md §9) |
-| [FRONTEND_RESTRUCTURE.md](FRONTEND_RESTRUCTURE.md) | The frontend restructure of 25 October 2026: decisions, route map, feature matrix. Its environment notes describe that date | Moves to the archive when the step 4.1 specification replaces it |
+| [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Security review items P1 to P10 (source SR in the SRS), with where each stands now | P1, P2, P3 and P6 are done; the open ones are in PLAN 2.5 and need approval there |
+| [FRONTEND_RESTRUCTURE.md](FRONTEND_RESTRUCTURE.md) | The frontend restructure of 25 October 2026: decisions, route map, feature matrix. It describes that date | Moves to the archive when the step 4.1 specification replaces it |
+| [design-references/](design-references/) | The owner's two reference images for the frontend, shared on 5 November 2026: `landing.png` and `breed-cards.png` (DEC-79). Their source is not known, so they are a guide to the look and never go on the site. Not in git | Inputs to PLAN 4.1 and 4.4 |
 
 ## Data
 
@@ -37,7 +38,8 @@ Written on the development branch before this structure existed. They are neithe
 | [../OVULITE_DATASETS/](../OVULITE_DATASETS/README.md) | Structured CSVs built from the workbook, with a data dictionary, relationships, KPI rules and a validation report |
 | `dataset/*.csv` | Older CSV exports of single sheets. They are stale subsets of the workbook (482 or 488 transfers). `ovulite_cleaned_et_data.csv` is still what model training reads. |
 | `dataset/New_Records_*.csv` | **Deleted on 1 November 2026.** They were synthetic (resampled columns, no real animal) and had once been loaded as real data. The import screen still quarantines any file with that name. |
-| [dataset/external/](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) | The published, public-domain bovine blastocyst image set used for grading (Rocha et al., 2017) |
+| [dataset/external/](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) | The published, public-domain bovine blastocyst image set (Rocha et al., 2017), the only embryo images Ovulite has; its card records the grader evaluation of 5 November 2026. No model is installed (DEC-78) |
+| `dataset/Blastocystimages.zip` | Those 482 images. `docs/Blastocystimages/` is the unpacked copy, ignored by git ([RUNNING.md §9](RUNNING.md#9-optional-grading-images-and-measurements)) |
 
 ## Background reading
 
@@ -116,10 +118,11 @@ Where each topic is written down. When one of these changes, check every place i
 | Artificial insemination | §4, §5 (C5), §11 | §3.4.2, FR7.29, §3.12.8 | `OVULITE_DATASETS/` (insemination files) |
 | Clients, orders and client reports | §3, §5 (C6), §8.3 | §3.2.4, FR10.14–FR10.16, §3.12.9 | `OVULITE_DATASETS/` (order files) |
 | Import, review flags and corrections | §5 (C7) | §3.2.2, §3.2.3, §3.12.11, §3.12.13 | `CLAUDE.md` (importer notes) |
-| Rate and outcome definitions (Open, awaiting, lost to follow-up) | §15 | §1.3, FR7.21–FR7.23, DR-33 | `OVULITE_DATASETS/DASHBOARD_METRICS.md`, `CLAUDE.md` |
+| Rate and outcome definitions (Open, No result, awaiting, lost to follow-up) | §15 | §1.3, FR7.21–FR7.23, DR-33 | `DECISIONS.md` DEC-80, `OVULITE_DATASETS/DASHBOARD_METRICS.md`, `CLAUDE.md` |
 | Honesty rules for figures (intervals, groups under 20, legends) | §9 | FR7.6–FR7.10, §4.8 | `CLAUDE.md` (dashboard rules) |
 | Pregnancy prediction | §5 (C10), §12 | Module 5, §5.5 | — |
-| Embryo grading | §5 (C11), §11 | Module 6 | `dataset/external/` dataset card |
+| Embryo grading, its results and its target | §5 (C11), §11 | Module 6, OI-19, OI-20 | `dataset/external/` dataset card (the record of the results), `DECISIONS.md` DEC-77, DEC-78, `PLAN.md` 6.3, 6.5, `STATUS.md` FR6.x, §7, `RUNNING.md` §9, `CLAUDE.md` |
+| Frontend direction, theme and photos | — | §6.1 | `DECISIONS.md` DEC-70 to DEC-73, DEC-76, DEC-79, §9; `PLAN.md` 4.1, 4.4; `design-references/`; `frontend/public/images/CREDITS.md`; `CLAUDE.md` (design system, on hold) |
 | Lab quality control | §5 (C12) | Module 8 | — |
 | Literature assistant | §5 (C13) | Module 9 | — |
 | Reports, export and audit | §5 (C14) | Module 10 | — |
@@ -138,6 +141,9 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-05 | The documentation update and the first part of PLAN step 0.5 committed, with the owner's permission; not pushed. The grader evidence went with them. The reference images, licensed photos, audit evidence and 60% report stayed out | Owner said yes, so that the rest of step 0.5 stays separate | STATUS.md (§2, §8); PLAN.md (§3, §12); DECISIONS.md (DEC-75); dataset card; README.md | — |
+| 2026-11-05 | First part of PLAN step 0.5: the datasets' status columns say "No result" instead of "Open" (546 cells in 4 files), so "Open" means not pregnant everywhere. New finding: 18 of the 22 inseminations with no result name no sire or technician (OI-4). PLAN's "136 review flags" corrected: 136 transfers carry flags, and the import report holds 289 questions | Owner chose the wording; the word had two meanings | DECISIONS.md 1.4 (DEC-80, §9); SRS.md 2.4 (DR-33, Appendix C, OI-4); idea.md 2.3 (§15); STATUS.md 1.5 (§5); PLAN.md 1.4 (§3, 0.5); README.md (table, topic map); `CLAUDE.md`; `OVULITE_DATASETS/` (README, DASHBOARD_METRICS, DATA_DICTIONARY, DATA_VALIDATION_REPORT, the build, validation and documentation scripts, 4 CSVs, the validation results and the dry-run report) | The rest of step 0.5. `.devdb`'s 22 old copies in `case_metadata` until its next rebuild |
+| 2026-11-05 | Documents brought up to date, with no application code changed. Recorded: the grader evaluation and the owner's target, with the grader on hold (DEC-78, OI-19); the frontend paused, the design board rejected and the owner's references kept (DEC-79); whether the lab photographs embryos (OI-20), correcting the earlier statement that the embryo description needs lab photos. Corrected: the dataset card (stale since September, wrong links, a claim about the herd's breeds), the security review's states (P1, P2, P3 and P6 are done; the open ones are now scheduled in PLAN 2.5), old database paths and a deleted test in the schema proposal, STATUS §2 (branch tip, a worktree already removed), `backend/tests/README.md`, the pull request template. Evidence for the grader figures moved out of a temporary folder into the dataset card's folder. The 2 security items without a step (P7, P9) were added to PLAN 2.5. FR6.10 corrected from Built to Partly: the screen does not state the species. STATUS now counts 102 built, 90 partly, 128 not built, 36 not checked, 10 removed (366) | Owner: finish the documentation first; frontend and grader paused | DECISIONS.md 1.3 (DEC-78, DEC-79, §9); SRS.md 2.3 (OI-19, OI-20); idea.md 2.2 (§11); STATUS.md 1.4 (§1, §2, FR6.3, FR6.10, FR6.20, §6, §7, §8); PLAN.md 1.3 (§3, 2.5, 4.1, 4.4, 6.3, 6.5, §12, §13, §14); RUNNING.md 1.2 (§9); `dataset/external/` dataset card and `evaluation_2026-11-05/`; SCHEMA_PROPOSAL.md; SECURITY_REVIEW.md; FRONTEND_RESTRUCTURE.md (note); README.md (tables, topic map); `design-references/`; `CLAUDE.md`; `frontend/README.md`; `backend/tests/README.md`; `frontend/public/images/CREDITS.md`; `.github/pull_request_template.md` | ARCHITECTURE.md (step 3.1), the frontend specification (step 4.1), TEST_PLAN.md and user guides (Phase 7): not due yet. The 20-screen board is not on disk, so it is described only in DECISIONS §9 and PLAN 4.1 |
 | 2026-11-05 | PLAN step 0.4 committed, with the owner's permission; not pushed | Owner said yes; that work was not yet saved in any commit | STATUS.md header; PLAN.md (§3, §12); DECISIONS.md (DEC-75); README.md | — |
 | 2026-11-05 | Embryo description planned for after model training (FR6.20, DEC-77): one embryo by its ID, only from its saved records and model results, description only. The floating assistant stays removed. STATUS now counts 103 built, 89 partly, 128 not built, 36 not checked, 10 removed (366) | Owner wants this after training, not the canned chat | DECISIONS.md 1.2 (DEC-77, §9); SRS.md 2.2 (FR6.20, AT-57, UI-6, UC-10, BO-4); idea.md 2.1 (C11); PLAN.md 1.2 (6.5, §13); STATUS.md (FR6.20, §1); README.md | Not built. Needs PLAN 3.2, 6.2, 6.3 and embryo images from the lab |
 | 2026-11-05 | PLAN step 0.4 done. Landing page cleared of everything invented or false; dead controls removed; planned modules hidden until built; general agent API, floating "Ovulite Assistant" and similar-image search deleted; the grading form that saved nothing removed. STATUS 1.3 counted 103 built, 89 partly, 127 not built, 36 not checked, 10 removed | Owner approved step 0.4 | DECISIONS.md (DEC-07, DEC-57, DEC-76, §9); STATUS.md 1.3 (§1, FR1.10, FR6.13, FR7.33, FR11.1, FR11.13, SEC-10, SEC-18, USE-13, MAINT-5, §6, §7, §8); PLAN.md (0.4, §3); README.md; `CLAUDE.md` (planned modules, landing page, chart colours, gotchas); `frontend/e2e/README.md`; `backend/Dockerfile` | FR7.33: public and viewer results pages (PLAN 5.1). USE-13: not audited control by control (Phase 4). SEC-18 remainder (PLAN 2.6) |

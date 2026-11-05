@@ -135,7 +135,7 @@ say(f"       client report lines: {len(rep)}; matched to a transfer: {sum(1 for 
     f"agreeing: {sum(1 for r in rep if r['matches_transfer_record'] == 'Yes')}; differing: {sum(1 for r in rep if r['matches_transfer_record'] == 'Differs')}")
 
 # 6. Pregnancy mapping
-STATUSES = {"Pregnant", "Not Pregnant", "Open"}
+STATUSES = {"Pregnant", "Not Pregnant", "No result"}
 for n, rec_col, st_col in [("embryo_transfers", "pc1_result_recorded", "pregnancy_status"),
                            ("pregnancy_followups", "result_recorded", "pregnancy_status"),
                            ("client_pregnancy_reports", "pc1_result_recorded", "pc1_status"),
@@ -204,13 +204,13 @@ say("Dashboard KPIs computed from the CSVs alone")
 st = collections.Counter(r["pregnancy_status"] for r in ets)
 resolved = st["Pregnant"] + st["Not Pregnant"]
 say(f"  registered animals {len(D['animals'])} (recipients {len(D['recipients'])}, donors {len(D['donors'])}, sires {len(D['sires'])})")
-say(f"  embryo transfers {len(ets)}; PC1 pregnant {st['Pregnant']}, not pregnant {st['Not Pregnant']}, open {st['Open']}")
+say(f"  embryo transfers {len(ets)}; PC1 pregnant {st['Pregnant']}, not pregnant {st['Not Pregnant']}, no result {st['No result']}")
 say(f"  PC1 pregnancy rate {st['Pregnant']}/{resolved} = {st['Pregnant'] / resolved:.1%}")
 ff = collections.defaultdict(collections.Counter)
 for r in ets:
     ff[r["embryo_type"]][r["pregnancy_status"]] += 1
 for k, c in ff.items():
-    say(f"  {k}: {c['Pregnant']}/{c['Pregnant'] + c['Not Pregnant']} = {c['Pregnant'] / max(1, c['Pregnant'] + c['Not Pregnant']):.1%} (open {c['Open']})")
+    say(f"  {k}: {c['Pregnant']}/{c['Pregnant'] + c['Not Pregnant']} = {c['Pregnant'] / max(1, c['Pregnant'] + c['Not Pregnant']):.1%} (no result {c['No result']})")
 say(f"  pregnancy losses recorded {sum(1 for r in ets if r['pregnancy_loss'] == 'Yes')}; calvings recorded {sum(1 for r in ets if r['calving_outcome'])}")
 say(f"  OPU sessions {len(D['opu_sessions'])} (lab reports {sum(1 for r in D['opu_sessions'] if r['record_basis'].startswith('Laboratory'))}, "
     f"from transfer records {sum(1 for r in D['opu_sessions'] if r['record_basis'].startswith('Transfer'))}); IVF batches {len(lab)}")

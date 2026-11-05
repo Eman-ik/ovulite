@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. This is the single source of truth for what Ovulite is, why it exists and who it is for. |
-| **Version** | 2.1, 5 November 2026 |
+| **Version** | 2.3, 5 November 2026 |
 | **Replaces** | The earlier idea draft (22 October 2026), and the idea sections of the original SRS and of the 60% report. The old documents are in [archive/](archive/). |
 | **Detail** | What the system must do, requirement by requirement, is in [SRS.md](SRS.md). |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -402,7 +402,10 @@ contents as of 22 May 2026, the last transfer date in the workbook.
 
 For embryo grading, the farm records cannot teach a model, because nearly every embryo carries the same grade.
 Ovulite instead uses a published set of 482 expert-graded bovine blastocyst images (Rocha et al., 2017,
-*Scientific Data*, released into the public domain).
+*Scientific Data*, released into the public domain). They are *Bos indicus* embryos from another study, while most of
+the programme's donors are Holstein Friesian, so a model's results on them may not carry over. Tested on 5 November
+2026, the best model matched the experts' majority grade on about 60 to 64% of images, and told poor from usable on 77
+to 83%. The target of 75 to 80% on three grades is not met, and no model is installed yet.
 
 ---
 
@@ -491,9 +494,9 @@ The full list of questions waiting for a decision is in [DECISIONS.md §9](DECIS
 | **Viewer** | An approved prospective client outside the programme. Sees totals only. |
 | **Researcher** | Internal staff who study results and evaluate the AI. Cannot change records. |
 
-The structured datasets in `OVULITE_DATASETS/` currently write "not pregnant" as **Not Pregnant** and use
-**Open** for "no confirmed result". Everywhere else, including the workbook and the application, **Open** means
-not pregnant. The datasets' wording is to be aligned with this glossary.
+Everywhere in Ovulite, including the workbook and the application, **Open** means not pregnant. The structured
+datasets in `OVULITE_DATASETS/` write it as **Not Pregnant** in their status columns and write a missing result as
+**No result**; they keep the workbook's own word in their `*_result_recorded` columns.
 
 ---
 

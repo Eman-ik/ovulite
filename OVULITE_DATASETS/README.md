@@ -28,7 +28,7 @@ only read; it is unchanged. No database was created or modified.
 
 Two things to know before using them:
 
-- **`pregnancy_status`: `Open` means no confirmed result.** The workbook's own word "Open" means *not pregnant* and is
+- **`pregnancy_status`: `No result` means no confirmed result.** The workbook's own word "Open" means *not pregnant* and is
   shown as `Not Pregnant`; the original is kept in the `*_result_recorded` columns.
 - **Tags such as `2/4` or `04-08` look like dates to Excel.** Open the files with Data → From Text/CSV and set tag
   columns to Text to keep them as written.

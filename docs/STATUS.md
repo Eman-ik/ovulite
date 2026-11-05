@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.2. |
-| **Version** | 1.3, 5 November 2026 (1.1 plus PLAN steps 0.2 to 0.4; §7 has the latest test results) |
+| **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.4. |
+| **Version** | 1.5, 5 November 2026 (1.1 plus PLAN steps 0.2 to 0.4, the documentation update of the same day and the first part of step 0.5; §7 has the latest test results) |
 | **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at the commit of PLAN step 0.4 (5 November 2026). File paths below are on that branch. |
 | **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
 | **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
@@ -38,14 +38,14 @@ this repository has work towards the requirement which the development branch la
 | 3 Laboratory and embryo bank | 3 | 8 | 11 | 0 | 1 | 23 |
 | 4 Veterinary: transfer and insemination | 5 | 8 | 22 | 1 | 0 | 36 |
 | 5 Pregnancy prediction | 10 | 5 | 9 | 1 | 1 | 26 |
-| 6 Embryo grading | 7 | 2 | 6 | 3 | 2 | 20 |
+| 6 Embryo grading | 6 | 3 | 6 | 3 | 2 | 20 |
 | 7 Dashboard, analytics and public results | 14 | 8 | 9 | 2 | 0 | 33 |
 | 8 Quality control | 5 | 3 | 9 | 0 | 0 | 17 |
 | 9 Literature assistant | 9 | 3 | 2 | 3 | 0 | 17 |
 | 10 Reports, audit and export | 2 | 3 | 9 | 1 | 1 | 16 |
 | 11 Matching | 1 | 0 | 9 | 0 | 3 | 13 |
 | Non-functional | 23 | 20 | 13 | 24 | 1 | 81 |
-| **All requirements** | **103** | **89** | **128** | **36** | **10** | **366** |
+| **All requirements** | **102** | **90** | **128** | **36** | **10** | **366** |
 
 **The five gaps that matter most now**
 
@@ -66,16 +66,14 @@ this repository has work towards the requirement which the development branch la
 
 | Branch | Where | Tip | What it holds | State |
 |---|---|---|---|---|
-| `integration/ovulite-complete` | Local only, not pushed; **checked out in this folder** | `399bfd6` | Four earlier local branches merged (the datasets and importer, the transfer-list fixes, the open-questions panel, the frontend restructure), the Phase 1 security repairs, the owner's access decisions, one organization. The new `docs/` files are uncommitted in this working tree | **Development branch** |
+| `integration/ovulite-complete` | Local only, not pushed; **checked out in this folder** | The checkpoint after `8ec18fb` | Four earlier local branches merged (the datasets and importer, the transfer-list fixes, the open-questions panel, the frontend restructure), the Phase 1 security repairs, the owner's access decisions, one organization, PLAN steps 0.1 to 0.4, and a checkpoint of the documentation update and the first part of step 0.5 (DEC-75). Later changes stay uncommitted until the owner gives permission (DEC-56) | **Development branch** |
 | `feat/admin-laboratory-ordinal-grading` | Local and `origin` (default) | `56cf6be` | The shared base | Never touched (DEC-60) |
 | `integration/inshal` | `origin` only | `53a68ae` | 26 commits on the shared base, the last 4 pushed on 18 October: model monitoring (migration 019), account security with lockout, password policy and resets (020), four roles (021), per-role dashboards, the SDS test plan as tests, nine workflow rules, form rules, IVM on the timeline | **Not in the development branch.** A merge would conflict in 28 files, and the four-role model and invitation-only sign-up contradict DEC-20, DEC-23 and SRS FR1.3 |
 
 The four merged local branches (`data/et-summary-datasets` `b0426c7`, `fix/transfer-list-and-pregnancy-results`
 `eed5940`, `feat/transfer-open-questions` `c62bae6`, `refactor/frontend-restructure` `e1d1368`) were deleted on
-1 November 2026 with the owner's approval; every commit in them is in the development branch.
-
-A worktree registration named `qa-inshal` (at `32b1c5f`) is still recorded in this repository; its folder lies
-outside this one.
+1 November 2026 with the owner's approval; every commit in them is in the development branch. The stale `qa-inshal`
+worktree was removed on 2 November (§8).
 
 ---
 
@@ -281,14 +279,14 @@ outside this one.
 |---|---|---|
 | FR6.1 | Built | Upload with type and size checks (`api/grading.py`) |
 | FR6.2 | Built | — |
-| FR6.3 | Partly | QA 1 November: `/grade/model-info` reports the grader unavailable: no trained grading model is installed |
+| FR6.3 | Partly | No trained grading model is installed (`/grade/model-info` says so). **On hold by the owner (DEC-78).** Evaluated 5 November on the 482 published images: about 60 to 64% on three grades (46 of 72 locked images, range 52.4 to 74.0%) and 77 to 83% on poor against usable, against the owner's target of 75 to 80% (OI-19; §7; [dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md)) |
 | FR6.4 | Not built | No low-confidence threshold found in the grading code |
 | FR6.5 | Built | AI assessments saved to the embryo (migration `018`) |
 | FR6.6 | Not checked | — |
 | FR6.7 | Partly | Heatmap endpoint exists; needs a model |
 | FR6.8 | Built | AI assessments stored apart from the human grade (migration `018`) |
 | FR6.9 | Not checked | — |
-| FR6.10 | Built | The grading screen says the grade is decision support from a model trained on a published external dataset |
+| FR6.10 | Partly | The grading screen says the grade is decision support from a model trained on a published external dataset, and names Rocha et al. 2017. It does not say the embryos are *Bos indicus*, which matters because 308 of the 385 donors are Holstein Friesian. Corrected from Built on 5 November; the wording changes when the grader resumes (PLAN 6.3) |
 | FR6.11 | Not checked | — |
 | FR6.12 | Removed | — |
 | FR6.13 | Removed | Code removed 5 November (PLAN 0.4): `/grade/similar-cases`, `ml/grading/similarity.py`, `ml/grading/build_index.py` and the screen's tab. "Similar cases" on a case page and in a prediction are a different feature and stay |
@@ -298,7 +296,7 @@ outside this one.
 | FR6.17 | Not built | — |
 | FR6.18 | Not built | — |
 | FR6.19 | Built | The grading screen says the classifier is not trained when the API answers 503. 5 November (PLAN 0.3): model-info says the grader is unavailable and why, with no server path |
-| FR6.20 | Not built | Planned for PLAN 6.5, after model training (DEC-77). Today there are no embryo images, AI assessments or saved predictions in the development database |
+| FR6.20 | Not built | Planned for PLAN 6.5, after model training (DEC-77). Today there are no embryo images, AI assessments or saved predictions in the development database. It does not wait for photos: an embryo with no image is described as having no AI grade |
 
 ### 3.7 Module 7 — Dashboard, analytics and public results
 
@@ -546,8 +544,12 @@ places, 2 donor codes that are not one-to-one, 6 ambiguous clients, 47 client-re
 pregnant at PC1 and not at PC2, 32 treatment cycles linked to no transfer or to two.
 
 **Known data problems:** the dataset build misreads the May 2026 insemination group and counts two client-view
-rows twice (OI-4); `OVULITE_DATASETS` uses "Open" for "no confirmed result" (DR-33); 10 CL sizes are rounded to
-0.1 mm by the database (DR-1).
+rows twice (OI-4); of the 41 inseminations, 22 have no result, and 18 of those name no sire or technician, so some may
+not have taken place (OI-4); 10 CL sizes are rounded to 0.1 mm by the database (DR-1).
+
+**Fixed on 5 November (PLAN 0.5, DEC-80):** the datasets' status columns now say "No result" instead of "Open". This
+database's result columns never used that meaning. It still holds 22 old copies in `case_metadata` (12 `pregnancy_status`,
+10 `latest_status`), which nothing reads, until it is next rebuilt.
 
 ---
 
@@ -578,7 +580,7 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 | F-09 heavy pages | Open |
 | F-10 empty literature collection | Open |
 | F-11 no frontend tests | Open |
-| Security review P3 to P10 | Waiting for approval |
+| Security review P1 to P10 | P1, P2, P3 and P6 done; P4, P5, the rest of P7, P8 and P9 are in PLAN 2.5; P10 needs no action ([SECURITY_REVIEW.md](SECURITY_REVIEW.md#where-these-stand-on-5-november-2026)) |
 
 ---
 
@@ -590,6 +592,7 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 | ML tests | 5 passed on 5 November 2026 |
 | Live API checks (`backend/tests/e2e/`) | 5 November 2026, on the QA copy: **20 passed, 34 known gaps, 0 failed**. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed |
 | Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 5 November 2026: **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 2 known gaps open: SEC-17 (2.1), FR7.22 (2.3). The landing page is checked for any percentage and for the claims it used to make up. Viewer screens showing staff data: `/transfers`, `/transfers/1`, `/animals`, `/recipients`, `/embryos`, `/opu`, `/lab/batches`, `/pregnancy`, `/farms`, `/clients`, `/quality/issues`, `/dashboard` |
+| Embryo grader evaluation (not an application test) | 5 November 2026, nothing installed. Locked test, read once: **46 of 72 = 63.9% on three grades** (range 52.4 to 74.0%), against 40.5% for always guessing the commonest grade; 83.3% on poor against usable. Shuffled labels 38.8%. Scripts and results are in [the dataset card's folder](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md#evaluation-of-5-november-2026) |
 | SDS test plan as tests | Only on `integration/inshal` (`8a28345`) |
 | Frontend unit tests | None. The walkthrough above is the only frontend check |
 | Type check, lint and production build | All clean on 5 November 2026 (`tsc -p tsconfig.app.json`, `tsc -p tsconfig.node.json`, `npm run lint`, `vite build`) |
@@ -625,6 +628,13 @@ deleted and replaced by the live checks in `backend/tests/e2e/` and `frontend/e2
 
 **Done on 5 November 2026 (PLAN step 0.4):** the landing page's invented figures, mock dashboard, fabricated testimonials, false claims and dead links removed; "Forgot password?" and the sign-up Terms line removed; planned modules hidden from the sidebar and search; the general agent API, its package, its requirements file and the unused `IntelligenceFeed.tsx` deleted; the similar-image search deleted (`/grade/similar-cases`, `ml/grading/similarity.py`, `ml/grading/build_index.py`, `backend/scripts/grading_audit_probe.py`); the grading screen's form that saved nothing removed; the floating "Ovulite Assistant" and `PredictionAssistantChatbox.tsx` deleted.
 
+**Done on 5 November 2026 (documentation update):** the dataset card rewritten, and its stale claims removed; `backend/tests/README.md` (written for a much older test suite) and the pull request template (left over from another project) replaced; the proposals' paths and the security review's states brought up to date. No application code changed.
+
 | Item | Why | What removing it involves |
 |---|---|---|
 | The QA copy of the database (`ovulite_qa` in `.devdb/`) | Rebuilt by `backend/tests/e2e/make_qa_db.py` for every live run | Nothing: it is replaced on each run |
+| `frontend/public/images/` (3.8 MB, not in git) | Licensed photos chosen for the rejected design board. The application does not use them, but Vite copies that folder into every build | Decide before PLAN 4.1 which to keep (DEC-79), and delete the rest |
+| `docs/design-references/` (not in git) | The owner's two reference images for the frontend (DEC-79) | Kept until PLAN 4.1 is approved. Whether they go into git is the owner's call |
+| `docs/dataset/external/rocha2017_bovine_blastocyst/evaluation_2026-11-05/` | The evidence behind the grader figures | Keep. The scripts move into `ml/grading/` when the grader resumes (PLAN 6.3) |
+| `docs/Blastocystimages/`, `ml/artifacts/grading/extracted/` (ignored by git) | Unpacked images and measurements for the evaluation | Safe to delete; RUNNING.md §9 rebuilds them |
+| Five scripts in `backend/scripts/` that hold the documented development password | Security review P7 | PLAN 2.5 |

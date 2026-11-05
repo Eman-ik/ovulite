@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.2 |
+| **Version** | 2.4 |
 | **Date** | 5 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -22,6 +22,8 @@
 | **2.0** | **1 November 2026** | This edition. It applies the project idea v2.0 ([idea.md](idea.md)), the owner's decisions of 1 November 2026, and the 136 recommendations in the amendments draft ([archive/AMENDMENTS_DRAFT.md](archive/AMENDMENTS_DRAFT.md)), except where a decision overrode one. Main changes: one organization only; the viewer becomes an external prospective client with a public results page; new modules for client orders and reports (12) and artificial insemination (13); a frozen embryo bank; Module 11 narrowed to embryo–recipient matching; state models, an error catalogue and a configuration catalogue; about 140 new requirements for edge cases. Every amendment's outcome is in [Appendix E](#appendix-e-disposition-of-the-amendments). |
 | **2.1** | **1 November 2026** | No new modules (owner's decision). The proposed Modules 12 and 13 are withdrawn and their requirements moved into existing modules: clients and orders into Module 2 (FR2.51–FR2.59), insemination into Module 4 (FR4.30–FR4.36), the insemination rate into FR7.29, client reports into Module 10 (FR10.14–FR10.16). State models renumbered from §3.14 to §3.12. The old-to-new ID map is in [Appendix E.6](#e6-requirements-moved-in-version-21). |
 | **2.2** | **5 November 2026** | Adds FR6.20 (embryo description after model training, DEC-77), with AT-57 and a line in UI-6. It stays inside Module 6: no new module. |
+| **2.3** | **5 November 2026** | Adds two open issues in Appendix G: OI-19 (what a grading model must answer and reach before it is installed, with the owner's target and the measured results, DEC-78) and OI-20 (whether and when the lab photographs embryos). No requirement changes. |
+| **2.4** | **5 November 2026** | DR-33 and Appendix C: the structured datasets now write a missing result as "No result", not "Open" (DEC-80). OI-4 records that 18 of the 22 inseminations with no result name no sire or technician. |
 
 ---
 
@@ -1128,7 +1130,7 @@ summarizes it and lists the changes this edition requires.
 | DR-30 | **Time:** dates are calendar dates in the organization's time zone (Pakistan Standard Time by default); "today" is computed in that zone; weeks start on Monday. | AM B9-05 |
 | DR-31 | **Undated outcomes:** a loss or calving whose date was not recorded is stored with "date not recorded" and the original text. No date is estimated. A date-filtered view says how many undated events it cannot place. | SP 2 |
 | DR-32 | **Recorded versus reported:** counts come from event records. Figures written in reports, summaries and order sheets are stored as reported figures and never added to counts. | DS |
-| DR-33 | **"Open" means not pregnant** everywhere in Ovulite. When a source uses "Open" for "no confirmed result" (as the structured datasets do), it is mapped to "awaiting check" on import. | DS; ID §15 |
+| DR-33 | **"Open" means not pregnant** everywhere in Ovulite. The structured datasets write a missing or unconfirmed result as "No result" and keep the workbook's word in their `*_result_recorded` columns (DEC-80). Any other source that uses "Open" for "no confirmed result" is mapped to "awaiting check" on import. | DS; ID §15 |
 | DR-34 | **Voided records** are excluded from every statistic, model and export except the audit view. | AM B5-02 |
 | DR-35 | **Pooled lineage:** totals of a pooled OPU session are never split between donors (FR3.12). | SP 1 |
 
@@ -1552,7 +1554,7 @@ option that protects data integrity and honesty. The team can overrule any row b
 | External embryos | AM B2-03: support them. AM A-04: rejected by the owner | Out of scope; production method IVF only | §1.2, DR-7 |
 | Several organizations per user, organization offboarding | AM B8-05, B8-06 | Not adopted: one organization | — |
 | QC "Info" severity | v1.0: Info for mild deviations. AM D-08: define or remove | Removed. Critical (2 of 3 methods) and Warning (1) only | FR8.3 |
-| Meaning of "Open" | Workbook and application: not pregnant. Structured datasets: no confirmed result | Not pregnant everywhere; the datasets' usage is mapped on import | DR-33 |
+| Meaning of "Open" | Workbook and application: not pregnant. Structured datasets: no confirmed result | Not pregnant everywhere; the datasets now say "No result" (DEC-80) | DR-33 |
 | PC1-pregnant, PC2-open transfers | AM B3-10: a loss. Project rule: imported ones are review flags until the vet team confirms | New entries record the loss; imported history stays flagged until confirmed | FR4.24, FR2.48 |
 | Undated loss and calving | Code: date required. Data: 12 of 13 losses and all 10 calvings undated | Allowed without a date, original text kept, never estimated (SP 2) | FR4.9, DR-31 |
 | Pooled OPU sessions | Code: one donor per session. Data: 136 pooled sessions | Several donors per session; totals never split (SP 1) | FR3.12, DR-35 |
@@ -1790,7 +1792,7 @@ Every value below can be changed by an administrator unless stated otherwise, an
 | OI-1 | Should approved viewers use the literature assistant? It uses only published papers, but it is an internal tool | Not offered | Owner | FR9.1, §2.3.1 |
 | OI-2 | Inactivity timeout value | 30 minutes | Owner | FR1.7 |
 | OI-3 | Can the researcher role ever be given to someone outside the programme? | No; outside partners get anonymized exports (FR10.13) | Owner | §2.3 |
-| OI-4 | 22 of the 41 historical inseminations have no recorded result. The dataset build also misread the May 2026 group (results, sires and follicle sizes lost) and double-counted two rows | The programme supplies the results for manual entry; the build is fixed before import | Programme; team | FR4.36 |
+| OI-4 | 22 of the 41 historical inseminations have no recorded result. 18 of those 22 name no sire or technician (11 show only a "GnRH+AI" step, 7 an AI time), so some may not have taken place. The dataset build also misread the May 2026 group (results, sires and follicle sizes lost) and double-counted two rows | The programme supplies the results for manual entry and confirms the 18; the build is fixed before import | Programme; vet team; team | FR4.36 |
 | OI-5 | 46 imported transfers were pregnant at PC1 and not at PC2, 44 with no loss written: losses or recording errors? | Review flags, not counted as losses | Vet team | FR4.24, FR2.48 |
 | OI-6 | How pooled OPU sessions count in per-donor statistics | Left out of per-donor yields and shown separately | Owner with vet team | FR3.9, FR3.12 |
 | OI-7 | Likelihood-band thresholds | 30% / 60% | Owner, after calibration is known | FR5.4 |
@@ -1805,6 +1807,8 @@ Every value below can be changed by an administrator unless stated otherwise, an
 | OI-16 | Export formats beyond CSV and PDF | CSV and PDF only | Owner | FR10.2 |
 | OI-17 | Capacity figures and backup targets | The proposed values in PER-8 and REL-13 | Owner | PER-8, REL-13 |
 | OI-18 | Six clients may be the same as another client | Kept separate and flagged | Vet team with administrator | FR2.51 |
+| OI-19 | What a grading model must answer and reach before it is installed. The owner's target is 75 to 80%. On the 482 published images the best model reached about 60 to 64% on three grades (63.9% on 72 locked images, range 52.4 to 74.0%), and 77 to 83% on poor against usable, if the vet team confirms that grades 1 and 2 both count as usable. See the [dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) | No model is installed; on hold until the owner gives details (DEC-78) | Owner with vet team | FR6.3, FR6.19 |
+| OI-20 | Whether and when the lab photographs embryos. Only an AI grade needs a photo; records, pregnancy estimates and the embryo description (FR6.20) work without one | Optional; a photo is taken where the lab can | Owner with the lab | FR6.1, FR6.20, HI-3 |
 
 Resolved since v1.0: the role model (v1.0 OI-1, by FR1.3 and the owner's decisions), Module 11 scope (v1.0 OI-3, by
 the owner's decision D4), and the viability estimate (v1.0 OI-4, moved to the roadmap).

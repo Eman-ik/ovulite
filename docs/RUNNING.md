@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.1, 5 November 2026 |
+| **Version** | 1.2, 5 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -19,6 +19,7 @@
 6. [Docker (alternative)](#6-docker-alternative)
 7. [Optional: literature assistant](#7-optional-literature-assistant)
 8. [Troubleshooting](#8-troubleshooting)
+9. [Optional: grading images and measurements](#9-optional-grading-images-and-measurements)
 
 ---
 
@@ -171,3 +172,17 @@ passages.
 | git: `Filename too long` | Paths over 260 characters (often under `node_modules`). Use `git -c core.longpaths=true …`. |
 | An API list returns 422 | `page_size` is capped at 100; the frontend uses `fetchAllPages()` in `src/lib/api.ts`. |
 | `localhost` does not answer but `127.0.0.1` does | `localhost` resolved to IPv6 while the server listens on IPv4; browsers usually cope, command-line tools may not. |
+
+## 9. Optional: grading images and measurements
+
+Nothing here is needed to run the application: **no grading model is installed, and that work is on hold** (DEC-78).
+The grading screen says so. This is only for repeating the evaluation in the
+[dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md).
+
+```bash
+# The 482 images, unpacked from the tracked archive. The folder is ignored by git.
+backend/venv/Scripts/python.exe -c "import zipfile; zipfile.ZipFile('docs/dataset/Blastocystimages.zip').extractall('docs/Blastocystimages')"
+
+# This project's 36 measurements of each image, into ml/artifacts/grading/extracted/ (also ignored by git)
+backend/venv/Scripts/python.exe -m ml.grading.extract_all_features
+```

@@ -1,0 +1,401 @@
+{
+ "cv": [
+  {
+   "features": "morph",
+   "model": "svm C=1",
+   "cv": 0.626415236374586,
+   "std": 0.04972795744169365
+  },
+  {
+   "features": "morph",
+   "model": "svm C=3",
+   "cv": 0.6097786811201444,
+   "std": 0.05891869865915075
+  },
+  {
+   "features": "morph",
+   "model": "random forest",
+   "cv": 0.5914634146341464,
+   "std": 0.04372148281190702
+  },
+  {
+   "features": "morph",
+   "model": "logistic C=0.1",
+   "cv": 0.5791252634748569,
+   "std": 0.041234566004703696
+  },
+  {
+   "features": "published (benchmark, not servable)",
+   "model": "logistic C=0.1",
+   "cv": 0.5768367961457391,
+   "std": 0.041678868570268486
+  },
+  {
+   "features": "morph",
+   "model": "gradient boosting",
+   "cv": 0.5766561276723878,
+   "std": 0.054424436251002975
+  },
+  {
+   "features": "published (benchmark, not servable)",
+   "model": "logistic C=1",
+   "cv": 0.5681345980126469,
+   "std": 0.05091693065458488
+  },
+  {
+   "features": "morph+all deep",
+   "model": "random forest",
+   "cv": 0.5668021680216803,
+   "std": 0.0708754317387522
+  },
+  {
+   "features": "morph",
+   "model": "logistic C=1",
+   "cv": 0.5655676001204455,
+   "std": 0.044045557650552125
+  },
+  {
+   "features": "published+convnext (benchmark)",
+   "model": "logistic C=0.1",
+   "cv": 0.5621198434206564,
+   "std": 0.03824526912107836
+  },
+  {
+   "features": "morph+convnext",
+   "model": "logistic C=1",
+   "cv": 0.5584086118638965,
+   "std": 0.03973883611217132
+  },
+  {
+   "features": "morph+convnext",
+   "model": "logistic C=0.1",
+   "cv": 0.5583860283047274,
+   "std": 0.040924156594356866
+  },
+  {
+   "features": "published (benchmark, not servable)",
+   "model": "svm C=1",
+   "cv": 0.5578289671785608,
+   "std": 0.0458707093052224
+  },
+  {
+   "features": "published+convnext (benchmark)",
+   "model": "logistic C=1",
+   "cv": 0.5578214393255043,
+   "std": 0.039736297706693596
+  },
+  {
+   "features": "published+convnext (benchmark)",
+   "model": "svm C=3",
+   "cv": 0.5547500752785306,
+   "std": 0.0427346683768956
+  },
+  {
+   "features": "morph+convnext",
+   "model": "svm C=3",
+   "cv": 0.5528681120144535,
+   "std": 0.053843534557952884
+  },
+  {
+   "features": "morph+efficientnet",
+   "model": "logistic C=0.1",
+   "cv": 0.5509259259259259,
+   "std": 0.04786504430537873
+  },
+  {
+   "features": "convnext",
+   "model": "logistic C=1",
+   "cv": 0.5491794640168624,
+   "std": 0.04741290884236366
+  },
+  {
+   "features": "morph+convnext",
+   "model": "svm C=1",
+   "cv": 0.5485471243601324,
+   "std": 0.046858293687535774
+  },
+  {
+   "features": "efficientnet",
+   "model": "svm C=1",
+   "cv": 0.5484869015356819,
+   "std": 0.04727267496701229
+  },
+  {
+   "features": "morph+efficientnet",
+   "model": "logistic C=1",
+   "cv": 0.5484793736826257,
+   "std": 0.041963793875568964
+  },
+  {
+   "features": "published (benchmark, not servable)",
+   "model": "random forest",
+   "cv": 0.5479373682625714,
+   "std": 0.05897978278286846
+  },
+  {
+   "features": "morph+efficientnet",
+   "model": "svm C=1",
+   "cv": 0.5478620897320085,
+   "std": 0.047695015569392304
+  },
+  {
+   "features": "published (benchmark, not servable)",
+   "model": "svm C=3",
+   "cv": 0.5466877446552243,
+   "std": 0.060237406018504865
+  },
+  {
+   "features": "published (benchmark, not servable)",
+   "model": "gradient boosting",
+   "cv": 0.5466726889491118,
+   "std": 0.04499550857747339
+  },
+  {
+   "features": "convnext",
+   "model": "logistic C=0.1",
+   "cv": 0.5461156278229449,
+   "std": 0.045928716556244385
+  },
+  {
+   "features": "morph+all deep",
+   "model": "svm C=3",
+   "cv": 0.5448660042155977,
+   "std": 0.0493499084989949
+  },
+  {
+   "features": "published+convnext (benchmark)",
+   "model": "svm C=1",
+   "cv": 0.5442261367058114,
+   "std": 0.04787212364698951
+  },
+  {
+   "features": "morph+efficientnet",
+   "model": "svm C=3",
+   "cv": 0.544211080999699,
+   "std": 0.049612247462214105
+  },
+  {
+   "features": "morph+all deep",
+   "model": "logistic C=0.1",
+   "cv": 0.5430216802168022,
+   "std": 0.04570498957456568
+  },
+  {
+   "features": "morph+efficientnet",
+   "model": "random forest",
+   "cv": 0.5410870219813309,
+   "std": 0.0580452027925276
+  },
+  {
+   "features": "convnext",
+   "model": "random forest",
+   "cv": 0.5405149051490515,
+   "std": 0.027823535549312134
+  },
+  {
+   "features": "convnext",
+   "model": "svm C=3",
+   "cv": 0.5393706714844928,
+   "std": 0.046559013493338894
+  },
+  {
+   "features": "efficientnet",
+   "model": "logistic C=1",
+   "cv": 0.5392878651008732,
+   "std": 0.03641861330993167
+  },
+  {
+   "features": "efficientnet",
+   "model": "logistic C=0.1",
+   "cv": 0.5386630532971997,
+   "std": 0.034607943532438845
+  },
+  {
+   "features": "morph+convnext",
+   "model": "random forest",
+   "cv": 0.5380683529057514,
+   "std": 0.04278232678285977
+  },
+  {
+   "features": "published+convnext (benchmark)",
+   "model": "random forest",
+   "cv": 0.5369165913881361,
+   "std": 0.04640073853083886
+  },
+  {
+   "features": "efficientnet",
+   "model": "svm C=3",
+   "cv": 0.5368563685636858,
+   "std": 0.04627325655702562
+  },
+  {
+   "features": "morph+all deep",
+   "model": "svm C=1",
+   "cv": 0.5362767238783499,
+   "std": 0.04418539321423344
+  },
+  {
+   "features": "convnext",
+   "model": "svm C=1",
+   "cv": 0.5356293285155075,
+   "std": 0.047205467886908666
+  },
+  {
+   "features": "morph+all deep",
+   "model": "logistic C=1",
+   "cv": 0.5343797049081601,
+   "std": 0.04368081153597813
+  },
+  {
+   "features": "efficientnet",
+   "model": "random forest",
+   "cv": 0.5343194820837097,
+   "std": 0.0554563497374813
+  },
+  {
+   "features": "morph+convnext",
+   "model": "gradient boosting",
+   "cv": 0.533815115928937,
+   "std": 0.034790032964500575
+  },
+  {
+   "features": "morph+efficientnet",
+   "model": "gradient boosting",
+   "cv": 0.5251053899427883,
+   "std": 0.04106179565360194
+  },
+  {
+   "features": "morph+all deep",
+   "model": "gradient boosting",
+   "cv": 0.5225910870219812,
+   "std": 0.059146978601676004
+  },
+  {
+   "features": "morph+resnet50",
+   "model": "random forest",
+   "cv": 0.5220114423366456,
+   "std": 0.059764850016956146
+  },
+  {
+   "features": "efficientnet",
+   "model": "gradient boosting",
+   "cv": 0.5176979825353809,
+   "std": 0.05392521144686182
+  },
+  {
+   "features": "morph+resnet50",
+   "model": "svm C=3",
+   "cv": 0.5171860885275519,
+   "std": 0.04727597863295541
+  },
+  {
+   "features": "convnext",
+   "model": "gradient boosting",
+   "cv": 0.514747064137308,
+   "std": 0.049359036077294215
+  },
+  {
+   "features": "resnet50",
+   "model": "random forest",
+   "cv": 0.509695874736525,
+   "std": 0.05663848583228624
+  },
+  {
+   "features": "published+convnext (benchmark)",
+   "model": "gradient boosting",
+   "cv": 0.5092592592592593,
+   "std": 0.03651632637130987
+  },
+  {
+   "features": "morph+resnet50",
+   "model": "logistic C=1",
+   "cv": 0.5054878048780487,
+   "std": 0.042866994864705556
+  },
+  {
+   "features": "morph+resnet50",
+   "model": "logistic C=0.1",
+   "cv": 0.5054351099066545,
+   "std": 0.042195584589591856
+  },
+  {
+   "features": "resnet50",
+   "model": "svm C=3",
+   "cv": 0.5048780487804877,
+   "std": 0.04241196420363683
+  },
+  {
+   "features": "morph+resnet50",
+   "model": "svm C=1",
+   "cv": 0.5017765733212889,
+   "std": 0.036755804641608686
+  },
+  {
+   "features": "morph+resnet50",
+   "model": "gradient boosting",
+   "cv": 0.5005344775669979,
+   "std": 0.05953214437875297
+  },
+  {
+   "features": "resnet50",
+   "model": "svm C=1",
+   "cv": 0.4993224932249323,
+   "std": 0.03612486404691909
+  },
+  {
+   "features": "resnet50",
+   "model": "logistic C=0.1",
+   "cv": 0.4961984342065642,
+   "std": 0.03972019073988851
+  },
+  {
+   "features": "resnet50",
+   "model": "logistic C=1",
+   "cv": 0.4913279132791327,
+   "std": 0.04323644930032221
+  },
+  {
+   "features": "resnet50",
+   "model": "gradient boosting",
+   "cv": 0.4821665161096055,
+   "std": 0.053784462935910486
+  }
+ ],
+ "blend_cv": 0.6099442938873834,
+ "chosen": [
+  {
+   "features": "morph",
+   "model": "svm C=1",
+   "cv": 0.626415236374586,
+   "std": 0.04972795744169365
+  }
+ ],
+ "use_blend": false,
+ "shuffled": 0.38811602930844125,
+ "oof": {
+  "three grades": 0.597051597051597,
+  "macro F1": 0.5838353603475859,
+  "kappa": 0.3747611375473042,
+  "within one grade": 0.972972972972973,
+  "poor (3) vs usable (1,2)": 0.7616707616707616,
+  "images all three experts agree on": 0.6652892561983471,
+  "n unanimous": 242,
+  "when it answers only on its most confident 90%": 0.6256830601092896,
+  "when it answers only on its most confident 75%": 0.6754098360655738,
+  "when it answers only on its most confident 60%": 0.6885245901639344,
+  "when it answers only on its most confident 50%": 0.7009803921568627
+ },
+ "locked": {
+  "accuracy": 0.6388888888888888,
+  "correct": 46,
+  "n": 72,
+  "wilson_95": [
+   0.5235226614759323,
+   0.740184855243124
+  ],
+  "macro_f1": 0.5874985229823939,
+  "kappa": 0.4316939890710383,
+  "within_one": 0.9722222222222222,
+  "poor_vs_usable": 0.8333333333333334
+ }
+}

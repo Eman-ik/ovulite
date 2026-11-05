@@ -4,7 +4,8 @@
 Alembic head today: `018_embryo_ai_assessment`.
 
 The numbers below come from the `OVULITE_DATASETS/` import into the isolated development database (931 transfers
-from `docs/dataset/ET Summary.ods`, imported 2026-10-30; report in `../ovulite-devdb/reports/`). Each section names
+from `docs/dataset/ET Summary.ods`, imported 2026-10-30; report in
+`OVULITE_DATASETS/_audit/import_runs/2026-10-30_postgres_first_import.md`). Each section names
 what the current schema cannot hold, what is lost because of that, and how to change it.
 
 | # | Change | What the current schema loses | Migration | Risk |
@@ -263,10 +264,10 @@ New foreign keys, all nullable:
 
 ## Testing and rollout, for every change
 
-- Run each migration on a copy of the development database (`../ovulite-devdb`, port 55460), then
+- Run each migration on a copy of the development database (`.devdb/`, port 15460, DEC-65), then
   `verify_schema`-style comparison against the models, then the importer twice (second run must insert nothing).
 - Backend suite on SQLite **and** the PostgreSQL CI job (precision and `NOT NULL` only show on PostgreSQL).
-- Organization-isolation tests for every new table and route (pattern: `tests/regression/test_agent_organization_isolation.py`).
+- Organization-isolation tests for every new table and route (pattern: `tests/regression/test_cross_organization_references.py`).
 - `npx tsc -p tsconfig.app.json --noEmit` and `npx vite build` for the frontend changes.
 
 ## Questions for the vet team

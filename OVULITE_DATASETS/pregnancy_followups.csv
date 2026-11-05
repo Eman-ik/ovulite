@@ -230,7 +230,7 @@ ET-0195-F1,ET-0195,REC-DZF-141,1,Pregnancy check,1st pregnancy check,2025-12-12,
 ET-0196-F1,ET-0196,REC-DZF-138,1,Pregnancy check,1st pregnancy check,2025-12-12,29,Open,Not Pregnant,
 ET-0197-F1,ET-0197,REC-DZF-136,1,Pregnancy check,1st pregnancy check,2025-12-12,29,Open,Not Pregnant,
 ET-0198-F1,ET-0198,REC-DZF-163,1,Pregnancy check,1st pregnancy check,2025-12-12,29,Open,Not Pregnant,
-ET-0198-F2,ET-0198,REC-DZF-163,2,Pregnancy check,2nd pregnancy check,2026-02-26,105,,Open,Result missing
+ET-0198-F2,ET-0198,REC-DZF-163,2,Pregnancy check,2nd pregnancy check,2026-02-26,105,,No result,Result missing
 ET-0199-F1,ET-0199,REC-DZF-167,1,Pregnancy check,1st pregnancy check,2025-12-12,29,Open,Not Pregnant,
 ET-0200-F1,ET-0200,REC-DZF-31459,1,Pregnancy check,1st pregnancy check,2025-12-12,29,Open,Not Pregnant,
 ET-0200-F2,ET-0200,REC-DZF-31459,2,Pregnancy check,2nd pregnancy check,2026-02-26,105,Open,Not Pregnant,
@@ -946,7 +946,7 @@ ET-0733-F1,ET-0733,REC-DZF-92,1,Pregnancy check,1st pregnancy check,2026-05-03,3
 ET-0734-F1,ET-0734,REC-DZF-232,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Pregnant,Pregnant,
 ET-0734-F2,ET-0734,REC-DZF-232,2,Pregnancy check,2nd pregnancy check,2026-06-04,62,Pregnant,Pregnant,
 ET-0735-F1,ET-0735,REC-DZF-235,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Open,Not Pregnant,
-ET-0736-F1,ET-0736,REC-DZF-310,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Recheck,Open,Recheck requested
+ET-0736-F1,ET-0736,REC-DZF-310,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Recheck,No result,Recheck requested
 ET-0736-F2,ET-0736,REC-DZF-310,2,Pregnancy check,2nd pregnancy check,2026-06-04,62,Open,Not Pregnant,
 ET-0737-F1,ET-0737,REC-DZF-32386,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Open,Not Pregnant,
 ET-0738-F1,ET-0738,REC-DZF-186,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Pregnant,Pregnant,
@@ -969,7 +969,7 @@ ET-0749-F1,ET-0749,REC-DZF-296,1,Pregnancy check,1st pregnancy check,2026-05-03,
 ET-0750-F1,ET-0750,REC-DZF-387,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Open,Not Pregnant,
 ET-0751-F1,ET-0751,REC-DZF-317,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Pregnant,Pregnant,
 ET-0751-F2,ET-0751,REC-DZF-317,2,Pregnancy check,2nd pregnancy check,2026-06-04,62,Pregnant,Pregnant,
-ET-0752-F1,ET-0752,REC-DZF-377,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Recheck,Open,Recheck requested
+ET-0752-F1,ET-0752,REC-DZF-377,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Recheck,No result,Recheck requested
 ET-0752-F2,ET-0752,REC-DZF-377,2,Pregnancy check,2nd pregnancy check,2026-06-04,62,Open,Not Pregnant,
 ET-0753-F1,ET-0753,REC-DZF-32005,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Pregnant,Pregnant,
 ET-0753-F2,ET-0753,REC-DZF-32005,2,Pregnancy check,2nd pregnancy check,2026-06-04,62,Open,Not Pregnant,
@@ -1038,47 +1038,47 @@ ET-0801-F1,ET-0801,REC-DZF-389,1,Pregnancy check,1st pregnancy check,2026-05-03,
 ET-0802-F1,ET-0802,REC-DZF-390,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Pregnant,Pregnant,
 ET-0802-F2,ET-0802,REC-DZF-390,2,Pregnancy check,2nd pregnancy check,2026-06-04,62,Pregnant,Pregnant,
 ET-0803-F1,ET-0803,REC-DZF-391,1,Pregnancy check,1st pregnancy check,2026-05-03,30,Open,Not Pregnant,
-ET-0804-F1,ET-0804,REC-MODEL-17-01,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,Open,Result missing
-ET-0805-F1,ET-0805,REC-MODEL-32-2,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,Open,Result missing
-ET-0806-F1,ET-0806,REC-MODEL-15-1,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,Open,Result missing
-ET-0807-F1,ET-0807,REC-MODEL-79,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,Open,Result missing
-ET-0808-F1,ET-0808,REC-MODEL-55,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,Open,Result missing
-ET-0809-F1,ET-0809,REC-MODEL-46113,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,Open,Result missing
-ET-0810-F1,ET-0810,REC-MODEL-72,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,Open,Result missing
-ET-0811-F1,ET-0811,REC-MODEL-85,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,Open,Result missing
+ET-0804-F1,ET-0804,REC-MODEL-17-01,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,No result,Result missing
+ET-0805-F1,ET-0805,REC-MODEL-32-2,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,No result,Result missing
+ET-0806-F1,ET-0806,REC-MODEL-15-1,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,No result,Result missing
+ET-0807-F1,ET-0807,REC-MODEL-79,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,No result,Result missing
+ET-0808-F1,ET-0808,REC-MODEL-55,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,No result,Result missing
+ET-0809-F1,ET-0809,REC-MODEL-46113,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,No result,Result missing
+ET-0810-F1,ET-0810,REC-MODEL-72,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,No result,Result missing
+ET-0811-F1,ET-0811,REC-MODEL-85,1,Pregnancy check,1st pregnancy check,2026-05-10,30,,No result,Result missing
 ET-0812-F1,ET-0812,REC-RANDHAWA-2,1,Pregnancy check,1st pregnancy check,2026-05-19,30,Open,Not Pregnant,
 ET-0813-F1,ET-0813,REC-RANDHAWA-36,1,Pregnancy check,1st pregnancy check,2026-05-19,30,Pregnant,Pregnant,
-ET-0813-F2,ET-0813,REC-RANDHAWA-36,2,Pregnancy check,2nd pregnancy check,2026-07-11,83,,Open,Result missing
+ET-0813-F2,ET-0813,REC-RANDHAWA-36,2,Pregnancy check,2nd pregnancy check,2026-07-11,83,,No result,Result missing
 ET-0814-F1,ET-0814,REC-EASTERN-10387,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Pregnant,Pregnant,
-ET-0814-F2,ET-0814,REC-EASTERN-10387,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,Open,Result missing
+ET-0814-F2,ET-0814,REC-EASTERN-10387,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,No result,Result missing
 ET-0815-F1,ET-0815,REC-EASTERN-11149,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Pregnant,Pregnant,
-ET-0815-F2,ET-0815,REC-EASTERN-11149,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,Open,Result missing
+ET-0815-F2,ET-0815,REC-EASTERN-11149,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,No result,Result missing
 ET-0816-F1,ET-0816,REC-EASTERN-12348,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0817-F1,ET-0817,REC-EASTERN-12862,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Pregnant,Pregnant,
-ET-0817-F2,ET-0817,REC-EASTERN-12862,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,Open,Result missing
+ET-0817-F2,ET-0817,REC-EASTERN-12862,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,No result,Result missing
 ET-0818-F1,ET-0818,REC-EASTERN-12873,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0819-F1,ET-0819,REC-EASTERN-12926,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Pregnant,Pregnant,
-ET-0819-F2,ET-0819,REC-EASTERN-12926,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,Open,Result missing
+ET-0819-F2,ET-0819,REC-EASTERN-12926,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,No result,Result missing
 ET-0820-F1,ET-0820,REC-EASTERN-13072,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0821-F1,ET-0821,REC-EASTERN-13227,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Pregnant,Pregnant,
-ET-0821-F2,ET-0821,REC-EASTERN-13227,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,Open,Result missing
+ET-0821-F2,ET-0821,REC-EASTERN-13227,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,No result,Result missing
 ET-0822-F1,ET-0822,REC-EASTERN-13239,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0823-F1,ET-0823,REC-EASTERN-13325,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0824-F1,ET-0824,REC-EASTERN-13328,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Pregnant,Pregnant,
-ET-0824-F2,ET-0824,REC-EASTERN-13328,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,Open,Result missing
+ET-0824-F2,ET-0824,REC-EASTERN-13328,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,No result,Result missing
 ET-0825-F1,ET-0825,REC-EASTERN-13331,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Pregnant,Pregnant,
-ET-0825-F2,ET-0825,REC-EASTERN-13331,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,Open,Result missing
+ET-0825-F2,ET-0825,REC-EASTERN-13331,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,No result,Result missing
 ET-0826-F1,ET-0826,REC-EASTERN-13334,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0827-F1,ET-0827,REC-EASTERN-13337,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0828-F1,ET-0828,REC-EASTERN-13391,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Pregnant,Pregnant,
-ET-0828-F2,ET-0828,REC-EASTERN-13391,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,Open,Result missing
+ET-0828-F2,ET-0828,REC-EASTERN-13391,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,No result,Result missing
 ET-0829-F1,ET-0829,REC-EASTERN-13642,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0830-F1,ET-0830,REC-NISHAT-19967,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0831-F1,ET-0831,REC-NISHAT-20124,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Pregnant,Pregnant,
-ET-0831-F2,ET-0831,REC-NISHAT-20124,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,Open,Result missing
+ET-0831-F2,ET-0831,REC-NISHAT-20124,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,No result,Result missing
 ET-0832-F1,ET-0832,REC-NISHAT-21537,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0833-F1,ET-0833,REC-NISHAT-21770,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Pregnant,Pregnant,
-ET-0833-F2,ET-0833,REC-NISHAT-21770,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,Open,Result missing
+ET-0833-F2,ET-0833,REC-NISHAT-21770,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,No result,Result missing
 ET-0834-F1,ET-0834,REC-NISHAT-22052,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0835-F1,ET-0835,REC-NISHAT-22133,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0836-F1,ET-0836,REC-NISHAT-23031,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
@@ -1089,7 +1089,7 @@ ET-0840-F1,ET-0840,REC-NISHAT-24085,1,Pregnancy check,1st pregnancy check,2026-0
 ET-0841-F1,ET-0841,REC-NISHAT-24131,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0842-F1,ET-0842,REC-NISHAT-24143,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Open,Not Pregnant,
 ET-0843-F1,ET-0843,REC-NISHAT-24145,1,Pregnancy check,1st pregnancy check,2026-05-21,30,Pregnant,Pregnant,
-ET-0843-F2,ET-0843,REC-NISHAT-24145,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,Open,Result missing
+ET-0843-F2,ET-0843,REC-NISHAT-24145,2,Pregnancy check,2nd pregnancy check,2026-07-13,83,,No result,Result missing
 ET-0844-F1,ET-0844,REC-RANDHAWA-BAGI,1,Pregnancy check,1st pregnancy check,2026-05-19,30,Open,Not Pregnant,
 ET-0845-F1,ET-0845,REC-RANDHAWA-BALI,1,Pregnancy check,1st pregnancy check,2026-05-19,30,Open,Not Pregnant,
 ET-0846-F1,ET-0846,REC-RANDHAWA-DANI,1,Pregnancy check,1st pregnancy check,2026-05-19,30,Open,Not Pregnant,
@@ -1100,60 +1100,60 @@ ET-0850-F1,ET-0850,REC-RANDHAWA-NILAM,1,Pregnancy check,1st pregnancy check,2026
 ET-0851-F1,ET-0851,REC-RANDHAWA-RANI,1,Pregnancy check,1st pregnancy check,2026-05-19,30,Open,Not Pregnant,
 ET-0852-F1,ET-0852,REC-RANDHAWA-SIGHARI,1,Pregnancy check,1st pregnancy check,2026-05-19,30,Open,Not Pregnant,
 ET-0853-F1,ET-0853,REC-RANDHAWA-TOTI,1,Pregnancy check,1st pregnancy check,2026-05-19,30,Pregnant,Pregnant,
-ET-0853-F2,ET-0853,REC-RANDHAWA-TOTI,2,Pregnancy check,2nd pregnancy check,2026-07-11,83,,Open,Result missing
+ET-0853-F2,ET-0853,REC-RANDHAWA-TOTI,2,Pregnancy check,2nd pregnancy check,2026-07-11,83,,No result,Result missing
 ET-0854-F1,ET-0854,REC-GHANI-1337,1,Pregnancy check,1st pregnancy check,2026-06-08,41,Pregnant,Pregnant,
-ET-0854-F2,ET-0854,REC-GHANI-1337,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,Open,Result missing
+ET-0854-F2,ET-0854,REC-GHANI-1337,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,No result,Result missing
 ET-0855-F1,ET-0855,REC-GHANI-1425,1,Pregnancy check,1st pregnancy check,2026-06-08,41,Pregnant,Pregnant,
-ET-0855-F2,ET-0855,REC-GHANI-1425,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,Open,Result missing
+ET-0855-F2,ET-0855,REC-GHANI-1425,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,No result,Result missing
 ET-0856-F1,ET-0856,REC-GHANI-1417,1,Pregnancy check,1st pregnancy check,2026-06-08,41,Pregnant,Pregnant,
-ET-0856-F2,ET-0856,REC-GHANI-1417,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,Open,Result missing
+ET-0856-F2,ET-0856,REC-GHANI-1417,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,No result,Result missing
 ET-0857-F1,ET-0857,REC-GHANI-1471,1,Pregnancy check,1st pregnancy check,2026-06-08,41,Open,Not Pregnant,
 ET-0858-F1,ET-0858,REC-GHANI-1501,1,Pregnancy check,1st pregnancy check,2026-06-08,41,Open,Not Pregnant,
 ET-0859-F1,ET-0859,REC-GHANI-1402,1,Pregnancy check,1st pregnancy check,2026-06-08,41,Pregnant,Pregnant,
-ET-0859-F2,ET-0859,REC-GHANI-1402,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,Open,Result missing
+ET-0859-F2,ET-0859,REC-GHANI-1402,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,No result,Result missing
 ET-0860-F1,ET-0860,REC-GHANI-1342,1,Pregnancy check,1st pregnancy check,2026-06-08,41,Pregnant,Pregnant,
-ET-0860-F2,ET-0860,REC-GHANI-1342,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,Open,Result missing
+ET-0860-F2,ET-0860,REC-GHANI-1342,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,No result,Result missing
 ET-0861-F1,ET-0861,REC-GHANI-1427,1,Pregnancy check,1st pregnancy check,2026-06-08,41,Open,Not Pregnant,
 ET-0862-F1,ET-0862,REC-GHANI-1329,1,Pregnancy check,1st pregnancy check,2026-06-08,41,Open,Not Pregnant,
 ET-0863-F1,ET-0863,REC-GHANI-7588,1,Pregnancy check,1st pregnancy check,2026-06-08,41,Pregnant,Pregnant,
-ET-0863-F2,ET-0863,REC-GHANI-7588,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,Open,Result missing
+ET-0863-F2,ET-0863,REC-GHANI-7588,2,Pregnancy check,2nd pregnancy check,2026-07-20,83,,No result,Result missing
 ET-0864-F1,ET-0864,REC-DZF-192,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0865-F1,ET-0865,REC-DZF-155,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0865-F2,ET-0865,REC-DZF-155,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0865-F2,ET-0865,REC-DZF-155,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0866-F1,ET-0866,REC-DZF-264,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0867-F1,ET-0867,REC-DZF-288,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0868-F1,ET-0868,REC-DZF-95,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0869-F1,ET-0869,REC-DZF-178,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0869-F2,ET-0869,REC-DZF-178,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0869-F2,ET-0869,REC-DZF-178,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0870-F1,ET-0870,REC-DZF-193,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0871-F1,ET-0871,REC-DZF-32093,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0872-F1,ET-0872,REC-DZF-312,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0873-F1,ET-0873,REC-DZF-306,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0873-F2,ET-0873,REC-DZF-306,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0873-F2,ET-0873,REC-DZF-306,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0874-F1,ET-0874,REC-DZF-116,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0875-F1,ET-0875,REC-DZF-86,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0876-F1,ET-0876,REC-DZF-77,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
-ET-0877-F1,ET-0877,REC-DZF-32395,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Recheck,Open,Recheck requested
-ET-0877-F2,ET-0877,REC-DZF-32395,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0877-F1,ET-0877,REC-DZF-32395,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Recheck,No result,Recheck requested
+ET-0877-F2,ET-0877,REC-DZF-32395,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0878-F1,ET-0878,REC-DZF-147,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0878-F2,ET-0878,REC-DZF-147,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0878-F2,ET-0878,REC-DZF-147,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0879-F1,ET-0879,REC-DZF-323,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0880-F1,ET-0880,REC-DZF-284,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0880-F2,ET-0880,REC-DZF-284,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0880-F2,ET-0880,REC-DZF-284,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0881-F1,ET-0881,REC-DZF-360,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0881-F2,ET-0881,REC-DZF-360,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0881-F2,ET-0881,REC-DZF-360,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0882-F1,ET-0882,REC-DZF-31773,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0883-F1,ET-0883,REC-DZF-144,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0883-F2,ET-0883,REC-DZF-144,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0883-F2,ET-0883,REC-DZF-144,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0884-F1,ET-0884,REC-DZF-208,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
-ET-0885-F1,ET-0885,REC-DZF-257,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Recheck,Open,Recheck requested
-ET-0885-F2,ET-0885,REC-DZF-257,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0885-F1,ET-0885,REC-DZF-257,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Recheck,No result,Recheck requested
+ET-0885-F2,ET-0885,REC-DZF-257,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0886-F1,ET-0886,REC-DZF-173,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0887-F1,ET-0887,REC-DZF-53,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0887-F2,ET-0887,REC-DZF-53,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0887-F2,ET-0887,REC-DZF-53,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0888-F1,ET-0888,REC-DZF-120,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0889-F1,ET-0889,REC-DZF-347,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0889-F2,ET-0889,REC-DZF-347,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0889-F2,ET-0889,REC-DZF-347,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0890-F1,ET-0890,REC-DZF-285,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0891-F1,ET-0891,REC-DZF-332,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0892-F1,ET-0892,REC-DZF-279,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
@@ -1168,19 +1168,19 @@ ET-0900-F1,ET-0900,REC-DZF-150,1,Pregnancy check,1st pregnancy check,2026-06-02,
 ET-0901-F1,ET-0901,REC-DZF-113,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0902-F1,ET-0902,REC-DZF-227,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0903-F1,ET-0903,REC-DZF-375,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0903-F2,ET-0903,REC-DZF-375,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0903-F2,ET-0903,REC-DZF-375,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0904-F1,ET-0904,REC-DZF-273,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0905-F1,ET-0905,REC-DZF-324,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0905-F2,ET-0905,REC-DZF-324,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0905-F2,ET-0905,REC-DZF-324,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0906-F1,ET-0906,REC-DZF-75,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0907-F1,ET-0907,REC-DZF-321,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0908-F1,ET-0908,REC-DZF-159,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0909-F1,ET-0909,REC-DZF-366,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0910-F1,ET-0910,REC-DZF-261,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0911-F1,ET-0911,REC-DZF-267,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0911-F2,ET-0911,REC-DZF-267,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0911-F2,ET-0911,REC-DZF-267,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0912-F1,ET-0912,REC-DZF-148,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Pregnant,Pregnant,
-ET-0912-F2,ET-0912,REC-DZF-148,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,Open,Result missing
+ET-0912-F2,ET-0912,REC-DZF-148,2,Pregnancy check,2nd pregnancy check,2026-07-21,83,,No result,Result missing
 ET-0913-F1,ET-0913,REC-DZF-126,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0914-F1,ET-0914,REC-DZF-DM-DAM-102,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0915-F1,ET-0915,REC-DZF-DM-DAM-117,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
@@ -1189,14 +1189,14 @@ ET-0917-F1,ET-0917,REC-DZF-DM-DAM-126,1,Pregnancy check,1st pregnancy check,2026
 ET-0918-F1,ET-0918,REC-DZF-DM-DAM-113,1,Pregnancy check,1st pregnancy check,2026-06-02,34,Open,Not Pregnant,
 ET-0919-F1,ET-0919,REC-DZF-DM-DAM-103,1,Pregnancy check,1st pregnancy check,2026-06-17,26,Open,Not Pregnant,
 ET-0920-F1,ET-0920,REC-DZF-DM-DAM-109,1,Pregnancy check,1st pregnancy check,2026-06-17,26,Pregnant,Pregnant,
-ET-0920-F2,ET-0920,REC-DZF-DM-DAM-109,2,Pregnancy check,2nd pregnancy check,2026-08-13,83,,Open,Result missing
+ET-0920-F2,ET-0920,REC-DZF-DM-DAM-109,2,Pregnancy check,2nd pregnancy check,2026-08-13,83,,No result,Result missing
 ET-0921-F1,ET-0921,REC-DZF-DM-DAM-118,1,Pregnancy check,1st pregnancy check,2026-06-17,26,Pregnant,Pregnant,
-ET-0921-F2,ET-0921,REC-DZF-DM-DAM-118,2,Pregnancy check,2nd pregnancy check,2026-08-13,83,,Open,Result missing
+ET-0921-F2,ET-0921,REC-DZF-DM-DAM-118,2,Pregnancy check,2nd pregnancy check,2026-08-13,83,,No result,Result missing
 ET-0922-F1,ET-0922,REC-DZF-DM-DAM-120,1,Pregnancy check,1st pregnancy check,2026-06-17,26,Pregnant,Pregnant,
-ET-0922-F2,ET-0922,REC-DZF-DM-DAM-120,2,Pregnancy check,2nd pregnancy check,2026-08-13,83,,Open,Result missing
+ET-0922-F2,ET-0922,REC-DZF-DM-DAM-120,2,Pregnancy check,2nd pregnancy check,2026-08-13,83,,No result,Result missing
 ET-0923-F1,ET-0923,REC-DZF-DM-DAM-123,1,Pregnancy check,1st pregnancy check,2026-06-17,26,Open,Not Pregnant,
 ET-0924-F1,ET-0924,REC-DZF-DM-DAM-124,1,Pregnancy check,1st pregnancy check,2026-06-17,26,Pregnant,Pregnant,
-ET-0924-F2,ET-0924,REC-DZF-DM-DAM-124,2,Pregnancy check,2nd pregnancy check,2026-08-13,83,,Open,Result missing
+ET-0924-F2,ET-0924,REC-DZF-DM-DAM-124,2,Pregnancy check,2nd pregnancy check,2026-08-13,83,,No result,Result missing
 ET-0925-F1,ET-0925,REC-DZF-DM-DAM-129,1,Pregnancy check,1st pregnancy check,2026-06-17,26,Open,Not Pregnant,
 ET-0926-F1,ET-0926,REC-DZF-DM-DAM-130,1,Pregnancy check,1st pregnancy check,2026-06-17,26,Open,Not Pregnant,
 ET-0927-F1,ET-0927,REC-DZF-DM-DAM-131,1,Pregnancy check,1st pregnancy check,2026-06-17,26,Open,Not Pregnant,
