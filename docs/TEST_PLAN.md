@@ -1,0 +1,114 @@
+# Ovulite: test plan
+
+| | |
+|---|---|
+| **Status** | Current. How Ovulite is tested, what "everything passes" means, where it stands today, and how it gets there. |
+| **Version** | 1.0, 9 November 2026 |
+| **Commands** | [RUNNING.md](RUNNING.md) §5. Results per requirement are in [STATUS.md](STATUS.md). |
+| **Changes** | Updated whenever a test layer, a known gap or a result changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
+
+---
+
+## 1. What "everything passes" means
+
+A green run is not enough on its own: a test can pass because it was skipped, or because it expects the requirement to
+fail. Ovulite counts as passing only when all of these hold:
+
+1. **Nothing fails** in any layer below.
+2. **No known gaps are left.** A known gap is a requirement not built yet; it passes only by being built.
+3. **Every skip has a reason**, and the skipped check runs somewhere else (for example the live checks, which skip in the
+   ordinary run and run against a live server).
+4. **CI is green on GitHub** for every change, not only on one computer.
+5. **Every requirement is traced to at least one test** (§6).
+6. **Each test checks what a person needs**, in the SRS's words, not only that code runs. A check that a page "loads" is
+   not enough when the requirement says what the page must show.
+
+## 2. Test layers
+
+| Layer | Where | Tests | What it proves |
+|---|---|---:|---|
+| Unit | `backend/tests/unit/` | 83 | Single functions: passwords, tokens, validation |
+| Integration | `backend/tests/integration/` | 173 | The API through a test client, with an in-memory database |
+| Regression | `backend/tests/regression/` | 88 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals |
+| Acceptance | `backend/tests/acceptance/` | 30 | SRS acceptance tests AT-1 to AT-10 |
+| Live API, every role | `backend/tests/e2e/` | 34 (54 cases across roles) | A running backend on a copy of the real data, called as each role |
+| Screen walkthrough, every role | `frontend/e2e/walkthrough.mjs` | 290 screen visits | Every screen opened as each role, plus signed out: no crash, no blank page, no forbidden data |
+| ML | `ml/tests/` | 5 | The dataset pipeline and the pregnancy experiment |
+| Dataset validation | `OVULITE_DATASETS/_audit/validate_datasets.py` | 80 checks | The datasets match the workbook and keep their rules |
+| Frontend unit | none | 0 | **Missing**: added in PLAN step 4.2 |
+| Type check, lint, build | `frontend/` | — | TypeScript types, code rules, a production build |
+| CI | `.github/workflows/test.yml` | — | All of the above except the walkthrough, on every change. **Not run on GitHub yet** |
+
+## 3. Where it stands
+
+| Check | Date | Result |
+|---|---|---|
+| Backend tests | 9 Nov | **524 passed, 0 failed**, 75 skipped |
+| ML tests | 9 Nov | 5 passed |
+| Frontend type check and lint | 9 Nov | 0 errors |
+| Frontend build | 9 Nov | Passed (2.3 s). Earlier the same day it failed because Windows Smart App Control blocked the build tool's native file. Windows' log shows such blocks on 13, 30 and 31 October and twice on 9 November, with successful builds in between: intermittent, and not a code fault |
+| Live API checks | 6 Nov | 20 passed, **34 known gaps** |
+| Screen walkthrough | 5 Nov | 290 visits, 0 unexpected failures, **2 known gaps** |
+| Dataset validation | 5 Nov | 80 of 80 |
+| CI on GitHub | — | Never run: the branch is not pushed |
+
+The 75 skipped backend tests:
+
+| Tests | Reason | Where they run |
+|---:|---|---|
+| 54 | The live checks need a running backend | The live API run above |
+| 10 | No grading model is installed | Nowhere yet: the grader is on hold (DEC-78) |
+| 10 | They need a PostgreSQL test database (`TEST_DATABASE_URL`) | Nowhere yet: to add to CI |
+| 1 | No CNN model file | Nowhere yet |
+
+## 4. Known gaps: requirements not built yet
+
+Each is a strict expected failure naming its PLAN step, so the run fails as soon as one is fixed and its marker is not
+removed. **The project passes only when this list is empty.**
+
+| PLAN | Requirements |
+|---|---|
+| 1.1 | FR1.6 (lockout) |
+| 2.1 | SEC-17, FR1.18, FR9.1 (outsiders) |
+| 2.2 | FR2.3, FR4.2, FR4.6, FR4.7, FR4.9 (two checks), FR4.15, FR4.28, FR7.28 (transfer rules) |
+| 2.3 | FR7.22 (analytics trends) |
+| 2.4 | FR5.8, FR5.9, FR5.22 (prediction honesty) |
+| 2.5 | FR1.9 (password length) |
+| 2.6 | SEC-14 (unknown fields on update) |
+| 3.2 | FR2.13 |
+| Walkthrough | SEC-17 (2.1), FR7.22 (2.3) |
+
+## 5. Rules for tests
+
+| Rule | Why |
+|---|---|
+| A new test must be seen to fail on the code before the fix | Otherwise it may test nothing |
+| `skip` only for a missing service or file, with the reason; never to hide a failure | A skipped failure is still a failure |
+| `xfail` only for a known gap, strict, naming the requirement and the PLAN step | So a fixed gap is noticed |
+| A test that passes and fails without a code change is a bug | Flaky tests hide real failures |
+| Writing tests run only on a throwaway database or the QA copy, never on `ovulite_dev` | The real data is protected |
+| Each test names the requirement it checks, in its name or first line | §6 |
+| Expected values come from the SRS or the data, not from what the code returns today | Otherwise the test just repeats the code |
+
+## 6. Traceability
+
+The SRS has 366 tracked requirements ([STATUS.md](STATUS.md)), 57 acceptance tests (AT-1 to AT-57) and 12 integration
+scenarios (IT-1 to IT-12).
+
+| | Today |
+|---|---|
+| Acceptance tests automated | **10 of 57** (AT-1 to AT-10) |
+| Integration scenarios automated | 0 of 12 |
+| Requirements named by at least one test | About 40; most tests do not name a requirement yet |
+
+**How it is closed.** From now on each new test names its requirement. In PLAN step 7.1 a script lists every
+requirement with the tests that name it, and this section becomes that table, generated, so it cannot drift. Every
+requirement that is Built in STATUS must have a test by then.
+
+## 7. Before any release
+
+1. Backend, ML, frontend checks and dataset validation pass with 0 failures.
+2. Live API checks and the walkthrough pass for every role, with no known gaps left for the features being released.
+3. CI is green on GitHub for the release commit.
+4. STATUS is updated from the results.
+5. A restore from backup has been tested ([DEPLOYMENT.md](DEPLOYMENT.md)).

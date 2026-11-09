@@ -6,7 +6,8 @@ React 19 + TypeScript + Vite + Tailwind frontend, Python ML.
 ## Running it
 
 Full setup, the development database, checks and Docker: **`docs/RUNNING.md`**. The project documents (idea, SRS,
-decisions, status, plan) are indexed in `docs/README.md`; follow its change rule when editing any of them.
+architecture, decisions, status, plan, test plan, deployment, data protection) are indexed in `docs/README.md`; follow
+its change rule when editing any of them. How the system fits together: `docs/ARCHITECTURE.md`.
 
 The backend reads `DATABASE_URL` from its environment and **refuses to start** if it is unset or the database
 cannot be reached. It used to fall back silently to an empty local SQLite file (REL-11). The test suite gives the
@@ -76,6 +77,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   nothing and always exits 0. Use `npx tsc -p tsconfig.app.json --noEmit`. Until this was caught, every earlier
   "tsc clean" in this repo had checked no files. `vite build` does not type-check either, so run both.
 
+- **"An Application Control policy has blocked this file"** from `vite build` or `npm run dev` is Windows Smart App
+  Control blocking Rolldown's native file (`rolldown-binding.win32-x64-msvc.node`). It happens now and then (Windows'
+  Code Integrity log: 13, 30 and 31 October, 9 November) and the same build passes later. Not a code fault: retry,
+  and check `Microsoft-Windows-CodeIntegrity/Operational` before changing anything. Turning Smart App Control off is
+  the owner's decision.
 - **`tsc --noEmit` does not validate JSX structure.** It has passed on an unbalanced
   `motion.div` that rendered a blank page. Always finish with `npx vite build`.
 - Before trusting a measurement script you just wrote, check it against a case you already
@@ -249,14 +255,15 @@ scroll-driven character (`OvuliteLandingPage.tsx`, `RollingCharacter` and `HitBu
 separate piece of code. Login and signup use the shared `components/backdrop/SilkBackdrop.tsx`
 (see the site background note above).
 
-## On hold by the owner (5 November 2026)
+## On hold by the owner (5 and 9 November 2026)
 
-- **Frontend revamp** (DEC-79): no frontend work until the documentation is finished and the owner restarts it. The
-  owner rejected the design board made on 5 November. The landing page is to look like
-  `docs/design-references/landing.png`, breeds like `docs/design-references/breed-cards.png`, and the dashboard shows
-  the whole programme first, then the cows, then what to do. Take the look from those images, not their words or counts:
-  counts come from the records, and the landing page claims only what exists. The rules above (blue-grey palette,
-  landing page character) describe today's code and change at PLAN 4.1.
+- **Frontend revamp** (DEC-82, DEC-83): **every role gets its own screens**, never one layout for all.
+  `docs/FRONTEND_SPEC.md` §2 has the roles as the owner described them: the administrator sees everything and can view
+  the app as any role; the embryologist is the central role (lab, grading, pregnancy estimate); the veterinarian has
+  everything about transfers and **no lab work**; the researcher reads all records and changes none. The owner's earlier
+  reference images are withdrawn. No frontend work until the owner restarts it; then each role's home is prototyped in
+  the real app and approved before the rest. The rules above (blue-grey palette, landing page character) describe
+  today's code and change at PLAN 4.1.
 - **Embryo grader** (DEC-78): nothing is installed; do not install, train or change it until the owner gives details.
   The owner's target is 75 to 80%. Measured on 72 locked images: 63.9% on three grades (range 52.4 to 74.0%), 83.3% on
   poor against usable. Everything is in `docs/dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md`.

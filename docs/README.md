@@ -11,11 +11,17 @@ in every document it affects, at the same time, and recorded in the [change log]
 
 | Document | What it answers | Status |
 |---|---|---|
-| [idea.md](idea.md) | What Ovulite is, the problem it solves, who it is for, its scope and principles | Current (v2.4, 5 November 2026) |
-| [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.5, 5 November 2026). Its open issues are in Appendix G. |
-| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.6, 5 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.7, 5 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.6, 5 November 2026; sequence approved, DEC-57) |
+| [idea.md](idea.md) | What Ovulite is, the problem it solves, who it is for, its scope and principles | Current (v2.5, 9 November 2026) |
+| [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.6, 9 November 2026). Its open issues are in Appendix G. |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 36 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.0, 9 November 2026). Updated at PLAN 3.2 |
+| [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.1, 9 November 2026): part 1, the roles. Part 2 after the per-role prototype |
+| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.7, 9 November 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.8, 9 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.7, 9 November 2026; sequence approved, DEC-57) |
+| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.0, 9 November 2026) |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.0, 9 November 2026) |
+| [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.0, 9 November 2026) |
+| [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (9 November 2026) |
 | [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.3, 5 November 2026) |
 | [CANONICAL_ET_DICTIONARY.md](CANONICAL_ET_DICTIONARY.md) | The standard 58-field embryo-transfer record | Current. Generated from the code by `backend/scripts/export_canonical_dictionary.py`; do not edit by hand. |
 
@@ -27,9 +33,9 @@ Written on the development branch before this structure existed. They are neithe
 |---|---|---|
 | [SCHEMA_PROPOSAL.md](SCHEMA_PROPOSAL.md) | Proposed schema changes (source SP in the SRS) | Waits for approval at PLAN step 3.2 |
 | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Security review items P1 to P10 (source SR in the SRS), with where each stands now | P1, P2, P3 and P6 are done; the open ones are in PLAN 2.5 and need approval there |
-| [FRONTEND_RESTRUCTURE.md](FRONTEND_RESTRUCTURE.md) | The frontend restructure of 25 October 2026: decisions, route map, feature matrix. It describes that date | Moves to the archive when the step 4.1 specification replaces it |
+| [FRONTEND_RESTRUCTURE.md](FRONTEND_RESTRUCTURE.md) | The frontend restructure of 25 October 2026: decisions, route map, feature matrix. It describes that date | Moves to the archive when [FRONTEND_SPEC.md](FRONTEND_SPEC.md) is complete |
 | [review/](review/VET_QUESTIONS.md) | Lists for people to answer: the vet team's 308 questions on the records, and the 22 inseminations with no result. Written by `OVULITE_DATASETS/_audit/write_review_lists.py` | Answers are applied by an administrator at PLAN 5.4 and 5.6; nothing changes before that |
-| [design-references/](design-references/) | The owner's two reference images for the frontend, shared on 5 November 2026: `landing.png` and `breed-cards.png` (DEC-79). Their source is not known, so they are a guide to the look and never go on the site. Not in git | Inputs to PLAN 4.1 and 4.4 |
+| `design-references/` | The owner's two reference images for the frontend, shared on 5 November 2026 and **withdrawn on 9 November** (DEC-83). Not in git | Safe to delete once the owner agrees |
 
 ## Data
 
@@ -124,7 +130,14 @@ Where each topic is written down. When one of these changes, check every place i
 | Honesty rules for figures (intervals, groups under 20, legends) | §9 | FR7.6–FR7.10, §4.8 | `CLAUDE.md` (dashboard rules) |
 | Pregnancy prediction | §5 (C10), §12 | Module 5, §5.5 | — |
 | Embryo grading, its results and its target | §5 (C11), §11 | Module 6, OI-19, OI-20 | `dataset/external/` dataset card (the record of the results), `DECISIONS.md` DEC-77, DEC-78, `PLAN.md` 6.3, 6.5, `STATUS.md` FR6.x, §7, `RUNNING.md` §9, `CLAUDE.md` |
-| Frontend direction, theme and photos | — | §6.1 | `DECISIONS.md` DEC-70 to DEC-73, DEC-76, DEC-79, §9; `PLAN.md` 4.1, 4.4; `design-references/`; `frontend/public/images/CREDITS.md`; `CLAUDE.md` (design system, on hold) |
+| Frontend direction, theme and photos | — | §6.1 | `FRONTEND_SPEC.md`; `DECISIONS.md` DEC-70 to DEC-73, DEC-76, DEC-83, §9; `PLAN.md` 4.1 to 4.4; `frontend/public/images/CREDITS.md`; `CLAUDE.md` (design system, on hold) |
+| How the system is built | — | §2, §5 | `ARCHITECTURE.md` (updated at PLAN 3.2), `CLAUDE.md` |
+| Roles: what each one does and sees | §6 | §2.3, §2.3.1, FR1.26, FR7.34 | `FRONTEND_SPEC.md` §2, `DECISIONS.md` DEC-82, `ARCHITECTURE.md` §5.1, `DATA_PROTECTION.md` §3 |
+| Testing and what "passing" means | — | §8 | `TEST_PLAN.md`, `RUNNING.md` §5, `STATUS.md` §7, `CONTRIBUTING.md` |
+| Deployment, settings, backups | — | REL-13, PER-8, PORT-1 | `DEPLOYMENT.md`, `RUNNING.md` §6, `ARCHITECTURE.md` §10 |
+| Personal data and privacy | §9 (principle 7) | FR7.32, FR7.34, FR10.13 | `DATA_PROTECTION.md`, `DECISIONS.md` DEC-16, `SECURITY_REVIEW.md` |
+| Model performance | §12 | Module 5, Module 6 | `models/PREGNANCY_MODEL_CARD.md`, the grading dataset card, `ARCHITECTURE.md` §9 |
+| Repository front page and working rules | — | — | Root `README.md`, `CONTRIBUTING.md` |
 | Lab quality control | §5 (C12) | Module 8 | — |
 | Literature assistant | §5 (C13) | Module 9 | — |
 | Reports, export and audit | §5 (C14) | Module 10 | — |
@@ -143,6 +156,8 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-09 | The documents of 9 November committed, with the owner's permission; not pushed. The frontend build passed again the same day: Smart App Control blocks it only now and then (TEST_PLAN.md §3, `CLAUDE.md`) | Owner asked for the commit | PLAN.md §12; DECISIONS.md (DEC-75); TEST_PLAN.md §3; `CLAUDE.md`; README.md | — |
+| 2026-11-09 | Every missing project document written (DEC-84): ARCHITECTURE.md (the 60% report's design chapter as a start, widened to everything decided since, with the code's real state; frontend left out), FRONTEND_SPEC.md part 1, TEST_PLAN.md, DEPLOYMENT.md, DATA_PROTECTION.md, a pregnancy model card, a root README and CONTRIBUTING. The owner's description of the roles applied (DEC-82): veterinarians no longer see lab work; two new requirements, FR1.26 (the administrator views the app as any role) and FR7.34 (public visits counted, names only by consent). The frontend reference images withdrawn (DEC-83, replacing DEC-79). STATUS now counts 101 built, 92 partly, 129 not built, 36 not checked, 10 removed (368) | Owner asked for every missing document and described the roles | ARCHITECTURE.md, FRONTEND_SPEC.md, TEST_PLAN.md, DEPLOYMENT.md, DATA_PROTECTION.md, models/PREGNANCY_MODEL_CARD.md (all new); DECISIONS.md 1.7 (DEC-79, DEC-82 to DEC-84, §9, §10); SRS.md 2.6 (§2.3.1, Module 3 actors, FR1.26, FR7.34); STATUS.md 1.8 (§1, FR1.4, FR1.26, FR7.34, §8); PLAN.md 1.7 (§3, 2.1, 3.1, 4.1, 4.2, 4.4, 5.1, §12, §13); idea.md 2.5 (§6); README.md (tables, topic map); FRONTEND_RESTRUCTURE.md (note); `CLAUDE.md`; root `README.md` and `CONTRIBUTING.md` (new); `frontend/public/images/CREDITS.md` | User guides (after the new screens); a licence (owner and Eman); FRONTEND_SPEC.md part 2 (after the prototype) |
 | 2026-11-05 | Found before pushing: `Eman-ik/ovulite` is public and this account can write to it. The earlier statement that the account was read-only was wrong and is corrected. Push held, and step 0.6 committed locally | The push would publish client data; the owner decides first | PLAN.md (§3, §13, §14); DECISIONS.md (§9); SECURITY_REVIEW.md; STATUS.md (§1, §6); `CLAUDE.md`; README.md | The owner's decision on the repository and the push (DECISIONS.md §9) |
 | 2026-11-05 | PLAN step 0.6 done, which finishes Phase 0. `.github/workflows/test.yml` rewritten: it runs on this branch, the default branch and every pull request, with backend and ML tests, frontend checks and live API checks on a throwaway PostgreSQL. It has not run on GitHub, because the branch is not pushed; every command was run on a clean copy of the tracked files. STATUS now counts 102 built, 91 partly, 127 not built, 36 not checked, 10 removed (366). Corrected STATUS's "fresh clone" figures: 501 passed and 98 skipped, not 521 and 78 | Owner approved step 0.6 | STATUS.md 1.7 (§1, MAINT-5, MAINT-7, §7, §8); PLAN.md 1.6 (§3, 0.6, §13, §14); DECISIONS.md 1.6 (DEC-57, DEC-81, §9); RUNNING.md 1.3 (§5); README.md (table, topic map); `CLAUDE.md`; `backend/tests/e2e/README.md`, `make_qa_db.py`, `test_endpoints.py` | Running on GitHub needs the branch pushed, which waits for the owner's decision on the public repository. `deploy-prod.yml` is the owner's call |
 | 2026-11-05 | PLAN step 0.5 committed, with the owner's permission; not pushed. The reference images, licensed photos, audit evidence and 60% report stayed out | Owner asked for everything up to 0.5 to be committed | STATUS.md (header, §2); PLAN.md (§3, §12); DECISIONS.md (DEC-75); README.md | Whether those four go into git is the owner's decision (DECISIONS.md §9) |

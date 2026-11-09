@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.5 |
+| **Version** | 2.6 |
 | **Date** | 5 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -25,6 +25,7 @@
 | **2.3** | **5 November 2026** | Adds two open issues in Appendix G: OI-19 (what a grading model must answer and reach before it is installed, with the owner's target and the measured results, DEC-78) and OI-20 (whether and when the lab photographs embryos). No requirement changes. |
 | **2.4** | **5 November 2026** | DR-33 and Appendix C: the structured datasets now write a missing result as "No result", not "Open" (DEC-80). OI-4 records that 18 of the 22 inseminations with no result name no sire or technician. |
 | **2.5** | **5 November 2026** | OI-4: the dataset build no longer misreads the May 2026 insemination group or counts two client-view rows twice, so that part is closed. The results and the 18 unconfirmed inseminations stay open. No requirement changes. |
+| **2.6** | **9 November 2026** | The owner's description of the roles (DEC-82): veterinarians no longer see lab work (§2.3.1, footnote 4); two new requirements, FR1.26 (the administrator views the application as any role) and FR7.34 (public page visits, with names only by consent). No module added. |
 
 ---
 
@@ -292,8 +293,8 @@ it (FR1.17).
 | Manage staff accounts, roles and invitations | ● | — | — | — | — | — |
 | Approve or reject sign-up requests; handle consultation requests | ● | — | — | — | — | — |
 | Animal, farm and case records | ● | ● | ● | ○ | — | — |
-| Laboratory workflow (OPU → embryo) | ● | ● | ○ | ○ | — | — |
-| Frozen embryo bank: freeze, move, discard | ● | ● | ○ | ○ | — | — |
+| Laboratory workflow (OPU → embryo) | ● | ● | —⁴ | ○ | — | — |
+| Frozen embryo bank: freeze, move, discard | ● | ● | —⁴ | ○ | — | — |
 | Record a thaw | ● | ● | ● | — | — | — |
 | Veterinary / ET workflow (synchronization, assessment, transfer, checks, loss, calving) | ● | ○ | ● | ○ | — | — |
 | Artificial insemination records | ● | ○ | ● | ○ | — | — |
@@ -303,7 +304,7 @@ it (FR1.17).
 | Run a pregnancy prediction | ● | ● | ● | — | — | — |
 | Mark the prediction used for a transfer; record an outcome against it | ● | — | ● | — | — | — |
 | Model performance, monitoring and retrain requests | ● | — | — | ○ | — | — |
-| Embryo grading | ● | ● | ○ | ○ | — | — |
+| Embryo grading | ● | ● | —⁴ | ○ | — | — |
 | Role dashboard (own module's work and counts) | ● | ● | ● | ● | — | — |
 | Programme analytics and comparisons, data-completeness view | ● | — | — | ● | — | — |
 | Lab QC: view | ● | ● | — | ○ | — | — |
@@ -317,12 +318,15 @@ it (FR1.17).
 | Reports and export | ● | ● | ● | ● | — | — |
 | Anonymized research export | ● | — | — | — | — | — |
 | Audit history | ● | — | — | — | — | — |
+| View the application as another role, read-only | ● | — | — | — | — | — |
+| Public page visits: counts, and a visitor's name only with their consent | ● | — | — | — | — | — |
 | Embryo–recipient matching | ● | ● | ● | — | — | — |
 | Viewer results page and consultation request | ○ | ○ | ○ | ○ | ● | — |
 | Public results page | ○ | ○ | ○ | ○ | ○ | ○ |
 
 ¹ Or staff an administrator authorizes as data managers (FR2.26). ² A veterinarian records the vet team's answer;
-an administrator closes the flag. ³ Not offered until the owner decides (Appendix G, OI-1).
+an administrator closes the flag. ³ Not offered until the owner decides (Appendix G, OI-1). ⁴ Lab work belongs to
+the lab (DEC-82): a veterinarian sees the chosen embryo and its grade on the transfer, not the lab or grading screens.
 
 #### 2.3.2 Rules for outsiders
 
@@ -438,6 +442,7 @@ Outsiders apply for a viewer account and are approved or rejected. **Actors:** a
 | FR1.23 | S | A prospective client may sign up with a Google account. The contact details and the reason are still required, and the request still needs approval. Any demonstration sign-in shall be off unless explicitly enabled, and shall never work in production. | | CUR; SR P3 |
 | FR1.24 | S | When an email service is configured, the system should verify a sign-up's email address before the request reaches the approval queue. | | AU (Phase 2) |
 | FR1.25 | M | **Consultation request.** A viewer shall be able to send a request for a consultation with a short message. The request shall be stored (requester, time, message, status Open or Handled), shown to administrators in the application, and its status shown to the viewer. | Handling a request changes no other record. | ID §6, §8.4 |
+| FR1.26 | S | **View as a role.** An administrator shall be able to open the application as any staff role or as a viewer, read-only, and see exactly what that role sees. | BR1.26: nothing can be changed while viewing as another role, and each use is audited. | OD (DEC-82) |
 
 ### 3.2 Module 2 — Core case, animal and client data
 
@@ -531,7 +536,7 @@ request to delivery. The client's report is in Module 10 (FR10.14–FR10.16). Bi
 ### 3.3 Module 3 — Laboratory workflow and frozen embryo bank
 
 Records in-vitro embryo production with complete lineage, and every frozen embryo's storage, ownership and fate.
-**Actors:** embryologist, administrator; veterinarian (thaws, and reads); researcher read only. **Use cases:**
+**Actors:** embryologist, administrator; veterinarian (thaws only, DEC-82); researcher read only. **Use cases:**
 UC-06 to UC-09, UC-30. Default priority M.
 
 #### 3.3.1 Embryo production
@@ -737,6 +742,7 @@ priority M.
 | FR7.31 | M | **Viewer results page.** An approved viewer shall see everything on the public page, plus the retained rate and recorded pregnancy losses, trends over a chosen period (whole months), and the same figures by recipient breed, with the "Request a consultation" action (FR1.25). | | ID §6; OD |
 | FR7.32 | M | **Outsider data rules.** Outsider pages shall receive only totals computed on the server. No response to an outsider shall contain an individual record or an identity of a client, farm, animal, donor, sire or staff member. Groups with fewer than 20 transfers with a result shall be hidden, with any figure from which a hidden group could be worked out by subtraction. Filters for outsiders are limited to period and, for viewers, breed and fresh or frozen. | BR7.32: no lab data, protocol comparison, per-client or per-technician figure, AI output, data issue or export is ever shown to an outsider. | ID §6; AM B8-08 |
 | FR7.33 | M | Outsider pages shall use the same definitions and verdict rules as staff pages, define every figure in plain language, show the counts behind every rate, and show no promotional or invented figure. | The landing page shows no example grades, confidences or scores that the system did not compute. | ID §9 principle 2; HS; AU |
+| FR7.34 | S | **Public page visits.** The administrator shall see how the public pages are used, as counts by page and period. A visitor shall be named only if they choose to give their name, for example when requesting access. | BR7.34: nothing that identifies a visitor (name, account, tracking identifier) is stored unless the visitor agrees. | OD (DEC-82) |
 
 ### 3.8 Module 8 — Quality control and monitoring
 

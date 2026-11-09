@@ -1,0 +1,74 @@
+# Ovulite: data protection
+
+| | |
+|---|---|
+| **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
+| **Version** | 1.0, 9 November 2026 |
+| **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
+| **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
+
+## 1. The rules
+
+| Rule | Decision |
+|---|---|
+| The programme owns its data | DEC-16 |
+| Client data is used for research only with the client's consent; anything shared outside is anonymized | DEC-16, FR10.13 |
+| Outsiders (viewers and the public) see totals computed on the server, never a record, a name or a lab figure | DEC-21, FR7.32 |
+| A public visitor is named only if they agree to be | DEC-82, FR7.34 |
+| One organization; its data never mixes with another's | DEC-01 |
+
+## 2. What is held
+
+| Data | Where | Personal? |
+|---|---|---|
+| Staff accounts: username, full name, email, role, last sign-in, password hash (argon2) | `users` | Yes |
+| Sign-up requests from prospective clients | `users` (pending), and the reason, phone and farm once FR1.12 is built | Yes |
+| Audit trail: who did what, their role, **IP address and browser**, request id | `audit_events` | Yes |
+| Laboratory and farm sites: address, **contact name, phone and email** | `laboratories` | Yes |
+| Technician names | `technicians` | Yes |
+| Clients: 35 names, 20 orders, 189 client-report lines | `OVULITE_DATASETS/` and the workbook; not yet in the database | Business-confidential, and names people |
+| Animal, lab, transfer and pregnancy records | The database, the datasets, the workbook | Business-confidential |
+| The vet team's questions, which name clients and disputes | `docs/review/` | Business-confidential |
+| Embryo images | `uploads/embryo_images/` | No |
+| Sign-in tokens | The browser's local storage | Yes, while signed in |
+
+No phone number or email was found in the client data of the workbook or the datasets (checked 5 November 2026).
+
+## 3. Who may see what
+
+The server enforces the access matrix in [SRS.md](SRS.md) §2.3.1; the screens follow it ([FRONTEND_SPEC.md](FRONTEND_SPEC.md)).
+
+| Role | Personal and business data |
+|---|---|
+| Administrator | All of it, including the audit trail |
+| Embryologist, veterinarian | The records their work needs; not accounts, audit or client terms |
+| Researcher | All records, read-only; no accounts, audit or client prices; exports for outside partners are anonymized |
+| Viewer, public | Totals only |
+
+## 4. Where the data lives
+
+| Place | What | Protection |
+|---|---|---|
+| `.devdb/` on the development computer | The development database and its passwords | Ignored by git; listens on 127.0.0.1 only |
+| The git repository | The workbook, the datasets, the vet questions, the audit documents | **The shared repository on GitHub is public**, and its default branch holds the workbook with client names. This branch is not pushed until it is private (DECISIONS §9) |
+| A deployment | Database and uploaded images | Not backed up yet ([DEPLOYMENT.md](DEPLOYMENT.md)) |
+
+## 5. What is not protected yet
+
+| Gap | Fix | PLAN |
+|---|---|---|
+| The repository is public with client names in it | The owner asks Eman to make it private | Now |
+| Viewers can read every staff record through the API | Close staff endpoints to viewers | 2.1 |
+| Tokens sit in local storage, readable by any script on the page | Refresh token in an HttpOnly cookie, access token in memory | 2.5 |
+| No backups | Daily backups with a tested restore | [DEPLOYMENT.md](DEPLOYMENT.md) |
+| No anonymized export for research partners | FR10.13 | 5.9 |
+| No record of client consent for research use | A consent field per client, with its date | 3.2, 5.2 |
+| No retention period for accounts, audit rows or client records | The owner decides one | — |
+| Visitor counting is not built, and nothing records consent for a visitor's name | FR7.34 | 5.1 |
+
+## 6. If data leaks
+
+1. Stop the leak: make the repository private, revoke the exposed account or rotate `SECRET_KEY`.
+2. Find what left, from the audit trail and the git history.
+3. Tell the programme's owner the same day, and the affected clients if their records were exposed.
+4. Record what happened and what changed in [DECISIONS.md](DECISIONS.md).

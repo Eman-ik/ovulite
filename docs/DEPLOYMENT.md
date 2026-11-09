@@ -1,0 +1,87 @@
+# Ovulite: deployment and operations
+
+| | |
+|---|---|
+| **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
+| **Version** | 1.0, 9 November 2026 |
+| **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. Docker does not start on the development computer, so none of this has been run here. |
+| **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
+
+**In one line: Ovulite is not ready for a production deployment.** The Docker setup runs the development servers, has
+no backups and ships no model. Section 4 lists what has to change.
+
+---
+
+## 1. What exists
+
+| File | What it does |
+|---|---|
+| `docker-compose.yml` | Three services: `db` (PostgreSQL 15, bound to 127.0.0.1), `backend` (port 8000), `frontend` (port 5174). Named volumes `pgdata` and `uploads` |
+| `docker-compose.prod.yml` | An overlay: sets `ENVIRONMENT=production` and adds Caddy on ports 80 and 443 for HTTPS. Its own comment warns that the plain ports stay open unless removed |
+| `docker-compose.literature.yml` | Adds Ollama 0.11.10 with the `qwen2.5:1.5b` model for the literature assistant |
+| `deploy/Caddyfile` | Sends `API_DOMAIN` to the backend and `APP_DOMAIN` to the frontend, with automatic certificates |
+| `backend/Dockerfile` | Python 3.11; copies `app/`, `resources/`, `config/` and `alembic/`; starts Uvicorn with `--reload` |
+| `frontend/Dockerfile` | Node 20; starts the Vite development server |
+| `Jenkinsfile` | Starts the application and runs Selenium tests from another repository. Left alone (DEC-63) |
+| `.github/workflows/deploy-prod.yml` | Runs on `main`, which does not exist; it deploys nothing. The owner decides its future (DECISIONS §9) |
+| `.github/workflows/test.yml` | CI. Not run on GitHub yet ([STATUS.md](STATUS.md) MAINT-7) |
+
+## 2. Settings
+
+Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.example`, `backend/.env.example` and
+`frontend/.env.example`. Never commit a real `.env`.
+
+| Setting | Meaning | Rule |
+|---|---|---|
+| `DATABASE_URL` | The PostgreSQL address | Required; the backend refuses to start without it (REL-11) |
+| `ENVIRONMENT` | `development`, `test` or `production` | Required |
+| `SECRET_KEY` | Signs the tokens | Production refuses a missing, published or short (under 32 characters) key |
+| `OVULITE_INITIAL_ADMIN_PASSWORD` | The first administrator's password in production | 12 characters or more; without it no administrator is created |
+| `OVULITE_ENABLE_DEMO_GOOGLE` | The password-less demonstration sign-in | Never in production; off unless `true` |
+| `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID` | Google sign-in, backend and frontend | Optional; the button appears only when set |
+| `VITE_API_URL` | Where the frontend finds the backend | — |
+| `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS`, `ALGORITHM` | Token lifetimes and signing | Defaults 30 minutes, 7 days, HS256 |
+| `RATE_LIMIT_PER_MINUTE` | Requests per minute on `/predict`, `/grade`, `/analytics`, `/qc` | — |
+| `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_RECYCLE`, `SQLALCHEMY_ECHO` | Database connections | — |
+| `LOG_LEVEL` | Logging detail; logs are JSON with a request id | — |
+| `LITERATURE_*` | The literature assistant's model service and models | Optional |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST_PORT` | The Docker database | Change the passwords |
+| `API_DOMAIN`, `APP_DOMAIN` | Caddy's domains | Defaults are for local testing |
+
+## 3. Running it as it stands
+
+```bash
+cp .env.example .env            # then set real passwords and a SECRET_KEY of 32+ characters
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+docker compose exec backend alembic upgrade head        # migrations do not run on start
+```
+
+Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is installed), `/health/readiness` and
+`/metrics`.
+
+## 4. Before real users
+
+| Gap | Why it matters | Fix |
+|---|---|---|
+| **The servers are the development servers.** Uvicorn runs with `--reload`; the frontend is Vite's dev server | Slow, and reloads on file changes; not built for real traffic | Uvicorn without reload, with workers; build the frontend once and serve the files from Caddy |
+| **Source code is mounted into the containers** (`./backend`, `./ml`, `./docs`, `./frontend`) | The running system is whatever is on the server's disk, not a fixed image | Copy everything the image needs, including `ml/`, into it |
+| **No model ships.** `ml/artifacts/` is not in git and not in the image | Predictions answer 503 | Decide how model files reach a deployment (PLAN 6.1) |
+| **No backups.** Nothing dumps the database or the uploaded images | One disk failure loses everything | Daily `pg_dump` kept off the server; a restore test each term (REL-13) |
+| **Uploaded images miss their volume.** The grading code puts uploads in `uploads/embryo_images/` under the project root, which in the container is `/`, while the `uploads` volume is mounted at `/app/uploads` | Images are lost when the container is recreated | Make the upload folder a setting and point it at the volume |
+| **Migrations are manual** | A new version can start against an old schema | Run `alembic upgrade head` as a deploy step |
+| **Plain ports stay open** next to Caddy | Bypasses HTTPS | Remove the `ports:` entries, as the overlay's comment says |
+| **CORS allows only localhost addresses** | A frontend on its own domain is refused | Serve the frontend and API from one origin, or make the list a setting (security review P10) |
+| **The rate limiter lives in each process** | With several workers each keeps its own count | A shared store, if more than one worker runs |
+| **Accounts have no lockout** | Passwords can be guessed | PLAN 2.5 |
+| **Viewers can read staff records** | Private data reaches outsiders | PLAN 2.1; deploy to outsiders only after it |
+
+## 5. Operations, once deployed
+
+| Task | How | Requirement |
+|---|---|---|
+| Backup | Daily database dump and a copy of the uploaded images, kept off the server; at most 24 hours lost | REL-13 |
+| Restore | Within 4 hours; tested each term | REL-13 |
+| Monitoring | `/health/readiness` for uptime; JSON logs with request ids | REL-3 |
+| Reference workload | One organization; up to 30 staff and 100 viewers at once (proposed) | PER-8 |
+| Updates | Back up, deploy the new image, migrate, check health | — |
+| Secrets | Only in the server's `.env`; rotate `SECRET_KEY` if exposed (every session then ends) | SEC |

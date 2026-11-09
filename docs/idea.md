@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. This is the single source of truth for what Ovulite is, why it exists and who it is for. |
-| **Version** | 2.4, 5 November 2026 |
+| **Version** | 2.5, 9 November 2026 |
 | **Replaces** | The earlier idea draft (22 October 2026), and the idea sections of the original SRS and of the 60% report. The old documents are in [archive/](archive/). |
 | **Detail** | What the system must do, requirement by requirement, is in [SRS.md](SRS.md). |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -208,9 +208,9 @@ Every screen works in a browser on a desktop, tablet or phone.
 
 | User | Role in the system | What they do in Ovulite | What they cannot do |
 |---|---|---|---|
-| **Embryologist / lab team** | `embryologist` | Record each lab step, keep the embryo inventory and the frozen bank, get a second opinion on grades, watch lab quality, ask for a pregnancy estimate when choosing between freezing and transferring | Record transfers or pregnancy results; see programme analytics; manage users |
-| **Veterinarian / ET team** (including ET technicians) | `veterinarian` | Run synchronization schedules, assess recipients, record transfers and inseminations, record pregnancy checks, losses and calvings, see the pregnancy estimate for a transfer | Record lab work; see programme analytics; manage users |
-| **Administrator** | `admin` | Everything staff can do, plus users and approvals, imports, client orders and reports, resolving data issues with the vet team, and the audit trail | — |
+| **Embryologist / lab team** | `embryologist` | Record each lab step, keep the embryo inventory and the frozen bank, get a second opinion on grades, watch lab quality, ask for a pregnancy estimate when choosing between freezing and transferring, choose the culture media. **The central role**: the embryologist knows the animals, the embryos and the IVF work (DEC-82) | Record transfers or pregnancy results; see programme analytics; manage users |
+| **Veterinarian / ET team** (including ET technicians) | `veterinarian` | Run synchronization schedules, assess recipients, record transfers and inseminations, record pregnancy checks, losses and calvings, see the pregnancy estimate for a transfer, and every transfer report | Record or see lab work (OPU, culture, freezing, grading): it belongs to the lab (DEC-82); see programme analytics; manage users |
+| **Administrator** | `admin` | Everything staff can do, plus users and approvals, imports, client orders and reports, resolving data issues with the vet team, and the audit trail. Can open the application as any role to see what that role sees, and sees public-page visits as counts, with a visitor's name only if they agree (DEC-82) | — |
 | **Researcher / analyst** (internal staff only) | `researcher` | Study results (protocols, donors and sires, outcome factors, what changed), check how well the AI performs, use the literature assistant, export data for analysis | Create or change any record; run a prediction; manage users; read the audit trail |
 
 The system stores two names for the administrator role, `admin` and `organization_admin`. They mean the same thing.

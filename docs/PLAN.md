@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | Current. The order in which Ovulite is cleaned up, repaired and completed. |
-| **Version** | 1.6, 5 November 2026 |
-| **Based on** | [STATUS.md](STATUS.md) 1.7 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.5, [DECISIONS.md](DECISIONS.md) |
+| **Version** | 1.7, 9 November 2026 |
+| **Based on** | [STATUS.md](STATUS.md) 1.8 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.6, [DECISIONS.md](DECISIONS.md) |
 | **Approved** | Sequence approved by the owner on 1 November 2026 (DEC-57). Each step still needs the owner's go-ahead before it starts. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The progress log (§3) is updated at the end of every step. |
 
@@ -58,11 +58,12 @@
 
 **Where things stand (5 November 2026).** Phase 0 is finished. Steps 0.1 to 0.5 are committed locally, not pushed; step 0.6 is not committed yet. The documents
 are up to date. **On hold by the owner:**
-the frontend (Phase 4, DEC-79) and the embryo grader (step 6.3, DEC-78). **With the owner:** arranging the vet team's
+the frontend (Phase 4, DEC-83) and the embryo grader (step 6.3, DEC-78). **With the owner:** arranging the vet team's
 session and supplying the insemination results (`review/`). **Next:** Phase 1, starting with the owner's approval of the port list in step 1.1.
 
 | Date | Step | Result | STATUS / documents |
 |---|---|---|---|
+| 2026-11-09 | Documentation (not a PLAN step) | The owner asked for every missing document. Written: ARCHITECTURE.md (from the 60% report's design chapter, widened to everything decided since; frontend excluded), FRONTEND_SPEC.md part 1 (the roles as the owner described them), TEST_PLAN.md, DEPLOYMENT.md, DATA_PROTECTION.md, a pregnancy model card, and a root README and CONTRIBUTING guide. The owner's role decisions applied: veterinarians do not see lab work; the administrator can view the application as any role (FR1.26); public visits are counted, with names only by consent (FR7.34). The frontend references are withdrawn (DEC-83). No application code changed | STATUS 1.8 (§1, FR1.4, FR1.26, FR7.34); SRS 2.6; DECISIONS 1.7 (DEC-79, DEC-82 to DEC-84, §9, §10); idea 2.5 (§6); README; `CLAUDE.md` |
 | 2026-11-05 | 0.6 Continuous integration and baseline | Done, but **not yet run on GitHub**: this branch is not pushed, because the shared repository is public and the push needs a decision first (§13). The old workflow could never have worked: it ran on `main` and `develop`, which do not exist; `black` would have failed on 130 files and held back every other job (DEC-81); its end-to-end job needed Playwright, which the project does not have. `.github/workflows/test.yml` is rewritten with three jobs: backend and ML tests with a Python error check; frontend type check, lint and build; live API checks on a throwaway PostgreSQL. `make_qa_db.py` takes its cluster from the environment, keeping `.devdb` as the default. Every command was run on a clean copy of the tracked files, which caught one real difference: with no model in git, `/predict/model-info` answers its controlled 503, which the check now accepts as it already did for `/health/ml`. Clean copy: frontend all pass; backend 501 passed, 98 skipped; ML 5 passed; live API 19 passed, 4 skipped, 31 known gaps. On `.devdb`: live API 20 passed, 34 known gaps. Linux, Python 3.11, PostgreSQL 15 and the install steps stay unproven; Python syntax was checked on 3.10 and 3.12. The screen walkthrough was not rerun: no application code changed since step 0.4 | STATUS 1.7 (§1, MAINT-5, MAINT-7, §7, §8); DECISIONS 1.6 (DEC-57, DEC-81, §9); RUNNING 1.3 (§5); `CLAUDE.md`; `backend/tests/e2e/README.md`; README |
 | 2026-11-05 | 0.5 Data hygiene, the rest | Done. The dataset build reads the May 2026 insemination group correctly (6 rows recover technician, check date, follicle side and size, sire and result) and links the 2 client-view rows to the inseminations they repeat, keeping what they add. `ai_records.csv` goes from 59 rows to 57 records; of the 41 inseminations, 14 are pregnant, 5 not pregnant and 22 have no result. A cell-by-cell comparison shows only the 8 expected records changed and the other 19 CSVs identical. Two new validation checks catch these faults and were shown to fail on the old data; all 80 pass. A separate database rebuilt from the corrected files matched `ovulite_dev` in the row counts of all 37 tables and in every PC1 and PC2 result, and a second import inserted nothing, so `ovulite_dev` was left as it is. Lists written for people to answer: 308 questions for the vet team and the 22 inseminations with no result. Backend 524 passed, 75 skipped (the same 599 tests; 3 grading tests run now that the images are unpacked); ML 5 passed. The frontend and live checks were not rerun: no application code or database changed. The vet session is for the owner to arrange | STATUS 1.6 (§1, FR4.36, §5, §7, §8); DECISIONS 1.5 (DEC-57, §9); SRS 2.5 (OI-4); idea 2.4 (§2, §11); `CLAUDE.md`; `OVULITE_DATASETS/` documents and scripts; `review/`; README |
 | 2026-11-05 | 0.5 Data hygiene, first part: the word "Open" | The datasets' status columns now say "No result" instead of "Open" (DEC-80). The unchanged build first reproduced every file exactly, so any later difference comes from this change. A cell-by-cell comparison with the committed files found 546 cells changed, in 5 columns of 4 files, and nothing else. All validation checks pass; PC1 stays 263 ÷ 919 = 28.6%; the offline dry run gives the same table counts, flags and held-back records; 57 dataset and acceptance tests pass. The full suite was not rerun, because no application code changed | STATUS 1.5 (§5); DECISIONS 1.4 (DEC-80, §9); SRS 2.4 (DR-33, Appendix C, OI-4); idea 2.3 (§15); `CLAUDE.md`; `OVULITE_DATASETS/` documents and scripts; README |
@@ -108,7 +109,7 @@ item fixed, and the matching acceptance tests (AT-17 to AT-45) pass.
 
 | Step | What | SRS |
 |---|---|---|
-| **2.1** | **Outsiders:** close every staff endpoint and staff screen to viewers (46 endpoints, 30 screens today); literature assistant for staff only; approving a sign-up grants the viewer role only | SEC-17, FR1.17, FR9.1, FR1.18 |
+| **2.1** | **Outsiders:** close every staff endpoint and staff screen to viewers (46 endpoints, 30 screens today); literature assistant for staff only; approving a sign-up grants the viewer role only; veterinarians lose the lab and grading screens and endpoints (DEC-82) | SEC-17, FR1.17, FR9.1, FR1.18, FR1.4 |
 | **2.2** | **Transfer rules:** saving a transfer marks the embryo Transferred; refuse reuse of an embryo and exact duplicates; refuse a recipient who is pregnant or awaiting a check; require the ET number; refuse future dates and dates before 2000; anchor the dashboard window to today; validate calvings and keep the outcome page working with stored data | FR4.6, FR4.2, FR4.7, FR4.15, FR2.3, FR4.28, FR7.28, FR4.9 |
 | **2.3** | **Analytics:** trends keep working for months with no result yet, and mark incomplete periods | FR7.22, FR7.21 |
 | **2.4** | **Prediction honesty:** no fixed-noise interval; explanations name only the features the case has; refuse when key inputs are missing; request the estimate from the transfer and link it; clear message when no model is installed | FR5.8, FR5.9, FR5.22, FR5.5, FR5.6, FR5.26 |
@@ -122,7 +123,7 @@ type in the workbook, and nothing is held back except by an owner's decision.
 
 | Step | What | Approval |
 |---|---|---|
-| **3.1** | Write `ARCHITECTURE.md`: components, tables mapped to SRS §5.1, API layout including the outsider endpoints, the ML pipeline | Owner |
+| **3.1** | ✅ Written 9 November 2026, before Phase 3 (DEC-84): [ARCHITECTURE.md](ARCHITECTURE.md), from the 60% report's design chapter and every decision since. Updated when step 3.2 changes the schema | Owner |
 | **3.2** | Migrations: the schema proposal's four changes (pooled OPU sessions, undated losses and calvings, CL to 0.01 mm, clients and farms); client orders and order lines; inseminations; embryo storage locations, moves, thaws and owners; sign-up reason and consultation requests; review-flag, QC-alert and prediction states; lost to follow-up and check method; void instead of delete, with correction reasons; concurrency versions | Owner, each migration |
 | **3.3** | Update the canonical record definition (SRS Appendix B) and regenerate the dictionary; extend the importer to orders, inseminations, pooled sessions and undated outcomes; rebuild `.devdb` and reconcile with the workbook | Owner |
 
@@ -134,10 +135,10 @@ phone width works.
 
 | Step | What |
 |---|---|
-| **4.1** | **On hold until the documentation is finished and the owner restarts it (DEC-79).** **Structure and design specification** (owner's approval): areas Today · Cases · Animals · Laboratory · Breeding · Clients · Insights · Library · Administration · Outside site, unless the owner prefers the sidebar in their board (DECISIONS §9); the Phase 3 brown, bronze and gold theme (DEC-73), which the owner's landing reference matches; breeds shown as in [design-references/breed-cards.png](design-references/breed-cards.png), with counts from the records; a dashboard that shows the whole programme, then the cows, then what to do; a page-by-page specification. The decisions listed before 4.1 in DECISIONS §9 come first. The owner's 20-screen board is not saved in this folder, so the owner shares it again if it still stands |
-| **4.2** | **Shell:** new navigation; a "Today" home per role (each role's own work, not the same overview for all); theme tokens; redirects from old routes; frontend tests built from the QA walkthrough |
+| **4.1** | **Structure and design specification** (owner's approval), per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). Part 1, the roles, is written (DEC-82); the owner confirms its menus and open questions; then each role's home and one key screen are built in the real application on real data, shown on a laptop and a phone, and approved before the rest. The look is settled last, as theme tokens (DEC-83) |
+| **4.2** | **Shell:** a menu and a "Today" home for each role (FRONTEND_SPEC.md §3); the administrator's "view as a role", read-only and audited (FR1.26); theme tokens; redirects from old routes; frontend tests built from the QA walkthrough |
 | **4.3** | **Move the screens:** one record in one place (no separate "Edit records" screens); one row of tabs; AI tools inside the workflow (the estimate on the transfer, the grade on the embryo); no marketing banners on working pages. Keep what QA found good: the lab board, the pregnancy worklist, the approval banner, the interval-based colours, the filter chips |
-| **4.4** | **Outside site:** a landing page that looks like [design-references/landing.png](design-references/landing.png) (dark espresso hero, gold serif name, a large warm cow portrait, four features along the bottom) and stays honest: it offers only what works (FR7.33, DEC-76), so "AI Embryo Grading" and "Pregnancy Prediction" are worded for what exists at the time, and every link goes somewhere. This replaces today's landing page and its scroll character (DEC-71). Sign-up with a reason; shells for the public and viewer results pages |
+| **4.4** | **Outside site:** a landing page and public results page that offer only what works (FR7.33, DEC-76), designed with the rest of the frontend (DEC-83); sign-up with a reason; shells for the public and viewer results pages |
 
 QA evidence for the revamp (1 November 2026): every role sees the same "Performance Overview" behind an "Explore your
 program" banner; analytics and the laboratory show two rows of tabs; OPU and IVF records are edited from two places;
@@ -150,7 +151,7 @@ Built into the new frontend, one feature at a time.
 
 | Step | Capability | SRS |
 |---|---|---|
-| **5.1** | Public and viewer results pages, and consultation requests | FR7.30–FR7.33, FR1.12, FR1.18, FR1.23, FR1.25 |
+| **5.1** | Public and viewer results pages, and consultation requests; public page visits counted, with a name only by consent | FR7.30–FR7.34, FR1.12, FR1.18, FR1.23, FR1.25 |
 | **5.2** | Clients, orders and order progress; client reports with their history | FR2.51–FR2.59, FR10.14–FR10.16 |
 | **5.3** | Frozen embryo bank | FR3.16–FR3.23 |
 | **5.4** | Artificial insemination, including the [22 results the programme supplies](review/insemination_results_needed.csv) | FR4.30–FR4.36, FR7.29 |
@@ -187,10 +188,12 @@ No step retrains, promotes or replaces a model without the owner's approval (DEC
 |---|---|---|
 | idea.md, SRS.md, DECISIONS.md, STATUS.md, PLAN.md, README.md | 1 November 2026 | Written |
 | RUNNING.md | Step 0.2 | Written (2 November 2026) |
-| ARCHITECTURE.md | Step 3.1 | To write. It describes the schema that step 3.2 approves |
-| Frontend structure and design specification | Step 4.1 | To write. On hold (DEC-79); the owner's direction is recorded in steps 4.1 and 4.4 and DEC-79 |
-| TEST_PLAN.md, user guides | Phase 7 | To write. They describe the finished screens, so they follow Phases 4 and 5 |
-| **Commit of the documentation** | Only with permission (DEC-56). A checkpoint of steps 0.1 to 0.3 included the documents (DEC-75) | Checkpoints of steps 0.1 to 0.3, of step 0.4, of the documentation update with the first part of step 0.5, and of the rest of step 0.5 made 5 November 2026, not pushed. Final commit waits until the owner declares the documentation final |
+| ARCHITECTURE.md | Step 3.1 | Written 9 November 2026, earlier than planned (DEC-84); updated at step 3.2 |
+| FRONTEND_SPEC.md | Step 4.1 | Part 1, the roles, written 9 November 2026 (DEC-82, DEC-83); part 2, screens and look, after the per-role prototype |
+| TEST_PLAN.md, DEPLOYMENT.md, DATA_PROTECTION.md, pregnancy model card, root README and CONTRIBUTING | — | Written 9 November 2026 (DEC-84) |
+| User guides, one per role | Phase 7 | To write. They describe the finished screens, so they follow Phases 4 and 5. TEST_PLAN.md is kept current from now on |
+| A licence for the code and documents | — | The owner and Eman decide; the repository is public and has none |
+| **Commit of the documentation** | Only with permission (DEC-56). A checkpoint of steps 0.1 to 0.3 included the documents (DEC-75) | Checkpoints of steps 0.1 to 0.3, of step 0.4, of the documentation update with the first part of step 0.5, of the rest of step 0.5 and of step 0.6 made 5 and 6 November 2026, and of the documents written on 9 November; none pushed. Final commit waits until the owner declares the documentation final |
 
 ## 13. Decisions needed along the way
 
@@ -204,7 +207,7 @@ No step retrains, promotes or replaces a model without the owner's approval (DEC
 | Step 3.2 | Embryo status words: the code uses In Culture, Transferable, Assigned, Transferred, Discarded; the SRS says Available, Reserved | Keep the code's words and update the SRS |
 | Step 3.2 | The schema proposal's four changes and every new table | — |
 | Steps 5.4, 5.6 | The vet team's answers ([review/VET_QUESTIONS.md](review/VET_QUESTIONS.md)) and the 22 insemination results | The owner arranges the session and supplies the results. Nothing waits for them before those steps |
-| Step 4.1 | Restarting the frontend, then the items listed before 4.1 in DECISIONS §9: the 20-screen board, sidebar, palette, the word for not pregnant, photos | Owner |
+| Step 4.1 | Restarting the frontend; confirming the roles and menus in FRONTEND_SPEC.md §2 and §3 and its open questions (§6); the look | Owner |
 | Step 4.1 | Structure, theme and page specification | — |
 | Phase 6 | Every retraining or model change | — |
 | Step 6.3 | The owner's details on the grader; what it must answer and reach before it is installed (OI-19) | — |

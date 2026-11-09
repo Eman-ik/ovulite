@@ -10,7 +10,7 @@ Frontend only. No backend, database, migration or dataset file is changed by thi
 
 > **Read this as a record of 25 October 2026.** Since then the agent API, the SQLite fallback and the similar-image search
 > have been removed, the analytics are computed from the database, and the development database has moved into `.devdb/`.
-> Frontend work is paused until the documentation is finished, and it will follow the owner's newer references (DEC-79).
+> The frontend is to be redesigned per role ([FRONTEND_SPEC.md](FRONTEND_SPEC.md), DEC-82, DEC-83).
 > This file moves to the archive when the PLAN 4.1 specification replaces it.
 
 ---

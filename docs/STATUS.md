@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.5. |
-| **Version** | 1.7, 5 November 2026 (1.1 plus PLAN steps 0.2 to 0.6 and the documentation update of the same day; §7 has the latest test results) |
+| **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.6. |
+| **Version** | 1.8, 9 November 2026 (1.1 plus PLAN steps 0.2 to 0.6, and the documentation of 5 and 9 November; §7 has the latest test results) |
 | **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at the commit of PLAN step 0.5 (5 November 2026); the application code last changed in step 0.4. File paths below are on that branch. |
 | **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
 | **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
@@ -33,19 +33,19 @@ this repository has work towards the requirement which the development branch la
 
 | Area | Built | Partly | Not built | Not checked | Removed | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 Accounts and access | 9 | 11 | 4 | 0 | 1 | 25 |
+| 1 Accounts and access | 8 | 12 | 5 | 0 | 1 | 26 |
 | 2 Core case, animal and client data | 15 | 18 | 25 | 1 | 0 | 59 |
 | 3 Laboratory and embryo bank | 3 | 8 | 11 | 0 | 1 | 23 |
 | 4 Veterinary: transfer and insemination | 5 | 8 | 22 | 1 | 0 | 36 |
 | 5 Pregnancy prediction | 10 | 5 | 9 | 1 | 1 | 26 |
 | 6 Embryo grading | 6 | 3 | 6 | 3 | 2 | 20 |
-| 7 Dashboard, analytics and public results | 14 | 8 | 9 | 2 | 0 | 33 |
+| 7 Dashboard, analytics and public results | 14 | 8 | 10 | 2 | 0 | 34 |
 | 8 Quality control | 5 | 3 | 9 | 0 | 0 | 17 |
 | 9 Literature assistant | 9 | 3 | 2 | 3 | 0 | 17 |
 | 10 Reports, audit and export | 2 | 3 | 9 | 1 | 1 | 16 |
 | 11 Matching | 1 | 0 | 9 | 0 | 3 | 13 |
 | Non-functional | 23 | 21 | 12 | 24 | 1 | 81 |
-| **All requirements** | **102** | **91** | **127** | **36** | **10** | **366** |
+| **All requirements** | **101** | **92** | **129** | **36** | **10** | **368** |
 
 **The five gaps that matter most now**
 
@@ -89,7 +89,7 @@ worktree was removed on 2 November (§8).
 | FR1.1 | Built | Sign-in by username or email, case-insensitive (`backend/app/api/auth.py`, `login`) |
 | FR1.2 | Built | `/admin/users`: create, update, deactivate |
 | FR1.3 | Built | `ck_users_role` allows the five roles plus the synonyms `organization_admin` and `et team` (`backend/app/models/user.py`) |
-| FR1.4 | Built | The October sweep matched every route's declared roles: 1,015 of 1,015 calls |
+| FR1.4 | Partly | The October sweep matched every route's declared roles (1,015 of 1,015 calls). Since 9 November the matrix keeps veterinarians out of lab work (DEC-82), and every read endpoint still answers every role; PLAN 2.1 |
 | FR1.5 | Built | Logout and password reset end sessions; refresh credentials rotate; a replayed one is refused (Phase 1, `ab463b3`) |
 | FR1.6 | Not built | No lockout: in the 1 November QA session a correct sign-in succeeded after six wrong passwords. *On integration/inshal* (`307d1ee`) |
 | FR1.7 | Not built | No inactivity handling in the frontend |
@@ -111,6 +111,7 @@ worktree was removed on 2 November (§8).
 | FR1.23 | Partly | 5 November (PLAN 0.3): the demonstration login is off unless `OVULITE_ENABLE_DEMO_GOOGLE=true`, never works in production and has no button on the sign-up page. The real Google button shows only when a client ID is set, and now works: without `GoogleOAuthProvider` it blanked the page. Missing: a Google sign-up asks for no contact details or reason (PLAN 5.1) |
 | FR1.24 | Not built | — |
 | FR1.25 | Not built | — |
+| FR1.26 | Not built | New 9 November (DEC-82); PLAN 4.2 |
 
 ### 3.2 Module 2 — Core case, animal and client data
 
@@ -338,6 +339,7 @@ worktree was removed on 2 November (§8).
 | FR7.31 | Not built | — |
 | FR7.32 | Not built | — |
 | FR7.33 | Partly | 5 November (PLAN 0.4): the landing page shows no invented grades, confidences, scores, counts or rates, and no fabricated testimonials; the walkthrough fails on any percentage there. The public and viewer results pages are not built, so their definitions and counts cannot be checked yet (PLAN 5.1) |
+| FR7.34 | Not built | New 9 November (DEC-82). Nothing records visits today; PLAN 5.1 |
 
 ### 3.8 Module 8 — Quality control and monitoring
 
@@ -644,8 +646,8 @@ deleted and replaced by the live checks in `backend/tests/e2e/` and `frontend/e2
 | Item | Why | What removing it involves |
 |---|---|---|
 | The QA copy of the database (`ovulite_qa` in `.devdb/`) | Rebuilt by `backend/tests/e2e/make_qa_db.py` for every live run | Nothing: it is replaced on each run |
-| `frontend/public/images/` (3.8 MB, not in git) | Licensed photos chosen for the rejected design board. The application does not use them, but Vite copies that folder into every build | Decide before PLAN 4.1 which to keep (DEC-79), and delete the rest |
-| `docs/design-references/` (not in git) | The owner's two reference images for the frontend (DEC-79) | Kept until PLAN 4.1 is approved. Whether they go into git is the owner's call |
+| `frontend/public/images/` (3.8 MB, not in git) | Licensed photos chosen for the rejected design board. The application does not use them, but Vite copies that folder into every build | Decide before PLAN 4.1 whether any are used (DEC-83), and delete the rest |
+| `docs/design-references/` (not in git) | The owner's two reference images, withdrawn on 9 November (DEC-83) | Safe to delete once the owner agrees |
 | `docs/dataset/external/rocha2017_bovine_blastocyst/evaluation_2026-11-05/` | The evidence behind the grader figures | Keep. The scripts move into `ml/grading/` when the grader resumes (PLAN 6.3) |
 | `docs/Blastocystimages/`, `ml/artifacts/grading/extracted/` (ignored by git) | Unpacked images and measurements for the evaluation | Safe to delete; RUNNING.md §9 rebuilds them |
 | Five scripts in `backend/scripts/` that hold the documented development password | Security review P7 | PLAN 2.5 |
