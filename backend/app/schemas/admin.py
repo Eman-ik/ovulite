@@ -6,8 +6,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.auth.dependencies import CANONICAL_ROLES
-
-MIN_PASSWORD_LENGTH = 10
+from app.auth.password_policy import password_problem
 
 
 def _validate_role(value: Optional[str]) -> Optional[str]:
@@ -17,8 +16,9 @@ def _validate_role(value: Optional[str]) -> Optional[str]:
 
 
 def _validate_password(value: str) -> str:
-    if len(value) < MIN_PASSWORD_LENGTH:
-        raise ValueError(f"Password must be at least {MIN_PASSWORD_LENGTH} characters")
+    problem = password_problem(value)  # SRS FR1.9, the same rule as sign-up
+    if problem:
+        raise ValueError(problem)
     return value
 
 

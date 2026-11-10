@@ -29,7 +29,7 @@ fail. Ovulite counts as passing only when all of these hold:
 |---|---|---:|---|
 | Unit | `backend/tests/unit/` | 86 | Single functions: passwords, tokens, validation |
 | Integration | `backend/tests/integration/` | 181 | The API through a test client, with an in-memory database |
-| Regression | `backend/tests/regression/` | 105 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals |
+| Regression | `backend/tests/regression/` | 110 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals |
 | Acceptance | `backend/tests/acceptance/` | 30 | SRS acceptance tests AT-1 to AT-10 |
 | Live API, every role | `backend/tests/e2e/` | 37 (61 cases across roles) | A running backend on a copy of the real data, called as each role |
 | Screen walkthrough, every role | `frontend/e2e/walkthrough.mjs` | 290 screen visits | Every screen opened as each role, plus signed out: no crash, no blank page, no forbidden data |
@@ -43,14 +43,14 @@ fail. Ovulite counts as passing only when all of these hold:
 
 | Check | Date | Result |
 |---|---|---|
-| Backend tests | 11 Nov | **578 passed, 0 failed**, 82 skipped (9 min 25 s) |
+| Backend tests | 11 Nov | **589 passed, 0 failed**, 82 skipped (7 min 30 s) |
 | ML tests | 11 Nov | 5 passed |
 | Frontend type check and lint | 10 Nov | 0 errors |
 | Frontend build | 10 Nov | Passed (2.4 s). On 9 November it first failed because Windows Smart App Control blocked the build tool's native file. Windows' log shows such blocks on 13, 30 and 31 October and twice on 9 November, with successful builds in between: intermittent, and not a code fault. On 10 November the same block stopped pytest at start-up, through `langsmith`'s pytest plugin, which the global Python loads and the project does not use; `-p no:langsmith_plugin` avoids it |
-| Live API checks | 11 Nov | **46 passed, 0 failed**, 15 known gaps (PLAN 2.1 closed 17, PLAN 1.1 two more) |
+| Live API checks | 11 Nov | **47 passed, 0 failed**, 14 known gaps (PLAN 2.1 closed 17, PLAN 1.1 three more) |
 | Screen walkthrough | 11 Nov | 290 visits, **0 unexpected failures**, 1 known gap; no screen asked for anything its role is refused |
 | Dataset validation | 5 Nov | 80 of 80 |
-| CI on GitHub | 10 Nov | First run **failed**: backend 13 failed, 522 passed; the live job stopped building its database. Three causes, fixed on 11 November (SQLAlchemy 2.1's driver, pandas 3.1 on empty data, the role test and a missing model); the next run is the check |
+| CI on GitHub | 11 Nov | **All three jobs pass** (run 42900173575): backend 554 passed, 106 skipped; ML 5; live API 45 passed, 4 skipped, 12 known gaps. The first run (10 November) failed on three faults this machine could not show; they are fixed |
 
 The 82 skipped backend tests:
 
@@ -72,7 +72,6 @@ removed. **The project passes only when this list is empty.**
 | 2.2 | FR2.3, FR4.6, FR4.9 (two checks), FR4.15, FR4.28, FR7.28 (transfer rules) |
 | 2.3 | FR7.22 (analytics trends) |
 | 2.4 | FR5.8, FR5.9, FR5.22 (prediction honesty) |
-| 2.5 | FR1.9 (password length) |
 | 2.6 | SEC-14 (unknown fields on update) |
 | 3.2 | FR2.13 |
 | Walkthrough | FR7.22 (2.3) |

@@ -32,8 +32,9 @@ export function SignupPage() {
       setError("Passwords do not match");
       return;
     }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters");
+    // The server's rule (SRS FR1.9); it also refuses very common passwords and says so.
+    if (password.length < 10) {
+      setError("Password must be at least 10 characters");
       return;
     }
 
@@ -134,7 +135,7 @@ export function SignupPage() {
               type={showPassword ? "text" : "password"}
               required
               autoComplete="new-password"
-              placeholder="Password (min. 8 characters)"
+              placeholder="Password (at least 10 characters)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className={inputClass}

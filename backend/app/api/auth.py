@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, is_revoked, oauth2_scheme, require_live_session
+from app.auth.password_policy import password_problem
 from app.auth.security import (
     ENVIRONMENT,
     REFRESH_TOKEN_EXPIRE_DAYS,
@@ -302,8 +303,9 @@ def register(
             detail="Sign-up creates a viewer account in the default organization. "
                    "An organization's administrator assigns roles from the Users page.",
         )
-    if len(payload.password) < 8:
-        raise HTTPException(status_code=422, detail="Password must be at least 8 characters")
+    problem = password_problem(payload.password)  # SRS FR1.9: 10 characters, not a common password
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
 
     existing = db.query(User).filter(func.lower(User.username) == func.lower(payload.username)).first()
     if existing:
