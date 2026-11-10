@@ -26,7 +26,7 @@ interface ChartKpis {
   total_transfers: number;
 }
 
-export default function ProgrammeRecords({ showQc }: { showQc: boolean }) {
+export default function ProgrammeRecords({ showQc, showChecksDue }: { showQc: boolean; showChecksDue: boolean }) {
   const { farm, dateFrom, dateTo } = useWorkspace();
   const donors = useCount("donors", "/donors/");
   const recipients = useCount("recipients", "/recipients/");
@@ -36,7 +36,8 @@ export default function ProgrammeRecords({ showQc }: { showQc: boolean }) {
   const charts = useApiQuery<{ kpis: ChartKpis }>(`dashboard/charts:${farm ?? ""}:${dateFrom ?? ""}:${dateTo ?? ""}`, (signal) =>
     api.get("/dashboard/charts", { params: { farm_location: farm, date_from: dateFrom, date_to: dateTo }, signal }).then((r) => r.data)
   );
-  const ops = useApiQuery<DashboardOperationsResponse>(`dashboard/operations:${farm ?? ""}`, (signal) =>
+  // Today's work is not in a researcher's view (features/dashboard/roleScope.ts); the server refuses it.
+  const ops = useApiQuery<DashboardOperationsResponse>(showChecksDue ? `dashboard/operations:${farm ?? ""}` : null, (signal) =>
     api.get<DashboardOperationsResponse>("/dashboard/operations", { params: { farm_location: farm }, signal }).then((r) => r.data)
   );
   const qc = useApiQuery<{ total_alerts: number }>(showQc ? "qc/summary" : null, (signal) => api.get("/qc/summary", { signal }).then((r) => r.data));
@@ -97,14 +98,16 @@ export default function ProgrammeRecords({ showQc }: { showQc: boolean }) {
           detail="Includes rechecks. Not counted as negative."
           to="/pregnancy?status=no_result"
         />
-        <MetricCard
-          label="Checks due"
-          value={ops.data?.pregnancy_checks_due}
-          loading={ops.loading && !ops.data}
-          icon={CalendarClock}
-          detail="No PC1 result 30–60 days after transfer"
-          to="/pregnancy?status=due"
-        />
+        {showChecksDue && (
+          <MetricCard
+            label="Checks due"
+            value={ops.data?.pregnancy_checks_due}
+            loading={ops.loading && !ops.data}
+            icon={CalendarClock}
+            detail="No PC1 result 30–60 days after transfer"
+            to="/pregnancy?status=due"
+          />
+        )}
         {showQc && <MetricCard label="QC alerts" value={qc.data?.total_alerts} loading={qc.loading} icon={ShieldAlert} detail="Lab quality-control flags" to="/quality" />}
       </div>
       {charts.error && <p className="mt-2 text-sm text-[#9d3730]">Transfer counts could not be loaded: {charts.error}</p>}

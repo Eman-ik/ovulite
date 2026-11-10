@@ -128,9 +128,8 @@ CANONICAL_ROLES = (
     "viewer",
 )
 
-# Write/delete role groups for the core clinical CRUD routers. Read access
-# (list/get) stays open to any authenticated role; only mutation is
-# restricted, split along the lab-side / ET-side line the SRS describes:
+# Write/delete role groups for the core clinical CRUD routers. Reading is limited separately, per router, in
+# app/main.py (STAFF_ROLES, LAB_READ_ROLES below). Mutation is split along the lab-side / ET-side line the SRS describes:
 # embryologist owns lab data entry, et team/veterinarian own recipient and
 # transfer entry. admin and organization_admin can write everywhere.
 #
@@ -169,6 +168,26 @@ PREDICTION_RUN_ROLES = (
     "veterinarian",
     "embryologist",
 )
+
+# Who may see the programme's records at all: every staff role, never a viewer (SEC-17, DEC-21). A viewer is an
+# outside prospect and is shown only totals computed for outsiders (FR7.30 to FR7.33).
+STAFF_ROLES = (*ADMIN_ROLES, "embryologist", "veterinarian", "et team", "researcher")
+
+# Who may see lab work (OPU, maturation, fertilization, culture, the lab board, lab QC): the lab, the administrator,
+# and the researcher, who reads everything. Not the veterinarian: lab work belongs to the lab (DEC-82). A
+# veterinarian still lists embryos, through /embryos, to choose one for a transfer.
+LAB_READ_ROLES = (*ADMIN_ROLES, "embryologist", "researcher")
+
+_SYNONYMS = {"organization_admin": "admin", "et team": "veterinarian"}
+
+
+def canonical_role(role: str | None) -> str | None:
+    """The role a stored role string stands for: organization_admin is admin and "et team" is veterinarian.
+    Anything unknown is None, so a caller can refuse it."""
+    if not role:
+        return None
+    value = role.strip().lower()
+    return _SYNONYMS.get(value, value) if value in CANONICAL_ROLES else None
 
 
 def require_role(*allowed_roles: str) -> Callable:

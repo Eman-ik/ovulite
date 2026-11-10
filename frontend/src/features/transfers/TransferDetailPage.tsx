@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, Pencil, Printer, Stethoscope } from "lucide-react";
 import { DataTable } from "@/components/common/DataTable";
-import { EntityLink } from "@/components/common/EntityLink";
+import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
@@ -182,7 +182,7 @@ export default function TransferDetailPage() {
           <DetailList
             columns={1}
             items={[
-              { label: "Embryo", value: t?.embryo_id ? <EntityLink to={paths.embryo(t.embryo_id)}>#{t.embryo_id}</EntityLink> : null },
+              { label: "Embryo", value: t?.embryo_id ? <EmbryoLink id={t.embryo_id}>#{t.embryo_id}</EmbryoLink> : null },
               { label: "Stage", value: c.embryo_stage },
               { label: "Grade", value: c.embryo_grade },
               { label: "Fresh or frozen", value: c.fresh_or_frozen },

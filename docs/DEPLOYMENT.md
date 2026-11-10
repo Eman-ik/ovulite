@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.0, 9 November 2026 |
+| **Version** | 1.1, 10 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. Docker does not start on the development computer, so none of this has been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -73,7 +73,6 @@ Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is insta
 | **CORS allows only localhost addresses** | A frontend on its own domain is refused | Serve the frontend and API from one origin, or make the list a setting (security review P10) |
 | **The rate limiter lives in each process** | With several workers each keeps its own count | A shared store, if more than one worker runs |
 | **Accounts have no lockout** | Passwords can be guessed | PLAN 2.5 |
-| **Viewers can read staff records** | Private data reaches outsiders | PLAN 2.1; deploy to outsiders only after it |
 
 ## 5. Operations, once deployed
 

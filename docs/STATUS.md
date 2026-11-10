@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.6. |
-| **Version** | 1.8, 9 November 2026 (1.1 plus PLAN steps 0.2 to 0.6, and the documentation of 5 and 9 November; §7 has the latest test results) |
-| **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at the commit of PLAN step 0.5 (5 November 2026); the application code last changed in step 0.4. File paths below are on that branch. |
+| **Version** | 1.9, 10 November 2026 (1.1 plus PLAN steps 0.2 to 0.6 and 2.1, and the documentation of 5 and 9 November; §7 has the latest test results) |
+| **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at the commit of 9 November 2026 (`e116ca8`) plus PLAN step 2.1, not yet committed. File paths below are on that branch. |
 | **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
 | **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
 | **Changes** | Updated at the end of every phase of work, following [Changing the documentation](README.md#changing-the-documentation). |
@@ -33,7 +33,7 @@ this repository has work towards the requirement which the development branch la
 
 | Area | Built | Partly | Not built | Not checked | Removed | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 Accounts and access | 8 | 12 | 5 | 0 | 1 | 26 |
+| 1 Accounts and access | 9 | 11 | 5 | 0 | 1 | 26 |
 | 2 Core case, animal and client data | 15 | 18 | 25 | 1 | 0 | 59 |
 | 3 Laboratory and embryo bank | 3 | 8 | 11 | 0 | 1 | 23 |
 | 4 Veterinary: transfer and insemination | 5 | 8 | 22 | 1 | 0 | 36 |
@@ -41,24 +41,27 @@ this repository has work towards the requirement which the development branch la
 | 6 Embryo grading | 6 | 3 | 6 | 3 | 2 | 20 |
 | 7 Dashboard, analytics and public results | 14 | 8 | 10 | 2 | 0 | 34 |
 | 8 Quality control | 5 | 3 | 9 | 0 | 0 | 17 |
-| 9 Literature assistant | 9 | 3 | 2 | 3 | 0 | 17 |
+| 9 Literature assistant | 10 | 2 | 2 | 3 | 0 | 17 |
 | 10 Reports, audit and export | 2 | 3 | 9 | 1 | 1 | 16 |
 | 11 Matching | 1 | 0 | 9 | 0 | 3 | 13 |
-| Non-functional | 23 | 21 | 12 | 24 | 1 | 81 |
-| **All requirements** | **101** | **92** | **129** | **36** | **10** | **368** |
+| Non-functional | 23 | 22 | 11 | 24 | 1 | 81 |
+| **All requirements** | **103** | **91** | **128** | **36** | **10** | **368** |
 
 **The five gaps that matter most now**
 
-1. **Viewers can read every record through the API** (SEC-17, DEC-21). An approved prospective client would see
-   private data. All read endpoints are open to every signed-in role.
-2. **Transfers break the rules the data depends on**: an embryo can be transferred twice, saving a transfer does not
+1. **Transfers break the rules the data depends on**: an embryo can be transferred twice, saving a transfer does not
    mark the embryo Transferred, future dates are accepted, and nothing checks whether the recipient is pregnant or
    awaiting a check (FR4.2, FR4.6, FR4.15, FR4.28).
-3. **Predictions are never linked to outcomes**: the screen does not send the transfer, so no prediction can be
+2. **Predictions are never linked to outcomes**: the screen does not send the transfer, so no prediction can be
    judged, and the "interval" it shows is fixed noise (FR5.5, FR5.8).
-4. **The schema cannot hold the programme's real data**: 57 insemination records, 20 orders, 35 clients, 135 pooled OPU
+3. **The schema cannot hold the programme's real data**: 57 insemination records, 20 orders, 35 clients, 135 pooled OPU
    sessions with their 136 IVF batches, and 22 undated losses and calvings are held back from the import (§5).
-5. **Accounts have no lockout, and eight-character passwords are accepted** (FR1.6, FR1.9; PLAN 1.1 and 2.5).
+4. **Accounts have no lockout, and eight-character passwords are accepted** (FR1.6, FR1.9; PLAN 1.1 and 2.5).
+5. **A veterinarian cannot save a transfer whose embryo has a stage or grade**: the form writes the embryo record,
+   which only the lab may change (FR4.3, found 10 November; with PLAN 2.2).
+
+Closed on 10 November (PLAN 2.1): viewers no longer reach any record. Every staff endpoint refuses them and every
+staff screen sends them to `/welcome`; the results page they will read is PLAN 5.1 (SEC-17, DEC-21).
 
 **Also urgent, outside the code:** the shared repository `Eman-ik/ovulite` is public, and its default branch holds the
 programme's workbook with client names (DEC-16). This branch is not pushed until the owner decides (DECISIONS.md §9).
@@ -89,7 +92,7 @@ worktree was removed on 2 November (§8).
 | FR1.1 | Built | Sign-in by username or email, case-insensitive (`backend/app/api/auth.py`, `login`) |
 | FR1.2 | Built | `/admin/users`: create, update, deactivate |
 | FR1.3 | Built | `ck_users_role` allows the five roles plus the synonyms `organization_admin` and `et team` (`backend/app/models/user.py`) |
-| FR1.4 | Partly | The October sweep matched every route's declared roles (1,015 of 1,015 calls). Since 9 November the matrix keeps veterinarians out of lab work (DEC-82), and every read endpoint still answers every role; PLAN 2.1 |
+| FR1.4 | Built | PLAN 2.1 (10 November): every one of the 183 operations is listed with the roles that reach it in `backend/tests/regression/test_role_access.py`, which fails on any operation added without a decision and calls each read as each role; checks there pin the owner's rules (viewers reach no record, veterinarians no lab work, researchers change nothing). Lab, analytics, research and staff routers are guarded in `app/main.py` |
 | FR1.5 | Built | Logout and password reset end sessions; refresh credentials rotate; a replayed one is refused (Phase 1, `ab463b3`) |
 | FR1.6 | Not built | No lockout: in the 1 November QA session a correct sign-in succeeded after six wrong passwords. *On integration/inshal* (`307d1ee`) |
 | FR1.7 | Not built | No inactivity handling in the frontend |
@@ -102,8 +105,8 @@ worktree was removed on 2 November (§8).
 | FR1.14 | Partly | Self-deactivation and removing the last administrator are refused (`api/admin.py`); the case of a missing or empty "active" value is not re-tested |
 | FR1.15 | Built | QA 1 November: a pending account gets 403 "Your account is waiting for an administrator's approval" after a correct password; unknown user and wrong password share one message |
 | FR1.16 | Built | `auth.login.success` and `auth.login.failure` audit events (`models/audit_event.py`) |
-| FR1.17 | Partly | QA 1 November: the sidebar hides some links, but a viewer opened and read real data on 30 staff screens (dashboard, farms, clients, animals, OPU, IVF batches, embryos, recipients, transfers, pregnancy monitoring, QC issue queue, literature). Viewers land on the transfer list |
-| FR1.18 | Partly | QA 1 November: the Users page approves a sign-up as a viewer, but the API accepts a role: approving with `role=veterinarian` turned a prospective client into a veterinarian. The reason is not collected |
+| FR1.17 | Partly | PLAN 2.1: the sidebar, search and routes follow what the API allows each role (`canViewStaffData`, `canViewLab` in `frontend/src/lib/roleRoutes.ts`); a veterinarian's link to a lab screen shows an access-denied panel, and lab parts of the farm and animal pages are left out for them rather than shown as zero. A viewer signs in to `/welcome`, which reads nothing, and every staff URL sends them back there: the viewer results page it should lead to is FR7.31, PLAN 5.1 |
+| FR1.18 | Partly | PLAN 2.1: approval grants only the viewer role; a request to approve with another role is refused (422), and a staff role is a separate, audited change. The queue has no applicant's reason, no count of waiting requests and no note |
 | FR1.19 | Partly | QA 1 November: an invitation was created (201), but no endpoint accepts one |
 | FR1.20 | Built | The role is read from the database on every request; a deactivated user's credentials are refused |
 | FR1.21 | Partly | A reset ends other sessions; users cannot change their own password |
@@ -211,7 +214,7 @@ worktree was removed on 2 November (§8).
 |---|---|---|
 | FR4.1 | Built | Recipient evaluations (`/vet/recipients/{id}/evaluations`) |
 | FR4.2 | Not built | QA 1 November: transferring an embryo already marked Transferred was accepted (201) |
-| FR4.3 | Partly | Transfer recorded; no check that the recipient is active; farm and client as text |
+| FR4.3 | Partly | Transfer recorded; no check that the recipient is active; farm and client as text. Found 10 November: the transfer form writes the embryo's stage and grade into the embryo record, which the API keeps for the lab since `6745d92`, so **a veterinarian cannot save a transfer whose embryo has a stage or grade** (live: `PUT /embryos/1` and `POST /embryos/` answer 403 to `qa_vet`). Choosing an existing embryo instead belongs with PLAN 2.2 |
 | FR4.4 | Partly | Checks with number and result; no method |
 | FR4.5 | Built | Transfer history by recipient, embryo and case |
 | FR4.6 | Not built | QA 1 November: after its transfer a new embryo was still Transferable, so it can be used again (`api/transfers.py` never sets the status) |
@@ -316,7 +319,7 @@ worktree was removed on 2 November (§8).
 | FR7.8 | Built | Computed takeaways, including the number of chance differences |
 | FR7.9 | Built | — |
 | FR7.10 | Built | A legend on every chart |
-| FR7.11 | Partly | QA 1 November: every staff role sees the same "Performance Overview" with an "Explore your program" banner; the embryologist adds only a small "Today" panel. Viewers can open the dashboard too |
+| FR7.11 | Partly | PLAN 2.1: each role's dashboard data is decided on the server (`DASHBOARD_SCOPE` in `backend/app/api/dashboard.py`): the lab's KPIs, funnel stages, tiles and trends for embryologists; recipients and transfers for veterinarians; analysis without today's tiles or pipeline for researchers; everything for administrators. Comparisons by donor, sire, protocol or technician, the programme charts and the model's AUC are for administrators and researchers. Viewers have no dashboard. The layout is still one page for every role (each role's own screens: Phase 4) |
 | FR7.12 | Built | — |
 | FR7.13 | Partly | CL-size bins exist; no P4 (correct while P4 is not recorded) |
 | FR7.14 | Partly | Month-stratified protocol comparison with confound flags (`/research/protocols`). No IPW or AIPW steps in this repository |
@@ -367,7 +370,7 @@ worktree was removed on 2 November (§8).
 
 | ID | Status | Evidence or gap |
 |---|---|---|
-| FR9.1 | Partly | QA 1 November: a viewer could query the literature assistant (200); it should be staff only (DEC-21, OI-1) |
+| FR9.1 | Built | PLAN 2.1: the assistant is for staff; a viewer's query is refused (403) and the screen is not offered to them |
 | FR9.2 | Built | Retrieval (`/literature/query`) |
 | FR9.3 | Built | Generation with a local model when available |
 | FR9.4 | Built | Citations checked against retrieved passages (60% release) |
@@ -450,7 +453,7 @@ worktree was removed on 2 November (§8).
 | REL-9 | Not checked | — |
 | REL-10 | Partly | Transfer lists tolerate old rows; elsewhere not checked |
 | REL-11 | Built | 5 November (PLAN 0.3): the backend, Alembic and scripts refuse to run without `DATABASE_URL`, and an unreachable database stops start-up; the SQLite fallback and its file are gone (`tests/regression/test_database_configuration.py`, AT-41 run by hand). The deployment-mode check is built (`e374f2a`) |
-| REL-12 | Partly | Health endpoints (`/health`, 5 routes); model status in Settings |
+| REL-12 | Partly | Health endpoints (`/health`, 5 routes); model status in Settings. Since PLAN 2.1 only `/health` is public; the database, model, readiness and metrics checks are for administrators. Found 10 November: `/health/ml` looks for `ml/artifacts/pregnancy_model_v1.joblib`, which no build writes, so it answers 503 while `/predict/model-info` serves the installed model (200) |
 | REL-13 | Not built | — |
 | REL-14 | Partly | Migrations run on a fresh PostgreSQL database after the version-column fix; no backup before upgrade |
 | USE-1 | Not checked | — |
@@ -483,7 +486,7 @@ worktree was removed on 2 November (§8).
 | SEC-14 | Not built | QA 1 November: updating a donor with an unknown field `bogus_field` returned 200 and silently ignored it |
 | SEC-15 | Partly | SQL parameters hidden from errors; the browser logs sign-in events (security review P9) |
 | SEC-16 | Not built | Credentials kept in `localStorage` (audit S-10) |
-| SEC-17 | Not built | QA 1 November: a viewer received 200 from 46 read endpoints, including transfers, cases, donors, recipients, embryos, OPU sessions, IVF batches, the lab board, QC, all four research views and prediction history |
+| SEC-17 | Partly | PLAN 2.1 (10 November): a viewer reaches only their own account (`/auth/me`, `/auth/logout`, `/organizations/me`); every staff endpoint answers 403 (`test_role_access.py`, and the live checks on 15 staff reads). The separate public and viewer endpoints with totals (FR7.30–FR7.32) are not built: PLAN 5.1 |
 | SEC-18 | Partly | Generic errors with a request identifier (`e374f2a`). PLAN 0.3 and 0.4: model, quality control, database-health and Google-token errors give fixed messages, with the detail in the log only (`tests/regression/test_errors_name_no_internals.py`); the agent API's `str(e)` went with the API. Still open: the handler that returns the text of any uncaught `ValueError`, fixed messages without a request identifier, and generic 500s without CORS headers, which the browser reports as unreachable (PLAN 2.6) |
 | SEC-19 | Built | 2 November: `docker-compose.yml` publishes PostgreSQL on 127.0.0.1 only, with a configurable host port; validated with `docker compose config` (Docker itself does not run on this machine) |
 | ACC-1 | Not checked | — |
@@ -586,7 +589,7 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 | F-04 fixed-noise interval; explanations of absent features | Open |
 | F-05 analytics overview from a static file | Fixed (`8944563`) |
 | F-06 dead "Forgot password?" and terms link | Fixed (PLAN 0.4): both removed until they work |
-| F-07 access-denied wording | Fixed for analytics and export by the owner's decisions; recheck once viewers are closed out |
+| F-07 access-denied wording | Fixed for analytics and export by the owner's decisions; since PLAN 2.1 viewers are sent to `/welcome` and a veterinarian's lab link says "Your role does not have access to the laboratory", matching the API's 403. Recheck when each role's own screens are built (Phase 4) |
 | F-08 prediction message blames the backend | Open |
 | F-09 heavy pages | Open |
 | F-10 empty literature collection | Open |
@@ -600,15 +603,15 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 
 | Item | Status |
 |---|---|
-| Backend tests | **524 passed, 75 skipped, 0 failed** on 5 November 2026 (4 to 10 minutes). 54 of the skips are the live checks, which run only against a running app. A clean copy of the tracked files has no model files or unpacked images: **501 passed, 98 skipped, 0 failed**, in about 3.5 minutes. One earlier run of that took 73 minutes; it did not happen again, no test ran longer than 5 seconds on the rerun, and the cause is not known |
+| Backend tests | **561 passed, 82 skipped, 0 failed** on 10 November 2026 (10 min 22 s), after PLAN 2.1 (524 passed, 75 skipped on 5 November). 61 of the skips are the live checks, which run only against a running app. On a clean copy of the tracked files, which has no model files or unpacked images, measured on 5 November before step 2.1: **501 passed, 98 skipped, 0 failed**, in about 3.5 minutes. One earlier run of that took 73 minutes; it did not happen again, no test ran longer than 5 seconds on the rerun, and the cause is not known |
 | Dataset validation (`OVULITE_DATASETS/_audit/validate_datasets.py`) | **80 checks, all passed** on 5 November 2026. A separate rebuild matched the development database (§5) |
-| ML tests | 5 passed on 5 November 2026 |
-| Live API checks (`backend/tests/e2e/`) | 5 November 2026, on the QA copy: **20 passed, 34 known gaps, 0 failed**. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed. On a clean copy, with a throwaway database built from the migrations and datasets: **19 passed, 4 skipped, 31 known gaps, 0 failed**. The prediction checks skip there, because model files are not in git (PLAN 6.1) |
-| Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 5 November 2026: **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 2 known gaps open: SEC-17 (2.1), FR7.22 (2.3). The landing page is checked for any percentage and for the claims it used to make up. Viewer screens showing staff data: `/transfers`, `/transfers/1`, `/animals`, `/recipients`, `/embryos`, `/opu`, `/lab/batches`, `/pregnancy`, `/farms`, `/clients`, `/quality/issues`, `/dashboard` |
+| ML tests | 5 passed on 10 November 2026 |
+| Live API checks (`backend/tests/e2e/`) | 10 November 2026, on a fresh QA copy: **44 passed, 17 known gaps, 0 failed** (5 November: 20 passed, 34 known gaps). PLAN 2.1 closed 17 gaps and added 7 checks (veterinarians and the lab, grading, each role's dashboard). A first run, made while the full suite ran alongside, failed one check on a time-out: the researcher's first `/analytics/kpis` took 121 s; alone it takes 6.4 s in a new server and 0.03 s cached, and the rerun passed. The cause of the 121 s is not proven. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed. On a clean copy (5 November, before step 2.1), with a throwaway database built from the migrations and datasets: **19 passed, 4 skipped, 31 known gaps, 0 failed**. The prediction checks skip there, because model files are not in git (PLAN 6.1) |
+| Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 10 November 2026, after PLAN 2.1, run twice: **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 1 known gap open: FR7.22 (2.3). The viewer lands on `/welcome` and every staff screen sends them back; every lab screen refuses the veterinarian; and no screen, for any role, asked the API for something the role is refused. These three are now failures, not known gaps. The landing page is checked for any percentage and for the claims it used to make up |
 | Embryo grader evaluation (not an application test) | 5 November 2026, nothing installed. Locked test, read once: **46 of 72 = 63.9% on three grades** (range 52.4 to 74.0%), against 40.5% for always guessing the commonest grade; 83.3% on poor against usable. Shuffled labels 38.8%. Scripts and results are in [the dataset card's folder](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md#evaluation-of-5-november-2026) |
 | SDS test plan as tests | Only on `integration/inshal` (`8a28345`) |
 | Frontend unit tests | None. The walkthrough above is the only frontend check |
-| Type check, lint and production build | All clean on 5 November 2026 (`tsc -p tsconfig.app.json`, `tsc -p tsconfig.node.json`, `npm run lint`, `vite build`) |
+| Type check, lint and production build | All clean on 10 November 2026 (`tsc -p tsconfig.app.json`, `tsc -p tsconfig.node.json`, `eslint`, `vite build`) |
 | CI (`.github/workflows/test.yml`) | Written, and has **not run on GitHub** (MAINT-7). Three jobs: backend and ML tests with a Python error check; frontend type check, lint and build; live API checks on PostgreSQL. Tests that need `TEST_DATABASE_URL` stay skipped, and the screen walkthrough is not in it |
 | Code splitting | Screens load lazily (`frontend/src/App.tsx`) |
 

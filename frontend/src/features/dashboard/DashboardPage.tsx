@@ -29,6 +29,7 @@ import AlertsPanel from "@/components/dashboard/AlertsPanel";
 import IntelligencePanel from "@/components/dashboard/IntelligencePanel";
 import InsightCards from "@/components/dashboard/InsightCards";
 import PerformancePanel from "@/components/dashboard/PerformancePanel";
+import { OPERATIONS_TILES } from "./roleScope";
 
 /** Trend bucket size. "auto" follows the date range; the others drill down or roll up. */
 type Grain = "auto" | "day" | "week" | "month";
@@ -57,15 +58,21 @@ type RoleConfig = {
   alertFilter?: (metricKey: string) => boolean;
 };
 
+/**
+ * Each role's homepage (FR7.11). The server enforces the same scope (DASHBOARD_SCOPE in
+ * backend/app/api/dashboard.py), so this table only decides what to ask for and lay out; change the two together.
+ * Comparisons by donor, sire, protocol or technician (the Performance panel) and the model's AUC are programme
+ * analytics, for administrators and researchers only (DEC-08, DEC-24).
+ */
 function buildRoleConfig(role: CanonicalRole, canViewAnalytics: boolean): RoleConfig {
   if (role === "embryologist") {
     return {
       kpiKeys: ["oocytes_recovered", "maturation_rate", "cleavage_rate", "blastocyst_rate"],
       funnelStages: ["Oocytes Recovered", "Mature Oocytes", "Cleaved Embryos", "Blastocysts"],
-      operationsTiles: ["opu_sessions_today", "ivf_batches_in_culture", "embryos_pending_grading"],
+      operationsTiles: OPERATIONS_TILES.embryologist,
       pipelineStages: ["opu", "ivf", "grading"],
       trendMetrics: [{ metric: "cleavage_rate", title: "Cleavage Rate", color: MEANING.process }],
-      performanceDimensions: ["donor", "sire"],
+      performanceDimensions: [],
       showIntelligence: canViewAnalytics,
       filterFields: ["date_from", "date_to", "farm_location", "breed", "donor_id", "sire_id", "embryologist_id", "fresh_or_frozen"],
       alertFilter: (key) => ["blastocyst_rate", "predictions_pending_outcome"].includes(key),
@@ -73,12 +80,12 @@ function buildRoleConfig(role: CanonicalRole, canViewAnalytics: boolean): RoleCo
   }
   if (role === "veterinarian") {
     return {
-      kpiKeys: ["transferable_embryos", "transfers_completed", "pregnancy_rate", "model_auc"],
+      kpiKeys: ["transferable_embryos", "transfers_completed", "pregnancy_rate"],
       funnelStages: ["Transferable Embryos", "Transfers", "Pregnancies", "Ongoing Pregnancies"],
-      operationsTiles: ["transfers_scheduled_today", "pregnancy_checks_due", "predictions_pending_outcome"],
+      operationsTiles: OPERATIONS_TILES.veterinarian,
       pipelineStages: ["transfer_scheduled", "pending_pc"],
       trendMetrics: [{ metric: "pregnancy_rate", title: "Pregnancy Rate", color: MEANING.positive }],
-      performanceDimensions: ["protocol", "technician"],
+      performanceDimensions: [],
       showIntelligence: canViewAnalytics,
       filterFields: ["date_from", "date_to", "farm_location", "technician_id", "protocol_id", "fresh_or_frozen"],
       alertFilter: (key) => ["pregnancy_rate", "pregnancy_checks_due"].includes(key),
@@ -96,7 +103,7 @@ function buildRoleConfig(role: CanonicalRole, canViewAnalytics: boolean): RoleCo
         "pregnancy_rate",
         "model_auc",
       ],
-      operationsTiles: [],
+      operationsTiles: OPERATIONS_TILES.researcher,
       pipelineStages: [],
       trendMetrics: [
         { metric: "pregnancy_rate", title: "Pregnancy Rate", color: MEANING.positive },
@@ -106,7 +113,7 @@ function buildRoleConfig(role: CanonicalRole, canViewAnalytics: boolean): RoleCo
       showIntelligence: true,
     };
   }
-  // admin and viewer see everything
+  // Administrators see everything. Viewers never reach this page (they land on /welcome).
   return {
     trendMetrics: [
       { metric: "pregnancy_rate", title: "Pregnancy Rate", color: MEANING.positive },
@@ -126,9 +133,10 @@ export default function HomepageDashboard() {
     [role, permissions.canViewAnalytics]
   );
   // An empty tile/stage list means the role has no operational view at all
-  // (researcher); undefined means "show everything" (admin, viewer).
+  // (researcher), and the server refuses it; undefined means "show everything" (admin).
   const showOperations = roleConfig.operationsTiles?.length !== 0;
   const showPipeline = roleConfig.pipelineStages?.length !== 0;
+  const showPerformance = roleConfig.performanceDimensions.length > 0;
 
   // Farm and date range belong to the topbar (useWorkspace), so the topbar,
   // this page's filter bar and a chart click all set the same filter. The
@@ -171,20 +179,26 @@ export default function HomepageDashboard() {
   // State changes only when the requests settle; a response for filters that have since changed is ignored.
   useEffect(() => {
     let cancelled = false;
+    // A part the role's view leaves out is not requested: the server would refuse it, and one refusal would fail
+    // the whole page.
     Promise.all([
       api.get<DashboardKpiResponse>("/dashboard/kpis", { params: filters }),
       api.get<DashboardFunnelResponse>("/dashboard/funnel", { params: filters }),
-      api.get<DashboardOperationsResponse>("/dashboard/operations", { params: filters }),
-      api.get<PaginatedResponse<DashboardPipelineRow>>("/dashboard/pipeline", {
-        params: { ...filters, page_size: 50 },
-      }),
+      showOperations
+        ? api.get<DashboardOperationsResponse>("/dashboard/operations", { params: filters }).then((r) => r.data)
+        : Promise.resolve(null),
+      showPipeline
+        ? api
+            .get<PaginatedResponse<DashboardPipelineRow>>("/dashboard/pipeline", { params: { ...filters, page_size: 50 } })
+            .then((r) => r.data.items)
+        : Promise.resolve([] as DashboardPipelineRow[]),
     ])
-      .then(([kpiRes, funnelRes, opsRes, pipelineRes]) => {
+      .then(([kpiRes, funnelRes, ops, pipelineRows]) => {
         if (cancelled) return;
         setKpis(kpiRes.data);
         setFunnel(funnelRes.data);
-        setOperations(opsRes.data);
-        setPipeline(pipelineRes.data.items);
+        setOperations(ops);
+        setPipeline(pipelineRows);
         setLoadError(null);
       })
       .catch(() => {
@@ -193,15 +207,17 @@ export default function HomepageDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [filters]);
+  }, [filters, showOperations, showPipeline]);
 
   useEffect(() => {
     api.get<DashboardAlertsResponse>("/dashboard/alerts").then((res) => setAlerts(res.data)).catch(() => setAlerts(null));
+    // Quality control is the lab's (DEC-82); a veterinarian's view does not ask for it.
+    if (!permissions.canViewLab) return;
     api
       .get<QCSummary>("/qc/summary")
       .then((res) => setQcSummary(res.data))
       .catch(() => setQcSummary(null));
-  }, []);
+  }, [permissions.canViewLab]);
 
   useEffect(() => {
     // A failed level (e.g. daily points over a long range) leaves that chart without data
@@ -297,7 +313,8 @@ export default function HomepageDashboard() {
         )}
       </div>
 
-      <ProgrammeRecords showQc={permissions.canEnterLabData} />
+      {/* Programme-wide record counts and outcomes are analysis (GET /dashboard/charts): admins and researchers. */}
+      {permissions.canViewAnalytics && <ProgrammeRecords showQc={permissions.canEnterLabData} showChecksDue={showOperations} />}
 
       <FilterBar filters={filters} options={filterOptions} onChange={setFilters} visibleFields={roleConfig.filterFields} />
 
@@ -360,15 +377,17 @@ export default function HomepageDashboard() {
         ))}
       </div>
 
-      <div className="dash-card">
-        <h3 className="mb-4 text-base font-semibold dash-heading">Performance</h3>
-        <PerformancePanel
-          filters={filters}
-          dimensions={roleConfig.performanceDimensions}
-          onSlice={(key, id) => setFilters((f) => ({ ...f, [key]: id ?? undefined }))}
-          visibleFilters={roleConfig.filterFields}
-        />
-      </div>
+      {showPerformance && (
+        <div className="dash-card">
+          <h3 className="mb-4 text-base font-semibold dash-heading">Performance</h3>
+          <PerformancePanel
+            filters={filters}
+            dimensions={roleConfig.performanceDimensions}
+            onSlice={(key, id) => setFilters((f) => ({ ...f, [key]: id ?? undefined }))}
+            visibleFilters={roleConfig.filterFields}
+          />
+        </div>
+      )}
 
       {permissions.canViewAnalytics && <ChartGallery filters={filters} onFilter={(patch) => setFilters((f) => ({ ...f, ...patch }))} />}
 

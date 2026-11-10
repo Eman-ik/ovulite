@@ -42,6 +42,9 @@ def test_both_admin_roles_reach_the_import(client, role_headers, role):
     assert client.get("/import/reports", headers=role_headers[role]).status_code == 200
 
 
-def test_research_views_stay_open_to_viewers(client, role_headers):
-    """Research is not analytics (owner decision); viewers keep it."""
-    assert client.get("/research/outcome-factors", headers=role_headers["viewer"]).status_code == 200
+@pytest.mark.parametrize("role", ROLES)
+@pytest.mark.parametrize("path", ["/research/outcome-factors", "/research/protocols", "/research/donor-sire"])
+def test_research_views_are_for_admins_and_researchers(client, role_headers, role, path):
+    """Research views were open to viewers. DEC-21 replaced that: outsiders see outcome totals only (PLAN 2.1)."""
+    status = client.get(path, headers=role_headers[role]).status_code
+    assert status == (200 if role in ANALYTICS else 403), (role, path, status)

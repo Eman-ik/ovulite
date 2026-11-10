@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import ADMIN_ROLES, require_role
 from app.database import get_db
 from app.models.user import User
 
@@ -28,7 +28,7 @@ async def health_check():
 
 
 @router.get("/health/db")
-async def health_check_db(db: Session = Depends(get_db), _current_user: User = Depends(get_current_user)):
+async def health_check_db(db: Session = Depends(get_db), _current_user: User = Depends(require_role(*ADMIN_ROLES))):
     try:
         db.execute(text("SELECT 1"))
         return {"database": "healthy"}
@@ -39,7 +39,7 @@ async def health_check_db(db: Session = Depends(get_db), _current_user: User = D
 
 
 @router.get("/health/ml")
-async def health_check_ml(_current_user: User = Depends(get_current_user)):
+async def health_check_ml(_current_user: User = Depends(require_role(*ADMIN_ROLES))):
     model_path = Path(__file__).resolve().parents[3] / "ml" / "artifacts" / "pregnancy_model_v1.joblib"
     if model_path.exists():
         return {"ml_models": "healthy", "prediction_model": str(model_path.name)}
@@ -47,7 +47,7 @@ async def health_check_ml(_current_user: User = Depends(get_current_user)):
 
 
 @router.get("/health/readiness")
-async def readiness_check(db: Session = Depends(get_db), _current_user: User = Depends(get_current_user)):
+async def readiness_check(db: Session = Depends(get_db), _current_user: User = Depends(require_role(*ADMIN_ROLES))):
     try:
         db.execute(text("SELECT 1"))
         return {"ready": True}
@@ -56,7 +56,7 @@ async def readiness_check(db: Session = Depends(get_db), _current_user: User = D
 
 
 @router.get("/metrics")
-async def metrics(_current_user: User = Depends(get_current_user)):
+async def metrics(_current_user: User = Depends(require_role(*ADMIN_ROLES))):
     return {
         "uptime_seconds": int(time.time() - START_TIME),
         "env": os.getenv("ENVIRONMENT", "development"),

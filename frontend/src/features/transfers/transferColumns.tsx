@@ -1,5 +1,5 @@
 import type { Column } from "@/components/common/DataTable";
-import { EntityLink } from "@/components/common/EntityLink";
+import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
 import { PregnancyBadge, StatusBadge } from "@/components/common/StatusBadge";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
@@ -100,7 +100,7 @@ export function transferColumns(
       header: "Embryo",
       value: (t) => embryoLabel(t),
       cell: (t) =>
-        t.embryo_id ? <EntityLink to={paths.embryo(t.embryo_id)}>{embryoLabel(t) ?? `#${t.embryo_id}`}</EntityLink> : embryoLabel(t),
+        t.embryo_id ? <EmbryoLink id={t.embryo_id}>{embryoLabel(t) ?? `#${t.embryo_id}`}</EmbryoLink> : embryoLabel(t),
     },
     { key: "fresh_or_frozen", header: "Fresh / frozen", value: (t) => t.fresh_or_frozen },
     { key: "technician", header: "Technician", value: (t) => t.technician_name },

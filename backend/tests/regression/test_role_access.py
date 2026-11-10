@@ -1,0 +1,375 @@
+"""Regression: who reaches which part of the API (SRS §2.3.1, PLAN step 2.1).
+
+Viewers are outside prospects, yet on 1 November 2026 a viewer read 46 staff endpoints, from transfers to the lab
+board (SEC-17). Veterinarians could open lab work and run embryo grading, which the owner gave to the lab (DEC-82).
+Research views were open to every signed-in user, against DEC-24.
+
+ACCESS lists every operation with the roles that reach it. A new endpoint fails the first test until someone decides who
+may use it and adds it here. The tests below it check the table against the decisions, so the table cannot drift from
+them, and the last tests call the running application as each role.
+"""
+import pytest
+
+from app.api.dashboard import DASHBOARD_SCOPE
+from app.main import app
+
+from .two_organizations import add_user, headers, login
+
+# A administrator, E embryologist, V veterinarian, R researcher, W viewer. "public" needs no sign-in.
+CODES = {"admin": "A", "embryologist": "E", "veterinarian": "V", "researcher": "R", "viewer": "W"}
+SYNONYMS = {"organization_admin": "admin", "et team": "veterinarian"}
+
+ACCESS = {
+    "GET /admin/roles": "A",
+    "GET /admin/users": "A",
+    "POST /admin/users": "A",
+    "DELETE /admin/users/{user_id}": "A",
+    "GET /admin/users/{user_id}": "A",
+    "PUT /admin/users/{user_id}": "A",
+    "POST /admin/users/{user_id}/approve": "A",
+    "POST /admin/users/{user_id}/password": "A",
+    "POST /admin/users/{user_id}/reject": "A",
+    "GET /analytics/biomarkers": "AR",
+    "GET /analytics/breeds": "AR",
+    "GET /analytics/donors": "AR",
+    "GET /analytics/donors/trends": "AR",
+    "GET /analytics/funnel": "AR",
+    "GET /analytics/kpis": "AR",
+    "GET /analytics/protocols": "AR",
+    "GET /analytics/protocols/importance": "AR",
+    "GET /analytics/protocols/regression": "AR",
+    "POST /analytics/run": "A",
+    "GET /analytics/trends": "AR",
+    "GET /audit/event-types": "A",
+    "GET /audit/events": "A",
+    "POST /auth/google": "public",
+    "POST /auth/google/mock": "public",
+    "POST /auth/login": "public",
+    "POST /auth/logout": "AEVRW",
+    "GET /auth/me": "AEVRW",
+    "POST /auth/refresh": "public",
+    "POST /auth/register": "public",
+    "POST /auth/register-organization": "public",
+    "POST /auth/seed": "public",
+    "GET /case-timeline/{transfer_id}/timeline": "AEVR",
+    "GET /cases/": "AEVR",
+    "GET /cases/{transfer_id}": "AEVR",
+    "GET /dashboard/ai-summary": "AR",
+    "GET /dashboard/alerts": "AEVR",
+    "GET /dashboard/charts": "AR",
+    "GET /dashboard/data-quality": "AR",
+    "GET /dashboard/filters": "AEVR",
+    "GET /dashboard/funnel": "AEVR",
+    "GET /dashboard/kpis": "AEVR",
+    "GET /dashboard/operations": "AEVR",
+    "GET /dashboard/performance": "AEVR",
+    "GET /dashboard/pipeline": "AEVR",
+    "GET /dashboard/trends": "AEVR",
+    "GET /donors/": "AEVR",
+    "POST /donors/": "AE",
+    "DELETE /donors/{donor_id}": "AE",
+    "GET /donors/{donor_id}": "AEVR",
+    "PUT /donors/{donor_id}": "AE",
+    "GET /embryos/": "AEVR",
+    "POST /embryos/": "AE",
+    "DELETE /embryos/{embryo_id}": "AE",
+    "GET /embryos/{embryo_id}": "AEVR",
+    "PUT /embryos/{embryo_id}": "AE",
+    "POST /grade/embryo": "AE",
+    "POST /grade/embryo-with-heatmap": "AE",
+    "POST /grade/embryo/{embryo_id}": "AE",
+    "GET /grade/embryo/{embryo_id}/assessments": "AEVR",
+    "GET /grade/model-info": "AEVR",
+    "POST /grade/upload": "AE",
+    "GET /health": "public",
+    "GET /health/db": "A",
+    "GET /health/ml": "A",
+    "GET /health/readiness": "A",
+    "POST /import/csv": "AE",
+    "POST /import/file": "AE",
+    "GET /import/reports": "AE",
+    "GET /import/reports/{intake_id}": "AE",
+    "POST /import/seed-from-disk": "AE",
+    "GET /intake/batches": "AEV",
+    "POST /intake/batches/{batch_id}/commit": "AEV",
+    "GET /intake/batches/{batch_id}/revisions": "AEV",
+    "GET /intake/batches/{batch_id}/source": "AEV",
+    "POST /intake/inspect": "AEV",
+    "POST /intake/manual": "AEV",
+    "POST /intake/preview": "AEV",
+    "GET /intake/schema": "AEV",
+    "GET /ivf-batches/": "AER",
+    "POST /ivf-batches/": "AE",
+    "DELETE /ivf-batches/{ivf_batch_id}": "AE",
+    "GET /ivf-batches/{ivf_batch_id}": "AER",
+    "PUT /ivf-batches/{ivf_batch_id}": "AE",
+    "GET /lab/board": "AER",
+    "GET /lab/donors/{donor_id}/summary": "AER",
+    "POST /lab/embryos/{embryo_id}/observations": "AE",
+    "PATCH /lab/embryos/{embryo_id}/status": "AE",
+    "GET /lab/embryos/{embryo_id}/timeline": "AER",
+    "GET /lab/inventory": "AER",
+    "PATCH /lab/ivm-batches/{ivm_batch_id}": "AE",
+    "PATCH /lab/observations/{observation_id}": "AE",
+    "POST /lab/opu-sessions/{opu_id}/ivm-batches": "AE",
+    "PATCH /lab/opu-sessions/{opu_id}/oocyte-grades": "AE",
+    "GET /lab/opu-sessions/{opu_id}/processing": "AER",
+    "GET /laboratories/": "AEVR",
+    "POST /laboratories/": "A",
+    "DELETE /laboratories/{laboratory_id}": "A",
+    "GET /laboratories/{laboratory_id}": "AEVR",
+    "PUT /laboratories/{laboratory_id}": "A",
+    "GET /laboratories/{laboratory_id}/usage": "AEVR",
+    "GET /literature/documents": "AEVR",
+    "POST /literature/documents": "AE",
+    "POST /literature/query": "AEVR",
+    "POST /literature/seed": "AE",
+    "GET /literature/status": "AEVR",
+    "GET /metrics": "A",
+    "GET /opu-sessions/": "AER",
+    "POST /opu-sessions/": "AE",
+    "DELETE /opu-sessions/{opu_id}": "AE",
+    "GET /opu-sessions/{opu_id}": "AER",
+    "PUT /opu-sessions/{opu_id}": "AE",
+    "GET /organizations/me": "AEVRW",
+    "GET /organizations/{organization_id}/invitations": "A",
+    "POST /organizations/{organization_id}/invitations": "A",
+    "GET /organizations/{organization_id}/members": "A",
+    "GET /predict/history": "AEVR",
+    "GET /predict/model-info": "AEVR",
+    "GET /predict/performance": "AEVR",
+    "POST /predict/pregnancy": "AEV",
+    "PATCH /predict/{prediction_id}/outcome": "AV",
+    "PATCH /predict/{prediction_id}/selection": "AV",
+    "GET /protocol-logs/": "AEVR",
+    "POST /protocol-logs/": "AV",
+    "DELETE /protocol-logs/{log_id}": "AV",
+    "GET /protocol-logs/{log_id}": "AEVR",
+    "PUT /protocol-logs/{log_id}": "AV",
+    "GET /protocols/": "AEVR",
+    "POST /protocols/": "AV",
+    "DELETE /protocols/{protocol_id}": "AV",
+    "GET /protocols/{protocol_id}": "AEVR",
+    "PUT /protocols/{protocol_id}": "AV",
+    "GET /qc/anomalies": "AER",
+    "GET /qc/charts": "AER",
+    "POST /qc/run": "A",
+    "GET /qc/summary": "AER",
+    "GET /qc/technicians": "AER",
+    "GET /recipients/": "AEVR",
+    "POST /recipients/": "AV",
+    "DELETE /recipients/{recipient_id}": "AV",
+    "GET /recipients/{recipient_id}": "AEVR",
+    "PUT /recipients/{recipient_id}": "AV",
+    "GET /reports/datasets": "AEVR",
+    "GET /reports/export/{dataset}": "AEVR",
+    "GET /research/attribution": "AR",
+    "GET /research/donor-sire": "AR",
+    "GET /research/outcome-factors": "AR",
+    "GET /research/protocols": "AR",
+    "GET /sires/": "AEVR",
+    "POST /sires/": "AE",
+    "DELETE /sires/{sire_id}": "AE",
+    "GET /sires/{sire_id}": "AEVR",
+    "PUT /sires/{sire_id}": "AE",
+    "GET /technicians/": "AEVR",
+    "POST /technicians/": "AV",
+    "DELETE /technicians/{technician_id}": "AV",
+    "GET /technicians/{technician_id}": "AEVR",
+    "PUT /technicians/{technician_id}": "AV",
+    "GET /transfers/": "AEVR",
+    "POST /transfers/": "AV",
+    "DELETE /transfers/{transfer_id}": "AV",
+    "GET /transfers/{transfer_id}": "AEVR",
+    "PUT /transfers/{transfer_id}": "AV",
+    "GET /vet/board": "AEVR",
+    "PATCH /vet/calving/{calving_id}": "AV",
+    "POST /vet/enrollments": "AV",
+    "GET /vet/enrollments/{enrollment_id}": "AEVR",
+    "PATCH /vet/enrollments/{enrollment_id}": "AV",
+    "POST /vet/enrollments/{enrollment_id}/treatments": "AV",
+    "PATCH /vet/evaluations/{evaluation_id}": "AV",
+    "DELETE /vet/pregnancy-checks/{check_id}": "AV",
+    "PATCH /vet/pregnancy-checks/{check_id}": "AV",
+    "DELETE /vet/protocol-steps/{step_id}": "AV",
+    "PATCH /vet/protocol-steps/{step_id}": "AV",
+    "GET /vet/protocols/{protocol_id}/steps": "AEVR",
+    "POST /vet/protocols/{protocol_id}/steps": "AV",
+    "GET /vet/recipients/{recipient_id}/evaluations": "AEVR",
+    "POST /vet/recipients/{recipient_id}/evaluations": "AV",
+    "GET /vet/retention": "AEVR",
+    "GET /vet/schedule": "AEVR",
+    "POST /vet/transfers/{transfer_id}/calving": "AV",
+    "GET /vet/transfers/{transfer_id}/outcome-chain": "AEVR",
+    "GET /vet/transfers/{transfer_id}/pregnancy-checks": "AEVR",
+    "POST /vet/transfers/{transfer_id}/pregnancy-checks": "AV",
+}
+
+
+def _flat(items):
+    """FastAPI wraps each included router; its effective candidates are the real routes, prefix included."""
+    for route in items:
+        if hasattr(route, "effective_candidates"):
+            yield from _flat(route.effective_candidates())
+        elif hasattr(route, "dependant"):
+            yield route
+
+
+def _reach(dependant, role):
+    """Whether a signed-in user with this stored role string passes every role check on the operation."""
+    signed_in, allowed = False, True
+    stack = [dependant]
+    while stack:
+        node = stack.pop()
+        call = getattr(node, "call", None)
+        if call is not None:
+            name = getattr(call, "__name__", "")
+            signed_in = signed_in or name == "get_current_user"
+            if name == "role_checker" and call.__closure__:
+                roles = next((c.cell_contents for c in call.__closure__ if isinstance(c.cell_contents, tuple)), None)
+                if roles is not None and role not in roles:
+                    allowed = False
+        stack.extend(node.dependencies)
+    return signed_in, allowed
+
+
+def _actual(role_names=tuple(CODES)):
+    found = {}
+    for route in _flat(app.routes):
+        for method in sorted(set(route.methods) - {"HEAD", "OPTIONS"}):
+            reached = [role for role in role_names if _reach(route.dependant, role) == (True, True)]
+            public = not _reach(route.dependant, "admin")[0]
+            found[f"{method} {route.path}"] = "public" if public else "".join(CODES[SYNONYMS.get(r, r)] for r in reached) or "-"
+    return found
+
+
+def test_every_operation_is_listed_with_the_roles_that_reach_it():
+    actual = _actual()
+    unlisted = sorted(set(actual) - set(ACCESS))
+    gone = sorted(set(ACCESS) - set(actual))
+    assert not unlisted, f"Decide who may use these operations, then list them in ACCESS: {unlisted}"
+    assert not gone, f"These operations no longer exist; remove them from ACCESS: {gone}"
+    differ = {op: {"listed": ACCESS[op], "actual": actual[op]} for op in ACCESS if ACCESS[op] != actual[op]}
+    assert not differ, differ
+
+
+def test_the_two_names_of_a_role_reach_the_same_operations():
+    """organization_admin is admin (DEC-25), and "et team" is the imported data's word for veterinarian."""
+    for synonym, role in SYNONYMS.items():
+        assert _actual((synonym,)) == _actual((role,)), synonym
+
+
+VIEWER_MAY = {"POST /auth/logout", "GET /auth/me", "GET /organizations/me"}
+
+
+def test_viewers_reach_nothing_inside_the_programme():
+    """DEC-21, SRS §2.3.2: an outsider never reaches a record, lab figure, comparison, AI tool or export."""
+    assert {op for op, roles in ACCESS.items() if "W" in roles} == VIEWER_MAY
+
+
+VET_IN_LAB = {"GET /embryos/", "GET /embryos/{embryo_id}", "GET /grade/embryo/{embryo_id}/assessments", "GET /grade/model-info"}
+
+
+def test_veterinarians_do_no_lab_work():
+    """DEC-82: a veterinarian chooses an embryo and sees its grade for a transfer, and nothing else of the lab."""
+    lab = ("/opu-sessions", "/ivf-batches", "/lab/", "/qc/", "/grade/", "/embryos/")
+    reached = {op for op, roles in ACCESS.items() if "V" in roles and op.split(" ", 1)[1].startswith(lab)}
+    assert reached == VET_IN_LAB
+
+
+def test_embryo_grading_runs_only_in_the_lab():
+    for op in ("POST /grade/embryo", "POST /grade/embryo-with-heatmap", "POST /grade/upload", "POST /grade/embryo/{embryo_id}"):
+        assert ACCESS[op] == "AE", op
+
+
+ANALYSIS = {"GET /dashboard/charts", "GET /dashboard/data-quality", "GET /dashboard/ai-summary"}
+
+
+def test_programme_analytics_are_for_administrators_and_researchers():
+    """DEC-24 and DEC-08: analytics, research views and comparisons are not for the lab, the field or outsiders."""
+    for op, roles in ACCESS.items():
+        path = op.split(" ", 1)[1]
+        if op.startswith("GET ") and (path.startswith(("/analytics/", "/research/")) or op in ANALYSIS):
+            assert roles == "AR", (op, roles)
+    # Recomputing the analysis is a change, and the researcher changes nothing.
+    assert ACCESS["POST /analytics/run"] == "A"
+
+
+RESEARCHER_WRITES = {"POST /auth/logout", "POST /literature/query"}
+
+
+def test_researchers_change_no_record():
+    """DEC-82: the researcher reads all of the project's records and changes none."""
+    writes = {op for op, roles in ACCESS.items() if not op.startswith("GET ") and "R" in roles}
+    assert writes == RESEARCHER_WRITES
+
+
+def test_only_sign_in_and_the_health_check_need_no_account():
+    assert {op for op, roles in ACCESS.items() if roles == "public"} == {
+        "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
+        "POST /auth/seed", "POST /auth/google", "POST /auth/google/mock", "GET /health",
+    }
+
+
+ROLES = ["admin", "organization_admin", "embryologist", "veterinarian", "et team", "researcher", "viewer"]
+
+
+@pytest.fixture
+def role_headers(client, db_session, admin_org_id):
+    tokens = {}
+    for role in ROLES:
+        username = f"matrix_{role.replace(' ', '_')}"
+        add_user(db_session, admin_org_id, username, role)
+        tokens[role] = headers(login(client, username))
+    return tokens
+
+
+SIMPLE_READS = sorted(op.split(" ", 1)[1] for op, roles in ACCESS.items()
+                      if op.startswith("GET ") and "{" not in op and roles != "public")
+
+# A dashboard section a role's homepage leaves out entirely (DASHBOARD_SCOPE, FR7.11). The router admits the role, so
+# ACCESS lists it; the endpoint itself answers 403.
+WHOLE_SECTIONS = {"operations": "/dashboard/operations", "pipeline": "/dashboard/pipeline"}
+REFUSED_INSIDE = {(path, CODES[role]) for role, scope in DASHBOARD_SCOPE.items()
+                  for section, path in WHOLE_SECTIONS.items() if scope[section] == frozenset()}
+
+
+def test_the_researcher_dashboard_has_no_daily_work():
+    """Today's lab and field work (operations, pipeline) is for the people who do it, and the overview for admins."""
+    assert REFUSED_INSIDE == {("/dashboard/operations", "R"), ("/dashboard/pipeline", "R")}
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_the_running_server_answers_each_role_as_listed(client, role_headers, role):
+    """Every read without a path parameter, called as the role: 403 where the table says no, never 403 or a
+    server error where it says yes."""
+    code = CODES[SYNONYMS.get(role, role)]
+    wrong = []
+    for path in SIMPLE_READS:
+        status = client.get(path, headers=role_headers[role]).status_code
+        allowed = code in ACCESS[f"GET {path}"] and (path, code) not in REFUSED_INSIDE
+        if (allowed and (status == 403 or status >= 500 and path != "/health/ml")) or (not allowed and status != 403):
+            wrong.append((path, status))
+    assert not wrong, wrong
+
+
+def test_each_role_gets_its_own_dashboard(client, role_headers):
+    """FR7.11: the lab sees the lab, the field sees transfers, analysis goes to researchers, everything to admins."""
+    get = lambda role, path: client.get(path, headers=role_headers[role])
+
+    vet = {k["key"] for k in get("veterinarian", "/dashboard/kpis").json()["kpis"]}
+    assert vet <= {"transferable_embryos", "transfers_completed", "pregnancy_rate"}, vet
+    lab = {k["key"] for k in get("embryologist", "/dashboard/kpis").json()["kpis"]}
+    assert lab <= {"oocytes_recovered", "maturation_rate", "cleavage_rate", "blastocyst_rate"}, lab
+
+    tiles = get("veterinarian", "/dashboard/operations").json()
+    assert tiles["opu_sessions_today"] is None and tiles["pregnancy_checks_due"] is not None
+
+    assert get("embryologist", "/dashboard/performance?dimension=donor").status_code == 403
+    assert get("veterinarian", "/dashboard/performance?dimension=technician").status_code == 403
+    assert get("researcher", "/dashboard/performance?dimension=technician").status_code == 200
+    assert get("researcher", "/dashboard/operations").status_code == 403
+    assert get("researcher", "/dashboard/pipeline").status_code == 403
+    assert get("embryologist", "/dashboard/trends?metric=pregnancy_rate").status_code == 403
+    assert get("veterinarian", "/dashboard/trends?metric=pregnancy_rate").status_code == 200
+    assert get("admin", "/dashboard/performance?dimension=donor").status_code == 200

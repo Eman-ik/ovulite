@@ -30,10 +30,12 @@ import type { Permission, PermissionSet } from "@/lib/roleRoutes";
  * matrix all read this table, so a screen's label, permission and
  * availability are stated once.
  *
- * Permissions mirror what each screen does: pages that only read are open to
- * every signed-in role (the API allows every GET), and pages built around
- * writing are limited to the roles the API lets write. Hiding a link is a
- * convenience; the API is what enforces access.
+ * Permissions mirror what the API allows each role (PLAN step 2.1). Viewers are
+ * outside prospects and see no programme screen (canViewStaffData); the
+ * laboratory is for admins, embryologists and researchers, not vets (canViewLab,
+ * DEC-82); pages built around writing are limited to the roles the API lets
+ * write. Hiding a link is a convenience; the API is what enforces access
+ * (backend/tests/regression/test_role_access.py).
  */
 
 /**
@@ -81,6 +83,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: LayoutDashboard,
         availability: "connected",
         summary: "Programme KPIs, trends, funnel and charts under the current filters.",
+        permission: "canViewStaffData",
         keywords: ["home", "kpi", "overview"],
       },
       {
@@ -89,6 +92,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Activity,
         availability: "connected",
         summary: "Due and overdue treatment steps, pending pregnancy checks and recent record changes.",
+        permission: "canViewStaffData",
         keywords: ["tasks", "todo", "schedule", "due"],
       },
     ],
@@ -102,6 +106,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Tractor,
         availability: "partial",
         summary: "Registered sites and recorded farm locations, with the records linked to each.",
+        permission: "canViewStaffData",
         tabs: [
           { path: "/farms", label: "Farms" },
           { path: "/clients", label: "Clients" },
@@ -114,6 +119,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: PawPrint,
         availability: "connected",
         summary: "Donors, sires and recipients, each with their reproductive history.",
+        permission: "canViewStaffData",
         tabs: [
           { path: "/animals", label: "Registry", end: true },
           { path: "/animals/new", label: "Register animal", permissionAny: ["canEnterLabData", "canEnterETData"] },
@@ -126,6 +132,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: ClipboardList,
         availability: "planned",
         summary: "Client orders and their progress. No orders backend exists yet.",
+        permission: "canViewStaffData",
         keywords: ["order", "request"],
       },
       {
@@ -134,6 +141,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Syringe,
         availability: "planned",
         summary: "Artificial insemination records, kept separate from embryo transfer. No backend exists yet.",
+        permission: "canViewStaffData",
         keywords: ["ai", "insemination", "semen", "breeding"],
       },
     ],
@@ -147,6 +155,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Dna,
         availability: "connected",
         summary: "Ovum pick-up sessions: follicles, oocytes recovered and linked IVF batches.",
+        permission: "canViewLab",
         tabs: [
           { path: "/opu", label: "Sessions", end: true },
           { path: "/opu/new", label: "New session", permission: "canEnterLabData" },
@@ -159,6 +168,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: FlaskConical,
         availability: "connected",
         summary: "Lab board, IVF batches, oocyte assessment and IVM.",
+        permission: "canViewLab",
         tabs: [
           { path: "/lab", label: "Board & inventory", permission: "canEnterLabData", end: true },
           { path: "/lab/batches", label: "IVF batches" },
@@ -173,6 +183,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Beaker,
         availability: "connected",
         summary: "Individually recorded embryos: origin, stage, grade, freezing and transfer.",
+        permission: "canViewLab",
         keywords: ["embryo", "inventory", "frozen", "cane"],
       },
       {
@@ -181,6 +192,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: CalendarHeart,
         availability: "connected",
         summary: "Recipient roster, evaluations, synchronisation enrolments and protocol schedules.",
+        permission: "canViewStaffData",
         tabs: [
           { path: "/recipients", label: "Recipients" },
           { path: "/treatments", label: "Synchronisation", permission: "canEnterETData", end: true },
@@ -194,6 +206,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: HeartPulse,
         availability: "connected",
         summary: "Every embryo transfer with its embryo, recipient, staff and latest pregnancy result.",
+        permission: "canViewStaffData",
         tabs: [
           { path: "/transfers", label: "Transfer records", end: true },
           { path: "/transfers/manage", label: "Edit records", permission: "canEnterETData" },
@@ -207,6 +220,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Microscope,
         availability: "connected",
         summary: "Pregnancy-check worklist, calendar and per-transfer outcome history.",
+        permission: "canViewStaffData",
         tabs: [
           { path: "/pregnancy", label: "Worklist", end: true },
           { path: "/pregnancy/calendar", label: "Calendar" },
@@ -247,6 +261,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: ShieldCheck,
         availability: "connected",
         summary: "Lab QC charts, anomalies and the data-issue review queue.",
+        permission: "canViewLab",
         tabs: [
           { path: "/quality", label: "Lab QC", permission: "canEnterLabData", end: true },
           { path: "/quality/issues", label: "Issue queue" },
@@ -259,6 +274,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: BookOpen,
         availability: "connected",
         summary: "Ask the literature library; answers cite the documents they came from.",
+        permission: "canViewStaffData",
         keywords: ["literature", "rag", "papers", "chat"],
       },
       {
@@ -267,6 +283,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Lightbulb,
         availability: "planned",
         summary: "Suggested follow-ups with evidence, approved by a person. Not built yet.",
+        permission: "canViewStaffData",
         keywords: ["agent", "suggestions", "recommendations"],
       },
     ],
@@ -330,6 +347,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Settings,
         availability: "partial",
         summary: "Your profile, organisation, outcome mapping and model versions. Profile edits and notification preferences have no backend yet.",
+        permission: "canViewStaffData",
         keywords: ["profile", "preferences", "organization"],
       },
       {

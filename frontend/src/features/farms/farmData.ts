@@ -1,6 +1,8 @@
 import { useMemo } from "react";
+import { useAuth } from "@/contexts/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { inDateRange } from "@/lib/format";
+import { getPermissions } from "@/lib/roleRoutes";
 import { tallyPregnancy, type PregnancyTally } from "@/lib/pregnancy";
 import { useAllOpuSessions, useAllRecipients, useAllSites, useAllTransfers } from "@/lib/resources";
 import type { ETTransferDetail, Laboratory, OPUSession, Recipient } from "@/lib/types";
@@ -45,9 +47,12 @@ function summarise(transfers: ETTransferDetail[], recipients: Recipient[], opu: 
 /** All farm records, with the topbar date range applied to transfers and OPU sessions. */
 export function useFarmData() {
   const { dateFrom, dateTo } = useWorkspace();
+  const { user } = useAuth();
+  // OPU sessions are lab records: a veterinarian's farm view leaves them out (DEC-82) rather than showing zero.
+  const labVisible = getPermissions(user?.role).canViewLab;
   const transfersQ = useAllTransfers();
   const recipientsQ = useAllRecipients();
-  const opuQ = useAllOpuSessions();
+  const opuQ = useAllOpuSessions(labVisible);
   const sitesQ = useAllSites();
 
   const transfers = useMemo(
@@ -85,6 +90,8 @@ export function useFarmData() {
 
   const queries = [transfersQ, recipientsQ, opuQ, sitesQ];
   return {
+    /** Whether OPU and IVF figures belong in this user's view; when false, hide them, never show 0. */
+    labVisible,
     transfers,
     recipients,
     opu,

@@ -24,7 +24,7 @@ export default function FarmDetailPage() {
   const d = useFarmData();
   const donors = useAllDonors();
   const sires = useAllSires();
-  const ivf = useAllIvfBatches();
+  const ivf = useAllIvfBatches(d.labVisible);
   const maps = useMemo(() => linkMaps(donors.data, sires.data), [donors.data, sires.data]);
 
   const site = ref?.kind === "site" ? d.sites.find((s) => s.site.laboratory_id === ref.id) : undefined;
@@ -80,8 +80,12 @@ export default function FarmDetailPage() {
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <MetricCard label="Recipients" value={records.recipients.length} icon={PawPrint} detail="Recorded at this farm" />
                   <MetricCard label="Transfers" value={records.transfers.length} icon={HeartPulse} detail={`${fmtDate(records.firstDate)} – ${fmtDate(records.lastDate)}`} />
-                  <MetricCard label="OPU sessions" value={records.opu.length} icon={Dna} />
-                  <MetricCard label="IVF batches" value={ivf.loading ? undefined : batches.length} loading={ivf.loading} icon={Building2} detail="From this farm's OPU sessions" />
+                  {d.labVisible && (
+                    <>
+                      <MetricCard label="OPU sessions" value={records.opu.length} icon={Dna} />
+                      <MetricCard label="IVF batches" value={ivf.loading ? undefined : batches.length} loading={ivf.loading} icon={Building2} detail="From this farm's OPU sessions" />
+                    </>
+                  )}
                 </div>
                 <Panel title="Pregnancy outcomes" description="From each transfer's first pregnancy check.">
                   <PregnancySummary results={records.transfers.map((t) => t.pc1_result)} />
@@ -194,7 +198,7 @@ export default function FarmDetailPage() {
               </div>
             ),
           },
-        ]}
+        ].filter((tab) => d.labVisible || tab.key !== "lab")}
       />
       <p className="flex items-center gap-1.5 text-xs text-[#3F4758]">
         <MapPin className="h-3.5 w-3.5" aria-hidden /> Transfer and OPU counts follow the topbar date range; recipients do not.

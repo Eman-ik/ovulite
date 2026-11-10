@@ -54,6 +54,9 @@ const siteCols: Column<SiteRow>[] = [
   ...rateCols<SiteRow>(),
 ];
 
+/** OPU sessions are lab records; a veterinarian's list leaves the column out rather than showing 0 (DEC-82). */
+const withoutLab = <T,>(cols: Column<T>[]) => cols.filter((c) => c.key !== "opu");
+
 export default function FarmsPage() {
   const { user } = useAuth();
   const canManage = getPermissions(user?.role).canManageUsers;
@@ -84,7 +87,7 @@ export default function FarmsPage() {
         <DataTable
           caption="Farm names recorded on records"
           rows={d.loading ? undefined : d.locations}
-          columns={locationCols}
+          columns={d.labVisible ? locationCols : withoutLab(locationCols)}
           rowKey={(r) => r.name}
           rowHref={(r) => paths.farmLocation(r.name)}
           loading={d.loading}
@@ -111,7 +114,7 @@ export default function FarmsPage() {
         <DataTable
           caption="Registered sites"
           rows={d.loading ? undefined : d.sites}
-          columns={siteCols}
+          columns={d.labVisible ? siteCols : withoutLab(siteCols)}
           rowKey={(r) => r.site.laboratory_id}
           rowHref={(r) => paths.site(r.site.laboratory_id)}
           loading={d.loading}

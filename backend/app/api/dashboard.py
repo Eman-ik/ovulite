@@ -25,7 +25,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.transfers import _clean_pregnancy_result, et_label
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import ANALYTICS_ROLES, canonical_role, get_current_user, require_role
 from app.database import get_db
 from app.models.donor import Donor
 from app.models.embryo import Embryo
@@ -75,6 +75,67 @@ if _project_root not in sys.path:
     sys.path.insert(0, _project_root)
 
 router = APIRouter()
+
+# ─────────────────────────────────────────────────
+# What each role's homepage shows (SRS FR7.11): an overview for administrators, the lab for embryologists, recipients
+# and transfers for veterinarians, analysis for researchers. Enforced here, so calling the API directly gives the same
+# view as the screen. None means everything; an empty set means none of it.
+#
+# Comparisons by donor, sire, protocol or technician are programme analytics, for administrators and researchers
+# only (DEC-08, DEC-24); so is the model's AUC. Viewers never reach this router (app/main.py). The screen's own table
+# is buildRoleConfig() in frontend/src/features/dashboard/DashboardPage.tsx; keep the two in step.
+# ─────────────────────────────────────────────────
+_NONE: frozenset = frozenset()
+DASHBOARD_SCOPE: dict[str, dict[str, Optional[frozenset]]] = {
+    "admin": {"kpis": None, "funnel": None, "operations": None, "pipeline": None,
+              "performance": None, "trends": None, "alerts": None},
+    "embryologist": {
+        "kpis": frozenset({"oocytes_recovered", "maturation_rate", "cleavage_rate", "blastocyst_rate"}),
+        "funnel": frozenset({"Oocytes Recovered", "Mature Oocytes", "Cleaved Embryos", "Blastocysts"}),
+        "operations": frozenset({"opu_sessions_today", "ivf_batches_in_culture", "embryos_pending_grading"}),
+        "pipeline": frozenset({"opu", "ivf", "grading"}),
+        "performance": _NONE,
+        "trends": frozenset({"cleavage_rate", "blastocyst_rate", "maturation_rate"}),
+        "alerts": frozenset({"blastocyst_rate", "predictions_pending_outcome"}),
+    },
+    "veterinarian": {
+        "kpis": frozenset({"transferable_embryos", "transfers_completed", "pregnancy_rate"}),
+        "funnel": frozenset({"Transferable Embryos", "Transfers", "Pregnancies", "Ongoing Pregnancies"}),
+        "operations": frozenset({"transfers_scheduled_today", "pregnancy_checks_due", "predictions_pending_outcome"}),
+        "pipeline": frozenset({"transfer_scheduled", "pending_pc"}),
+        "performance": _NONE,
+        "trends": frozenset({"pregnancy_rate"}),
+        "alerts": frozenset({"pregnancy_rate", "pregnancy_checks_due"}),
+    },
+    "researcher": {
+        "kpis": frozenset({"oocytes_recovered", "blastocyst_rate", "transferable_embryos", "transfers_completed",
+                           "pregnancy_rate", "model_auc"}),
+        "funnel": None, "operations": _NONE, "pipeline": _NONE,
+        "performance": None, "trends": None, "alerts": None,
+    },
+}
+
+
+def _scope(user: User, section: str) -> Optional[frozenset]:
+    """The allowed items of one section for this user. A role not in the table gets nothing."""
+    role = canonical_role(user.role)
+    return DASHBOARD_SCOPE.get(role, {}).get(section, _NONE)
+
+
+def _visible(user: User, section: str, item: str) -> bool:
+    allowed = _scope(user, section)
+    return allowed is None or item in allowed
+
+
+def _require_section(user: User, section: str) -> None:
+    allowed = _scope(user, section)
+    if allowed is not None and not allowed:
+        raise HTTPException(status_code=403, detail="This part of the dashboard is not part of your role's view.")
+
+
+def _require_item(user: User, section: str, item: str) -> None:
+    if not _visible(user, section, item):
+        raise HTTPException(status_code=403, detail="This part of the dashboard is not part of your role's view.")
 
 TRANSFERABLE_GRADES = (1, 2, 3)
 
@@ -619,6 +680,7 @@ def get_kpis(
         ),
     ))
 
+    kpis = [k for k in kpis if _visible(current_user, "kpis", k.key)]
     return KpiResponse(kpis=kpis, date_from=start, date_to=end)
 
 
@@ -725,6 +787,7 @@ def get_funnel(
         ))
         prev_value = value
 
+    stages = [s for s in stages if _visible(current_user, "funnel", s.name)]
     return FunnelResponse(stages=stages, omitted_stages=[])
 
 
@@ -736,6 +799,7 @@ def get_trends(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    _require_item(current_user, "trends", metric)
     org_id = current_user.organization_id
     start, end = resolve_date_range(filters.date_from, filters.date_to, anchor=_latest_activity_date(db, org_id))
     # Drill-down/up: the caller may pick the bucket size; otherwise it follows the range.
@@ -800,7 +864,7 @@ def get_trends(
 def get_charts(
     filters: DashboardFilterValues = Depends(get_dashboard_filters),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(*ANALYTICS_ROLES)),  # programme analytics (DEC-24)
 ):
     """Programme charts, computed from transfer records under the dashboard filters.
 
@@ -958,10 +1022,14 @@ def get_operations(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    _require_section(current_user, "operations")
     ops = _compute_operations(db, current_user.organization_id, filters)
+    # A tile outside the role's view is left out (None), never shown as zero.
+    ops = {k: (v if _visible(current_user, "operations", k) else None) for k, v in ops.items()}
+    estimated = ["ivf_batches_in_culture", "embryos_pending_grading", "pregnancy_checks_due"]
     return OperationsResponse(
         **ops,
-        estimated_fields=["ivf_batches_in_culture", "embryos_pending_grading", "pregnancy_checks_due"],
+        estimated_fields=[f for f in estimated if ops.get(f) is not None],
     )
 
 
@@ -973,6 +1041,7 @@ def get_pipeline(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    _require_section(current_user, "pipeline")
     org_id = current_user.organization_id
     today = date.today()
     rows: list[PipelineRow] = []
@@ -1050,6 +1119,7 @@ def get_pipeline(
             date=t.et_date, detail="Pregnancy check due (estimated)",
         ))
 
+    rows = [r for r in rows if _visible(current_user, "pipeline", r.stage)]
     rows.sort(key=lambda r: r.date or date.min, reverse=True)
     total = len(rows)
     start_idx = (page - 1) * page_size
@@ -1129,6 +1199,7 @@ def get_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_c
             metric_key="predictions_pending_outcome",
         ))
 
+    alerts = [a for a in alerts if _visible(current_user, "alerts", a.metric_key)]
     severity_order = {"critical": 0, "warning": 1, "info": 2}
     alerts.sort(key=lambda a: severity_order[a.severity])
     return AlertsResponse(alerts=alerts)
@@ -1142,6 +1213,7 @@ def get_performance(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    _require_item(current_user, "performance", dimension)
     org_id = current_user.organization_id
     start, end = resolve_date_range(filters.date_from, filters.date_to, anchor=_latest_activity_date(db, org_id))
     transfers = _fetch_transfers(db, org_id, filters, start, end)
@@ -1206,7 +1278,7 @@ def _dq_row(table: str, field: str, total: int, missing: int, stale: bool) -> Da
 
 
 @router.get("/data-quality", response_model=DataQualityResponse)
-def get_data_quality(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_data_quality(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     org_id = current_user.organization_id
     stale_cutoff = date.today() - timedelta(days=45)
     rows: list[DataQualityRow] = []
@@ -1241,7 +1313,7 @@ def get_data_quality(db: Session = Depends(get_db), current_user: User = Depends
 
 
 @router.get("/ai-summary", response_model=AISummaryResponse)
-def get_ai_summary(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_ai_summary(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
     org_id = current_user.organization_id
     pending = db.query(Prediction).filter(
         Prediction.organization_id == org_id, Prediction.actual_outcome.is_(None)

@@ -35,17 +35,25 @@ def test_a_sign_up_waits_for_approval(client, db_session):
     assert (wrong.status_code, wrong.json()["detail"]) == (401, "Invalid username or password")
 
 
-def test_an_admin_sees_the_request_and_approves_it_with_a_role(client, auth_headers, db_session):
+def test_an_admin_sees_the_request_and_approves_it_as_a_viewer(client, auth_headers, db_session):
+    """FR1.18: approving a sign-up grants the viewer role only. A staff role is a separate change, audited (FR1.19)."""
     user_id = sign_up(client)["user_id"]
     listed = client.get("/admin/users", headers=auth_headers).json()["items"]
     assert [u["approval_status"] for u in listed if u["user_id"] == user_id] == ["pending"]
 
-    approved = client.post(f"/admin/users/{user_id}/approve", headers=auth_headers, json={"role": "researcher"})
+    refused = client.post(f"/admin/users/{user_id}/approve", headers=auth_headers, json={"role": "researcher"})
+    assert refused.status_code == 422, refused.text
+    approved = client.post(f"/admin/users/{user_id}/approve", headers=auth_headers)
     assert approved.status_code == 200, approved.text
     assert (approved.json()["active"], approved.json()["role"], approved.json()["approval_status"]) == \
-        (True, "researcher", "approved")
+        (True, "viewer", "approved")
     assert try_login(client).status_code == 200
     assert db_session.query(AuditEvent).filter_by(event_type="admin.user.approved", target_id=str(user_id)).count() == 1
+
+    changes_before = db_session.query(AuditEvent).filter_by(target_id=str(user_id)).count()
+    promoted = client.put(f"/admin/users/{user_id}", headers=auth_headers, json={"role": "researcher"})
+    assert (promoted.status_code, promoted.json()["role"]) == (200, "researcher"), promoted.text
+    assert db_session.query(AuditEvent).filter_by(target_id=str(user_id)).count() > changes_before
 
 
 def test_approval_without_a_role_keeps_the_viewer_role(client, auth_headers):

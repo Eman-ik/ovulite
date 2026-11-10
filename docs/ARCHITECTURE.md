@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.0, 9 November 2026 |
+| **Version** | 1.1, 10 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -109,7 +109,7 @@ The report had five outside parties. The SRS has six roles; the owner described 
 | **Embryologist** | OPU, maturation, fertilization, culture and freezing records; embryo images; requests for a pregnancy estimate | Lab records and their status, embryo grades, pregnancy estimates, quality-control summaries |
 | **Veterinarian** | Synchronization, recipient assessments, transfers, pregnancy checks, losses, calvings | Transfer and pregnancy records and reports, pregnancy estimates, worklists |
 | **Researcher** | Questions and filters | Read access to the project's records, analytics, exports for analysis, literature passages |
-| **Viewer** (outside, approved) | Filters | Limited totals only (SEC-17; not built yet) |
+| **Viewer** (outside, approved) | Filters | Limited totals only (FR7.31; not built yet). Since PLAN 2.1 every staff endpoint and screen refuses them (SEC-17) |
 | **Public** (no account) | Page visits | The public results page (FR7.30; not built yet) |
 
 ### 5.2 Processes (report §3.6.2)
@@ -248,7 +248,7 @@ The report's rules (§3.4.6), and where each stands.
 |---|---|---|
 | Sign-in | Username or email with a password (argon2), or Google. Sign-ups wait for an administrator's approval (DEC-20) | No lockout or throttling (FR1.6, PLAN 2.5) |
 | Tokens | Signed (HS256). Each carries a session id and a password fingerprint: logout ends the session, a password change ends every session, a replayed refresh token ends its session | Tokens are kept in the browser's local storage (security review P5) |
-| Roles | Five roles, checked on every endpoint. `admin` and `organization_admin` are one role (DEC-25) | Viewers can still read staff records (SEC-17, PLAN 2.1) |
+| Roles | Five roles, checked on every endpoint. `admin` and `organization_admin` are one role (DEC-25). Routers are guarded by role group in `app/main.py` (staff, lab, analysts); `tests/regression/test_role_access.py` lists all 183 operations with the roles that reach them and fails on any new one until it is decided. Viewers reach only their own account; veterinarians no lab work; each role's dashboard data is decided on the server (PLAN 2.1) | The separate public and viewer endpoints with totals are not built (FR7.30–FR7.32, PLAN 5.1) |
 | One organization | Every table carries `organization_id`. `app/services/tenancy.py` refuses any write that points at another organization's record | There is no automatic read filter: each endpoint filters itself |
 | Errors | Endpoints answer with fixed messages; details go to the log, with a request id | An uncaught `ValueError` still shows its text (PLAN 2.6) |
 | Limits | A per-minute limit on `/predict`, `/grade`, `/analytics` and `/qc` | Not on sign-in |
@@ -282,8 +282,7 @@ retrained without the owner's approval (DEC-40).
 
 | Gap | PLAN step |
 |---|---|
-| Viewers can read staff records | 2.1 |
-| Transfer rules: duplicates, reuse of an embryo, future dates | 2.2 |
+| Transfer rules: duplicates, reuse of an embryo, future dates; a veterinarian's transfer form writes the embryo record, which only the lab may change | 2.2 |
 | The pregnancy estimate's interval and its link to the transfer | 2.4 |
 | Tables for clients, orders, insemination, pooled sessions, undated outcomes; voiding instead of deleting | 3.2 |
 | Frontend per role | Phase 4 |

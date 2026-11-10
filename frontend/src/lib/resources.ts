@@ -28,7 +28,7 @@ import type {
 
 const LIST_STALE = 60_000;
 
-function useList<T>(key: string, url: string, params: Record<string, unknown> = {}) {
+function useList<T>(key: string | null, url: string, params: Record<string, unknown> = {}) {
   return useApiQuery<T[]>(key, (signal) => fetchAllPages<T>(url, params, 100, 50, signal), { staleMs: LIST_STALE });
 }
 
@@ -51,8 +51,12 @@ export const useAllDonors = () => useList<Donor>("list:donors", "/donors/");
 export const useAllSires = () => useList<Sire>("list:sires", "/sires/");
 export const useAllRecipients = () => useList<Recipient>("list:recipients", "/recipients/");
 export const useAllEmbryos = () => useList<Embryo>("list:embryos", "/embryos/");
-export const useAllOpuSessions = () => useList<OPUSession>("list:opu", "/opu-sessions/");
-export const useAllIvfBatches = () => useList<IVFBatch>("list:ivf", "/ivf-batches/");
+/**
+ * Laboratory lists. A screen open to a role that does not read the lab (veterinarians, DEC-82) passes
+ * `enabled = false` and nothing is requested; the API would refuse it.
+ */
+export const useAllOpuSessions = (enabled = true) => useList<OPUSession>(enabled ? "list:opu" : null, "/opu-sessions/");
+export const useAllIvfBatches = (enabled = true) => useList<IVFBatch>(enabled ? "list:ivf" : null, "/ivf-batches/");
 export const useAllTechnicians = () => useList<Technician>("list:technicians", "/technicians/");
 /** Every registered site, deactivated ones included, so old records still resolve their site. */
 export const useAllSites = () => useList<Laboratory>("list:sites", "/laboratories/", { include_inactive: true });

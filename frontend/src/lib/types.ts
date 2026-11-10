@@ -419,13 +419,14 @@ export interface DashboardTrendResponse {
   points: DashboardTrendPoint[];
 }
 
+/** A tile outside the caller's role is null, never zero (features/dashboard/roleScope.ts). */
 export interface DashboardOperationsResponse {
-  opu_sessions_today: number;
-  ivf_batches_in_culture: number;
-  embryos_pending_grading: number;
-  transfers_scheduled_today: number;
-  pregnancy_checks_due: number;
-  predictions_pending_outcome: number;
+  opu_sessions_today: number | null;
+  ivf_batches_in_culture: number | null;
+  embryos_pending_grading: number | null;
+  transfers_scheduled_today: number | null;
+  pregnancy_checks_due: number | null;
+  predictions_pending_outcome: number | null;
   estimated_fields: string[];
 }
 

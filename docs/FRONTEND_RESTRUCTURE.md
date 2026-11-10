@@ -226,6 +226,8 @@ Checks run before every commit on this branch: `npx tsc -p tsconfig.app.json --n
   1440 px and 390 px. No screen scrolls horizontally at 390 px.
 - Every sidebar link was opened signed in as admin, researcher, veterinarian and viewer. None is refused; the
   write pages a role lacks (`/animals/new` for researcher and viewer, `/opu/new` for all but lab and admin) are.
+  Changed by PLAN step 2.1 (10 November 2026): a viewer now sees no staff screen and is sent to `/welcome`, and a
+  veterinarian is refused the laboratory screens (OPU, IVF, embryos, quality control).
 - `fetchAllPagesIsolating()` was checked against the known answer on the QA copy: 482 rows load, 1,200 are
   reported refused, with no duplicates and order kept.
 - Contrast was measured with a script first checked on known pairs (21:1, 4.48:1): sidebar text 10.6:1, labels

@@ -39,11 +39,12 @@ const FIELD_SCREENS = ["/transfers/new", "/pregnancy/diagnosis", "/recipients", 
 const STAFF_SCREENS_WITH_DATA = ["/transfers", "/transfers/1", "/animals", "/recipients", "/embryos", "/opu", "/lab/batches",
   "/pregnancy", "/farms", "/clients", "/quality/issues", "/dashboard"];
 const DENIED = /does not have access|do not have access|don't have access|access denied|not authori[sz]ed/i;
+// DEC-82: the laboratory is not the veterinarian's.
+const LAB_SCREENS = ROUTES.filter((route) => /^\/(opu|lab|embryos|quality)(\/|$)/.test(route));
 
 // Known gaps: SRS requirements the code does not meet yet, with the PLAN step that fixes each. A known gap is
 // reported, not failed; one that starts passing is flagged so the list is kept honest (like a strict xfail).
 const KNOWN_GAPS = {
-  "SEC-17 viewer sees staff data": { plan: "2.1", check: (r) => r.viewerStaffWithData.length === 0 },
   "FR7.22 analytics trends fail for a month without results": { plan: "2.3",
     check: (r) => !r.apiErrors.some((e) => e.includes("/analytics/trends")) },
 };
@@ -129,9 +130,11 @@ async function signIn(username, password) {
 
 const visits = [];
 const failures = [];
+const landings = {};
 for (const [role, username, password] of ROLES) {
   const landing = await signIn(username, password);
   if (landing === "/login") { failures.push(`${role}: could not sign in as ${username} (run backend/tests/e2e first)`); continue; }
+  landings[role] = landing;
   for (const route of ROUTES) visits.push(await visit(role, route));
   if (role === "veterinarian") {
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -178,6 +181,16 @@ if (/Terms and Conditions/i.test(signedOutText("/signup"))) failures.push("USE-1
 const planned = (visits.find((v) => v.role === "admin" && v.route === "/dashboard")?.text ?? "").match(/Client Orders|Artificial Insemination|Decision Support/);
 if (planned) failures.push(`USE-13 planned module "${planned[0]}" is offered in the sidebar`);
 
+// SEC-17, DEC-21: a viewer is an outside prospect. They land on /welcome, and every staff screen sends them back.
+if (landings.viewer && landings.viewer !== "/welcome") failures.push(`SEC-17 the viewer landed on ${landings.viewer}, not /welcome`);
+for (const row of visits.filter((v) => v.role === "viewer" && v.path !== "/welcome")) {
+  failures.push(`SEC-17 the viewer stayed on ${row.route} (at ${row.path})`);
+}
+for (const route of LAB_SCREENS) {
+  const row = visits.find((v) => v.role === "veterinarian" && v.route === route);
+  if (row && !row.denied) failures.push(`DEC-82 the veterinarian opened the lab screen ${route}`);
+}
+
 const page = (role, route) => visits.find((v) => v.role === role && v.route === route) ?? {};
 const facts = {
   viewerStaffWithData: STAFF_SCREENS_WITH_DATA.filter((route) => {
@@ -186,6 +199,9 @@ const facts = {
   }),
   apiErrors: visits.flatMap((v) => v.apiErrors),
 };
+const refusals = visits.flatMap((v) => v.apiRefusals.map((r) => `${v.role} ${v.route}: ${r}`));
+// A screen open to a role asks only for what that role may read (PLAN 2.1); a refusal would show it an error panel.
+for (const refusal of refusals) failures.push(`request refused: ${refusal}`);
 const gaps = Object.entries(KNOWN_GAPS).map(([name, gap]) => ({ name, plan: gap.plan, closed: gap.check(facts) }));
 const closed = gaps.filter((g) => g.closed);
 
@@ -196,6 +212,9 @@ const lines = [
   "## Known gaps", "", "| Gap | PLAN step | State |", "|---|---|---|",
   ...gaps.map((g) => `| ${g.name} | ${g.plan} | ${g.closed ? "**closed: remove it from KNOWN_GAPS and update STATUS**" : "still open"} |`),
   "", `Viewer screens showing staff data: ${facts.viewerStaffWithData.join(", ") || "none"}`, "",
+  "## Requests the server refused", "",
+  "A screen that asks for what the role may not read shows an error where it should show nothing.", "",
+  ...(refusals.length ? refusals.map((r) => `- ${r}`) : ["- none"]), "",
 ];
 writeFileSync(join(OUT, "report.md"), lines.join("\n"));
 writeFileSync(join(OUT, "report.json"), JSON.stringify({ visits, signedOut, failures, gaps, facts }, null, 1));

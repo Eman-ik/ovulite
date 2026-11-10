@@ -22,8 +22,11 @@ Settings (environment variables, all optional): `OVULITE_E2E_APP` (default `http
 
 | Fails the run | Reported as a known gap (with the PLAN step that fixes it) |
 |---|---|
-| A JavaScript exception on any screen | Viewers can open staff screens that show data (SEC-17, PLAN 2.1) |
-| An API call that fails (server error, 400 or no response) | Analytics trends fail for a month without results (FR7.22, PLAN 2.3) |
+| A JavaScript exception on any screen | Analytics trends fail for a month without results (FR7.22, PLAN 2.3) |
+| An API call that fails (server error, 400 or no response) | |
+| A viewer who signs in anywhere but `/welcome`, or stays on any staff screen (SEC-17, DEC-21) | |
+| A laboratory screen a veterinarian can open (DEC-82) | |
+| A request the server refuses (401 or 403): a screen asked for something its role may not read | |
 | A blank screen | |
 | A staff screen reachable while signed out | |
 | A field screen that scrolls sideways at phone width | |

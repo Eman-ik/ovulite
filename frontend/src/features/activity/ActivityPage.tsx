@@ -13,8 +13,9 @@ import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { checkDue, PC_DUE_WINDOW } from "@/lib/pregnancyDue";
-import { getPermissions } from "@/lib/roleRoutes";
+import { getPermissions, normalizeRole } from "@/lib/roleRoutes";
 import { useAllTransfers, useEnrollments } from "@/lib/resources";
+import { hasOperations, showsTile, type OperationsTile } from "@/features/dashboard/roleScope";
 import type { DashboardOperationsResponse, ScheduledStep, StepState } from "@/lib/types";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { etLabel } from "@/lib/etNumber";
@@ -43,8 +44,11 @@ export default function ActivityPage() {
   const permissions = getPermissions(user?.role);
   const { farm } = useWorkspace();
 
+  // Each role sees its own share of today's work (FR7.11); a researcher has none, and the server refuses it.
+  const role = normalizeRole(user?.role);
+  const tile = (key: OperationsTile) => showsTile(role, key);
   const ops = useApiQuery<DashboardOperationsResponse>(
-    `dashboard/operations:${farm ?? ""}`,
+    hasOperations(role) ? `dashboard/operations:${farm ?? ""}` : null,
     (signal) => api.get<DashboardOperationsResponse>("/dashboard/operations", { params: { farm_location: farm }, signal }).then((r) => r.data)
   );
   const enrolments = useEnrollments("Active");
@@ -85,14 +89,16 @@ export default function ActivityPage() {
         scope={{ farm: true, dates: "Tasks are always relative to today, so the date range does not apply." }}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <MetricCard label="OPU sessions today" value={opsData?.opu_sessions_today} loading={ops.loading} icon={Dna} to="/opu" />
-        <MetricCard label="IVF batches in culture" value={opsData?.ivf_batches_in_culture} loading={ops.loading} icon={FlaskConical} detail={estimated("ivf_batches_in_culture")} to="/lab/batches" />
-        <MetricCard label="Embryos awaiting grading" value={opsData?.embryos_pending_grading} loading={ops.loading} icon={Beaker} detail={estimated("embryos_pending_grading")} to="/embryos" />
-        <MetricCard label="Transfers scheduled today" value={opsData?.transfers_scheduled_today} loading={ops.loading} icon={HeartPulse} to="/transfers" />
-        <MetricCard label="Pregnancy checks due" value={opsData?.pregnancy_checks_due} loading={ops.loading} icon={Stethoscope} detail={estimated("pregnancy_checks_due")} to="/pregnancy" />
-        <MetricCard label="Predictions awaiting outcome" value={opsData?.predictions_pending_outcome} loading={ops.loading} icon={Microscope} to={permissions.canViewPredictions ? "/ai/pregnancy-prediction" : undefined} />
-      </div>
+      {hasOperations(role) && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {tile("opu_sessions_today") && <MetricCard label="OPU sessions today" value={opsData?.opu_sessions_today} loading={ops.loading} icon={Dna} to="/opu" />}
+          {tile("ivf_batches_in_culture") && <MetricCard label="IVF batches in culture" value={opsData?.ivf_batches_in_culture} loading={ops.loading} icon={FlaskConical} detail={estimated("ivf_batches_in_culture")} to="/lab/batches" />}
+          {tile("embryos_pending_grading") && <MetricCard label="Embryos awaiting grading" value={opsData?.embryos_pending_grading} loading={ops.loading} icon={Beaker} detail={estimated("embryos_pending_grading")} to="/embryos" />}
+          {tile("transfers_scheduled_today") && <MetricCard label="Transfers scheduled today" value={opsData?.transfers_scheduled_today} loading={ops.loading} icon={HeartPulse} to="/transfers" />}
+          {tile("pregnancy_checks_due") && <MetricCard label="Pregnancy checks due" value={opsData?.pregnancy_checks_due} loading={ops.loading} icon={Stethoscope} detail={estimated("pregnancy_checks_due")} to="/pregnancy" />}
+          {tile("predictions_pending_outcome") && <MetricCard label="Predictions awaiting outcome" value={opsData?.predictions_pending_outcome} loading={ops.loading} icon={Microscope} to={permissions.canViewPredictions ? "/ai/pregnancy-prediction" : undefined} />}
+        </div>
+      )}
       {ops.error && <p className="text-sm text-[#9d3730]">Today's counts could not be loaded: {ops.error}</p>}
 
       <Panel

@@ -232,17 +232,22 @@ def approve_user(
     db: Session = Depends(get_db),
     actor: User = Depends(require_role(*ADMIN_ROLES)),
 ):
-    """Approve a pending sign-up: the account becomes active, as a viewer unless a role is given.
+    """Approve a pending sign-up: the account becomes active, as a viewer.
 
-    Self sign-up creates accounts that can do nothing until this is called (owner decision, 2026-11-01). Recorded as
-    its own audit action, with the role granted.
+    Self sign-up creates accounts that can do nothing until this is called (owner decision, 2026-11-01). Approval grants
+    the viewer role only (FR1.18): a person who signs up is an outside prospect, and a staff role is a separate change,
+    made afterwards with Edit and audited as a role change (FR1.19). Recorded as its own audit action.
     """
     target = _owned(user_id, db, actor)
     membership = _sign_up_membership(target, db)
     if membership is None or membership.status not in ("pending", "rejected"):  # a refusal can be reversed
         raise HTTPException(status_code=409, detail="This account is not awaiting approval.")
-    if payload is not None and payload.role:
-        target.role = payload.role
+    if payload is not None and payload.role and payload.role != "viewer":
+        raise HTTPException(
+            status_code=422,
+            detail="Approving a sign-up grants the viewer role. Give a staff role afterwards, with Edit.",
+        )
+    target.role = "viewer"
     target.active = True
     membership.status = "active"
     membership.role = target.role

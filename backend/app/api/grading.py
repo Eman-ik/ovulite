@@ -24,7 +24,6 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import (
     LAB_WRITE_ROLES,
-    PREDICTION_RUN_ROLES,
     get_current_user,
     require_role,
 )
@@ -120,7 +119,7 @@ def _get_grade_classifier():
 @router.post("/embryo", response_model=GradePredictionResponse)
 async def grade_embryo(
     image: UploadFile = File(..., description="Embryo image (any file format)"),
-    _current_user: User = Depends(require_role(*PREDICTION_RUN_ROLES)),
+    _current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),  # grading is lab work (DEC-82)
 ):
     """Predict embryo grade (1/2/3) for an uploaded image.
 
@@ -166,7 +165,7 @@ async def grade_embryo(
 @router.post("/embryo-with-heatmap", response_model=GradePredictionWithHeatmapResponse)
 async def grade_embryo_with_heatmap(
     image: UploadFile = File(..., description="Embryo image (any file format)"),
-    _current_user: User = Depends(require_role(*PREDICTION_RUN_ROLES)),
+    _current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),  # grading is lab work (DEC-82)
 ):
     """Predict embryo grade and return a Grad-CAM overlay explaining the prediction."""
     import base64

@@ -14,6 +14,7 @@ import type { Permission } from "@/lib/roleRoutes";
 const OvuliteLandingPage = lazy(() => import("@/features/landing/OvuliteLandingPage"));
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
 const SignupPage = lazy(() => import("@/features/auth/SignupPage"));
+const ViewerWelcomePage = lazy(() => import("@/features/auth/ViewerWelcomePage"));
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
 const TransfersPage = lazy(() => import("@/features/transfers/TransfersPage"));
 const TransferDetailPage = lazy(() => import("@/features/transfers/TransferDetailPage"));
@@ -103,6 +104,12 @@ function App() {
                 <Route path="/app/*" element={<LegacyRedirect />} />
 
                 <Route element={<ProtectedRoute />}>
+                  {/* A viewer is an outside prospect (DEC-21): signed in, shown no programme record. */}
+                  <Route path="/welcome" element={<ViewerWelcomePage />} />
+
+                  {/* The staff app. Viewers are sent to /welcome before the shell loads, so not even its topbar
+                      asks the API for anything (PLAN step 2.1). */}
+                  <Route element={<RouteByPermission permission="canViewStaffData" otherwise="/welcome" />}>
                   <Route element={<AppShell />}>
                     {/* Overview */}
                     <Route path="/dashboard" element={<DashboardPage />} />
@@ -128,17 +135,22 @@ function App() {
                     <Route path="/insemination" element={<InseminationPage />} />
                     <Route path="/insemination/:inseminationId" element={<InseminationPage />} />
 
-                    {/* Clinical & laboratory */}
-                    <Route path="/opu" element={<OpuListPage />} />
-                    <Route path="/opu/new" element={gate(<NewOpuPage />, "canEnterLabData", "recording OPU sessions")} />
-                    <Route path="/opu/:opuId" element={<OpuDetailPage />} />
-                    <Route path="/lab" element={<RouteByPermission permission="canEnterLabData" otherwise="/lab/batches"><LaboratoryPage /></RouteByPermission>} />
-                    <Route path="/lab/batches" element={<IvfBatchesPage />} />
-                    <Route path="/lab/batches/:batchId" element={<IvfBatchDetailPage />} />
-                    <Route path="/lab/oocytes" element={gate(<OocyteProcessingPage />, "canEnterLabData", "oocyte assessment")} />
-                    <Route path="/lab/manage" element={gate(<OPUIVFPage />, "canEnterLabData", "editing OPU and IVF records")} />
-                    <Route path="/embryos" element={<EmbryosPage />} />
-                    <Route path="/embryos/:embryoId" element={<EmbryoDetailPage />} />
+                    {/* Clinical & laboratory. The laboratory is for admins, embryologists and researchers;
+                        veterinarians do no lab work (DEC-82). */}
+                    <Route element={<RequirePermission permission="canViewLab" what="the laboratory" />}>
+                      <Route path="/opu" element={<OpuListPage />} />
+                      <Route path="/opu/new" element={gate(<NewOpuPage />, "canEnterLabData", "recording OPU sessions")} />
+                      <Route path="/opu/:opuId" element={<OpuDetailPage />} />
+                      <Route path="/lab" element={<RouteByPermission permission="canEnterLabData" otherwise="/lab/batches"><LaboratoryPage /></RouteByPermission>} />
+                      <Route path="/lab/batches" element={<IvfBatchesPage />} />
+                      <Route path="/lab/batches/:batchId" element={<IvfBatchDetailPage />} />
+                      <Route path="/lab/oocytes" element={gate(<OocyteProcessingPage />, "canEnterLabData", "oocyte assessment")} />
+                      <Route path="/lab/manage" element={gate(<OPUIVFPage />, "canEnterLabData", "editing OPU and IVF records")} />
+                      <Route path="/embryos" element={<EmbryosPage />} />
+                      <Route path="/embryos/:embryoId" element={<EmbryoDetailPage />} />
+                      <Route path="/quality" element={<RouteByPermission permission="canEnterLabData" otherwise="/quality/issues"><QualityControlPage /></RouteByPermission>} />
+                      <Route path="/quality/issues" element={<QualityIssuesPage />} />
+                    </Route>
                     <Route path="/recipients" element={<RecipientsPage />} />
                     <Route path="/recipients/:recipientId" element={<RecipientDetailPage />} />
                     <Route path="/treatments" element={gate(<SynchronizationPage />, "canEnterETData", "synchronisation")} />
@@ -158,8 +170,6 @@ function App() {
                     <Route path="/ai/pregnancy-prediction" element={gate(<PregnancyPredictionPage />, "canViewPredictions", "pregnancy prediction")} />
                     <Route path="/ai/model-performance" element={gate(<ModelPerformancePage />, "canViewResearch", "model performance")} />
                     <Route path="/ai/embryo-grading" element={gate(<EmbryoGradingPage />, "canGradeEmbryos", "embryo grading")} />
-                    <Route path="/quality" element={<RouteByPermission permission="canEnterLabData" otherwise="/quality/issues"><QualityControlPage /></RouteByPermission>} />
-                    <Route path="/quality/issues" element={<QualityIssuesPage />} />
                     <Route path="/assistant" element={<ResearchAssistantPage />} />
                     <Route path="/intelligence" element={<DecisionSupportPage />} />
 
@@ -185,6 +195,7 @@ function App() {
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="/settings/users" element={gate(<UsersSitesPage />, "canManageUsers", "user management")} />
                     <Route path="/audit" element={gate(<AuditLogPage />, "canManageUsers", "the audit log")} />
+                  </Route>
                   </Route>
                 </Route>
 

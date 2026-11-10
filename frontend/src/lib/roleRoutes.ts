@@ -7,8 +7,8 @@
  *   veterinarian  → runs recipients and ET     (sync → CL → transfer → PD)
  *   researcher    → analyses outcomes          (analytics, models, exports)
  *
- * Support roles: `organization_admin` (admin scoped to one org) and `viewer`
- * (read-only). `et team` is the legacy string for `veterinarian` — the ET
+ * Support roles: `organization_admin` (the same as admin) and `viewer` (an
+ * outside prospect who reaches no record). `et team` is the legacy string for `veterinarian` — the ET
  * dataset was imported with it, so both resolve to the same permissions.
  */
 
@@ -50,11 +50,11 @@ export function normalizeRole(role: string | null | undefined): CanonicalRole {
  * Every operational role lands on `/dashboard` — the dashboard reshapes itself
  * per role (see buildRoleConfig in features/dashboard/DashboardPage), so a lab
  * user gets the laboratory view and a vet gets the recipient view at the same
- * URL. Viewers have no dashboard of their own and go straight to the transfer
- * records.
+ * URL. A viewer is an outside prospect (DEC-21) and reaches no programme
+ * record, so they land on `/welcome`, which reads nothing from the API.
  */
 export function getRoleLandingPath(role: string | null | undefined): string {
-  return normalizeRole(role) === "viewer" ? "/transfers" : "/dashboard";
+  return normalizeRole(role) === "viewer" ? "/welcome" : "/dashboard";
 }
 
 export function getRoleDisplayName(role: string | null | undefined): string {
@@ -76,6 +76,18 @@ export function getRoleDisplayName(role: string | null | undefined): string {
 }
 
 export type PermissionSet = {
+  /**
+   * Read the programme's records at all. False only for viewers, who are
+   * outside prospects (DEC-21); the API refuses them every staff endpoint
+   * (STAFF_ROLES in backend/app/auth/dependencies.py).
+   */
+  canViewStaffData: boolean;
+  /**
+   * Read the laboratory: OPU, IVF batches, the lab board, stock and quality
+   * control. Veterinarians do no lab work (DEC-82); they still choose an
+   * embryo for a transfer and see its grade. Matches LAB_READ_ROLES.
+   */
+  canViewLab: boolean;
   /** Create and manage users, laboratories and org settings. */
   canManageUsers: boolean;
   /** Read the analytics environment (rates, protocol and donor performance). */
@@ -106,6 +118,8 @@ export type PermissionSet = {
 };
 
 const VET_PERMISSIONS: PermissionSet = {
+  canViewStaffData: true,
+  canViewLab: false,
   canManageUsers: false,
   canViewAnalytics: false,
   canViewAllData: false,
@@ -120,6 +134,8 @@ const VET_PERMISSIONS: PermissionSet = {
 };
 
 const ADMIN_PERMISSIONS: PermissionSet = {
+  canViewStaffData: true,
+  canViewLab: true,
   canManageUsers: true,
   canViewAnalytics: true,
   canViewAllData: true,
@@ -144,6 +160,8 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
   organization_admin: ADMIN_PERMISSIONS,
 
   embryologist: {
+    canViewStaffData: true,
+    canViewLab: true,
     canManageUsers: false,
     canViewAnalytics: false,
     canViewAllData: false,
@@ -166,6 +184,8 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
   // outcomes and evaluate models, not to edit clinical records — so every
   // write flag is false while the analysis surfaces are all open.
   researcher: {
+    canViewStaffData: true,
+    canViewLab: true,
     canManageUsers: false,
     canViewAnalytics: true,
     canViewAllData: true,
@@ -181,7 +201,11 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
     canRunPredictions: false,
   },
 
+  // An outside prospect (DEC-21): signs in, and reaches no record. The public
+  // results page they will read is PLAN step 5.1.
   viewer: {
+    canViewStaffData: false,
+    canViewLab: false,
     canManageUsers: false,
     canViewAnalytics: false,
     canViewAllData: false,

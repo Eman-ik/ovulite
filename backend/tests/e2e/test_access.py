@@ -60,14 +60,15 @@ def test_fr1_9_short_password_refused(client):
     assert response.status_code == 422
 
 
-@known_gap("FR1.18", "2.1")
 def test_fr1_18_approval_grants_viewer_only(client, admin):
     username = unique("qa_prospect")
     signed_up = client.post("/auth/register", json={"username": username, "password": PASSWORD,
                                                     "email": f"{username}@ovulite-qa.org"})
     approved = client.post(f"/admin/users/{signed_up.json()['user_id']}/approve", headers=admin,
                            json={"role": "veterinarian"})
-    assert approved.status_code >= 400 or approved.json()["role"] == "viewer"
+    assert approved.status_code == 422
+    approved = client.post(f"/admin/users/{signed_up.json()['user_id']}/approve", headers=admin)
+    assert (approved.status_code, approved.json()["role"]) == (200, "viewer")
 
 
 @known_gap("FR1.6", "1.1")
@@ -93,12 +94,34 @@ def test_fr10_2_viewers_cannot_export(client, headers):
 
 
 @pytest.mark.parametrize("path", STAFF_READS)
-@known_gap("SEC-17", "2.1")
 def test_sec17_viewer_cannot_read_staff_data(client, headers, path):
     assert client.get(path, headers=headers["viewer"]).status_code in (401, 403)
 
 
-@known_gap("FR9.1", "2.1")
 def test_fr9_1_viewer_cannot_use_the_literature_assistant(client, headers):
     response = client.post("/literature/query", headers=headers["viewer"], json={"question": "CL size and pregnancy"})
     assert response.status_code in (401, 403)
+
+
+LAB_READS = ["/opu-sessions/", "/ivf-batches/", "/lab/board", "/lab/inventory", "/qc/summary"]
+
+
+@pytest.mark.parametrize("path", LAB_READS)
+def test_dec82_veterinarians_do_no_lab_work(client, headers, path):
+    assert client.get(path, headers=headers["veterinarian"]).status_code == 403
+    assert client.get(path, headers=headers["embryologist"]).status_code == 200
+
+
+def test_dec82_grading_runs_in_the_lab_only(client, headers):
+    assert client.post("/grade/embryo", headers=headers["veterinarian"]).status_code == 403
+    assert client.get("/embryos/", headers=headers["veterinarian"]).status_code == 200, "the vet still chooses embryos"
+
+
+def test_fr7_11_each_role_gets_its_own_dashboard(client, headers):
+    keys = lambda role: {k["key"] for k in client.get("/dashboard/kpis", headers=headers[role]).json()["kpis"]}
+    assert keys("veterinarian") <= {"transferable_embryos", "transfers_completed", "pregnancy_rate"}
+    assert keys("embryologist") <= {"oocytes_recovered", "maturation_rate", "cleavage_rate", "blastocyst_rate"}
+    assert "model_auc" in keys("admin") and "model_auc" not in keys("veterinarian")
+    assert client.get("/dashboard/operations", headers=headers["researcher"]).status_code == 403
+    assert client.get("/dashboard/charts", headers=headers["veterinarian"]).status_code == 403
+    assert client.get("/dashboard/charts", headers=headers["researcher"]).status_code == 200

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.0, 9 November 2026 |
+| **Version** | 1.1, 10 November 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -58,7 +58,6 @@ The server enforces the access matrix in [SRS.md](SRS.md) §2.3.1; the screens f
 | Gap | Fix | PLAN |
 |---|---|---|
 | The repository is public with client names in it | The owner asks Eman to make it private | Now |
-| Viewers can read every staff record through the API | Close staff endpoints to viewers | 2.1 |
 | Tokens sit in local storage, readable by any script on the page | Refresh token in an HttpOnly cookie, access token in memory | 2.5 |
 | No backups | Daily backups with a tested restore | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | No anonymized export for research partners | FR10.13 | 5.9 |

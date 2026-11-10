@@ -54,8 +54,15 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     the database holds more than one organization. The `organization_id` columns and tenancy checks stay as a safety
     net; tests still build a second organization directly to prove them.
   - `admin` and `organization_admin` are the same role (`ADMIN_ROLES` in `app/auth/dependencies.py`).
-  - Analytics (`/analytics/*`) are for admins and researchers; exports (`/reports/*`) for every role but viewer
-    (`ANALYTICS_ROLES`, `EXPORT_ROLES`), matching `frontend/src/lib/roleRoutes.ts`. Research views stay open to viewers.
+  - Analytics (`/analytics/*`) and research views (`/research/*`) are for admins and researchers; exports (`/reports/*`)
+    for every role but viewer (`ANALYTICS_ROLES`, `EXPORT_ROLES`), matching `frontend/src/lib/roleRoutes.ts`.
+  - PLAN 2.1 (DEC-85): viewers reach no staff endpoint (only `/auth/me`, `/auth/logout`, `/organizations/me`) and
+    land on `/welcome`; veterinarians do no lab work (OPU, IVF, lab, QC, grading runs; they still read embryos to choose
+    one). Routers are guarded by group in `app/main.py` (`STAFF_ROLES`, `LAB_READ_ROLES`, `ANALYTICS_ROLES`).
+    `tests/regression/test_role_access.py` lists every operation with its roles: a new endpoint fails it until you
+    decide who may use it and add it there.
+  - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
+    is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
 **Do not kill or restart a server the user is running** without asking first. Ask, or add an
 entry to `.claude/launch.json` and use the preview tooling.
@@ -82,6 +89,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   Code Integrity log: 13, 30 and 31 October, 9 November) and the same build passes later. Not a code fault: retry,
   and check `Microsoft-Windows-CodeIntegrity/Operational` before changing anything. Turning Smart App Control off is
   the owner's decision.
+- **"DLL load failed while importing _xxhash: An Application Control policy has blocked this file"** at pytest start
+  is the same Smart App Control block (10 November). It comes from `langsmith`'s pytest plugin, installed in the global
+  Python and loaded by pytest automatically; the project does not use it. Add `-p no:langsmith_plugin` to the run.
 - **`tsc --noEmit` does not validate JSX structure.** It has passed on an unbalanced
   `motion.div` that rendered a blank page. Always finish with `npx vite build`.
 - Before trusting a measurement script you just wrote, check it against a case you already
@@ -152,8 +162,10 @@ route map and feature matrix.
 - **`src/app/navigation.ts` is the single source** for the sidebar, the module tabs above a page, global search and
   each screen's availability (`connected` / `partial` / `planned`). Add a screen there and in `App.tsx`.
 - **Route permissions** use `RequirePermission` with a permission key, resolved through `normalizeRole()` like the
-  sidebar. `ProtectedRoute` only checks that someone is signed in. Read-only screens are open to every role (the API
-  allows every GET); write screens are limited to the roles the API lets write.
+  sidebar. `ProtectedRoute` only checks that someone is signed in. Staff screens need `canViewStaffData` (viewers are
+  sent to `/welcome` before the shell loads), lab screens `canViewLab`; write screens are limited to the roles the API
+  lets write. A screen open to a role must not ask the API for what that role is refused: pass `enabled = false` to
+  the lab lists in `src/lib/resources.ts` and leave the part out, never show it as zero.
 - **Transfers are named by ET number**, never by `transfer_id`: `etLabel()` / `etLabelFor()` in `src/lib/etNumber.ts`
   (backend messages: `et_label()` in `app/api/transfers.py`). `transfer_id` is the database key and stays in URLs and
   API calls; for imported records it differs (ET 278 is transfer_id 1209). Search sends a typed number to

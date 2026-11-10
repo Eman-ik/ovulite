@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Stethoscope } from "lucide-react";
 import { DataTable } from "@/components/common/DataTable";
-import { EntityLink } from "@/components/common/EntityLink";
+import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { PregnancySummary } from "@/components/common/PregnancySummary";
@@ -342,7 +342,7 @@ export function PregnancyDetailPage() {
             <DetailList
               items={[
                 { label: "Recipient", value: <EntityLink mono to={t.recipient_id ? paths.recipient(t.recipient_id) : null}>{t.recipient_tag}</EntityLink> },
-                { label: "Embryo", value: t.embryo_id ? <EntityLink to={paths.embryo(t.embryo_id)}>#{t.embryo_id}</EntityLink> : null },
+                { label: "Embryo", value: t.embryo_id ? <EmbryoLink id={t.embryo_id}>#{t.embryo_id}</EmbryoLink> : null },
                 { label: "Fresh or frozen", value: t.fresh_or_frozen },
                 { label: "Fetal sexing", value: t.fetal_sexing },
                 { label: "Overall status (API)", value: chain.data?.current_status },

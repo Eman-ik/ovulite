@@ -4,7 +4,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine, inspect
 from app.models import user
@@ -42,6 +42,7 @@ from app.api.admin import router as admin_router
 from app.api.laboratories import router as laboratories_router
 from app.api.technicians import router as technicians_router
 from app.api.transfers import router as transfers_router
+from app.auth.dependencies import ANALYTICS_ROLES, LAB_READ_ROLES, STAFF_ROLES, require_role
 from app.middleware import (
     error_handling_middleware,
     rate_limit_middleware,
@@ -140,36 +141,44 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Who may reach each router at all (SRS §2.3.1). A route's own role check still applies on top, so a router-level
+# rule only ever narrows. Outsiders reach nothing here but sign-in, their own account and the health check (SEC-17,
+# DEC-21); veterinarians do not reach lab work (DEC-82); research views are for administrators and researchers (DEC-24).
+# tests/regression/test_role_access.py holds the whole matrix and fails on any operation it does not list.
+STAFF_ONLY = [Depends(require_role(*STAFF_ROLES))]
+LAB_ONLY = [Depends(require_role(*LAB_READ_ROLES))]
+ANALYSTS_ONLY = [Depends(require_role(*ANALYTICS_ROLES))]
+
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
-app.include_router(cases_router, prefix="/cases", tags=["cases"])
-app.include_router(donors_router, prefix="/donors", tags=["donors"])
-app.include_router(sires_router, prefix="/sires", tags=["sires"])
-app.include_router(recipients_router, prefix="/recipients", tags=["recipients"])
-app.include_router(embryos_router, prefix="/embryos", tags=["embryos"])
-app.include_router(opu_sessions_router, prefix="/opu-sessions", tags=["opu_sessions"])
-app.include_router(ivf_batches_router, prefix="/ivf-batches", tags=["ivf_batches"])
-app.include_router(transfers_router, prefix="/transfers", tags=["transfers"])
-app.include_router(technicians_router, prefix="/technicians", tags=["technicians"])
-app.include_router(laboratories_router, prefix="/laboratories", tags=["laboratories"])
-app.include_router(admin_router, prefix="/admin", tags=["admin"])
-app.include_router(protocols_router, prefix="/protocols", tags=["protocols"])
-app.include_router(protocol_logs_router, prefix="/protocol-logs", tags=["protocol_logs"])
-app.include_router(import_router, prefix="/import", tags=["import"])
-app.include_router(predictions_router, prefix="/predict", tags=["predictions"])
-app.include_router(grading_router, prefix="/grade", tags=["grading"])
-app.include_router(qc_router, prefix="/qc", tags=["qc"])
-app.include_router(analytics_router, prefix="/analytics", tags=["analytics"])
-app.include_router(dashboard_router, prefix="/dashboard", tags=["dashboard"])
-app.include_router(research_router, prefix="/research", tags=["research"])
-app.include_router(vet_router, prefix="/vet", tags=["vet"])
-app.include_router(lab_router, prefix="/lab", tags=["lab"])
-app.include_router(audit_router, prefix="/audit", tags=["audit"])
-app.include_router(reports_router, prefix="/reports", tags=["reports"])
+app.include_router(cases_router, prefix="/cases", tags=["cases"], dependencies=STAFF_ONLY)
+app.include_router(donors_router, prefix="/donors", tags=["donors"], dependencies=STAFF_ONLY)
+app.include_router(sires_router, prefix="/sires", tags=["sires"], dependencies=STAFF_ONLY)
+app.include_router(recipients_router, prefix="/recipients", tags=["recipients"], dependencies=STAFF_ONLY)
+app.include_router(embryos_router, prefix="/embryos", tags=["embryos"], dependencies=STAFF_ONLY)
+app.include_router(opu_sessions_router, prefix="/opu-sessions", tags=["opu_sessions"], dependencies=LAB_ONLY)
+app.include_router(ivf_batches_router, prefix="/ivf-batches", tags=["ivf_batches"], dependencies=LAB_ONLY)
+app.include_router(transfers_router, prefix="/transfers", tags=["transfers"], dependencies=STAFF_ONLY)
+app.include_router(technicians_router, prefix="/technicians", tags=["technicians"], dependencies=STAFF_ONLY)
+app.include_router(laboratories_router, prefix="/laboratories", tags=["laboratories"], dependencies=STAFF_ONLY)
+app.include_router(admin_router, prefix="/admin", tags=["admin"], dependencies=STAFF_ONLY)
+app.include_router(protocols_router, prefix="/protocols", tags=["protocols"], dependencies=STAFF_ONLY)
+app.include_router(protocol_logs_router, prefix="/protocol-logs", tags=["protocol_logs"], dependencies=STAFF_ONLY)
+app.include_router(import_router, prefix="/import", tags=["import"], dependencies=STAFF_ONLY)
+app.include_router(predictions_router, prefix="/predict", tags=["predictions"], dependencies=STAFF_ONLY)
+app.include_router(grading_router, prefix="/grade", tags=["grading"], dependencies=STAFF_ONLY)
+app.include_router(qc_router, prefix="/qc", tags=["qc"], dependencies=LAB_ONLY)
+app.include_router(analytics_router, prefix="/analytics", tags=["analytics"], dependencies=STAFF_ONLY)
+app.include_router(dashboard_router, prefix="/dashboard", tags=["dashboard"], dependencies=STAFF_ONLY)
+app.include_router(research_router, prefix="/research", tags=["research"], dependencies=ANALYSTS_ONLY)
+app.include_router(vet_router, prefix="/vet", tags=["vet"], dependencies=STAFF_ONLY)
+app.include_router(lab_router, prefix="/lab", tags=["lab"], dependencies=LAB_ONLY)
+app.include_router(audit_router, prefix="/audit", tags=["audit"], dependencies=STAFF_ONLY)
+app.include_router(reports_router, prefix="/reports", tags=["reports"], dependencies=STAFF_ONLY)
 app.include_router(organizations_router)
 app.include_router(health_router, tags=["health"])
-app.include_router(literature_router, prefix="/literature", tags=["literature"])
-app.include_router(canonical_intake_router, prefix="/intake", tags=["intake"])
-app.include_router(case_timeline_router, prefix="/case-timeline", tags=["cases"])
+app.include_router(literature_router, prefix="/literature", tags=["literature"], dependencies=STAFF_ONLY)
+app.include_router(canonical_intake_router, prefix="/intake", tags=["intake"], dependencies=STAFF_ONLY)
+app.include_router(case_timeline_router, prefix="/case-timeline", tags=["cases"], dependencies=STAFF_ONLY)
 
 
 @app.middleware("http")

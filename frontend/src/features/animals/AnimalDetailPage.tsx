@@ -10,9 +10,11 @@ import { SectionTabs } from "@/components/common/SectionTabs";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Timeline, type TimelineItem } from "@/components/common/Timeline";
+import { useAuth } from "@/contexts/auth";
 import { parseAnimalId, paths } from "@/lib/entityPaths";
 import { fmtDate, fmtNumber } from "@/lib/format";
 import { readPregnancy } from "@/lib/pregnancy";
+import { getPermissions } from "@/lib/roleRoutes";
 import { useAllDonors, useAllSires, useAllTransfers, useDonorSummary, useFilteredList, useRecord } from "@/lib/resources";
 import type { Donor, Embryo, IVFBatch, OPUSession, Sire } from "@/lib/types";
 import { embryoColumns } from "@/features/embryos/embryoColumns";
@@ -44,11 +46,18 @@ function useLinkMaps() {
   return { maps, donorTag, sireName };
 }
 
+/** OPU, IVF batches and embryos are lab records: a veterinarian's profile leaves them out (DEC-82). */
+function useCanViewLab() {
+  const { user } = useAuth();
+  return getPermissions(user?.role).canViewLab;
+}
+
 function DonorProfile({ id }: { id: number }) {
   const donor = useRecord<Donor>(`donor:${id}`, `/donors/${id}`);
-  const summary = useDonorSummary(id);
-  const opu = useFilteredList<OPUSession>(`opu:donor:${id}`, "/opu-sessions/", { donor_id: id });
-  const embryos = useFilteredList<Embryo>(`embryos:donor:${id}`, "/embryos/", { donor_id: id });
+  const lab = useCanViewLab();
+  const summary = useDonorSummary(lab ? id : null);
+  const opu = useFilteredList<OPUSession>(lab ? `opu:donor:${id}` : null, "/opu-sessions/", { donor_id: id });
+  const embryos = useFilteredList<Embryo>(lab ? `embryos:donor:${id}` : null, "/embryos/", { donor_id: id });
   const all = useAllTransfers();
   const { maps, sireName } = useLinkMaps();
   const tag = donor.data?.tag_id;
@@ -90,6 +99,7 @@ function DonorProfile({ id }: { id: number }) {
         description={[d.breed, s?.age_years != null ? `${s.age_years.toFixed(1)} years` : null].filter(Boolean).join(" · ") || undefined}
         actions={<StatusBadge tone="info">Donor</StatusBadge>}
       />
+      {lab && (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="OPU sessions" value={s?.opu_sessions} loading={summary.loading} icon={Dna} />
         <MetricCard
@@ -109,6 +119,7 @@ function DonorProfile({ id }: { id: number }) {
           definition="Pregnant ÷ (pregnant + not pregnant) at the first check, over transfers of this donor's embryos. Withheld below 5 resolved transfers."
         />
       </div>
+      )}
       <SectionTabs
         label="Donor sections"
         tabs={[
@@ -181,7 +192,7 @@ function DonorProfile({ id }: { id: number }) {
               </Panel>
             ),
           },
-        ]}
+        ].filter((tab) => lab || (tab.key !== "opu" && tab.key !== "embryos"))}
       />
     </div>
   );
@@ -189,8 +200,9 @@ function DonorProfile({ id }: { id: number }) {
 
 function SireProfile({ id }: { id: number }) {
   const sire = useRecord<Sire>(`sire:${id}`, `/sires/${id}`);
-  const embryos = useFilteredList<Embryo>(`embryos:sire:${id}`, "/embryos/", { sire_id: id });
-  const batches = useFilteredList<IVFBatch>(`ivf:sire:${id}`, "/ivf-batches/", { sire_id: id });
+  const lab = useCanViewLab();
+  const embryos = useFilteredList<Embryo>(lab ? `embryos:sire:${id}` : null, "/embryos/", { sire_id: id });
+  const batches = useFilteredList<IVFBatch>(lab ? `ivf:sire:${id}` : null, "/ivf-batches/", { sire_id: id });
   const all = useAllTransfers();
   const { maps, donorTag } = useLinkMaps();
   const name = sire.data?.name;
@@ -204,8 +216,8 @@ function SireProfile({ id }: { id: number }) {
     <div className="space-y-5">
       <PageHeader eyebrow="Sire" title={s.name} description={[s.breed, s.semen_type].filter(Boolean).join(" · ") || undefined} actions={<StatusBadge tone="neutral">Sire</StatusBadge>} />
       <div className="grid gap-4 sm:grid-cols-3">
-        <MetricCard label="IVF batches" value={batches.data?.length} loading={batches.loading} icon={FlaskConical} />
-        <MetricCard label="Embryos" value={embryos.data?.length} loading={embryos.loading} icon={Beaker} />
+        {lab && <MetricCard label="IVF batches" value={batches.data?.length} loading={batches.loading} icon={FlaskConical} />}
+        {lab && <MetricCard label="Embryos" value={embryos.data?.length} loading={embryos.loading} icon={Beaker} />}
         <MetricCard label="Transfers" value={all.data ? transfers.length : undefined} loading={all.loading} icon={HeartPulse} />
       </div>
       <SectionTabs
@@ -264,7 +276,7 @@ function SireProfile({ id }: { id: number }) {
               </div>
             ),
           },
-        ]}
+        ].filter((tab) => lab || (tab.key !== "batches" && tab.key !== "embryos"))}
       />
     </div>
   );

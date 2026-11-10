@@ -48,7 +48,7 @@ export default function OperationsPanel({
               )}
             </div>
             <p className="mt-1.5 text-2xl font-semibold" style={{ color: "#2E3645" }}>
-              {data[tile.key] as number}
+              {(data[tile.key] as number | null) ?? "—"}
             </p>
           </div>
         );
