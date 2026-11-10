@@ -324,6 +324,10 @@ def role_headers(client, db_session, admin_org_id):
     return tokens
 
 
+# A 503 that says a model is not installed is a controlled answer (REL-3), as in tests/e2e/test_endpoints.py: model
+# files are not in git (PLAN 6.1), so a clean checkout such as CI has none.
+CONTROLLED_UNAVAILABLE = {"/health/ml", "/predict/model-info"}
+
 SIMPLE_READS = sorted(op.split(" ", 1)[1] for op, roles in ACCESS.items()
                       if op.startswith("GET ") and "{" not in op and roles != "public")
 
@@ -348,7 +352,8 @@ def test_the_running_server_answers_each_role_as_listed(client, role_headers, ro
     for path in SIMPLE_READS:
         status = client.get(path, headers=role_headers[role]).status_code
         allowed = code in ACCESS[f"GET {path}"] and (path, code) not in REFUSED_INSIDE
-        if (allowed and (status == 403 or status >= 500 and path != "/health/ml")) or (not allowed and status != 403):
+        controlled = status == 503 and path in CONTROLLED_UNAVAILABLE
+        if (allowed and (status == 403 or (status >= 500 and not controlled))) or (not allowed and status != 403):
             wrong.append((path, status))
     assert not wrong, wrong
 

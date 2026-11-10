@@ -94,9 +94,11 @@ def load_et_data(csv_path: Path | None = None) -> "pd.DataFrame":
     # Ensure pregnant column
     if "pregnant" not in df.columns:
         if "pc1_result" in df.columns:
-            df["pregnant"] = df["pc1_result"].fillna("").str.strip().str.upper().map(
-                {"P": 1, "PREGNANT": 1, "O": 0, "OPEN": 0}
-            )
+            # to_numeric: from pandas 3.1 an empty string column keeps its string dtype through map().
+            df["pregnant"] = pd.to_numeric(
+                df["pc1_result"].fillna("").str.strip().str.upper().map({"P": 1, "PREGNANT": 1, "O": 0, "OPEN": 0}),
+                errors="coerce",
+            ).astype("float64")
         else:
             df["pregnant"] = None
 

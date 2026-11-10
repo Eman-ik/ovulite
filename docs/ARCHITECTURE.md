@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.1, 10 November 2026 |
+| **Version** | 1.2, 11 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -276,7 +276,7 @@ retrained without the owner's approval (DEC-40).
 | Development | Backend and frontend run on this computer, against the PostgreSQL cluster in `.devdb/` ([RUNNING.md](RUNNING.md)) |
 | Docker | `docker-compose.yml` runs the database, backend and frontend; `docker-compose.literature.yml` adds the local language model |
 | Production | `docker-compose.prod.yml` adds Caddy for TLS. Details and gaps are in [DEPLOYMENT.md](DEPLOYMENT.md) |
-| CI | `.github/workflows/test.yml`; it has not run on GitHub yet ([STATUS.md](STATUS.md) MAINT-7) |
+| CI | `.github/workflows/test.yml`; runs on GitHub since 10 November 2026 ([STATUS.md](STATUS.md) MAINT-7) |
 
 ## 11. Where the code falls short of this architecture
 

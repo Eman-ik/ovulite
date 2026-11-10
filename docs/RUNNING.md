@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.3, 5 November 2026 |
+| **Version** | 1.4, 11 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -135,8 +135,8 @@ The live checks write records, so they run only against **`ovulite_qa`**, a copy
 listed as a **known gap** with the PLAN step that fixes it.
 
 **CI.** `.github/workflows/test.yml` runs these checks, except the screen walkthrough, on every pull request and on
-pushes to this branch and the default branch. **It has not run on GitHub yet:** this branch is not pushed. Its commands
-were run by hand on a clean copy of the tracked files. A clean copy has no model files or unpacked images, so it shows
+pushes to this branch and the default branch. It runs on GitHub since 10 November 2026 (the branch is pushed; the
+repository is private); STATUS.md MAINT-7 has its results. Its commands were also run by hand on a clean copy of the tracked files. A clean copy has no model files or unpacked images, so it shows
 fewer checks than this folder does:
 
 | Check | This folder | Clean copy |

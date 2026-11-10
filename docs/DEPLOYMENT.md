@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.1, 10 November 2026 |
+| **Version** | 1.2, 11 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. Docker does not start on the development computer, so none of this has been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -24,7 +24,7 @@ no backups and ships no model. Section 4 lists what has to change.
 | `frontend/Dockerfile` | Node 20; starts the Vite development server |
 | `Jenkinsfile` | Starts the application and runs Selenium tests from another repository. Left alone (DEC-63) |
 | `.github/workflows/deploy-prod.yml` | Runs on `main`, which does not exist; it deploys nothing. The owner decides its future (DECISIONS §9) |
-| `.github/workflows/test.yml` | CI. Not run on GitHub yet ([STATUS.md](STATUS.md) MAINT-7) |
+| `.github/workflows/test.yml` | CI. Runs on GitHub since 10 November 2026 ([STATUS.md](STATUS.md) MAINT-7) |
 
 ## 2. Settings
 

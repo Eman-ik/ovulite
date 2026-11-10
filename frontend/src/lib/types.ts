@@ -91,6 +91,7 @@ export interface OPUSession {
 export interface IVFBatch {
   ivf_batch_id: number;
   opu_id: number;
+  ivm_batch_id: number | null;
   opu_donor_tag: string | null;
   opu_date: string | null;
   sire_id: number | null;
@@ -486,6 +487,8 @@ export interface DashboardHighRiskTransfer {
 
 export interface DashboardAISummaryResponse {
   pending_predictions_count: number;
+  high_risk_total: number;
+  high_risk_threshold: number;
   high_risk_transfers: DashboardHighRiskTransfer[];
 }
 

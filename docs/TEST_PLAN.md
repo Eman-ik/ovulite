@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is tested, what "everything passes" means, where it stands today, and how it gets there. |
-| **Version** | 1.1, 10 November 2026 |
+| **Version** | 1.2, 11 November 2026 |
 | **Commands** | [RUNNING.md](RUNNING.md) §5. Results per requirement are in [STATUS.md](STATUS.md). |
 | **Changes** | Updated whenever a test layer, a known gap or a result changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -27,9 +27,9 @@ fail. Ovulite counts as passing only when all of these hold:
 
 | Layer | Where | Tests | What it proves |
 |---|---|---:|---|
-| Unit | `backend/tests/unit/` | 83 | Single functions: passwords, tokens, validation |
-| Integration | `backend/tests/integration/` | 173 | The API through a test client, with an in-memory database |
-| Regression | `backend/tests/regression/` | 99 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals |
+| Unit | `backend/tests/unit/` | 86 | Single functions: passwords, tokens, validation |
+| Integration | `backend/tests/integration/` | 181 | The API through a test client, with an in-memory database |
+| Regression | `backend/tests/regression/` | 105 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals |
 | Acceptance | `backend/tests/acceptance/` | 30 | SRS acceptance tests AT-1 to AT-10 |
 | Live API, every role | `backend/tests/e2e/` | 37 (61 cases across roles) | A running backend on a copy of the real data, called as each role |
 | Screen walkthrough, every role | `frontend/e2e/walkthrough.mjs` | 290 screen visits | Every screen opened as each role, plus signed out: no crash, no blank page, no forbidden data |
@@ -37,20 +37,20 @@ fail. Ovulite counts as passing only when all of these hold:
 | Dataset validation | `OVULITE_DATASETS/_audit/validate_datasets.py` | 80 checks | The datasets match the workbook and keep their rules |
 | Frontend unit | none | 0 | **Missing**: added in PLAN step 4.2 |
 | Type check, lint, build | `frontend/` | — | TypeScript types, code rules, a production build |
-| CI | `.github/workflows/test.yml` | — | All of the above except the walkthrough, on every change. **Not run on GitHub yet** |
+| CI | `.github/workflows/test.yml` | — | All of the above except the walkthrough, on every change. Runs on GitHub since 10 November 2026 |
 
 ## 3. Where it stands
 
 | Check | Date | Result |
 |---|---|---|
-| Backend tests | 10 Nov | **561 passed, 0 failed**, 82 skipped (10 min 22 s) |
-| ML tests | 10 Nov | 5 passed |
+| Backend tests | 11 Nov | **578 passed, 0 failed**, 82 skipped (9 min 25 s) |
+| ML tests | 11 Nov | 5 passed |
 | Frontend type check and lint | 10 Nov | 0 errors |
 | Frontend build | 10 Nov | Passed (2.4 s). On 9 November it first failed because Windows Smart App Control blocked the build tool's native file. Windows' log shows such blocks on 13, 30 and 31 October and twice on 9 November, with successful builds in between: intermittent, and not a code fault. On 10 November the same block stopped pytest at start-up, through `langsmith`'s pytest plugin, which the global Python loads and the project does not use; `-p no:langsmith_plugin` avoids it |
-| Live API checks | 10 Nov | **44 passed, 0 failed**, 17 known gaps (PLAN 2.1 closed 17) |
-| Screen walkthrough | 10 Nov | 290 visits, **0 unexpected failures**, 1 known gap; no screen asked for anything its role is refused |
+| Live API checks | 11 Nov | **46 passed, 0 failed**, 15 known gaps (PLAN 2.1 closed 17, PLAN 1.1 two more) |
+| Screen walkthrough | 11 Nov | 290 visits, **0 unexpected failures**, 1 known gap; no screen asked for anything its role is refused |
 | Dataset validation | 5 Nov | 80 of 80 |
-| CI on GitHub | — | Never run: the branch is not pushed |
+| CI on GitHub | 10 Nov | First run **failed**: backend 13 failed, 522 passed; the live job stopped building its database. Three causes, fixed on 11 November (SQLAlchemy 2.1's driver, pandas 3.1 on empty data, the role test and a missing model); the next run is the check |
 
 The 82 skipped backend tests:
 
@@ -69,7 +69,7 @@ removed. **The project passes only when this list is empty.**
 | PLAN | Requirements |
 |---|---|
 | 1.1 | FR1.6 (lockout) |
-| 2.2 | FR2.3, FR4.2, FR4.6, FR4.7, FR4.9 (two checks), FR4.15, FR4.28, FR7.28 (transfer rules) |
+| 2.2 | FR2.3, FR4.6, FR4.9 (two checks), FR4.15, FR4.28, FR7.28 (transfer rules) |
 | 2.3 | FR7.22 (analytics trends) |
 | 2.4 | FR5.8, FR5.9, FR5.22 (prediction honesty) |
 | 2.5 | FR1.9 (password length) |

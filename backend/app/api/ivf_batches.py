@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.ivf_batch import IVFBatch
+from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
@@ -67,10 +68,34 @@ def get_ivf_batch(ivf_batch_id: int, db: Session = Depends(get_db), current_user
     return _build_detail(b)
 
 
+def _check_ivm_stage(db: Session, organization_id: int, opu_id: Optional[int], ivm_batch_id: Optional[int]) -> None:
+    """SRS BR3.5: the lab sequence is OPU -> IVM -> IVF, so an IVF batch comes from an IVM batch of its own OPU
+    session. A missing IVM batch is refused by the caller where it is required (a new batch)."""
+    if ivm_batch_id is None:
+        return
+    # Another organization's record and a missing one get the same answer, in the tenancy check's words
+    # (app/services/tenancy.py), so the error says nothing about the other organization.
+    opu = db.query(OPUSession.opu_id).filter(
+        OPUSession.opu_id == opu_id, OPUSession.organization_id == organization_id
+    ).first()
+    if opu is None:
+        raise HTTPException(422, "opu_id does not identify a record in your organization")
+    ivm = db.query(IVMBatch).filter(
+        IVMBatch.ivm_batch_id == ivm_batch_id, IVMBatch.organization_id == organization_id
+    ).first()
+    if ivm is None:
+        raise HTTPException(422, "ivm_batch_id does not identify a record in your organization")
+    if ivm.opu_id != opu_id:
+        raise HTTPException(422, "The IVM batch does not belong to this OPU session.")
+
+
 @router.post("/", response_model=IVFBatchResponse, status_code=status.HTTP_201_CREATED)
 def create_ivf_batch(
     payload: IVFBatchCreate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
+    if payload.ivm_batch_id is None:
+        raise HTTPException(422, "Record the IVM batch for this OPU session before creating the IVF batch.")
+    _check_ivm_stage(db, current_user.organization_id, payload.opu_id, payload.ivm_batch_id)
     b = IVFBatch(**payload.model_dump(), organization_id=current_user.organization_id)
     db.add(b)
     db.commit()
@@ -87,7 +112,12 @@ def update_ivf_batch(
     ).first()
     if not b:
         raise HTTPException(status_code=404, detail="IVF batch not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    # Older batches without an IVM batch stay editable; a change of OPU session or IVM batch must still match.
+    if "opu_id" in changes or "ivm_batch_id" in changes:
+        _check_ivm_stage(db, current_user.organization_id, changes.get("opu_id", b.opu_id),
+                         changes.get("ivm_batch_id", b.ivm_batch_id))
+    for key, value in changes.items():
         setattr(b, key, value)
     db.commit()
     db.refresh(b)

@@ -21,7 +21,7 @@ item since is in the next section, and that section is kept current.
 | P8 password length | Open, PLAN 2.5 | Sign-up still asks for 8 |
 | P9 auth logging in the browser | Open, PLAN 2.5 | `AuthContext` and `GoogleAuthButton` log without a development-only guard |
 | P10 CORS list | No action | Informational, as written below |
-| New, 5 November: the repository is public | **Open, the owner's decision** | `Eman-ik/ovulite` is public. Its default branch holds the programme's workbook, with client names across its 38 sheets. A scan of the workbook and of the 43 commits not yet pushed found no phone number or email in the client data, no real password and no file over 20 MB. Pushing this branch would add the client, order and client-report files, the vet team's questions and this review. Recommendation: make the repository private first (DEC-16) |
+| New, 5 November: the repository is public | **Closed 10 November: private** (checked through GitHub's API); what was public before may have been copied | `Eman-ik/ovulite` is public. Its default branch holds the programme's workbook, with client names across its 38 sheets. A scan of the workbook and of the 43 commits not yet pushed found no phone number or email in the client data, no real password and no file over 20 MB. Pushing this branch would add the client, order and client-report files, the vet team's questions and this review. Recommendation: make the repository private first (DEC-16) |
 
 ## Fixed on this branch
 

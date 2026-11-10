@@ -31,14 +31,14 @@ def test_fr4_13_check_before_transfer_is_refused(client, headers, sample):
     assert response.status_code == 422
 
 
-@known_gap("FR4.2", "2.2")
 def test_fr4_2_used_embryo_is_refused(client, headers, sample):
     response = new_transfer(client, headers, embryo_id=sample["used"]["embryo_id"], recipient_id=sample["other_recipient"])
     assert response.status_code in (409, 422)
 
 
-@known_gap("FR4.7", "2.2")
 def test_fr4_7_exact_duplicate_is_refused(client, headers, sample):
+    # Refused because the embryo is already in a transfer (BR4.2): every exact duplicate repeats its embryo. A repeated
+    # ET number is refused by its unique key (409).
     used = sample["used"]
     response = new_transfer(client, headers, et_date=used["et_date"], embryo_id=used["embryo_id"],
                             recipient_id=used["recipient_id"])

@@ -27,15 +27,16 @@ def orgs(client, auth_headers, admin_org_id, db_session):
     }
 
 
-# (method, path, body built from organization B's own ids, field to point at organization A, kind of record)
+# (method, path, body built from organization B's own ids, field to point at organization A, kind of record).
+# Bodies meet the other rules too: an IVF batch names its IVM batch (BR3.5), a transfer its recipient (BR4.3).
 WRITES = [
     ("POST", "/opu-sessions/", lambda b: {"opu_date": D, "donor_id": b["donor"]}, "donor_id", "donor"),
     ("POST", "/opu-sessions/", lambda b: {"opu_date": D, "donor_id": b["donor"]}, "technician_id", "technician"),
     ("POST", "/opu-sessions/", lambda b: {"opu_date": D, "donor_id": b["donor"]}, "laboratory_id", "laboratory"),
-    ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"]}, "opu_id", "opu"),
-    ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"]}, "sire_id", "sire"),
-    ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"]}, "embryologist_id", "technician"),
-    ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"]}, "ivm_batch_id", "ivm"),
+    ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"], "ivm_batch_id": b["ivm"]}, "opu_id", "opu"),
+    ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"], "ivm_batch_id": b["ivm"]}, "sire_id", "sire"),
+    ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"], "ivm_batch_id": b["ivm"]}, "embryologist_id", "technician"),
+    ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"], "ivm_batch_id": b["ivm"]}, "ivm_batch_id", "ivm"),
     ("POST", "/embryos/", lambda b: {}, "donor_id", "donor"),
     ("POST", "/embryos/", lambda b: {}, "sire_id", "sire"),
     ("POST", "/embryos/", lambda b: {}, "opu_id", "opu"),
@@ -44,8 +45,8 @@ WRITES = [
     ("POST", "/protocol-logs/", lambda b: {}, "protocol_id", "protocol"),
     ("POST", "/protocol-logs/", lambda b: {}, "enrollment_id", "enrollment"),
     ("POST", "/protocol-logs/", lambda b: {}, "step_id", "step"),
-    ("POST", "/transfers/", lambda b: {"et_date": D}, "laboratory_id", "laboratory"),
-    ("POST", "/transfers/", lambda b: {"et_date": D}, "embryo_id", "embryo"),
+    ("POST", "/transfers/", lambda b: {"et_date": D, "recipient_id": b["recipient"]}, "laboratory_id", "laboratory"),
+    ("POST", "/transfers/", lambda b: {"et_date": D, "recipient_id": b["recipient"]}, "embryo_id", "free_embryo"),
     ("POST", "/recipients/", lambda b: {"tag_id": "REC-NEW"}, "laboratory_id", "laboratory"),
     ("POST", "/vet/enrollments", lambda b: {"recipient_id": b["unenrolled_recipient"], "protocol_id": b["protocol"],
                                             "start_date": D}, "technician_id", "technician"),

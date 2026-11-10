@@ -85,6 +85,16 @@ class ETTransferCreate(ETTransferBase):
     pass
 
 
+class ETTransferNew(ETTransferCreate):
+    """A new transfer: the recipient is required (SRS BR4.3, "a transfer without a recipient is rejected").
+
+    Not on ETTransferCreate: the update route validates a merged record through that class, and older rows
+    without a recipient must stay editable. The CL measure stays optional; the SRS does not require it.
+    """
+
+    recipient_id: int
+
+
 class ETTransferUpdate(BaseModel):
     et_number: Optional[int] = None
     lab: Optional[str] = None

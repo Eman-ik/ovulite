@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.6. |
-| **Version** | 1.9, 10 November 2026 (1.1 plus PLAN steps 0.2 to 0.6 and 2.1, and the documentation of 5 and 9 November; §7 has the latest test results) |
-| **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at the commit of 9 November 2026 (`e116ca8`) plus PLAN step 2.1, not yet committed. File paths below are on that branch. |
+| **Version** | 1.10, 11 November 2026 (1.1 plus PLAN steps 0.2 to 0.6, 2.1 and the first part of 1.1, and the documentation of 5 and 9 November; §7 has the latest test results) |
+| **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at `3b714d7` (PLAN step 2.1, pushed 10 November 2026) plus the first part of PLAN step 1.1. File paths below are on that branch. |
 | **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
 | **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
 | **Changes** | Updated at the end of every phase of work, following [Changing the documentation](README.md#changing-the-documentation). |
@@ -36,7 +36,7 @@ this repository has work towards the requirement which the development branch la
 | 1 Accounts and access | 9 | 11 | 5 | 0 | 1 | 26 |
 | 2 Core case, animal and client data | 15 | 18 | 25 | 1 | 0 | 59 |
 | 3 Laboratory and embryo bank | 3 | 8 | 11 | 0 | 1 | 23 |
-| 4 Veterinary: transfer and insemination | 5 | 8 | 22 | 1 | 0 | 36 |
+| 4 Veterinary: transfer and insemination | 6 | 9 | 20 | 1 | 0 | 36 |
 | 5 Pregnancy prediction | 10 | 5 | 9 | 1 | 1 | 26 |
 | 6 Embryo grading | 6 | 3 | 6 | 3 | 2 | 20 |
 | 7 Dashboard, analytics and public results | 14 | 8 | 10 | 2 | 0 | 34 |
@@ -45,13 +45,13 @@ this repository has work towards the requirement which the development branch la
 | 10 Reports, audit and export | 2 | 3 | 9 | 1 | 1 | 16 |
 | 11 Matching | 1 | 0 | 9 | 0 | 3 | 13 |
 | Non-functional | 23 | 22 | 11 | 24 | 1 | 81 |
-| **All requirements** | **103** | **91** | **128** | **36** | **10** | **368** |
+| **All requirements** | **104** | **92** | **126** | **36** | **10** | **368** |
 
 **The five gaps that matter most now**
 
-1. **Transfers break the rules the data depends on**: an embryo can be transferred twice, saving a transfer does not
-   mark the embryo Transferred, future dates are accepted, and nothing checks whether the recipient is pregnant or
-   awaiting a check (FR4.2, FR4.6, FR4.15, FR4.28).
+1. **Transfers still break rules the data depends on**: saving a transfer does not mark the embryo Transferred,
+   future dates are accepted, and nothing checks whether the recipient is pregnant or awaiting a check (FR4.6, FR4.15,
+   FR4.28). Since PLAN 1.1 an embryo can no longer be transferred twice (FR4.2, FR4.7).
 2. **Predictions are never linked to outcomes**: the screen does not send the transfer, so no prediction can be
    judged, and the "interval" it shows is fixed noise (FR5.5, FR5.8).
 3. **The schema cannot hold the programme's real data**: 57 insemination records, 20 orders, 35 clients, 135 pooled OPU
@@ -63,8 +63,10 @@ this repository has work towards the requirement which the development branch la
 Closed on 10 November (PLAN 2.1): viewers no longer reach any record. Every staff endpoint refuses them and every
 staff screen sends them to `/welcome`; the results page they will read is PLAN 5.1 (SEC-17, DEC-21).
 
-**Also urgent, outside the code:** the shared repository `Eman-ik/ovulite` is public, and its default branch holds the
-programme's workbook with client names (DEC-16). This branch is not pushed until the owner decides (DECISIONS.md §9).
+**Closed outside the code:** the shared repository `Eman-ik/ovulite` was public, with the programme's workbook and
+client names on its default branch (DEC-16). It is private (checked through GitHub's API on 10 November), and this
+branch was pushed that day with the owner's permission. Whatever was public before may have been copied; that cannot
+be checked.
 
 ---
 
@@ -72,7 +74,7 @@ programme's workbook with client names (DEC-16). This branch is not pushed until
 
 | Branch | Where | Tip | What it holds | State |
 |---|---|---|---|---|
-| `integration/ovulite-complete` | Local only, not pushed; **checked out in this folder** | The commit of PLAN step 0.5 | Four earlier local branches merged (the datasets and importer, the transfer-list fixes, the open-questions panel, the frontend restructure), the Phase 1 security repairs, the owner's access decisions, one organization, and PLAN steps 0.1 to 0.5 with the documents (DEC-75). Later changes stay uncommitted until the owner gives permission (DEC-56) | **Development branch** |
+| `integration/ovulite-complete` | Local and `origin` (pushed 10 November 2026, the repository being private); **checked out in this folder** | `3b714d7`, PLAN step 2.1 | Four earlier local branches merged (the datasets and importer, the transfer-list fixes, the open-questions panel, the frontend restructure), the Phase 1 security repairs, the owner's access decisions, one organization, and PLAN steps 0.1 to 0.5 with the documents (DEC-75). Later changes stay uncommitted until the owner gives permission (DEC-56) | **Development branch** |
 | `feat/admin-laboratory-ordinal-grading` | Local and `origin` (default) | `56cf6be` | The shared base | Never touched (DEC-60) |
 | `integration/inshal` | `origin` only | `53a68ae` | 26 commits on the shared base, the last 4 pushed on 18 October: model monitoring (migration 019), account security with lockout, password policy and resets (020), four roles (021), per-role dashboards, the SDS test plan as tests, nine workflow rules, form rules, IVM on the timeline | **Not in the development branch.** A merge would conflict in 28 files, and the four-role model and invitation-only sign-up contradict DEC-20, DEC-23 and SRS FR1.3 |
 
@@ -124,7 +126,7 @@ worktree was removed on 2 November (§8).
 | FR2.2 | Built | Donor, sire and recipient models carry these fields (not re-verified field by field) |
 | FR2.3 | Partly | ET number unique within the organization (migration `005`), but optional: QA 1 November saved four transfers without one, listed as "Transfer record 933 (no ET number)" |
 | FR2.4 | Built | Links to another organization's records are refused on every write path (`76b538c`) |
-| FR2.5 | Partly | Case timeline with review flags. The IVM stage is missing (*added on integration/inshal* `53a68ae`); undated events and thaws are not shown |
+| FR2.5 | Partly | Case timeline with review flags. Since PLAN 1.1 the API's timeline includes the IVM stage (`53a68ae`), checked from donor to transfer; the transfer page does not draw the timeline's events yet, and undated events and thaws are not shown |
 | FR2.6 | Built | Donor and recipient history on the case (60% release) |
 | FR2.7 | Partly | Search by ET number, embryo and sire; client and farm only as free text; no earlier tags |
 | FR2.8 | Partly | Filters by protocol, technician, PC1 result and data issue; farm and client are free text |
@@ -188,7 +190,7 @@ worktree was removed on 2 November (§8).
 | FR3.2 | Built | IVM batches (`models/ivm_batch.py`, `/lab`) |
 | FR3.3 | Partly | Semen type, no sorted sex |
 | FR3.4 | Partly | Stage, grade, status and lineage; no mixed lineage for pooled sessions |
-| FR3.5 | Partly | An IVF batch can skip IVM. *Fixed on integration/inshal* (`19ac319`) |
+| FR3.5 | Partly | PLAN 1.1: a new IVF batch needs an IVM batch of its own OPU session (422), and a change of session or IVM batch must still match (from `19ac319`); an embryo's OPU session and IVF batch must belong together (from `32b1c5f`). Not enforced: an embryo without an IVF batch |
 | FR3.6 | Built | Lab board, inventory and embryo timeline (`/lab`) |
 | FR3.7 | Partly | Statuses are In Culture, Transferable, Frozen, Assigned, Transferred and Discarded (not the SRS's names); a discard needs a reason; no Thawed state; QA 1 November: a transferred embryo stayed Transferable (FR4.6) |
 | FR3.8 | Partly | Inventory without owner or storage location |
@@ -213,12 +215,12 @@ worktree was removed on 2 November (§8).
 | ID | Status | Evidence or gap |
 |---|---|---|
 | FR4.1 | Built | Recipient evaluations (`/vet/recipients/{id}/evaluations`) |
-| FR4.2 | Not built | QA 1 November: transferring an embryo already marked Transferred was accepted (201) |
-| FR4.3 | Partly | Transfer recorded; no check that the recipient is active; farm and client as text. Found 10 November: the transfer form writes the embryo's stage and grade into the embryo record, which the API keeps for the lab since `6745d92`, so **a veterinarian cannot save a transfer whose embryo has a stage or grade** (live: `PUT /embryos/1` and `POST /embryos/` answer 403 to `qa_vet`). Choosing an existing embryo instead belongs with PLAN 2.2 |
+| FR4.2 | Partly | PLAN 1.1: an embryo already marked Transferred, or already in a transfer, is refused (409), on a new transfer and when a transfer is moved to another embryo; editing a transfer that keeps its own embryo still works. Live check passes. Not built: Reserved, Discarded, the thaw rule for frozen embryos, and a reservation the database enforces (PLAN 2.2) |
+| FR4.3 | Partly | Transfer recorded; since PLAN 1.1 a new transfer without a recipient is refused (BR4.3; older records stay editable); no check that the recipient is active; farm and client as text. Found 10 November: the transfer form writes the embryo's stage and grade into the embryo record, which the API keeps for the lab since `6745d92`, so **a veterinarian cannot save a transfer whose embryo has a stage or grade** (live: `PUT /embryos/1` and `POST /embryos/` answer 403 to `qa_vet`). Choosing an existing embryo instead belongs with PLAN 2.2 |
 | FR4.4 | Partly | Checks with number and result; no method |
 | FR4.5 | Built | Transfer history by recipient, embryo and case |
 | FR4.6 | Not built | QA 1 November: after its transfer a new embryo was still Transferable, so it can be used again (`api/transfers.py` never sets the status) |
-| FR4.7 | Not built | QA 1 November: an exact duplicate (same embryo, recipient and date) was accepted (201); only the ET number is unique |
+| FR4.7 | Built | PLAN 1.1: an exact duplicate (same embryo, recipient and date) is refused because its embryo is already in a transfer (409); a repeated ET number by its unique key (409). Live check passes. Two transfers with no embryo are not compared, as the SRS's triple names the embryo |
 | FR4.8 | Built | A Recheck is not counted as a result |
 | FR4.9 | Partly | QA 1 November: a calving recorded 100 days after transfer returned 500, and the transfer's outcome chain then failed with 400 on every read (audit F-01). Losses and calvings need a date, so 22 undated ones are held back |
 | FR4.10 | Partly | Protocol templates exist; no natural-heat type |
@@ -499,18 +501,18 @@ worktree was removed on 2 November (§8).
 | MAINT-2 | Built | Alembic migrations `001` to `018` |
 | MAINT-3 | Not built | — |
 | MAINT-4 | Partly | `CLAUDE.md` and `docs/` |
-| MAINT-5 | Partly | 5 November: 524 backend tests and 5 ML tests pass; live checks (DEC-58): `backend/tests/e2e/` (54 API checks for every role, 20 pass and 34 are known gaps naming their PLAN step) and `frontend/e2e/` (every screen for every role). No frontend unit tests. The live API checks are in the CI workflow, which has not run on GitHub yet (MAINT-7); the screen walkthrough is not in it |
+| MAINT-5 | Partly | 11 November: 578 backend tests and 5 ML tests pass; live checks (DEC-58): `backend/tests/e2e/` (61 API checks for every role, 46 pass and 15 are known gaps naming their PLAN step) and `frontend/e2e/` (every screen for every role). No frontend unit tests. The live API checks are in the CI workflow (MAINT-7); the screen walkthrough is not in it |
 | MAINT-6 | Built | Seeds, configuration and run registry recorded |
-| MAINT-7 | Partly | Written 5 November (PLAN 0.6): `.github/workflows/test.yml` runs on every pull request and on pushes to this branch and the default branch. Every command in it passed on a clean copy of the tracked files. **It has not run on GitHub:** this branch is not pushed, and the default branch gets the file only when merged. Linux, Python 3.11, PostgreSQL 15 and the install steps stay unproven until then. Formatting is not enforced (DEC-81) |
+| MAINT-7 | Partly | Written 5 November (PLAN 0.6): `.github/workflows/test.yml` runs on every pull request and on pushes to this branch and the default branch. First run on GitHub, 10 November (run 42887925352), after this branch was pushed: frontend job passed; backend 13 failed, 522 passed; the live job stopped while building its database. Three causes, all fixed: a fresh install takes SQLAlchemy 2.1, whose default PostgreSQL driver is psycopg 3, which the requirements lacked; pandas 3.1 keeps the string type when an empty column is mapped, so QC broke on an organization with no transfers; and the role-access test did not allow the controlled 503 of `/predict/model-info` when no model is installed. The next run is the check. Formatting is not enforced (DEC-81) |
 | MAINT-8 | Not built | — |
 | AIG-1 | Built | — |
 | AIG-2 | Built | — |
 | AIG-3 | Not built | See FR5.8 |
-| AIG-4 | Partly | See FR7.33 |
-| AIG-5 | Partly | Model version stored; the content hash was not checked |
+| AIG-4 | Partly | See FR7.33. PLAN 1.1: the dashboard's panel called transfers banded High "high-risk", in red; the band is a high predicted chance of pregnancy (target 1 = Pregnant), and it is now labelled so, with its true count rather than a list capped at 10 |
+| AIG-5 | Partly | Model version stored with each prediction. Since PLAN 1.1 (`43335bc`) the model files are checked against the SHA-256 hashes in their manifest, and the dashboard says whether they match; the hash is not stored with each prediction |
 | AIG-6 | Built | See FR5.7 |
 | AIG-7 | Not checked | — |
-| AIG-8 | Partly | The prediction page says the model is at chance |
+| AIG-8 | Partly | The prediction page and, since PLAN 1.1, the dashboard's Intelligence panel say the model is not distinguishable from chance, from its recorded evaluation (`/predict/performance`) |
 | AIG-9 | Built | See FR2.24 |
 | AIG-10 | Not checked | — |
 | AIG-11 | Built | Nothing retrains automatically |
@@ -595,7 +597,7 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 | F-10 empty literature collection | Open |
 | F-11 no frontend tests | Open |
 | Security review P1 to P10 | P1, P2, P3 and P6 done; P4, P5, the rest of P7, P8 and P9 are in PLAN 2.5; P10 needs no action ([SECURITY_REVIEW.md](SECURITY_REVIEW.md#where-these-stand-on-5-november-2026)) |
-| New, 5 November: the repository is public | Open, the owner's decision ([SECURITY_REVIEW.md](SECURITY_REVIEW.md#where-these-stand-on-5-november-2026)) |
+| New, 5 November: the repository is public | Closed 10 November: the repository is private ([SECURITY_REVIEW.md](SECURITY_REVIEW.md#where-these-stand-on-5-november-2026)) |
 
 ---
 
@@ -603,16 +605,16 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 
 | Item | Status |
 |---|---|
-| Backend tests | **561 passed, 82 skipped, 0 failed** on 10 November 2026 (10 min 22 s), after PLAN 2.1 (524 passed, 75 skipped on 5 November). 61 of the skips are the live checks, which run only against a running app. On a clean copy of the tracked files, which has no model files or unpacked images, measured on 5 November before step 2.1: **501 passed, 98 skipped, 0 failed**, in about 3.5 minutes. One earlier run of that took 73 minutes; it did not happen again, no test ran longer than 5 seconds on the rerun, and the cause is not known |
+| Backend tests | **578 passed, 82 skipped, 0 failed** on 11 November 2026 (9 min 25 s), with the first part of PLAN 1.1 (561 after PLAN 2.1 on 10 November; 524 on 5 November). This machine's venv also sees the global Python's packages; CI, which installs the newest allowed ones, is the stricter check (MAINT-7). 61 of the skips are the live checks, which run only against a running app. On a clean copy of the tracked files, which has no model files or unpacked images, measured on 5 November before step 2.1: **501 passed, 98 skipped, 0 failed**, in about 3.5 minutes. One earlier run of that took 73 minutes; it did not happen again, no test ran longer than 5 seconds on the rerun, and the cause is not known |
 | Dataset validation (`OVULITE_DATASETS/_audit/validate_datasets.py`) | **80 checks, all passed** on 5 November 2026. A separate rebuild matched the development database (§5) |
 | ML tests | 5 passed on 10 November 2026 |
-| Live API checks (`backend/tests/e2e/`) | 10 November 2026, on a fresh QA copy: **44 passed, 17 known gaps, 0 failed** (5 November: 20 passed, 34 known gaps). PLAN 2.1 closed 17 gaps and added 7 checks (veterinarians and the lab, grading, each role's dashboard). A first run, made while the full suite ran alongside, failed one check on a time-out: the researcher's first `/analytics/kpis` took 121 s; alone it takes 6.4 s in a new server and 0.03 s cached, and the rerun passed. The cause of the 121 s is not proven. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed. On a clean copy (5 November, before step 2.1), with a throwaway database built from the migrations and datasets: **19 passed, 4 skipped, 31 known gaps, 0 failed**. The prediction checks skip there, because model files are not in git (PLAN 6.1) |
-| Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 10 November 2026, after PLAN 2.1, run twice: **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 1 known gap open: FR7.22 (2.3). The viewer lands on `/welcome` and every staff screen sends them back; every lab screen refuses the veterinarian; and no screen, for any role, asked the API for something the role is refused. These three are now failures, not known gaps. The landing page is checked for any percentage and for the claims it used to make up |
+| Live API checks (`backend/tests/e2e/`) | 11 November 2026, on a fresh QA copy: **46 passed, 15 known gaps, 0 failed**. PLAN 1.1 closed FR4.2 and FR4.7; on 10 November PLAN 2.1 had closed 17 and added 7 checks (44 passed, 17 known gaps; 5 November: 20 passed, 34). A first run, made while the full suite ran alongside, failed one check on a time-out: the researcher's first `/analytics/kpis` took 121 s; alone it takes 6.4 s in a new server and 0.03 s cached, and the rerun passed. The cause of the 121 s is not proven. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed. On a clean copy (5 November, before step 2.1), with a throwaway database built from the migrations and datasets: **19 passed, 4 skipped, 31 known gaps, 0 failed**. The prediction checks skip there, because model files are not in git (PLAN 6.1) |
+| Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 11 November 2026, with the first part of PLAN 1.1 (and twice on 10 November, after PLAN 2.1): **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 1 known gap open: FR7.22 (2.3). The viewer lands on `/welcome` and every staff screen sends them back; every lab screen refuses the veterinarian; and no screen, for any role, asked the API for something the role is refused. These three are now failures, not known gaps. The landing page is checked for any percentage and for the claims it used to make up |
 | Embryo grader evaluation (not an application test) | 5 November 2026, nothing installed. Locked test, read once: **46 of 72 = 63.9% on three grades** (range 52.4 to 74.0%), against 40.5% for always guessing the commonest grade; 83.3% on poor against usable. Shuffled labels 38.8%. Scripts and results are in [the dataset card's folder](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md#evaluation-of-5-november-2026) |
 | SDS test plan as tests | Only on `integration/inshal` (`8a28345`) |
 | Frontend unit tests | None. The walkthrough above is the only frontend check |
 | Type check, lint and production build | All clean on 10 November 2026 (`tsc -p tsconfig.app.json`, `tsc -p tsconfig.node.json`, `eslint`, `vite build`) |
-| CI (`.github/workflows/test.yml`) | Written, and has **not run on GitHub** (MAINT-7). Three jobs: backend and ML tests with a Python error check; frontend type check, lint and build; live API checks on PostgreSQL. Tests that need `TEST_DATABASE_URL` stay skipped, and the screen walkthrough is not in it |
+| CI (`.github/workflows/test.yml`) | Three jobs: backend and ML tests with a Python error check; frontend type check, lint and build; live API checks on PostgreSQL. Tests that need `TEST_DATABASE_URL` stay skipped, and the screen walkthrough is not in it. First run on GitHub, 10 November (run 42887925352), after this branch was pushed: frontend job passed; backend 13 failed, 522 passed; the live job stopped while building its database. Three causes, all fixed: a fresh install takes SQLAlchemy 2.1, whose default PostgreSQL driver is psycopg 3, which the requirements lacked; pandas 3.1 keeps the string type when an empty column is mapped, so QC broke on an organization with no transfers; and the role-access test did not allow the controlled 503 of `/predict/model-info` when no model is installed. The next run is the check (MAINT-7) |
 | Code splitting | Screens load lazily (`frontend/src/App.tsx`) |
 
 ---

@@ -107,10 +107,14 @@ def _prepare_et_frame(df: pd.DataFrame) -> pd.DataFrame:
     ):
         df[name] = column(name).fillna("Unknown").astype(str).str.strip()
 
-    # Parse pregnancy outcome
-    df["pregnant"] = column("pc1_result").fillna("").astype(str).str.strip().map(
-        {"Pregnant": 1, "P": 1, "Open": 0, "O": 0, "Recheck": np.nan, "R": np.nan}
-    )
+    # Parse pregnancy outcome. to_numeric: from pandas 3.1, mapping an empty string column keeps the string dtype,
+    # and its mean() then raises (an organization with no transfers broke every QC endpoint in CI).
+    df["pregnant"] = pd.to_numeric(
+        column("pc1_result").fillna("").astype(str).str.strip().map(
+            {"Pregnant": 1, "P": 1, "Open": 0, "O": 0, "Recheck": np.nan, "R": np.nan}
+        ),
+        errors="coerce",
+    ).astype("float64")
 
     # Parse dates
     df["et_date"] = pd.to_datetime(column("et_date"), errors="coerce", dayfirst=True)

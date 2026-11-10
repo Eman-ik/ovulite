@@ -73,6 +73,8 @@ def seed_records(db_session, organization_id, tag):
     embryo = add(Embryo(donor_id=donor.donor_id, sire_id=sire.sire_id, opu_id=opu.opu_id, ivf_batch_id=ivf.ivf_batch_id,
                         **org))
     transfer = add(ETTransfer(et_date=DAY, recipient_id=recipient.recipient_id, embryo_id=embryo.embryo_id, **org))
+    # An embryo in no transfer: a new transfer may use it (SRS BR4.2 refuses one already in a transfer).
+    free_embryo = add(Embryo(donor_id=donor.donor_id, sire_id=sire.sire_id, **org))
     enrollment = add(SynchronizationEnrollment(recipient_id=recipient.recipient_id, protocol_id=protocol.protocol_id,
                                                start_date=DAY, status="Active", **org))
     log = add(ProtocolLog(transfer_id=transfer.transfer_id, protocol_id=protocol.protocol_id, **org))
@@ -82,4 +84,5 @@ def seed_records(db_session, organization_id, tag):
         "laboratory": laboratory.laboratory_id, "opu": opu.opu_id, "ivm": ivm.ivm_batch_id, "ivf": ivf.ivf_batch_id,
         "embryo": embryo.embryo_id, "transfer": transfer.transfer_id, "enrollment": enrollment.enrollment_id,
         "log": log.log_id, "donor_tag": donor.tag_id, "unenrolled_recipient": unenrolled.recipient_id,
+        "free_embryo": free_embryo.embryo_id,
     }
