@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.2, 11 November 2026 |
+| **Version** | 1.3, 11 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. Docker does not start on the development computer, so none of this has been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -38,6 +38,7 @@ Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.examp
 | `SECRET_KEY` | Signs the tokens | Production refuses a missing, published or short (under 32 characters) key |
 | `OVULITE_INITIAL_ADMIN_PASSWORD` | The first administrator's password in production | 12 characters or more; without it no administrator is created |
 | `OVULITE_ENABLE_DEMO_GOOGLE` | The password-less demonstration sign-in | Never in production; off unless `true` |
+| `OVULITE_LOCKOUT_MINUTES` | How long an account stays locked after five failed sign-ins (SRS FR1.6) | 15 by default; an administrator can unlock sooner |
 | `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID` | Google sign-in, backend and frontend | Optional; the button appears only when set |
 | `VITE_API_URL` | Where the frontend finds the backend | — |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS`, `ALGORITHM` | Token lifetimes and signing | Defaults 30 minutes, 7 days, HS256 |
@@ -72,7 +73,7 @@ Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is insta
 | **Plain ports stay open** next to Caddy | Bypasses HTTPS | Remove the `ports:` entries, as the overlay's comment says |
 | **CORS allows only localhost addresses** | A frontend on its own domain is refused | Serve the frontend and API from one origin, or make the list a setting (security review P10) |
 | **The rate limiter lives in each process** | With several workers each keeps its own count | A shared store, if more than one worker runs |
-| **Accounts have no lockout** | Passwords can be guessed | PLAN 2.5 |
+| **Sign-in is not throttled per address** | An attacker can still try five passwords per account every 15 minutes, across many accounts | PLAN 2.5 (FR1.22) |
 
 ## 5. Operations, once deployed
 

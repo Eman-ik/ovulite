@@ -47,6 +47,9 @@ export default function ViewerWelcomePage() {
             <LogOut className="h-4 w-4" aria-hidden />
             Sign out
           </button>
+          <Link to="/change-password" className="text-sm font-semibold text-[#2E3645] underline underline-offset-4">
+            Change password
+          </Link>
           <Link to="/" className="text-sm font-semibold text-[#2E3645] underline underline-offset-4">
             Ovulite home page
           </Link>

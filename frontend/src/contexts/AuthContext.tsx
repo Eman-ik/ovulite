@@ -10,6 +10,9 @@ const TOKEN_KEY = "ovulite_token";
 const REFRESH_TOKEN_KEY = "ovulite_refresh_token";
 const TOKEN_REFRESH_INTERVAL = 25 * 60 * 1000; // 25 minutes (5 min before 30 min expiry)
 
+/** After an administrator's reset the account must set a new password before anything else (SRS FR1.10). */
+const firstPage = (u: User) => (u.must_change_password ? "/change-password" : getRoleLandingPath(u.role));
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
@@ -150,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.log("[AuthContext] Got user profile:", userRes.data.username);
         setUser(userRes.data);
 
-        navigate(getRoleLandingPath(userRes.data.role));
+        navigate(firstPage(userRes.data));
       } catch (error) {
         console.error("[AuthContext] Login failed:", error);
         throw error;
@@ -168,6 +171,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const userRes = await api.get<User>("/auth/me", {
         headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      setUser(userRes.data);
+      navigate(firstPage(userRes.data));
+    },
+    [navigate],
+  );
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      const res = await api.post<{ access_token: string; refresh_token: string }>("/auth/change-password", {
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      // The old session is over; keep the fresh one the server returned.
+      localStorage.setItem(TOKEN_KEY, res.data.access_token);
+      localStorage.setItem(REFRESH_TOKEN_KEY, res.data.refresh_token);
+      setToken(res.data.access_token);
+      setRefreshToken(res.data.refresh_token);
+      const userRes = await api.get<User>("/auth/me", {
+        headers: { Authorization: `Bearer ${res.data.access_token}` },
       });
       setUser(userRes.data);
       navigate(getRoleLandingPath(userRes.data.role));
@@ -196,7 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, loginFromGoogle, logout }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, loginFromGoogle, logout, changePassword }}>
       {children}
     </AuthContext.Provider>
   );

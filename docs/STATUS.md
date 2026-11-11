@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.6. |
-| **Version** | 1.10, 11 November 2026 (1.1 plus PLAN steps 0.2 to 0.6, 2.1 and the first part of 1.1, and the documentation of 5 and 9 November; §7 has the latest test results) |
+| **Version** | 1.11, 11 November 2026 (1.1 plus PLAN steps 0.2 to 0.6, 2.1 and most of 1.1, and the documentation of 5 and 9 November; §7 has the latest test results) |
 | **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at `3b714d7` (PLAN step 2.1, pushed 10 November 2026) plus the first part of PLAN step 1.1. File paths below are on that branch. |
 | **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
 | **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
@@ -33,7 +33,7 @@ this repository has work towards the requirement which the development branch la
 
 | Area | Built | Partly | Not built | Not checked | Removed | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 Accounts and access | 10 | 10 | 5 | 0 | 1 | 26 |
+| 1 Accounts and access | 12 | 9 | 4 | 0 | 1 | 26 |
 | 2 Core case, animal and client data | 15 | 18 | 25 | 1 | 0 | 59 |
 | 3 Laboratory and embryo bank | 3 | 8 | 11 | 0 | 1 | 23 |
 | 4 Veterinary: transfer and insemination | 6 | 9 | 20 | 1 | 0 | 36 |
@@ -45,7 +45,7 @@ this repository has work towards the requirement which the development branch la
 | 10 Reports, audit and export | 2 | 3 | 9 | 1 | 1 | 16 |
 | 11 Matching | 1 | 0 | 9 | 0 | 3 | 13 |
 | Non-functional | 23 | 22 | 11 | 24 | 1 | 81 |
-| **All requirements** | **105** | **91** | **126** | **36** | **10** | **368** |
+| **All requirements** | **107** | **90** | **125** | **36** | **10** | **368** |
 
 **The five gaps that matter most now**
 
@@ -56,8 +56,8 @@ this repository has work towards the requirement which the development branch la
    judged, and the "interval" it shows is fixed noise (FR5.5, FR5.8).
 3. **The schema cannot hold the programme's real data**: 57 insemination records, 20 orders, 35 clients, 135 pooled OPU
    sessions with their 136 IVF batches, and 22 undated losses and calvings are held back from the import (§5).
-4. **Accounts have no lockout** (FR1.6): it needs three columns on `users`, waiting for the owner's approval (PLAN 1.1).
-   Passwords now need 10 characters everywhere (FR1.9).
+4. **The pregnancy model does not beat chance** in its recorded evaluation (AIG-8), and model files are not in git, so a
+   clean checkout has none (PLAN 6.1, 6.2). Since PLAN 1.1 accounts lock after five failed sign-ins (FR1.6).
 5. **A veterinarian cannot save a transfer whose embryo has a stage or grade**: the form writes the embryo record,
    which only the lab may change (FR4.3, found 10 November; with PLAN 2.2).
 
@@ -97,11 +97,11 @@ worktree was removed on 2 November (§8).
 | FR1.3 | Built | `ck_users_role` allows the five roles plus the synonyms `organization_admin` and `et team` (`backend/app/models/user.py`) |
 | FR1.4 | Built | PLAN 2.1 (10 November): every one of the 183 operations is listed with the roles that reach it in `backend/tests/regression/test_role_access.py`, which fails on any operation added without a decision and calls each read as each role; checks there pin the owner's rules (viewers reach no record, veterinarians no lab work, researchers change nothing). Lab, analytics, research and staff routers are guarded in `app/main.py` |
 | FR1.5 | Built | Logout and password reset end sessions; refresh credentials rotate; a replayed one is refused (Phase 1, `ab463b3`) |
-| FR1.6 | Not built | No lockout: in the 1 November QA session a correct sign-in succeeded after six wrong passwords. *On integration/inshal* (`307d1ee`) |
+| FR1.6 | Built | PLAN 1.1 (11 November; migration `019_account_security`, DEC-86): five consecutive failed sign-ins lock the account for `OVULITE_LOCKOUT_MINUTES` (15 by default). A locked account is refused before its password is checked, an unknown username never reads as locked, and a successful sign-in clears the count. An administrator unlocks it from Settings › Users (`POST /admin/users/{id}/unlock`, audited). Live check passes |
 | FR1.7 | Not built | No inactivity handling in the frontend |
 | FR1.8 | Removed | — |
 | FR1.9 | Built | PLAN 1.1 (11 November): one rule, `app/auth/password_policy.py`, on every path that sets a password here: sign-up, an administrator creating an account, and an administrator's reset. At least 10 characters, at most 128, and 35 very common passwords refused (among them `ovulite2026`, the development password published in this repository), each with its reason. Adapted from `5f175c8`, whose rule (8 characters and four character classes) is not the SRS's. Changing one's own password and accepting an invitation do not exist yet; they must use the same rule |
-| FR1.10 | Partly | An administrator can reset a password. No self-service reset; the "Forgot password?" control that did nothing was removed on 5 November (PLAN 0.4). *Reset screens on integration/inshal* (`47966c9`) |
+| FR1.10 | Partly | An administrator resets a password, and since PLAN 1.1 the user must set a new one at the next sign-in: until then the API answers only `/auth/me`, sign-out and the change, and every screen leads to `/change-password`. No self-service reset by email link: it needs an email service, which does not exist, so the "Forgot password?" control stays removed (USE-13) |
 | FR1.11 | Partly | Format checked; email addresses are not unique regardless of letter case (audit S-12) |
 | FR1.12 | Partly | QA 1 November: sign-up creates an inactive viewer pending approval, and a request for `role=admin` is refused (403). The form asks only for name, email and password (since PLAN 1.1, "at least 10 characters"): no reason, phone or farm |
 | FR1.13 | Built | QA 1 November: creating an organization returns 410 for everyone; startup warns if more than one exists (`399bfd6`) |
@@ -112,7 +112,7 @@ worktree was removed on 2 November (§8).
 | FR1.18 | Partly | PLAN 2.1: approval grants only the viewer role; a request to approve with another role is refused (422), and a staff role is a separate, audited change. The queue has no applicant's reason, no count of waiting requests and no note |
 | FR1.19 | Partly | QA 1 November: an invitation was created (201), but no endpoint accepts one |
 | FR1.20 | Built | The role is read from the database on every request; a deactivated user's credentials are refused |
-| FR1.21 | Partly | A reset ends other sessions; users cannot change their own password |
+| FR1.21 | Built | PLAN 1.1: a reset or a change of password ends every other session (tokens carry the password's fingerprint); a change returns fresh tokens to the session that made it. Every role, viewers included, changes their own password at `/change-password` (`POST /auth/change-password`), with the FR1.9 rule |
 | FR1.22 | Partly | 120 requests a minute, only on `/predict`, `/grade`, `/analytics` and `/qc`; nothing on sign-in; forwarding headers trusted from anyone (audit S-08) |
 | FR1.23 | Partly | 5 November (PLAN 0.3): the demonstration login is off unless `OVULITE_ENABLE_DEMO_GOOGLE=true`, never works in production and has no button on the sign-up page. The real Google button shows only when a client ID is set, and now works: without `GoogleOAuthProvider` it blanked the page. Missing: a Google sign-up asks for no contact details or reason (PLAN 5.1) |
 | FR1.24 | Not built | — |
@@ -502,7 +502,7 @@ worktree was removed on 2 November (§8).
 | MAINT-2 | Built | Alembic migrations `001` to `018` |
 | MAINT-3 | Not built | — |
 | MAINT-4 | Partly | `CLAUDE.md` and `docs/` |
-| MAINT-5 | Partly | 11 November: 589 backend tests and 5 ML tests pass; live checks (DEC-58): `backend/tests/e2e/` (61 API checks for every role, 47 pass and 14 are known gaps naming their PLAN step) and `frontend/e2e/` (every screen for every role). No frontend unit tests. CI runs the backend, ML, frontend and live API checks on GitHub and passed on 11 November (MAINT-7); the screen walkthrough is not in it |
+| MAINT-5 | Partly | 11 November: 598 backend tests and 5 ML tests pass; live checks (DEC-58): `backend/tests/e2e/` (61 API checks for every role, 48 pass and 13 are known gaps naming their PLAN step) and `frontend/e2e/` (every screen for every role). No frontend unit tests. CI runs the backend, ML, frontend and live API checks on GitHub and passed on 11 November (MAINT-7); the screen walkthrough is not in it |
 | MAINT-6 | Built | Seeds, configuration and run registry recorded |
 | MAINT-7 | Partly | Written 5 November (PLAN 0.6): `.github/workflows/test.yml` runs on every pull request and on pushes to this branch and the default branch. Second run, 11 November (run 42900173575, commit `875764c`), after the three fixes: **all three jobs pass**. Backend 554 passed, 106 skipped (a clean checkout has no model files or images); ML 5 passed; live API on PostgreSQL 45 passed, 4 skipped, 12 known gaps. First run, 10 November (run 42887925352): frontend passed; backend 13 failed, 522 passed; the live job stopped while building its database. Three causes, fixed in `875764c`: a fresh install takes SQLAlchemy 2.1, whose default PostgreSQL driver is psycopg 3, which the requirements lacked; pandas 3.1 keeps the string type when an empty column is mapped, so QC broke on an organization with no transfers; and the role-access test did not allow the controlled 503 of `/predict/model-info` when no model is installed. Formatting is not enforced (DEC-81) |
 | MAINT-8 | Not built | — |
@@ -606,11 +606,11 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 
 | Item | Status |
 |---|---|
-| Backend tests | **589 passed, 82 skipped, 0 failed** on 11 November 2026 (7 min 30 s), with the first part of PLAN 1.1 and the password rule (561 after PLAN 2.1 on 10 November; 524 on 5 November). This machine's venv also sees the global Python's packages; CI, which installs the newest allowed ones, is the stricter check (MAINT-7). 61 of the skips are the live checks, which run only against a running app. On a clean copy of the tracked files, which has no model files or unpacked images, measured on 5 November before step 2.1: **501 passed, 98 skipped, 0 failed**, in about 3.5 minutes. One earlier run of that took 73 minutes; it did not happen again, no test ran longer than 5 seconds on the rerun, and the cause is not known |
+| Backend tests | **598 passed, 82 skipped, 0 failed** on 11 November 2026 (5 min 49 s), with PLAN 1.1's ports, the password rule and account security (561 after PLAN 2.1 on 10 November; 524 on 5 November). This machine's venv also sees the global Python's packages; CI, which installs the newest allowed ones, is the stricter check (MAINT-7). 61 of the skips are the live checks, which run only against a running app. On a clean copy of the tracked files, which has no model files or unpacked images, measured on 5 November before step 2.1: **501 passed, 98 skipped, 0 failed**, in about 3.5 minutes. One earlier run of that took 73 minutes; it did not happen again, no test ran longer than 5 seconds on the rerun, and the cause is not known |
 | Dataset validation (`OVULITE_DATASETS/_audit/validate_datasets.py`) | **80 checks, all passed** on 5 November 2026. A separate rebuild matched the development database (§5) |
 | ML tests | 5 passed on 10 November 2026 |
-| Live API checks (`backend/tests/e2e/`) | 11 November 2026, on a fresh QA copy: **47 passed, 14 known gaps, 0 failed**. PLAN 1.1 closed FR4.2, FR4.7 and FR1.9; on 10 November PLAN 2.1 had closed 17 and added 7 checks (44 passed, 17 known gaps; 5 November: 20 passed, 34). A first run, made while the full suite ran alongside, failed one check on a time-out: the researcher's first `/analytics/kpis` took 121 s; alone it takes 6.4 s in a new server and 0.03 s cached, and the rerun passed. The cause of the 121 s is not proven. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed. On a clean copy (5 November, before step 2.1), with a throwaway database built from the migrations and datasets: **19 passed, 4 skipped, 31 known gaps, 0 failed**. The prediction checks skip there, because model files are not in git (PLAN 6.1) |
-| Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 11 November 2026, with the first part of PLAN 1.1 (and twice on 10 November, after PLAN 2.1): **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 1 known gap open: FR7.22 (2.3). The viewer lands on `/welcome` and every staff screen sends them back; every lab screen refuses the veterinarian; and no screen, for any role, asked the API for something the role is refused. These three are now failures, not known gaps. The landing page is checked for any percentage and for the claims it used to make up |
+| Live API checks (`backend/tests/e2e/`) | 11 November 2026, on a fresh QA copy at migration 019: **48 passed, 13 known gaps, 0 failed**. PLAN 1.1 closed FR4.2, FR4.7, FR1.9 and FR1.6; on 10 November PLAN 2.1 had closed 17 and added 7 checks (44 passed, 17 known gaps; 5 November: 20 passed, 34). A first run, made while the full suite ran alongside, failed one check on a time-out: the researcher's first `/analytics/kpis` took 121 s; alone it takes 6.4 s in a new server and 0.03 s cached, and the rerun passed. The cause of the 121 s is not proven. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed. On a clean copy (5 November, before step 2.1), with a throwaway database built from the migrations and datasets: **19 passed, 4 skipped, 31 known gaps, 0 failed**. The prediction checks skip there, because model files are not in git (PLAN 6.1) |
+| Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 11 November 2026, with PLAN 1.1's ports and account security (also earlier that day, and twice on 10 November after PLAN 2.1): **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 1 known gap open: FR7.22 (2.3). The viewer lands on `/welcome` and every staff screen sends them back; every lab screen refuses the veterinarian; and no screen, for any role, asked the API for something the role is refused. These three are now failures, not known gaps. The landing page is checked for any percentage and for the claims it used to make up. The walkthrough does not cover the forced password change; a separate browser check did, on 11 November: after an administrator's reset the user signed in through the real form, was held on `/change-password` (another URL led back to it), set a new password, reached the home page with no request refused, and then signed in with no further change asked |
 | Embryo grader evaluation (not an application test) | 5 November 2026, nothing installed. Locked test, read once: **46 of 72 = 63.9% on three grades** (range 52.4 to 74.0%), against 40.5% for always guessing the commonest grade; 83.3% on poor against usable. Shuffled labels 38.8%. Scripts and results are in [the dataset card's folder](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md#evaluation-of-5-november-2026) |
 | SDS test plan as tests | Only on `integration/inshal` (`8a28345`) |
 | Frontend unit tests | None. The walkthrough above is the only frontend check |

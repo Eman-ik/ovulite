@@ -183,6 +183,8 @@ _PENDING_KEY = "ovulite_audit_pending"
 
 # Tables whose changes are privileged enough to audit. audit_events itself is
 # excluded — auditing the audit would recurse.
+_LOGIN_BOOKKEEPING = {"last_login", "failed_login_count", "locked_until"}
+
 AUDITED_TABLES = {
     "donors": "donor",
     "sires": "sire",
@@ -266,10 +268,10 @@ def _collect_audit_targets(session, _flush_context, _instances):  # pragma: no c
                 changed = _changed_fields(instance)
                 if not changed:
                     continue
-                if changed == ["last_login"]:
+                if set(changed) <= _LOGIN_BOOKKEEPING:
                     # Login bookkeeping, written before anyone is authenticated
-                    # — so it has no actor, and auth.login.success already
-                    # records the same event with one.
+                    # — so it has no actor, and auth.login.success, auth.login.failure
+                    # and auth.account.locked already record the same events with one.
                     continue
             # Deletes lose their identity after the flush, so capture it now.
             pending.append((instance, event_type, target_type, changed, _primary_key(instance)))

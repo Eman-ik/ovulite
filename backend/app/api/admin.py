@@ -292,6 +292,10 @@ def reset_password(
     """
     target = _owned(user_id, db, actor)
     target.password_hash = hash_password(payload.new_password)
+    # SRS FR1.10: the user sets a new password at the next sign-in. A reset also lifts a sign-in lock (FR1.6).
+    target.must_change_password = True
+    target.failed_login_count = 0
+    target.locked_until = None
     db.commit()
     record(
         db,
@@ -304,6 +308,31 @@ def reset_password(
     )
     db.commit()
     return None
+
+
+@router.post("/users/{user_id}/unlock", response_model=AdminUserResponse)
+def unlock_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    actor: User = Depends(require_role(*ADMIN_ROLES)),
+):
+    """Lift a sign-in lock left by repeated failed sign-ins (SRS BR1.6). Audited, like every account change."""
+    target = _owned(user_id, db, actor)
+    target.failed_login_count = 0
+    target.locked_until = None
+    db.commit()
+    record(
+        db,
+        "admin.user.unlocked",
+        actor=actor,
+        target_type="user",
+        target_id=target.user_id,
+        detail={"username": target.username},
+        message=f"Sign-in lock lifted for {target.username}",
+    )
+    db.commit()
+    db.refresh(target)
+    return target
 
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)

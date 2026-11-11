@@ -30,16 +30,18 @@ from app.database import get_db
 from app.models.token_blacklist import RevokedToken
 from app.database import SessionLocal
 from app.models.audit_event import (
+    AUTH_ACCOUNT_LOCKED,
     AUTH_LOGIN_FAILURE,
     AUTH_LOGIN_SUCCESS,
     AUTH_LOGOUT,
+    AUTH_PASSWORD_CHANGED,
     OUTCOME_DENIED,
     OUTCOME_FAILURE,
 )
 from app.models.user import User
 from app.services.audit import record, record_auth
 from app.models.organization import Organization, OrganizationMembership
-from app.schemas.auth import GoogleAuthRequest, TokenResponse, RefreshTokenRequest
+from app.schemas.auth import GoogleAuthRequest, PasswordChange, TokenResponse, RefreshTokenRequest
 from app.schemas.user import UserCreate, UserResponse
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
@@ -140,6 +142,21 @@ def ensure_default_admin(db: Session) -> bool:
     return True
 
 
+# SRS FR1.6: five consecutive failed sign-ins lock the account; BR1.6: it unlocks after a configurable period
+# (default 15 minutes) or when an administrator unlocks it (POST /admin/users/{id}/unlock).
+LOCKOUT_ATTEMPTS = 5
+LOCKED_MESSAGE = ("This account is locked after repeated failed sign-ins. Try again later, "
+                  "or ask an administrator to unlock it.")
+
+
+def lockout_minutes() -> int:
+    """OVULITE_LOCKOUT_MINUTES, 15 by default; a value that is not a whole number of minutes keeps the default."""
+    try:
+        return max(1, int(os.getenv("OVULITE_LOCKOUT_MINUTES", "15")))
+    except ValueError:
+        return 15
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(
     request: Request,
@@ -161,7 +178,23 @@ def login(
         )
         .first()
     )
+    now = datetime.now(timezone.utc)
+    # A locked account is refused before its password is checked, so a lock reveals nothing about the password.
+    # An unknown username is never "locked": it gets the same 401 as a wrong password.
+    if user is not None and user.locked_at(now):
+        record_auth(SessionLocal, AUTH_LOGIN_FAILURE, actor=user, actor_label=login_value, outcome=OUTCOME_DENIED,
+                    message="Account locked", request=request)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=LOCKED_MESSAGE)
+
     if user is None or not verify_password(form_data.password, user.password_hash):
+        locked_now = False
+        if user is not None:
+            user.failed_login_count = (user.failed_login_count or 0) + 1
+            if user.failed_login_count >= LOCKOUT_ATTEMPTS:
+                user.locked_until = now + timedelta(minutes=lockout_minutes())
+                user.failed_login_count = 0  # the next count starts after the lock
+                locked_now = True
+            db.commit()
         # Recorded on its own session: a failed login has no successful
         # transaction to ride along with, and it is the event most worth
         # keeping. The attempted identifier is kept; the password never is.
@@ -174,6 +207,10 @@ def login(
             message="Unknown user" if user is None else "Bad password",
             request=request,
         )
+        if locked_now:
+            record_auth(SessionLocal, AUTH_ACCOUNT_LOCKED, actor=user, actor_label=login_value,
+                        outcome=OUTCOME_DENIED, request=request,
+                        message=f"Locked for {lockout_minutes()} minutes after {LOCKOUT_ATTEMPTS} failed sign-ins")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",
@@ -193,8 +230,10 @@ def login(
         )
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=reason)
 
-    # Update last_login timestamp
-    user.last_login = datetime.now(timezone.utc)
+    # Update last_login timestamp; a successful sign-in ends the run of failures.
+    user.last_login = now
+    user.failed_login_count = 0
+    user.locked_until = None
     record(db, AUTH_LOGIN_SUCCESS, actor=user, target_type="user",
            target_id=user.user_id, request=request)
     db.commit()
@@ -215,6 +254,7 @@ def _issue_tokens_for(user: User, sid: str | None = None) -> TokenResponse:
         access_token=create_access_token(data={**claims, "role": user.role}),
         refresh_token=create_refresh_token(data=claims),
         organization_id=user.organization_id,
+        must_change_password=bool(user.must_change_password),
     )
 
 
@@ -369,6 +409,38 @@ def logout(
     db.commit()
     logger.info("User '%s' logged out", current_user.username)
     return None
+
+
+@router.post("/change-password", response_model=TokenResponse)
+def change_password(
+    payload: PasswordChange,
+    request: Request,
+    token: str = Depends(oauth2_scheme),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    """A signed-in user sets a new password (SRS FR1.21), also the way out of a forced change (FR1.10).
+
+    Every other session ends, because its tokens carry the old password's fingerprint; this one is revoked too, and
+    the answer is a fresh pair of tokens, so the user stays signed in here.
+    """
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The current password is not correct.")
+    problem = password_problem(payload.new_password)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    if verify_password(payload.new_password, current_user.password_hash):
+        raise HTTPException(status_code=422, detail="Choose a password different from the current one.")
+
+    current_user.password_hash = hash_password(payload.new_password)
+    current_user.must_change_password = False
+    claims = verify_token(token)
+    _revoke(db, claims.get("sid"))
+    record(db, AUTH_PASSWORD_CHANGED, actor=current_user, target_type="user",
+           target_id=current_user.user_id, request=request)
+    db.commit()
+    logger.info("User '%s' changed their password", current_user.username)
+    return _issue_tokens_for(current_user)
 
 
 @router.post("/seed", response_model=UserResponse, status_code=status.HTTP_201_CREATED)

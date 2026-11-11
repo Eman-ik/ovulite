@@ -5,6 +5,7 @@ import {
   Check,
   Clock,
   KeyRound,
+  LockOpen,
   Pencil,
   Plus,
   Search,
@@ -13,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import api from "@/lib/api";
+import { fmtDateTime } from "@/lib/format";
 import { useAuth } from "@/contexts/auth";
 import type {
   AdminUser,
@@ -52,6 +54,11 @@ function formatDate(value: string | null): string {
 }
 
 const MIN_PASSWORD_LENGTH = 10;
+
+/** A sign-in lock that has not run out yet (SRS FR1.6). */
+function isLocked(u: AdminUser): boolean {
+  return Boolean(u.locked_until && new Date(u.locked_until).getTime() > Date.now());
+}
 
 type Tab = "users" | "sites";
 
@@ -291,6 +298,14 @@ function UsersPanel() {
                           <X className="h-3.5 w-3.5" /> Deactivated
                         </span>
                       )}
+                      {isLocked(u) && (
+                        <div className="mt-1 text-xs font-medium text-[#9d3730]">
+                          Locked until {fmtDateTime(u.locked_until)} after repeated failed sign-ins
+                        </div>
+                      )}
+                      {u.must_change_password && (
+                        <div className="mt-1 text-xs text-[#3F4758]">Sets a new password at the next sign-in</div>
+                      )}
                     </td>
                     <td className="px-4 py-3 dash-muted">{formatDate(u.last_login)}</td>
                     <td className="px-4 py-3">
@@ -301,6 +316,20 @@ function UsersPanel() {
                           icon={KeyRound}
                           onClick={() => setResetting(u)}
                         />
+                        {isLocked(u) && (
+                          <IconButton
+                            label="Unlock sign-in"
+                            icon={LockOpen}
+                            onClick={() =>
+                              void run(
+                                async () => {
+                                  await api.post(`/admin/users/${u.user_id}/unlock`);
+                                },
+                                `${u.username} can sign in again.`,
+                              )
+                            }
+                          />
+                        )}
                         {u.active && (
                           <button
                             type="button"
@@ -446,7 +475,7 @@ function UsersPanel() {
                     new_password: password,
                   });
                 },
-                `Password reset for ${resetting.username}.`,
+                `Password reset for ${resetting.username}. They choose a new one at their next sign-in.`,
               );
               if (ok) setResetting(null);
             }}

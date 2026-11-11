@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, String, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -24,8 +24,22 @@ class User(Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default="true")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     last_login: Mapped[Optional[datetime]] = mapped_column()
+    # Sign-in lockout (SRS FR1.6) and the forced password change after an administrator's reset (FR1.10).
+    # Migration 019_account_security.
+    failed_login_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0", default=0)
+    locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false", default=False)
     organization = relationship("Organization", back_populates="users")
     memberships = relationship("OrganizationMembership", back_populates="user")
+
+    def locked_at(self, now: datetime) -> bool:
+        """Whether a sign-in lock is still running at `now`. SQLite returns naive datetimes, read as UTC."""
+        until = self.locked_until
+        if until is None:
+            return False
+        if until.tzinfo is None:
+            until = until.replace(tzinfo=timezone.utc)
+        return until > now
 
     @property
     def approval_status(self) -> str:

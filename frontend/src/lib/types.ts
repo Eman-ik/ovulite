@@ -936,6 +936,10 @@ export interface AdminUser {
   last_login: string | null;
   /** "pending" or "rejected" for a self sign-up awaiting, or refused, an admin's approval. */
   approval_status: "approved" | "pending" | "rejected";
+  /** Set while a sign-in lock runs after repeated failures (SRS FR1.6). */
+  locked_until?: string | null;
+  /** True after an administrator's reset, until the user sets a new password (FR1.10). */
+  must_change_password?: boolean;
 }
 
 /** A role plus what it actually grants, served from the same tuples the API

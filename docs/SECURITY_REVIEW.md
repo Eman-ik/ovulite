@@ -14,11 +14,11 @@ item since is in the next section, and that section is kept current.
 | P1 `ENVIRONMENT` fails open | Done | The API refuses to start without it (`app/auth/security.py`) |
 | P2 open sign-up | Done, option (a) | Sign-ups wait as inactive viewers until an administrator approves them (DEC-20) |
 | P3 demonstration Google login | Done (PLAN 0.3) | Off unless `OVULITE_ENABLE_DEMO_GOOGLE=true`, never in production, no button |
-| P4 login throttling | Open, PLAN 2.5 | The limiter still covers only `/predict`, `/grade`, `/analytics` and `/qc` |
+| P4 login throttling | Partly | Accounts lock after five failed sign-ins (PLAN 1.1, 11 November). Throttling per address and username is still open (PLAN 2.5); the limiter covers only `/predict`, `/grade`, `/analytics` and `/qc` |
 | P5 tokens in `localStorage` | Open, PLAN 2.5 | |
 | P6 Docker database on all interfaces | Done (PLAN 0.2) | Bound to 127.0.0.1 (SEC-19) |
 | P7 passwords in source | Partly, PLAN 2.5 | `alembic/env.py` and `app/database.py` are fixed (PLAN 0.3). `seed_demo_data.py`, `generate_predictions.py`, `check_db.py`, `api_audit_runner.py` and `prediction_audit_probe.py` still hold the documented password |
-| P8 password length | Open, PLAN 2.5 | Sign-up still asks for 8 |
+| P8 password length | Done (PLAN 1.1, 11 November) | 10 characters on every path, in the API and on the sign-up and change screens, and very common passwords refused (`app/auth/password_policy.py`) |
 | P9 auth logging in the browser | Open, PLAN 2.5 | `AuthContext` and `GoogleAuthButton` log without a development-only guard |
 | P10 CORS list | No action | Informational, as written below |
 | New, 5 November: the repository is public | **Closed 10 November: private** (checked through GitHub's API); what was public before may have been copied | `Eman-ik/ovulite` is public. Its default branch holds the programme's workbook, with client names across its 38 sheets. A scan of the workbook and of the 43 commits not yet pushed found no phone number or email in the client data, no real password and no file over 20 MB. Pushing this branch would add the client, order and client-report files, the vet team's questions and this review. Recommendation: make the repository private first (DEC-16) |

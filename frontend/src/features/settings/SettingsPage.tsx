@@ -45,7 +45,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings" description="Your account, your organisation, how records are interpreted, and which parts of OVULITE are live." />
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="Your account" description="Changing your name, email or password is done by an administrator; there is no self-service endpoint yet.">
+        <Panel title="Your account" description="Your name and email are changed by an administrator. Your password is yours to change.">
           <DetailList
             items={[
               { label: "Name", value: user?.full_name },
@@ -54,6 +54,7 @@ export default function SettingsPage() {
               { label: "Email", value: user?.email },
             ]}
           />
+          <Link to="/change-password" className="mt-4 mr-4 inline-block text-sm font-medium underline underline-offset-4">Change your password</Link>
           {permissions.canManageUsers && (
             <Link to="/settings/users" className="mt-4 inline-block text-sm font-medium underline underline-offset-4">Manage users and sites</Link>
           )}

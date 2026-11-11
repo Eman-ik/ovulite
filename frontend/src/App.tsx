@@ -15,6 +15,7 @@ const OvuliteLandingPage = lazy(() => import("@/features/landing/OvuliteLandingP
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
 const SignupPage = lazy(() => import("@/features/auth/SignupPage"));
 const ViewerWelcomePage = lazy(() => import("@/features/auth/ViewerWelcomePage"));
+const ChangePasswordPage = lazy(() => import("@/features/auth/ChangePasswordPage"));
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
 const TransfersPage = lazy(() => import("@/features/transfers/TransfersPage"));
 const TransferDetailPage = lazy(() => import("@/features/transfers/TransferDetailPage"));
@@ -106,6 +107,8 @@ function App() {
                 <Route element={<ProtectedRoute />}>
                   {/* A viewer is an outside prospect (DEC-21): signed in, shown no programme record. */}
                   <Route path="/welcome" element={<ViewerWelcomePage />} />
+                  {/* Every signed-in role, viewers included: their own password (SRS FR1.10, FR1.21). */}
+                  <Route path="/change-password" element={<ChangePasswordPage />} />
 
                   {/* The staff app. Viewers are sent to /welcome before the shell loads, so not even its topbar
                       asks the API for anything (PLAN step 2.1). */}

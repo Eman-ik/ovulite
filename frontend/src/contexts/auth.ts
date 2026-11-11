@@ -14,6 +14,8 @@ export interface User {
   email: string | null;
   active: boolean;
   created_at: string;
+  /** True after an administrator's reset, until the user sets a new password (SRS FR1.10). */
+  must_change_password?: boolean;
 }
 
 export interface AuthContextType {
@@ -23,6 +25,8 @@ export interface AuthContextType {
   login: (username: string, password: string) => Promise<void>;
   loginFromGoogle: (accessToken: string, refreshToken: string) => Promise<void>;
   logout: () => void;
+  /** Set a new password (SRS FR1.21); other sessions end, and this one continues with fresh tokens. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);

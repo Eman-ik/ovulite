@@ -36,6 +36,9 @@ def require_live_session(payload: dict, user: User) -> None:
         )
 
 
+PASSWORD_CHANGE_PATHS = ("/auth/me", "/auth/logout", "/auth/change-password")
+
+
 def get_current_user(
     request: Request,
     token: str = Depends(oauth2_scheme),
@@ -79,6 +82,12 @@ def get_current_user(
             detail="Token organization mismatch",
         )
     require_live_session(payload, user)
+    # After an administrator's reset (SRS FR1.10) the account can only see itself, sign out, or set its new password.
+    if user.must_change_password and not request.url.path.endswith(PASSWORD_CHANGE_PATHS):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Set a new password before continuing.",
+        )
 
     # Bind the actor for this request so the session-level audit listener can
     # attribute any write it observes. Done here rather than in middleware

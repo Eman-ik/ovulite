@@ -29,6 +29,7 @@ ACCESS = {
     "POST /admin/users/{user_id}/approve": "A",
     "POST /admin/users/{user_id}/password": "A",
     "POST /admin/users/{user_id}/reject": "A",
+    "POST /admin/users/{user_id}/unlock": "A",
     "GET /analytics/biomarkers": "AR",
     "GET /analytics/breeds": "AR",
     "GET /analytics/donors": "AR",
@@ -45,6 +46,7 @@ ACCESS = {
     "POST /auth/google": "public",
     "POST /auth/google/mock": "public",
     "POST /auth/login": "public",
+    "POST /auth/change-password": "AEVRW",
     "POST /auth/logout": "AEVRW",
     "GET /auth/me": "AEVRW",
     "POST /auth/refresh": "public",
@@ -259,7 +261,8 @@ def test_the_two_names_of_a_role_reach_the_same_operations():
         assert _actual((synonym,)) == _actual((role,)), synonym
 
 
-VIEWER_MAY = {"POST /auth/logout", "GET /auth/me", "GET /organizations/me"}
+# Their own account only: see it, sign out, change its password (FR1.21).
+VIEWER_MAY = {"POST /auth/logout", "GET /auth/me", "GET /organizations/me", "POST /auth/change-password"}
 
 
 def test_viewers_reach_nothing_inside_the_programme():
@@ -295,7 +298,8 @@ def test_programme_analytics_are_for_administrators_and_researchers():
     assert ACCESS["POST /analytics/run"] == "A"
 
 
-RESEARCHER_WRITES = {"POST /auth/logout", "POST /literature/query"}
+# Signing out and changing one's own password change no record; neither does asking the literature assistant.
+RESEARCHER_WRITES = {"POST /auth/logout", "POST /auth/change-password", "POST /literature/query"}
 
 
 def test_researchers_change_no_record():

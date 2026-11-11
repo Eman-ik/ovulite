@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, Bell, CalendarRange, ChevronDown, LogOut, Menu, Moon, Search, Settings, Sun, X } from "lucide-react";
+import { AlertTriangle, Bell, CalendarRange, ChevronDown, KeyRound, LogOut, Menu, Moon, Search, Settings, Sun, X } from "lucide-react";
 import api from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { canSee, NAV_SECTIONS, type NavItem } from "@/app/navigation";
@@ -398,6 +398,9 @@ function UserMenu() {
           <div className="my-1 border-t border-[var(--border)]" />
           <Link to="/settings" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[#F4F7F9]">
             <Settings className="h-4 w-4 text-[#3F4758]" aria-hidden /> Settings
+          </Link>
+          <Link to="/change-password" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[#F4F7F9]">
+            <KeyRound className="h-4 w-4 text-[#3F4758]" aria-hidden /> Change password
           </Link>
           <button type="button" onClick={toggleTheme} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[var(--foreground)] hover:bg-[#F4F7F9]">
             {theme === "light" ? <Moon className="h-4 w-4 text-[#3F4758]" aria-hidden /> : <Sun className="h-4 w-4 text-[#3F4758]" aria-hidden />}

@@ -1,7 +1,7 @@
 """Accounts and access, checked live (SRS Module 1, §2.3.1, SEC-1, SEC-17)."""
 import pytest
 
-from tests.e2e.helpers import PASSWORD, known_gap, login, unique
+from tests.e2e.helpers import PASSWORD, login, unique
 
 pytestmark = pytest.mark.e2e
 
@@ -70,7 +70,6 @@ def test_fr1_18_approval_grants_viewer_only(client, admin):
     assert (approved.status_code, approved.json()["role"]) == (200, "viewer")
 
 
-@known_gap("FR1.6", "1.1")
 def test_fr1_6_lockout_after_five_failures(client, admin):
     username = unique("qa_lockout")
     created = client.post("/admin/users", headers=admin, json={"username": username, "password": PASSWORD,

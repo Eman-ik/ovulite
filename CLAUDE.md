@@ -61,6 +61,11 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     one). Routers are guarded by group in `app/main.py` (`STAFF_ROLES`, `LAB_READ_ROLES`, `ANALYTICS_ROLES`).
     `tests/regression/test_role_access.py` lists every operation with its roles: a new endpoint fails it until you
     decide who may use it and add it there.
+  - Account security (PLAN 1.1, migration `019_account_security`, DEC-86): five failed sign-ins lock an account for
+    `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
+    `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
+    Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
+    `.devdb` database is at 019; its pre-migration backup is in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 

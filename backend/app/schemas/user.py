@@ -28,6 +28,8 @@ class UserResponse(BaseModel):
     email: Optional[str]
     active: bool
     created_at: datetime
+    # True after an administrator's reset, until the user sets a new password (SRS FR1.10).
+    must_change_password: bool = False
 
     model_config = {"from_attributes": True}
 

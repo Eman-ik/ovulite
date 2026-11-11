@@ -18,6 +18,15 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int = 1800  # 30 minutes in seconds
     organization_id: int | None = None
+    # After an administrator's reset the user must set a new password before anything else (SRS FR1.10).
+    must_change_password: bool = False
+
+
+class PasswordChange(BaseModel):
+    """A signed-in user changing their own password (SRS FR1.21)."""
+
+    current_password: str
+    new_password: str
 
 
 class RefreshTokenRequest(BaseModel):
