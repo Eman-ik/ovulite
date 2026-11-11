@@ -41,7 +41,17 @@ from app.services.dataset_import import (  # noqa: E402
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPECTED_HEAD = "018_embryo_ai_assessment"
+
+
+def expected_head() -> str:
+    """The newest migration in backend/alembic. Read from the migrations, not written here: a fixed name stopped this
+    importer, and the CI database build, at the first migration after it (019, 11 November 2026)."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    config = Config()
+    config.set_main_option("script_location", str(ROOT / "backend" / "alembic"))
+    return ScriptDirectory.from_config(config).get_current_head()
 
 
 def parse_args(argv=None):
@@ -65,8 +75,9 @@ def check_database(engine):
     if "alembic_version" in tables:
         with engine.connect() as connection:
             heads = [row[0] for row in connection.execute(text("SELECT version_num FROM alembic_version"))]
-        if EXPECTED_HEAD not in heads:
-            raise SystemExit(f"Database is at migration {heads}, expected {EXPECTED_HEAD}. Run `alembic upgrade head`.")
+        expected = expected_head()
+        if expected not in heads:
+            raise SystemExit(f"Database is at migration {heads}, expected {expected}. Run `alembic upgrade head`.")
 
 
 def main(argv=None) -> int:
