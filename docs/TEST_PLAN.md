@@ -50,7 +50,7 @@ fail. Ovulite counts as passing only when all of these hold:
 | Live API checks | 11 Nov | **48 passed, 0 failed**, 13 known gaps (PLAN 2.1 closed 17, PLAN 1.1 four more) |
 | Screen walkthrough | 11 Nov | 290 visits, **0 unexpected failures**, 1 known gap; no screen asked for anything its role is refused |
 | Dataset validation | 5 Nov | 80 of 80 |
-| CI on GitHub | 11 Nov | **All three jobs pass** (run 42900173575): backend 554 passed, 106 skipped; ML 5; live API 45 passed, 4 skipped, 12 known gaps. The first run (10 November) failed on three faults this machine could not show; they are fixed |
+| CI on GitHub | 12 Nov | **All three jobs pass** (run 43087893263): backend 574 passed, 106 skipped; ML 5; live API 47 passed, 4 skipped, 10 known gaps. Of four runs, the first failed on three faults this machine could not show, and the third on the importer naming an old migration; both are fixed |
 
 The 82 skipped backend tests:
 
