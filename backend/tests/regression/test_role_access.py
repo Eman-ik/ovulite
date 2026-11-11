@@ -1,4 +1,4 @@
-"""Regression: who reaches which part of the API (SRS §2.3.1, PLAN step 2.1).
+"""Regression: who reaches which part of the API (SRS FR1.4, §2.3.1; PLAN step 2.1).
 
 Viewers are outside prospects, yet on 1 November 2026 a viewer read 46 staff endpoints, from transfers to the lab
 board (SEC-17). Veterinarians could open lab work and run embryo grading, which the owner gave to the lab (DEC-82).

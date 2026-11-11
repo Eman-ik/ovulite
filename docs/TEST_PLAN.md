@@ -89,14 +89,14 @@ removed. **The project passes only when this list is empty.**
 
 ## 6. Traceability
 
-The SRS has 366 tracked requirements ([STATUS.md](STATUS.md)), 57 acceptance tests (AT-1 to AT-57) and 12 integration
+The SRS has 368 tracked requirements ([STATUS.md](STATUS.md)), 57 acceptance tests (AT-1 to AT-57) and 12 integration
 scenarios (IT-1 to IT-12).
 
 | | Today |
 |---|---|
 | Acceptance tests automated | **10 of 57** (AT-1 to AT-10) |
 | Integration scenarios automated | 0 of 12 |
-| Requirements named by at least one test | About 40; most tests do not name a requirement yet |
+| Requirements named by at least one test | **44 of 368** (12 November, counted from the test files). Of the 107 that STATUS marks Built, **13** are named by a test; the others rest on code reading, the QA session and tests that do not say which requirement they check |
 
 **How it is closed.** From now on each new test names its requirement. In PLAN step 7.1 a script lists every
 requirement with the tests that name it, and this section becomes that table, generated, so it cannot drift. Every
