@@ -1,0 +1,82 @@
+# Checking Ovulite yourself
+
+| | |
+|---|---|
+| **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
+| **Version** | 1.0, 12 November 2026 |
+| **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
+| **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
+
+---
+
+## 1. Start it
+
+From the repository folder, in PowerShell:
+
+```powershell
+.\scripts\start-qa-app.ps1
+```
+
+It starts the development database if needed, makes a fresh **copy** of it (`ovulite_qa`), and opens the backend and
+the frontend in two windows of their own. Everything you do while checking happens on the copy; the development data
+is not touched. Then open **http://localhost:5174**.
+
+It stops, without touching anything, if a server already uses port 8000 or 5174, or if a backend is connected to the
+development database (close that first). To stop the app, close the two windows. The database keeps running; stop it with
+`& "C:\Program Files\PostgreSQL\17\bin\pg_ctl.exe" -D .devdb\pgdata stop`.
+
+## 2. Logins on the copy
+
+| Role | Username | Password |
+|---|---|---|
+| Administrator | `admin` | `ovulite2026` |
+| Embryologist | `qa_lab` | `QaStrongPass2026!` |
+| Veterinarian | `qa_vet` | `QaStrongPass2026!` |
+| Researcher | `qa_research` | `QaStrongPass2026!` |
+| Viewer (an outside prospect) | `qa_viewer` | `QaStrongPass2026!` |
+
+The script creates the last four on each new copy.
+
+## 3. What each finished step changed, and how to see it
+
+Each row names who to sign in as, where to go, what to do and what you should see. The full record of each step is in
+[PLAN.md §3](PLAN.md#3-progress-log).
+
+| Step | What changed | How to see it |
+|---|---|---|
+| **2.1** Outsiders closed out | A viewer reaches no staff data; a veterinarian does no lab work | Sign in as `qa_viewer`: you land on **Welcome**. Type `localhost:5174/transfers` in the address bar: you are sent back to Welcome. Sign in as `qa_vet`: the sidebar has no OPU, IVF or quality-control entries, and `/lab/batches` shows no lab data |
+| **1.1** Account security | Lockout, password rules, own password change | Sign in as `qa_research` with a wrong password five times: the next attempt says "This account is locked after repeated failed sign-ins", even with the right password. As `admin`, **Settings › Users** › that user › **Unlock sign-in**. Account menu (top right) › **Change password**: a short or common password is refused |
+| **2.2** Transfer rules | ET number required; recipient availability; dates; the vet's transfer form | As `qa_vet`, **Embryo Transfers › New transfer**. Save with no ET number: "ET number is required". Save one transfer for a recipient, then start another for the same recipient: it is refused, naming the first transfer's ET number and date, because her first check is still awaited. A date after today is refused. The Embryo list offers only embryos the lab marked Transferable; after saving, that embryo no longer appears |
+| **2.3** Trends while results arrive | Months awaiting results are counted apart and marked incomplete | As `admin`, **Dashboard**: under each trend chart, a key explains the hollow points ("Incomplete: …"); the "Pregnant vs not pregnant" chart shows **No result yet** as its own part; the Pregnancy Rate card says how many results are behind it, with "low evidence" under 20. **Analytics**: the monthly table has *With a result* and *Awaiting a result* columns, recent months say "(incomplete)", a month with no result says "— no data". Set the top date range to January 2019 (no records): every rate card shows "—" and "No data for this selection" |
+| Funnel fix | No stage above 100% | **Analytics › Transfer Funnel**: Transferred 931 → Outcome Recorded 919 → Pregnant 263 on a fresh copy, each with its share of the stage before; the CL measure is listed underneath as recorded with the transfers |
+| **2.4** Prediction honesty | No invented interval; factors only from the case; refusal when key inputs are missing; estimate from the transfer | As `qa_vet`, type `1` in the search box at the top and press Enter on **ET 1**, then click **Estimate pregnancy chance**. The form opens filled from ET 1 ("Estimate for ET 1"). **Generate Prediction**: the result says "Stored against ET 1", Uncertainty "Not quantified" with the reason, lists the inputs not entered, and names factors with this case's values ("Embryo stage: 7"). Open **Pregnancy Prediction** directly, enter only CL size and embryo stage, generate: the screen names the missing key inputs instead of giving a number |
+| Token library (PyJWT) | Tokens signed and checked with PyJWT | Nothing to see on screen: signing in and staying signed in work as before. Its tests are `backend/tests/regression/test_token_library.py` |
+
+## 4. Let the computer check it
+
+With the app running (section 1), each of these takes the same steps a person would, or more:
+
+| Check | Command | What it proves | Time |
+|---|---|---|---|
+| **User journeys** | `cd frontend; npm run e2e:journeys` | Six journeys in a real browser: the embryologist, the veterinarian (form, rules, estimate from the transfer, a pregnancy check, the refusal that follows), the administrator (dashboard and analytics), the researcher (reads, changes nothing), the viewer (kept out), and the screen without a model. Prints PASS or FAIL per step; report and screenshots in `frontend\e2e\out\journeys\` | about 2 minutes |
+| Screen walkthrough | `cd frontend; npm run e2e:walkthrough` | Every one of 57 screens as each of the five roles, plus signed out: no error, no blank page, no refused request, no staff data for the viewer | about 15 minutes |
+| Live API checks | `cd backend; $env:OVULITE_E2E_URL = "http://127.0.0.1:8000"; .\venv\Scripts\python.exe -m pytest -p no:langsmith_plugin tests/e2e` | Every rule through the API as each role, on PostgreSQL | under a minute |
+| Backend tests | `cd backend; .\venv\Scripts\python.exe -m pytest -p no:langsmith_plugin` | About 800 tests, each naming the rule it checks | 5 to 10 minutes |
+| CI on GitHub | `gh run list --branch integration/ovulite-complete` (or the repository's **Actions** tab) | The same tests on a clean machine after every push | — |
+
+The latest results of each are in [STATUS.md §7](STATUS.md#7-tests-ci-and-build) and [TEST_PLAN.md §3](TEST_PLAN.md#3-where-it-stands).
+
+## 5. Where the work is recorded
+
+| Document | What it holds |
+|---|---|
+| [PLAN.md §3, Progress log](PLAN.md#3-progress-log) | **The implementation record**: every step, newest first, with what was done, what was found on the way, what was left out and why, the test results, and the documents changed |
+| [STATUS.md](STATUS.md) | Every requirement of the SRS, one row each: Built, Partly, Not built or Not checked, with the evidence. §1 has the totals per module and the five gaps that matter most |
+| [DECISIONS.md](DECISIONS.md) | Every decision, yours included (for example DEC-87 to DEC-89 of 12 November), and what is still waiting for one (§9) |
+| [TEST_PLAN.md](TEST_PLAN.md) | How it is tested, today's results, and the known gaps (requirements not built yet, each with the step that builds it) |
+| `git log` on `integration/ovulite-complete` | One commit per step, whose message says what changed and why |
+
+## 6. When something looks wrong
+
+Note the role you signed in as, the screen's address, what you did and what you saw (a screenshot helps), and ask. If
+it is a fault, it is fixed with a test that fails on it first, so it cannot come back unnoticed.

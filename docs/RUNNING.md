@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.4, 11 November 2026 |
+| **Version** | 1.5, 12 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -120,6 +120,8 @@ their own accounts in the QA database (§5).
 
 ## 5. Check your work
 
+To see the app as a user does, on a copy of the data with a login per role, run `.\scripts\start-qa-app.ps1` and follow [CHECKING.md](CHECKING.md). Today's results of every check are in [TEST_PLAN.md §3](TEST_PLAN.md#3-where-it-stands).
+
 | Check | Command | Notes |
 |---|---|---|
 | Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest tests` | In memory (SQLite), with a throwaway file for the app's own engine, whatever `DATABASE_URL` your shell has; about 10 minutes; the live e2e checks are skipped |
@@ -129,6 +131,7 @@ their own accounts in the QA database (§5).
 | Frontend build | `cd frontend && npx vite build` | Catches JSX structure errors the type check misses |
 | Live API checks, every role | `backend/tests/e2e/README.md` | Need the QA copy of the database and a running backend |
 | Screen walkthrough, every screen and role | `frontend/e2e/README.md` | Run after the live API checks |
+| User journeys, every role | `cd frontend && npm run e2e:journeys` | One person's work from start to finish in a real browser; creates the QA logins it needs ([CHECKING.md §4](CHECKING.md#4-let-the-computer-check-it)) |
 
 The live checks write records, so they run only against **`ovulite_qa`**, a copy made by
 `backend/tests/e2e/make_qa_db.py`; they refuse to run against `ovulite_dev`. A check of something not built yet is
@@ -137,7 +140,7 @@ listed as a **known gap** with the PLAN step that fixes it.
 **CI.** `.github/workflows/test.yml` runs these checks, except the screen walkthrough, on every pull request and on
 pushes to this branch and the default branch. It runs on GitHub since 10 November 2026 (the branch is pushed; the
 repository is private); STATUS.md MAINT-7 has its results. Its commands were also run by hand on a clean copy of the tracked files. A clean copy has no model files or unpacked images, so it shows
-fewer checks than this folder does:
+fewer checks than this folder does (counts of 5 November; today's are in TEST_PLAN §3):
 
 | Check | This folder | Clean copy |
 |---|---|---|

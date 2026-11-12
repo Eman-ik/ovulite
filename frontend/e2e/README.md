@@ -22,7 +22,7 @@ Settings (environment variables, all optional): `OVULITE_E2E_APP` (default `http
 
 | Fails the run | Reported as a known gap (with the PLAN step that fixes it) |
 |---|---|
-| A JavaScript exception on any screen | Analytics trends fail for a month without results (FR7.22, PLAN 2.3) |
+| A JavaScript exception on any screen | None open: PLAN 2.3 closed the last one (FR7.22) |
 | An API call that fails (server error, 400 or no response) | |
 | A viewer who signs in anywhere but `/welcome`, or stays on any staff screen (SEC-17, DEC-21) | |
 | A laboratory screen a veterinarian can open (DEC-82) | |
@@ -36,3 +36,18 @@ Settings (environment variables, all optional): `OVULITE_E2E_APP` (default `http
 | **A known gap that has closed** (remove it from `KNOWN_GAPS` and update docs/STATUS.md) | |
 
 Results go to `e2e/out/` (ignored by git): `report.md`, `report.json` and a screenshot of every screen visited.
+
+# User journeys
+
+`journeys.mjs` follows one person's work from start to finish as each role, in the same headless browser: the
+embryologist; the veterinarian (the transfer form and its rules, the pregnancy estimate from the transfer, a pregnancy
+check, the refusal that follows for a pregnant recipient); the administrator (dashboard and analytics); the researcher
+(reads everything, changes nothing); the viewer (kept out); and the estimate screen without a model. It refuses any
+database but the QA copy, and creates the QA logins it needs.
+
+```bash
+npm run e2e:journeys
+```
+
+The report (`report.md`, one line per step) and a screenshot per journey go to `e2e/out/journeys/`. The owner's guide
+to the same journeys, by hand, is [docs/CHECKING.md](../../docs/CHECKING.md).

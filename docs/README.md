@@ -16,13 +16,14 @@ in every document it affects, at the same time, and recorded in the [change log]
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 36 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.5, 12 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.1, 9 November 2026): part 1, the roles. Part 2 after the per-role prototype |
 | [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.16, 12 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.17, 12 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.17, 12 November 2026; sequence approved, DEC-57; Phases 0 and 1 and steps 2.1 to 2.4 done; next 2.5) |
-| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.9, 12 November 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.18, 12 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.18, 12 November 2026; sequence approved, DEC-57; Phases 0 and 1 and steps 2.1 to 2.4 done; next 2.5) |
+| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.10, 12 November 2026) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.4, 12 November 2026) |
 | [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.2, 11 November 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (9 November 2026) |
-| [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.4, 11 November 2026) |
+| [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.5, 12 November 2026) |
+| [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.0, 12 November 2026) |
 | [CANONICAL_ET_DICTIONARY.md](CANONICAL_ET_DICTIONARY.md) | The standard 58-field embryo-transfer record | Current. Generated from the code by `backend/scripts/export_canonical_dictionary.py`; do not edit by hand. |
 
 ## Proposals and working records
@@ -114,7 +115,7 @@ Where each topic is written down. When one of these changes, check every place i
 | What is built so far | — | every requirement | `STATUS.md` (one row per requirement; update when code or requirements change) |
 | What is done next, and in what order | — | — | `PLAN.md` (progress log updated at the end of every step), `DECISIONS.md` DEC-57 |
 | Development environment and database | — | §2.4 | `RUNNING.md`, `CLAUDE.md` (Running it), `.devdb/README.md`, `dev-env.ps1`, `.env.example`, `backend/.env.example` and `docker-compose.yml`, `DECISIONS.md` DEC-65, DEC-74, `STATUS.md` §5 |
-| Live checks (QA harness) | — | §8 | `backend/tests/e2e/README.md`, `frontend/e2e/README.md`, `RUNNING.md` §5, `DECISIONS.md` DEC-58, `STATUS.md` §7 |
+| Live checks (QA harness) | — | §8 | `backend/tests/e2e/README.md`, `frontend/e2e/README.md`, `CHECKING.md`, `scripts/start-qa-app.ps1`, `RUNNING.md` §5, `DECISIONS.md` DEC-58, `STATUS.md` §7 |
 | Continuous integration | — | MAINT-7 | `.github/workflows/test.yml`, `RUNNING.md` §5, `STATUS.md` §7, `DECISIONS.md` DEC-81, `CLAUDE.md` (Verification rules) |
 | What Ovulite is; what is in and out of scope | §5, §10 | §1.2, §2.5 | `DECISIONS.md` §1 |
 | One organization | §1, §15 | §1.2, FR1.13, CO-12, DR-15 | `CLAUDE.md` (tenancy notes) |
@@ -156,6 +157,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-12 | A way for the owner to check the work: `CHECKING.md` (what to try per step and what to see), `scripts/start-qa-app.ps1` (one command starts the app on a copy of the data, with a login per role) and `frontend/e2e/journeys.mjs` (six user journeys in a real browser, 36 steps). Corrected two stale lines: the walkthrough README still listed FR7.22 as a known gap, and RUNNING.md §5 quoted counts from 5 November without saying so | The owner asked to check the work and its user journeys in person | CHECKING.md 1.0 (new), RUNNING.md 1.5, STATUS 1.18 (§7), PLAN 1.18 (§3), TEST_PLAN 1.10, `frontend/e2e/README.md`, `CLAUDE.md` | — |
 | 2026-11-12 | Tokens are signed and checked with PyJWT instead of python-jose (unfixed CVEs); the algorithm setting accepts only HMAC | The owner's go-ahead on DEC-85's separate step (DEC-89) | STATUS 1.17, DECISIONS 1.16, PLAN 1.17, TEST_PLAN 1.9, ARCHITECTURE 1.5, DEPLOYMENT 1.4, `CLAUDE.md` | — |
 | 2026-11-12 | PLAN step 2.4: the pregnancy estimate shows no fixed-noise interval, explains only the inputs the case has, refuses near-empty inputs and lists what is missing, is offered from the transfer and stored against it, and says plainly when no model is installed; the screen stops inventing inputs and advice | PLAN step 2.4; QA of 1 November; a browser check | STATUS 1.16, DECISIONS 1.15, PLAN 1.16, TEST_PLAN 1.8, `CLAUDE.md` | — |
 | 2026-11-12 | The analytics funnel holds only nested stages and embryo utilization follows SRS BR7.1; the owner confirmed the ET-number rule (DEC-88) | The owner's go-ahead ("do every stuff") on the recommendations in PLAN §13 | STATUS 1.15, DECISIONS 1.14, PLAN 1.15, TEST_PLAN 1.7, `CLAUDE.md` | — |

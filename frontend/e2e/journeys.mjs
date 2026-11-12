@@ -1,0 +1,300 @@
+// User journeys: one person's work from start to finish, in a real browser, as each role (docs/CHECKING.md).
+// Drives headless Chrome over the DevTools protocol (Node 22+, no extra packages), like walkthrough.mjs.
+//
+//   node e2e/journeys.mjs            (npm run e2e:journeys)
+//
+// Runs only against the QA copy of the database (it refuses another), and creates the QA accounts it needs.
+// Records that are not the subject of a journey (a fresh recipient, the lab's embryo) are made through the API first.
+// Exit code 0 when every step passes. The report and screenshots go to e2e/out/journeys/.
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const OUT = join(import.meta.dirname, "out", "journeys");
+const APP = process.env.OVULITE_E2E_APP ?? "http://localhost:5174";
+const API = `http://127.0.0.1:${process.env.OVULITE_E2E_API_PORT ?? "8000"}`;
+const CHROME = process.env.CHROME_PATH ?? ["C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"]
+  .find((path) => existsSync(path));
+const ADMIN_PASSWORD = process.env.OVULITE_E2E_ADMIN_PASSWORD ?? "ovulite2026";
+const PASSWORD = "QaStrongPass2026!";
+const MARKER = "qa_e2e_marker";
+const DAY = 86400000;
+const iso = (offsetDays = 0) => new Date(Date.now() + offsetDays * DAY).toISOString().slice(0, 10);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const uniqueEt = () => 8_000_000 + Math.floor(Math.random() * 900_000);
+
+const results = [];
+let journey = "";
+const check = (name, ok, detail = "") => {
+  results.push({ journey, name, ok: Boolean(ok), detail: String(detail ?? "") });
+  console.log(`${ok ? "PASS" : "FAIL"} [${journey}] ${name}${detail && !ok ? ` (${detail})` : ""}`);
+};
+
+// ── API helpers (set-up and confirmation only) ────────────────────────────
+async function login(username, password) {
+  const response = await fetch(`${API}/auth/login`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ username, password }) });
+  return response.ok ? (await response.json()).access_token : null;
+}
+const adminToken = await login("admin", ADMIN_PASSWORD);
+if (!adminToken) throw new Error(`Could not sign in as admin at ${API}. Is the backend running on the QA copy?`);
+const admin = { Authorization: `Bearer ${adminToken}`, "Content-Type": "application/json" };
+const api = async (method, path, body, headers = admin) => {
+  const response = await fetch(`${API}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  return { status: response.status, data };
+};
+
+// Safety: write only to the QA copy, which holds the marker account make_qa_db.py adds.
+const users = await api("GET", `/admin/users?search=${MARKER}&page_size=100`);
+if (!(users.data?.items ?? []).some((u) => u.username === MARKER)) {
+  throw new Error(`The backend at ${API} does not use the QA copy (no ${MARKER} account). Run backend/tests/e2e/make_qa_db.py `
+    + "and point the backend at ovulite_qa (scripts/start-qa-app.ps1 does both). Nothing was written.");
+}
+// The QA accounts, made the way an administrator and a prospect would.
+for (const [username, role] of [["qa_lab", "embryologist"], ["qa_vet", "veterinarian"], ["qa_research", "researcher"]]) {
+  if (!(await login(username, PASSWORD))) {
+    await api("POST", "/admin/users", { username, password: PASSWORD, role, email: `${username}@ovulite-qa.org`, full_name: username });
+  }
+}
+if (!(await login("qa_viewer", PASSWORD))) {
+  const signedUp = await api("POST", "/auth/register", { username: "qa_viewer", password: PASSWORD,
+    email: "qa_viewer@ovulite-qa.org", full_name: "QA Viewer" }, { "Content-Type": "application/json" });
+  if (signedUp.data?.user_id) await api("POST", `/admin/users/${signedUp.data.user_id}/approve`);
+}
+
+// ── Browser helpers ────────────────────────────────────────────────────────
+if (!CHROME) throw new Error("No Chrome or Edge found; set CHROME_PATH");
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+const profile = mkdtempSync(join(tmpdir(), "ovulite-journeys-"));
+const chrome = spawn(CHROME, ["--remote-debugging-port=9337", "--headless=new", `--user-data-dir=${profile}`,
+  "--window-size=1366,1800", "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
+let targets = [];
+for (let i = 0; i < 60 && !targets.some((t) => t.type === "page"); i++) {
+  try { targets = await (await fetch("http://127.0.0.1:9337/json/list")).json(); } catch { await sleep(300); }
+}
+const ws = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
+await new Promise((resolve) => ws.addEventListener("open", resolve));
+let seq = 0;
+const pending = new Map();
+const refused = [];
+const listeners = [];
+ws.addEventListener("message", (event) => {
+  const message = JSON.parse(event.data);
+  if (message.id && pending.has(message.id)) { pending.get(message.id)(message); pending.delete(message.id); }
+  if (message.method === "Network.responseReceived") {
+    const { url, status } = message.params.response;
+    if (url.startsWith(API.replace("127.0.0.1", "localhost")) || url.startsWith(API)) {
+      if (status >= 400) refused.push(`${status} ${new URL(url).pathname}`);
+    }
+  }
+  for (const listener of listeners) listener(message);
+});
+const send = (method, params = {}) => new Promise((resolve) => { const id = ++seq; pending.set(id, resolve); ws.send(JSON.stringify({ id, method, params })); });
+const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
+const text = () => evaluate("document.body ? document.body.innerText : ''");
+const path = () => evaluate("location.pathname");
+const until = async (test, ms = 20000) => { for (let waited = 0; waited < ms; waited += 400) { if (await test()) return true; await sleep(400); } return false; };
+const waitText = (pattern, ms) => until(async () => pattern.test(await text()), ms);
+const shot = async (name) => {
+  const capture = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+  writeFileSync(join(OUT, `${name}.png`), Buffer.from(capture.result.data, "base64"));
+};
+const open = async (route, readyPattern) => {
+  await send("Page.navigate", { url: `${APP}${route}` });
+  if (readyPattern) await waitText(readyPattern); else await sleep(2500);
+};
+const setValue = (selector, value) => evaluate(`(() => { const el = ${selector};
+  if (!el) return false;
+  const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(String(value))});
+  el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+const byId = (id) => `document.getElementById(${JSON.stringify(id)})`;
+const clickButton = (pattern) => evaluate(`(() => { const b = [...document.querySelectorAll('button, a')].find(x => ${pattern}.test(x.textContent));
+  if (!b) return false; b.click(); return true; })()`);
+for (const domain of ["Page.enable", "Runtime.enable", "Network.enable"]) await send(domain);
+
+async function signIn(username, password) {
+  await send("Page.navigate", { url: `${APP}/login` });
+  await until(async () => await evaluate("!!document.getElementById('email')"));
+  await evaluate("localStorage.clear(); sessionStorage.clear(); true");
+  await send("Page.navigate", { url: `${APP}/login` });
+  await until(async () => await evaluate("!!document.getElementById('email')"));
+  await setValue(byId("email"), username);
+  await setValue(byId("password"), password);
+  await evaluate("document.getElementById('loginBtn').click(); true");
+  await until(async () => (await path()) !== "/login");
+  await sleep(1200);
+  return path();
+}
+
+// ── Set-up for the veterinarian's journey ─────────────────────────────────
+const labToken = await login("qa_lab", PASSWORD);
+const lab = { Authorization: `Bearer ${labToken}`, "Content-Type": "application/json" };
+const embryo = await api("POST", "/embryos/", { stage: 7, grade: 1, fresh_or_frozen: "Fresh", status: "Transferable" }, lab);
+const recipient = await api("POST", "/recipients/", { tag_id: `JOURNEY-${uniqueEt()}` });
+const etNumber = uniqueEt();
+const transferDate = iso(-30);
+// Another transfer, saved today and awaiting its first check: this month's figures are still incomplete (FR7.22).
+const waiting = await api("POST", "/recipients/", { tag_id: `JOURNEY-WAIT-${uniqueEt()}` });
+const awaiting = await api("POST", "/transfers/", { et_number: uniqueEt(), et_date: iso(0), recipient_id: waiting.data.recipient_id });
+const modelInfo = await api("GET", "/predict/model-info");
+const modelInstalled = modelInfo.status === 200;
+
+// ── 1. The embryologist ───────────────────────────────────────────────────
+journey = "Embryologist";
+check("signs in and lands on the dashboard", (await signIn("qa_lab", PASSWORD)) === "/dashboard");
+check("records the embryo the veterinarian will choose (through the API, set-up)", embryo.status === 201, embryo.status);
+await open("/lab", /Laboratory|IVF|OPU/);
+check("opens the laboratory with no request refused", refused.length === 0, refused.join(", "));
+await shot("1_embryologist_lab");
+
+// ── 2. The veterinarian ───────────────────────────────────────────────────
+journey = "Veterinarian";
+refused.length = 0;
+check("signs in and lands on the dashboard", (await signIn("qa_vet", PASSWORD)) === "/dashboard");
+await open("/transfers/new", /New ET Transfer/);
+await until(async () => (await evaluate(`[...${byId("embryo_id")}?.options ?? []].length`)) > 1);
+await setValue(byId("et_date"), transferDate);
+await evaluate(`${byId("saveBtn")}.click(); true`);
+check("is told the ET number is required (FR2.3)", await waitText(/ET number is required/, 5000));
+await setValue(byId("et_number"), etNumber);
+await until(async () => await evaluate(`[...${byId("recipient_id")}.options].some(o => o.value === '${recipient.data.recipient_id}')`));
+await setValue(byId("recipient_id"), recipient.data.recipient_id);
+check("finds the lab's Transferable embryo in the list (FR4.3)",
+  await evaluate(`[...${byId("embryo_id")}.options].some(o => o.value === '${embryo.data.embryo_id}')`));
+await setValue(byId("embryo_id"), embryo.data.embryo_id);
+// What a transfer records, and the key inputs of the estimate: CL size, heat day, protocol.
+await setValue(byId("cl_measure_mm"), 18);
+await setValue(byId("heat_day"), 7);
+await setValue(byId("protocol_id"), await evaluate(`[...${byId("protocol_id")}.options].find(o => o.value)?.value ?? ''`));
+await evaluate(`${byId("saveBtn")}.click(); true`);
+check("saves the transfer", await until(async () => (await path()) === "/transfers/manage", 10000), await path());
+const saved = (await api("GET", `/transfers/?et_number=${etNumber}`)).data?.items?.[0];
+check("the embryo is now Transferred (FR4.6)", (await api("GET", `/embryos/${embryo.data.embryo_id}`)).data?.status === "Transferred");
+
+await open(`/transfers/${saved?.transfer_id}`, new RegExp(`ET ${etNumber}`));
+check("the transfer's page names it by its ET number", new RegExp(`ET ${etNumber}`).test(await text()));
+check("the page offers the pregnancy estimate (FR5.6)", /Estimate pregnancy chance/.test(await text()));
+await shot("2_vet_transfer_page");
+await clickButton("/Estimate pregnancy chance/");
+if (modelInstalled) {
+  check("the estimate opens filled from the transfer (FR5.6)", await waitText(new RegExp(`Estimate for ET ${etNumber}`), 15000));
+  await clickButton("/Generate Prediction/");
+  check("the estimate is stored against the transfer (FR5.5)", await waitText(new RegExp(`Stored against ET ${etNumber}`), 20000));
+  const result = await evaluate(`(() => { const h = [...document.querySelectorAll('h3')].find(x => /Prediction Result/.test(x.textContent));
+    return h ? h.closest('.pp-glass-card').innerText : ''; })()`);
+  check("no interval is invented (FR5.8)", /Uncertainty\s*Not quantified/.test(result) && !/\(95%\)/.test(result));
+  check("the inputs not entered are listed (FR5.22)", /Inputs not entered/.test(result));
+  check("the factors name this case's inputs with its values (FR5.9)",
+    /(CL size: 18|Embryo stage: 7|Fresh or frozen: Fresh|Heat day: 7)/.test(result) && !/__/.test(result));
+  check("the model's limits are stated beside the number", /not distinguishable from chance|Method: /.test(result));
+  await shot("3_vet_estimate");
+} else {
+  check("without a model the screen says so (FR5.26)", await waitText(/no trained model is installed/, 15000));
+}
+
+await open(`/pregnancy/diagnosis?transfer=${saved?.transfer_id}`, /Record a diagnosis/);
+await setValue(`[...document.querySelectorAll('input[type=date]')].find(i => i.closest('label')?.textContent.trim().startsWith('Date'))`, iso(-31));
+await setValue(`[...document.querySelectorAll('select')].find(s => s.options[0]?.text === 'Choose the result')`, "Pregnant");
+await clickButton("/^Record$/");
+check("a check dated before the transfer is refused, with the reason (FR4.13)", await waitText(/cannot be dated before its transfer/, 8000));
+await setValue(`[...document.querySelectorAll('input[type=date]')].find(i => i.closest('label')?.textContent.trim().startsWith('Date'))`, iso(0));
+await setValue(`[...document.querySelectorAll('select')].find(s => s.options[0]?.text === 'Choose the result')`, "Pregnant");
+await clickButton("/^Record$/");
+const checks = await until(async () => ((await api("GET", `/vet/transfers/${saved?.transfer_id}/pregnancy-checks`)).data ?? []).length === 1, 10000);
+check("records the check, dated today, as Pregnant", checks);
+await shot("4_vet_check");
+
+await open("/transfers/new", /New ET Transfer/);
+await until(async () => await evaluate(`[...${byId("recipient_id")}.options].some(o => o.value === '${recipient.data.recipient_id}')`));
+await setValue(byId("et_date"), iso(0));
+await setValue(byId("et_number"), uniqueEt());
+await setValue(byId("recipient_id"), recipient.data.recipient_id);
+await evaluate(`${byId("saveBtn")}.click(); true`);
+check("cannot give the pregnant recipient another embryo, and is told which transfer holds her (FR4.15)",
+  await waitText(new RegExp(`recorded pregnant from ET ${etNumber}`), 8000));
+await shot("5_vet_refused");
+const expectedRefusals = refused.filter((r) => !/^(409|422) /.test(r));
+check("no other request was refused", expectedRefusals.length === 0, expectedRefusals.join(", "));
+
+// ── 3. The administrator ──────────────────────────────────────────────────
+journey = "Administrator";
+refused.length = 0;
+check("signs in and lands on the dashboard", (await signIn("admin", ADMIN_PASSWORD)) === "/dashboard");
+await waitText(/PREGNANCY RATE|Pregnancy Rate/, 20000);
+await until(async () => /with a result|No data for this selection/.test(await text()), 20000);
+await waitText(/Incomplete: some transfers from the last 60 days/, 20000);
+const dashboard = await text();
+check("the pregnancy rate shows its sample, never a bare figure (FR7.7)", /with a result/.test(dashboard));
+check("the trends key their incomplete periods (FR7.22)", /Incomplete: some transfers from the last 60 days/.test(dashboard));
+check("the gallery shows 'No result yet' apart from 'Not pregnant' (FR7.22)", /No result yet/.test(dashboard) && !/Not pregnant \/ no result yet/.test(dashboard));
+await shot("6_admin_dashboard");
+await open("/analytics", /Transfer Funnel[\s\S]*Pregnant/);
+const analytics = await text();
+const shares = [...analytics.matchAll(/([\d.]+)% of previous stage/g)].map((m) => Number(m[1]));
+check("the funnel never exceeds 100% of the stage before (FR7.3)", shares.length > 0 && shares.every((v) => v <= 100), shares.join(", "));
+check("this month, with a transfer awaiting its check, is marked incomplete (FR7.22)",
+  awaiting.status === 201 && new RegExp(`${iso(0).slice(0, 7)}\\s*\\(incomplete\\)`).test(analytics), awaiting.status);
+await shot("7_admin_analytics");
+await open("/settings/users", /qa_vet/);
+check("sees the users, including the QA accounts", /qa_vet/.test(await text()));
+check("no request was refused", refused.length === 0, refused.join(", "));
+
+// ── 4. The researcher ─────────────────────────────────────────────────────
+journey = "Researcher";
+refused.length = 0;
+check("signs in and lands on the dashboard", (await signIn("qa_research", PASSWORD)) === "/dashboard");
+await open("/analytics", /Transfer Funnel/);
+check("reads the analytics", /Transfer Funnel/.test(await text()));
+await open(`/transfers/${saved?.transfer_id}`, new RegExp(`ET ${etNumber}`));
+const researcherView = await text();
+check("reads the transfer but is offered no edit and no estimate (reads all, changes none)",
+  new RegExp(`ET ${etNumber}`).test(researcherView) && !/Estimate pregnancy chance/.test(researcherView) && !/\bEdit\b/.test(researcherView));
+check("no request was refused", refused.length === 0, refused.join(", "));
+
+// ── 5. The viewer ─────────────────────────────────────────────────────────
+journey = "Viewer";
+refused.length = 0;
+check("signs in and lands on the welcome page, not the staff screens (SEC-17)", (await signIn("qa_viewer", PASSWORD)) === "/welcome");
+await open("/transfers", null);
+check("is sent back from the transfer records", (await path()) === "/welcome", await path());
+await shot("8_viewer");
+
+// ── 6. Without a model (the server's answer replayed in the browser) ─────
+journey = "No model installed";
+await signIn("qa_vet", PASSWORD);
+await send("Fetch.enable", { patterns: [{ urlPattern: "*predict/model-info*", requestStage: "Request" }] });
+listeners.push((message) => {
+  if (message.method !== "Fetch.requestPaused") return;
+  const cors = [{ name: "Access-Control-Allow-Origin", value: new URL(APP).origin }, { name: "Access-Control-Allow-Credentials", value: "true" },
+    { name: "Access-Control-Allow-Headers", value: "*" }, { name: "Content-Type", value: "application/json" }];
+  const body = Buffer.from(JSON.stringify({ detail: "Prediction is not available: no trained model is installed" })).toString("base64");
+  send("Fetch.fulfillRequest", message.params.request.method === "OPTIONS"
+    ? { requestId: message.params.requestId, responseCode: 204, responseHeaders: cors }
+    : { requestId: message.params.requestId, responseCode: 503, responseHeaders: cors, body });
+});
+await open("/ai/pregnancy-prediction", /no trained model is installed/);
+check("the estimate screen says no trained model is installed (FR5.26)", /Prediction is not available: no trained model is installed/.test(await text()));
+check("and offers no estimate", await evaluate("[...document.querySelectorAll('button')].find(b => /Generate Prediction/.test(b.textContent))?.disabled === true"));
+await send("Fetch.disable");
+
+// ── Report ────────────────────────────────────────────────────────────────
+ws.close();
+chrome.kill();
+await sleep(800);
+rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 });
+const failed = results.filter((r) => !r.ok);
+const lines = [`# User journeys — ${new Date().toISOString().slice(0, 16).replace("T", " ")}`, "",
+  `${results.length - failed.length} of ${results.length} steps passed. App ${APP}, API ${API}. Screenshots: e2e/out/journeys/.`, "",
+  "| Journey | Step | Result |", "|---|---|---|",
+  ...results.map((r) => `| ${r.journey} | ${r.name} | ${r.ok ? "pass" : `**FAIL** ${r.detail}`} |`), ""];
+writeFileSync(join(OUT, "report.md"), lines.join("\n"));
+console.log(`\n${results.length - failed.length} of ${results.length} steps passed. Report: e2e/out/journeys/report.md`);
+process.exit(failed.length ? 1 : 0);
