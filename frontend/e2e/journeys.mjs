@@ -14,6 +14,8 @@ import { join } from "node:path";
 const OUT = join(import.meta.dirname, "out", "journeys");
 const APP = process.env.OVULITE_E2E_APP ?? "http://localhost:5174";
 const API = `http://127.0.0.1:${process.env.OVULITE_E2E_API_PORT ?? "8000"}`;
+// The address the app itself calls: its sign-in cookie belongs to this host (PLAN step 2.5).
+const BROWSER_API = API.replace("127.0.0.1", "localhost");
 const CHROME = process.env.CHROME_PATH ?? ["C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"]
   .find((path) => existsSync(path));
@@ -120,10 +122,16 @@ const clickButton = (pattern) => evaluate(`(() => { const b = [...document.query
   if (!b) return false; b.click(); return true; })()`);
 for (const domain of ["Page.enable", "Runtime.enable", "Network.enable"]) await send(domain);
 
+// Ends the browser's session the hard way: its cookie (the refresh token, PLAN step 2.5) and its storage.
+async function forgetSession() {
+  await send("Network.clearBrowserCookies");
+  await evaluate("localStorage.clear(); sessionStorage.clear(); true");
+}
+
 async function signIn(username, password) {
   await send("Page.navigate", { url: `${APP}/login` });
   await until(async () => await evaluate("!!document.getElementById('email')"));
-  await evaluate("localStorage.clear(); sessionStorage.clear(); true");
+  await forgetSession();
   await send("Page.navigate", { url: `${APP}/login` });
   await until(async () => await evaluate("!!document.getElementById('email')"));
   await setValue(byId("email"), username);
@@ -273,8 +281,10 @@ await signIn("qa_vet", PASSWORD);
 await send("Fetch.enable", { patterns: [{ urlPattern: "*predict/model-info*", requestStage: "Request" }] });
 listeners.push((message) => {
   if (message.method !== "Fetch.requestPaused") return;
+  // With credentials, "*" allows no header: the app's headers are named.
   const cors = [{ name: "Access-Control-Allow-Origin", value: new URL(APP).origin }, { name: "Access-Control-Allow-Credentials", value: "true" },
-    { name: "Access-Control-Allow-Headers", value: "*" }, { name: "Content-Type", value: "application/json" }];
+    { name: "Access-Control-Allow-Headers", value: "Authorization, Content-Type, X-Ovulite-Request" },
+    { name: "Content-Type", value: "application/json" }];
   const body = Buffer.from(JSON.stringify({ detail: "Prediction is not available: no trained model is installed" })).toString("base64");
   send("Fetch.fulfillRequest", message.params.request.method === "OPTIONS"
     ? { requestId: message.params.requestId, responseCode: 204, responseHeaders: cors }
@@ -285,6 +295,87 @@ check("the estimate screen says no trained model is installed (FR5.26)", /Predic
 check("and offers no estimate", await evaluate("[...document.querySelectorAll('button')].find(b => /Generate Prediction/.test(b.textContent))?.disabled === true"));
 await send("Fetch.disable");
 
+// ── 7. An invited member of staff (FR1.19, PLAN step 2.5) ────────────────
+journey = "Invitation";
+await signIn("admin", ADMIN_PASSWORD);
+await open("/settings/users", /Invite a member of staff/);
+const inviteEmail = `invited.${Date.now()}@ovulite-qa.org`;
+await setValue(byId("inviteEmail"), inviteEmail);
+await setValue(byId("inviteRole"), "veterinarian");
+await evaluate(`${byId("inviteBtn")}.click(); true`);
+await until(async () => Boolean(await evaluate(`${byId("inviteLink")}?.value ?? ''`)));
+const inviteLink = await evaluate(`${byId("inviteLink")}?.value ?? ''`);
+check("the administrator gets a link to send, shown once", /\/invite\/[\w-]{20,}$/.test(inviteLink), inviteLink);
+check("the invitation is listed as waiting", /waiting/i.test(await evaluate(`${byId("invitationsTable")}?.innerText ?? ''`)));
+await shot("9_invitation_created");
+await forgetSession();
+await send("Page.navigate", { url: inviteLink });
+check("the link, opened signed out, names the role and the email",
+  await waitText(new RegExp(`Veterinarian[\\s\\S]*${inviteEmail.replace(/\./g, "\\.")}`)));
+const invitedUser = `invited_${Date.now() % 100000000}`;
+await setValue(byId("inviteUsername"), invitedUser);
+await setValue(byId("inviteFullName"), "Invited Vet");
+await setValue(byId("invitePassword"), "short");
+await setValue(byId("inviteConfirm"), "short");
+await evaluate(`${byId("acceptInviteBtn")}.click(); true`);
+check("a short password is refused (FR1.9)", await waitText(/Password must be at least 10 characters/));
+await setValue(byId("invitePassword"), PASSWORD);
+await setValue(byId("inviteConfirm"), PASSWORD);
+await evaluate(`${byId("acceptInviteBtn")}.click(); true`);
+check("the account is created", await waitText(/is ready, as Veterinarian/));
+await shot("10_invitation_accepted");
+check("the new veterinarian signs in at once", (await signIn(invitedUser, PASSWORD)) === "/dashboard");
+await forgetSession();
+await send("Page.navigate", { url: inviteLink });
+check("the link does not work a second time", await waitText(/already used/));
+
+// ── 8. Signed out after inactivity (FR1.7, PLAN step 2.5) ───────────────
+// Needs the app started with a short idle period: .\scripts\start-qa-app.ps1 -IdleTimeoutMinutes 2
+const idleMinutes = (await (await fetch(`${API}/auth/login`, { method: "POST",
+  headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  body: new URLSearchParams({ username: "qa_research", password: PASSWORD }) })).json()).idle_timeout_minutes;
+const notRun = [];
+if (idleMinutes > 3) {
+  notRun.push(`Idle sign-out: the app runs with a ${idleMinutes}-minute idle period; start it with -IdleTimeoutMinutes 2 to check it`);
+  console.log(`NOT RUN [Idle sign-out] ${notRun.at(-1)}`);
+} else {
+  journey = "Idle sign-out";
+  await signIn("qa_research", PASSWORD);
+  const wait = (idleMinutes * 60 + 30) * 1000;
+  check("a warning comes before the sign-out", await until(async () => Boolean(await evaluate(`!!${byId("staySignedIn")}`)), wait));
+  check("and counts down", /You will be signed out in \d+:\d\d/.test(await text()));
+  await shot("11_idle_warning");
+  await evaluate(`${byId("staySignedIn")}.click(); true`);
+  await sleep(2000);
+  check("Stay signed in keeps the session", !(await evaluate(`!!${byId("staySignedIn")}`)) && (await path()) !== "/login", await path());
+  check("doing nothing for the whole period ends it", await until(async () => (await path()) === "/login", wait + 30000));
+  check("the sign-in page says why", /signed out because there was no activity/.test(await text()));
+  await shot("12_idle_signed_out");
+  const renewal = await evaluate(`fetch(${JSON.stringify(`${BROWSER_API}/auth/refresh`)}, { method: "POST", credentials: "include",
+    headers: { "X-Ovulite-Request": "1" } }).then((r) => r.status)`);
+  check("and the server refuses to renew the session", renewal === 401, renewal);
+}
+
+// ── 9. Too many failed sign-ins (FR1.22, PLAN step 2.5) ─────────────────
+// Last, because it leaves sign-in from this computer paused for up to a minute.
+journey = "Sign-in throttling";
+await send("Page.navigate", { url: `${APP}/login` });
+await until(async () => await evaluate("!!document.getElementById('email')"));
+await forgetSession();
+const guessed = `nobody_${Date.now()}`;
+let throttledAt = 0;
+for (let attempt = 1; attempt <= 12 && !throttledAt; attempt++) {
+  await setValue(byId("email"), guessed);
+  await setValue(byId("password"), `wrong-password-${attempt}`);
+  await evaluate("document.getElementById('loginBtn').click(); true");
+  await until(async () => /Wrong username or password|Too many attempts/.test(await text()), 8000);
+  if (/Too many attempts/.test(await text())) throttledAt = attempt;
+  await sleep(300);
+}
+check("the eleventh wrong attempt in a minute is refused", throttledAt === 11, throttledAt);
+check("the screen says how long to wait", /Too many attempts\. Try again in \d+ seconds\./.test(await text()));
+await shot("13_throttled");
+
 // ── Report ────────────────────────────────────────────────────────────────
 ws.close();
 chrome.kill();
@@ -293,8 +384,10 @@ rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }
 const failed = results.filter((r) => !r.ok);
 const lines = [`# User journeys — ${new Date().toISOString().slice(0, 16).replace("T", " ")}`, "",
   `${results.length - failed.length} of ${results.length} steps passed. App ${APP}, API ${API}. Screenshots: e2e/out/journeys/.`, "",
+  ...notRun.map((reason) => `Not run: ${reason}.`), ...(notRun.length ? [""] : []),
   "| Journey | Step | Result |", "|---|---|---|",
   ...results.map((r) => `| ${r.journey} | ${r.name} | ${r.ok ? "pass" : `**FAIL** ${r.detail}`} |`), ""];
 writeFileSync(join(OUT, "report.md"), lines.join("\n"));
 console.log(`\n${results.length - failed.length} of ${results.length} steps passed. Report: e2e/out/journeys/report.md`);
+for (const reason of notRun) console.log(`Not run: ${reason}`);
 process.exit(failed.length ? 1 : 0);

@@ -23,7 +23,8 @@ export interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   login: (username: string, password: string) => Promise<void>;
-  loginFromGoogle: (accessToken: string, refreshToken: string) => Promise<void>;
+  /** Begin a session from the server's answer to a Google sign-in; its refresh token is already in the cookie. */
+  loginFromGoogle: (answer: { access_token: string; idle_timeout_minutes?: number }) => Promise<void>;
   logout: () => void;
   /** Set a new password (SRS FR1.21); other sessions end, and this one continues with fresh tokens. */
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;

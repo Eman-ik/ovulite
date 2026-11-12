@@ -45,6 +45,8 @@ ACCESS = {
     "GET /audit/events": "A",
     "POST /auth/google": "public",
     "POST /auth/google/mock": "public",
+    "GET /auth/invitations/{token}": "public",
+    "POST /auth/invitations/{token}/accept": "public",
     "POST /auth/login": "public",
     "POST /auth/change-password": "AEVRW",
     "POST /auth/logout": "AEVRW",
@@ -136,6 +138,7 @@ ACCESS = {
     "GET /organizations/me": "AEVRW",
     "GET /organizations/{organization_id}/invitations": "A",
     "POST /organizations/{organization_id}/invitations": "A",
+    "POST /organizations/{organization_id}/invitations/{invitation_id}/cancel": "A",
     "GET /organizations/{organization_id}/members": "A",
     "GET /predict/history": "AEVR",
     "GET /predict/model-info": "AEVR",
@@ -227,7 +230,8 @@ def _reach(dependant, role):
         call = getattr(node, "call", None)
         if call is not None:
             name = getattr(call, "__name__", "")
-            signed_in = signed_in or name == "get_current_user"
+            # session_user: logout names its session by the access token or, once that has expired, the cookie.
+            signed_in = signed_in or name in ("get_current_user", "session_user")
             if name == "role_checker" and call.__closure__:
                 roles = next((c.cell_contents for c in call.__closure__ if isinstance(c.cell_contents, tuple)), None)
                 if roles is not None and role not in roles:
@@ -310,9 +314,11 @@ def test_researchers_change_no_record():
 
 
 def test_only_sign_in_and_the_health_check_need_no_account():
+    # An invitation link is opened by someone who has no account yet (FR1.19, PLAN step 2.5).
     assert {op for op, roles in ACCESS.items() if roles == "public"} == {
         "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
         "POST /auth/seed", "POST /auth/google", "POST /auth/google/mock", "GET /health",
+        "GET /auth/invitations/{token}", "POST /auth/invitations/{token}/accept",
     }
 
 

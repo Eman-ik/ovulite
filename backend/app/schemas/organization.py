@@ -37,10 +37,11 @@ class OrganizationMembershipResponse(BaseModel):
 
 
 class OrganizationInvitationCreate(BaseModel):
+    """An administrator invites a member of staff (FR1.19). The server sets the expiry: 7 days (SRS Appendix F)."""
+
     email: EmailStr
     role: str
-    expires_at: datetime
-    notes: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=500)
 
 
 class OrganizationInvitationSummary(BaseModel):
@@ -61,4 +62,7 @@ class OrganizationInvitationSummary(BaseModel):
 
 
 class OrganizationInvitationResponse(OrganizationInvitationSummary):
-    token: str
+    """Answer to creating an invitation: the only time its token is shown. Only its digest is stored."""
+
+    invite_token: str
+    invite_path: str

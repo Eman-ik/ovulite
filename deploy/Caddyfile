@@ -12,5 +12,15 @@
 }
 
 {$APP_DOMAIN:app.localhost} {
+	# PLAN step 2.5 (SEC-16, security review P5). These rules keep the page out of other sites' frames, forbid plugins
+	# and pin where forms and relative links may point. Limiting where scripts may come from (script-src) waits for the
+	# frontend to be served as a built bundle: the container runs the Vite development server, whose start-up script
+	# is inline, and a script-src rule would stop the app from loading. docs/DEPLOYMENT.md tracks it.
+	header {
+		Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		X-Frame-Options DENY
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
 	reverse_proxy frontend:5174
 }

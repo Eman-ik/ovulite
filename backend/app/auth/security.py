@@ -69,7 +69,35 @@ ALGORITHM = (os.getenv("ALGORITHM") or "HS256").strip().upper()
 if ALGORITHM not in ALLOWED_ALGORITHMS:
     raise RuntimeError(f"ALGORITHM must be one of {', '.join(ALLOWED_ALGORITHMS)} (got {ALGORITHM or 'nothing'}).")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+# The longest a login session may last, however active (SRS Appendix F): no refresh is granted once it is this old.
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
+
+# SRS FR1.7, PLAN step 2.5: a session ends after this many minutes without activity (default 30, open issue OI-2).
+# The browser renews its tokens at most every IDLE_RENEWAL_MINUTES while the user is active, so a refresh token lives
+# for the idle period plus that much: an inactive session cannot be renewed, whatever a hidden tab or a script does.
+IDLE_RENEWAL_MINUTES = 5
+
+
+def idle_timeout_minutes() -> int:
+    """OVULITE_IDLE_TIMEOUT_MINUTES, 30 by default; a value that is not a whole number of minutes keeps the default."""
+    try:
+        return max(1, int(os.getenv("OVULITE_IDLE_TIMEOUT_MINUTES", "30")))
+    except ValueError:
+        return 30
+
+
+def refresh_token_lifetime() -> timedelta:
+    """How long a refresh token lives: the idle period plus the browser's renewal interval."""
+    return timedelta(minutes=idle_timeout_minutes() + IDLE_RENEWAL_MINUTES)
+
+
+def access_token_lifetime() -> timedelta:
+    """An access token never outlives the session's idle window."""
+    return min(timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES), refresh_token_lifetime())
+
+
+def session_age_limit() -> timedelta:
+    return timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
 
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 
@@ -100,9 +128,7 @@ def create_access_token(
 ) -> str:
     """Create a signed JWT access token with the given payload and expiry."""
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + (
-        expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    )
+    expire = datetime.now(timezone.utc) + (expires_delta or access_token_lifetime())
     to_encode.update({"exp": expire, "type": "access", "jti": str(uuid.uuid4())})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
@@ -111,11 +137,9 @@ def create_refresh_token(
     data: dict[str, Any],
     expires_delta: timedelta | None = None,
 ) -> str:
-    """Create a signed JWT refresh token with longer expiry."""
+    """Create a signed JWT refresh token. It lives for the idle period (FR1.7): renewing it is what keeps a session open."""
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + (
-        expires_delta or timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
-    )
+    expire = datetime.now(timezone.utc) + (expires_delta or refresh_token_lifetime())
     to_encode.update({"exp": expire, "type": "refresh", "jti": str(uuid.uuid4())})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 

@@ -1,16 +1,19 @@
 """Organization and invitation endpoints."""
 
-from datetime import datetime, timezone
-from uuid import uuid4
+import secrets
+from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_organization, get_current_user, require_role
+from app.api.auth import invitation_token_digest
+from app.auth.dependencies import canonical_role, get_current_organization, get_current_user, require_role
 from app.database import get_db
+from app.models.audit_event import INVITATION_CANCELLED, INVITATION_CREATED
 from app.models.organization import Organization, OrganizationInvitation, OrganizationMembership
 from app.models.user import User
+from app.services.audit import record
 from app.schemas.organization import (
     OrganizationInvitationCreate,
     OrganizationInvitationResponse,
@@ -20,6 +23,11 @@ from app.schemas.organization import (
 )
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
+
+# SRS FR1.19, Appendix F: an invitation link works for 7 days. Staff are invited; viewers (outside prospects) sign up
+# themselves and wait for approval.
+INVITATION_LIFETIME = timedelta(days=7)
+INVITABLE_ROLES = ("admin", "embryologist", "veterinarian", "researcher")
 
 
 def _require_own_organization(current_user: User, organization_id: int, action: str) -> None:
@@ -52,26 +60,89 @@ def get_my_organization(
 def create_invitation(
     organization_id: int,
     payload: OrganizationInvitationCreate,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> OrganizationInvitation:
+) -> OrganizationInvitationResponse:
+    """Invite a member of staff. The answer holds the link's token, shown this once; the server keeps only its digest.
+
+    The token used to be a stored uuid, the role any string and the expiry whatever the caller chose; nothing could
+    accept an invitation. Now the role must be a staff role, the link works for 7 days, and /auth/invitations accepts it.
+    """
     _require_own_organization(current_user, organization_id, "manage invitations for")
 
     organization = db.query(Organization).filter(Organization.organization_id == organization_id).first()
     if organization is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
+    role = canonical_role(payload.role)
+    if role not in INVITABLE_ROLES:
+        raise HTTPException(status_code=422, detail="Invite staff as administrator, embryologist, veterinarian or "
+                                                    "researcher. Viewers sign up themselves and wait for approval.")
+    email = str(payload.email).strip()
+    if db.query(User).filter(func.lower(User.email) == func.lower(email)).first() is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An account with this email already exists.")
+    now = datetime.now(timezone.utc)
+    for open_invitation in (
+        db.query(OrganizationInvitation)
+        .filter(OrganizationInvitation.organization_id == organization_id,
+                func.lower(OrganizationInvitation.email) == func.lower(email),
+                OrganizationInvitation.status == "pending")
+        .all()
+    ):
+        expires = open_invitation.expires_at
+        if (expires if expires.tzinfo else expires.replace(tzinfo=timezone.utc)) > now:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                                detail="This email already has an open invitation. Cancel it to send a new one.")
 
+    token = secrets.token_urlsafe(32)
     invitation = OrganizationInvitation(
         organization_id=organization_id,
-        email=payload.email,
-        role=payload.role,
+        email=email,
+        role=role,
         invited_by_user_id=current_user.user_id,
-        token=uuid4().hex,
+        token=invitation_token_digest(token),
         status="pending",
-        expires_at=payload.expires_at,
+        expires_at=now + INVITATION_LIFETIME,
         notes=payload.notes,
     )
     db.add(invitation)
+    db.flush()
+    record(db, INVITATION_CREATED, actor=current_user, target_type="invitation", target_id=invitation.invitation_id,
+           request=request, detail={"role": role})
+    db.commit()
+    db.refresh(invitation)
+    summary = OrganizationInvitationSummary.model_validate(invitation).model_dump()
+    return OrganizationInvitationResponse(**summary, invite_token=token, invite_path=f"/invite/{token}")
+
+
+@router.post(
+    "/{organization_id}/invitations/{invitation_id}/cancel",
+    response_model=OrganizationInvitationSummary,
+    dependencies=[Depends(require_role("admin", "organization_admin"))],
+)
+def cancel_invitation(
+    organization_id: int,
+    invitation_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> OrganizationInvitation:
+    """Cancel an invitation that has not been used: its link stops working."""
+    _require_own_organization(current_user, organization_id, "manage invitations for")
+    invitation = (
+        db.query(OrganizationInvitation)
+        .filter(OrganizationInvitation.organization_id == organization_id,
+                OrganizationInvitation.invitation_id == invitation_id)
+        .first()
+    )
+    if invitation is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invitation not found")
+    if invitation.status != "pending":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail=f"This invitation is {invitation.status} and cannot be cancelled.")
+    invitation.status = "cancelled"
+    record(db, INVITATION_CANCELLED, actor=current_user, target_type="invitation", target_id=invitation_id,
+           request=request)
     db.commit()
     db.refresh(invitation)
     return invitation

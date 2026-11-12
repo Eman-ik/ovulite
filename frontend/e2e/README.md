@@ -42,8 +42,10 @@ Results go to `e2e/out/` (ignored by git): `report.md`, `report.json` and a scre
 `journeys.mjs` follows one person's work from start to finish as each role, in the same headless browser: the
 embryologist; the veterinarian (the transfer form and its rules, the pregnancy estimate from the transfer, a pregnancy
 check, the refusal that follows for a pregnant recipient); the administrator (dashboard and analytics); the researcher
-(reads everything, changes nothing); the viewer (kept out); and the estimate screen without a model. It refuses any
-database but the QA copy, and creates the QA logins it needs.
+(reads everything, changes nothing); the viewer (kept out); the estimate screen without a model; an invitation
+accepted (PLAN 2.5); the idle sign-out, run only when the app was started with `-IdleTimeoutMinutes 2`; and
+sign-in throttling, last, because sign-in from this computer then waits a minute. It refuses any database but
+the QA copy, and creates the QA logins it needs. Between users it clears the sign-in cookie as well as storage.
 
 ```bash
 npm run e2e:journeys

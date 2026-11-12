@@ -41,7 +41,9 @@ def add_user(db_session, organization_id, username, role):
 
 
 def login(client, username, password=PASSWORD):
-    response = client.post("/auth/login", data={"username": username, "password": password})
+    # Asks for the refresh token in the body, as scripts do; the browser gets it only in a cookie (PLAN step 2.5).
+    response = client.post("/auth/login", data={"username": username, "password": password},
+                           headers={"X-Ovulite-Refresh-Token": "body"})
     assert response.status_code == 200, response.text
     return response.json()
 

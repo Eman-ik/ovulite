@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { getRoleLandingPath } from "@/lib/roleRoutes";
@@ -13,6 +13,9 @@ const inputClass =
 export function LoginPage() {
   const navigate = useNavigate();
   const { user, login, isLoading: authLoading } = useAuth();
+  // Set when the session ended after the idle period (FR1.7, PLAN step 2.5).
+  const [searchParams] = useSearchParams();
+  const signedOutIdle = searchParams.get("signedOut") === "idle";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -41,6 +44,9 @@ export function LoginPage() {
       const status = (err as { response?: { status?: number } }).response?.status;
       if (status === 401) {
         setError("Wrong username or password. Please try again.");
+      } else if (status === 429) {
+        // Too many failed sign-ins from here or for this username in the last minute (FR1.22): the server says how long.
+        setError(apiErrorDetail(err) ?? "Too many attempts. Please wait a minute and try again.");
       } else if (status === 403) {
         // The password was right, but the account cannot sign in: awaiting approval, not approved, or disabled.
         setError(apiErrorDetail(err) ?? "This account cannot sign in.");
@@ -89,6 +95,16 @@ export function LoginPage() {
             >
               Continue
             </button>
+          </div>
+        )}
+
+        {signedOutIdle && !user && (
+          <div
+            role="status"
+            id="idleSignedOut"
+            className="mb-5 rounded-2xl border border-white/70 bg-white/70 px-4 py-3 text-sm text-[#2E3645]"
+          >
+            You were signed out because there was no activity for a while. Sign in again to continue.
           </div>
         )}
 

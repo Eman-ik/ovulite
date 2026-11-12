@@ -165,11 +165,25 @@ entry to `.claude/launch.json` and use the preview tooling.
   fingerprint (`pwv`). Logout revokes the session (access and
   refresh); a password change invalidates every earlier token; refresh tokens are rotated and a replayed one ends its
   session. Tokens without `sid`/`pwv` are refused.
+- **Sessions (PLAN 2.5, DEC-91).** The refresh token travels in the HttpOnly cookie `ovulite_refresh` (path `/auth`);
+  the browser keeps the access token in memory (`setAccessToken()` in `src/lib/api.ts`), never in `localStorage`. A
+  request that uses the cookie needs the `X-Ovulite-Request` header (axios sends it). The body carries the refresh token
+  only when the client asks with `X-Ovulite-Refresh-Token: body`: tests and scripts that handle tokens send it
+  (`tests/regression/two_organizations.py` `login()`). A refresh token lives `OVULITE_IDLE_TIMEOUT_MINUTES` (30) plus 5
+  minutes and a session at most `REFRESH_TOKEN_EXPIRE_DAYS`; refresh tokens without `auth_time` are refused. Open the
+  app at `localhost:5174`, not 127.0.0.1, or the cookie (on `localhost:8000`) is another site's.
+- **Sign-in throttling (FR1.22).** Failed sign-ins: 10 a minute per address and per username (`app/auth/throttle.py`,
+  in memory; `tests/conftest.py` resets it for every test). Ten failures from this machine in a minute pause its
+  sign-ins, so live checks send deliberate failures as another address through `X-Forwarded-For`, which the QA app
+  believes from 127.0.0.1 (`OVULITE_TRUSTED_PROXIES`, set by `scripts/start-qa-app.ps1`). The launcher checks accounts
+  through the user list, never by trying to sign in.
 - The audit listener carries its actor on `Session.info`, not a ContextVar (FastAPI runs sync
   dependencies in a worker thread), and writes in `after_flush`, not `before_flush` (no primary
   key exists yet in `before_flush`). See `backend/app/services/audit.py`.
 - Model training reads `docs/dataset/ovulite_cleaned_et_data.csv`, **not the database**. Seeded
   demo rows therefore cannot reach the model.
+- **A blank Heat cell means No** (owner, DEC-90): the importer stores `heat_observed = false` for it, and the 584
+  blank transfers in `.devdb` were set so on 13 November. Heat is not an input of the pregnancy model.
 - `OVULITE_DATASETS/` (931 transfers, built from `docs/dataset/ET Summary.ods`) is loaded by
   `backend/scripts/import_ovulite_datasets.py`. With no arguments it opens no database (offline dry run); with
   `--database-url` it rolls back; only `--commit` keeps rows, and it refuses SQLite. It never creates tables or an

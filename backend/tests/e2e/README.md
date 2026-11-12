@@ -46,3 +46,10 @@ Each test's name starts with the requirement it checks (for example `test_fr4_2_
 | `test_transfers.py` | Transfer rules, calving, the dashboard window, monthly trends |
 | `test_prediction.py` | Determinism, honest intervals and explanations, missing inputs, server paths in errors |
 | `test_integrity.py` | Unknown fields on update, delete versus void, who may run QC |
+
+## Sign-in limits (PLAN 2.5)
+
+Ten failed sign-ins a minute from one address pause sign-in from it (FR1.22). The checks that send wrong
+passwords on purpose send them as another address through `X-Forwarded-For`, which the backend believes only from
+`OVULITE_TRUSTED_PROXIES`; `scripts/start-qa-app.ps1` sets it to 127.0.0.1. Against a backend started without it,
+those attempts count against this machine, and its sign-ins can wait up to a minute.

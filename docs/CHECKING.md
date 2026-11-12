@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.0, 12 November 2026 |
+| **Version** | 1.1, 13 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -18,7 +18,8 @@ From the repository folder, in PowerShell:
 ```
 
 It starts the development database if needed, makes a fresh **copy** of it (`ovulite_qa`), and opens the backend and
-the frontend in two windows of their own. Everything you do while checking happens on the copy; the development data
+the frontend in two windows of their own. To see the idle sign-out without waiting 30 minutes, start it with
+`.\scripts\start-qa-app.ps1 -IdleTimeoutMinutes 2`. Everything you do while checking happens on the copy; the development data
 is not touched. Then open **http://localhost:5174**.
 
 It stops, without touching anything, if a server already uses port 8000 or 5174, or if a backend is connected to the
@@ -51,6 +52,8 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | Funnel fix | No stage above 100% | **Analytics › Transfer Funnel**: Transferred 931 → Outcome Recorded 919 → Pregnant 263 on a fresh copy, each with its share of the stage before; the CL measure is listed underneath as recorded with the transfers |
 | **2.4** Prediction honesty | No invented interval; factors only from the case; refusal when key inputs are missing; estimate from the transfer | As `qa_vet`, type `1` in the search box at the top and press Enter on **ET 1**, then click **Estimate pregnancy chance**. The form opens filled from ET 1 ("Estimate for ET 1"). **Generate Prediction**: the result says "Stored against ET 1", Uncertainty "Not quantified" with the reason, lists the inputs not entered, and names factors with this case's values ("Embryo stage: 7"). Open **Pregnancy Prediction** directly, enter only CL size and embryo stage, generate: the screen names the missing key inputs instead of giving a number |
 | Token library (PyJWT) | Tokens signed and checked with PyJWT | Nothing to see on screen: signing in and staying signed in work as before. Its tests are `backend/tests/regression/test_token_library.py` |
+| Heat rule (DEC-90) | A blank Heat cell is stored as No | As `admin`, open any transfer whose workbook row has no Heat: **Heat observed** says No |
+| **2.5** Sign-in and sessions | Throttling, idle sign-out, the refresh cookie, invitations | **Everyone signs in once more** after this step. **Invitation:** as `admin`, **Settings › Users › Invite a member of staff**: an email and a role give a link, shown once. Open it in a private window: it names the role and email; choose a username and a password (a short one is refused), and the new account signs in at once. Open the link again: "already used". **Idle:** start the app with `-IdleTimeoutMinutes 2`, sign in, leave the mouse alone: after a minute a box counts down with **Stay signed in**; click it, then wait 2 minutes more: the sign-in page says you were signed out for inactivity. **Throttling:** type a wrong password 11 times within a minute: the 11th says "Too many attempts. Try again in N seconds" (sign-in from that computer then waits a minute). **Cookie:** browser developer tools › Application › Local Storage holds no token; Cookies for localhost:8000 hold `ovulite_refresh`, marked HttpOnly. **Lockouts:** lock `qa_research` (five wrong passwords), then as `admin` the dashboard's alerts say one account was locked in the last 24 hours |
 
 ## 4. Let the computer check it
 
@@ -58,7 +61,7 @@ With the app running (section 1), each of these takes the same steps a person wo
 
 | Check | Command | What it proves | Time |
 |---|---|---|---|
-| **User journeys** | `cd frontend; npm run e2e:journeys` | Six journeys in a real browser: the embryologist, the veterinarian (form, rules, estimate from the transfer, a pregnancy check, the refusal that follows), the administrator (dashboard and analytics), the researcher (reads, changes nothing), the viewer (kept out), and the screen without a model. Prints PASS or FAIL per step; report and screenshots in `frontend\e2e\out\journeys\` | about 2 minutes |
+| **User journeys** | `cd frontend; npm run e2e:journeys` | Nine journeys in a real browser: the embryologist, the veterinarian (form, rules, estimate from the transfer, a pregnancy check, the refusal that follows), the administrator (dashboard and analytics), the researcher (reads, changes nothing), the viewer (kept out), the screen without a model, an invitation accepted, the idle sign-out (only when the app was started with `-IdleTimeoutMinutes 2`; otherwise it says it did not run), and throttling, last, after which sign-in from this computer waits a minute. Prints PASS or FAIL per step; report and screenshots in `frontend\e2e\out\journeys\` | about 2 minutes |
 | Screen walkthrough | `cd frontend; npm run e2e:walkthrough` | Every one of 57 screens as each of the five roles, plus signed out: no error, no blank page, no refused request, no staff data for the viewer | about 15 minutes |
 | Live API checks | `cd backend; $env:OVULITE_E2E_URL = "http://127.0.0.1:8000"; .\venv\Scripts\python.exe -m pytest -p no:langsmith_plugin tests/e2e` | Every rule through the API as each role, on PostgreSQL | under a minute |
 | Backend tests | `cd backend; .\venv\Scripts\python.exe -m pytest -p no:langsmith_plugin` | About 800 tests, each naming the rule it checks | 5 to 10 minutes |

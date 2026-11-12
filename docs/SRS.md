@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.8 |
-| **Date** | 12 November 2026 |
+| **Version** | 2.9 |
+| **Date** | 13 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -28,6 +28,7 @@
 | **2.6** | **9 November 2026** | The owner's description of the roles (DEC-82): veterinarians no longer see lab work (§2.3.1, footnote 4); two new requirements, FR1.26 (the administrator views the application as any role) and FR7.34 (public page visits, with names only by consent). No module added. |
 | **2.7** | **12 November 2026** | The owner's decisions for PLAN step 2.2 (DEC-87). FR4.15: a recipient recorded pregnant is held until a calving or loss is recorded, or for 300 days after the transfer; after that a transfer is accepted with a notice asking for the outcome. FR7.28: the default dashboard period ends at the latest record dated on or before today, not at today. The 300-day hold is added to Appendix F, and whether it suits the programme is OI-21 for the vet team. No module added. |
 | **2.8** | **12 November 2026** | PLAN step 2.3: Appendix F states when a trend period counts as incomplete (FR7.22): 60 days after a transfer for the first check, 7 days after IVF for lab counts. No requirement changes. |
+| **2.9** | **13 November 2026** | PLAN step 2.5 (DEC-91): Appendix F's sign-in throttle is decided (10 failed attempts a minute per address and per username, longer waits for an address that returns) and no longer proposed; the inactivity timeout carries its warning; OI-2 is closed at 30 minutes |
 
 ---
 
@@ -1567,7 +1568,7 @@ option that protects data integrity and honesty. The team can overrule any row b
 | PC1-pregnant, PC2-open transfers | AM B3-10: a loss. Project rule: imported ones are review flags until the vet team confirms | New entries record the loss; imported history stays flagged until confirmed | FR4.24, FR2.48 |
 | Undated loss and calving | Code: date required. Data: 12 of 13 losses and all 10 calvings undated | Allowed without a date, original text kept, never estimated (SP 2) | FR4.9, DR-31 |
 | Pooled OPU sessions | Code: one donor per session. Data: 136 pooled sessions | Several donors per session; totals never split (SP 1) | FR3.12, DR-35 |
-| Inactivity timeout | SRS: 15 or 30 min. SDS: 8-hour session | Configurable, default 30 min, with a warning (OI-2) | FR1.7 |
+| Inactivity timeout | SRS: 15 or 30 min. SDS: 8-hour session | Configurable, default 30 min, with a warning (DEC-91) | FR1.7 |
 | Account lockout | SRS: lock after 5, admin unlock | Lock after 5; unlock by an admin or after a configurable period | FR1.6 |
 | Password hashing | SRS: bcrypt. SDS: no plaintext | Salted slow adaptive hash, for example argon2 | SEC-3 |
 | CL range and precision | SRS: 10–30. SDS and CD: 0–50. Database: 0.1 mm | Accept 0–50 to 0.01 mm; flag outside 10–30 | DR-1 |
@@ -1757,11 +1758,11 @@ Every value below can be changed by an administrator unless stated otherwise, an
 |---|---|---|
 | Failed sign-ins before lockout | 5 | FR1.6 |
 | Lockout period | 15 minutes | FR1.6 |
-| Inactivity timeout | 30 minutes | FR1.7 |
+| Inactivity timeout | 30 minutes, with a warning 2 minutes before (DEC-91) | FR1.7 |
 | Minimum password length | 10 characters (fixed; changed only by a release) | FR1.9 |
 | Password-reset link lifetime | 60 minutes | FR1.10 |
 | Invitation lifetime | 7 days | FR1.19 |
-| Sign-in throttle | 10 attempts a minute per address and per username (*proposed*) | FR1.22 |
+| Sign-in throttle | 10 failed attempts a minute per address and per username; an address that reaches it again within 15 minutes waits twice as long, up to 15 minutes; a username waits at most a minute (DEC-91) | FR1.22 |
 | General request rate limit | 120 requests a minute per client | SEC-12 |
 | Low-evidence group size | 20 transfers with a result (owner only) | FR7.7 |
 | Outsider suppression threshold | 20 transfers with a result (owner only) | FR7.32 |
@@ -1801,7 +1802,7 @@ Every value below can be changed by an administrator unless stated otherwise, an
 | # | Issue | Assumed until decided | Who decides | Affects |
 |---|---|---|---|---|
 | OI-1 | Should approved viewers use the literature assistant? It uses only published papers, but it is an internal tool | Not offered | Owner | FR9.1, §2.3.1 |
-| OI-2 | Inactivity timeout value | 30 minutes | Owner | FR1.7 |
+| OI-2 | Inactivity timeout value | **Decided 12 November 2026: 30 minutes (DEC-91)** | Owner | FR1.7 |
 | OI-3 | Can the researcher role ever be given to someone outside the programme? | No; outside partners get anonymized exports (FR10.13) | Owner | §2.3 |
 | OI-4 | 22 of the 41 historical inseminations have no recorded result ([the list](review/insemination_results_needed.csv)). 18 of those 22 name no sire or technician (11 show only a "GnRH+AI" step, 7 an AI step with a time), so some may not have taken place | The programme supplies the results for manual entry and confirms the 18 | Programme; vet team | FR4.36 |
 | OI-5 | 46 imported transfers were pregnant at PC1 and not at PC2, 44 with no loss written: losses or recording errors? | Review flags, not counted as losses | Vet team | FR4.24, FR2.48 |

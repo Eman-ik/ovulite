@@ -2,6 +2,7 @@
 Start Ovulite for checking by hand, the way a user meets it (docs/CHECKING.md).
 
   .\scripts\start-qa-app.ps1
+  .\scripts\start-qa-app.ps1 -IdleTimeoutMinutes 2   (to see the idle sign-out without waiting 30 minutes)
 
 1. Starts the development database (.devdb, port 15460) if it is not running.
 2. Makes a fresh QA copy of it (ovulite_qa), so nothing you do while checking touches the development data.
@@ -12,6 +13,10 @@ Close the two windows to stop the app. The database keeps running; stop it with
   & "C:\Program Files\PostgreSQL\17\bin\pg_ctl.exe" -D .devdb\pgdata stop
 No password is written into this file: the database password is read from .devdb\app.pw when the backend starts.
 #>
+param(
+    # Minutes without activity before a session ends (SRS FR1.7). 30 in normal use; 2 to watch it happen.
+    [ValidateRange(1, 1440)][int]$IdleTimeoutMinutes = 30
+)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $pg = "C:\Program Files\PostgreSQL\17\bin"
@@ -51,6 +56,9 @@ if ($LASTEXITCODE -ne 0) { Write-Host "The copy failed. Stop any backend running
 # 3. The backend and the frontend, each in its own window.
 $backendCommand = @"
 `$env:ENVIRONMENT = 'development'
+`$env:OVULITE_IDLE_TIMEOUT_MINUTES = '$IdleTimeoutMinutes'
+# The live API checks stand in for other client addresses through this machine (PLAN step 2.5, FR1.22).
+`$env:OVULITE_TRUSTED_PROXIES = '127.0.0.1'
 `$env:DATABASE_URL = 'postgresql://ovulite_dev:' + (Get-Content '$devdb\app.pw' -Raw).Trim() + '@127.0.0.1:15460/ovulite_qa'
 `$Host.UI.RawUI.WindowTitle = 'Ovulite backend (QA copy) - close to stop'
 .\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
@@ -77,17 +85,18 @@ $adminToken = (Invoke-RestMethod -Method Post -Uri "$api/auth/login" -ContentTyp
     -Body @{ username = "admin"; password = "ovulite2026" }).access_token
 $headers = @{ Authorization = "Bearer $adminToken" }
 $password = "QaStrongPass2026!"
-function Test-Login([string]$user) {
-    try { Invoke-RestMethod -Method Post -Uri "$api/auth/login" -ContentType "application/x-www-form-urlencoded" `
-            -Body @{ username = $user; password = $password } | Out-Null; return $true } catch { return $false }
+# Whether an account exists, asked of the user list: trying to sign in would count as a failed sign-in (FR1.22).
+function Test-Account([string]$user) {
+    $found = Invoke-RestMethod -Method Get -Uri "$api/admin/users?search=$user&page_size=100" -Headers $headers
+    return [bool]($found.items | Where-Object { $_.username -eq $user })
 }
 foreach ($pair in @(@("qa_lab", "embryologist"), @("qa_vet", "veterinarian"), @("qa_research", "researcher"))) {
-    if (-not (Test-Login $pair[0])) {
+    if (-not (Test-Account $pair[0])) {
         $body = @{ username = $pair[0]; password = $password; role = $pair[1]; email = "$($pair[0])@ovulite-qa.org"; full_name = $pair[0] } | ConvertTo-Json
         Invoke-RestMethod -Method Post -Uri "$api/admin/users" -Headers $headers -ContentType "application/json" -Body $body | Out-Null
     }
 }
-if (-not (Test-Login "qa_viewer")) {
+if (-not (Test-Account "qa_viewer")) {
     $body = @{ username = "qa_viewer"; password = $password; email = "qa_viewer@ovulite-qa.org"; full_name = "QA Viewer" } | ConvertTo-Json
     $viewer = Invoke-RestMethod -Method Post -Uri "$api/auth/register" -ContentType "application/json" -Body $body
     Invoke-RestMethod -Method Post -Uri "$api/admin/users/$($viewer.user_id)/approve" -Headers $headers | Out-Null
@@ -95,6 +104,7 @@ if (-not (Test-Login "qa_viewer")) {
 
 Write-Host ""
 Write-Host "Ovulite is running on a copy of the development data. Open http://localhost:5174" -ForegroundColor Green
+Write-Host "Sessions end after $IdleTimeoutMinutes minute(s) without activity."
 Write-Host ""
 Write-Host "  Role            Username       Password"
 Write-Host "  Administrator   admin          ovulite2026"

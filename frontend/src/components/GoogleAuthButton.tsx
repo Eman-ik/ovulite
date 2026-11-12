@@ -18,14 +18,13 @@ export const GoogleAuthButton = ({ isDark, onLoading, onError }: GoogleAuthButto
   const handleSuccess = async (credentialResponse: CredentialResponse) => {
     onLoading?.(true);
     try {
-      console.log("[GoogleAuth] Received JWT (ID Token), sending to backend...");
+      // Nothing about the sign-in goes to the browser console (security review P9).
       const res = await api.post("/auth/google", {
-        token: credentialResponse.credential, // This is the JWT
+        token: credentialResponse.credential, // Google's ID token
       });
 
-      await loginFromGoogle(res.data.access_token, res.data.refresh_token);
+      await loginFromGoogle(res.data);
     } catch (err: unknown) {
-      console.error("[GoogleAuth] Auth failed:", err);
       onError?.(apiErrorDetail(err) || "Authentication failed");
     } finally {
       onLoading?.(false);

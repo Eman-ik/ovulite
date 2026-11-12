@@ -14,6 +14,7 @@ import type { Permission } from "@/lib/roleRoutes";
 const OvuliteLandingPage = lazy(() => import("@/features/landing/OvuliteLandingPage"));
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
 const SignupPage = lazy(() => import("@/features/auth/SignupPage"));
+const AcceptInvitationPage = lazy(() => import("@/features/auth/AcceptInvitationPage"));
 const ViewerWelcomePage = lazy(() => import("@/features/auth/ViewerWelcomePage"));
 const ChangePasswordPage = lazy(() => import("@/features/auth/ChangePasswordPage"));
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
@@ -100,6 +101,7 @@ function App() {
                 <Route path="/landing" element={<OvuliteLandingPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
+                <Route path="/invite/:token" element={<AcceptInvitationPage />} />
 
                 {/* Every pre-restructure URL lands on its new home. */}
                 <Route path="/app/*" element={<LegacyRedirect />} />

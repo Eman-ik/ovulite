@@ -75,9 +75,12 @@ def test_fr1_6_lockout_after_five_failures(client, admin):
     created = client.post("/admin/users", headers=admin, json={"username": username, "password": PASSWORD,
                                                                "role": "veterinarian", "email": f"{username}@ovulite-qa.org"})
     assert created.status_code == 201
+    # The wrong passwords come from another address (the QA app believes X-Forwarded-For from this machine), so this
+    # machine's own allowance of failed sign-ins (FR1.22, 10 a minute) is left for the other checks.
+    elsewhere = {"X-Forwarded-For": "203.0.113.66"}
     for _ in range(5):
-        login(client, username, "wrong-password")
-    assert login(client, username).status_code != 200
+        client.post("/auth/login", data={"username": username, "password": "wrong-password"}, headers=elsewhere)
+    assert client.post("/auth/login", data={"username": username, "password": PASSWORD}, headers=elsewhere).status_code != 200
 
 
 def test_od_analytics_for_administrators_and_researchers_only(client, headers):

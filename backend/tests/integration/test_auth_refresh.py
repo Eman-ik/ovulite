@@ -3,6 +3,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
+# These tests handle tokens themselves, so they ask for the refresh token in the body (PLAN step 2.5).
+BODY = {"X-Ovulite-Refresh-Token": "body"}
+
 
 class TestAuthRefresh:
     """Test suite for refresh token functionality."""
@@ -12,7 +15,7 @@ class TestAuthRefresh:
         response = client.post(
             "/auth/login",
             data={"username": "admin", "password": "ovulite2026"},
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            headers={"Content-Type": "application/x-www-form-urlencoded", **BODY},
         )
         assert response.status_code == 200
         data = response.json()
@@ -27,7 +30,7 @@ class TestAuthRefresh:
         login_response = client.post(
             "/auth/login",
             data={"username": "admin", "password": "ovulite2026"},
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            headers={"Content-Type": "application/x-www-form-urlencoded", **BODY},
         )
         assert login_response.status_code == 200
         tokens = login_response.json()
@@ -67,7 +70,7 @@ class TestAuthRefresh:
         login_response = client.post(
             "/auth/login",
             data={"username": "admin", "password": "ovulite2026"},
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            headers={"Content-Type": "application/x-www-form-urlencoded", **BODY},
         )
         tokens = login_response.json()
         
@@ -86,7 +89,7 @@ class TestAuthRefresh:
         login_response = client.post(
             "/auth/login",
             data={"username": "admin", "password": "ovulite2026"},
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            headers={"Content-Type": "application/x-www-form-urlencoded", **BODY},
         )
         tokens = login_response.json()
         

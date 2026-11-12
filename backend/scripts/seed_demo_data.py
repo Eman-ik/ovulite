@@ -72,7 +72,8 @@ from app.services.real_data_guard import RealDataPresent, refuse_if_real_data  #
 SEED_TAG = "[demo-seed v1]"
 RNG_SEED = 20260912
 
-DEFAULT_DSN = "postgresql://ovulite:ovulite_dev_password@127.0.0.1:5432/ovulite"
+# No connection string is kept here: the database password published in this repository used to be the default
+# (security review P7, PLAN step 2.5). Pass --database-url or set DATABASE_URL.
 
 # The 23:34:28 insert batch was a smoke test: seven transfers whose pc2_result
 # holds integers ('54', '83'), whose fetal_sexing holds integers, whose
@@ -1058,16 +1059,18 @@ class Seeder:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database-url", default=os.getenv("DATABASE_URL", DEFAULT_DSN))
+    parser.add_argument("--database-url", default=os.getenv("DATABASE_URL"))
     parser.add_argument("--dry-run", action="store_true", help="report without writing")
     parser.add_argument("--purge", action="store_true", help="remove everything this script wrote")
     args = parser.parse_args()
 
     dsn = args.database_url
+    if not dsn:
+        parser.error("pass --database-url or set DATABASE_URL")
     if dsn.startswith("postgresql+"):
         dsn = "postgresql://" + dsn.split("://", 1)[1]
     if "@db:" in dsn:  # the docker-compose hostname, unreachable from the host
-        dsn = DEFAULT_DSN
+        parser.error("'db' is the docker-compose hostname, unreachable from this machine; pass --database-url")
 
     conn = psycopg2.connect(dsn)
     try:

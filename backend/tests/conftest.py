@@ -91,6 +91,16 @@ def db_session(db_engine):
     connection.close()
 
 
+@pytest.fixture(autouse=True)
+def _fresh_sign_in_throttle():
+    """Every test starts with no attempts counted: the sign-in throttle keeps its counts in memory (PLAN step 2.5)."""
+    from app.auth.throttle import reset_throttle
+
+    reset_throttle()
+    yield
+    reset_throttle()
+
+
 @pytest.fixture(scope="function")
 def client(db_session):
     """

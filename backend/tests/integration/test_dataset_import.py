@@ -69,6 +69,14 @@ def test_validation_catches_rows_the_database_would_refuse(plan):
     assert any("precede transfer" in w["message"] for w in validation["warnings"])
 
 
+def test_blank_heat_is_recorded_as_not_observed(plan):
+    """DEC-90: in the ET Summary workbook a blank Heat cell means heat was not observed (the owner's rule)."""
+    values = [row.values["heat_observed"] for row in plan.rows["et_transfers"]]
+    assert values.count(True) == 347
+    assert values.count(False) == 584
+    assert None not in values
+
+
 def test_second_import_inserts_nothing(imported, plan):
     db, org_id, first = imported
     assert first.counts["et_transfers"]["inserted"] == 931

@@ -16,7 +16,7 @@ import re
 import sys
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from app.services.trend_periods import LAB_RESULTS_ARRIVE_WITHIN_DAYS, PC1_RESULTS_ARRIVE_WITHIN_DAYS, still_arriving
 from pathlib import Path
@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.api.transfers import _clean_pregnancy_result, et_label
 from app.auth.dependencies import ANALYTICS_ROLES, canonical_role, get_current_user, require_role
 from app.database import get_db
+from app.models.audit_event import AUTH_ACCOUNT_LOCKED, AuditEvent
 from app.models.donor import Donor
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
@@ -1275,6 +1276,25 @@ def get_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_c
             detail=f"{ops['predictions_pending_outcome']} predictions have no recorded outcome yet.",
             metric_key="predictions_pending_outcome",
         ))
+
+    # PLAN step 2.5 (FR1.22): accounts locked by failed sign-ins in the last day, for administrators only. One lock is
+    # a forgotten password; several are worth a look.
+    if canonical_role(current_user.role) == "admin":
+        since = datetime.now(timezone.utc) - timedelta(hours=24)
+        locked = (
+            db.query(func.count(func.distinct(AuditEvent.actor_user_id)))
+            .filter(AuditEvent.event_type == AUTH_ACCOUNT_LOCKED, AuditEvent.organization_id == org_id,
+                    AuditEvent.occurred_at >= since)
+            .scalar()
+        ) or 0
+        if locked:
+            alerts.append(AlertItem(
+                severity="warning" if locked >= 3 else "info",
+                title="Accounts locked by failed sign-ins",
+                detail=(f"{locked} account{'s were' if locked != 1 else ' was'} locked after repeated failed sign-ins "
+                        "in the last 24 hours. Settings › Users unlocks an account; the audit log shows the attempts."),
+                metric_key="accounts_locked",
+            ))
 
     alerts = [a for a in alerts if _visible(current_user, "alerts", a.metric_key)]
     severity_order = {"critical": 0, "warning": 1, "info": 2}

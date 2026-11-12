@@ -17,9 +17,10 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-os.environ["DATABASE_URL"] = (
-    "postgresql://ovulite:ovulite_dev_password@localhost:5432/ovulite_api_audit"
-)
+# The audit database comes from OVULITE_AUDIT_DATABASE_URL (scripts/api_audit_runner.py); no password is kept here.
+if not os.getenv("OVULITE_AUDIT_DATABASE_URL"):
+    sys.exit("Set OVULITE_AUDIT_DATABASE_URL, e.g. postgresql://USER:PASSWORD@127.0.0.1:15460/ovulite_api_audit")
+os.environ["DATABASE_URL"] = os.environ["OVULITE_AUDIT_DATABASE_URL"]
 
 from scripts.api_audit_runner import ensure_audit_database, setup_schema
 

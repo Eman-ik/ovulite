@@ -1,13 +1,14 @@
 """Authentication API endpoints — login, register, seed, me."""
 
+import hashlib
 import logging
 import os
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Request, APIRouter, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordRequestForm
+from fastapi import Body, Request, Response, APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 from sqlalchemy import func, or_
@@ -19,13 +20,18 @@ from app.auth.password_policy import password_problem
 from app.auth.security import (
     ENVIRONMENT,
     REFRESH_TOKEN_EXPIRE_DAYS,
+    access_token_lifetime,
     create_access_token,
     create_refresh_token,
     hash_password,
+    idle_timeout_minutes,
     password_fingerprint,
+    refresh_token_lifetime,
+    session_age_limit,
     verify_password,
     verify_token,
 )
+from app.auth.throttle import note_attempt, refuse_if_throttled
 from app.database import get_db
 from app.models.token_blacklist import RevokedToken
 from app.database import SessionLocal
@@ -35,13 +41,21 @@ from app.models.audit_event import (
     AUTH_LOGIN_SUCCESS,
     AUTH_LOGOUT,
     AUTH_PASSWORD_CHANGED,
+    INVITATION_ACCEPTED,
     OUTCOME_DENIED,
     OUTCOME_FAILURE,
 )
 from app.models.user import User
 from app.services.audit import record, record_auth
-from app.models.organization import Organization, OrganizationMembership
-from app.schemas.auth import GoogleAuthRequest, PasswordChange, TokenResponse, RefreshTokenRequest
+from app.models.organization import Organization, OrganizationInvitation, OrganizationMembership
+from app.schemas.auth import (
+    GoogleAuthRequest,
+    InvitationAccept,
+    InvitationPreview,
+    PasswordChange,
+    RefreshTokenRequest,
+    TokenResponse,
+)
 from app.schemas.user import UserCreate, UserResponse
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
@@ -160,14 +174,17 @@ def lockout_minutes() -> int:
 @router.post("/login", response_model=TokenResponse)
 def login(
     request: Request,
+    response: Response,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ) -> TokenResponse:
-    """Authenticate a user and return a JWT access token.
+    """Authenticate a user and return a JWT access token; the refresh token goes into an HttpOnly cookie.
 
-    Accepts OAuth2-compatible form data (username + password fields).
+    Accepts OAuth2-compatible form data (username + password fields). Refused with 429 when this address or this
+    username has had too many failed sign-ins in the last minute (FR1.22), before the password is checked.
     """
     login_value = form_data.username.strip()
+    refuse_if_throttled(request, "sign-in", login_value)
     user = (
         db.query(User)
         .filter(
@@ -182,11 +199,13 @@ def login(
     # A locked account is refused before its password is checked, so a lock reveals nothing about the password.
     # An unknown username is never "locked": it gets the same 401 as a wrong password.
     if user is not None and user.locked_at(now):
+        note_attempt(request, "sign-in", login_value)
         record_auth(SessionLocal, AUTH_LOGIN_FAILURE, actor=user, actor_label=login_value, outcome=OUTCOME_DENIED,
                     message="Account locked", request=request)
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=LOCKED_MESSAGE)
 
     if user is None or not verify_password(form_data.password, user.password_hash):
+        note_attempt(request, "sign-in", login_value)
         locked_now = False
         if user is not None:
             user.failed_login_count = (user.failed_login_count or 0) + 1
@@ -239,23 +258,67 @@ def login(
     db.commit()
 
     logger.info("User '%s' logged in successfully", user.username)
-    return _issue_tokens_for(user)
+    return _deliver(request, response, _issue_tokens_for(user), include_refresh=_asks_for_refresh_in_body(request))
 
 
-def _issue_tokens_for(user: User, sid: str | None = None) -> TokenResponse:
-    """Access and refresh tokens for one login session (`sid`), bound to the user's current password (`pwv`)."""
+def _issue_tokens_for(user: User, sid: str | None = None, auth_time: int | None = None) -> TokenResponse:
+    """Access and refresh tokens for one login session (`sid`), bound to the user's current password (`pwv`).
+
+    `auth_time` is when the session began; it is carried through every refresh, so no session outlives
+    REFRESH_TOKEN_EXPIRE_DAYS however active it is.
+    """
     claims = {
         "sub": user.username,
         "org_id": user.organization_id,
         "sid": sid or str(uuid.uuid4()),
         "pwv": password_fingerprint(user.password_hash),
+        "auth_time": auth_time or int(datetime.now(timezone.utc).timestamp()),
     }
     return TokenResponse(
         access_token=create_access_token(data={**claims, "role": user.role}),
         refresh_token=create_refresh_token(data=claims),
+        expires_in=int(access_token_lifetime().total_seconds()),
+        idle_timeout_minutes=idle_timeout_minutes(),
         organization_id=user.organization_id,
         must_change_password=bool(user.must_change_password),
     )
+
+
+# SEC-16, PLAN step 2.5: the refresh token lives in an HttpOnly cookie, which page scripts cannot read, sent only to
+# /auth, only to this site (SameSite=Strict) and, in production, only over HTTPS. It used to sit in localStorage, where
+# any script injected into the page could take it and act as the user for a week.
+REFRESH_COOKIE = "ovulite_refresh"
+REFRESH_COOKIE_PATH = "/auth"
+# A client that handles tokens itself (a script, a test) asks for the refresh token in the body with this header.
+REFRESH_IN_BODY_HEADER = "x-ovulite-refresh-token"
+# Requests that use the cookie must carry this header. Another site cannot add a custom header to a request without
+# this server's permission (CORS), so a page elsewhere cannot make the browser renew or end a session.
+CSRF_HEADER = "x-ovulite-request"
+
+
+def _asks_for_refresh_in_body(request: Request) -> bool:
+    return request.headers.get(REFRESH_IN_BODY_HEADER, "").strip().lower() == "body"
+
+
+def _deliver(request: Request, response: Response, tokens: TokenResponse, *, include_refresh: bool) -> TokenResponse:
+    """Put the refresh token in its cookie, and in the body only when `include_refresh`."""
+    response.set_cookie(
+        REFRESH_COOKIE,
+        tokens.refresh_token or "",
+        max_age=int(refresh_token_lifetime().total_seconds()),
+        path=REFRESH_COOKIE_PATH,
+        httponly=True,
+        samesite="strict",
+        secure=ENVIRONMENT == "production",
+    )
+    if not include_refresh:
+        tokens.refresh_token = None
+    return tokens
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(REFRESH_COOKIE, path=REFRESH_COOKIE_PATH, httponly=True, samesite="strict",
+                           secure=ENVIRONMENT == "production")
 
 
 def _revocation(key: str, expires_ts: int | None = None) -> RevokedToken:
@@ -280,28 +343,53 @@ _REFRESH_REUSE_GRACE = timedelta(seconds=30)
 
 @router.post("/refresh", response_model=TokenResponse)
 def refresh_access_token(
-    payload: RefreshTokenRequest,
+    request: Request,
+    response: Response,
+    payload: RefreshTokenRequest | None = Body(default=None),
     db: Session = Depends(get_db),
 ) -> TokenResponse:
     """Exchange a refresh token for a new access token and a new refresh token; the one sent is spent.
 
-    Refused (401) when the session was logged out, the password has changed since it began, the account is
-    inactive, or the token was already spent.
+    The browser sends its refresh token in the HttpOnly cookie, with the X-Ovulite-Request header; a script or a test
+    may send it in the body instead. Refused (401) when the session was logged out, has been inactive longer than the
+    idle period (the token has expired), is older than REFRESH_TOKEN_EXPIRE_DAYS, the password has changed since it
+    began, the account is inactive, or the token was already spent. Refused refreshes count against this address
+    (FR1.22).
     """
+    refuse_if_throttled(request, "refresh")
     refused = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not refresh token",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    token_payload = verify_token(payload.refresh_token, token_type="refresh")
-    jti, sid = token_payload.get("jti"), token_payload.get("sid")
-    username = token_payload.get("sub") or ""
-    user = db.query(User).filter(func.lower(User.username) == func.lower(username)).first()
-    if user is None or not user.active or not jti:
-        raise refused
-    require_live_session(token_payload, user)
-    if is_revoked(db, sid):
-        raise refused
+    body_token = payload.refresh_token if payload else None
+    cookie_token = None if body_token else request.cookies.get(REFRESH_COOKIE)
+    if cookie_token and not request.headers.get(CSRF_HEADER):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This request must come from the Ovulite app.")
+    try:
+        if not (body_token or cookie_token):
+            raise refused
+        token_payload = verify_token(body_token or cookie_token, token_type="refresh")
+        jti, sid = token_payload.get("jti"), token_payload.get("sid")
+        username = token_payload.get("sub") or ""
+        user = db.query(User).filter(func.lower(User.username) == func.lower(username)).first()
+        if user is None or not user.active or not jti:
+            raise refused
+        require_live_session(token_payload, user)
+        if is_revoked(db, sid):
+            raise refused
+        auth_time = token_payload.get("auth_time")
+        # Tokens from before PLAN step 2.5 carry no auth_time: their sessions end, and everyone signs in once more.
+        if not isinstance(auth_time, int) or (
+            datetime.now(timezone.utc) - datetime.fromtimestamp(auth_time, tz=timezone.utc) > session_age_limit()
+        ):
+            raise refused
+    except HTTPException:
+        # Only a token that was presented and refused counts: a visitor who is not signed in has no cookie, and their
+        # page loads must not throttle colleagues signed in from the same address.
+        if body_token or cookie_token:
+            note_attempt(request, "refresh")
+        raise
 
     spent = db.get(RevokedToken, jti)
     if spent is not None:
@@ -322,12 +410,16 @@ def refresh_access_token(
         raise refused
 
     logger.info("Refreshed tokens for user '%s'", user.username)
-    return _issue_tokens_for(user, sid=sid)
+    # Answering the cookie, the new refresh token goes back only into the cookie: a script in the page that called
+    # this endpoint must not receive it.
+    return _deliver(request, response, _issue_tokens_for(user, sid=sid, auth_time=auth_time),
+                    include_refresh=body_token is not None)
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(
     payload: UserCreate,
+    request: Request,
     db: Session = Depends(get_db),
 ) -> User:
     """Self-service sign-up: a request for a viewer account in the default organization, pending approval.
@@ -337,6 +429,9 @@ def register(
     real records. Now the account can do nothing until an administrator approves it (/admin/users/{id}/approve), as
     the owner decided on 2026-11-01. Roles, and users in other organizations, are assigned by admins.
     """
+    # Every sign-up counts against this address (FR1.22): each one creates an account request for an administrator.
+    refuse_if_throttled(request, "sign-up")
+    note_attempt(request, "sign-up")
     if payload.role != "viewer" or payload.organization_id is not None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -389,32 +484,63 @@ def get_me(current_user: User = Depends(get_current_user)) -> User:
     return current_user
 
 
+_optional_bearer = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
+
+
+def session_user(
+    request: Request,
+    token: str | None = Depends(_optional_bearer),
+    db: Session = Depends(get_db),
+) -> tuple[User, dict]:
+    """The signed-in user and the claims naming their session, from the access token or, when that has expired (an
+    idle sign-out), from the refresh cookie with the X-Ovulite-Request header. 401 without either."""
+    if token:
+        try:
+            return get_current_user(request, token, db), verify_token(token)
+        except HTTPException:
+            pass
+    cookie_token = request.cookies.get(REFRESH_COOKIE)
+    if cookie_token and request.headers.get(CSRF_HEADER):
+        try:
+            claims = verify_token(cookie_token, token_type="refresh")
+        except HTTPException:
+            claims = None
+        user = None if claims is None else (
+            db.query(User).filter(func.lower(User.username) == func.lower(claims.get("sub") or "")).first())
+        if user is not None:
+            return user, claims
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated",
+                        headers={"WWW-Authenticate": "Bearer"})
+
+
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(
     request: Request,
-    token: str = Depends(oauth2_scheme),
-    current_user: User = Depends(get_current_user),
+    session: tuple[User, dict] = Depends(session_user),
     db: Session = Depends(get_db),
-) -> None:
-    """End this login session: the access token, and every refresh token issued in the same session.
+) -> Response:
+    """End this login session: the access token, every refresh token issued in the same session, and the cookie.
 
     Logout used to revoke only the access token, so the 7-day refresh token kept minting new access tokens.
     Revoking the session id (`sid`) ends both. Other sessions of the same user (another device) stay open.
     """
-    payload = verify_token(token)
-    _revoke(db, payload.get("jti"), expires_ts=payload.get("exp"))
-    _revoke(db, payload.get("sid"))
+    current_user, claims = session
+    _revoke(db, claims.get("jti"), expires_ts=claims.get("exp"))
+    _revoke(db, claims.get("sid"))
     record(db, AUTH_LOGOUT, actor=current_user, target_type="user",
            target_id=current_user.user_id, request=request)
     db.commit()
     logger.info("User '%s' logged out", current_user.username)
-    return None
+    done = Response(status_code=status.HTTP_204_NO_CONTENT)
+    _clear_refresh_cookie(done)
+    return done
 
 
 @router.post("/change-password", response_model=TokenResponse)
 def change_password(
     payload: PasswordChange,
     request: Request,
+    response: Response,
     token: str = Depends(oauth2_scheme),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -440,7 +566,8 @@ def change_password(
            target_id=current_user.user_id, request=request)
     db.commit()
     logger.info("User '%s' changed their password", current_user.username)
-    return _issue_tokens_for(current_user)
+    return _deliver(request, response, _issue_tokens_for(current_user),
+                    include_refresh=_asks_for_refresh_in_body(request))
 
 
 @router.post("/seed", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
@@ -481,6 +608,8 @@ def register_organization() -> None:
 @router.post("/google", response_model=TokenResponse)
 def google_login(
     payload: GoogleAuthRequest,
+    request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
     """Authenticate via Google Sign-In.
@@ -497,12 +626,14 @@ def google_login(
             detail="Google Sign-In is not configured on this server (GOOGLE_CLIENT_ID is unset).",
         )
 
+    refuse_if_throttled(request, "google")
     try:
         claims = google_id_token.verify_oauth2_token(
             payload.token, google_requests.Request(), GOOGLE_CLIENT_ID
         )
     except ValueError as exc:
         logger.info("Google token refused: %s", exc)
+        note_attempt(request, "google")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid Google token",
@@ -527,7 +658,7 @@ def google_login(
     user.last_login = datetime.now(timezone.utc)
     db.commit()
     logger.info("User '%s' logged in via Google", user.username)
-    return _issue_tokens_for(user)
+    return _deliver(request, response, _issue_tokens_for(user), include_refresh=_asks_for_refresh_in_body(request))
 
 
 def _demo_google_enabled() -> bool:
@@ -536,7 +667,7 @@ def _demo_google_enabled() -> bool:
 
 
 @router.post("/google/mock", response_model=TokenResponse)
-def google_login_mock(db: Session = Depends(get_db)) -> TokenResponse:
+def google_login_mock(request: Request, response: Response, db: Session = Depends(get_db)) -> TokenResponse:
     """Demo Google Sign-In, for exercising the Google sign-up path in development without a Google account.
 
     Logs into (or provisions) a fixed local demo account; no real Google verification happens here. It has no button
@@ -559,5 +690,79 @@ def google_login_mock(db: Session = Depends(get_db)) -> TokenResponse:
     user.last_login = datetime.now(timezone.utc)
     db.commit()
     logger.info("Demo Google Sign-In used for user '%s'", user.username)
-    return _issue_tokens_for(user)
+    return _deliver(request, response, _issue_tokens_for(user), include_refresh=_asks_for_refresh_in_body(request))
+
+
+# Invitations (SRS FR1.19, PLAN step 2.5). An administrator invites a member of staff (/organizations/{id}/invitations);
+# the link carries a random token that is shown once and stored only as its SHA-256 digest, so a copy of the database
+# cannot be used to accept an invitation. These two endpoints need no sign-in: the invited person has no account yet.
+
+
+def invitation_token_digest(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _open_invitation(db: Session, request: Request, token: str) -> OrganizationInvitation:
+    """The pending, unexpired invitation this token names. 404 unknown, 410 expired or cancelled, 409 already used."""
+    refuse_if_throttled(request, "invitation")
+    invitation = (
+        db.query(OrganizationInvitation)
+        .filter(OrganizationInvitation.token == invitation_token_digest(token))
+        .first()
+    )
+    problem = None
+    if invitation is None:
+        problem = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This invitation link is not valid.")
+    elif invitation.status == "accepted":
+        problem = HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This invitation was already used.")
+    elif invitation.status == "cancelled":
+        problem = HTTPException(status_code=status.HTTP_410_GONE, detail="This invitation was cancelled.")
+    else:
+        expires = invitation.expires_at
+        expires = expires if expires.tzinfo else expires.replace(tzinfo=timezone.utc)
+        if invitation.status != "pending" or expires <= datetime.now(timezone.utc):
+            problem = HTTPException(status_code=status.HTTP_410_GONE, detail="This invitation has expired.")
+    if problem is not None:
+        note_attempt(request, "invitation")  # guessing links counts against the address (FR1.22)
+        raise problem
+    return invitation
+
+
+@router.get("/invitations/{token}", response_model=InvitationPreview)
+def preview_invitation(token: str, request: Request, db: Session = Depends(get_db)) -> InvitationPreview:
+    """What the invitation offers: the organization, the email it was sent to and the role."""
+    invitation = _open_invitation(db, request, token)
+    return InvitationPreview(organization_name=invitation.organization.name, email=invitation.email,
+                             role=invitation.role, expires_at=invitation.expires_at)
+
+
+@router.post("/invitations/{token}/accept", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def accept_invitation(token: str, payload: InvitationAccept, request: Request, db: Session = Depends(get_db)) -> User:
+    """Create the invited person's account, active, with the invitation's role and email. The link then stops working."""
+    invitation = _open_invitation(db, request, token)
+    problem = password_problem(payload.password)  # FR1.9 on every path that sets a password
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    username = payload.username.strip()
+    if db.query(User).filter(func.lower(User.username) == func.lower(username)).first() is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Username '{username}' is already taken.")
+    if db.query(User).filter(func.lower(User.email) == func.lower(invitation.email)).first() is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail="An account with this email already exists. Ask your administrator.")
+
+    user = User(organization_id=invitation.organization_id, username=username,
+                password_hash=hash_password(payload.password), role=invitation.role,
+                full_name=(payload.full_name or "").strip() or None, email=invitation.email, active=True)
+    db.add(user)
+    db.flush()
+    db.add(OrganizationMembership(organization_id=invitation.organization_id, user_id=user.user_id,
+                                  role=invitation.role, status="active", is_primary=True))
+    invitation.status = "accepted"
+    invitation.accepted_at = datetime.now(timezone.utc)
+    record(db, INVITATION_ACCEPTED, actor=user, target_type="invitation", target_id=invitation.invitation_id,
+           request=request, detail={"role": invitation.role})
+    db.commit()
+    db.refresh(user)
+    logger.info("Invitation %s accepted by new user '%s'", invitation.invitation_id, user.username)
+    return user
 

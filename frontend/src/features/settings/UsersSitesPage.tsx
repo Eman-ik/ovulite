@@ -16,6 +16,7 @@ import {
 import api from "@/lib/api";
 import { fmtDateTime } from "@/lib/format";
 import { useAuth } from "@/contexts/auth";
+import { InvitationsSection } from "./InvitationsSection";
 import type {
   AdminUser,
   Laboratory,
@@ -414,6 +415,8 @@ function UsersPanel() {
           </table>
         </div>
       </div>
+
+      {currentUser?.organization_id != null && <InvitationsSection organizationId={currentUser.organization_id} />}
 
       <RoleReference roles={roles} />
 

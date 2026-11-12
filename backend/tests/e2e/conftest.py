@@ -34,8 +34,14 @@ def admin(client) -> dict:
 def headers(client, admin) -> dict:
     """Signed-in headers for every role, creating the QA accounts the way an administrator and a prospect would."""
     tokens = {"admin": admin}
+
+    def exists(username):
+        # Asked of the user list: trying to sign in would spend this machine's failed sign-ins (FR1.22, PLAN 2.5).
+        found = client.get("/admin/users", headers=admin, params={"search": username, "page_size": 100}).json()
+        return any(user["username"] == username for user in found["items"])
+
     for role, username in STAFF.items():
-        if login(client, username).status_code != 200:
+        if not exists(username):
             created = client.post("/admin/users", headers=admin, json={
                 "username": username, "password": PASSWORD, "role": role,
                 "email": f"{username}@ovulite-qa.org", "full_name": username})
@@ -43,7 +49,7 @@ def headers(client, admin) -> dict:
         response = login(client, username)
         assert response.status_code == 200, response.text
         tokens[role] = bearer(response)
-    if login(client, VIEWER).status_code != 200:
+    if not exists(VIEWER):
         signed_up = client.post("/auth/register", json={
             "username": VIEWER, "password": PASSWORD, "email": "qa_viewer@ovulite-qa.org", "full_name": "QA Viewer"})
         assert signed_up.status_code == 201, signed_up.text

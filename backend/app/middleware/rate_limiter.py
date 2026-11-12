@@ -5,6 +5,8 @@ from collections import defaultdict, deque
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app.services.client_address import client_address
+
 
 RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "120"))
 _WINDOW_SECONDS = 60
@@ -16,12 +18,9 @@ _EXEMPT_PREFIXES = ("/health", "/docs", "/openapi.json", "/redoc")
 
 
 def _client_key(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    if request.client:
-        return request.client.host
-    return "unknown"
+    # X-Forwarded-For only from a trusted proxy: it used to be taken from anyone, so a client could pick a new
+    # address for each request and never reach the limit (security review P4).
+    return client_address(request)
 
 
 async def rate_limit_middleware(request: Request, call_next):

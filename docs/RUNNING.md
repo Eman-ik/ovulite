@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.5, 12 November 2026 |
+| **Version** | 1.6, 13 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -118,6 +118,12 @@ form-encoded fields, not JSON. The other development logins (`lab_tech`, `et_tec
 variables. Re-running it adds only what is missing, and it refuses `ENVIRONMENT=production`. The e2e checks create
 their own accounts in the QA database (§5).
 
+**Sessions (PLAN 2.5).** Open the app at **http://localhost:5174**, not 127.0.0.1: the sign-in cookie belongs to the
+API's address, `localhost:8000`, and a page on another site cannot use it. A session ends after 30 minutes without
+activity (`OVULITE_IDLE_TIMEOUT_MINUTES`; `scripts/start-qa-app.ps1 -IdleTimeoutMinutes 2` to watch it), and ten failed
+sign-ins in a minute from this computer pause sign-in here for a minute. The scripts in `backend/scripts` that open a
+database take it from `DATABASE_URL` (or `--database-url`); the API audit scripts from `OVULITE_AUDIT_DATABASE_URL`.
+
 ## 5. Check your work
 
 To see the app as a user does, on a copy of the data with a login per role, run `.\scripts\start-qa-app.ps1` and follow [CHECKING.md](CHECKING.md). Today's results of every check are in [TEST_PLAN.md §3](TEST_PLAN.md#3-where-it-stands).
@@ -131,7 +137,7 @@ To see the app as a user does, on a copy of the data with a login per role, run 
 | Frontend build | `cd frontend && npx vite build` | Catches JSX structure errors the type check misses |
 | Live API checks, every role | `backend/tests/e2e/README.md` | Need the QA copy of the database and a running backend |
 | Screen walkthrough, every screen and role | `frontend/e2e/README.md` | Run after the live API checks |
-| User journeys, every role | `cd frontend && npm run e2e:journeys` | One person's work from start to finish in a real browser; creates the QA logins it needs ([CHECKING.md §4](CHECKING.md#4-let-the-computer-check-it)) |
+| User journeys, every role | `cd frontend && npm run e2e:journeys` | One person's work from start to finish in a real browser; creates the QA logins it needs ([CHECKING.md §4](CHECKING.md#4-let-the-computer-check-it)). The idle sign-out journey runs when the app was started with `-IdleTimeoutMinutes 2`; the throttling journey runs last and pauses sign-in from this computer for a minute |
 
 The live checks write records, so they run only against **`ovulite_qa`**, a copy made by
 `backend/tests/e2e/make_qa_db.py`; they refuse to run against `ovulite_dev`. A check of something not built yet is

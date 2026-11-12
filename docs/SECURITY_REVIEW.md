@@ -6,7 +6,7 @@ whether secrets reach logs or git. Branch `integration/ovulite-complete`. No sec
 This is a record of the review on 31 October 2026, and the text below describes that date. What has happened to each
 item since is in the next section, and that section is kept current.
 
-## Where these stand on 5 November 2026
+## Where these stand on 13 November 2026
 
 | Item | State | Evidence or where it goes |
 |---|---|---|
@@ -14,12 +14,12 @@ item since is in the next section, and that section is kept current.
 | P1 `ENVIRONMENT` fails open | Done | The API refuses to start without it (`app/auth/security.py`) |
 | P2 open sign-up | Done, option (a) | Sign-ups wait as inactive viewers until an administrator approves them (DEC-20) |
 | P3 demonstration Google login | Done (PLAN 0.3) | Off unless `OVULITE_ENABLE_DEMO_GOOGLE=true`, never in production, no button |
-| P4 login throttling | Partly | Accounts lock after five failed sign-ins (PLAN 1.1, 11 November). Throttling per address and username is still open (PLAN 2.5); the limiter covers only `/predict`, `/grade`, `/analytics` and `/qc` |
-| P5 tokens in `localStorage` | Open, PLAN 2.5 | |
+| P4 login throttling | Done (PLAN 2.5, 13 November) | Failed sign-ins limited per address and per username, with longer waits for an address that returns; `X-Forwarded-For` believed only from a configured proxy (`app/auth/throttle.py`, `app/services/client_address.py`; `tests/regression/test_sign_in_and_sessions.py`) |
+| P5 tokens in `localStorage` | Done except a script-source CSP (PLAN 2.5, 13 November) | Refresh token in an HttpOnly, SameSite=Strict cookie; access token in memory; cookie requests need the `X-Ovulite-Request` header. The production proxy sends a partial Content-Security-Policy; limiting script sources waits for a built frontend (DEPLOYMENT §4) |
 | P6 Docker database on all interfaces | Done (PLAN 0.2) | Bound to 127.0.0.1 (SEC-19) |
-| P7 passwords in source | Partly, PLAN 2.5 | `alembic/env.py` and `app/database.py` are fixed (PLAN 0.3). `seed_demo_data.py`, `generate_predictions.py`, `check_db.py`, `api_audit_runner.py` and `prediction_audit_probe.py` still hold the documented password |
+| P7 passwords in source | Done (PLAN 2.5, 13 November) | The five scripts take their connection from `DATABASE_URL` or `OVULITE_AUDIT_DATABASE_URL`, and `backend/.env.example` holds a placeholder; a test fails if any tracked file but the documents carries the published database password |
 | P8 password length | Done (PLAN 1.1, 11 November) | 10 characters on every path, in the API and on the sign-up and change screens, and very common passwords refused (`app/auth/password_policy.py`) |
-| P9 auth logging in the browser | Open, PLAN 2.5 | `AuthContext` and `GoogleAuthButton` log without a development-only guard |
+| P9 auth logging in the browser | Done (PLAN 2.5, 13 November) | `AuthContext` and `GoogleAuthButton` write nothing to the console |
 | P10 CORS list | No action | Informational, as written below |
 | New, 5 November: the repository is public | **Closed 10 November: private** (checked through GitHub's API); what was public before may have been copied | `Eman-ik/ovulite` is public. Its default branch holds the programme's workbook, with client names across its 38 sheets. A scan of the workbook and of the 43 commits not yet pushed found no phone number or email in the client data, no real password and no file over 20 MB. Pushing this branch would add the client, order and client-report files, the vet team's questions and this review. Recommendation: make the repository private first (DEC-16) |
 

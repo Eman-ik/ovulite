@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is tested, what "everything passes" means, where it stands today, and how it gets there. |
-| **Version** | 1.10, 12 November 2026 |
+| **Version** | 1.11, 13 November 2026 |
 | **Commands** | [RUNNING.md](RUNNING.md) §5. Results per requirement are in [STATUS.md](STATUS.md). |
 | **Changes** | Updated whenever a test layer, a known gap or a result changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -29,11 +29,11 @@ fail. Ovulite counts as passing only when all of these hold:
 |---|---|---:|---|
 | Unit | `backend/tests/unit/` | 86 | Single functions: passwords, tokens, validation |
 | Integration | `backend/tests/integration/` | 179 | The API through a test client, with an in-memory database |
-| Regression | `backend/tests/regression/` | 164 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals, the transfer rules, honest trends and rates |
+| Regression | `backend/tests/regression/` | 164 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals, the transfer rules, honest trends and rates, sign-in limits, sessions and invitations |
 | Acceptance | `backend/tests/acceptance/` | 91 | SRS acceptance tests AT-1 to AT-10, and the SDS test plan's sections 5.1 to 5.4 (`test_sds_test_plan.py`), each naming its SRS requirement |
-| Live API, every role | `backend/tests/e2e/` | 40 (64 cases across roles) | A running backend on a copy of the real data, called as each role |
+| Live API, every role | `backend/tests/e2e/` | 47 (71 cases across roles) | A running backend on a copy of the real data, called as each role |
 | Screen walkthrough, every role | `frontend/e2e/walkthrough.mjs` | 290 screen visits | Every screen opened as each role, plus signed out: no crash, no blank page, no forbidden data |
-| User journeys, every role | `frontend/e2e/journeys.mjs` | 36 steps in 6 journeys | One person's work from start to finish in a real browser, as each role ([CHECKING.md](CHECKING.md)) |
+| User journeys, every role | `frontend/e2e/journeys.mjs` | 51 steps in 9 journeys | One person's work from start to finish in a real browser, as each role ([CHECKING.md](CHECKING.md)) |
 | ML | `ml/tests/` | 5 | The dataset pipeline and the pregnancy experiment |
 | Dataset validation | `OVULITE_DATASETS/_audit/validate_datasets.py` | 80 checks | The datasets match the workbook and keep their rules |
 | Frontend unit | none | 0 | **Missing**: added in PLAN step 4.2 |
@@ -44,15 +44,15 @@ fail. Ovulite counts as passing only when all of these hold:
 
 | Check | Date | Result |
 |---|---|---|
-| Backend tests | 12 Nov | **710 passed, 0 failed**, 88 skipped (5 min 58 s, after the change to PyJWT) |
+| Backend tests | 13 Nov | **735 passed, 95 skipped, 0 failed (10 min 27 s)**, after PLAN 2.5; the 24 new sign-in and session tests each fail with their rule switched off |
 | ML tests | 11 Nov | 5 passed |
-| Frontend type check and lint | 12 Nov | 0 errors |
-| Frontend build | 12 Nov | Passed. On 9 November it first failed because Windows Smart App Control blocked the build tool's native file. Windows' log shows such blocks on 13, 30 and 31 October and twice on 9 November, with successful builds in between: intermittent, and not a code fault. On 10 November the same block stopped pytest at start-up, through `langsmith`'s pytest plugin, which the global Python loads and the project does not use; `-p no:langsmith_plugin` avoids it |
-| Live API checks | 12 Nov | **62 passed, 0 failed**, 2 known gaps (PLAN 2.4 closed FR5.8, FR5.9, FR5.22 and added 1 check; PLAN 2.3 had closed FR7.22, PLAN 2.2 7, PLAN 2.1 17, PLAN 1.1 four) |
-| User journeys | 12 Nov | **36 of 36 steps**, twice in a row, against the app started by `scripts/start-qa-app.ps1` |
-| Screen walkthrough | 12 Nov | 290 visits, **0 unexpected failures**, no known gap; no screen asked for anything its role is refused. Browser checks: the veterinarian's transfer form after PLAN 2.2, 18 of 18; the trend screens after PLAN 2.3, 17 of 17 three times; the pregnancy estimate after PLAN 2.4, 14 of 14 from a transfer and 4 of 4 without a model |
+| Frontend type check and lint | 13 Nov | 0 errors |
+| Frontend build | 13 Nov | Passed. On 9 November it first failed because Windows Smart App Control blocked the build tool's native file. Windows' log shows such blocks on 13, 30 and 31 October and twice on 9 November, with successful builds in between: intermittent, and not a code fault. On 10 November the same block stopped pytest at start-up, through `langsmith`'s pytest plugin, which the global Python loads and the project does not use; `-p no:langsmith_plugin` avoids it |
+| Live API checks | 13 Nov | **69 passed, 0 failed**, 2 known gaps (PLAN 2.5 added 7 checks; PLAN 2.4 closed FR5.8, FR5.9, FR5.22 and added 1 check; PLAN 2.3 had closed FR7.22, PLAN 2.2 7, PLAN 2.1 17, PLAN 1.1 four) |
+| User journeys | 13 Nov | **51 of 51 steps**, twice, against the app started by `scripts/start-qa-app.ps1 -IdleTimeoutMinutes 2` (PLAN 2.5 added the invitation, idle sign-out and throttling journeys) |
+| Screen walkthrough | 13 Nov | **290 screen visits, 0 unexpected failures, no request refused** after PLAN 2.5, no known gap; no screen asked for anything its role is refused. Browser checks: the veterinarian's transfer form after PLAN 2.2, 18 of 18; the trend screens after PLAN 2.3, 17 of 17 three times; the pregnancy estimate after PLAN 2.4, 14 of 14 from a transfer and 4 of 4 without a model |
 | Dataset validation | 5 Nov | 80 of 80 |
-| CI on GitHub | 12 Nov | **All three jobs pass** (run 43267760112, after PLAN 2.4): backend 669 passed, 121 skipped; ML 5; live API 57 passed, 5 skipped, 2 known gaps. Of the first four runs, the first failed on three faults this machine could not show, and the third on the importer naming an old migration; both are fixed |
+| CI on GitHub | 12 Nov | **All three jobs pass** (run 43267760112, after PLAN 2.4): backend 669 passed, 121 skipped; ML 5; live API 57 passed, 5 skipped, 2 known gaps. Of the first four runs, the first failed on three faults this machine could not show, and the third on the importer naming an old migration; both are fixed. CI on GitHub for the two pushes of 12 November not yet recorded: run 43272346482 (PyJWT) and run 43278475134 (the checking setup) both pass all three jobs, backend 677 passed and 121 skipped, live API 57 passed, 5 skipped, 2 known gaps |
 
 The 87 skipped backend tests:
 

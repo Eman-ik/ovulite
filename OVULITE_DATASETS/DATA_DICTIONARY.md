@@ -284,7 +284,7 @@ Every embryo transfer in the ET register (ET Data sheet). One row = one embryo t
 | `cow_or_heifer` | Cow or Heifer. | 100% | Cow |
 | `weight_kg` | Recipient weight in kg. | 9% | 450 |
 | `body_condition_score` | Body condition score (1–5). | 59% | 3 |
-| `heat_observed` | Yes when heat was recorded. | 37% | Yes |
+| `heat_observed` | Yes when heat was recorded; blank means No (the owner's rule of 12 November 2026, DEC-90), and the importer stores it as No. | 37% | Yes |
 | `heat_day` | Day of the cycle at heat. | 73% | 7 |
 | `cl_side` | Corpus luteum side. | 94% | Left |
 | `cl_size_mm` | Corpus luteum size in mm. | 95% | 18 |

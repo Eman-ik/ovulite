@@ -16,8 +16,16 @@ import psycopg2
 from fastapi.testclient import TestClient
 
 
+def audit_database_url() -> str:
+    """OVULITE_AUDIT_DATABASE_URL: the throwaway database this audit fills. No password is kept in this file any more;
+    the published development password used to be written here (security review P7, PLAN step 2.5)."""
+    url = os.getenv("OVULITE_AUDIT_DATABASE_URL", "")
+    if not url:
+        sys.exit("Set OVULITE_AUDIT_DATABASE_URL, e.g. postgresql://USER:PASSWORD@127.0.0.1:15460/ovulite_api_audit")
+    return url
+
+
 AUDIT_DB = "ovulite_api_audit"
-AUDIT_DB_URL = f"postgresql://ovulite:ovulite_dev_password@localhost:5432/{AUDIT_DB}"
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATASET_PATH = PROJECT_ROOT / "docs" / "dataset" / "ET Summary - ET Data.csv"
@@ -27,11 +35,14 @@ if str(BACKEND_ROOT) not in sys.path:
 
 
 def ensure_audit_database() -> None:
+    from sqlalchemy.engine import make_url
+
+    url = make_url(audit_database_url())
     conn = psycopg2.connect(
-        host="localhost",
-        port=5432,
-        user="ovulite",
-        password="ovulite_dev_password",
+        host=url.host,
+        port=url.port or 5432,
+        user=url.username,
+        password=url.password,
         dbname="postgres",
     )
     conn.autocommit = True
@@ -46,7 +57,7 @@ def ensure_audit_database() -> None:
 
 
 def setup_schema() -> None:
-    os.environ["DATABASE_URL"] = AUDIT_DB_URL
+    os.environ["DATABASE_URL"] = audit_database_url()
 
     from app.database import Base, engine
     import app.models.user

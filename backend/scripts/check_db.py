@@ -1,8 +1,16 @@
 #!/usr/bin/env python
+import os
+import sys
+
 import psycopg2
 
+# The connection comes from DATABASE_URL: the published database password is no longer kept here (security review P7).
+DATABASE_URL = os.getenv("DATABASE_URL", "").replace("postgresql+psycopg2://", "postgresql://")
+if not DATABASE_URL:
+    sys.exit("Set DATABASE_URL to the database to inspect.")
+
 try:
-    conn = psycopg2.connect('postgresql://ovulite:ovulite_dev_password@localhost:5432/ovulite')
+    conn = psycopg2.connect(DATABASE_URL)
     cursor = conn.cursor()
 
     print('Current Users in Database')

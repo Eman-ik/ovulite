@@ -115,6 +115,8 @@ async function visit(role, route, tag = "") {
 async function signIn(username, password) {
   await send("Page.navigate", { url: `${APP}/login` });
   await sleep(1500);
+  // The session is a cookie now (PLAN step 2.5), as well as storage.
+  await send("Network.clearBrowserCookies");
   await evaluate("localStorage.clear(); sessionStorage.clear(); true");
   await send("Page.navigate", { url: `${APP}/login` });
   await sleep(1800);
@@ -146,6 +148,7 @@ for (const [role, username, password] of ROLES) {
   }
   console.log(`${role}: signed in, landed on ${landing}`);
 }
+await send("Network.clearBrowserCookies");
 await evaluate("localStorage.clear(); sessionStorage.clear(); true");
 const signedOut = [];
 for (const route of ["/", "/login", "/signup", "/dashboard", "/transfers", "/settings/users"]) signedOut.push(await visit("signed-out", route));

@@ -39,12 +39,12 @@ def test_own_organization_still_works_and_lists_no_tokens(client, two_admins):
     mine, my_headers = two_admins["mine"], two_admins["my_headers"]
     created = client.post(f"/organizations/{mine}/invitations", headers=my_headers, json=INVITE)
     assert created.status_code == 201, created.text
-    assert created.json()["token"], "the creator sees the token once"
+    assert created.json()["invite_token"], "the creator sees the token once"
 
     listed = client.get(f"/organizations/{mine}/invitations", headers=my_headers)
     assert listed.status_code == 200
     assert [i["email"] for i in listed.json()] == ["invitee@example.com"]
-    assert all("token" not in i for i in listed.json())
+    assert all("token" not in i and "invite_token" not in i for i in listed.json())
 
     members = client.get(f"/organizations/{mine}/members", headers=my_headers)
     assert members.status_code == 200

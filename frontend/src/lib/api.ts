@@ -3,32 +3,50 @@ import axios from "axios";
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:8000";
 
+/**
+ * SEC-16, PLAN step 2.5: the access token lives in this module's memory only, never in localStorage, and the refresh
+ * token in an HttpOnly cookie the page cannot read. A script injected into the page used to be able to take both and
+ * act as the user for a week. A reload gets a new access token through the cookie (AuthContext).
+ */
+let accessToken: string | null = null;
+
+export function setAccessToken(token: string | null): void {
+  accessToken = token;
+}
+
+export function getAccessToken(): string | null {
+  return accessToken;
+}
+
 const api = axios.create({
   baseURL: API_BASE_URL,
+  // The refresh cookie goes to /auth on the API's own address; the browser sends it only with credentials.
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
+    // Requests that use the cookie must carry this header; another site cannot add it (CORS).
+    "X-Ovulite-Request": "1",
   },
 });
 
-// Request interceptor: attach JWT from localStorage
+// Request interceptor: attach the access token held in memory
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("ovulite_token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (accessToken && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
     }
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Response interceptor: on 401, clear token and redirect to /login
+// Response interceptor: on 401 (other than from the sign-in endpoints themselves), let the auth provider try to
+// renew the session through the cookie, or send the user to sign in.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem("ovulite_token");
-      // Let the app-level auth provider handle navigation consistently.
+    const url: string = error.config?.url ?? "";
+    if (error.response?.status === 401 && !/\/auth\/(login|refresh|logout)/.test(url)) {
       window.dispatchEvent(new CustomEvent("ovulite:unauthorized"));
     }
     return Promise.reject(error);

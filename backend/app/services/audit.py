@@ -67,9 +67,12 @@ def _safe_detail(detail: dict[str, Any] | None) -> dict[str, Any] | None:
 def _request_context(request: Request | None) -> dict[str, Any]:
     if request is None:
         return {}
-    client_host = request.client.host if request.client else None
+    from app.services.client_address import client_address
+
+    address = client_address(request)
     return {
-        "ip_address": request.headers.get("x-forwarded-for", client_host),
+        # The forwarded address only from a trusted proxy (OVULITE_TRUSTED_PROXIES); it used to be taken from anyone.
+        "ip_address": None if address == "unknown" else address,
         "user_agent": (request.headers.get("user-agent") or "")[:300] or None,
         "request_id": getattr(request.state, "request_id", None),
     }

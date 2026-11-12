@@ -518,7 +518,9 @@ def _plan_transfers(plan: ImportPlan, farms: dict, load, sources: dict, conflict
             "cl_side": t["cl_side"] if t["cl_side"] in ("Left", "Right") else None,
             "cl_measure_mm": _dec(t["cl_size_mm"]),
             "protocol_id": plan.ref("protocols", _text(t["protocol"])),
-            "heat_observed": _yes_no(t["heat_observed"]),
+            # The workbook marks observed heat with "Yes" and leaves the cell blank otherwise: the owner ruled
+            # on 12 November 2026 that blank means No (DEC-90).
+            "heat_observed": _yes_no(t["heat_observed"]) is True,
             "heat_day": _int(t["heat_day"]),
             "embryo_id": Ref("embryos", ekey),
             "technician_id": plan.ref("technicians", _text(t["et_technician"])),

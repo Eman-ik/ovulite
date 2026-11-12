@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.4, 12 November 2026 |
+| **Version** | 1.5, 13 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. Docker does not start on the development computer, so none of this has been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -41,7 +41,10 @@ Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.examp
 | `OVULITE_LOCKOUT_MINUTES` | How long an account stays locked after five failed sign-ins (SRS FR1.6) | 15 by default; an administrator can unlock sooner |
 | `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID` | Google sign-in, backend and frontend | Optional; the button appears only when set |
 | `VITE_API_URL` | Where the frontend finds the backend | — |
-| `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS`, `ALGORITHM` | Token lifetimes and signing | Defaults 30 minutes, 7 days, HS256. `ALGORITHM` accepts only HS256, HS384 or HS512; anything else stops the server at start (DEC-89) |
+| `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS`, `ALGORITHM` | Token lifetimes and signing | Defaults 30 minutes, 7 days, HS256. An access token never outlives the idle window; `REFRESH_TOKEN_EXPIRE_DAYS` is now the longest a session may last, however active. `ALGORITHM` accepts only HS256, HS384 or HS512; anything else stops the server at start (DEC-89) |
+| `OVULITE_IDLE_TIMEOUT_MINUTES` | Minutes without activity before a session ends (SRS FR1.7) | 30 by default (DEC-91); the browser warns 2 minutes before. A refresh token lives this long plus 5 minutes |
+| `OVULITE_SIGN_IN_ATTEMPTS_PER_MINUTE` | Failed sign-ins allowed per address and per username in a minute (FR1.22) | 10 by default (DEC-91) |
+| `OVULITE_TRUSTED_PROXIES` | Comma-separated addresses whose `X-Forwarded-For` is believed | Set it to Caddy's address on the Docker network, or every client counts as the proxy's address; leave it empty when nothing sits in front of the backend |
 | `RATE_LIMIT_PER_MINUTE` | Requests per minute on `/predict`, `/grade`, `/analytics`, `/qc` | — |
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_RECYCLE`, `SQLALCHEMY_ECHO` | Database connections | — |
 | `LOG_LEVEL` | Logging detail; logs are JSON with a request id | — |
@@ -73,7 +76,8 @@ Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is insta
 | **Plain ports stay open** next to Caddy | Bypasses HTTPS | Remove the `ports:` entries, as the overlay's comment says |
 | **CORS allows only localhost addresses** | A frontend on its own domain is refused | Serve the frontend and API from one origin, or make the list a setting (security review P10) |
 | **The rate limiter lives in each process** | With several workers each keeps its own count | A shared store, if more than one worker runs |
-| **Sign-in is not throttled per address** | An attacker can still try five passwords per account every 15 minutes, across many accounts | PLAN 2.5 (FR1.22) |
+| **No script-source Content-Security-Policy** | An injected script could still run and read the access token in memory (the refresh token is safe in its HttpOnly cookie) | Once the frontend is built and served as files, add `script-src 'self' https://accounts.google.com/gsi/client` and the matching `connect-src`, `style-src` and `frame-src` to the Caddyfile (SEC-16) |
+| **The sign-in cookie needs the app and the API on one site** | The refresh cookie is SameSite=Strict, so `app.example.org` and `api.example.org` work, unrelated domains do not; it is Secure in production, so HTTPS only | Keep both under one registrable domain; set `OVULITE_TRUSTED_PROXIES` to Caddy's address |
 
 ## 5. Operations, once deployed
 
