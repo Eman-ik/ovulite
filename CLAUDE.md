@@ -157,7 +157,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   `app/services/tenancy.py` refuses, on every flush, a row whose foreign key points at another organization's row
   (or a missing one) with 422 "`<field>` does not identify a record in your organization". Tests that share one
   session across requests must discard the refused changes (see `tests/regression/test_cross_organization_references.py`).
-- Tokens carry a login session id (`sid`) and a password fingerprint (`pwv`). Logout revokes the session (access and
+- Tokens are signed and checked with **PyJWT** (python-jose, with unfixed CVEs, was removed: DEC-89); `ALGORITHM` may only be
+  HS256, HS384 or HS512, and a token must carry `exp` and `sub`. Tokens carry a login session id (`sid`) and a password
+  fingerprint (`pwv`). Logout revokes the session (access and
   refresh); a password change invalidates every earlier token; refresh tokens are rotated and a replayed one ends its
   session. Tokens without `sid`/`pwv` are refused.
 - The audit listener carries its actor on `Session.info`, not a ContextVar (FastAPI runs sync

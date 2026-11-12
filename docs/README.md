@@ -13,13 +13,13 @@ in every document it affects, at the same time, and recorded in the [change log]
 |---|---|---|
 | [idea.md](idea.md) | What Ovulite is, the problem it solves, who it is for, its scope and principles | Current (v2.5, 9 November 2026) |
 | [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.8, 12 November 2026). Its open issues are in Appendix G. |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 36 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.4, 12 November 2026). Updated at PLAN 3.2 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 36 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.5, 12 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.1, 9 November 2026): part 1, the roles. Part 2 after the per-role prototype |
-| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.15, 12 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.16, 12 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.16, 12 November 2026; sequence approved, DEC-57; Phases 0 and 1 and steps 2.1 to 2.4 done; next 2.5) |
-| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.8, 12 November 2026) |
-| [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.3, 11 November 2026) |
+| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.16, 12 November 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.17, 12 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.17, 12 November 2026; sequence approved, DEC-57; Phases 0 and 1 and steps 2.1 to 2.4 done; next 2.5) |
+| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.9, 12 November 2026) |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.4, 12 November 2026) |
 | [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.2, 11 November 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (9 November 2026) |
 | [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.4, 11 November 2026) |
@@ -156,6 +156,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-12 | Tokens are signed and checked with PyJWT instead of python-jose (unfixed CVEs); the algorithm setting accepts only HMAC | The owner's go-ahead on DEC-85's separate step (DEC-89) | STATUS 1.17, DECISIONS 1.16, PLAN 1.17, TEST_PLAN 1.9, ARCHITECTURE 1.5, DEPLOYMENT 1.4, `CLAUDE.md` | — |
 | 2026-11-12 | PLAN step 2.4: the pregnancy estimate shows no fixed-noise interval, explains only the inputs the case has, refuses near-empty inputs and lists what is missing, is offered from the transfer and stored against it, and says plainly when no model is installed; the screen stops inventing inputs and advice | PLAN step 2.4; QA of 1 November; a browser check | STATUS 1.16, DECISIONS 1.15, PLAN 1.16, TEST_PLAN 1.8, `CLAUDE.md` | — |
 | 2026-11-12 | The analytics funnel holds only nested stages and embryo utilization follows SRS BR7.1; the owner confirmed the ET-number rule (DEC-88) | The owner's go-ahead ("do every stuff") on the recommendations in PLAN §13 | STATUS 1.15, DECISIONS 1.14, PLAN 1.15, TEST_PLAN 1.7, `CLAUDE.md` | — |
 | 2026-11-12 | Recorded CI's run for PLAN 2.3 (43235846710): all three jobs pass | The test record follows each run | STATUS 1.14 (MAINT-7, §7), TEST_PLAN 1.6 (§3) | — |

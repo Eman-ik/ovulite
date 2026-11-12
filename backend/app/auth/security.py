@@ -8,8 +8,9 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+import jwt  # PyJWT. It replaces python-jose, which has unfixed CVEs (among them algorithm confusion in verification).
 from fastapi import HTTPException, status
-from jose import JWTError, jwt
+from jwt import PyJWTError as JWTError
 from passlib.context import CryptContext
 
 logger = logging.getLogger(__name__)
@@ -61,7 +62,12 @@ elif not _configured_secret:
     _configured_secret = _INSECURE_DEFAULT_SECRET
 
 SECRET_KEY = _configured_secret
-ALGORITHM = os.getenv("ALGORITHM", "HS256")
+# Only the HMAC algorithms sign these tokens. The setting used to be passed through as given, so ALGORITHM=none, or the
+# name of an asymmetric algorithm, would have changed how every token is checked.
+ALLOWED_ALGORITHMS = ("HS256", "HS384", "HS512")
+ALGORITHM = (os.getenv("ALGORITHM") or "HS256").strip().upper()
+if ALGORITHM not in ALLOWED_ALGORITHMS:
+    raise RuntimeError(f"ALGORITHM must be one of {', '.join(ALLOWED_ALGORITHMS)} (got {ALGORITHM or 'nothing'}).")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
 
@@ -122,7 +128,8 @@ def verify_token(token: str, token_type: str = "access") -> dict[str, Any]:
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        # Only this server's algorithm, and a token must carry its expiry and subject (SRS SEC-4).
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"require": ["exp", "sub"]})
         if payload.get("sub") is None:
             raise credentials_exception
         # Verify token type matches expected

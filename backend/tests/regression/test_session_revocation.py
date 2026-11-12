@@ -8,12 +8,17 @@ they were issued under (`pwv`); refresh tokens are spent on use.
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from jose import jwt
+import jwt
 
 from app.auth.security import create_access_token, create_refresh_token
 from app.models import RevokedToken
 
 from .two_organizations import PASSWORD, add_user, login
+
+
+def _claims(token: str) -> dict:
+    """A token's claims, read without checking its signature (what python-jose called get_unverified_claims)."""
+    return jwt.decode(token, options={"verify_signature": False})
 
 
 def me(client, tokens):
@@ -61,7 +66,7 @@ def test_refresh_rotates_and_a_spent_token_is_refused(client, staff):
 def test_a_replayed_refresh_token_ends_the_session(client, db_session, staff):
     first = login(client, "session_staff")
     second = refresh(client, first).json()
-    spent = db_session.get(RevokedToken, jwt.get_unverified_claims(first["refresh_token"])["jti"])
+    spent = db_session.get(RevokedToken, _claims(first["refresh_token"])["jti"])
     spent.revoked_at = datetime.now(timezone.utc) - timedelta(minutes=5)  # replayed long after it was spent
     db_session.flush()
 
@@ -82,7 +87,7 @@ def test_an_admin_password_reset_ends_the_users_sessions(client, auth_headers, s
 
 
 def test_an_expired_refresh_token_is_refused(client, staff):
-    claims = jwt.get_unverified_claims(login(client, "session_staff")["refresh_token"])
+    claims = _claims(login(client, "session_staff")["refresh_token"])
     expired = create_refresh_token({k: claims[k] for k in ("sub", "org_id", "sid", "pwv")},
                                    expires_delta=timedelta(seconds=-1))
     assert client.post("/auth/refresh", json={"refresh_token": expired}).status_code == 401

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is tested, what "everything passes" means, where it stands today, and how it gets there. |
-| **Version** | 1.8, 12 November 2026 |
+| **Version** | 1.9, 12 November 2026 |
 | **Commands** | [RUNNING.md](RUNNING.md) §5. Results per requirement are in [STATUS.md](STATUS.md). |
 | **Changes** | Updated whenever a test layer, a known gap or a result changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -29,7 +29,7 @@ fail. Ovulite counts as passing only when all of these hold:
 |---|---|---:|---|
 | Unit | `backend/tests/unit/` | 86 | Single functions: passwords, tokens, validation |
 | Integration | `backend/tests/integration/` | 179 | The API through a test client, with an in-memory database |
-| Regression | `backend/tests/regression/` | 159 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals, the transfer rules, honest trends and rates |
+| Regression | `backend/tests/regression/` | 164 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals, the transfer rules, honest trends and rates |
 | Acceptance | `backend/tests/acceptance/` | 91 | SRS acceptance tests AT-1 to AT-10, and the SDS test plan's sections 5.1 to 5.4 (`test_sds_test_plan.py`), each naming its SRS requirement |
 | Live API, every role | `backend/tests/e2e/` | 40 (64 cases across roles) | A running backend on a copy of the real data, called as each role |
 | Screen walkthrough, every role | `frontend/e2e/walkthrough.mjs` | 290 screen visits | Every screen opened as each role, plus signed out: no crash, no blank page, no forbidden data |
@@ -43,14 +43,14 @@ fail. Ovulite counts as passing only when all of these hold:
 
 | Check | Date | Result |
 |---|---|---|
-| Backend tests | 12 Nov | **702 passed, 0 failed**, 88 skipped (4 min 48 s) |
+| Backend tests | 12 Nov | **710 passed, 0 failed**, 88 skipped (5 min 58 s, after the change to PyJWT) |
 | ML tests | 11 Nov | 5 passed |
 | Frontend type check and lint | 12 Nov | 0 errors |
 | Frontend build | 12 Nov | Passed. On 9 November it first failed because Windows Smart App Control blocked the build tool's native file. Windows' log shows such blocks on 13, 30 and 31 October and twice on 9 November, with successful builds in between: intermittent, and not a code fault. On 10 November the same block stopped pytest at start-up, through `langsmith`'s pytest plugin, which the global Python loads and the project does not use; `-p no:langsmith_plugin` avoids it |
 | Live API checks | 12 Nov | **62 passed, 0 failed**, 2 known gaps (PLAN 2.4 closed FR5.8, FR5.9, FR5.22 and added 1 check; PLAN 2.3 had closed FR7.22, PLAN 2.2 7, PLAN 2.1 17, PLAN 1.1 four) |
 | Screen walkthrough | 12 Nov | 290 visits, **0 unexpected failures**, no known gap; no screen asked for anything its role is refused. Browser checks: the veterinarian's transfer form after PLAN 2.2, 18 of 18; the trend screens after PLAN 2.3, 17 of 17 three times; the pregnancy estimate after PLAN 2.4, 14 of 14 from a transfer and 4 of 4 without a model |
 | Dataset validation | 5 Nov | 80 of 80 |
-| CI on GitHub | 12 Nov | **All three jobs pass** (run 43235846710, after PLAN 2.3): backend 662 passed, 115 skipped; ML 5; live API 57 passed, 4 skipped, 2 known gaps. Of the first four runs, the first failed on three faults this machine could not show, and the third on the importer naming an old migration; both are fixed |
+| CI on GitHub | 12 Nov | **All three jobs pass** (run 43267760112, after PLAN 2.4): backend 669 passed, 121 skipped; ML 5; live API 57 passed, 5 skipped, 2 known gaps. Of the first four runs, the first failed on three faults this machine could not show, and the third on the importer naming an old migration; both are fixed |
 
 The 87 skipped backend tests:
 
