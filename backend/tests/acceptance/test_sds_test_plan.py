@@ -33,6 +33,7 @@ from app.models.user import User
 from app.schemas.et_transfer import ETTransferCreate
 from app.schemas.user import UserCreate
 from tests.regression.two_organizations import PASSWORD, add_user
+from tests.et_numbers import next_et_number
 
 pytestmark = pytest.mark.acceptance
 TODAY = date.today().isoformat()
@@ -107,7 +108,8 @@ def _recipient(client, h):
 
 
 def _et(client, h, embryo_id, recipient_id, cl=18.0, **extra):
-    body = {"et_date": TODAY, "embryo_id": embryo_id, "recipient_id": recipient_id, "cl_measure_mm": cl}
+    body = {"et_number": next_et_number(), "et_date": TODAY, "embryo_id": embryo_id, "recipient_id": recipient_id,
+            "cl_measure_mm": cl}
     body.update(extra)
     return client.post("/transfers/", headers=h, json=body)
 

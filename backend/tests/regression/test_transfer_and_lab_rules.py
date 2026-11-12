@@ -6,12 +6,18 @@ transfer record, cannot be transferred again (BR4.2); an IVF batch comes from an
 transfer whose own embryo is Transferred still works, because only a change of embryo is checked.
 """
 import uuid
+from tests.et_numbers import next_et_number
 
 
 def _post(client, headers, url, body, expected=201):
     response = client.post(url, headers=headers, json=body)
     assert response.status_code == expected, response.text
     return response.json()
+
+
+def _transfer(**fields):
+    """A new transfer body: every new transfer carries a unique ET number (SRS FR2.3)."""
+    return {"et_number": next_et_number(), **fields}
 
 
 def _recipient(client, headers):
@@ -32,19 +38,18 @@ def _opu_with_ivm(client, headers, tag):
 
 
 def test_a_new_transfer_needs_a_recipient_but_not_a_cl_measure(client, auth_headers):
-    refused = client.post("/transfers/", headers=auth_headers, json={"et_date": "2026-02-01"})
+    refused = client.post("/transfers/", headers=auth_headers, json=_transfer(et_date="2026-02-01"))
     assert refused.status_code == 422
-    _post(client, auth_headers, "/transfers/", {"et_date": "2026-02-01", "recipient_id": _recipient(client, auth_headers)})
+    assert [e["loc"][-1] for e in refused.json()["detail"]] == ["recipient_id"], refused.text
+    _post(client, auth_headers, "/transfers/", _transfer(**{"et_date": "2026-02-01", "recipient_id": _recipient(client, auth_headers)}))
 
 
 def test_an_embryo_goes_into_one_transfer_only(client, auth_headers):
     embryo = _embryo(client, auth_headers)
-    first = _post(client, auth_headers, "/transfers/",
-                  {"et_date": "2026-02-01", "recipient_id": _recipient(client, auth_headers), "embryo_id": embryo})
-    _post(client, auth_headers, "/transfers/",
-          {"et_date": "2026-02-02", "recipient_id": _recipient(client, auth_headers), "embryo_id": embryo}, expected=409)
+    first = _post(client, auth_headers, "/transfers/", _transfer(**{"et_date": "2026-02-01", "recipient_id": _recipient(client, auth_headers), "embryo_id": embryo}))
+    _post(client, auth_headers, "/transfers/", _transfer(**{"et_date": "2026-02-02", "recipient_id": _recipient(client, auth_headers), "embryo_id": embryo}), expected=409)
 
-    other = _post(client, auth_headers, "/transfers/", {"et_date": "2026-02-03", "recipient_id": _recipient(client, auth_headers)})
+    other = _post(client, auth_headers, "/transfers/", _transfer(**{"et_date": "2026-02-03", "recipient_id": _recipient(client, auth_headers)}))
     moved = client.put(f"/transfers/{other['transfer_id']}", headers=auth_headers, json={"embryo_id": embryo})
     assert moved.status_code == 409, "re-pointing another transfer at a used embryo is refused too"
     assert first["embryo_id"] == embryo
@@ -52,14 +57,12 @@ def test_an_embryo_goes_into_one_transfer_only(client, auth_headers):
 
 def test_a_transferred_embryo_is_refused(client, auth_headers):
     embryo = _embryo(client, auth_headers, status="Transferred")
-    _post(client, auth_headers, "/transfers/",
-          {"et_date": "2026-02-01", "recipient_id": _recipient(client, auth_headers), "embryo_id": embryo}, expected=409)
+    _post(client, auth_headers, "/transfers/", _transfer(**{"et_date": "2026-02-01", "recipient_id": _recipient(client, auth_headers), "embryo_id": embryo}), expected=409)
 
 
 def test_a_transfer_whose_embryo_is_transferred_stays_editable(client, auth_headers):
     embryo = _embryo(client, auth_headers)
-    transfer = _post(client, auth_headers, "/transfers/",
-                     {"et_date": "2026-02-01", "recipient_id": _recipient(client, auth_headers), "embryo_id": embryo})
+    transfer = _post(client, auth_headers, "/transfers/", _transfer(**{"et_date": "2026-02-01", "recipient_id": _recipient(client, auth_headers), "embryo_id": embryo}))
     assert client.put(f"/embryos/{embryo}", headers=auth_headers, json={"status": "Transferred"}).status_code == 200
     # The form sends the embryo it already has; that is not a second use of it.
     edited = client.put(f"/transfers/{transfer['transfer_id']}", headers=auth_headers,

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.3, 11 November 2026 |
+| **Version** | 1.4, 12 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -68,7 +68,7 @@ The report's reasons (§3.1.1) hold, and the code follows them.
 
 | Choice | Why (report) | In the code |
 |---|---|---|
-| **One modular backend, not microservices** | Less to deploy, while each module stays separate | `backend/app/api/` holds one router per area; `backend/app/services/` holds shared logic (tenancy, audit, import, analytics, quality control) |
+| **One modular backend, not microservices** | Less to deploy, while each module stays separate | `backend/app/api/` holds one router per area; `backend/app/services/` holds shared logic (tenancy, audit, import, analytics, quality control, the transfer rules) |
 | **Machine learning inside the backend** | Models load from local files; no separate service to run | `ml/` is imported by the backend. Models load on first use from `ml/artifacts/` |
 | **REST, not GraphQL** | Structured, module-specific operations; automatic OpenAPI | FastAPI publishes the API description at `/openapi.json` and a browsable page at `/docs` |
 | **PostgreSQL, not a document store** | Records depend on each other (donor, embryo, recipient, transfer) | Foreign keys throughout. JSON columns hold what varies: `case_metadata.data` (values with no column, and review flags), prediction explanations, audit details |
@@ -120,7 +120,7 @@ The report had five outside parties. The SRS has six roles; the owner described 
 | P2 | Animals and cases | Donor, sire and recipient records, case history | Built |
 | P3 | Data entry and import | Manual entry and CSV import, validated, in one transaction | Built: the dataset importer and the intake screens |
 | P4 | Laboratory workflow | OPU, maturation, fertilization; checks counts and order; creates embryos with their lineage | Partly |
-| P5 | Transfer workflow | Assessments, transfers, checks; refuses invalid or duplicate transfers | Partly. Several refusals are missing (FR4.2, FR4.6, FR4.15; PLAN 2.2) |
+| P5 | Transfer workflow | Assessments, transfers, checks; refuses invalid or duplicate transfers | Partly. Since PLAN 2.2 a transfer refuses a used embryo, an unavailable recipient (FR4.15, `app/services/recipient_availability.py`) and impossible dates (`app/services/record_dates.py`), and marks its embryo Transferred (FR4.6). Not built: Reserved and Discarded embryos and the thaw rule (FR4.2), and insemination (FR4.30 to FR4.36) |
 | P6 | Pregnancy estimate | Feature vector, out-of-range check, model, interval, explanation, stored | Partly. The interval is fixed noise and the estimate is not linked to the transfer (PLAN 2.4) |
 | P7 | Embryo grading | Image, model, grade and heatmap, linked to the embryo | Code ready, no model (DEC-78) |
 | P8 | Matching and decision support | Ranks recipients for an embryo | Not built. The general agent was removed (DEC-07) |
@@ -282,7 +282,6 @@ retrained without the owner's approval (DEC-40).
 
 | Gap | PLAN step |
 |---|---|
-| Transfer rules: duplicates, reuse of an embryo, future dates; a veterinarian's transfer form writes the embryo record, which only the lab may change | 2.2 |
 | The pregnancy estimate's interval and its link to the transfer | 2.4 |
 | Tables for clients, orders, insemination, pooled sessions, undated outcomes; voiding instead of deleting | 3.2 |
 | Frontend per role | Phase 4 |

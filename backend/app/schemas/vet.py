@@ -9,7 +9,9 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.services.record_dates import check_record_date
 
 Eligibility = Literal["Excellent", "Acceptable", "Not Recommended"]
 Quality = Literal["Good", "Fair", "Poor"]
@@ -84,7 +86,10 @@ class PregnancyCheckBase(BaseModel):
 
 
 class PregnancyCheckCreate(PregnancyCheckBase):
-    pass
+    @field_validator("check_date")
+    @classmethod
+    def validate_check_date(cls, v: date) -> date:
+        return check_record_date(v, "Pregnancy check date")  # SRS FR4.28
 
 
 class PregnancyCheckUpdate(BaseModel):
@@ -93,6 +98,11 @@ class PregnancyCheckUpdate(BaseModel):
     method: Optional[CheckMethod] = None
     technician_id: Optional[int] = None
     notes: Optional[str] = None
+
+    @field_validator("check_date")
+    @classmethod
+    def validate_check_date(cls, v: Optional[date]) -> Optional[date]:
+        return check_record_date(v, "Pregnancy check date")  # SRS FR4.28
 
 
 class PregnancyCheckResponse(PregnancyCheckBase):
@@ -113,14 +123,29 @@ class PregnancyCheckResponse(PregnancyCheckBase):
 # ── Calving ──────────────────────────────────────────────
 
 
-class CalvingRecordBase(BaseModel):
+class CalvingRecordFields(BaseModel):
+    """A calving as stored, with no input rules. Responses use this: a stored record that breaks a rule (QA
+    1 November: a calving 100 days after its transfer) made every read of its transfer fail (audit F-01)."""
+
     calving_date: date
     outcome: CalvingOutcome
     calf_sex: Optional[CalfSex] = None
-    calf_weight_kg: Optional[Decimal] = Field(default=None, ge=0, le=120)
-    gestation_days: Optional[int] = Field(default=None, ge=150, le=330)
+    calf_weight_kg: Optional[Decimal] = None
+    gestation_days: Optional[int] = None
     assisted: Optional[bool] = None
     notes: Optional[str] = None
+
+
+class CalvingRecordBase(CalvingRecordFields):
+    """Input rules for a calving that is recorded."""
+
+    calf_weight_kg: Optional[Decimal] = Field(default=None, ge=0, le=120)
+    gestation_days: Optional[int] = Field(default=None, ge=150, le=330)
+
+    @field_validator("calving_date")
+    @classmethod
+    def validate_calving_date(cls, v: date) -> date:
+        return check_record_date(v, "Calving date")  # SRS FR4.28
 
 
 class CalvingRecordCreate(CalvingRecordBase):
@@ -136,8 +161,13 @@ class CalvingRecordUpdate(BaseModel):
     assisted: Optional[bool] = None
     notes: Optional[str] = None
 
+    @field_validator("calving_date")
+    @classmethod
+    def validate_calving_date(cls, v: Optional[date]) -> Optional[date]:
+        return check_record_date(v, "Calving date")  # SRS FR4.28
 
-class CalvingRecordResponse(CalvingRecordBase):
+
+class CalvingRecordResponse(CalvingRecordFields):
     calving_id: int
     transfer_id: int
     created_at: datetime

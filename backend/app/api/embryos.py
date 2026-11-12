@@ -48,6 +48,7 @@ def list_embryos(
     donor_id: Optional[int] = None,
     sire_id: Optional[int] = None,
     fresh_or_frozen: Optional[str] = None,
+    status: Optional[str] = Query(None, description="Only embryos with this status, e.g. Transferable for the ET form"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -58,6 +59,8 @@ def list_embryos(
         q = q.filter(Embryo.sire_id == sire_id)
     if fresh_or_frozen:
         q = q.filter(Embryo.fresh_or_frozen == fresh_or_frozen)
+    if status:
+        q = q.filter(Embryo.status == status)
     total = q.count()
     items = q.order_by(Embryo.embryo_id).offset((page - 1) * page_size).limit(page_size).all()
     return PaginatedResponse(

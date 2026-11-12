@@ -188,14 +188,16 @@ def get_dashboard_filters(
 
 
 def _latest_activity_date(db: Session, org_id: int) -> date:
-    """Anchor for the default date range: the most recent ET transfer date on
-    record, falling back to today's date if the organization has no transfers
-    yet. Anchoring to wall-clock "today" would leave the homepage looking
-    empty by default whenever the underlying dataset's most recent activity
-    is months in the past (true for the current historical import).
+    """Anchor for the default date range: the most recent ET transfer date on or before today, falling back to
+    today's date if the organization has no transfers yet.
+
+    SRS FR7.28 as the owner decided (DEC-87): a record dated in the future never moves the window (QA 1 November:
+    one 2031 transfer hid every real record, audit F-03). The window still ends at the latest real record rather
+    than at today, or the homepage would look empty whenever the latest activity is months old (true for the
+    imported data, which ends in May 2026).
     """
     latest = db.query(ETTransfer.et_date).filter(
-        ETTransfer.organization_id == org_id
+        ETTransfer.organization_id == org_id, ETTransfer.et_date <= date.today()
     ).order_by(ETTransfer.et_date.desc()).first()
     return latest[0] if latest else date.today()
 

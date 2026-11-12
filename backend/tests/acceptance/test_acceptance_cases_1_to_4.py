@@ -8,6 +8,7 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
+from tests.et_numbers import next_et_number
 
 
 @pytest.mark.acceptance
@@ -67,23 +68,28 @@ class TestAT2CLValidation:
     def test_invalid_cl_negative(self, client: TestClient, auth_headers: dict):
         response = client.post(
             "/transfers/",
-            json={"et_date": "2026-03-01", "cl_measure_mm": -5},
+            json={"et_date": "2026-03-01", "cl_measure_mm": -5, "recipient_id": _recipient_id(client, auth_headers),
+                  "et_number": next_et_number()},
             headers=auth_headers,
         )
         assert response.status_code == 422, response.text
+        assert "cl_measure_mm" in response.text and "et_number" not in response.text
 
     def test_invalid_cl_too_large(self, client: TestClient, auth_headers: dict):
         response = client.post(
             "/transfers/",
-            json={"et_date": "2026-03-01", "cl_measure_mm": 60, "recipient_id": _recipient_id(client, auth_headers)},
+            json={"et_date": "2026-03-01", "cl_measure_mm": 60, "recipient_id": _recipient_id(client, auth_headers),
+                  "et_number": next_et_number()},
             headers=auth_headers,
         )
         assert response.status_code == 422, response.text
+        assert "cl_measure_mm" in response.text and "et_number" not in response.text
 
     def test_valid_cl_midrange(self, client: TestClient, auth_headers: dict):
         response = client.post(
             "/transfers/",
-            json={"et_date": "2026-03-01", "cl_measure_mm": 25, "recipient_id": _recipient_id(client, auth_headers)},
+            json={"et_date": "2026-03-01", "cl_measure_mm": 25, "recipient_id": _recipient_id(client, auth_headers),
+                  "et_number": next_et_number()},
             headers=auth_headers,
         )
         assert response.status_code == 201, response.text
@@ -93,7 +99,8 @@ class TestAT2CLValidation:
     def test_valid_cl_minimum(self, client: TestClient, auth_headers: dict):
         response = client.post(
             "/transfers/",
-            json={"et_date": "2026-03-01", "cl_measure_mm": 0, "recipient_id": _recipient_id(client, auth_headers)},
+            json={"et_date": "2026-03-01", "cl_measure_mm": 0, "recipient_id": _recipient_id(client, auth_headers),
+                  "et_number": next_et_number()},
             headers=auth_headers,
         )
         assert response.status_code == 201, response.text
@@ -101,7 +108,8 @@ class TestAT2CLValidation:
     def test_valid_cl_maximum(self, client: TestClient, auth_headers: dict):
         response = client.post(
             "/transfers/",
-            json={"et_date": "2026-03-01", "cl_measure_mm": 50, "recipient_id": _recipient_id(client, auth_headers)},
+            json={"et_date": "2026-03-01", "cl_measure_mm": 50, "recipient_id": _recipient_id(client, auth_headers),
+                  "et_number": next_et_number()},
             headers=auth_headers,
         )
         assert response.status_code == 201, response.text

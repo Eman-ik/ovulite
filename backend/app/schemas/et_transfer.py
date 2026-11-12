@@ -6,6 +6,8 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.services.record_dates import check_record_date
+
 
 class ETTransferFields(BaseModel):
     """A transfer's columns as stored, with no input rules.
@@ -49,6 +51,14 @@ class ETTransferBase(ETTransferFields):
 
     bc_score: Optional[Decimal] = Field(default=None, ge=1, le=5)
 
+    @field_validator("et_date", "pc1_date", "pc2_date")
+    @classmethod
+    def validate_dates(cls, v: date | None, info) -> date | None:
+        # SRS FR4.28: not in the future, nor before 1 January 2000.
+        names = {"et_date": "Transfer date", "pc1_date": "First pregnancy check date",
+                 "pc2_date": "Second pregnancy check date"}
+        return check_record_date(v, names[info.field_name])
+
     @field_validator("cl_side")
     @classmethod
     def validate_cl_side(cls, v: str | None) -> str | None:
@@ -86,13 +96,15 @@ class ETTransferCreate(ETTransferBase):
 
 
 class ETTransferNew(ETTransferCreate):
-    """A new transfer: the recipient is required (SRS BR4.3, "a transfer without a recipient is rejected").
+    """A new transfer: the recipient (SRS BR4.3) and the ET number (FR2.3, FR2.16) are required.
 
     Not on ETTransferCreate: the update route validates a merged record through that class, and older rows
-    without a recipient must stay editable. The CL measure stays optional; the SRS does not require it.
+    without a recipient or an ET number must stay editable. The CL measure stays optional; the SRS does not
+    require it. The ET number became required in PLAN step 2.2, as recommended in PLAN section 13.
     """
 
     recipient_id: int
+    et_number: int = Field(ge=1)
 
 
 class ETTransferUpdate(BaseModel):
@@ -125,6 +137,9 @@ class ETTransferResponse(ETTransferFields):
     transfer_id: int
     created_at: datetime
     updated_at: datetime
+    # Reminders that do not block the save, for example a recipient whose pregnancy has no recorded outcome
+    # (FR4.15, DEC-87). Set on the response to a create or an update only.
+    notices: list[str] = []
 
     model_config = {"from_attributes": True}
 

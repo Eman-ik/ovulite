@@ -5,6 +5,7 @@ checked against what was actually persisted rather than against the database.
 """
 
 import pytest
+from tests.et_numbers import next_et_number
 
 
 def _post(client, headers, url, body, expected=201):
@@ -59,7 +60,7 @@ def test_case_timeline_shows_opu_ivm_ivf_and_transfer_in_order(client, lab_heade
     recipient = _post(client, vet_headers, "/recipients/",
                       {"tag_id": "TL-RECIP", "farm_location": "Timeline Farm", "cow_or_heifer": "Cow"})
     transfer = _post(client, vet_headers, "/transfers/", {
-        "et_date": "2026-01-20", "embryo_id": embryo["embryo_id"],
+        "et_number": next_et_number(), "et_date": "2026-01-20", "embryo_id": embryo["embryo_id"],
         "recipient_id": recipient["recipient_id"], "cl_measure_mm": 18.0,
     })
 

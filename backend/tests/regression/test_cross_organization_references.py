@@ -11,6 +11,7 @@ from app.models import Embryo, OPUSession
 from app.services.tenancy import CrossOrganizationReference
 
 from .two_organizations import DAY, add_organization, add_user, headers, login, seed_records
+from tests.et_numbers import next_et_number
 
 D = DAY.isoformat()
 
@@ -45,8 +46,8 @@ WRITES = [
     ("POST", "/protocol-logs/", lambda b: {}, "protocol_id", "protocol"),
     ("POST", "/protocol-logs/", lambda b: {}, "enrollment_id", "enrollment"),
     ("POST", "/protocol-logs/", lambda b: {}, "step_id", "step"),
-    ("POST", "/transfers/", lambda b: {"et_date": D, "recipient_id": b["recipient"]}, "laboratory_id", "laboratory"),
-    ("POST", "/transfers/", lambda b: {"et_date": D, "recipient_id": b["recipient"]}, "embryo_id", "free_embryo"),
+    ("POST", "/transfers/", lambda b: {"et_date": D, "recipient_id": b["unenrolled_recipient"], "et_number": next_et_number()}, "laboratory_id", "laboratory"),
+    ("POST", "/transfers/", lambda b: {"et_date": D, "recipient_id": b["unenrolled_recipient"], "et_number": next_et_number()}, "embryo_id", "free_embryo"),
     ("POST", "/recipients/", lambda b: {"tag_id": "REC-NEW"}, "laboratory_id", "laboratory"),
     ("POST", "/vet/enrollments", lambda b: {"recipient_id": b["unenrolled_recipient"], "protocol_id": b["protocol"],
                                             "start_date": D}, "technician_id", "technician"),

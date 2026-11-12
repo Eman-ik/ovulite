@@ -4,10 +4,15 @@ These checks write transfers into the QA copy. They run in file order: the later
 ones leave behind (a future-dated transfer, a month with transfers but no result).
 """
 import datetime as dt
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from tests.e2e.helpers import known_gap
+import httpx
+
+from tests.e2e.helpers import BASE, known_gap
+from tests.et_numbers import next_et_number
 
 pytestmark = pytest.mark.e2e
 TODAY = dt.date.today()
@@ -17,12 +22,22 @@ TODAY = dt.date.today()
 def sample(transfers):
     used = next(t for t in transfers if t.get("embryo_id") and t.get("recipient_id"))
     other = next(t["recipient_id"] for t in transfers if t.get("recipient_id") and t["recipient_id"] != used["recipient_id"])
-    pregnant = next((t for t in transfers if (t.get("pc1_result") or "").lower() == "pregnant"), None)
-    return {"used": used, "other_recipient": other, "pregnant": pregnant}
+    return {"used": used, "other_recipient": other}
 
 
-def new_transfer(client, headers, **fields):
-    return client.post("/transfers/", headers=headers["veterinarian"], json={"et_date": str(TODAY), **fields})
+def new_transfer(client, headers, omit=(), **fields):
+    """A new transfer as the veterinarian; a unique ET number is sent unless `omit` names it (SRS FR2.3)."""
+    body = {"et_date": str(TODAY), "et_number": next_et_number(), **fields}
+    for key in omit:
+        body.pop(key, None)
+    return client.post("/transfers/", headers=headers["veterinarian"], json=body)
+
+
+def fresh_recipient(client, headers):
+    """A recipient with no transfer yet: one already used may be unavailable (FR4.15)."""
+    response = client.post("/recipients/", headers=headers["veterinarian"], json={"tag_id": f"QA-RCP-{next_et_number()}"})
+    assert response.status_code == 201, response.text
+    return response.json()["recipient_id"]
 
 
 def test_fr4_13_check_before_transfer_is_refused(client, headers, sample):
@@ -31,9 +46,44 @@ def test_fr4_13_check_before_transfer_is_refused(client, headers, sample):
     assert response.status_code == 422
 
 
+def test_fr4_13_a_recorded_check_before_its_transfer_is_refused(client, headers):
+    """The check screen's endpoint, not only the transfer form: a loss cannot precede the transfer either (BR4.9)."""
+    transfer = new_transfer(client, headers, et_date=str(TODAY - dt.timedelta(days=30)), recipient_id=fresh_recipient(client, headers))
+    assert transfer.status_code == 201, transfer.text
+    early = client.post(f"/vet/transfers/{transfer.json()['transfer_id']}/pregnancy-checks", headers=headers["veterinarian"],
+                        json={"check_date": str(TODAY - dt.timedelta(days=31)), "result": "Lost"})
+    assert early.status_code == 422 and "before its transfer" in early.text, early.text
+
+
 def test_fr4_2_used_embryo_is_refused(client, headers, sample):
     response = new_transfer(client, headers, embryo_id=sample["used"]["embryo_id"], recipient_id=sample["other_recipient"])
     assert response.status_code in (409, 422)
+
+
+def _at_once(bodies, headers):
+    """Send the transfers at the same moment, each from its own connection, and return the status codes."""
+    start = threading.Barrier(len(bodies))
+
+    def send(body):
+        with httpx.Client(base_url=BASE, timeout=120) as own:
+            start.wait()
+            return own.post("/transfers/", headers=headers, json=body).status_code
+
+    with ThreadPoolExecutor(len(bodies)) as pool:
+        return sorted(pool.map(send, bodies))
+
+
+def test_fr4_2_simultaneous_saves_take_an_embryo_and_a_recipient_once(client, headers, admin):
+    """SRS FR4.2: two users cannot take the same embryo at the same moment; the recipient rule (FR4.15) holds too."""
+    embryo = client.post("/embryos/", headers=admin, json={"stage": 7, "grade": 1, "status": "Transferable"})
+    assert embryo.status_code == 201, embryo.text
+    one_embryo = [{"et_date": str(TODAY), "et_number": next_et_number(), "embryo_id": embryo.json()["embryo_id"],
+                   "recipient_id": fresh_recipient(client, headers)} for _ in range(6)]
+    assert _at_once(one_embryo, headers["veterinarian"]) == [201, 409, 409, 409, 409, 409]
+
+    recipient = fresh_recipient(client, headers)
+    one_recipient = [{"et_date": str(TODAY), "et_number": next_et_number(), "recipient_id": recipient} for _ in range(6)]
+    assert _at_once(one_recipient, headers["veterinarian"]) == [201, 409, 409, 409, 409, 409]
 
 
 def test_fr4_7_exact_duplicate_is_refused(client, headers, sample):
@@ -45,27 +95,28 @@ def test_fr4_7_exact_duplicate_is_refused(client, headers, sample):
     assert response.status_code in (409, 422)
 
 
-@known_gap("FR4.15", "2.2")
-def test_fr4_15_pregnant_recipient_is_refused(client, headers, sample):
-    if not sample["pregnant"]:
-        pytest.skip("no transfer recorded Pregnant in this database")
-    response = new_transfer(client, headers, recipient_id=sample["pregnant"]["recipient_id"])
-    assert response.status_code in (409, 422)
+def test_fr4_15_pregnant_recipient_is_refused(client, headers):
+    """DEC-87: a Pregnant result holds the recipient for 300 days after the transfer, and the refusal names it."""
+    recipient = fresh_recipient(client, headers)
+    first = new_transfer(client, headers, et_date=str(TODAY - dt.timedelta(days=40)), recipient_id=recipient)
+    assert first.status_code == 201, first.text
+    check = client.post(f"/vet/transfers/{first.json()['transfer_id']}/pregnancy-checks", headers=headers["veterinarian"],
+                        json={"check_date": str(TODAY - dt.timedelta(days=5)), "result": "Pregnant"})
+    assert check.status_code == 201, check.text
+    response = new_transfer(client, headers, recipient_id=recipient)
+    assert response.status_code == 409 and "recorded pregnant" in response.json()["detail"]
 
 
-@known_gap("FR2.3", "2.2")
 def test_fr2_3_et_number_is_required(client, headers, sample):
-    response = new_transfer(client, headers, recipient_id=sample["other_recipient"])
+    response = new_transfer(client, headers, omit=("et_number",), recipient_id=fresh_recipient(client, headers))
     assert response.status_code == 422
 
 
-@known_gap("FR4.28", "2.2")
 def test_fr4_28_future_date_is_refused(client, headers, sample):
     response = new_transfer(client, headers, et_date="2031-01-01", recipient_id=sample["other_recipient"])
     assert response.status_code == 422
 
 
-@known_gap("FR7.28", "2.2")
 def test_fr7_28_future_record_does_not_move_the_dashboard_window(client, headers, admin, sample):
     new_transfer(client, headers, et_date="2031-01-01", recipient_id=sample["other_recipient"])  # refused once FR4.28 holds
     window = client.get("/dashboard/kpis", headers=admin).json()
@@ -83,25 +134,23 @@ def transferred_embryo(client, headers, sample):
         "status": "Transferable"})
     assert embryo.status_code == 201, embryo.text
     embryo_id = embryo.json()["embryo_id"]
-    transfer = new_transfer(client, headers, embryo_id=embryo_id, recipient_id=sample["other_recipient"])
+    transfer = new_transfer(client, headers, embryo_id=embryo_id, recipient_id=fresh_recipient(client, headers))
     assert transfer.status_code == 201, transfer.text
     return {"embryo_id": embryo_id, "transfer_id": transfer.json()["transfer_id"]}
 
 
-@known_gap("FR4.6", "2.2")
 def test_fr4_6_saving_a_transfer_marks_the_embryo_transferred(client, admin, transferred_embryo):
     embryo = client.get(f"/embryos/{transferred_embryo['embryo_id']}", headers=admin).json()
     assert embryo["status"] == "Transferred"
 
 
-@known_gap("FR4.9", "2.2")
 def test_fr4_9_short_gestation_calving_is_a_validation_error(client, headers, transferred_embryo):
+    # The transfer is dated today, so a calving today is 0 days of gestation: refused for that, not for its date.
     response = client.post(f"/vet/transfers/{transferred_embryo['transfer_id']}/calving", headers=headers["veterinarian"],
-                           json={"calving_date": str(TODAY + dt.timedelta(days=100)), "outcome": "Live Birth"})
-    assert response.status_code == 422
+                           json={"calving_date": str(TODAY), "outcome": "Live Birth"})
+    assert response.status_code == 422 and "days after the transfer" in response.text, response.text
 
 
-@known_gap("FR4.9", "2.2")
 def test_fr4_9_transfer_page_survives_a_stored_calving(client, headers, transferred_embryo):
     response = client.get(f"/vet/transfers/{transferred_embryo['transfer_id']}/outcome-chain", headers=headers["veterinarian"])
     assert response.status_code == 200

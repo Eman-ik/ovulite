@@ -8,6 +8,7 @@ from pathlib import Path
 import os
 
 import pytest
+from tests.et_numbers import next_et_number
 
 
 REQUIRES_POSTGRES = not (os.getenv("TEST_DATABASE_URL", "").startswith("postgresql"))
@@ -153,7 +154,11 @@ def test_embryos_crud(client, auth_headers):
 @pytest.mark.integration
 @pytest.mark.skipif(REQUIRES_POSTGRES, reason="Requires PostgreSQL TEST_DATABASE_URL")
 def test_transfers_crud(client, auth_headers):
+    recipient = client.post("/recipients/", json={"tag_id": f"CRUD-{next_et_number()}"}, headers=auth_headers)
+    assert recipient.status_code == 201, recipient.text
     create_payload = {
+        "et_number": next_et_number(),
+        "recipient_id": recipient.json()["recipient_id"],
         "et_date": "2026-03-06",
         "cl_side": "Left",
         "cl_measure_mm": 23.4,

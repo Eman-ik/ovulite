@@ -124,6 +124,8 @@ export interface Embryo {
   fresh_or_frozen: string | null;
   cane_number: string | null;
   freezing_date: string | null;
+  /** In Culture, Transferable, Assigned, Transferred or Discarded. Saving a transfer sets Transferred (FR4.6). */
+  status?: string | null;
   ai_grade: number | null;
   ai_viability: number | null;
   notes: string | null;

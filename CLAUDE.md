@@ -129,6 +129,16 @@ entry to `.claude/launch.json` and use the preview tooling.
   `useAllTransfers()` / `fetchAllPagesIsolating()`, which re-reads a failed page in smaller pages, drops only the
   refused rows and shows a banner with the count; against this backend no page fails, so it only matters with an
   older server.
+- **Transfer rules (PLAN 2.2, DEC-87).** A new transfer needs a unique ET number and an edit cannot remove one; tests
+  take one from `tests/et_numbers.py` (`next_et_number()`). A recipient awaiting a check, or recorded pregnant within
+  300 days of that transfer with no calving or loss, is refused (409) for a new transfer, a transfer moved to her and a
+  protocol enrolment (`app/services/recipient_availability.py`); after 300 days the response carries `notices`. A test
+  that reuses a recipient must record her outcome first, or use a fresh recipient. Saving a transfer marks its embryo
+  Transferred; moving or deleting the transfer frees it. Transfer, check and calving dates are refused in the future or
+  before 2000 (`app/services/record_dates.py`), and a check or calving cannot precede its transfer. Each transfer save
+  locks the organization's row: that lock is what stops two simultaneous saves taking one embryo (live check in
+  `tests/e2e/test_transfers.py`); keep it. The transfer form never writes `/embryos`: it chooses a Transferable embryo,
+  and only the lab changes embryo records. The dashboard's default window ends at the latest transfer on or before today.
 - Pregnancy results are read with `normalize_pregnancy_result()` in `app/services/pregnancy_results.py` (whole
   values; "Non Pregnant"/"Not pregnant" are Open). Never test for the substring "pregnant": the old loaders did,
   and saved "Non Pregnant" as Pregnant.

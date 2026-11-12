@@ -17,6 +17,7 @@ from app.database import get_db
 from app.models.donor import Donor
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
+from app.services.recipient_availability import recipient_availability
 from app.models.protocol import Protocol
 from app.models.recipient import Recipient
 from app.models.sire import Sire
@@ -245,6 +246,41 @@ def _check_embryo_available(db: Session, embryo_id, organization_id: int, exclud
         raise HTTPException(409, "This embryo already has an embryo-transfer record.")
 
 
+def _check_recipient_available(db: Session, recipient_id, organization_id: int, on_date,
+                               exclude_transfer_id=None) -> Optional[str]:
+    """SRS FR4.15 (DEC-87): refuse a recipient who is pregnant or awaiting a check, naming the blocking transfer.
+    Returns a notice that does not block, if there is one."""
+    refusal, notice = recipient_availability(db, recipient_id, organization_id, on_date, exclude_transfer_id)
+    if refusal:
+        raise HTTPException(409, refusal)
+    return notice
+
+
+def _mark_embryo_transferred(db: Session, embryo_id, organization_id: int) -> None:
+    """SRS FR4.6: saving a transfer sets its embryo's status to Transferred."""
+    if embryo_id is None:
+        return
+    embryo = db.query(Embryo).filter(Embryo.embryo_id == embryo_id, Embryo.organization_id == organization_id).first()
+    if embryo is not None and embryo.status != "Transferred":
+        embryo.status = "Transferred"
+
+
+def _release_embryo(db: Session, embryo_id, organization_id: int, transfer_id: int) -> None:
+    """A transfer moved to another embryo, or deleted, frees the one it named unless another transfer still uses it.
+
+    A frozen embryo goes back to Frozen, a fresh one to Transferable: the transfer that used it was undone.
+    """
+    if embryo_id is None:
+        return
+    still_used = db.query(ETTransfer.transfer_id).filter(
+        ETTransfer.embryo_id == embryo_id, ETTransfer.organization_id == organization_id,
+        ETTransfer.transfer_id != transfer_id,
+    ).first()
+    embryo = db.query(Embryo).filter(Embryo.embryo_id == embryo_id, Embryo.organization_id == organization_id).first()
+    if embryo is not None and still_used is None and embryo.status == "Transferred":
+        embryo.status = "Frozen" if embryo.fresh_or_frozen == "Frozen" else "Transferable"
+
+
 @router.post("/", response_model=ETTransferResponse, status_code=status.HTTP_201_CREATED)
 def create_transfer(
     payload: ETTransferNew,
@@ -254,14 +290,17 @@ def create_transfer(
     """Create a new ET transfer record."""
     _validate_links(db, payload.model_dump(), current_user.organization_id)
     _check_embryo_available(db, payload.embryo_id, current_user.organization_id)
+    notice = _check_recipient_available(db, payload.recipient_id, current_user.organization_id, payload.et_date)
     transfer = ETTransfer(
         **payload.model_dump(), organization_id=current_user.organization_id
     )
     db.add(transfer)
     db.flush()
+    _mark_embryo_transferred(db, transfer.embryo_id, current_user.organization_id)
     _audit_snapshot(db, transfer, current_user, "create")
     db.commit()
     db.refresh(transfer)
+    transfer.notices = [notice] if notice else []
     return transfer
 
 
@@ -284,6 +323,9 @@ def update_transfer(
         raise HTTPException(status_code=404, detail="Transfer not found")
     combined = {key: getattr(t, key) for key in ETTransferCreate.model_fields}
     combined.update(payload.model_dump(exclude_unset=True))
+    if t.et_number is not None and combined.get("et_number") is None:
+        # SRS FR2.3: the ET number is the case identifier; a record saved without one may stay without one.
+        raise HTTPException(422, "A transfer's ET number cannot be removed")
     try:
         ETTransferCreate.model_validate(combined)
     except ValidationError as error:
@@ -291,15 +333,26 @@ def update_transfer(
     _validate_links(db, combined, current_user.organization_id, transfer_id)
     # Only a change of embryo is checked: the record's own embryo is Transferred, and editing must still work.
     new_embryo = payload.model_dump(exclude_unset=True).get("embryo_id", t.embryo_id)
-    if new_embryo != t.embryo_id:
+    old_embryo = t.embryo_id
+    if new_embryo != old_embryo:
         _check_embryo_available(db, new_embryo, current_user.organization_id, transfer_id)
+    # Likewise only a change of recipient is checked for availability (FR4.15).
+    notice = None
+    new_recipient = payload.model_dump(exclude_unset=True).get("recipient_id", t.recipient_id)
+    if new_recipient != t.recipient_id:
+        notice = _check_recipient_available(db, new_recipient, current_user.organization_id,
+                                            combined.get("et_date"), transfer_id)
     for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(t, key, value)
     db.flush()
+    if new_embryo != old_embryo:
+        _release_embryo(db, old_embryo, current_user.organization_id, transfer_id)
+        _mark_embryo_transferred(db, new_embryo, current_user.organization_id)
     db.expire(t, ["recipient", "embryo", "protocol", "technician"])
     _audit_snapshot(db, t, current_user, "update")
     db.commit()
     db.refresh(t)
+    t.notices = [notice] if notice else []
     return t
 
 
@@ -325,6 +378,7 @@ def delete_transfer(
     db.query(TransferProvenance).filter_by(transfer_id=transfer_id, organization_id=current_user.organization_id).delete()
     if metadata:
         db.delete(metadata)
+    _release_embryo(db, t.embryo_id, current_user.organization_id, transfer_id)
     db.flush()
     db.delete(t)
     try:

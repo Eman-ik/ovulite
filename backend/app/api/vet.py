@@ -17,6 +17,7 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
 
+from app.services.recipient_availability import recipient_availability
 from app.auth.dependencies import ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.calving_record import CalvingRecord
@@ -179,6 +180,31 @@ def _check_response(check: PregnancyCheck) -> PregnancyCheckResponse:
         created_at=check.created_at,
         updated_at=check.updated_at,
     )
+
+
+def _refuse_check_before_transfer(check_date, transfer: ETTransfer) -> None:
+    """SRS FR4.13, BR4.9: a check, a loss included, cannot precede its transfer; it would also be copied onto pc1."""
+    if transfer.et_date and check_date and check_date < transfer.et_date:
+        raise HTTPException(422, f"A pregnancy check cannot be dated before its transfer ({transfer.et_date.isoformat()})")
+
+
+def _calving_gestation(transfer: ETTransfer, calving_date, gestation_days):
+    """The gestation to store for a calving, after SRS BR4.9's checks.
+
+    A calving cannot precede its transfer. Without an entered gestation it is computed from the two dates, and a
+    result outside 150-330 days is refused like an entered one outside that range: an early end is a loss.
+    """
+    if transfer.et_date is None or calving_date is None:
+        return gestation_days
+    if calving_date < transfer.et_date:
+        raise HTTPException(422, "A calving cannot be dated before its transfer")
+    if gestation_days is not None:
+        return gestation_days
+    days = (calving_date - transfer.et_date).days
+    if not 150 <= days <= 330:
+        raise HTTPException(422, f"A calving {days} days after the transfer is outside 150-330 days of gestation; "
+                                 "if the pregnancy ended early, record a check of 'Lost' instead")
+    return days
 
 
 def _sync_pc1(db: Session, transfer: ETTransfer) -> None:
@@ -352,6 +378,7 @@ def create_check(
     accepted from the caller, so it cannot disagree with the two dates.
     """
     transfer = _owned_transfer(db, transfer_id, current_user.organization_id)
+    _refuse_check_before_transfer(payload.check_date, transfer)
 
     duplicate = (
         db.query(PregnancyCheck)
@@ -400,10 +427,12 @@ def update_check(
     if check is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Check not found in your organization")
 
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    transfer = _owned_transfer(db, check.transfer_id, current_user.organization_id)
+    _refuse_check_before_transfer(changes.get("check_date", check.check_date), transfer)
+    for field, value in changes.items():
         setattr(check, field, value)
 
-    transfer = _owned_transfer(db, check.transfer_id, current_user.organization_id)
     if transfer.et_date and check.check_date:
         check.days_post_transfer = (check.check_date - transfer.et_date).days
     db.flush()
@@ -451,14 +480,13 @@ def create_calving(
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     transfer = _owned_transfer(db, transfer_id, current_user.organization_id)
+    gestation_days = _calving_gestation(transfer, payload.calving_date, payload.gestation_days)
     if transfer.calving_record is not None:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "This transfer already has a calving record — edit it instead"
         )
 
-    values = payload.model_dump()
-    if values.get("gestation_days") is None and transfer.et_date:
-        values["gestation_days"] = (values["calving_date"] - transfer.et_date).days
+    values = {**payload.model_dump(), "gestation_days": gestation_days}
 
     record = CalvingRecord(
         transfer_id=transfer_id, organization_id=current_user.organization_id, **values
@@ -486,7 +514,12 @@ def update_calving(
     )
     if record is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Calving record not found in your organization")
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    if changes.get("calving_date") is not None:
+        # The same rules as a new calving; a moved date without an entered gestation recomputes it.
+        transfer = _owned_transfer(db, record.transfer_id, current_user.organization_id)
+        changes["gestation_days"] = _calving_gestation(transfer, changes["calving_date"], changes.get("gestation_days"))
+    for field, value in changes.items():
         setattr(record, field, value)
     db.commit()
     db.refresh(record)
@@ -758,6 +791,11 @@ def create_enrollment(
     """
     _owned_recipient(db, payload.recipient_id, current_user.organization_id)
     _owned_protocol(db, payload.protocol_id, current_user.organization_id)
+    # SRS FR4.15 (DEC-87): a recipient who is pregnant or awaiting a check is not enrolled in a new protocol.
+    refusal, _notice = recipient_availability(db, payload.recipient_id, current_user.organization_id,
+                                              payload.start_date)
+    if refusal:
+        raise HTTPException(status.HTTP_409_CONFLICT, refusal)
 
     active = (
         db.query(SynchronizationEnrollment)

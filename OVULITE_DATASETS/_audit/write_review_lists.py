@@ -51,6 +51,7 @@ OTHER_QUESTIONS = [
     ("Periods", "How long should a client's embryos be stored by default (proposed: 2 years), and how long is the insemination block period (proposed: 60 days)?"),
     ("P4 and CL blood flow", "Should these be collected routinely? They are optional fields today, and rarely filled in."),
     ("Embryo grades", "Do grades 1 and 2 both count as usable? This decides what an embryo-grading model could be asked to answer."),
+    ("Recipients pregnant with no recorded outcome", "A recipient recorded Pregnant is held from a new transfer or protocol for 300 days after her transfer, unless a calving or loss is recorded; after that the system accepts her with a reminder to record the outcome (owner's decision DEC-87, 12 November 2026; SRS OI-21). Is 300 days right for this programme?"),
 ]
 
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.6. |
-| **Version** | 1.12, 12 November 2026 (1.1 plus PLAN steps 0.2 to 0.6, 2.1, 1.1 and 1.2, and the documentation of 5 and 9 November; §7 has the latest test results) |
+| **Version** | 1.13, 12 November 2026 (1.1 plus PLAN steps 0.2 to 0.6, 2.1, 1.1, 1.2 and 2.2, and the documentation of 5 and 9 November; §7 has the latest test results) |
 | **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at `3b714d7` (PLAN step 2.1, pushed 10 November 2026) plus the first part of PLAN step 1.1. File paths below are on that branch. |
 | **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
 | **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
@@ -34,32 +34,38 @@ this repository has work towards the requirement which the development branch la
 | Area | Built | Partly | Not built | Not checked | Removed | Total |
 |---|---:|---:|---:|---:|---:|---:|
 | 1 Accounts and access | 12 | 9 | 4 | 0 | 1 | 26 |
-| 2 Core case, animal and client data | 15 | 18 | 25 | 1 | 0 | 59 |
+| 2 Core case, animal and client data | 16 | 17 | 25 | 1 | 0 | 59 |
 | 3 Laboratory and embryo bank | 3 | 8 | 11 | 0 | 1 | 23 |
-| 4 Veterinary: transfer and insemination | 6 | 9 | 20 | 1 | 0 | 36 |
+| 4 Veterinary: transfer and insemination | 8 | 10 | 17 | 1 | 0 | 36 |
 | 5 Pregnancy prediction | 10 | 5 | 9 | 1 | 1 | 26 |
 | 6 Embryo grading | 6 | 3 | 6 | 3 | 2 | 20 |
-| 7 Dashboard, analytics and public results | 14 | 8 | 10 | 2 | 0 | 34 |
+| 7 Dashboard, analytics and public results | 15 | 8 | 9 | 2 | 0 | 34 |
 | 8 Quality control | 5 | 3 | 9 | 0 | 0 | 17 |
 | 9 Literature assistant | 10 | 2 | 2 | 3 | 0 | 17 |
 | 10 Reports, audit and export | 2 | 3 | 9 | 1 | 1 | 16 |
 | 11 Matching | 1 | 0 | 9 | 0 | 3 | 13 |
 | Non-functional | 23 | 22 | 11 | 24 | 1 | 81 |
-| **All requirements** | **107** | **90** | **125** | **36** | **10** | **368** |
+| **All requirements** | **111** | **90** | **121** | **36** | **10** | **368** |
 
 **The five gaps that matter most now**
 
-1. **Transfers still break rules the data depends on**: saving a transfer does not mark the embryo Transferred,
-   future dates are accepted, and nothing checks whether the recipient is pregnant or awaiting a check (FR4.6, FR4.15,
-   FR4.28). Since PLAN 1.1 an embryo can no longer be transferred twice (FR4.2, FR4.7).
-2. **Predictions are never linked to outcomes**: the screen does not send the transfer, so no prediction can be
+1. **Predictions are never linked to outcomes**: the screen does not send the transfer, so no prediction can be
    judged, and the "interval" it shows is fixed noise (FR5.5, FR5.8).
-3. **The schema cannot hold the programme's real data**: 57 insemination records, 20 orders, 35 clients, 135 pooled OPU
+2. **The schema cannot hold the programme's real data**: 57 insemination records, 20 orders, 35 clients, 135 pooled OPU
    sessions with their 136 IVF batches, and 22 undated losses and calvings are held back from the import (§5).
-4. **The pregnancy model does not beat chance** in its recorded evaluation (AIG-8), and model files are not in git, so a
-   clean checkout has none (PLAN 6.1, 6.2). Since PLAN 1.1 accounts lock after five failed sign-ins (FR1.6).
-5. **A veterinarian cannot save a transfer whose embryo has a stage or grade**: the form writes the embryo record,
-   which only the lab may change (FR4.3, found 10 November; with PLAN 2.2).
+3. **The pregnancy model does not beat chance** in its recorded evaluation (AIG-8), and model files are not in git, so a
+   clean checkout has none (PLAN 6.1, 6.2).
+4. **Analytics trends fail for every role** once a month has transfers but no result yet, and incomplete periods are not
+   marked (FR7.22, FR7.21; PLAN 2.3, next).
+5. **Deleting a record erases it**: 14 delete handlers remove the row instead of keeping it, so a mistaken delete cannot
+   be undone or audited in full (FR2.13; PLAN 3.2).
+
+Closed on 12 November (PLAN 2.2): the transfer rules. Saving a transfer marks its embryo Transferred; a recipient who
+is pregnant or awaiting a check is refused, naming the transfer that holds her (300 days for a pregnancy with no
+recorded outcome, DEC-87); dates in the future or before 2000 are refused; a new transfer needs its ET number; the
+dashboard's default window ignores future records; an implausible calving is refused instead of breaking the outcome
+page; and a veterinarian's transfer form chooses the lab's embryo instead of writing it (FR4.6, FR4.15, FR4.28, FR2.3,
+FR7.28, FR4.9, FR4.3).
 
 Closed on 10 November (PLAN 2.1): viewers no longer reach any record. Every staff endpoint refuses them and every
 staff screen sends them to `/welcome`; the results page they will read is PLAN 5.1 (SEC-17, DEC-21).
@@ -125,7 +131,7 @@ worktree was removed on 2 November (§8).
 |---|---|---|
 | FR2.1 | Partly | Recipients are unique by farm and tag. Donors have no farm, so the importer writes the farm into the tag text to keep same-tag donors apart |
 | FR2.2 | Built | Donor, sire and recipient models carry these fields (not re-verified field by field) |
-| FR2.3 | Partly | ET number unique within the organization (migration `005`), but optional: QA 1 November saved four transfers without one, listed as "Transfer record 933 (no ET number)" |
+| FR2.3 | Built | PLAN 2.2: a new transfer without an ET number is refused (422), a repeated one too (409; unique within the organization since migration `005`), and an edit cannot remove one (422). All 931 imported transfers have one. QA on 1 November had saved four without one. Regression, integration, live and browser checks pass |
 | FR2.4 | Built | Links to another organization's records are refused on every write path (`76b538c`) |
 | FR2.5 | Partly | Case timeline with review flags. Since PLAN 1.1 the API's timeline includes the IVM stage (`53a68ae`), checked from donor to transfer; the transfer page does not draw the timeline's events yet, and undated events and thaws are not shown |
 | FR2.6 | Built | Donor and recipient history on the case (60% release) |
@@ -138,7 +144,7 @@ worktree was removed on 2 November (§8).
 | FR2.13 | Not built | QA 1 November: deleting a technician removed the row (DELETE 204, then GET 404); 14 delete handlers in `backend/app/api` do this |
 | FR2.14 | Built | Provenance in case metadata and intake governance (migration `011`) |
 | FR2.15 | Built | Manual canonical entry (`/intake/manual`) |
-| FR2.16 | Partly | Heat observed is true or false, not Unknown / Yes / No |
+| FR2.16 | Partly | PLAN 2.2: a new transfer needs its ET number and transfer date; the recipient, technician and protocol are chosen from existing records. Heat observed is true or false, not Unknown / Yes / No |
 | FR2.17 | Built | Inspect, map, preview, commit (`backend/app/api/canonical_intake.py`) |
 | FR2.18 | Partly | Normalization exists; no declared date format; a blank heat observed is not mapped to Unknown |
 | FR2.19 | Built | Valid rows commit in one transaction |
@@ -216,20 +222,20 @@ worktree was removed on 2 November (§8).
 | ID | Status | Evidence or gap |
 |---|---|---|
 | FR4.1 | Built | Recipient evaluations (`/vet/recipients/{id}/evaluations`) |
-| FR4.2 | Partly | PLAN 1.1: an embryo already marked Transferred, or already in a transfer, is refused (409), on a new transfer and when a transfer is moved to another embryo; editing a transfer that keeps its own embryo still works. Live check passes. Not built: Reserved, Discarded, the thaw rule for frozen embryos, and a reservation the database enforces (PLAN 2.2) |
-| FR4.3 | Partly | Transfer recorded; since PLAN 1.1 a new transfer without a recipient is refused (BR4.3; older records stay editable); no check that the recipient is active; farm and client as text. Found 10 November: the transfer form writes the embryo's stage and grade into the embryo record, which the API keeps for the lab since `6745d92`, so **a veterinarian cannot save a transfer whose embryo has a stage or grade** (live: `PUT /embryos/1` and `POST /embryos/` answer 403 to `qa_vet`). Choosing an existing embryo instead belongs with PLAN 2.2 |
+| FR4.2 | Partly | PLAN 1.1: an embryo already marked Transferred, or already in a transfer, is refused (409), on a new transfer and when a transfer is moved to another embryo; editing a transfer that keeps its own embryo still works. PLAN 2.2: the recipient must be available (FR4.15), and two saves at the same moment cannot take one embryo, because each transfer save holds a lock on the organization's row in the database. Live check, six simultaneous saves: one accepted and five refused, for one embryo and for one recipient; with the lock removed, four to six were accepted. Not built: Reserved, Discarded and the thaw rule for frozen embryos |
+| FR4.3 | Partly | Transfer recorded; since PLAN 1.1 a new transfer without a recipient is refused (BR4.3; older records stay editable); no check that the recipient is active; farm and client as text. PLAN 2.2: the form chooses an embryo the lab recorded as Transferable and never writes the embryo record, so a veterinarian can save a transfer with its embryo (browser check as `qa_vet`, 12 November: no write to `/embryos`). Its lists of recipients, donors, sires, technicians and protocols now read every page; they read only the first 100, so most of the 629 recipients could not be chosen. Frozen embryos are not offered until the thaw step exists (FR3.20) |
 | FR4.4 | Partly | Checks with number and result; no method |
 | FR4.5 | Built | Transfer history by recipient, embryo and case |
-| FR4.6 | Not built | QA 1 November: after its transfer a new embryo was still Transferable, so it can be used again (`api/transfers.py` never sets the status) |
+| FR4.6 | Built | PLAN 2.2: saving a transfer sets its embryo to Transferred. Moving a transfer to another embryo, or deleting it, frees the first unless another transfer uses it: a frozen embryo goes back to Frozen, a fresh one to Transferable. QA on 1 November had found a transferred embryo still Transferable. Regression, live and browser checks pass |
 | FR4.7 | Built | PLAN 1.1: an exact duplicate (same embryo, recipient and date) is refused because its embryo is already in a transfer (409); a repeated ET number by its unique key (409). Live check passes. Two transfers with no embryo are not compared, as the SRS's triple names the embryo |
 | FR4.8 | Built | A Recheck is not counted as a result |
-| FR4.9 | Partly | QA 1 November: a calving recorded 100 days after transfer returned 500, and the transfer's outcome chain then failed with 400 on every read (audit F-01). Losses and calvings need a date, so 22 undated ones are held back |
+| FR4.9 | Partly | PLAN 2.2: a calving dated before its transfer, or whose gestation works out outside 150 to 330 days, is refused (422), new or edited (an edited date recomputes the gestation), and the message points to recording a loss instead; QA on 1 November got 500 for a calving 100 days after transfer, and every later read of the outcome chain failed (audit F-01). The range is the one the calving form already applied to a typed gestation. A calving stored before these rules is read back as recorded, so the outcome page keeps working. A check or loss dated before its transfer is refused too. Not built: saving a loss or calving whose date was never recorded, so 22 undated ones are held back from the import |
 | FR4.10 | Partly | Protocol templates exist; no natural-heat type |
 | FR4.11 | Built | Enrolment and day-by-day schedule (migration `014`) |
 | FR4.12 | Partly | Activity & Tasks lists due and overdue treatments and pending checks; no inseminations |
-| FR4.13 | Partly | QA 1 November: a first check dated before its transfer is refused (422); the other date-order rules were not tested |
+| FR4.13 | Partly | QA 1 November: a first check dated before its transfer is refused (422). PLAN 2.2: a check recorded on the diagnosis screen, a loss included, is refused too; it used to be saved and copied onto the transfer's first check, which then broke the transfer's own rule. The other date-order rules were not tested |
 | FR4.14 | Built | Audit snapshots (migration `016`) |
-| FR4.15 | Not built | QA 1 November: a new transfer for a recipient recorded Pregnant was accepted (201) |
+| FR4.15 | Partly | PLAN 2.2, DEC-87: a new transfer, a transfer moved to another recipient, and a protocol enrolment are refused (409) for a recipient awaiting a check or recorded pregnant within 300 days of that transfer, and the refusal names the transfer and its date. After 300 days with no calving or loss recorded, the transfer is accepted with a notice asking for that outcome. Open, a loss or a calving frees her; a back-dated entry is judged on its own date. In the development database on 12 November: 111 recipients refused as pregnant, 10 awaiting a check, 95 accepted with a notice, 362 free. QA on 1 November had accepted a transfer to a pregnant recipient. Not built: the insemination part (FR4.35), as inseminations are not recorded yet |
 | FR4.16 | Not built | — |
 | FR4.17 | Not built | — |
 | FR4.18 | Not built | — |
@@ -242,7 +248,7 @@ worktree was removed on 2 November (§8).
 | FR4.25 | Not checked | — |
 | FR4.26 | Not built | Calving outcome is one field |
 | FR4.27 | Not built | — |
-| FR4.28 | Not built | QA 1 November: a transfer dated 2031-01-01 was accepted (201) |
+| FR4.28 | Built | PLAN 2.2: transfer, check and calving dates in the future or before 1 January 2000 are refused (422), on new records and on edits; a back-dated entry is allowed, and each record keeps its date of entry (`created_at`). QA on 1 November had accepted a transfer dated 2031. Inseminations are not recorded yet (FR4.30); their dates will need the same rule |
 | FR4.29 | Not built | — |
 | FR4.30 | Not built | Insemination is a placeholder page; no table |
 | FR4.31 | Not built | — |
@@ -339,7 +345,7 @@ worktree was removed on 2 November (§8).
 | FR7.25 | Partly | `/dashboard/data-quality` exists; its panel was removed from the homepage |
 | FR7.26 | Not built | — |
 | FR7.27 | Not built | — |
-| FR7.28 | Not built | QA 1 November: after one transfer dated 2031-01-01 the default dashboard window moved to 2030-10-04 – 2031-01-01, hiding every real record (audit F-03) |
+| FR7.28 | Built | PLAN 2.2, DEC-87: the default dashboard window ends at the latest transfer dated on or before today, so a record dated in the future never moves it. QA on 1 November: one transfer dated 2031-01-01 had moved the window to 2030-10-04 – 2031-01-01, hiding every real record (audit F-03). Regression and live checks pass |
 | FR7.29 | Not built | — |
 | FR7.30 | Not built | — |
 | FR7.31 | Not built | — |
@@ -606,15 +612,15 @@ From [archive/audit-2026-10-31/](archive/audit-2026-10-31/README.md), updated wi
 
 | Item | Status |
 |---|---|
-| Backend tests | **656 passed, 85 skipped, 0 failed** on 12 November 2026 (9 min 6 s), with all of PLAN 1.1, the SDS test plan included. This machine's venv also sees the global Python's packages; CI, which installs the newest allowed ones, is the stricter check (MAINT-7). 61 of the skips are the live checks, which run only against a running app. On a clean copy of the tracked files, which has no model files or unpacked images, measured on 5 November before step 2.1: **501 passed, 98 skipped, 0 failed**, in about 3.5 minutes. One earlier run of that took 73 minutes; it did not happen again, no test ran longer than 5 seconds on the rerun, and the cause is not known |
+| Backend tests | **677 passed, 87 skipped, 0 failed** on 12 November 2026 (4 min 35 s), after PLAN 2.2. This machine's venv also sees the global Python's packages; CI, which installs the newest allowed ones, is the stricter check (MAINT-7). 63 of the skips are the live checks, which run only against a running app. On a clean copy of the tracked files, which has no model files or unpacked images, measured on 5 November before step 2.1: **501 passed, 98 skipped, 0 failed**, in about 3.5 minutes. One earlier run of that took 73 minutes; it did not happen again, no test ran longer than 5 seconds on the rerun, and the cause is not known |
 | Dataset validation (`OVULITE_DATASETS/_audit/validate_datasets.py`) | **80 checks, all passed** on 5 November 2026. A separate rebuild matched the development database (§5) |
 | ML tests | 5 passed on 10 November 2026 |
-| Live API checks (`backend/tests/e2e/`) | 11 November 2026, on a fresh QA copy at migration 019: **48 passed, 13 known gaps, 0 failed**. PLAN 1.1 closed FR4.2, FR4.7, FR1.9 and FR1.6; on 10 November PLAN 2.1 had closed 17 and added 7 checks (44 passed, 17 known gaps; 5 November: 20 passed, 34). A first run, made while the full suite ran alongside, failed one check on a time-out: the researcher's first `/analytics/kpis` took 121 s; alone it takes 6.4 s in a new server and 0.03 s cached, and the rerun passed. The cause of the 121 s is not proven. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed. On a clean copy (5 November, before step 2.1), with a throwaway database built from the migrations and datasets: **19 passed, 4 skipped, 31 known gaps, 0 failed**. The prediction checks skip there, because model files are not in git (PLAN 6.1) |
-| Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 11 November 2026, with PLAN 1.1's ports and account security (also earlier that day, and twice on 10 November after PLAN 2.1): **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 1 known gap open: FR7.22 (2.3). The viewer lands on `/welcome` and every staff screen sends them back; every lab screen refuses the veterinarian; and no screen, for any role, asked the API for something the role is refused. These three are now failures, not known gaps. The landing page is checked for any percentage and for the claims it used to make up. The walkthrough does not cover the forced password change; a separate browser check did, on 11 November: after an administrator's reset the user signed in through the real form, was held on `/change-password` (another URL led back to it), set a new password, reached the home page with no request refused, and then signed in with no further change asked |
+| Live API checks (`backend/tests/e2e/`) | 12 November 2026, on a fresh QA copy, after PLAN 2.2: **57 passed, 6 known gaps, 0 failed**. PLAN 2.2 closed FR2.3, FR4.6, FR4.9 (two checks), FR4.15, FR4.28 and FR7.28, and added two checks: six transfers saved at the same moment take one embryo, and one recipient, once; and a check dated before its transfer is refused. The known gaps left: FR7.22 (2.3), FR5.8, FR5.9, FR5.22 (2.4), SEC-14 (2.6), FR2.13 (3.2). On 11 November: 48 passed, 13 known gaps; PLAN 1.1 had closed FR4.2, FR4.7, FR1.9 and FR1.6; on 10 November PLAN 2.1 had closed 17 and added 7 checks (44 passed, 17 known gaps; 5 November: 20 passed, 34). A first run, made while the full suite ran alongside, failed one check on a time-out: the researcher's first `/analytics/kpis` took 121 s; alone it takes 6.4 s in a new server and 0.03 s cached, and the rerun passed. The cause of the 121 s is not proven. Each known gap is a strict xfail naming its requirement and PLAN step, so one that gets fixed fails the run until its marker is removed. On a clean copy (5 November, before step 2.1), with a throwaway database built from the migrations and datasets: **19 passed, 4 skipped, 31 known gaps, 0 failed**. The prediction checks skip there, because model files are not in git (PLAN 6.1) |
+| Screen walkthrough (`frontend/e2e/walkthrough.mjs`) | 12 November 2026, after PLAN 2.2 (also 11 November with PLAN 1.1, and twice on 10 November after PLAN 2.1): **290 screen visits** (57 screens × 5 roles, plus 6 signed out), **0 unexpected failures**, 1 known gap open: FR7.22 (2.3). The viewer lands on `/welcome` and every staff screen sends them back; every lab screen refuses the veterinarian; and no screen, for any role, asked the API for something the role is refused. These three are now failures, not known gaps. The landing page is checked for any percentage and for the claims it used to make up. The walkthrough does not cover the forced password change; a separate browser check did, on 11 November: after an administrator's reset the user signed in through the real form, was held on `/change-password` (another URL led back to it), set a new password, reached the home page with no request refused, and then signed in with no further change asked. Another, on 12 November after PLAN 2.2, used the veterinarian's transfer form, 18 of 18: every recipient listed (not the first 100), no embryo inputs and no write to `/embryos`, the ET number required and not removable, a recipient awaiting a check refused with the server's reason, a saved transfer marking its Transferable embryo Transferred, and past the 300 days a saved transfer with its notice |
 | Embryo grader evaluation (not an application test) | 5 November 2026, nothing installed. Locked test, read once: **46 of 72 = 63.9% on three grades** (range 52.4 to 74.0%), against 40.5% for always guessing the commonest grade; 83.3% on poor against usable. Shuffled labels 38.8%. Scripts and results are in [the dataset card's folder](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md#evaluation-of-5-november-2026) |
-| SDS test plan as tests | Only on `integration/inshal` (`8a28345`) |
+| SDS test plan as tests | Brought in PLAN 1.1 (`2217ade`): `backend/tests/acceptance/test_sds_test_plan.py`, every row but U2-2 (TEST_PLAN §6) |
 | Frontend unit tests | None. The walkthrough above is the only frontend check |
-| Type check, lint and production build | All clean on 10 November 2026 (`tsc -p tsconfig.app.json`, `tsc -p tsconfig.node.json`, `eslint`, `vite build`) |
+| Type check, lint and production build | All clean on 12 November 2026 (`tsc -p tsconfig.app.json`, `tsc -p tsconfig.node.json`, `eslint`, `vite build`) |
 | CI (`.github/workflows/test.yml`) | Three jobs: backend and ML tests with a Python error check; frontend type check, lint and build; live API checks on PostgreSQL. Tests that need `TEST_DATABASE_URL` stay skipped, and the screen walkthrough is not in it. Fourth run, 12 November (run 43087893263, commit `20a7064`), after the importer fix: **all three jobs pass**. Backend 574 passed, 106 skipped; ML 5 passed; live API on PostgreSQL 47 passed, 4 skipped, 10 known gaps. Third run, 11 November (run 43085487950, commit `7df255e`): backend and frontend passed; the live job stopped because the dataset importer named migration 018 as the newest and refused the database at 019. The importer now reads the newest migration from `backend/alembic`; the CI database build was repeated here on an empty PostgreSQL database: migrations to 019, 931 transfers imported, and a database left at 018 still refused. Second run, 11 November (run 42900173575, commit `875764c`), after the three fixes: **all three jobs pass**. Backend 554 passed, 106 skipped (a clean checkout has no model files or images); ML 5 passed; live API on PostgreSQL 45 passed, 4 skipped, 12 known gaps. First run, 10 November (run 42887925352): frontend passed; backend 13 failed, 522 passed; the live job stopped while building its database. Three causes, fixed in `875764c`: a fresh install takes SQLAlchemy 2.1, whose default PostgreSQL driver is psycopg 3, which the requirements lacked; pandas 3.1 keeps the string type when an empty column is mapped, so QC broke on an organization with no transfers; and the role-access test did not allow the controlled 503 of `/predict/model-info` when no model is installed (MAINT-7) |
 | Code splitting | Screens load lazily (`frontend/src/App.tsx`) |
 

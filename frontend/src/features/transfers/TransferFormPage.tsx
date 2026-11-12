@@ -1,9 +1,9 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useMemo, useState, useEffect, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import api from "@/lib/api";
+import api, { fetchAllPages } from "@/lib/api";
+import { apiErrorDetail } from "@/lib/useApiQuery";
 import SitePicker from "@/components/SitePicker";
 import type {
-  PaginatedResponse,
   Donor,
   Embryo,
   Sire,
@@ -38,13 +38,7 @@ interface FormData {
   protocol_id: string;
   heat_observed: string;
   heat_day: string;
-  donor_id: string;
-  sire_id: string;
-  embryo_stage: string;
-  embryo_grade: string;
-  fresh_or_frozen: string;
-  opu_date: string;
-  cane_number: string;
+  embryo_id: string;
   technician_id: string;
   assistant_name: string;
   pc1_date: string;
@@ -64,13 +58,7 @@ const emptyForm: FormData = {
   protocol_id: "",
   heat_observed: "",
   heat_day: "",
-  donor_id: "",
-  sire_id: "",
-  embryo_stage: "",
-  embryo_grade: "",
-  fresh_or_frozen: "Fresh",
-  opu_date: "",
-  cane_number: "",
+  embryo_id: "",
   technician_id: "",
   assistant_name: "",
   pc1_date: "",
@@ -86,7 +74,15 @@ export default function TransferFormPage() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [initialLoading, setInitialLoading] = useState(false);
-  const [currentEmbryoId, setCurrentEmbryoId] = useState<number | null>(null);
+  // Embryos the lab marked Transferable, plus, when editing, the transfer's own embryo (already Transferred).
+  const [embryos, setEmbryos] = useState<Embryo[]>([]);
+  const [currentEmbryo, setCurrentEmbryo] = useState<Embryo | null>(null);
+  const [embryoLoadError, setEmbryoLoadError] = useState("");
+  // Reminders the server attached to a saved transfer (for example a pregnancy with no recorded outcome, FR4.15).
+  const [notices, setNotices] = useState<string[]>([]);
+  const [savedId, setSavedId] = useState<number | null>(null);
+  // An ET number, once recorded, cannot be removed (SRS FR2.3); only records saved without one may stay without one.
+  const [hadEtNumber, setHadEtNumber] = useState(false);
 
   // Reference data
   const [donors, setDonors] = useState<Donor[]>([]);
@@ -99,30 +95,22 @@ export default function TransferFormPage() {
   useEffect(() => {
     let cancelled = false;
 
+    // Every page of each list: the API gives at most 100 rows a page, and the programme has several hundred
+    // recipients and donors. Only the first page used to be read, so most animals could not be chosen here.
     Promise.all([
-      api.get<PaginatedResponse<Donor>>("/donors/", {
-        params: { page_size: 100 },
-      }),
-      api.get<PaginatedResponse<Sire>>("/sires/", {
-        params: { page_size: 100 },
-      }),
-      api.get<PaginatedResponse<Recipient>>("/recipients/", {
-        params: { page_size: 100 },
-      }),
-      api.get<PaginatedResponse<Technician>>("/technicians/", {
-        params: { page_size: 100 },
-      }),
-      api.get<PaginatedResponse<Protocol>>("/protocols/", {
-        params: { page_size: 100 },
-      }),
+      fetchAllPages<Donor>("/donors/"),
+      fetchAllPages<Sire>("/sires/"),
+      fetchAllPages<Recipient>("/recipients/"),
+      fetchAllPages<Technician>("/technicians/"),
+      fetchAllPages<Protocol>("/protocols/"),
     ])
-      .then(([donorRes, sireRes, recipRes, techRes, protoRes]) => {
+      .then(([donorRows, sireRows, recipientRows, technicianRows, protocolRows]) => {
         if (cancelled) return;
-        setDonors(donorRes.data.items);
-        setSires(sireRes.data.items);
-        setRecipients(recipRes.data.items);
-        setTechnicians(techRes.data.items);
-        setProtocols(protoRes.data.items);
+        setDonors(donorRows);
+        setSires(sireRows);
+        setRecipients(recipientRows);
+        setTechnicians(technicianRows);
+        setProtocols(protocolRows);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -133,6 +121,10 @@ export default function TransferFormPage() {
         setError(msg);
       });
 
+    fetchAllPages<Embryo>("/embryos/", { status: "Transferable" })
+      .then((rows) => { if (!cancelled) setEmbryos(rows); })
+      .catch((err: unknown) => { if (!cancelled) setEmbryoLoadError(apiErrorDetail(err) ?? "Embryos could not be loaded"); });
+
     return () => {
       cancelled = true;
     };
@@ -140,10 +132,7 @@ export default function TransferFormPage() {
 
   // Load existing record for edit
   useEffect(() => {
-    if (!isEdit) {
-      setCurrentEmbryoId(null);
-      return;
-    }
+    if (!isEdit) return;
 
     let cancelled = false;
 
@@ -154,8 +143,8 @@ export default function TransferFormPage() {
         const res = await api.get<ETTransferDetail>(`/transfers/${id}`);
         if (cancelled) return;
         const t = res.data;
+        setHadEtNumber(t.et_number != null);
 
-        setCurrentEmbryoId(t.embryo_id ?? null);
         setForm({
           et_number: t.et_number?.toString() ?? "",
           et_date: t.et_date ?? "",
@@ -170,13 +159,7 @@ export default function TransferFormPage() {
           heat_observed:
             t.heat_observed === null ? "" : t.heat_observed ? "true" : "false",
           heat_day: t.heat_day?.toString() ?? "",
-          donor_id: "",
-          sire_id: "",
-          embryo_stage: t.embryo_stage?.toString() ?? "",
-          embryo_grade: t.embryo_grade?.toString() ?? "",
-          fresh_or_frozen: t.fresh_or_frozen ?? "Fresh",
-          opu_date: "",
-          cane_number: "",
+          embryo_id: t.embryo_id?.toString() ?? "",
           technician_id: t.technician_id?.toString() ?? "",
           assistant_name: t.assistant_name ?? "",
           pc1_date: t.pc1_date ?? "",
@@ -186,15 +169,7 @@ export default function TransferFormPage() {
         if (t.embryo_id) {
           const embryoRes = await api.get<Embryo>(`/embryos/${t.embryo_id}`);
           if (cancelled) return;
-          const embryo = embryoRes.data;
-          setForm((prev) => ({
-            ...prev,
-            donor_id: embryo.donor_id?.toString() ?? "",
-            sire_id: embryo.sire_id?.toString() ?? "",
-            opu_date: embryo.opu_date ?? "",
-            cane_number: embryo.cane_number ?? "",
-            fresh_or_frozen: embryo.fresh_or_frozen ?? prev.fresh_or_frozen,
-          }));
+          setCurrentEmbryo(embryoRes.data);
         }
       } catch (err: unknown) {
         if (cancelled) return;
@@ -213,6 +188,19 @@ export default function TransferFormPage() {
     };
   }, [id, isEdit]);
 
+  const embryoOptions = useMemo(() => {
+    const list = [...embryos];
+    if (currentEmbryo && !list.some((e) => e.embryo_id === currentEmbryo.embryo_id)) list.unshift(currentEmbryo);
+    return list;
+  }, [embryos, currentEmbryo]);
+  const chosenEmbryo = embryoOptions.find((e) => String(e.embryo_id) === form.embryo_id) ?? null;
+  const donorTag = (donorId: number | null) => donors.find((d) => d.donor_id === donorId)?.tag_id ?? null;
+  const sireName = (sireId: number | null) => sires.find((s) => s.sire_id === sireId)?.name ?? null;
+  const embryoLabel = (e: Embryo) =>
+    [`Embryo #${e.embryo_id}`, donorTag(e.donor_id) && `donor ${donorTag(e.donor_id)}`,
+     e.stage != null && `stage ${e.stage}`, e.grade != null && `grade ${e.grade}`, e.fresh_or_frozen]
+      .filter(Boolean).join(" · ");
+
   const set = (field: keyof FormData) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -226,6 +214,14 @@ export default function TransferFormPage() {
       // Validate required fields
       if (!form.et_date) {
         setError("ET Date is required");
+        setSaving(false);
+        return;
+      }
+
+      // SRS FR2.3, FR2.16: a new transfer needs its ET number, and a recorded one cannot be removed. Older records
+      // saved without one stay editable.
+      if (!form.et_number && (!isEdit || hadEtNumber)) {
+        setError(isEdit ? "The ET number cannot be removed" : "ET number is required for a new transfer");
         setSaving(false);
         return;
       }
@@ -246,35 +242,6 @@ export default function TransferFormPage() {
         }
       }
 
-      // Create or update embryo if embryo data is present.
-      let embryo_id: number | undefined = currentEmbryoId ?? undefined;
-      if (form.embryo_stage || form.embryo_grade) {
-        const embryoPayload: Record<string, unknown> = {};
-        if (form.donor_id) embryoPayload.donor_id = parseInt(form.donor_id);
-        if (form.sire_id) embryoPayload.sire_id = parseInt(form.sire_id);
-        if (form.opu_date) embryoPayload.opu_date = form.opu_date;
-        if (form.embryo_stage)
-          embryoPayload.stage = parseInt(form.embryo_stage);
-        if (form.embryo_grade)
-          embryoPayload.grade = parseInt(form.embryo_grade);
-        embryoPayload.fresh_or_frozen = form.fresh_or_frozen || null;
-        if (form.cane_number) embryoPayload.cane_number = form.cane_number;
-
-        if (embryo_id && isEdit) {
-          const embryoRes = await api.put<{ embryo_id: number }>(
-            `/embryos/${embryo_id}`,
-            embryoPayload
-          );
-          embryo_id = embryoRes.data.embryo_id;
-        } else {
-          const embryoRes = await api.post<{ embryo_id: number }>(
-            "/embryos/",
-            embryoPayload
-          );
-          embryo_id = embryoRes.data.embryo_id;
-        }
-      }
-
       // Build transfer payload
       const payload: Record<string, unknown> = {
         et_date: form.et_date,
@@ -292,31 +259,28 @@ export default function TransferFormPage() {
       if (form.heat_observed)
         payload.heat_observed = form.heat_observed === "true";
       if (form.heat_day) payload.heat_day = parseInt(form.heat_day);
-      if (embryo_id) payload.embryo_id = embryo_id;
+      // The embryo is chosen, never written here: the lab owns embryo records (DEC-82).
+      payload.embryo_id = form.embryo_id ? parseInt(form.embryo_id) : null;
       if (form.technician_id)
         payload.technician_id = parseInt(form.technician_id);
       if (form.assistant_name) payload.assistant_name = form.assistant_name;
       if (form.pc1_date) payload.pc1_date = form.pc1_date;
       if (form.pc1_result) payload.pc1_result = form.pc1_result;
 
-      if (isEdit) {
-        await api.put(`/transfers/${id}`, payload);
-      } else {
-        await api.post("/transfers/", payload);
-      }
+      const saved = isEdit
+        ? await api.put<{ transfer_id: number; notices?: string[] }>(`/transfers/${id}`, payload)
+        : await api.post<{ transfer_id: number; notices?: string[] }>("/transfers/", payload);
 
+      // A reminder from the server is shown before leaving, so it is read rather than lost.
+      if (saved.data.notices?.length) {
+        setNotices(saved.data.notices);
+        setSavedId(saved.data.transfer_id);
+        return;
+      }
       navigate("/transfers/manage");
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : typeof err === "object" &&
-              err !== null &&
-              "response" in err
-            ? ((err as Record<string, Record<string, unknown>>).response
-                ?.data as Record<string, string>)?.detail ?? "Save failed"
-            : "Save failed";
-      setError(String(msg));
+      // The server's own reason (for example which transfer keeps a recipient unavailable), not a status code.
+      setError(apiErrorDetail(err) ?? (err instanceof Error ? err.message : "Save failed"));
     } finally {
       setSaving(false);
     }
@@ -349,7 +313,7 @@ export default function TransferFormPage() {
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="et_number">ET Number</Label>
+              <Label htmlFor="et_number">ET Number{isEdit && !hadEtNumber ? "" : " *"}</Label>
               <Input
                 id="et_number"
                 type="number"
@@ -508,94 +472,43 @@ export default function TransferFormPage() {
           </CardContent>
         </Card>
 
-        {/* Embryo Info */}
+        {/* Embryo: chosen from the lab's records, never written here (DEC-82, FR4.2) */}
         <Card>
           <CardHeader>
-            <CardTitle>Embryo Information</CardTitle>
+            <CardTitle>Embryo</CardTitle>
+            <CardDescription>
+              Choose an embryo the laboratory has recorded as Transferable. Its details come from the lab's record and
+              are not edited here.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="donor_id">Donor</Label>
-              <Select
-                id="donor_id"
-                value={form.donor_id}
-                onChange={set("donor_id")}
-              >
-                <option value="">Select...</option>
-                {donors.map((d) => (
-                  <option key={d.donor_id} value={d.donor_id}>
-                    {d.tag_id}
-                    {d.breed ? ` (${d.breed})` : ""}
+              <Label htmlFor="embryo_id">Embryo</Label>
+              <Select id="embryo_id" value={form.embryo_id} onChange={set("embryo_id")}>
+                <option value="">None recorded</option>
+                {embryoOptions.map((e) => (
+                  <option key={e.embryo_id} value={e.embryo_id}>
+                    {embryoLabel(e)}
                   </option>
                 ))}
               </Select>
+              {embryoOptions.length === 0 && !embryoLoadError && (
+                <p className="text-xs text-muted-foreground">
+                  No embryo is recorded as Transferable. The laboratory records embryos and marks them ready.
+                </p>
+              )}
+              {embryoLoadError && <p className="text-xs text-destructive">{embryoLoadError}</p>}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="sire_id">Sire</Label>
-              <Select
-                id="sire_id"
-                value={form.sire_id}
-                onChange={set("sire_id")}
-              >
-                <option value="">Select...</option>
-                {sires.map((s) => (
-                  <option key={s.sire_id} value={s.sire_id}>
-                    {s.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="opu_date">OPU Date</Label>
-              <Input
-                id="opu_date"
-                type="date"
-                value={form.opu_date}
-                onChange={set("opu_date")}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="embryo_stage">Embryo Stage (4-8)</Label>
-              <Input
-                id="embryo_stage"
-                type="number"
-                min="1"
-                max="9"
-                value={form.embryo_stage}
-                onChange={set("embryo_stage")}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="embryo_grade">Embryo Grade (1-4)</Label>
-              <Input
-                id="embryo_grade"
-                type="number"
-                min="1"
-                max="4"
-                value={form.embryo_grade}
-                onChange={set("embryo_grade")}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="fresh_or_frozen">Fresh / Frozen</Label>
-              <Select
-                id="fresh_or_frozen"
-                value={form.fresh_or_frozen}
-                onChange={set("fresh_or_frozen")}
-              >
-                <option value="Fresh">Fresh</option>
-                <option value="Frozen">Frozen</option>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="cane_number">Cane Number</Label>
-              <Input
-                id="cane_number"
-                value={form.cane_number}
-                onChange={set("cane_number")}
-                placeholder="If frozen"
-              />
-            </div>
+            {chosenEmbryo && (
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+                <div><dt className="text-muted-foreground">Donor</dt><dd>{donorTag(chosenEmbryo.donor_id) ?? "Not recorded"}</dd></div>
+                <div><dt className="text-muted-foreground">Sire</dt><dd>{sireName(chosenEmbryo.sire_id) ?? "Not recorded"}</dd></div>
+                <div><dt className="text-muted-foreground">Stage</dt><dd>{chosenEmbryo.stage ?? "Not recorded"}</dd></div>
+                <div><dt className="text-muted-foreground">Grade</dt><dd>{chosenEmbryo.grade ?? "Not recorded"}</dd></div>
+                <div><dt className="text-muted-foreground">Fresh or frozen</dt><dd>{chosenEmbryo.fresh_or_frozen ?? "Not recorded"}</dd></div>
+                <div><dt className="text-muted-foreground">Cane</dt><dd>{chosenEmbryo.cane_number ?? "Not recorded"}</dd></div>
+              </dl>
+            )}
           </CardContent>
         </Card>
 
@@ -633,6 +546,19 @@ export default function TransferFormPage() {
           </CardContent>
         </Card>
 
+        {notices.length > 0 && (
+          <div role="status" className="space-y-2 rounded-md border border-[#7a5a12]/30 bg-[#7a5a12]/10 p-3 text-sm text-[#2E3645]">
+            <p className="font-medium">The transfer is saved. One thing needs attention:</p>
+            {notices.map((n) => <p key={n}>{n}</p>)}
+            <div className="flex gap-3 pt-1">
+              {savedId !== null && (
+                <Button type="button" size="sm" onClick={() => navigate(`/transfers/${savedId}`)}>Open the transfer</Button>
+              )}
+              <Button type="button" size="sm" variant="outline" onClick={() => navigate("/transfers/manage")}>Back to records</Button>
+            </div>
+          </div>
+        )}
+
         {/* Error + Submit */}
         {error && (
           <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
@@ -648,7 +574,7 @@ export default function TransferFormPage() {
             Cancel
           </Button>
         
-          <Button id="saveBtn" type="submit" disabled={saving}>
+          <Button id="saveBtn" type="submit" disabled={saving || savedId !== null}>
             <Save className="mr-2 h-4 w-4" />
             {saving ? "Saving..." : isEdit ? "Update Transfer" : "Create Transfer"}
           </Button>

@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.6 |
-| **Date** | 5 November 2026 |
+| **Version** | 2.7 |
+| **Date** | 12 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -26,6 +26,7 @@
 | **2.4** | **5 November 2026** | DR-33 and Appendix C: the structured datasets now write a missing result as "No result", not "Open" (DEC-80). OI-4 records that 18 of the 22 inseminations with no result name no sire or technician. |
 | **2.5** | **5 November 2026** | OI-4: the dataset build no longer misreads the May 2026 insemination group or counts two client-view rows twice, so that part is closed. The results and the 18 unconfirmed inseminations stay open. No requirement changes. |
 | **2.6** | **9 November 2026** | The owner's description of the roles (DEC-82): veterinarians no longer see lab work (§2.3.1, footnote 4); two new requirements, FR1.26 (the administrator views the application as any role) and FR7.34 (public page visits, with names only by consent). No module added. |
+| **2.7** | **12 November 2026** | The owner's decisions for PLAN step 2.2 (DEC-87). FR4.15: a recipient recorded pregnant is held until a calving or loss is recorded, or for 300 days after the transfer; after that a transfer is accepted with a notice asking for the outcome. FR7.28: the default dashboard period ends at the latest record dated on or before today, not at today. The 300-day hold is added to Appendix F, and whether it suits the programme is OI-21 for the vet team. No module added. |
 
 ---
 
@@ -596,7 +597,7 @@ follows each outcome to its end. **Actors:** veterinarian, administrator; embryo
 | FR4.12 | M | The system shall show the veterinarian's worklist: recipients due for treatment or transfer today, and transfers and inseminations due or overdue for a pregnancy check. | | SDS STD-6; CUR; ID C4 |
 | FR4.13 | M | The system shall enforce date order across a case: OPU, IVF, freezing and estrus precede the transfer; IVF follows OPU; freezing follows IVF; thaw follows freezing and precedes the transfer. | Violations are rejected with the conflicting dates named. | CD; AM B2-04 |
 | FR4.14 | M | Every creation or edit of a transfer shall be audited with a snapshot before and after. | See FR10.3. | R60; SDS 3.4.6 |
-| FR4.15 | M | **Recipient availability.** A recipient who is pregnant, awaiting a check after a transfer, or possibly pregnant from an insemination (FR4.35) shall not receive an embryo or be enrolled in a new protocol. After an Open result, a loss, or lost to follow-up being corrected, she can be enrolled again. | The refusal names the blocking record. | AM B3-01; ID C4, C5 |
+| FR4.15 | M | **Recipient availability.** A recipient who is pregnant, awaiting a check after a transfer, or possibly pregnant from an insemination (FR4.35) shall not receive an embryo or be enrolled in a new protocol. After an Open result, a loss, a calving, or lost to follow-up being corrected, she can be enrolled again. A recipient recorded pregnant with no calving or loss recorded is held for 300 days after the transfer (Appendix F); after that, a transfer is accepted with a notice asking for that outcome to be recorded (DEC-87). | The refusal names the blocking record. Back-dated entry is judged on the transfer's own date. | AM B3-01; ID C4, C5 |
 | FR4.16 | S | **Synchrony check.** The system shall compare the embryo's age with the recipient's days since heat, and warn when they differ by more than a configurable margin (default 1 day). | | AM B3-02; ID §4 |
 | FR4.17 | S | **CL-side check.** The system shall warn when the transfer side differs from the CL side. A recipient with no CL is ineligible unless overridden (FR4.18). | | AM B3-03; ID §4 |
 | FR4.18 | M | **Eligibility override.** A veterinarian may go ahead with an ineligible recipient only by recording a reason. | Overrides are audited and counted in analytics. | AM B3-04 |
@@ -731,7 +732,7 @@ priority M.
 | FR7.25 | S | **Data-completeness view:** for each important field (for example CL size, BCS, heat observed, P4, freezing date), the percentage missing over time, by technician and by farm. | | AM B6-05, A-06; ID C7 |
 | FR7.26 | M | If synthetic data is present in any view, the screen shall say so prominently. | | AM B6-06 |
 | FR7.27 | S | **Fair use of staff data.** Technician comparisons shall be adjusted for case mix (protocol, fresh or frozen, recipient factors), show sample sizes, hide technicians below a configurable minimum (default 20 transfers with a result), and use the wording "worth reviewing", never blame. | Visible to administrators and researchers only, and never to outsiders. | AM B6-07, A-07; ID §9 principle 8 |
-| FR7.28 | M | The default dashboard period shall be anchored to today's date. A record dated in the future never moves the default window. | | AU F-03 |
+| FR7.28 | M | The default dashboard period shall end at the latest record dated on or before today, so a programme with no recent transfer still sees its last records (DEC-87). A record dated in the future never moves the default window. | | AU F-03 |
 | FR7.29 | M | Insemination figures shall be shown separately and never enter an embryo-transfer count or rate. The insemination pregnancy rate is pregnant ÷ inseminations with a result, shown with the number still without a result. Below 20 results the screen shall say there are too few to state a rate. | | DS; ID C5 |
 
 #### 3.7.2 Results for outsiders
@@ -1781,6 +1782,7 @@ Every value below can be changed by an administrator unless stated otherwise, an
 | Default storage period for client embryos | 2 years (*proposed*, from the order sheets) | FR3.18 |
 | Storage-end reminder | 60 days before the end | FR3.21 |
 | Insemination block on embryo transfer | 60 days without a later Open result (*proposed*) | FR4.35 |
+| Hold on a recipient recorded pregnant with no calving or loss | 300 days after the transfer (fixed; changed only by a release until the vet team confirms it, OI-21) | FR4.15 |
 | QC minimum observations for a run | 12 operator-period observations | FR8.8 |
 | QC minimum cases per operator, batch or lot | 10 (*proposed*) | FR8.13 |
 | QC method settings (anomaly-detection contamination, EWMA weight, CUSUM limits, z-score threshold) | Documented with the QC configuration and recorded with each run | FR8.2 |
@@ -1816,6 +1818,7 @@ Every value below can be changed by an administrator unless stated otherwise, an
 | OI-18 | Six clients may be the same as another client | Kept separate and flagged | Vet team with administrator | FR2.51 |
 | OI-19 | What a grading model must answer and reach before it is installed. The owner's target is 75 to 80%. On the 482 published images the best model reached about 60 to 64% on three grades (63.9% on 72 locked images, range 52.4 to 74.0%), and 77 to 83% on poor against usable, if the vet team confirms that grades 1 and 2 both count as usable. See the [dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) | No model is installed; on hold until the owner gives details (DEC-78) | Owner with vet team | FR6.3, FR6.19 |
 | OI-20 | Whether and when the lab photographs embryos. Only an AI grade needs a photo; records, pregnancy estimates and the embryo description (FR6.20) work without one | Optional; a photo is taken where the lab can | Owner with the lab | FR6.1, FR6.20, HI-3 |
+| OI-21 | How long a recipient recorded pregnant, with no calving or loss recorded, stays unavailable. In the imported records (12 November 2026) the latest transfer of 206 recipients is recorded Pregnant with no calving or loss, and one calving is recorded in all; without a limit all 206 would be refused for good. With 300 days, 111 are refused and 95 are accepted with a notice | 300 days after the transfer, then a notice (DEC-87) | Vet team | FR4.15 |
 
 Resolved since v1.0: the role model (v1.0 OI-1, by FR1.3 and the owner's decisions), Module 11 scope (v1.0 OI-3, by
 the owner's decision D4), and the viability estimate (v1.0 OI-4, moved to the roadmap).
