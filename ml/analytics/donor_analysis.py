@@ -42,13 +42,15 @@ def donor_performance(df: pd.DataFrame) -> pd.DataFrame:
     return grouped.sort_values("pregnancy_rate", ascending=False).reset_index(drop=True)
 
 
-def donor_trends(df: pd.DataFrame, top_n: int = 10) -> dict:
-    """Compute monthly pregnancy rate trends for top N donors.
+def donor_trends(df: pd.DataFrame, top_n: int = 10, as_of=None, results_arrive_within_days: int | None = None) -> dict:
+    """Monthly pregnancy-rate trends for the top N donors.
 
-    Returns dict mapping donor_tag -> list of {month, pregnancy_rate, n_transfers}.
+    Returns dict mapping donor_tag -> the rows of ml.analytics.kpi.monthly_outcome_rows for that donor's transfers:
+    a month with no result has no rate, and transfers awaiting a result are counted apart (SRS FR7.21, FR7.22).
     """
-    df = df.copy()
-    df["month"] = pd.to_datetime(df["et_date"]).dt.to_period("M").astype(str)
+    from ml.analytics.kpi import monthly_outcome_rows
+
+    window = {} if results_arrive_within_days is None else {"results_arrive_within_days": results_arrive_within_days}
 
     # Get top N most active donors
     top_donors = (
@@ -58,17 +60,7 @@ def donor_trends(df: pd.DataFrame, top_n: int = 10) -> dict:
         .index.tolist()
     )
 
-    trends = {}
-    for donor in top_donors:
-        donor_data = df[df["donor_tag"] == donor]
-        monthly = donor_data.groupby("month").agg(
-            n_transfers=("pregnant", "count"),
-            n_pregnant=("pregnant", "sum"),
-        ).reset_index()
-        monthly["pregnancy_rate"] = monthly["n_pregnant"] / monthly["n_transfers"]
-        trends[donor] = monthly.to_dict(orient="records")
-
-    return trends
+    return {donor: monthly_outcome_rows(df[df["donor_tag"] == donor], as_of, **window) for donor in top_donors}
 
 
 def breed_stats(df: pd.DataFrame) -> pd.DataFrame:

@@ -434,11 +434,16 @@ function EntityCount({ label, value, icon }: { label: string; value: number; ico
 
 interface TrendTooltipPayload {
   month: string;
-  pregnancy_rate_pct: number;
+  pregnancy_rate_pct: number | null;
   n_transfers: number;
+  n_with_result: number;
   n_pregnant: number;
+  n_awaiting: number;
   avg_cl: number | null;
+  incomplete: boolean;
 }
+
+const TREND_COLOR = "#66CAC8";
 
 function TrendTooltip({ active, payload }: ChartTooltipProps) {
   if (!active || !payload || !payload.length) return null;
@@ -446,12 +451,31 @@ function TrendTooltip({ active, payload }: ChartTooltipProps) {
   if (!row) return null;
   return (
     <div style={CHART_TOOLTIP_STYLE} className="px-3 py-2">
-      <p className="font-semibold text-gray-900">{row.month}</p>
+      <p className="font-semibold text-gray-900">
+        {row.month}
+        {row.incomplete ? " · incomplete" : ""}
+      </p>
       <p className="dash-muted">
-        {row.pregnancy_rate_pct.toFixed(1)}% pregnancy rate (n={row.n_transfers}, {row.n_pregnant} pregnant)
+        {row.pregnancy_rate_pct === null
+          ? "— no data: no transfer has a result yet"
+          : `${row.pregnancy_rate_pct.toFixed(1)}% pregnancy rate (${row.n_pregnant} of ${row.n_with_result} with a result)`}
+      </p>
+      <p className="text-gray-500">
+        {row.n_transfers} transfers; {row.n_awaiting} awaiting a result, left out of the rate
       </p>
       {row.avg_cl !== null ? <p className="text-gray-500">Avg CL: {row.avg_cl.toFixed(1)} mm</p> : null}
     </div>
+  );
+}
+
+/** A month whose results are still arriving (SRS FR7.22) gets a hollow point, so it does not read as a final figure. */
+function TrendDot(props: { cx?: number | null; cy?: number | null; index?: number; payload?: { incomplete?: boolean } }) {
+  const { cx, cy, index, payload } = props;
+  if (cx == null || cy == null) return <g key={`trend-dot-${index}`} />;
+  return payload?.incomplete ? (
+    <circle key={`trend-dot-${index}`} cx={cx} cy={cy} r={5} fill="#ffffff" stroke={TREND_COLOR} strokeWidth={2} strokeDasharray="2 2" />
+  ) : (
+    <circle key={`trend-dot-${index}`} cx={cx} cy={cy} r={5} fill={TREND_COLOR} />
   );
 }
 
@@ -468,10 +492,13 @@ function OverviewTab({
     () =>
       (trends.data ?? []).map((t) => ({
         month: t.month,
-        pregnancy_rate_pct: t.pregnancy_rate * 100,
+        pregnancy_rate_pct: t.pregnancy_rate === null ? null : t.pregnancy_rate * 100,
         n_transfers: t.n_transfers,
+        n_with_result: t.n_with_result,
         n_pregnant: t.n_pregnant,
+        n_awaiting: t.n_awaiting,
         avg_cl: t.avg_cl,
+        incomplete: t.incomplete,
       })),
     [trends.data]
   );
@@ -482,7 +509,7 @@ function OverviewTab({
         <div className="xl:col-span-2">
           <SectionCard
             title="Monthly Pregnancy Rate Trend"
-            subtitle="Each point shows the transfer count (n) and confirmed pregnancies for that month"
+            subtitle="Each point is the month's pregnancy rate over its transfers with a result. Transfers still awaiting a result are counted apart, not as failures."
           >
             {trends.loading || trends.error ? (
               <StatusBlock loading={trends.loading} error={trends.error} />
@@ -511,21 +538,35 @@ function OverviewTab({
                       <Area
                         type="monotone"
                         dataKey="pregnancy_rate_pct"
-                        stroke="#66CAC8"
+                        stroke={TREND_COLOR}
                         strokeWidth={3}
-                        dot={{ r: 5, fill: "#66CAC8" }}
+                        dot={TrendDot}
+                        activeDot={{ r: 6, fill: TREND_COLOR }}
                         fill="url(#analyticsTrendFill)"
                       />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
+                <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs dash-muted" role="note">
+                  <span className="inline-flex items-center gap-1.5">
+                    <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill={TREND_COLOR} /></svg>
+                    Month with its results in
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="#ffffff" stroke={TREND_COLOR} strokeWidth="1.5" strokeDasharray="2 2" /></svg>
+                    Incomplete: some transfers from the last 60 days are still awaiting their first check, so the figure may change
+                  </span>
+                  <span>A month with no result yet has no point.</span>
+                </p>
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="text-left text-gray-500">
                         <th className="px-2 py-1 font-medium">Month</th>
-                        <th className="px-2 py-1 font-medium">n Transfers</th>
-                        <th className="px-2 py-1 font-medium">n Pregnant</th>
+                        <th className="px-2 py-1 font-medium">Transfers</th>
+                        <th className="px-2 py-1 font-medium">With a result</th>
+                        <th className="px-2 py-1 font-medium">Pregnant</th>
+                        <th className="px-2 py-1 font-medium">Awaiting a result</th>
                         <th className="px-2 py-1 font-medium">Rate</th>
                         <th className="px-2 py-1 font-medium">Avg CL (mm)</th>
                       </tr>
@@ -533,10 +574,21 @@ function OverviewTab({
                     <tbody>
                       {trendData.map((row) => (
                         <tr key={row.month} className="border-t border-gray-100">
-                          <td className="px-2 py-1">{row.month}</td>
+                          <td className="px-2 py-1">
+                            {row.month}
+                            {row.incomplete ? <span className="ml-1.5 dash-muted">(incomplete)</span> : null}
+                          </td>
                           <td className="px-2 py-1">{row.n_transfers}</td>
+                          <td className="px-2 py-1">{row.n_with_result}</td>
                           <td className="px-2 py-1">{row.n_pregnant}</td>
-                          <td className="px-2 py-1">{row.pregnancy_rate_pct.toFixed(1)}%</td>
+                          <td className="px-2 py-1">{row.n_awaiting}</td>
+                          <td className="px-2 py-1">
+                            {row.pregnancy_rate_pct === null ? (
+                              <span className="dash-muted">— no data</span>
+                            ) : (
+                              `${row.pregnancy_rate_pct.toFixed(1)}%`
+                            )}
+                          </td>
                           <td className="px-2 py-1">{row.avg_cl !== null ? row.avg_cl.toFixed(1) : "—"}</td>
                         </tr>
                       ))}

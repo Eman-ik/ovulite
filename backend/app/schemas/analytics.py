@@ -39,11 +39,18 @@ class KPIResponse(BaseModel):
 
 
 class MonthlyTrend(BaseModel):
+    """One month of transfers (SRS FR7.21, FR7.22). n_transfers counts every transfer; the rate is pregnant over
+    n_with_result, and None when no transfer has a result yet. n_awaiting have no result and are left out of the rate.
+    incomplete: results for some of the month's recent transfers may still come, so its figures may change."""
+
     month: str
     n_transfers: int
+    n_with_result: int
     n_pregnant: int
-    pregnancy_rate: float
+    n_awaiting: int
+    pregnancy_rate: float | None = None
     avg_cl: float | None = None
+    incomplete: bool = False
 
 
 class FunnelStage(BaseModel):
@@ -114,10 +121,16 @@ class DonorStatsResponse(BaseModel):
 
 
 class DonorTrendPoint(BaseModel):
+    """One month of a donor's transfers, counted as in MonthlyTrend."""
+
     month: str
     n_transfers: int
+    n_with_result: int
     n_pregnant: int
-    pregnancy_rate: float
+    n_awaiting: int
+    pregnancy_rate: float | None = None
+    avg_cl: float | None = None
+    incomplete: bool = False
 
 
 class DonorTrendsResponse(BaseModel):

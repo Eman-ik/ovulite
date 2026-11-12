@@ -21,6 +21,12 @@ class KpiItem(BaseModel):
     delta_direction: Optional[str] = None
     sparkline: list[SparklinePoint] = []
     comparison_label: str
+    # The pregnancy rate's sample (SRS FR7.7, FR7.8, FR7.22): transfers with a result behind the rate, those awaiting
+    # one, a line saying so, and whether the change from the previous period is clear (a two-proportion test at 5%).
+    n: Optional[int] = None
+    awaiting: Optional[int] = None
+    detail: Optional[str] = None
+    delta_clear: Optional[bool] = None
 
 
 class KpiResponse(BaseModel):
@@ -53,9 +59,15 @@ class FunnelResponse(BaseModel):
 
 
 class TrendPoint(BaseModel):
+    """One period of a trend (SRS FR7.21, FR7.22). n counts the records in the rate; value is None when there are none.
+    awaiting: records of the period without their outcome yet, left out of the rate. incomplete: some of them are
+    recent enough that their outcome may still come, so the period's figure may change."""
+
     bucket_label: str
     value: Optional[float] = None
     n: int
+    awaiting: int = 0
+    incomplete: bool = False
 
 
 class TrendResponse(BaseModel):
@@ -176,11 +188,15 @@ class GalleryKpis(BaseModel):
 
 
 class GalleryTrendRow(BaseModel):
+    """One month: every transfer, those with a first-check result, the pregnant ones (SRS FR7.22: the rest await a
+    result and are left out of the rate). incomplete: a recent transfer may still get its result."""
+
     month: str
     n_transfers: int
     n_with_outcome: int
     n_pregnant: int
     pregnancy_rate: Optional[float] = None
+    incomplete: bool = False
 
 
 class GalleryProtocolRow(BaseModel):

@@ -235,6 +235,7 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
   a result. Live births are not in the funnel's steepest-drop claim: no calving outcome is recorded for this
   programme, so a zero there is missing data. The lab-side funnel still shows seeded figures. The homepage has no
   Data Quality panel; `/dashboard/data-quality` remains in the API.
+- **Awaiting and incomplete (FR7.22, PLAN 2.3):** a transfer without a result, or a batch whose next count is not recorded, is counted as awaiting and left out of every rate; it is never a zero or "not pregnant" (lab sums go through `_paired_sums` in `app/api/dashboard.py`). A trend period is incomplete while such a record is recent: 60 days for the first check, 7 for lab counts (`app/services/trend_periods.py`, mirrored in `ml/analytics/config.py`). Incomplete periods are drawn hollow, keyed under the chart and left out of takeaways. The pregnancy KPI carries `n`, `awaiting`, `detail` and `delta_clear`: under 20 results it is low evidence and not compared, and a change is called an improvement or a decline only when a two-proportion test says it is clear (FR7.7, FR7.8).
 - **Takeaways:** the gallery, the two trend charts and the funnel each state a finding. The text is computed, and it
   must say when a difference is not clear. The donor takeaway also reports how many "clear" donors chance alone would
   give (about 5% of the donors tested).

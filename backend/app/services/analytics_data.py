@@ -138,8 +138,9 @@ def _missing_as_null(value):
 
 def _compute(db: Session, organization_id: int) -> dict:
     from ml.analytics.run_analytics import compute_analytics
+    from app.services.trend_periods import PC1_RESULTS_ARRIVE_WITHIN_DAYS
 
     frame = _frame(organization_analytics_records(db, organization_id))
     if frame.empty:
         return {"empty": True}
-    return _missing_as_null(compute_analytics(frame))
+    return _missing_as_null(compute_analytics(frame, results_arrive_within_days=PC1_RESULTS_ARRIVE_WITHIN_DAYS))

@@ -33,7 +33,8 @@ const COLORS: Record<string, KpiColor> = {
 };
 
 function formatValue(kpi: DashboardKpiItem): string {
-  if (kpi.value === null) return "No data";
+  // SRS FR7.21: a rate with nothing to count shows "—", with "No data for this selection" under it; never 0%.
+  if (kpi.value === null) return "—";
   return kpi.unit === "percent" ? `${kpi.value}%` : kpi.value.toLocaleString();
 }
 
@@ -48,12 +49,23 @@ export default function KpiRow({ kpis, keys }: { kpis: DashboardKpiItem[]; keys?
           title={kpi.label}
           value={formatValue(kpi)}
           subtitle={kpi.comparison_label}
-          comparisonLabel={kpi.value === null ? "No data for this selection" : kpi.comparison_label}
+          comparisonLabel={
+            kpi.value === null
+              ? `No data for this selection${kpi.awaiting ? ` · ${kpi.awaiting} awaiting a result` : ""}`
+              : kpi.detail
+              ? `${kpi.detail} · ${kpi.comparison_label}`
+              : kpi.comparison_label
+          }
           icon={ICONS[kpi.key]}
           color={COLORS[kpi.key]}
           delta={
             kpi.delta_pct !== null && kpi.delta_direction
-              ? { pct: kpi.delta_pct, direction: kpi.delta_direction, suffix: kpi.unit === "percent" ? "pp" : "%" }
+              ? {
+                  pct: kpi.delta_pct,
+                  direction: kpi.delta_direction,
+                  suffix: kpi.unit === "percent" ? "pp" : "%",
+                  clear: kpi.delta_clear ?? undefined,
+                }
               : undefined
           }
           sparkline={kpi.sparkline}

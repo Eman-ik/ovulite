@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.7 |
+| **Version** | 2.8 |
 | **Date** | 12 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -27,6 +27,7 @@
 | **2.5** | **5 November 2026** | OI-4: the dataset build no longer misreads the May 2026 insemination group or counts two client-view rows twice, so that part is closed. The results and the 18 unconfirmed inseminations stay open. No requirement changes. |
 | **2.6** | **9 November 2026** | The owner's description of the roles (DEC-82): veterinarians no longer see lab work (§2.3.1, footnote 4); two new requirements, FR1.26 (the administrator views the application as any role) and FR7.34 (public page visits, with names only by consent). No module added. |
 | **2.7** | **12 November 2026** | The owner's decisions for PLAN step 2.2 (DEC-87). FR4.15: a recipient recorded pregnant is held until a calving or loss is recorded, or for 300 days after the transfer; after that a transfer is accepted with a notice asking for the outcome. FR7.28: the default dashboard period ends at the latest record dated on or before today, not at today. The 300-day hold is added to Appendix F, and whether it suits the programme is OI-21 for the vet team. No module added. |
+| **2.8** | **12 November 2026** | PLAN step 2.3: Appendix F states when a trend period counts as incomplete (FR7.22): 60 days after a transfer for the first check, 7 days after IVF for lab counts. No requirement changes. |
 
 ---
 
@@ -1782,6 +1783,7 @@ Every value below can be changed by an administrator unless stated otherwise, an
 | Default storage period for client embryos | 2 years (*proposed*, from the order sheets) | FR3.18 |
 | Storage-end reminder | 60 days before the end | FR3.21 |
 | Insemination block on embryo transfer | 60 days without a later Open result (*proposed*) | FR4.35 |
+| Trend period incomplete while its outcomes may still arrive | A transfer from the last 60 days with no result (the first-check window); an IVF batch from the last 7 days not counted yet (fixed; changed only by a release) | FR7.22 |
 | Hold on a recipient recorded pregnant with no calving or loss | 300 days after the transfer (fixed; changed only by a release until the vet team confirms it, OI-21) | FR4.15 |
 | QC minimum observations for a run | 12 operator-period observations | FR8.8 |
 | QC minimum cases per operator, batch or lot | 10 (*proposed*) | FR8.13 |

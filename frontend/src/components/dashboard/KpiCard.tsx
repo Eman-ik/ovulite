@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { ROLE, type Role } from "@/lib/chartPalette";
 
 export type KpiSparklinePoint = { bucket: string; value: number | null };
-export type KpiDelta = { pct: number; direction: "up" | "down" | "flat"; suffix?: string };
+/** clear: false when the change is within chance (SRS FR7.8); the badge then keeps its arrow but no verdict colour. */
+export type KpiDelta = { pct: number; direction: "up" | "down" | "flat"; suffix?: string; clear?: boolean };
 export type KpiColor = Role;
 
 interface KpiCardProps {
@@ -109,8 +110,11 @@ export default function KpiCard({
         </div>
         {delta ? (
           <span
+            title={delta.clear === false ? "Not a clear difference: within what chance alone would give" : undefined}
             className={`inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-[11px] font-semibold ${
-              delta.direction === "up"
+              delta.clear === false
+                ? "bg-black/[0.05] text-[var(--muted-foreground)]"
+                : delta.direction === "up"
                 ? "bg-[rgba(148, 169, 190,0.22)] text-[#596070]"
                 : delta.direction === "down"
                 ? "bg-[rgba(117, 127, 153,0.24)] text-[#9d3730]"

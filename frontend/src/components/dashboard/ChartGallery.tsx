@@ -46,6 +46,8 @@ import RoleKey from "@/components/dashboard/RoleKey";
  */
 
 const SMALL_SAMPLE = 20;
+/** Series names in the outcome charts. "No result yet" is never folded into not pregnant (SRS FR7.22). */
+const OUTCOME_NAMES: Record<string, string> = { pregnant: "Pregnant", notPregnant: "Not pregnant", awaiting: "No result yet" };
 const AXIS = "#8a9a92";
 const GRID = "rgba(46, 54, 69, 0.07)";
 const INK = "#2E3645";
@@ -66,7 +68,8 @@ interface ChartsData {
     total_transfers: number;
     fresh_vs_frozen: Record<string, Group>;
   };
-  trends: { month: string; n_transfers: number; n_with_outcome: number; n_pregnant: number; pregnancy_rate: number | null }[];
+  // incomplete: a transfer of the month from the last 60 days has no result yet, so its figures may change (FR7.22).
+  trends: { month: string; n_transfers: number; n_with_outcome: number; n_pregnant: number; pregnancy_rate: number | null; incomplete: boolean }[];
   protocols: {
     protocol_id: number | null;
     protocol_name: string;
@@ -106,18 +109,20 @@ const pctText = (v: number) => `${(v * 100).toFixed(1)}%`;
 const toPct = (v: number | null | undefined) => (v == null ? null : v * 100);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Monthly rows folded to quarters when the viewer drills up. Rates recompute from counts. */
+/** Monthly rows folded to quarters when the viewer drills up. Rates recompute from counts; a quarter is
+ *  incomplete when any of its months is. Transfers with no result yet are counted apart (awaiting). */
 function regroup(rows: ChartsData["trends"], period: Period) {
-  const byKey = new Map<string, { transfers: number; out: number; pregnant: number }>();
+  const byKey = new Map<string, { transfers: number; out: number; pregnant: number; incomplete: boolean }>();
   for (const r of rows) {
     const key =
       period === "month"
         ? r.month
         : `${r.month.slice(0, 4)}-Q${Math.floor((Number(r.month.slice(5, 7)) - 1) / 3) + 1}`;
-    const cur = byKey.get(key) ?? { transfers: 0, out: 0, pregnant: 0 };
+    const cur = byKey.get(key) ?? { transfers: 0, out: 0, pregnant: 0, incomplete: false };
     cur.transfers += r.n_transfers;
     cur.out += r.n_with_outcome;
     cur.pregnant += r.n_pregnant;
+    cur.incomplete = cur.incomplete || r.incomplete;
     byKey.set(key, cur);
   }
   return [...byKey.entries()].map(([label, v]) => ({
@@ -125,8 +130,21 @@ function regroup(rows: ChartsData["trends"], period: Period) {
     transfers: v.transfers,
     out: v.out,
     pregnant: v.pregnant,
+    awaiting: v.transfers - v.out,
+    incomplete: v.incomplete,
     rate: v.out ? v.pregnant / v.out : null,
   }));
+}
+
+/** Point on the monthly rate line: hollow and dashed while the period's results are still arriving. */
+function PeriodDot(props: { cx?: number | null; cy?: number | null; index?: number; payload?: { incomplete?: boolean } }) {
+  const { cx, cy, index, payload } = props;
+  if (cx == null || cy == null) return <g key={`period-dot-${index}`} />;
+  return payload?.incomplete ? (
+    <circle key={`period-dot-${index}`} cx={cx} cy={cy} r={4} fill="#ffffff" stroke={ROLE.positive.fill} strokeWidth={2} strokeDasharray="2 2" />
+  ) : (
+    <circle key={`period-dot-${index}`} cx={cx} cy={cy} r={4} fill={ROLE.positive.fill} />
+  );
 }
 
 /** First and last day of a month ("2026-03") or quarter ("2026-Q2"), as ISO dates. */
@@ -348,6 +366,8 @@ export default function ChartGallery({
             rate: toPct(r.rate),
             k: r.pregnant,
             n: r.out,
+            awaiting: r.awaiting,
+            incomplete: r.incomplete,
           }))
         : null,
     [data, monthlyPeriod],
@@ -360,7 +380,8 @@ export default function ChartGallery({
         ? regroup(data.trends, stackPeriod).map((r) => ({
             period: r.label,
             pregnant: r.pregnant,
-            notPregnant: r.transfers - r.pregnant,
+            notPregnant: r.out - r.pregnant,
+            awaiting: r.awaiting,
           }))
         : null,
     [data, stackPeriod],
@@ -468,7 +489,8 @@ export default function ChartGallery({
           label: p.protocol_name.length > 26 ? `${p.protocol_name.slice(0, 25)}…` : p.protocol_name,
           full: p.protocol_name,
           pregnant: p.n_pregnant,
-          notPregnant: p.n_transfers - p.n_pregnant,
+          notPregnant: p.n_with_outcome - p.n_pregnant,
+          awaiting: p.n_transfers - p.n_with_outcome,
           n: p.n_transfers,
         }))
         .sort((a, b) => b.n - a.n),
@@ -511,8 +533,12 @@ export default function ChartGallery({
 
   const monthlyTake = (() => {
     if (!monthly || programmeRate == null) return null;
-    const eligible = monthly.filter((m) => m.n >= SMALL_SAMPLE && m.rate != null);
-    if (eligible.length === 0) return `No ${monthlyPeriod} has ${SMALL_SAMPLE} or more transfers with a result.`;
+    const incompleteCount = monthly.filter((m) => m.incomplete).length;
+    const leftOut = incompleteCount
+      ? ` ${plural(incompleteCount, `incomplete ${monthlyPeriod} is`, `incomplete ${monthlyPeriod}s are`)} left out until their results are in.`
+      : "";
+    const eligible = monthly.filter((m) => m.n >= SMALL_SAMPLE && m.rate != null && !m.incomplete);
+    if (eligible.length === 0) return `No complete ${monthlyPeriod} has ${SMALL_SAMPLE} or more transfers with a result.${leftOut}`;
     const sorted = [...eligible].sort((a, b) => (a.rate ?? 0) - (b.rate ?? 0));
     const low = sorted[0];
     const high = sorted[sorted.length - 1];
@@ -522,12 +548,12 @@ export default function ChartGallery({
       lowerClearly.length || higherClearly.length
         ? ` Clearly below the programme rate: ${lowerClearly.length ? lowerClearly.map((m) => m.period).join(", ") : "none"}. Clearly above: ${higherClearly.length ? higherClearly.map((m) => m.period).join(", ") : "none"}.`
         : " No period is clearly different from the programme rate.";
-    return `Rates run from ${(low.rate ?? 0).toFixed(1)}% (${low.period}) to ${(high.rate ?? 0).toFixed(1)}% (${high.period}), across ${plural(eligible.length, monthlyPeriod, `${monthlyPeriod}s`)} with ${SMALL_SAMPLE} or more transfers.${clear}`;
+    return `Rates run from ${(low.rate ?? 0).toFixed(1)}% (${low.period}) to ${(high.rate ?? 0).toFixed(1)}% (${high.period}), across ${plural(eligible.length, `complete ${monthlyPeriod}`, `complete ${monthlyPeriod}s`)} with ${SMALL_SAMPLE} or more transfers with a result.${clear}${leftOut}`;
   })();
 
   const stackTake =
     k && k.total_transfers > 0
-      ? `${(k.total_transfers - k.with_outcome).toLocaleString()} of ${k.total_transfers.toLocaleString()} transfers (${pctText((k.total_transfers - k.with_outcome) / k.total_transfers)}) have no first-check result, so they count with "not pregnant" here. Read the share view for the mix among transfers with a result.`
+      ? `${(k.total_transfers - k.with_outcome).toLocaleString()} of ${k.total_transfers.toLocaleString()} transfers (${pctText((k.total_transfers - k.with_outcome) / k.total_transfers)}) have no first-check result yet. They are shown apart, as "no result yet", never as not pregnant.`
       : null;
 
   const waterfallTake =
@@ -793,13 +819,19 @@ export default function ChartGallery({
               <XAxis dataKey="period" stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} />
               <YAxis yAxisId="left" stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
               <YAxis yAxisId="right" orientation="right" stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} unit="%" domain={[0, 100]} />
-              <Tooltip formatter={(v, name) => (name === "rate" ? `${Number(v).toFixed(1)}%` : v)} />
+              <Tooltip
+                formatter={(v, name) => (name === "rate" ? (v == null ? "— no data" : `${Number(v).toFixed(1)}%`) : v)}
+                labelFormatter={(label, payload) => {
+                  const p = payload?.[0]?.payload as { awaiting?: number; incomplete?: boolean } | undefined;
+                  return `${label}${p?.incomplete ? " · incomplete" : ""}${p ? ` · ${p.awaiting ?? 0} awaiting a result` : ""}`;
+                }}
+              />
               <Legend verticalAlign="top" height={28} formatter={(v) => ink(v === "transfers" ? "Transfers" : "Pregnancy rate")} />
               {monthlyView !== "line" && (
                 <Bar yAxisId="left" dataKey="transfers" {...roleProps("volume")} radius={[6, 6, 0, 0]} name="transfers" cursor="pointer" onClick={(d: unknown) => togglePeriod((d as { payload: { period: string } }).payload.period)} />
               )}
               {monthlyView !== "bars" && (
-                <Line yAxisId="right" type="monotone" dataKey="rate" stroke={ROLE.positive.fill} strokeWidth={2.2} dot={{ r: 4 }} connectNulls name="rate" />
+                <Line yAxisId="right" type="monotone" dataKey="rate" stroke={ROLE.positive.fill} strokeWidth={2.2} dot={PeriodDot} connectNulls name="rate" />
               )}
             </ComposedChart>
           </Frame>
@@ -808,6 +840,8 @@ export default function ChartGallery({
         )}
         {monthly && (
           <p className="mt-2 text-[11px] dash-muted">
+            A hollow point is an incomplete period: some transfers from the last 60 days are still awaiting their first
+            check, so its rate may change. Transfers awaiting a result are left out of the rate.{" "}
             Selected periods are pinned by the date filter.{" "}
             {monthly.some((m) => isPeriodActive(m.period)) ? "Current selection: " + monthly.filter((m) => isPeriodActive(m.period)).map((m) => m.period).join(", ") : ""}
           </p>
@@ -817,7 +851,7 @@ export default function ChartGallery({
       {/* 4. Pregnant vs not */}
       <Card
         title="Pregnant vs not pregnant"
-        caption="Each period's transfers split into pregnant and not pregnant or no result yet. Counts stack to the period total; share mode stacks each period to 100%."
+        caption="Each period's transfers split into pregnant, not pregnant and no result yet. Counts stack to the period total; share mode stacks each period to 100%."
         takeaway={stackTake}
         controls={
           <>
@@ -848,9 +882,10 @@ export default function ChartGallery({
                 tickFormatter={(v) => (stackMode === "share" ? `${Math.round(Number(v) * 100)}%` : String(v))}
               />
               <Tooltip />
-              <Legend verticalAlign="top" height={26} formatter={(v) => ink(v === "pregnant" ? "Pregnant" : "Not pregnant / no result yet")} />
+              <Legend verticalAlign="top" height={26} formatter={(v) => ink(OUTCOME_NAMES[String(v)] ?? String(v))} />
               <Area type="monotone" dataKey="notPregnant" stackId="m" stroke={ROLE.negative.stroke} fill={ROLE.negative.fill} fillOpacity={1} name="notPregnant" />
               <Area type="monotone" dataKey="pregnant" stackId="m" stroke={ROLE.positive.fill} fill={ROLE.positive.fill} fillOpacity={0.85} name="pregnant" />
+              <Area type="monotone" dataKey="awaiting" stackId="m" stroke={ROLE.pending.stroke} strokeDasharray={ROLE.pending.dash} fill={ROLE.pending.fill} fillOpacity={1} name="awaiting" />
             </AreaChart>
           </Frame>
         ) : (
@@ -1102,7 +1137,7 @@ export default function ChartGallery({
       {/* 9. Protocol outcomes */}
       <Card
         title="Outcomes by protocol"
-        caption="Pregnant and not-pregnant transfer counts for each protocol, so the sample behind every rate is visible. Share mode stacks each protocol to 100%."
+        caption="Pregnant, not-pregnant and no-result-yet transfer counts for each protocol, so the sample behind every rate is visible. Share mode stacks each protocol to 100%."
         takeaway={protocolStackTake}
         controls={
           <>
@@ -1135,12 +1170,13 @@ export default function ChartGallery({
                 />
                 <YAxis type="category" dataKey="label" width={170} stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} />
                 <Tooltip
-                  formatter={(v, name) => [v, name === "pregnant" ? "Pregnant" : "Not pregnant / no result yet"]}
+                  formatter={(v, name) => [v, OUTCOME_NAMES[String(name)] ?? String(name)]}
                   labelFormatter={(_l, payload) => (payload?.[0]?.payload as { full?: string } | undefined)?.full ?? ""}
                 />
-                <Legend verticalAlign="top" height={26} formatter={(v) => ink(v === "pregnant" ? "Pregnant" : "Not pregnant / no result yet")} />
+                <Legend verticalAlign="top" height={26} formatter={(v) => ink(OUTCOME_NAMES[String(v)] ?? String(v))} />
                 <Bar dataKey="pregnant" stackId="p" {...roleProps("positive")} name="pregnant" cursor="pointer" onClick={(d: unknown) => toggle("protocol_id", (d as { payload: { id: number | null } }).payload.id ?? undefined)} />
-                <Bar dataKey="notPregnant" stackId="p" {...roleProps("negative")} radius={[0, 6, 6, 0]} name="notPregnant" cursor="pointer" onClick={(d: unknown) => toggle("protocol_id", (d as { payload: { id: number | null } }).payload.id ?? undefined)} />
+                <Bar dataKey="notPregnant" stackId="p" {...roleProps("negative")} name="notPregnant" cursor="pointer" onClick={(d: unknown) => toggle("protocol_id", (d as { payload: { id: number | null } }).payload.id ?? undefined)} />
+                <Bar dataKey="awaiting" stackId="p" {...roleProps("pending")} radius={[0, 6, 6, 0]} name="awaiting" cursor="pointer" onClick={(d: unknown) => toggle("protocol_id", (d as { payload: { id: number | null } }).payload.id ?? undefined)} />
               </BarChart>
             </Frame>
           ) : (

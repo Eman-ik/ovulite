@@ -241,12 +241,17 @@ export interface AnalyticsKPIResponse {
   fresh_vs_frozen: Record<string, AnalyticsFreshFrozenStats>;
 }
 
+/** One month of transfers (SRS FR7.21, FR7.22). The rate is pregnant over n_with_result, null when none has a
+ *  result; n_awaiting have no result yet and are left out of it. incomplete: recent results may still come. */
 export interface AnalyticsMonthlyTrend {
   month: string;
   n_transfers: number;
+  n_with_result: number;
   n_pregnant: number;
-  pregnancy_rate: number;
+  n_awaiting: number;
+  pregnancy_rate: number | null;
   avg_cl: number | null;
+  incomplete: boolean;
 }
 
 export interface AnalyticsFunnelStage {
@@ -381,6 +386,12 @@ export interface DashboardKpiItem {
   delta_direction: "up" | "down" | "flat" | null;
   sparkline: DashboardSparklinePoint[];
   comparison_label: string;
+  /** Pregnancy rate only (SRS FR7.7, FR7.8, FR7.22): transfers with a result behind it, those awaiting one, a line
+   *  saying so (with "low evidence" under 20 results), and whether the change from the previous period is clear. */
+  n?: number | null;
+  awaiting?: number | null;
+  detail?: string | null;
+  delta_clear?: boolean | null;
 }
 
 export interface DashboardKpiResponse {
@@ -410,10 +421,14 @@ export interface DashboardFunnelResponse {
   omitted_stages: DashboardOmittedStage[];
 }
 
+/** n counts the records in the rate; awaiting have no outcome yet and are left out of it; incomplete: some of them
+ *  may still get it, so the period's figure may change (SRS FR7.22). */
 export interface DashboardTrendPoint {
   bucket_label: string;
   value: number | null;
   n: number;
+  awaiting: number;
+  incomplete: boolean;
 }
 
 export interface DashboardTrendResponse {

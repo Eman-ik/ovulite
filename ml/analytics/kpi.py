@@ -5,9 +5,12 @@ and time-series trends.
 """
 
 import logging
+from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
+
+from ml.analytics.config import PC1_RESULTS_ARRIVE_WITHIN_DAYS
 
 logger = logging.getLogger(__name__)
 
@@ -74,25 +77,45 @@ def compute_kpis(df: pd.DataFrame) -> dict:
     }
 
 
-def monthly_kpi_trends(df: pd.DataFrame) -> list[dict]:
-    """Compute monthly KPI trends.
+def monthly_outcome_rows(df: pd.DataFrame, as_of: date | None = None,
+                         results_arrive_within_days: int = PC1_RESULTS_ARRIVE_WITHIN_DAYS) -> list[dict]:
+    """One row per calendar month of transfers, oldest first (SRS FR7.21, FR7.22).
 
-    Returns list of {month, n_transfers, n_pregnant, pregnancy_rate, avg_cl}.
+    `pregnant` is 1 (Pregnant), 0 (Open) or missing (no result yet, or Recheck). Each row counts every transfer
+    (n_transfers), those with a result (n_with_result), the pregnant ones, and those awaiting a result (n_awaiting),
+    which are left out of the rate. The rate is None when no transfer has a result: nothing to count is not 0%.
+    `incomplete` is true while a transfer of the month from the last `results_arrive_within_days` days has no result,
+    because its result may still come and the month's figures may change.
     """
-    df = df.copy()
-    df["month"] = pd.to_datetime(df["et_date"]).dt.to_period("M").astype(str)
+    as_of = as_of or date.today()
+    dates = pd.to_datetime(df["et_date"], errors="coerce")
+    frame = df.loc[dates.notna()].copy()
+    frame["_date"] = dates[dates.notna()]
+    frame["_month"] = frame["_date"].dt.to_period("M").astype(str)
+    cutoff = pd.Timestamp(as_of - timedelta(days=results_arrive_within_days))
+    rows = []
+    for month, group in frame.groupby("_month", sort=True):
+        has_result = group["pregnant"].notna()
+        n_with_result = int(has_result.sum())
+        n_pregnant = int((group["pregnant"] == 1).sum())
+        cl = pd.to_numeric(group["cl_measure_mm"], errors="coerce").dropna() if "cl_measure_mm" in group else pd.Series([], dtype="float64")
+        rows.append({
+            "month": month,
+            "n_transfers": int(len(group)),
+            "n_with_result": n_with_result,
+            "n_pregnant": n_pregnant,
+            "n_awaiting": int(len(group)) - n_with_result,
+            "pregnancy_rate": round(n_pregnant / n_with_result, 4) if n_with_result else None,
+            "avg_cl": round(float(cl.mean()), 1) if len(cl) else None,
+            "incomplete": bool(((~has_result) & (group["_date"] >= cutoff)).any()),
+        })
+    return rows
 
-    monthly = df.groupby("month").agg(
-        n_transfers=("pregnant", "count"),
-        n_pregnant=("pregnant", "sum"),
-        avg_cl=("cl_measure_mm", "mean"),
-    ).reset_index()
 
-    monthly["pregnancy_rate"] = monthly["n_pregnant"] / monthly["n_transfers"]
-    monthly["avg_cl"] = monthly["avg_cl"].round(1)
-    monthly["pregnancy_rate"] = monthly["pregnancy_rate"].round(4)
-
-    return monthly.to_dict(orient="records")
+def monthly_kpi_trends(df: pd.DataFrame, as_of: date | None = None,
+                       results_arrive_within_days: int = PC1_RESULTS_ARRIVE_WITHIN_DAYS) -> list[dict]:
+    """Monthly transfers and pregnancy rate for the whole programme: see monthly_outcome_rows."""
+    return monthly_outcome_rows(df, as_of, results_arrive_within_days)
 
 
 def ivf_funnel(df: pd.DataFrame) -> list[dict]:

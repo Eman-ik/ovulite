@@ -44,10 +44,9 @@ const LAB_SCREENS = ROUTES.filter((route) => /^\/(opu|lab|embryos|quality)(\/|$)
 
 // Known gaps: SRS requirements the code does not meet yet, with the PLAN step that fixes each. A known gap is
 // reported, not failed; one that starts passing is flagged so the list is kept honest (like a strict xfail).
-const KNOWN_GAPS = {
-  "FR7.22 analytics trends fail for a month without results": { plan: "2.3",
-    check: (r) => !r.apiErrors.some((e) => e.includes("/analytics/trends")) },
-};
+// None open since PLAN 2.3 closed FR7.22 (analytics trends failing for a month without results). An entry is
+// { "<requirement and symptom>": { plan: "<PLAN step>", check: (facts) => <true once fixed> } }.
+const KNOWN_GAPS = {};
 
 if (!CHROME) throw new Error("No Chrome or Edge found; set CHROME_PATH");
 rmSync(OUT, { recursive: true, force: true });
@@ -157,7 +156,7 @@ rmSync(PROFILE, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }
 
 for (const row of visits) {
   if (row.exceptions.length) failures.push(`${row.role} ${row.route}: JavaScript exception ${row.exceptions[0]}`);
-  for (const error of row.apiErrors.filter((e) => !e.includes("/analytics/trends"))) failures.push(`${row.role} ${row.route}: ${error}`);
+  for (const error of row.apiErrors) failures.push(`${row.role} ${row.route}: ${error}`);
   if (row.blank) failures.push(`${row.role} ${row.route}: blank page`);
   // USE-13: a floating assistant was missed once because its position was set in the page's own stylesheet.
   if (row.floating.length) failures.push(`${row.role} ${row.route}: floating button ${row.floating[0]}`);

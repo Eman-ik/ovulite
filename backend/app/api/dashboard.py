@@ -17,6 +17,8 @@ import sys
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
+
+from app.services.trend_periods import LAB_RESULTS_ARRIVE_WITHIN_DAYS, PC1_RESULTS_ARRIVE_WITHIN_DAYS, still_arriving
 from pathlib import Path
 from typing import Optional
 
@@ -358,6 +360,44 @@ def _sum_field(rows, field: str) -> Optional[float]:
     return float(sum(vals)) if vals else None
 
 
+def _paired_sums(rows, num_field: str, den_field: str) -> tuple[Optional[float], Optional[float], int]:
+    """Numerator and denominator summed over the rows that record both, and how many rows record only the
+    denominator. SRS FR7.22: a count not recorded yet (a batch still in culture) awaits; it is not a zero."""
+    num = den = 0.0
+    used = awaiting = 0
+    for r in rows:
+        dv, nv = getattr(r, den_field), getattr(r, num_field)
+        if dv is None:
+            continue
+        if nv is None:
+            awaiting += 1
+            continue
+        num += float(nv)
+        den += float(dv)
+        used += 1
+    return (num if used else None), (den if used else None), awaiting
+
+
+def _paired_rate(rows, num_field: str, den_field: str) -> Optional[float]:
+    num, den, _ = _paired_sums(rows, num_field, den_field)
+    return _rate(num, den)
+
+
+# SRS FR7.7: fewer than 20 transfers with a result is low evidence (Appendix F).
+LOW_EVIDENCE_RESULTS = 20
+
+
+def _clear_difference(k1: int, n1: int, k2: int, n2: int, z_crit: float = 1.96) -> Optional[bool]:
+    """Whether two proportions differ clearly: a two-proportion z-test at the 5% level (SRS FR7.8)."""
+    if not n1 or not n2:
+        return None
+    pooled = (k1 + k2) / (n1 + n2)
+    if pooled in (0.0, 1.0):
+        return False
+    se = math.sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n2))
+    return abs(k1 / n1 - k2 / n2) / se >= z_crit
+
+
 def _rate(numerator: Optional[float], denominator: Optional[float]) -> Optional[float]:
     if not numerator and numerator != 0:
         return None
@@ -394,12 +434,11 @@ def _ratio_sum_sparkline(rows, date_field: str, num_field: str, den_field: str, 
         if b not in den:
             continue
         dv = getattr(r, den_field)
-        if dv is None:
+        nv = getattr(r, num_field)
+        if dv is None or nv is None:  # not counted yet: awaiting, not zero (FR7.22)
             continue
         den[b] += float(dv)
-        nv = getattr(r, num_field)
-        if nv is not None:
-            num[b] += float(nv)
+        num[b] += float(nv)
     return [{"bucket": b, "value": (round(num[b] / den[b] * 100, 1) if den[b] else None)} for b in buckets]
 
 
@@ -593,8 +632,8 @@ def get_kpis(
     # 2. Maturation rate
     kpis.append(_build_kpi(
         "maturation_rate", "Maturation Rate",
-        _rate(_sum_field(ivf_rows, "mature_oocytes"), _sum_field(ivf_rows, "oocytes_used")),
-        _rate(_sum_field(ivf_prev, "mature_oocytes"), _sum_field(ivf_prev, "oocytes_used")),
+        _paired_rate(ivf_rows, "mature_oocytes", "oocytes_used"),
+        _paired_rate(ivf_prev, "mature_oocytes", "oocytes_used"),
         "percent", comparison_label,
         _ratio_sum_sparkline(ivf_rows, "ivf_date", "mature_oocytes", "oocytes_used", start, end, granularity),
     ))
@@ -602,8 +641,8 @@ def get_kpis(
     # 3. Cleavage rate
     kpis.append(_build_kpi(
         "cleavage_rate", "Cleavage Rate",
-        _rate(_sum_field(ivf_rows, "cleaved_embryos"), _sum_field(ivf_rows, "mature_oocytes")),
-        _rate(_sum_field(ivf_prev, "cleaved_embryos"), _sum_field(ivf_prev, "mature_oocytes")),
+        _paired_rate(ivf_rows, "cleaved_embryos", "mature_oocytes"),
+        _paired_rate(ivf_prev, "cleaved_embryos", "mature_oocytes"),
         "percent", comparison_label,
         _ratio_sum_sparkline(ivf_rows, "ivf_date", "cleaved_embryos", "mature_oocytes", start, end, granularity),
     ))
@@ -611,8 +650,8 @@ def get_kpis(
     # 4. Blastocyst rate
     kpis.append(_build_kpi(
         "blastocyst_rate", "Blastocyst Rate",
-        _rate(_sum_field(ivf_rows, "blastocysts"), _sum_field(ivf_rows, "cleaved_embryos")),
-        _rate(_sum_field(ivf_prev, "blastocysts"), _sum_field(ivf_prev, "cleaved_embryos")),
+        _paired_rate(ivf_rows, "blastocysts", "cleaved_embryos"),
+        _paired_rate(ivf_prev, "blastocysts", "cleaved_embryos"),
         "percent", comparison_label,
         _ratio_sum_sparkline(ivf_rows, "ivf_date", "blastocysts", "cleaved_embryos", start, end, granularity),
     ))
@@ -636,20 +675,32 @@ def get_kpis(
         _count_sparkline(transfer_rows, "et_date", start, end, granularity),
     ))
 
-    # 7. Pregnancy rate
-    def _preg_rate(transfers: list[ETTransfer]) -> Optional[float]:
+    # 7. Pregnancy rate, with its sample. Transfers awaiting a result are counted apart (FR7.22); under 20 results
+    # the rate is marked low evidence (FR7.7); the previous period is compared only when both have 20 results, and
+    # the change is called clear only when a two-proportion test says so (FR7.8).
+    def _preg_counts(transfers: list[ETTransfer]) -> tuple[int, int, int]:
         cleaned = [_clean_pregnancy_result(t.pc1_result) for t in transfers]
         checked = [c for c in cleaned if c in RESULTS]
-        if not checked:
-            return None
-        return round(sum(1 for c in checked if c == "Pregnant") / len(checked) * 100, 1)
+        return sum(1 for c in checked if c == "Pregnant"), len(checked), len(cleaned) - len(checked)
 
-    kpis.append(_build_kpi(
-        "pregnancy_rate", "Pregnancy Rate",
-        _preg_rate(transfer_rows), _preg_rate(transfer_prev),
-        "percent", comparison_label,
+    k_now, n_now, awaiting_now = _preg_counts(transfer_rows)
+    k_prev, n_prev, _ = _preg_counts(transfer_prev)
+    rate_now = round(k_now / n_now * 100, 1) if n_now else None
+    rate_prev = round(k_prev / n_prev * 100, 1) if n_prev else None
+    comparable = n_now >= LOW_EVIDENCE_RESULTS and n_prev >= LOW_EVIDENCE_RESULTS
+    pregnancy = _build_kpi(
+        "pregnancy_rate", "Pregnancy Rate", rate_now, rate_prev if comparable else None, "percent",
+        comparison_label if comparable else "too few results to compare with the previous period",
         _pregnancy_rate_sparkline(transfer_rows, start, end, granularity),
-    ))
+    )
+    pregnancy.n, pregnancy.awaiting = n_now, awaiting_now
+    parts = [f"{n_now} with a result"] + ([f"{awaiting_now} awaiting"] if awaiting_now else [])
+    if 0 < n_now < LOW_EVIDENCE_RESULTS:
+        parts.append(f"low evidence: under {LOW_EVIDENCE_RESULTS} results")
+    pregnancy.detail = " · ".join(parts)
+    if comparable and pregnancy.delta_pct is not None:
+        pregnancy.delta_clear = _clear_difference(k_now, n_now, k_prev, n_prev)
+    kpis.append(pregnancy)
 
     # 8. AI model metric (not date-scoped — the model is a single global artifact).
     #
@@ -811,6 +862,10 @@ def get_trends(
         raise HTTPException(status_code=422, detail="Daily points need a range of a year or less.")
     buckets = _ordered_buckets(start, end, granularity)
 
+    # SRS FR7.22: a record without its outcome is counted as awaiting, not in the rate; a period holding one recent
+    # enough to still get its outcome is marked incomplete.
+    awaiting = {b: 0 for b in buckets}
+    incomplete = {b: False for b in buckets}
     if metric == "pregnancy_rate":
         transfers = _fetch_transfers(db, org_id, filters, start, end)
         num = {b: 0 for b in buckets}
@@ -823,12 +878,15 @@ def get_trends(
                 continue
             cleaned = _clean_pregnancy_result(t.pc1_result)
             if cleaned not in RESULTS:
+                awaiting[b] += 1
+                incomplete[b] = incomplete[b] or still_arriving(t.et_date, PC1_RESULTS_ARRIVE_WITHIN_DAYS)
                 continue
             den[b] += 1
             if cleaned == "Pregnant":
                 num[b] += 1
         points = [
-            TrendPoint(bucket_label=b, value=(round(num[b] / den[b] * 100, 1) if den[b] else None), n=den[b])
+            TrendPoint(bucket_label=b, value=(round(num[b] / den[b] * 100, 1) if den[b] else None), n=den[b],
+                       awaiting=awaiting[b], incomplete=incomplete[b])
             for b in buckets
         ]
     else:
@@ -850,12 +908,17 @@ def get_trends(
             dv = getattr(r, den_field)
             if dv is None:
                 continue
-            den[b] += float(dv)
             nv = getattr(r, num_field)
-            if nv is not None:
-                num[b] += float(nv)
+            if nv is None:
+                # Not counted yet: it used to count as zero, which made a batch in culture look like a failure.
+                awaiting[b] += 1
+                incomplete[b] = incomplete[b] or still_arriving(r.ivf_date, LAB_RESULTS_ARRIVE_WITHIN_DAYS)
+                continue
+            den[b] += float(dv)
+            num[b] += float(nv)
         points = [
-            TrendPoint(bucket_label=b, value=(round(num[b] / den[b] * 100, 1) if den[b] else None), n=int(den[b]))
+            TrendPoint(bucket_label=b, value=(round(num[b] / den[b] * 100, 1) if den[b] else None), n=int(den[b]),
+                       awaiting=awaiting[b], incomplete=incomplete[b])
             for b in buckets
         ]
 
@@ -932,8 +995,11 @@ def get_charts(
     trends = []
     for month in sorted(by_month):
         n_total, n_out, n_preg, rate = group_row(by_month[month])
+        incomplete = any(o not in RESULTS and still_arriving(t.et_date, PC1_RESULTS_ARRIVE_WITHIN_DAYS)
+                         for t, o in by_month[month])
         trends.append(GalleryTrendRow(
             month=month, n_transfers=n_total, n_with_outcome=n_out, n_pregnant=n_preg, pregnancy_rate=rate,
+            incomplete=incomplete,
         ))
 
     protocols = []
@@ -1143,18 +1209,25 @@ def get_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_c
     last_transfers = _fetch_transfers(db, org_id, empty_filters, last_start, last_end)
     prior_transfers = _fetch_transfers(db, org_id, empty_filters, prior_start, prior_end)
 
-    def _preg(transfers: list[ETTransfer]) -> tuple[Optional[float], int]:
+    def _preg(transfers: list[ETTransfer]) -> tuple[Optional[float], int, int]:
         cleaned = [_clean_pregnancy_result(t.pc1_result) for t in transfers]
         checked = [c for c in cleaned if c in RESULTS]
         if not checked:
-            return None, 0
-        return round(sum(1 for c in checked if c == "Pregnant") / len(checked) * 100, 1), len(checked)
+            return None, 0, 0
+        pregnant = sum(1 for c in checked if c == "Pregnant")
+        return round(pregnant / len(checked) * 100, 1), len(checked), pregnant
 
-    last_rate, last_n = _preg(last_transfers)
-    prior_rate, prior_n = _preg(prior_transfers)
+    last_rate, last_n, last_k = _preg(last_transfers)
+    prior_rate, prior_n, prior_k = _preg(prior_transfers)
 
     alerts: list[AlertItem] = []
-    if last_rate is not None and prior_rate is not None and last_n >= 10 and prior_n >= 10:
+    # SRS FR7.7, FR7.8: an alert needs 20 results in each period and a clear difference; with 10 each, a 10-point
+    # drop is within chance. Transfers awaiting a result are not counted (FR7.22).
+    if (
+        last_rate is not None and prior_rate is not None
+        and last_n >= LOW_EVIDENCE_RESULTS and prior_n >= LOW_EVIDENCE_RESULTS
+        and _clear_difference(last_k, last_n, prior_k, prior_n)
+    ):
         drop = prior_rate - last_rate
         if drop >= 10:
             alerts.append(AlertItem(
@@ -1171,8 +1244,10 @@ def get_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_c
 
     last_ivf = _fetch_ivf(db, org_id, empty_filters, last_start, last_end)
     prior_ivf = _fetch_ivf(db, org_id, empty_filters, prior_start, prior_end)
-    last_b_num, last_b_den = _sum_field(last_ivf, "blastocysts"), _sum_field(last_ivf, "cleaved_embryos")
-    prior_b_num, prior_b_den = _sum_field(prior_ivf, "blastocysts"), _sum_field(prior_ivf, "cleaved_embryos")
+    # Batches still in culture (cleaved, blastocysts not counted yet) are left out, or the latest 30 days would
+    # always look like a decline (FR7.22).
+    last_b_num, last_b_den, _ = _paired_sums(last_ivf, "blastocysts", "cleaved_embryos")
+    prior_b_num, prior_b_den, _ = _paired_sums(prior_ivf, "blastocysts", "cleaved_embryos")
     last_b_rate = _rate(last_b_num, last_b_den)
     prior_b_rate = _rate(prior_b_num, prior_b_den)
     if (

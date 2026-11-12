@@ -138,10 +138,12 @@ def run_analytics(csv_path: Path | None = None, save_dir: Path | None = None) ->
     return results
 
 
-def compute_analytics(df: "pd.DataFrame") -> dict:
+def compute_analytics(df: "pd.DataFrame", results_arrive_within_days: int | None = None) -> dict:
     """Every analytics result for one set of transfer records, in memory. Nothing is written.
 
     df has one row per transfer, with `pregnant` 1 (Pregnant), 0 (Open) or missing (no result, or Recheck).
+    results_arrive_within_days marks a month incomplete while results may still come (SRS FR7.22); the API passes
+    its own value, the offline tool uses ml.analytics.config.
     """
     from ml.analytics.biomarker_analysis import all_biomarker_sweetspots
     from ml.analytics.donor_analysis import breed_stats, donor_performance, donor_trends
@@ -156,8 +158,9 @@ def compute_analytics(df: "pd.DataFrame") -> dict:
 
     # ── KPIs ──
     logger.info("Computing KPIs...")
+    window = {} if results_arrive_within_days is None else {"results_arrive_within_days": results_arrive_within_days}
     kpis = compute_kpis(df)
-    monthly = monthly_kpi_trends(df)
+    monthly = monthly_kpi_trends(df, **window)
     funnel = ivf_funnel(df)
 
     # ── Protocol Analysis ──
@@ -169,7 +172,7 @@ def compute_analytics(df: "pd.DataFrame") -> dict:
     # ── Donor Analysis ──
     logger.info("Donor analysis...")
     donors = donor_performance(df)
-    d_trends = donor_trends(df)
+    d_trends = donor_trends(df, **window)
     breeds = breed_stats(df)
 
     # ── Biomarker Analysis ──

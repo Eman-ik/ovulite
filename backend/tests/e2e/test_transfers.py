@@ -11,7 +11,7 @@ import pytest
 
 import httpx
 
-from tests.e2e.helpers import BASE, known_gap
+from tests.e2e.helpers import BASE
 from tests.et_numbers import next_et_number
 
 pytestmark = pytest.mark.e2e
@@ -156,9 +156,20 @@ def test_fr4_9_transfer_page_survives_a_stored_calving(client, headers, transfer
     assert response.status_code == 200
 
 
-@known_gap("FR7.22", "2.3")
 def test_fr7_22_trends_survive_a_month_without_results(client, headers, transferred_embryo):
-    assert client.get("/analytics/trends", headers=headers["researcher"]).status_code == 200
+    """A transfer saved today has no result yet: its month is counted as awaiting and marked incomplete, not failed."""
+    response = client.get("/analytics/trends", headers=headers["researcher"])
+    assert response.status_code == 200, response.text
+    this_month = next(r for r in response.json() if r["month"] == TODAY.strftime("%Y-%m"))
+    assert this_month["n_awaiting"] >= 1 and this_month["incomplete"] is True
+    if this_month["n_with_result"] == 0:
+        assert this_month["pregnancy_rate"] is None
+    dashboard = client.get("/dashboard/trends", headers=headers["veterinarian"],
+                           params={"metric": "pregnancy_rate", "granularity": "month",
+                                   "date_from": str(TODAY.replace(day=1)), "date_to": str(TODAY)})
+    assert dashboard.status_code == 200, dashboard.text
+    point = dashboard.json()["points"][-1]
+    assert point["awaiting"] >= 1 and point["incomplete"] is True
 
 
 def test_fr7_21_empty_period_shows_no_rate(client, admin):
