@@ -143,6 +143,12 @@ entry to `.claude/launch.json` and use the preview tooling.
   result recorded, pregnant); the CL measure and the linked embryo are its `coverage`, never stages. Embryo utilization
   is embryos transferred over embryos available, from the embryo records (`embryo_use()` in
   `app/services/analytics_data.py`); transfer rows alone cannot give it.
+- **Pregnancy estimate (PLAN 2.4, SRS FR5.5 to FR5.26):** no interval is returned (`confidence_lower` and
+  `confidence_upper` are null; "Not quantified"): the old one was fixed noise, and a valid one needs a model change.
+  Contributions are summed per input the case has, with its value (`case_value`), never one-hot columns. More than
+  2 of the 5 key inputs missing is a 422 (`app/services/prediction_inputs.py`); the result lists `missing_inputs`.
+  `GET /predict/transfer-inputs/{id}` fills an estimate from a transfer, and the screen's `?transfer=` link sends
+  `transfer_id`. The screen pre-chooses nothing: a value the user did not enter must not reach the model.
 - Pregnancy results are read with `normalize_pregnancy_result()` in `app/services/pregnancy_results.py` (whole
   values; "Non Pregnant"/"Not pregnant" are Open). Never test for the substring "pregnant": the old loaders did,
   and saved "Non Pregnant" as Pregnant.

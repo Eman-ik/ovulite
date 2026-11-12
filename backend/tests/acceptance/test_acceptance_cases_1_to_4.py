@@ -117,7 +117,9 @@ class TestAT2CLValidation:
 
 @pytest.mark.acceptance
 class TestAT3PredictionWithCIAndSHAP:
-    """AT-3: prediction returns probability, CI and SHAP explanation."""
+    """AT-3: a prediction returns a probability, band, factors and the explanation method (SRS FR5.3, FR5.4, FR5.9).
+
+    The class name is kept from the first test plan; no interval is returned since PLAN 2.4 (FR5.8, AT-9)."""
 
     def _predict(self, client: TestClient, auth_headers: dict):
         return client.post(
@@ -141,17 +143,15 @@ class TestAT3PredictionWithCIAndSHAP:
         assert isinstance(p, (int, float))
         assert 0 <= p <= 1
 
-    def test_prediction_returns_confidence_interval(self, client: TestClient, auth_headers: dict):
+    def test_prediction_says_its_uncertainty_cannot_be_quantified(self, client: TestClient, auth_headers: dict):
+        """AT-9, SRS FR5.8: no valid interval exists for one case with this model, so none is returned."""
         response = self._predict(client, auth_headers)
         if response.status_code == 503:
             pytest.skip("Prediction model unavailable in this environment")
         assert response.status_code == 200, response.text
         data = response.json()
-        lo = data["confidence_lower"]
-        hi = data["confidence_upper"]
-        assert 0 <= lo <= 1
-        assert 0 <= hi <= 1
-        assert hi >= lo
+        assert (data["confidence_lower"], data["confidence_upper"]) == (None, None)
+        assert data["uncertainty_level"] == "Not quantified" and "cannot be quantified" in data["uncertainty_note"]
 
     def test_prediction_returns_shap_explanations(self, client: TestClient, auth_headers: dict):
         response = self._predict(client, auth_headers)
@@ -162,6 +162,7 @@ class TestAT3PredictionWithCIAndSHAP:
         assert isinstance(shap, dict)
         assert "base_value" in shap
         assert "contributions" in shap
+        assert shap["method_label"] and shap["is_exact"] is False  # AT-3: the explanation method is returned
 
     def test_prediction_returns_model_metadata(self, client: TestClient, auth_headers: dict):
         response = self._predict(client, auth_headers)

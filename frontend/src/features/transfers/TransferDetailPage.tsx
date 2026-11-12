@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, Pencil, Printer, Stethoscope } from "lucide-react";
+import { AlertTriangle, Pencil, Printer, Sparkles, Stethoscope } from "lucide-react";
 import { DataTable } from "@/components/common/DataTable";
 import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -64,6 +64,8 @@ export default function TransferDetailPage() {
   const valid = Number.isInteger(tid) && tid > 0;
   const { user } = useAuth();
   const canWrite = getPermissions(user?.role).canEnterETData;
+  // SRS FR5.6: the estimate is offered from the transfer, pre-filled from it, and stored against it (FR5.5).
+  const canEstimate = getPermissions(user?.role).canRunPredictions;
   const caseQ = useRecord<CaseDetail>(valid ? `case:${tid}` : null, valid ? `/cases/${tid}` : null);
   const full = useRecord<ETTransferDetail>(valid ? `transfer:${tid}` : null, valid ? `/transfers/${tid}` : null);
   const chain = useRecord<TransferOutcomeChain>(valid ? `outcome-chain:${tid}` : null, valid ? `/vet/transfers/${tid}/outcome-chain` : null);
@@ -114,6 +116,11 @@ export default function TransferDetailPage() {
             {canWrite && (
               <Link to={`/pregnancy/diagnosis?transfer=${c.transfer_id}`} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03]">
                 <Stethoscope className="h-3.5 w-3.5" aria-hidden /> Record a check
+              </Link>
+            )}
+            {canEstimate && (
+              <Link to={`/ai/pregnancy-prediction?transfer=${c.transfer_id}`} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03]">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden /> Estimate pregnancy chance
               </Link>
             )}
             <button type="button" onClick={() => window.print()} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03]">

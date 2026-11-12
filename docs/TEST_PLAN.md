@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is tested, what "everything passes" means, where it stands today, and how it gets there. |
-| **Version** | 1.7, 12 November 2026 |
+| **Version** | 1.8, 12 November 2026 |
 | **Commands** | [RUNNING.md](RUNNING.md) §5. Results per requirement are in [STATUS.md](STATUS.md). |
 | **Changes** | Updated whenever a test layer, a known gap or a result changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -29,9 +29,9 @@ fail. Ovulite counts as passing only when all of these hold:
 |---|---|---:|---|
 | Unit | `backend/tests/unit/` | 86 | Single functions: passwords, tokens, validation |
 | Integration | `backend/tests/integration/` | 179 | The API through a test client, with an in-memory database |
-| Regression | `backend/tests/regression/` | 150 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals, the transfer rules, honest trends and rates |
+| Regression | `backend/tests/regression/` | 159 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals, the transfer rules, honest trends and rates |
 | Acceptance | `backend/tests/acceptance/` | 91 | SRS acceptance tests AT-1 to AT-10, and the SDS test plan's sections 5.1 to 5.4 (`test_sds_test_plan.py`), each naming its SRS requirement |
-| Live API, every role | `backend/tests/e2e/` | 39 (63 cases across roles) | A running backend on a copy of the real data, called as each role |
+| Live API, every role | `backend/tests/e2e/` | 40 (64 cases across roles) | A running backend on a copy of the real data, called as each role |
 | Screen walkthrough, every role | `frontend/e2e/walkthrough.mjs` | 290 screen visits | Every screen opened as each role, plus signed out: no crash, no blank page, no forbidden data |
 | ML | `ml/tests/` | 5 | The dataset pipeline and the pregnancy experiment |
 | Dataset validation | `OVULITE_DATASETS/_audit/validate_datasets.py` | 80 checks | The datasets match the workbook and keep their rules |
@@ -43,12 +43,12 @@ fail. Ovulite counts as passing only when all of these hold:
 
 | Check | Date | Result |
 |---|---|---|
-| Backend tests | 12 Nov | **690 passed, 0 failed**, 87 skipped (10 min 4 s; 4 min 35 s that morning, with no change that explains it) |
+| Backend tests | 12 Nov | **702 passed, 0 failed**, 88 skipped (4 min 48 s) |
 | ML tests | 11 Nov | 5 passed |
 | Frontend type check and lint | 12 Nov | 0 errors |
 | Frontend build | 12 Nov | Passed. On 9 November it first failed because Windows Smart App Control blocked the build tool's native file. Windows' log shows such blocks on 13, 30 and 31 October and twice on 9 November, with successful builds in between: intermittent, and not a code fault. On 10 November the same block stopped pytest at start-up, through `langsmith`'s pytest plugin, which the global Python loads and the project does not use; `-p no:langsmith_plugin` avoids it |
-| Live API checks | 12 Nov | **58 passed, 0 failed**, 5 known gaps (PLAN 2.3 closed FR7.22; PLAN 2.2 had closed 7 and added 2 checks, PLAN 2.1 17, PLAN 1.1 four) |
-| Screen walkthrough | 12 Nov | 290 visits, **0 unexpected failures**, no known gap; no screen asked for anything its role is refused. Browser checks: the veterinarian's transfer form after PLAN 2.2, 18 of 18; the trend screens after PLAN 2.3, 17 of 17 three times |
+| Live API checks | 12 Nov | **62 passed, 0 failed**, 2 known gaps (PLAN 2.4 closed FR5.8, FR5.9, FR5.22 and added 1 check; PLAN 2.3 had closed FR7.22, PLAN 2.2 7, PLAN 2.1 17, PLAN 1.1 four) |
+| Screen walkthrough | 12 Nov | 290 visits, **0 unexpected failures**, no known gap; no screen asked for anything its role is refused. Browser checks: the veterinarian's transfer form after PLAN 2.2, 18 of 18; the trend screens after PLAN 2.3, 17 of 17 three times; the pregnancy estimate after PLAN 2.4, 14 of 14 from a transfer and 4 of 4 without a model |
 | Dataset validation | 5 Nov | 80 of 80 |
 | CI on GitHub | 12 Nov | **All three jobs pass** (run 43235846710, after PLAN 2.3): backend 662 passed, 115 skipped; ML 5; live API 57 passed, 4 skipped, 2 known gaps. Of the first four runs, the first failed on three faults this machine could not show, and the third on the importer naming an old migration; both are fixed |
 
@@ -68,7 +68,6 @@ removed. **The project passes only when this list is empty.**
 
 | PLAN | Requirements |
 |---|---|
-| 2.4 | FR5.8, FR5.9, FR5.22 (prediction honesty) |
 | 2.6 | SEC-14 (unknown fields on update) |
 | 3.2 | FR2.13 |
 | Walkthrough | none |
@@ -95,7 +94,7 @@ scenarios (IT-1 to IT-12).
 | Acceptance tests automated | **10 of 57** (AT-1 to AT-10) |
 | Integration scenarios automated | 0 of 12 |
 | SDS test plan (sections 5.1 to 5.4) automated | **Every row but U2-2**, which checks a required CL measure the SRS does not ask for (DEC-86). 58 pass; 3 grading rows skip without an installed grading model (DEC-78), and the prediction rows skip on a checkout without model files |
-| Requirements named by at least one test | **69 of 368** (12 November after PLAN 2.3, counted from the test files; 67 after PLAN 2.2, 44 that morning). Of the 111 that STATUS marks Built, **30** are named by a test; the others rest on code reading, the QA session and tests that do not say which requirement they check |
+| Requirements named by at least one test | **73 of 368** (12 November after PLAN 2.4, counted from the test files; 69 after PLAN 2.3, 44 that morning). Of the 117 that STATUS marks Built, **37** are named by a test; the others rest on code reading, the QA session and tests that do not say which requirement they check |
 
 **How it is closed.** From now on each new test names its requirement. In PLAN step 7.1 a script lists every
 requirement with the tests that name it, and this section becomes that table, generated, so it cannot drift. Every

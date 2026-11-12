@@ -9,7 +9,6 @@ import joblib
 import numpy as np
 
 from ml.config import ARTIFACTS_DIR, get_risk_band
-from ml.train_pipeline import compute_confidence_interval
 
 logger = logging.getLogger(__name__)
 
@@ -123,7 +122,9 @@ class PregnancyPredictor:
 
         Returns
         -------
-        dict with probability, confidence_lower, confidence_upper, risk_band, shap_values
+        dict with probability, risk_band, the explanation and the provenance. confidence_lower and confidence_upper
+        are None: no statistically valid interval exists for a single case with this model (SRS FR5.8). The band it
+        used to report was the estimate plus or minus fixed noise, the same for every case.
         """
         import pandas as pd
 
@@ -148,26 +149,25 @@ class PregnancyPredictor:
         # Predict probability
         prob = float(self.model.predict_proba(X)[:, 1][0])
 
-        # Confidence interval
-        ci_lower, ci_upper = compute_confidence_interval(np.array([prob]))
-        ci_lo = float(ci_lower[0])
-        ci_hi = float(ci_upper[0])
-
         # Risk band
         band = get_risk_band(prob, self.metadata.get("risk_band_thresholds"))
 
-        # SHAP values for this prediction
+        # The explanation, per input the case has (SRS FR5.9)
         shap_dict = self._compute_shap_single(X)
+        shap_dict["contributions"] = self._by_input(shap_dict.get("contributions", []), features)
 
-        width = ci_hi - ci_lo
         ood_reasons = self._ood_reasons(X, features)
         return {
             "probability": round(prob, 4),
-            "confidence_lower": round(ci_lo, 4),
-            "confidence_upper": round(ci_hi, 4),
+            "confidence_lower": None,
+            "confidence_upper": None,
             "risk_band": band,
             "probability_percent": round(prob * 100, 1),
-            "uncertainty_level": "High" if width > self.metadata.get("uncertainty_high_width", 0.30) else ("Moderate" if width > 0.15 else "Low"),
+            "uncertainty_level": "Not quantified",
+            "uncertainty_note": (
+                "The uncertainty of this estimate cannot be quantified: no statistically valid interval is computed "
+                "for a single case with this model."
+            ),
             "is_ood": bool(ood_reasons),
             "ood_reasons": ood_reasons,
             "similar_cases": self._similar_cases(X),
@@ -177,6 +177,31 @@ class PregnancyPredictor:
             "shap_values": shap_dict,
         }
 
+    @staticmethod
+    def _by_input(contributions, features: dict) -> list[dict]:
+        """Contributions summed per model input, for the inputs this case has, with this case's values (SRS FR5.9).
+
+        The model sees one column per category ("fresh_or_frozen__Frozen") and a flag for a missing body condition
+        score. A case's explanation used to list those columns, so a Fresh embryo's named "Frozen" and a case with no
+        technician named one. The columns of one input are summed into that input; inputs the case does not have (not
+        entered, so the model used its training default) are left out.
+        """
+        totals: dict[str, float] = {}
+        for name, value in contributions:
+            base = name.split("__", 1)[0]
+            base = "bc_score" if base == "bc_missing" else base
+            totals[base] = totals.get(base, 0.0) + float(value)
+        rows = []
+        for base, total in totals.items():
+            value = features.get(base)
+            if value is None or (isinstance(value, str) and value.strip() in ("", "Unknown")):
+                continue
+            if isinstance(value, float) and value != value:  # NaN
+                continue
+            shown = str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
+            rows.append({"feature": base, "case_value": shown, "value": round(total, 6)})
+        return sorted(rows, key=lambda row: abs(row["value"]), reverse=True)
+
     def _ood_reasons(self, X: np.ndarray, features: dict) -> list[str]:
         reasons = []
         if self.reference_cases is not None:
@@ -185,9 +210,12 @@ class PregnancyPredictor:
             unusual = np.flatnonzero((X[0] < lower) | (X[0] > upper))
             reasons.extend(f"{self.feature_names[i]} is outside the training reference range" for i in unusual[:5])
         for name in ("cl_side", "fresh_or_frozen", "semen_type", "protocol_name", "technician_name", "donor_breed"):
-            value = str(features.get(name, "Unknown"))
+            raw = features.get(name)
+            if raw is None or str(raw).strip() in ("", "Unknown"):
+                continue  # not entered: a missing input, listed as such, not an unseen category (it read "None")
+            value = str(raw)
             known = self.encoder_map.get(f"{name}_categories", [])
-            if value not in known and value != "Unknown":
+            if value not in known:
                 reasons.append(f"Unseen {name} category: {value}")
         return reasons
 
@@ -221,25 +249,18 @@ class PregnancyPredictor:
                 coefficients = np.mean(coefficient_rows, axis=0)
                 center = np.mean(self.background, axis=0) if self.background is not None else np.zeros(X.shape[1])
                 values = coefficients * (X[0] - center)
-                contributions = sorted(
-                    zip(self.feature_names, values.tolist()),
-                    key=lambda item: abs(item[1]),
-                    reverse=True,
-                )
                 return {
                     "base_value": float(self.model.predict_proba(center.reshape(1, -1))[0, 1]),
-                    "contributions": contributions[:15],
+                    "contributions": list(zip(self.feature_names, values.tolist())),
                     "method": "calibrated_linear_surrogate",
                     "is_true_shap": False,
-                    "method_label": "Linear surrogate (not SHAP)",
+                    "is_exact": False,
+                    "method_label": "Linear surrogate (approximate, not SHAP)",
                     "method_explanation": (
-                        "Contributions are the calibrated logistic model's coefficients times "
-                        "this case's deviation from the training mean — not Shapley values. "
-                        "They agree with SHAP for a linear model but carry no interaction "
-                        "terms, so a contribution here is that feature's own effect only. "
-                        "Generic permutation SHAP takes 20-30s per request on the supported "
-                        "farm hardware, which is why it is not used online; the SHAP reported "
-                        "at training time is genuine."
+                        "Each factor is the calibrated logistic model's coefficients times how far this case's value "
+                        "lies from the training average, summed over that input's columns, on the log-odds scale. "
+                        "It is an approximation: not a Shapley value, with no interaction terms, and the calibration "
+                        "step means the factors do not add up exactly to the probability shown."
                     ),
                 }
         try:
@@ -261,18 +282,17 @@ class PregnancyPredictor:
                 vals = sv.values[0]
                 base_val = float(sv.base_values[0])
 
-            contributions = sorted(
-                zip(self.feature_names, vals.tolist()),
-                key=lambda x: abs(x[1]),
-                reverse=True,
-            )
             return {
                 "base_value": base_val,
-                "contributions": contributions[:15],
+                "contributions": list(zip(self.feature_names, vals.tolist())),
                 "method": "shap",
                 "is_true_shap": True,
-                "method_label": "SHAP",
-                "method_explanation": "Shapley values from the shap library.",
+                "is_exact": False,
+                "method_label": "SHAP (sampled, approximate)",
+                "method_explanation": (
+                    "Shapley values estimated by the shap library against a background sample of training cases; "
+                    "an estimate, summed over each input's columns."
+                ),
             }
         except Exception as exc:
             logger.warning("SHAP failed for single prediction: %s", exc)
@@ -281,6 +301,7 @@ class PregnancyPredictor:
                 "contributions": [],
                 "method": "unavailable",
                 "is_true_shap": False,
+                "is_exact": False,
                 "method_label": "Unavailable",
                 "method_explanation": (
                     "No explanation could be produced for this prediction. The contributions "

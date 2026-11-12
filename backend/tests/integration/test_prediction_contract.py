@@ -56,9 +56,11 @@ class TestPredictionOutput:
             prediction["probability"] * 100, abs=0.05
         )
 
-    def test_interval_brackets_the_estimate(self, prediction):
-        lower, upper = prediction["confidence_lower"], prediction["confidence_upper"]
-        assert 0.0 <= lower <= prediction["probability"] <= upper <= 1.0
+    def test_no_interval_is_invented(self, prediction):
+        """SRS FR5.8: no valid interval exists for one case with this model, so none is shown and the result says
+        so. The interval it used to send was the estimate plus or minus fixed noise, the same width for every case."""
+        assert (prediction["confidence_lower"], prediction["confidence_upper"]) == (None, None)
+        assert "cannot be quantified" in prediction["uncertainty_note"]
 
     def test_band_is_one_of_the_three(self, prediction):
         assert prediction["risk_band"] in BANDS
@@ -82,9 +84,11 @@ class TestPredictionOutput:
         shap = prediction["shap_explanation"]
         assert shap["contributions"], "no contributions returned"
         assert "surrogate" in shap["method"] or shap.get("is_true_shap") is False
+        # SRS FR5.9: the method is named, and said to be approximate.
+        assert shap["method_label"] and shap["is_exact"] is False and shap["explanation"]
 
-    def test_uncertainty_is_reported(self, prediction):
-        assert prediction["uncertainty_level"] in {"Low", "Moderate", "High"}
+    def test_uncertainty_is_reported_as_not_quantified(self, prediction):
+        assert prediction["uncertainty_level"] == "Not quantified"
 
 
 # ── Band boundaries at the API level ──────────────────────────────────────
@@ -108,16 +112,23 @@ class TestInputValidation:
         payload = {k: v for k, v in VALID_INPUT.items() if k != "cl_measure_mm"}
         assert client.post("/predict/pregnancy", json=payload, headers=auth_headers).status_code == 422
 
-    def test_optional_features_may_be_absent(self, client: TestClient, auth_headers):
-        """cl_measure_mm and embryo_stage are required; the rest are not."""
+    def test_two_key_inputs_may_be_missing_and_are_listed(self, client: TestClient, auth_headers):
+        """SRS FR5.22: protocol and heat day missing (2 of the 5 key inputs) still gives an estimate, which lists them."""
         response = client.post(
             "/predict/pregnancy",
-            json={"cl_measure_mm": 18.0, "embryo_stage": 7},
+            json={"cl_measure_mm": 18.0, "embryo_stage": 7, "fresh_or_frozen": "Fresh"},
             headers=auth_headers,
         )
         if response.status_code == 503:
             pytest.skip("no trained artifact available")
         assert response.status_code == 200, response.text
+        assert response.json()["missing_inputs"][:2] == ["protocol", "heat day"]
+
+    def test_three_missing_key_inputs_are_refused(self, client: TestClient, auth_headers):
+        """SRS FR5.22: CL size and stage alone leave three key inputs missing; a near-empty form gets no number."""
+        response = client.post("/predict/pregnancy", json={"cl_measure_mm": 18.0, "embryo_stage": 7}, headers=auth_headers)
+        assert response.status_code == 422
+        assert "fresh or frozen, protocol, heat day" in response.json()["detail"]
 
     @pytest.mark.parametrize(
         "field,value",

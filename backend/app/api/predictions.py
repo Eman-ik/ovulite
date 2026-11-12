@@ -37,6 +37,14 @@ from app.schemas.prediction import (
     PredictionSelectionInput,
     ShapContribution,
     ShapExplanation,
+    TransferPredictionInputs,
+)
+from app.services.prediction_inputs import (
+    INPUT_LABELS,
+    inputs_from_transfer,
+    missing_inputs,
+    missing_key_inputs,
+    refusal_for,
 )
 
 # Add project root to path so ml package is importable
@@ -80,47 +88,66 @@ def predict_pregnancy(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*PREDICTION_RUN_ROLES)),
 ):
-    """Predict pregnancy probability for an ET transfer.
+    """Estimate the probability of pregnancy for a transfer.
 
-    Returns probability, 95% confidence interval, risk band, and SHAP
-    feature contributions.
+    Returns the probability, its band, the inputs that were missing (SRS FR5.22) and the factors behind it, for the
+    inputs this case has (FR5.9). No interval: none can be computed honestly for one case with this model (FR5.8).
+    Refused (422) when more than two of the key inputs are missing. An estimate for a transfer carries its link (FR5.5).
     """
-    predictor = _get_predictor()
-
-    # Build features dict from input
     features = input_data.model_dump(exclude={"transfer_id"}, exclude_none=False)
+    refusal = refusal_for(features)
+    if refusal:
+        raise HTTPException(status_code=422, detail=refusal)
+    transfer_label = None
+    if input_data.transfer_id is not None:
+        found = inputs_from_transfer(db, input_data.transfer_id, current_user.organization_id)
+        if found is None:
+            raise HTTPException(status_code=422, detail="transfer_id does not identify a record in your organization")
+        from app.api.transfers import et_label
 
+        transfer_label = et_label(found[0])
+
+    predictor = _get_predictor()
     try:
         result = predictor.predict(features)
     except Exception as exc:
         logger.error("Prediction failed: %s", exc)
         raise HTTPException(status_code=500, detail="Prediction failed; the details are in the server log")
 
-    # Build SHAP explanation
+    # The explanation, per input this case has, with its value (FR5.9)
     shap_raw = result.get("shap_values", {})
-    contributions = [
-        ShapContribution(feature=feat, value=val)
-        for feat, val in shap_raw.get("contributions", [])
-    ]
+    rows = shap_raw.get("contributions", [])
+    contributions = [ShapContribution(feature=r["feature"], value=r["value"], case_value=r.get("case_value")) for r in rows]
     shap_explanation = ShapExplanation(
         base_value=shap_raw.get("base_value", 0),
         contributions=contributions,
         method=shap_raw.get("method", "shap"),
+        method_label=shap_raw.get("method_label", ""),
+        is_exact=bool(shap_raw.get("is_exact", False)),
+        explanation=shap_raw.get("method_explanation", ""),
     )
     request_id = str(uuid.uuid4())
     created_at = datetime.now(timezone.utc)
-    positive = [feat for feat, value in shap_raw.get("contributions", []) if value > 0][:3]
-    negative = [feat for feat, value in shap_raw.get("contributions", []) if value < 0][:3]
+
+    def described(row):
+        return f"{INPUT_LABELS.get(row['feature'], row['feature'])} {row.get('case_value')}"
+
+    positive = [described(r) for r in rows if r["value"] > 0][:3]
+    negative = [described(r) for r in rows if r["value"] < 0][:3]
+    missing = missing_inputs(features)
     summary = (
-        f"Estimated pregnancy probability is {result['probability_percent']:.1f}% "
-        f"({result['risk_band']} band, {result['uncertainty_level'].lower()} uncertainty)."
+        f"Estimated pregnancy probability is {result['probability_percent']:.1f}% ({result['risk_band']} band). "
+        "Its uncertainty cannot be quantified for this model."
     )
     if result.get("is_ood"):
         summary += " This case is outside the model's usual training experience and should be interpreted with extra caution."
     if positive:
-        summary += f" Supporting factors include {', '.join(positive)}."
+        summary += f" Inputs raising the estimate: {', '.join(positive)}."
     if negative:
-        summary += f" Factors reducing the estimate include {', '.join(negative)}."
+        summary += f" Inputs lowering it: {', '.join(negative)}."
+    key_missing = missing_key_inputs(features)
+    if key_missing:
+        summary += f" Not entered, so the model used its training default: {', '.join(key_missing)}."
 
     # Persist prediction to DB
     prediction_record = Prediction(
@@ -134,8 +161,11 @@ def predict_pregnancy(
         risk_band=result["risk_band"],
         shap_json={
             "base_value": shap_raw.get("base_value", 0),
-            "contributions": shap_raw.get("contributions", []),
+            "contributions": rows,
             "method": shap_raw.get("method", "shap"),
+            "method_label": shap_raw.get("method_label", ""),
+            "is_exact": bool(shap_raw.get("is_exact", False)),
+            "missing_inputs": missing,
         },
         feature_snapshot=features,
         feature_schema_version=result["feature_schema_version"],
@@ -157,6 +187,10 @@ def predict_pregnancy(
         confidence_upper=result["confidence_upper"],
         risk_band=result["risk_band"],
         uncertainty_level=result["uncertainty_level"],
+        uncertainty_note=result.get("uncertainty_note", ""),
+        missing_inputs=missing,
+        transfer_id=input_data.transfer_id,
+        transfer_label=transfer_label,
         is_ood=result["is_ood"],
         ood_reasons=result["ood_reasons"],
         similar_cases=result["similar_cases"],
@@ -168,6 +202,29 @@ def predict_pregnancy(
         model_version=result["model_version"],
         shap_explanation=shap_explanation,
         prediction_id=prediction_record.prediction_id,
+    )
+
+
+@router.get("/transfer-inputs/{transfer_id}", response_model=TransferPredictionInputs)
+def transfer_inputs(
+    transfer_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(*PREDICTION_RUN_ROLES)),
+):
+    """The estimate's inputs as this transfer, its embryo and its recipient record them (SRS FR5.6).
+
+    The screen pre-fills its form from them and sends the transfer_id, so the estimate carries the link (FR5.5).
+    """
+    found = inputs_from_transfer(db, transfer_id, current_user.organization_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Transfer not found")
+    from app.api.transfers import et_label
+
+    transfer, inputs = found
+    return TransferPredictionInputs(
+        transfer_id=transfer.transfer_id, transfer_label=et_label(transfer), inputs=inputs,
+        missing_inputs=missing_inputs(inputs), missing_key_inputs=missing_key_inputs(inputs),
+        refusal=refusal_for(inputs),
     )
 
 
@@ -318,11 +375,13 @@ def model_performance(
         predictor = get_predictor()
         metadata = predictor.metadata or {}
     except Exception as exc:  # pragma: no cover - environment dependent
+        # The exception names server paths (SEC-18): it stays in the log.
         logger.warning("Model performance unavailable: %s", exc)
+        no_model = isinstance(exc, FileNotFoundError)
         return ModelPerformanceResponse(
             available=False,
-            interpretation="No trained model artifact could be loaded.",
-            unavailable_reason=str(exc),
+            interpretation="No trained model is installed." if no_model else "The model could not be loaded.",
+            unavailable_reason="no trained model is installed" if no_model else "the model could not be loaded; the details are in the server log",
         )
 
     models_meta = metadata.get("models") or {}

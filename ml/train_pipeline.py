@@ -297,7 +297,11 @@ def compute_shap_values(model, X: np.ndarray, feature_names: list[str]) -> dict:
 def compute_confidence_interval(
     y_prob: np.ndarray, n_bootstrap: int = 200, alpha: float = 0.05
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Estimate per-sample confidence intervals via bootstrap resampling."""
+    """The estimate plus or minus fixed noise, kept for the training report only.
+
+    This is not an uncertainty interval (SRS FR5.8): its width is the same for every case whatever the inputs. The
+    API no longer serves it (ml/predict.py reports the uncertainty as not quantified).
+    """
     rng = np.random.RandomState(SEED)
     n = len(y_prob)
     boot_preds = np.zeros((n_bootstrap, n))

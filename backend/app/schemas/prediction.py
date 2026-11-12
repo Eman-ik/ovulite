@@ -37,10 +37,11 @@ class PredictionInput(BaseModel):
 
 
 class ShapContribution(BaseModel):
-    """Single SHAP feature contribution."""
+    """One input's contribution, for an input this case has, with this case's value (SRS FR5.9)."""
 
     feature: str
     value: float
+    case_value: Optional[str] = None
 
 
 class ShapExplanation(BaseModel):
@@ -63,6 +64,10 @@ class ShapExplanation(BaseModel):
             "but an approximation, not SHAP."
         ),
     )
+    # SRS FR5.9: which method produced the factors, and whether they are exact or approximate.
+    method_label: str = ""
+    is_exact: bool = False
+    explanation: str = ""
 
 
 class PredictionOutput(BaseModel):
@@ -70,10 +75,17 @@ class PredictionOutput(BaseModel):
 
     probability: float = Field(..., description="P(pregnant)")
     probability_percent: float
-    confidence_lower: float = Field(..., description="Lower bound of 95% CI")
-    confidence_upper: float = Field(..., description="Upper bound of 95% CI")
+    # SRS FR5.8: an interval only when computed for the case by a valid method. None today: the model has none.
+    confidence_lower: Optional[float] = Field(None, description="Lower bound of a valid 95% interval, if any")
+    confidence_upper: Optional[float] = Field(None, description="Upper bound of a valid 95% interval, if any")
     risk_band: str = Field(..., description="Low / Moderate / High")
     uncertainty_level: str
+    uncertainty_note: str = ""
+    # SRS FR5.22: the inputs not entered, key inputs first; the model used its training defaults for them.
+    missing_inputs: list[str] = Field(default_factory=list)
+    # SRS FR5.5: the transfer this estimate is for, if any, named by its ET number.
+    transfer_id: Optional[int] = None
+    transfer_label: Optional[str] = None
     is_ood: bool = False
     ood_reasons: list[str] = Field(default_factory=list)
     similar_cases: list[dict] = Field(default_factory=list)
@@ -88,6 +100,17 @@ class PredictionOutput(BaseModel):
         description="SHAP feature contributions",
     )
     prediction_id: Optional[int] = Field(None, description="DB prediction_id if persisted")
+
+
+class TransferPredictionInputs(BaseModel):
+    """The estimate's inputs as a transfer records them (SRS FR5.6), and what is missing from them (FR5.22)."""
+
+    transfer_id: int
+    transfer_label: str
+    inputs: dict
+    missing_inputs: list[str] = Field(default_factory=list)
+    missing_key_inputs: list[str] = Field(default_factory=list)
+    refusal: Optional[str] = None
 
 
 class ModelInfoResponse(BaseModel):

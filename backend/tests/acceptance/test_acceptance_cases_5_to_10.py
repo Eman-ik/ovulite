@@ -66,18 +66,19 @@ class TestAT7UncertaintyDisplay:
     def _predict(self, client: TestClient, auth_headers: dict):
         return client.post(
             "/predict/pregnancy",
-            json={"cl_measure_mm": 25, "embryo_stage": 7, "embryo_grade": 1},
+            json={"cl_measure_mm": 25, "embryo_stage": 7, "embryo_grade": 1, "fresh_or_frozen": "Fresh",
+                  "protocol_name": "CIDR"},
             headers=auth_headers,
         )
 
-    def test_confidence_interval_present(self, client: TestClient, auth_headers: dict):
+    def test_uncertainty_is_stated(self, client: TestClient, auth_headers: dict):
+        """SRS FR5.8, AT-9: uncertainty is shown when valid, or the result says it cannot be quantified."""
         response = self._predict(client, auth_headers)
         if response.status_code == 503:
             pytest.skip("Prediction model unavailable")
         assert response.status_code == 200, response.text
         data = response.json()
-        assert "confidence_lower" in data
-        assert "confidence_upper" in data
+        assert data["confidence_lower"] is None and "cannot be quantified" in data["uncertainty_note"]
 
     def test_risk_band_assigned(self, client: TestClient, auth_headers: dict):
         response = self._predict(client, auth_headers)
@@ -111,7 +112,8 @@ class TestAT9SHAPExplanations:
     def test_shap_explanation_present(self, client: TestClient, auth_headers: dict):
         response = client.post(
             "/predict/pregnancy",
-            json={"cl_measure_mm": 24, "embryo_stage": 7, "embryo_grade": 1},
+            json={"cl_measure_mm": 24, "embryo_stage": 7, "embryo_grade": 1, "fresh_or_frozen": "Fresh",
+                  "protocol_name": "CIDR"},
             headers=auth_headers,
         )
         if response.status_code == 503:

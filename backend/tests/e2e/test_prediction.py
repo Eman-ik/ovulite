@@ -4,7 +4,6 @@ Skipped when no trained pregnancy model is installed: the model file is not part
 """
 import pytest
 
-from tests.e2e.helpers import known_gap
 
 pytestmark = pytest.mark.e2e
 
@@ -31,18 +30,14 @@ def test_fr5_25_same_inputs_give_the_same_output(predict):
            (second["probability"], second["confidence_lower"], second["confidence_upper"])
 
 
-@known_gap("FR5.8", "2.4")
 def test_fr5_8_interval_is_not_a_fixed_band(predict):
-    widths = []
+    """No valid interval exists for one case with this model, so none is shown and the result says so."""
     for body in (FRESH_LEFT, FROZEN_RIGHT):
         result = predict(body).json()
-        if result.get("confidence_lower") is None:
-            return  # no interval shown: allowed when it cannot be computed honestly
-        widths.append(round(result["confidence_upper"] - result["confidence_lower"], 3))
-    assert widths[0] != widths[1]
+        assert (result["confidence_lower"], result["confidence_upper"]) == (None, None)
+        assert result["uncertainty_level"] == "Not quantified" and "cannot be quantified" in result["uncertainty_note"]
 
 
-@known_gap("FR5.9", "2.4")
 def test_fr5_9_explanation_names_only_entered_features(predict):
     contributions = predict(FRESH_LEFT).json()["shap_explanation"]["contributions"]
     named = " ".join(c["feature"] for c in contributions)
@@ -50,9 +45,22 @@ def test_fr5_9_explanation_names_only_entered_features(predict):
         assert absent not in named
 
 
-@known_gap("FR5.22", "2.4")
 def test_fr5_22_refuses_when_key_inputs_are_missing(predict):
     assert predict({"cl_measure_mm": 18, "embryo_stage": 7}).status_code == 422
+
+
+def test_fr5_6_an_estimate_is_prefilled_from_a_transfer_and_linked_to_it(client, headers, transfers, predict):
+    """SRS FR5.5, FR5.6: the inputs come from the transfer's record, and the estimate names that transfer."""
+    record = next(t for t in transfers if t.get("embryo_id") and t.get("et_number"))
+    found = client.get(f"/predict/transfer-inputs/{record['transfer_id']}", headers=headers["veterinarian"])
+    assert found.status_code == 200, found.text
+    assert found.json()["transfer_label"] == f"ET {record['et_number']}"
+    inputs = found.json()["inputs"]
+    if found.json()["refusal"]:
+        return  # this imported record lacks too many key inputs; the refusal is the right answer
+    result = predict({**inputs, "transfer_id": record["transfer_id"]})
+    assert result.status_code == 200, result.text
+    assert result.json()["transfer_label"] == f"ET {record['et_number']}"
 
 
 def test_sec18_model_info_shows_no_server_paths(client, headers):

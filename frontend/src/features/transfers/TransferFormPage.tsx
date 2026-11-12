@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { fetchAllPages } from "@/lib/api";
 import { apiErrorDetail } from "@/lib/useApiQuery";
 import SitePicker from "@/components/SitePicker";
@@ -23,7 +23,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Save, Sparkles } from "lucide-react";
 
 interface FormData {
   et_number: string;
@@ -566,6 +566,15 @@ export default function TransferFormPage() {
           </div>
         )}
         <div className="flex justify-end gap-3">
+          {isEdit && id ? (
+            // SRS FR5.6: the estimate, pre-filled from this transfer's saved record and stored against it (FR5.5).
+            <Link
+              to={`/ai/pregnancy-prediction?transfer=${id}`}
+              className="mr-auto inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-sm font-medium hover:bg-black/[0.03]"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden /> Estimate pregnancy chance
+            </Link>
+          ) : null}
           <Button
             type="button"
             variant="outline"

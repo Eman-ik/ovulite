@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
@@ -24,24 +25,60 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/auth";
-import api from "@/lib/api";
-import { useApiQuery } from "@/lib/useApiQuery";
+import api, { fetchAllPages } from "@/lib/api";
+import { apiErrorDetail, apiErrorMessage, useApiQuery } from "@/lib/useApiQuery";
 import { getPermissions } from "@/lib/roleRoutes";
-import type { ModelPerformanceResponse, PaginatedResponse, Protocol, Technician } from "@/lib/types";
+import type { ModelPerformanceResponse, Protocol, Technician } from "@/lib/types";
 import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
 
+/** One input's contribution, for an input this case has, with this case's value (SRS FR5.9). */
 interface ShapContribution {
   feature: string;
   value: number;
+  case_value?: string | null;
+}
+
+/** The words for each model input, as the API uses them (app/services/prediction_inputs.py). */
+const INPUT_LABELS: Record<string, string> = {
+  cl_measure_mm: "CL size",
+  embryo_stage: "Embryo stage",
+  fresh_or_frozen: "Fresh or frozen",
+  protocol_name: "Protocol",
+  heat_day: "Heat day",
+  embryo_grade: "Embryo grade",
+  cl_side: "CL side",
+  bc_score: "Body condition score",
+  technician_name: "Technician",
+  donor_breed: "Donor breed",
+  semen_type: "Semen type",
+  donor_bw_epd: "Donor birth-weight EPD",
+  sire_bw_epd: "Sire birth-weight EPD",
+  days_opu_to_et: "Days from OPU to transfer",
+  customer_id: "Client",
+};
+
+/** The estimate's inputs as a transfer records them (SRS FR5.6). */
+interface TransferInputs {
+  transfer_id: number;
+  transfer_label: string;
+  inputs: Record<string, string | number | null>;
+  missing_key_inputs: string[];
+  refusal: string | null;
 }
 
 interface PredictionResult {
   probability: number;
   probability_percent?: number;
-  confidence_lower: number;
-  confidence_upper: number;
+  /** SRS FR5.8: only an interval computed for this case by a valid method; null today. */
+  confidence_lower: number | null;
+  confidence_upper: number | null;
   risk_band: string;
   uncertainty_level?: string;
+  uncertainty_note?: string;
+  /** SRS FR5.22: inputs not entered, key inputs first. */
+  missing_inputs?: string[];
+  transfer_id?: number | null;
+  transfer_label?: string | null;
   is_ood?: boolean;
   ood_reasons?: string[];
   similar_cases?: Array<{ transfer_reference: string; et_date: string; outcome: number; distance: number }>;
@@ -55,6 +92,9 @@ interface PredictionResult {
     base_value: number;
     contributions: ShapContribution[];
     method?: string;
+    method_label?: string;
+    is_exact?: boolean;
+    explanation?: string;
   };
   prediction_id: number | null;
 }
@@ -105,8 +145,9 @@ type FormState = {
 
 const today = new Date().toISOString().slice(0, 10);
 
+// Nothing is pre-chosen: a value the user did not enter would be sent to the model as if they had (SRS FR5.22).
 const initialForm: FormState = {
-  caseId: "ET-2026-00124",
+  caseId: "",
   transferDate: today,
   status: "Draft",
   recipientId: "",
@@ -123,7 +164,7 @@ const initialForm: FormState = {
   clQuality: "",
   uterineTone: "",
   embryoId: "",
-  embryoType: "Fresh",
+  embryoType: "",
   embryoStage: "",
   embryoGrade: "",
   embryoDay: "",
@@ -137,7 +178,7 @@ const initialForm: FormState = {
   transferSide: "",
   transferDifficulty: "",
   environment: "",
-  customerId: "DZF",
+  customerId: "",
 };
 
 type HistoryItem = {
@@ -319,7 +360,13 @@ export default function PredictionPage() {
   const [form, setForm] = useState<FormState>(initialForm);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
   const [technicians, setTechnicians] = useState<Technician[]>([]);
-  const [, setModelInfo] = useState<ModelInfo | null>(null);
+  const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
+  // SRS FR5.26: the server's reason when no model can serve ("no trained model is installed"), shown as it is.
+  const [modelUnavailable, setModelUnavailable] = useState("");
+  // SRS FR5.5, FR5.6: an estimate opened from a transfer is pre-filled from it and stored against it.
+  const [searchParams] = useSearchParams();
+  const transferParam = searchParams.get("transfer");
+  const [linkedTransfer, setLinkedTransfer] = useState<{ id: number; label: string; refusal: string | null } | null>(null);
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [initLoading, setInitLoading] = useState(true);
@@ -337,6 +384,7 @@ export default function PredictionPage() {
     sampled: number | null;
     meanProbability: number | null;
     pregnancyRate: number | null;
+    pregnancyRateDetail: string | null;
     pendingOutcome: number | null;
   }>({
     loading: true,
@@ -344,6 +392,7 @@ export default function PredictionPage() {
     sampled: null,
     meanProbability: null,
     pregnancyRate: null,
+    pregnancyRateDetail: null,
     pendingOutcome: null,
   });
 
@@ -376,11 +425,15 @@ export default function PredictionPage() {
         }
       }
       let pregnancyRate: number | null = null;
+      let pregnancyRateDetail: string | null = null;
       if (kpiResult.status === "fulfilled") {
-        const kpis = (kpiResult.value.data as { kpis?: { key: string; value: number | null }[] }).kpis ?? [];
-        pregnancyRate = kpis.find((k) => k.key === "pregnancy_rate")?.value ?? null;
+        const kpis = (kpiResult.value.data as { kpis?: { key: string; value: number | null; detail?: string | null }[] }).kpis ?? [];
+        const rate = kpis.find((k) => k.key === "pregnancy_rate");
+        pregnancyRate = rate?.value ?? null;
+        // The sample behind it, with "low evidence" under 20 results (SRS FR7.7): 100% from one result read as a finding.
+        pregnancyRateDetail = rate?.detail ?? null;
       }
-      setStats({ loading: false, total, sampled, meanProbability, pregnancyRate, pendingOutcome });
+      setStats({ loading: false, total, sampled, meanProbability, pregnancyRate, pregnancyRateDetail, pendingOutcome });
     });
     return () => {
       cancelled = true;
@@ -397,20 +450,28 @@ export default function PredictionPage() {
     async function loadInitialData() {
       setInitLoading(true);
       setInitError("");
+      // The lists and the model are loaded apart: a missing model used to fail the lists too, and the screen then
+      // blamed "the backend" (audit F-08).
       try {
-        const [protocolRes, technicianRes, modelRes] = await Promise.all([
-          api.get<PaginatedResponse<Protocol>>("/protocols/", { params: { page_size: 50 } }),
-          api.get<PaginatedResponse<Technician>>("/technicians/", { params: { page_size: 50 } }),
-          api.get<ModelInfo>("/predict/model-info"),
+        const [protocolRows, technicianRows] = await Promise.all([
+          fetchAllPages<Protocol>("/protocols/"),
+          fetchAllPages<Technician>("/technicians/"),
         ]);
-
         if (cancelled) return;
-        setProtocols(Array.isArray(protocolRes.data.items) ? protocolRes.data.items : []);
-        setTechnicians(Array.isArray(technicianRes.data.items) ? technicianRes.data.items : []);
-        if (isModelInfo(modelRes.data)) setModelInfo(modelRes.data);
+        setProtocols(protocolRows);
+        setTechnicians(technicianRows);
       } catch (loadError) {
         if (cancelled) return;
-        setInitError(loadError instanceof Error ? loadError.message : "Failed to load prediction reference data");
+        setInitError(apiErrorDetail(loadError) ?? "The protocol and technician lists could not be loaded");
+      }
+      try {
+        const modelRes = await api.get<ModelInfo>("/predict/model-info");
+        if (cancelled) return;
+        if (isModelInfo(modelRes.data)) setModelInfo(modelRes.data);
+        setModelUnavailable("");
+      } catch (modelError) {
+        if (cancelled) return;
+        setModelUnavailable(apiErrorDetail(modelError) ?? "Prediction is not available: the model could not be reached");
       } finally {
         if (!cancelled) setInitLoading(false);
       }
@@ -422,7 +483,47 @@ export default function PredictionPage() {
     };
   }, [token]);
 
-  const canGenerate = Boolean(form.recipientId && form.embryoId && form.clSize && form.embryoStage);
+  // Pre-fill from a transfer (SRS FR5.6). The estimate made from it carries its link (FR5.5).
+  useEffect(() => {
+    if (!transferParam || token === null) return;
+    let cancelled = false;
+    api
+      .get<TransferInputs>(`/predict/transfer-inputs/${encodeURIComponent(transferParam)}`)
+      .then(({ data }) => {
+        if (cancelled) return;
+        const i = data.inputs;
+        const text = (value: unknown) => (value === null || value === undefined ? "" : String(value));
+        setForm((previous) => ({
+          ...previous,
+          caseId: data.transfer_label,
+          clSize: text(i.cl_measure_mm),
+          embryoStage: text(i.embryo_stage),
+          embryoGrade: text(i.embryo_grade),
+          daysPostEstrus: text(i.heat_day),
+          bcs: i.bc_score === null || i.bc_score === undefined ? "" : Number(i.bc_score).toFixed(1),
+          clSide: text(i.cl_side),
+          syncProtocol: text(i.protocol_name),
+          embryoType: text(i.fresh_or_frozen),
+          technicianName: text(i.technician_name),
+          donorBreed: text(i.donor_breed),
+          semenType: text(i.semen_type),
+          donorBwEpd: text(i.donor_bw_epd),
+          sireBwEpd: text(i.sire_bw_epd),
+          embryoDay: text(i.days_opu_to_et),
+          customerId: text(i.customer_id),
+        }));
+        setLinkedTransfer({ id: data.transfer_id, label: data.transfer_label, refusal: data.refusal });
+      })
+      .catch((loadError: unknown) => {
+        if (!cancelled) setError(apiErrorDetail(loadError) ?? "The transfer could not be loaded");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [transferParam, token]);
+
+  // What the API needs: the CL size and the embryo stage. Recipient and embryo IDs are not model inputs.
+  const canGenerate = Boolean(form.clSize && form.embryoStage) && !modelUnavailable;
 
   // The deployed artifact records whether its discrimination clears the
   // shuffled-label null for this dataset. It currently does not, and a 21%
@@ -453,15 +554,13 @@ export default function PredictionPage() {
     };
   }, [token]);
 
-  const dataQuality = useMemo(() => getDataQuality(form), [form]);
-  const completenessLabel = useMemo(() => getCompletenessLabel(dataQuality.completeness), [dataQuality.completeness]);
   const bandTone = getBandTone(prediction?.risk_band);
 
   const generatePrediction = async () => {
     setError("");
 
     if (!canGenerate) {
-      setError("Enter at least Recipient ID, Embryo ID, CL size, and Embryo Stage to generate a prediction.");
+      setError(modelUnavailable || "Enter at least the CL size and the embryo stage to estimate.");
       return;
     }
 
@@ -476,8 +575,9 @@ export default function PredictionPage() {
         embryo_grade: form.embryoGrade ? parseInt(form.embryoGrade, 10) : null,
         fresh_or_frozen: form.embryoType || null,
         protocol_name: form.syncProtocol || null,
-        technician_name: form.technicianName || user?.full_name || user?.username || null,
-        donor_breed: form.donorBreed || form.breed || null,
+        // Only what was entered: the signed-in user is not the technician, nor the recipient's breed the donor's.
+        technician_name: form.technicianName || null,
+        donor_breed: form.donorBreed || null,
         semen_type: form.semenType || null,
         heat_day: form.daysPostEstrus ? parseInt(form.daysPostEstrus, 10) : null,
         bc_score: form.bcs ? parseFloat(form.bcs) : null,
@@ -485,6 +585,7 @@ export default function PredictionPage() {
         donor_bw_epd: form.donorBwEpd ? parseFloat(form.donorBwEpd) : null,
         sire_bw_epd: form.sireBwEpd ? parseFloat(form.sireBwEpd) : null,
         customer_id: form.customerId || null,
+        transfer_id: linkedTransfer?.id ?? null,
       };
 
       const response = await api.post<PredictionResult>("/predict/pregnancy", payload);
@@ -501,6 +602,7 @@ export default function PredictionPage() {
     setForm(initialForm);
     setPrediction(null);
     setError("");
+    setLinkedTransfer(null);
   };
 
   return (
@@ -559,7 +661,7 @@ export default function PredictionPage() {
               icon={CheckCircle2}
               label="Observed Pregnancy Rate"
               value={stats.pregnancyRate === null ? "—" : `${stats.pregnancyRate}%`}
-              caption="Actual PC1 outcomes, not predictions"
+              caption={stats.pregnancyRateDetail ? `Actual PC1 outcomes: ${stats.pregnancyRateDetail}` : "Actual PC1 outcomes, not predictions"}
               delay={0.19}
             />
             <KpiCard
@@ -579,7 +681,25 @@ export default function PredictionPage() {
 
           {initError && (
             <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
-              {initError}. You can still fill the form; live protocol/technician lists need the backend running.
+              {initError}. You can still fill the form.
+            </div>
+          )}
+
+          {modelUnavailable ? (
+            <div className="mb-6 rounded-2xl border border-[#9d3730]/35 bg-[#9d3730]/10 px-4 py-3 text-sm font-medium text-[#9d3730]" role="status">
+              {modelUnavailable}.
+            </div>
+          ) : modelInfo ? (
+            <p className="mb-6 text-xs text-[var(--pp-muted)]">
+              Model serving: {modelInfo.model_name}, version {modelInfo.model_version}.
+            </p>
+          ) : null}
+
+          {linkedTransfer && (
+            <div className="mb-6 rounded-2xl border border-[var(--pp-border)] bg-white/60 px-4 py-3 text-sm text-[var(--pp-foreground)]" role="status">
+              Estimate for <span className="font-semibold">{linkedTransfer.label}</span>: the form is filled from its record,
+              and the estimate will be stored against it.
+              {linkedTransfer.refusal ? <span className="mt-1 block text-[#9d3730]">{linkedTransfer.refusal}.</span> : null}
             </div>
           )}
 
@@ -735,14 +855,18 @@ export default function PredictionPage() {
                 className="pp-glass-card sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
               >
                 <div className="text-xs text-[var(--pp-muted)]">
-                  {canGenerate ? "Ready to generate prediction." : "Enter Recipient ID, Embryo ID, CL size, and Embryo Stage."}
+                  {modelUnavailable
+                    ? "Prediction is unavailable until a trained model is installed."
+                    : canGenerate
+                      ? "Ready to estimate."
+                      : "Enter at least the CL size and the embryo stage."}
                 </div>
                 {canRun ? (
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className="pp-button pp-button-ghost" onClick={clearForm}>
                       <RotateCcw className="h-4 w-4" /> Clear
                     </button>
-                    <button type="button" onClick={generatePrediction} disabled={loading} className="pp-button pp-button-primary">
+                    <button type="button" onClick={generatePrediction} disabled={loading || Boolean(modelUnavailable)} className="pp-button pp-button-primary">
                       <Sparkles className="h-4 w-4" />
                       {loading ? "Analyzing..." : "Generate Prediction"}
                     </button>
@@ -766,14 +890,7 @@ export default function PredictionPage() {
 
             <div className="lg:col-span-2">
               <div className="lg:sticky lg:top-24">
-                <ResultPanel
-                  loading={loading}
-                  prediction={prediction}
-                  completenessLabel={completenessLabel}
-                  modelQuality={modelQuality}
-                  bandTone={bandTone}
-                  dataQuality={dataQuality}
-                />
+                <ResultPanel loading={loading} prediction={prediction} modelQuality={modelQuality} bandTone={bandTone} />
               </div>
             </div>
           </div>
@@ -812,17 +929,13 @@ export default function PredictionPage() {
 function ResultPanel({
   loading,
   prediction,
-  completenessLabel,
   modelQuality,
   bandTone,
-  dataQuality,
 }: {
   loading: boolean;
   prediction: PredictionResult | null;
-  completenessLabel: string;
   modelQuality: ModelQuality | null;
   bandTone: { label: string; tone: "success" | "sage" | "warning" | "destructive" } | null;
-  dataQuality: DataQuality;
 }) {
   const probabilityPct = prediction ? Math.round(prediction.probability * 100) : 0;
 
@@ -851,7 +964,7 @@ function ResultPanel({
               </div>
               <p className="mt-5 text-sm font-medium text-[var(--pp-foreground)]">No prediction generated yet</p>
               <p className="mt-2 max-w-xs text-xs text-[var(--pp-muted)]">
-                Complete the embryo transfer form to view the predicted pregnancy probability, its confidence interval, and the factors behind it.
+                Complete the embryo transfer form to see the estimated probability, the inputs it lacked, and the factors behind it.
               </p>
             </motion.div>
           ) : (
@@ -893,44 +1006,51 @@ function ResultPanel({
                   <motion.div initial={{ width: 0 }} animate={{ width: `${probabilityPct}%` }} transition={{ duration: 0.9 }} className="h-full pp-gradient-primary" />
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                  <dt className="text-[var(--pp-muted)]">Confidence Interval</dt>
+                  <dt className="text-[var(--pp-muted)]">Uncertainty</dt>
                   <dd className="text-right font-medium text-[var(--pp-foreground)]">
-                    {(prediction.confidence_lower * 100).toFixed(0)}% – {(prediction.confidence_upper * 100).toFixed(0)}% (95%)
+                    {prediction.confidence_lower !== null && prediction.confidence_upper !== null
+                      ? `${(prediction.confidence_lower * 100).toFixed(0)}% – ${(prediction.confidence_upper * 100).toFixed(0)}% (95%)`
+                      : "Not quantified"}
                   </dd>
                   <dt className="text-[var(--pp-muted)]">Prediction Band</dt>
                   <dd className="text-right font-medium text-[var(--pp-foreground)]">{prediction.risk_band ?? "—"}</dd>
-                  <dt className="text-[var(--pp-muted)]">Model Uncertainty</dt>
-                  <dd className="text-right font-medium text-[var(--pp-foreground)]">{prediction.uncertainty_level ?? "—"}</dd>
                 </dl>
+                {prediction.uncertainty_note ? (
+                  <p className="mt-2 text-xs text-[var(--pp-muted)]">{prediction.uncertainty_note}</p>
+                ) : null}
+                {prediction.transfer_label ? (
+                  <p className="mt-2 text-xs text-[var(--pp-muted)]">Stored against {prediction.transfer_label}.</p>
+                ) : null}
               </div>
 
-              {/* This tile used to be headed "Prediction Confidence" with a
-                  "High Confidence" chip. It is neither: the number is how many
-                  groups of the input form are filled in. Reading it as the
-                  model's own certainty is the single most misleading thing this
-                  page could do, so it now says what it measures. */}
+              {/* SRS FR5.22: what the estimate lacked, from the server. This replaces an "Input completeness" figure
+                  that started at 40% with nothing entered and counted form fields the model never reads. */}
               <div className="rounded-xl border border-[var(--pp-border)] bg-white/45 p-4">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-medium text-[var(--pp-foreground)]">Input completeness</div>
-                  <span className="rounded-full bg-[var(--pp-ocean)]/15 px-2.5 py-1 text-xs text-[var(--pp-ocean)]">{completenessLabel}</span>
-                </div>
-                <div className="mt-2 font-display text-3xl text-[var(--pp-ocean)]">{dataQuality.completeness}%</div>
-                <p className="mt-1 text-xs text-[var(--pp-muted)]">
-                  How much of the form is filled in — not the model's certainty in this estimate.
-                </p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--pp-muted-bg)]">
-                  <motion.div initial={{ width: 0 }} animate={{ width: `${dataQuality.completeness}%` }} transition={{ duration: 0.8, delay: 0.2 }} className="h-full bg-[var(--pp-ocean)]" />
-                </div>
+                <div className="text-sm font-medium text-[var(--pp-foreground)]">Inputs not entered</div>
+                {(prediction.missing_inputs ?? []).length === 0 ? (
+                  <p className="mt-1 text-xs text-[var(--pp-muted)]">Every model input was entered.</p>
+                ) : (
+                  <>
+                    <p className="mt-1 text-xs text-[var(--pp-muted)]">
+                      The model used its training default for these, so the estimate says less about this case:
+                    </p>
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {(prediction.missing_inputs ?? []).map((name) => (
+                        <li key={name} className="rounded-full border border-[var(--pp-border)] bg-white/60 px-2.5 py-1 text-xs text-[var(--pp-foreground)]">
+                          {name}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </div>
 
-              <FactorsBlock title="Positive Factors" items={derivePositiveFactors(prediction)} tone="pos" />
-              <FactorsBlock title="Risk Factors" items={deriveRiskFactors(prediction)} tone="neg" />
+              <FactorsBlock title="Inputs raising the estimate" items={derivePositiveFactors(prediction)} tone="pos" />
+              <FactorsBlock title="Inputs lowering the estimate" items={deriveRiskFactors(prediction)} tone="neg" />
               <p className="text-xs text-[var(--pp-muted)]">
-                {prediction.shap_explanation.method === "shap"
-                  ? "Factors computed with SHAP."
-                  : prediction.shap_explanation.method === "unavailable"
-                    ? "Factor explanation was unavailable for this prediction."
-                    : "Factors approximated from the model's linear coefficients (fast surrogate, not full SHAP)."}
+                {prediction.shap_explanation.method_label
+                  ? `Method: ${prediction.shap_explanation.method_label}. ${prediction.shap_explanation.explanation ?? ""}`
+                  : "No explanation method was reported for this estimate."}
               </p>
 
               {prediction.plain_language_summary && (
@@ -944,37 +1064,20 @@ function ResultPanel({
                   <div className="mb-2 text-sm font-medium text-[var(--pp-foreground)]">Similar historical cases</div>
                   <ul className="space-y-1 text-sm text-[var(--pp-muted)]">
                     {prediction.similar_cases!.map((item) => (
-                      <li key={`${item.transfer_reference}-${item.et_date}`}>Transfer {item.transfer_reference}: {item.outcome ? "Pregnant" : "Open"}</li>
+                      <li key={`${item.transfer_reference}-${item.et_date}`}>
+                        {/* The reference is the register's ET number; the training data stored it as a decimal ("1.0"). */}
+                        {Number.isFinite(Number(item.transfer_reference)) ? `ET ${Number(item.transfer_reference)}` : `Transfer ${item.transfer_reference}`}:{" "}
+                        {item.outcome ? "Pregnant" : "Open"}
+                      </li>
                     ))}
                   </ul>
                 </div>
               )}
 
-              <div className="rounded-xl border border-[var(--pp-sage)]/40 bg-[var(--pp-sage)]/10 p-4">
-                <div className="flex items-center gap-2 text-sm font-medium text-[var(--pp-foreground)]">
-                  <Sparkles className="h-4 w-4 text-[var(--pp-primary)]" />
-                  AI-Assisted Recommendation
-                </div>
-                <p className="mt-2 text-sm text-[var(--pp-foreground)]/90">{recommendationFor(probabilityPct)}</p>
-              </div>
-
-              <div className="rounded-xl border border-[var(--pp-border)] bg-white/45 p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="text-sm font-medium text-[var(--pp-foreground)]">Data Quality Check</div>
-                  <span className="rounded-full bg-[var(--pp-foam)] px-2.5 py-1 text-xs text-[var(--pp-primary)]">{dataQuality.label}</span>
-                </div>
-                <ul className="space-y-1.5">
-                  {dataQuality.items.map((item) => (
-                    <li key={item.name} className="flex items-center justify-between text-sm">
-                      <span className="flex items-center gap-2 text-[var(--pp-foreground)]/90">
-                        {item.complete ? <CheckCircle2 className="h-4 w-4 text-[var(--pp-success)]" /> : <AlertTriangle className="h-4 w-4 text-[var(--pp-warning)]" />}
-                        {item.name}
-                      </span>
-                      <span className={`text-xs ${item.complete ? "text-[var(--pp-success)]" : "text-[var(--pp-warning)]"}`}>{item.complete ? "Complete" : "Partial"}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {/* An "AI-Assisted Recommendation" stood here: fixed advice chosen by the probability ("favorable
+                  conditions... proceed", "select an alternative recipient"), beside a model that is not
+                  distinguishable from chance. Removed in PLAN 2.4, with a "Data Quality Check" that scored form
+                  fields the model never reads. */}
 
               {/* The buttons that were here ("Save Prediction", "Download
                   Report") had no onClick and did nothing. The prediction is
@@ -1185,48 +1288,6 @@ type ModelQuality = {
   version: string | null;
 };
 
-type DataQuality = {
-  label: string;
-  completeness: number;
-  items: Array<{ name: string; complete: boolean }>;
-};
-
-function getDataQuality(form: FormState): DataQuality {
-  const groups = [
-    { name: "Recipient information", fields: [form.recipientId, form.species, form.breed, form.age, form.bcs, form.history] },
-    { name: "Embryo information", fields: [form.embryoId, form.embryoType, form.embryoStage, form.embryoGrade, form.embryoDay] },
-    { name: "CL and uterine status", fields: [form.clPresent, form.clSize, form.clQuality, form.uterineTone] },
-    { name: "Donor/sire information", fields: [form.donorId, form.sireId] },
-    { name: "Transfer procedure", fields: [form.transferSide, form.transferDifficulty, form.technicianName] },
-    { name: "Environmental condition", fields: [form.environment] },
-  ];
-
-  const items = groups.map((group) => ({
-    name: group.name,
-    complete: group.fields.every((value) => value && value.trim().length > 0),
-  }));
-
-  const completeCount = items.filter((item) => item.complete).length;
-  const label = completeCount === items.length
-    ? "Excellent Data Quality"
-    : completeCount >= 4
-      ? "Good Data Quality"
-      : completeCount >= 2
-        ? "Incomplete Data"
-        : "Low Reliability";
-
-  return {
-    label,
-    completeness: Math.round(40 + (completeCount / items.length) * 55),
-    items,
-  };
-}
-
-function getCompletenessLabel(completeness: number) {
-  if (completeness >= 80) return "Mostly complete";
-  if (completeness >= 60) return "Partly complete";
-  return "Sparse input";
-}
 
 /** The chip shows the band the API assigned, never a second one computed here.
  *  This previously banded at 30/50/75 with its own labels while the API banded
@@ -1241,34 +1302,26 @@ function getBandTone(band: string | null | undefined) {
   }
 }
 
-function recommendationFor(probability: number) {
-  if (probability >= 75) {
-    return "This case shows favorable conditions for embryo transfer. Proceed with standard post-transfer monitoring and schedule pregnancy diagnosis according to farm protocol.";
-  }
-  if (probability >= 50) {
-    return "This case has acceptable pregnancy potential, but some factors may reduce success. Review recipient condition, embryo handling, and environmental stress before final decision.";
-  }
-  return "This case shows multiple risk factors. Consider reviewing recipient eligibility or selecting an alternative recipient before proceeding.";
+/** "Fresh or frozen: Fresh": the input and this case's value (SRS FR5.9). No factor is invented when there is none. */
+function describeContribution(contribution: ShapContribution) {
+  const label = INPUT_LABELS[contribution.feature] ?? formatFeatureName(contribution.feature);
+  return contribution.case_value ? `${label}: ${contribution.case_value}` : label;
 }
 
 function derivePositiveFactors(prediction: PredictionResult) {
-  const positive = prediction.shap_explanation.contributions
+  return prediction.shap_explanation.contributions
     .filter((contribution) => contribution.value > 0)
     .sort((a, b) => b.value - a.value)
     .slice(0, 4)
-    .map((contribution) => formatFeatureName(contribution.feature));
-
-  return positive.length ? positive : prediction.probability >= 0.5 ? ["Overall predicted probability is favorable"] : [];
+    .map(describeContribution);
 }
 
 function deriveRiskFactors(prediction: PredictionResult) {
-  const negative = prediction.shap_explanation.contributions
+  return prediction.shap_explanation.contributions
     .filter((contribution) => contribution.value < 0)
     .sort((a, b) => a.value - b.value)
     .slice(0, 4)
-    .map((contribution) => formatFeatureName(contribution.feature));
-
-  return negative.length ? negative : prediction.probability < 0.5 ? ["Overall predicted probability is below target"] : [];
+    .map(describeContribution);
 }
 
 function isModelInfo(value: unknown): value is ModelInfo {
@@ -1283,21 +1336,15 @@ function isPredictionResult(value: unknown): value is PredictionResult {
   const shap = candidate.shap_explanation as Record<string, unknown> | undefined;
   return (
     typeof candidate.probability === "number" &&
-    typeof candidate.confidence_lower === "number" &&
-    typeof candidate.confidence_upper === "number" &&
     typeof candidate.risk_band === "string" &&
     !!shap &&
     Array.isArray(shap.contributions)
   );
 }
 
+/** The server's reason first (for example which key inputs are missing, SRS FR5.22), never "status code 422". */
 function getApiErrorMessage(error: unknown) {
-  if (error instanceof Error) return error.message;
-  if (typeof error === "object" && error !== null && "response" in error) {
-    const response = (error as { response?: { data?: { detail?: unknown } } }).response;
-    if (typeof response?.data?.detail === "string") return response.data.detail;
-  }
-  return "Prediction failed";
+  return apiErrorMessage(error);
 }
 
 function formatFeatureName(name: string): string {

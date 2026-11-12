@@ -141,6 +141,7 @@ ACCESS = {
     "GET /predict/model-info": "AEVR",
     "GET /predict/performance": "AEVR",
     "POST /predict/pregnancy": "AEV",
+    "GET /predict/transfer-inputs/{transfer_id}": "AEV",
     "PATCH /predict/{prediction_id}/outcome": "AV",
     "PATCH /predict/{prediction_id}/selection": "AV",
     "GET /protocol-logs/": "AEVR",

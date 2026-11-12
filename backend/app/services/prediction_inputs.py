@@ -1,0 +1,105 @@
+"""The pregnancy estimate's inputs: which were entered, which are key, and how to read them from a transfer.
+
+SRS FR5.22: the result lists the inputs that were missing, and the estimate is refused when more than
+MAX_MISSING_KEY_INPUTS of the key inputs are missing (SRS Appendix F, default 2 of CL size, embryo stage, fresh or
+frozen, protocol and heat day), so a near-empty form never returns a confident-looking number.
+SRS FR5.5, FR5.6: an estimate for a transfer is pre-filled from that transfer, its embryo and its recipient, and
+carries the transfer's link.
+"""
+from typing import Optional
+
+from sqlalchemy.orm import Session, joinedload
+
+from app.models.embryo import Embryo
+from app.models.et_transfer import ETTransfer
+
+# Every model input, in the order the screen shows them, with the words used for it.
+INPUT_LABELS = {
+    "cl_measure_mm": "CL size",
+    "embryo_stage": "embryo stage",
+    "fresh_or_frozen": "fresh or frozen",
+    "protocol_name": "protocol",
+    "heat_day": "heat day",
+    "embryo_grade": "embryo grade",
+    "cl_side": "CL side",
+    "bc_score": "body condition score",
+    "technician_name": "technician",
+    "donor_breed": "donor breed",
+    "semen_type": "semen type",
+    "donor_bw_epd": "donor birth-weight EPD",
+    "sire_bw_epd": "sire birth-weight EPD",
+    "days_opu_to_et": "days from OPU to transfer",
+    "customer_id": "client",
+}
+KEY_INPUTS = ("cl_measure_mm", "embryo_stage", "fresh_or_frozen", "protocol_name", "heat_day")
+MAX_MISSING_KEY_INPUTS = 2
+
+
+def entered(value) -> bool:
+    """A value the user gave. "Unknown" and blanks are what the model is given when nothing was entered."""
+    if value is None:
+        return False
+    if isinstance(value, str):
+        return value.strip() not in ("", "Unknown")
+    return True
+
+
+def missing_inputs(features: dict) -> list[str]:
+    """Labels of every model input not entered, key inputs first."""
+    return [label for name, label in INPUT_LABELS.items() if not entered(features.get(name))]
+
+
+def missing_key_inputs(features: dict) -> list[str]:
+    return [INPUT_LABELS[name] for name in KEY_INPUTS if not entered(features.get(name))]
+
+
+def refusal_for(features: dict) -> Optional[str]:
+    """The reason to refuse an estimate with too few key inputs, or None."""
+    missing = missing_key_inputs(features)
+    if len(missing) <= MAX_MISSING_KEY_INPUTS:
+        return None
+    return (f"Too many key inputs are missing to estimate: {', '.join(missing)} ({len(missing)} of "
+            f"{len(KEY_INPUTS)}; at most {MAX_MISSING_KEY_INPUTS} may be missing)")
+
+
+def _number(value):
+    return float(value) if value is not None else None
+
+
+def inputs_from_transfer(db: Session, transfer_id: int, organization_id: int) -> Optional[tuple[ETTransfer, dict]]:
+    """The estimate's inputs as the transfer, its embryo and its recipient record them (None: no such transfer)."""
+    transfer = (
+        db.query(ETTransfer)
+        .options(joinedload(ETTransfer.embryo).joinedload(Embryo.donor), joinedload(ETTransfer.embryo).joinedload(Embryo.sire),
+                 joinedload(ETTransfer.embryo).joinedload(Embryo.ivf_batch), joinedload(ETTransfer.protocol),
+                 joinedload(ETTransfer.technician))
+        .filter(ETTransfer.transfer_id == transfer_id, ETTransfer.organization_id == organization_id)
+        .first()
+    )
+    if transfer is None:
+        return None
+    embryo = transfer.embryo
+    donor = embryo.donor if embryo else None
+    sire = embryo.sire if embryo else None
+    batch = embryo.ivf_batch if embryo else None
+    days = (transfer.et_date - embryo.opu_date).days if embryo and embryo.opu_date and transfer.et_date else None
+    inputs = {
+        "cl_measure_mm": _number(transfer.cl_measure_mm),
+        "embryo_stage": embryo.stage if embryo else None,
+        "embryo_grade": embryo.grade if embryo else None,
+        "heat_day": transfer.heat_day,
+        "bc_score": _number(transfer.bc_score),
+        "cl_side": transfer.cl_side,
+        "protocol_name": transfer.protocol.name if transfer.protocol else None,
+        "fresh_or_frozen": embryo.fresh_or_frozen if embryo else None,
+        "technician_name": transfer.technician.name if transfer.technician else None,
+        "donor_breed": donor.breed if donor else None,
+        "semen_type": (batch.semen_type if batch and batch.semen_type else (sire.semen_type if sire else None)),
+        "donor_bw_epd": _number(donor.birth_weight_epd) if donor else None,
+        "sire_bw_epd": _number(sire.birth_weight_epd) if sire else None,
+        "days_opu_to_et": days,
+        "customer_id": transfer.customer_id,
+    }
+    if inputs["semen_type"] == "Unknown":
+        inputs["semen_type"] = None
+    return transfer, inputs

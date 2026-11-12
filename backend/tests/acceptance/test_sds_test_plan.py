@@ -142,6 +142,10 @@ def _transfer(client, db, org):
     return lab, vet, chain, tr
 
 
+# Valid ET data for an estimate: every key input of SRS FR5.22 entered.
+FULL_ET = {"cl_measure_mm": 18, "embryo_stage": 7, "fresh_or_frozen": "Fresh", "protocol_name": "CIDR", "heat_day": 7}
+
+
 def _predict_or_skip(client, h, **body):
     r = client.post("/predict/pregnancy", headers=h, json=body)
     if r.status_code == 503:
@@ -355,9 +359,9 @@ def test_F3_5_stage_out_of_order_gives_error(client, db_session, admin_org_id):
 
 
 def test_F4_1_valid_et_data_gives_prediction(client, db_session, admin_org_id):
-    """SDS F4-1 · SRS FR5.3: CL 18 mm and stage 7 give a probability and a band."""
-    body = _ok(_predict_or_skip(client, _h(client, db_session, admin_org_id, "veterinarian"),
-                                cl_measure_mm=18, embryo_stage=7), 200)
+    """SDS F4-1 · SRS FR5.3: valid ET data (CL 18 mm, stage 7, fresh, a protocol, heat day 7) give a probability and a
+    band. CL and stage alone leave three key inputs missing, which FR5.22 refuses (PLAN 2.4)."""
+    body = _ok(_predict_or_skip(client, _h(client, db_session, admin_org_id, "veterinarian"), **FULL_ET), 200)
     assert 0.0 <= body["probability"] <= 1.0 and body["risk_band"]
 
 
@@ -609,7 +613,7 @@ def test_I3_2_case_history_shows_production_and_et(client, db_session, admin_org
 def test_I4_1_prediction_linked_to_transfer(client, db_session, admin_org_id):
     """SDS I4-1 · SRS FR5.5: a prediction asked for a transfer is stored against that transfer."""
     _lab, vet, _chain, tr = _transfer(client, db_session, admin_org_id)
-    body = _ok(_predict_or_skip(client, vet, cl_measure_mm=18, embryo_stage=7, transfer_id=tr["transfer_id"]), 200)
+    body = _ok(_predict_or_skip(client, vet, **FULL_ET, transfer_id=tr["transfer_id"]), 200)
     row = db_session.query(Prediction).filter(Prediction.request_id == body["request_id"]).first()
     assert row is not None and row.transfer_id == tr["transfer_id"]
 
@@ -617,7 +621,7 @@ def test_I4_1_prediction_linked_to_transfer(client, db_session, admin_org_id):
 def test_I4_2_prediction_shown_on_case(client, db_session, admin_org_id):
     """SDS I4-2 · SRS FR2.10: the case shows the prediction made for its transfer."""
     lab, vet, _chain, tr = _transfer(client, db_session, admin_org_id)
-    _ok(_predict_or_skip(client, vet, cl_measure_mm=18, embryo_stage=7, transfer_id=tr["transfer_id"]), 200)
+    _ok(_predict_or_skip(client, vet, **FULL_ET, transfer_id=tr["transfer_id"]), 200)
     assert _ok(client.get(f"/cases/{tr['transfer_id']}", headers=lab), 200)["pregnancy_prediction"] is not None
 
 
