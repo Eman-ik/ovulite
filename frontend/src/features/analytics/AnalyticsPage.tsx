@@ -385,9 +385,9 @@ function KpiRow({ kpis }: { kpis: FetchState<AnalyticsKPIResponse> }) {
           title="Embryo Utilization"
           value={fmtPct(d.embryo_utilization)}
           subtitle={
-            d.unique_embryos !== null && d.unique_embryos !== undefined
-              ? `${fmtNum(d.unique_embryos)} unique embryos tracked`
-              : "Not available in current dataset"
+            d.embryos_available
+              ? `${fmtNum(d.embryos_transferred ?? 0)} of ${fmtNum(d.embryos_available)} embryos available were transferred`
+              : "No embryo has been available for transfer yet"
           }
           icon={<Dna className="h-6 w-6" />}
         />
@@ -606,8 +606,8 @@ function OverviewTab({
       </div>
 
       <SectionCard
-        title="IVF / ET Funnel"
-        subtitle="Stage-to-stage conversion from embryos available through confirmed pregnancy"
+        title="Transfer Funnel"
+        subtitle="From transfer to a recorded first-check result to pregnancy. Each stage is part of the one before it."
       >
         <FunnelPanel funnel={funnel} />
       </SectionCard>
@@ -705,6 +705,15 @@ function FunnelPanel({ funnel }: { funnel: FetchState<AnalyticsFunnelResponse> }
           </div>
         );
       })}
+      {(funnel.data?.coverage ?? []).length > 0 ? (
+        <p className="pt-1 text-xs dash-muted">
+          Recorded with the transfers, not stages:{" "}
+          {(funnel.data?.coverage ?? [])
+            .map((c) => `${c.label} on ${fmtNum(c.count)} of ${fmtNum(c.total)}${c.total ? ` (${fmtPct(c.count / c.total)})` : ""}`)
+            .join("; ")}
+          .
+        </p>
+      ) : null}
     </div>
   );
 }

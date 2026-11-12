@@ -143,4 +143,24 @@ def _compute(db: Session, organization_id: int) -> dict:
     frame = _frame(organization_analytics_records(db, organization_id))
     if frame.empty:
         return {"empty": True}
-    return _missing_as_null(compute_analytics(frame, results_arrive_within_days=PC1_RESULTS_ARRIVE_WITHIN_DAYS))
+    result = compute_analytics(frame, results_arrive_within_days=PC1_RESULTS_ARRIVE_WITHIN_DAYS)
+    available, transferred = embryo_use(db, organization_id)
+    result["kpis"].update(embryos_available=available, embryos_transferred=transferred,
+                          embryo_utilization=round(transferred / available, 4) if available else None)
+    return _missing_as_null(result)
+
+
+# An embryo was available for transfer once the lab released it: Transferable, Frozen, Assigned, or since transferred.
+# In Culture and Discarded embryos never were.
+AVAILABLE_EMBRYO_STATUSES = ("Transferable", "Frozen", "Assigned", "Transferred")
+
+
+def embryo_use(db: Session, organization_id: int) -> tuple[int, int]:
+    """(embryos available, embryos transferred) for SRS FR7.1's embryo utilization, from the embryo records."""
+    counts = dict(
+        db.query(Embryo.status, func.count(Embryo.embryo_id))
+        .filter(Embryo.organization_id == organization_id, Embryo.status.in_(AVAILABLE_EMBRYO_STATUSES))
+        .group_by(Embryo.status)
+        .all()
+    )
+    return int(sum(counts.values())), int(counts.get("Transferred", 0))

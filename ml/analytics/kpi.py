@@ -28,9 +28,12 @@ def compute_kpis(df: pd.DataFrame) -> dict:
     # Pregnancy rate
     preg_rate = round(float(pregnant / with_outcome), 4) if with_outcome > 0 else None
 
-    # Embryo utilization
+    # Embryo utilization (SRS FR7.1): embryos transferred / embryos available. Transfer rows alone cannot give it:
+    # the embryos that were never transferred are not in them. The API fills it from the embryo records
+    # (backend/app/services/analytics_data.py); this offline tool leaves it empty. It used to divide every transfer by
+    # the embryos named in transfers, which read 101% once a transfer had no embryo.
     unique_embryos = df["embryo_id"].nunique() if "embryo_id" in df.columns else None
-    embryo_utilization = round(total / unique_embryos, 2) if unique_embryos and unique_embryos > 0 else None
+    embryo_utilization = None
 
     # Temporal range
     dates = pd.to_datetime(df["et_date"])
@@ -119,31 +122,32 @@ def monthly_kpi_trends(df: pd.DataFrame, as_of: date | None = None,
 
 
 def ivf_funnel(df: pd.DataFrame) -> list[dict]:
-    """Compute IVF funnel stages.
+    """The transfers' funnel (SRS FR7.3): transferred, then a first-check result recorded, then pregnant.
 
-    Returns list of {stage, count, rate_from_previous}.
+    Each stage is part of the one before it, so none can exceed 100% of the previous one. A CL measure or a linked
+    embryo is recorded with a transfer, not a step before it: see transfer_coverage(). The funnel used to put
+    "Embryos Available" and "CL Verified" before "Transferred", and showed 105.2% of the previous stage on the
+    development data. Returns a list of {stage, count, rate_from_previous}.
     """
-    total = len(df)
-    with_embryo = df["embryo_id"].notna().sum() if "embryo_id" in df.columns else total
-    with_cl = df["cl_measure_mm"].notna().sum() if "cl_measure_mm" in df.columns else total
-    transferred = total  # all records are transfers
+    total = int(len(df))
     with_outcome = int(df["pregnant"].notna().sum())
-    pregnant = int(df["pregnant"].sum())
-
+    pregnant = int((df["pregnant"] == 1).sum())
     funnel = [
-        {"stage": "Embryos Available", "count": int(with_embryo)},
-        {"stage": "CL Verified", "count": int(with_cl)},
-        {"stage": "Transferred", "count": transferred},
+        {"stage": "Transferred", "count": total, "rate_from_previous": None},
         {"stage": "Outcome Recorded", "count": with_outcome},
         {"stage": "Pregnant", "count": pregnant},
     ]
-
-    # Compute conversion rates
     for i in range(1, len(funnel)):
         prev = funnel[i - 1]["count"]
-        funnel[i]["rate_from_previous"] = (
-            round(funnel[i]["count"] / prev, 4) if prev > 0 else None
-        )
-    funnel[0]["rate_from_previous"] = 1.0
-
+        funnel[i]["rate_from_previous"] = round(funnel[i]["count"] / prev, 4) if prev > 0 else None
     return funnel
+
+
+def transfer_coverage(df: pd.DataFrame) -> list[dict]:
+    """How many transfers record each item that is not a funnel stage: {label, count, total}."""
+    total = int(len(df))
+    return [
+        {"label": label, "count": int(df[column].notna().sum()), "total": total}
+        for column, label in (("embryo_id", "Embryo linked"), ("cl_measure_mm", "CL measure recorded"))
+        if column in df.columns
+    ]

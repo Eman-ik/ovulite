@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.13, 12 November 2026 |
+| **Version** | 1.14, 12 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -53,6 +53,7 @@ requirement by requirement.
 | DEC-16 | 2026-10-22 | **Data ownership and consent**: the programme owns its data; client data is used for research only with consent; anything shared outside is anonymized. | idea §9 (principle 7); SRS FR10.13 | Not yet |
 | DEC-17 | 2026-10-22 | **Ovulite is tested with real users** in a pilot before wider use. | idea §7, §13 | n/a |
 | DEC-87 | 2026-11-12 | **When a recipient can receive another embryo, and where the dashboard's default period ends** (PLAN step 2.2). A recipient recorded pregnant is held until a calving or loss is recorded, or for 300 days after the transfer; after that a transfer is accepted with a notice asking for the outcome, because the imported records hold 206 such recipients and one calving in all, and an unlimited hold would refuse all 206 for good. A recipient awaiting a check is refused until a result is recorded. The vet team is asked whether 300 days suits the programme (OI-21). The default dashboard period ends at the latest transfer dated on or before today, not at today: the imported records end on 22 May 2026, so a period ending today would show an empty dashboard. The owner confirmed the 300 days the same day: a cow carries for about nine months, so 300 days covers a full pregnancy | SRS FR4.15, FR7.28, Appendix F, OI-21; [review/VET_QUESTIONS.md](review/VET_QUESTIONS.md) | Done |
+| DEC-88 | 2026-11-12 | **Every new transfer has an ET number, and an edit cannot remove one.** PLAN §13 recommended it, it was built in step 2.2, and the owner confirmed it the same day. Records saved without one stay editable. The owner also had the analytics funnel fixed before step 2.4, as recommended (PLAN §13) | SRS FR2.3, FR2.16 | Done |
 
 ## 2. Users, accounts and access
 
@@ -139,7 +140,6 @@ Confirm or change each one; a confirmed item moves to the tables above.
 | Viewers have a "Request a consultation" button | idea §6, §8.4; SRS FR1.25 |
 | Groups with fewer than 20 transfers with a result are hidden from outsiders | idea §6; SRS FR7.32 |
 | Passwords need at least 10 characters everywhere (built in PLAN 1.1, on every path that sets one) | SRS FR1.9 |
-| A new transfer needs its ET number, and an edit cannot remove one. PLAN §13 recommended it; the owner said "continue" to step 2.2 without answering it separately, so it was built as recommended. Older records saved without one stay editable | SRS FR2.3, FR2.16; PLAN 2.2 |
 | A "Challenges and risks" section in the idea (amendment A-09, left pending) | idea §12 |
 | Viability scoring and biomarker re-scoring on the roadmap (A-14) | idea §13; SRS Appendix D.1 |
 | New glossary terms (A-15) | idea §15; SRS §1.3 |
@@ -154,7 +154,7 @@ Each item is described in full in [SRS Appendix G](SRS.md#appendix-g-open-issues
 |---|---|
 | **Inshal Zafar** | Literature assistant for viewers (OI-1) · inactivity timeout (OI-2) · whether the researcher role can go to outsiders (OI-3) · likelihood-band thresholds (OI-7) · when training moves to the database (OI-8) · who grades embryos (OI-10) · who imports data (OI-11) · exact content of the viewer page (OI-12) · export formats (OI-16) · capacity and backup targets (OI-17) · whether and when the lab photographs embryos (OI-20) |
 | **With the vet team** | Losses between checks (OI-5) · pooled sessions in donor statistics (OI-6) · "Abort 152 days" (OI-9) · storage and insemination-block periods (OI-14) · routine P4 collection (OI-15) · six possibly duplicated clients (OI-18) · whether the 18 inseminations that name no sire or technician took place (OI-4) · what a grader must answer and reach before it is installed, and whether grades 1 and 2 both count as usable (OI-19) · how long a recipient recorded pregnant with no outcome stays unavailable: 300 days for now (OI-21, DEC-87) |
-| **Inshal Zafar (plan)** | Go-ahead for each next PLAN step (next: step 2.4; Phase 1 and steps 2.1 to 2.3 are done) · where to fix the analytics screen's funnel, which shows 105.2% "of previous stage" (FR7.3, found 12 November; PLAN §13) · the change of token library from `python-jose` to PyJWT, set apart as its own step (DEC-85) · `deploy-prod.yml`: delete it or point it at a real deployment · a licence for the code and documents, with Eman · arranging the vet team's session on [review/VET_QUESTIONS.md](review/VET_QUESTIONS.md) · supplying the [22 insemination results](review/insemination_results_needed.csv) (OI-4) · the details on the grader that the owner will give (DEC-78) · whether the documentation is declared final, and its commit (DEC-56) · whether the audit evidence, the 60% report, the reference images and the licensed photos go into git (DEC-75) · embryo status words: keep the code's or the SRS's (PLAN 3.2) |
+| **Inshal Zafar (plan)** | Go-ahead for each next PLAN step (next: step 2.4; Phase 1 and steps 2.1 to 2.3 are done) · the change of token library from `python-jose` to PyJWT, set apart as its own step (DEC-85) · `deploy-prod.yml`: delete it or point it at a real deployment · a licence for the code and documents, with Eman · arranging the vet team's session on [review/VET_QUESTIONS.md](review/VET_QUESTIONS.md) · supplying the [22 insemination results](review/insemination_results_needed.csv) (OI-4) · the details on the grader that the owner will give (DEC-78) · whether the documentation is declared final, and its commit (DEC-56) · whether the audit evidence, the 60% report, the reference images and the licensed photos go into git (DEC-75) · embryo status words: keep the code's or the SRS's (PLAN 3.2) |
 | **Inshal Zafar, before PLAN 4.1** | The roles and menus in [FRONTEND_SPEC.md](FRONTEND_SPEC.md) §2 and §3, and its open questions (§6) · the look: today's blue-grey, DEC-73's brown and gold, or something new · whether any of the licensed photos in `frontend/public/images/` are used · photos of the programme's own animals |
 | **Approvals pending** | The schema proposal's four changes · security review items P4, P5, the rest of P7, P8 and P9, now in PLAN 2.5 ([SECURITY_REVIEW.md](SECURITY_REVIEW.md#where-these-stand-on-5-november-2026)) |
 

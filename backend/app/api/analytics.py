@@ -36,6 +36,7 @@ from app.schemas.analytics import (
     BreedStatsResponse,
     DonorStatsResponse,
     DonorTrendsResponse,
+    FunnelCoverage,
     FunnelResponse,
     FunnelStage,
     KPIResponse,
@@ -99,8 +100,10 @@ def get_trends(db: Session = Depends(get_db), current_user: User = Depends(requi
 
 @router.get("/funnel", response_model=FunnelResponse)
 def get_funnel(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
-    """Get IVF funnel metrics."""
-    return FunnelResponse(stages=[FunnelStage(**s) for s in _part(db, current_user, "ivf_funnel", "Funnel data")])
+    """The transfers' funnel (each stage part of the one before) and what the transfers record besides."""
+    stages = [FunnelStage(**s) for s in _part(db, current_user, "ivf_funnel", "Funnel data")]
+    coverage = _organization_analytics(db, current_user).get("transfer_coverage") or []
+    return FunnelResponse(stages=stages, coverage=[FunnelCoverage(**c) for c in coverage])
 
 
 # ── Protocol Analysis ────────────────────────────────────

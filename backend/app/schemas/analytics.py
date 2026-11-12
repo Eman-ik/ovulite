@@ -31,8 +31,11 @@ class KPIResponse(BaseModel):
     pregnant: int
     open: int
     pregnancy_rate: float | None
+    # SRS FR7.1: embryos transferred / embryos available, from the embryo records (None when none was available).
     embryo_utilization: float | None
     unique_embryos: int | None
+    embryos_available: int | None = None
+    embryos_transferred: int | None = None
     date_range: DateRange
     entity_counts: EntityCounts
     fresh_vs_frozen: dict[str, FreshFrozenStats] = {}
@@ -59,8 +62,17 @@ class FunnelStage(BaseModel):
     rate_from_previous: float | None = None
 
 
+class FunnelCoverage(BaseModel):
+    """An item recorded with a transfer, which is not a funnel stage: how many of the transfers record it."""
+
+    label: str
+    count: int
+    total: int
+
+
 class FunnelResponse(BaseModel):
     stages: list[FunnelStage]
+    coverage: list[FunnelCoverage] = []
 
 
 # ── Protocol Analysis ────────────────────────────────────

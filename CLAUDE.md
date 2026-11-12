@@ -139,6 +139,10 @@ entry to `.claude/launch.json` and use the preview tooling.
   locks the organization's row: that lock is what stops two simultaneous saves taking one embryo (live check in
   `tests/e2e/test_transfers.py`); keep it. The transfer form never writes `/embryos`: it chooses a Transferable embryo,
   and only the lab changes embryo records. The dashboard's default window ends at the latest transfer on or before today.
+- **Analytics funnel and utilization (SRS FR7.1, FR7.3):** `/analytics/funnel` holds only nested stages (transferred,
+  result recorded, pregnant); the CL measure and the linked embryo are its `coverage`, never stages. Embryo utilization
+  is embryos transferred over embryos available, from the embryo records (`embryo_use()` in
+  `app/services/analytics_data.py`); transfer rows alone cannot give it.
 - Pregnancy results are read with `normalize_pregnancy_result()` in `app/services/pregnancy_results.py` (whole
   values; "Non Pregnant"/"Not pregnant" are Open). Never test for the substring "pregnant": the old loaders did,
   and saved "Non Pregnant" as Pregnant.

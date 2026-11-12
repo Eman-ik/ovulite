@@ -147,7 +147,7 @@ def compute_analytics(df: "pd.DataFrame", results_arrive_within_days: int | None
     """
     from ml.analytics.biomarker_analysis import all_biomarker_sweetspots
     from ml.analytics.donor_analysis import breed_stats, donor_performance, donor_trends
-    from ml.analytics.kpi import compute_kpis, ivf_funnel, monthly_kpi_trends
+    from ml.analytics.kpi import compute_kpis, ivf_funnel, monthly_kpi_trends, transfer_coverage
     from ml.analytics.protocol_analysis import (
         protocol_logistic_regression,
         protocol_pregnancy_rates,
@@ -183,6 +183,7 @@ def compute_analytics(df: "pd.DataFrame", results_arrive_within_days: int | None
         "kpis": kpis,
         "monthly_trends": monthly,
         "ivf_funnel": funnel,
+        "transfer_coverage": transfer_coverage(df),
         "protocol_rates": protocol_rates.to_dict(orient="records"),
         "protocol_regression": protocol_lr,
         "protocol_importance": protocol_shap,

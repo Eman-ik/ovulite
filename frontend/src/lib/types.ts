@@ -234,8 +234,11 @@ export interface AnalyticsKPIResponse {
   pregnant: number;
   open: number;
   pregnancy_rate: number | null;
+  /** SRS FR7.1: embryos transferred ÷ embryos available, from the embryo records. */
   embryo_utilization: number | null;
   unique_embryos: number | null;
+  embryos_available?: number | null;
+  embryos_transferred?: number | null;
   date_range: AnalyticsDateRange;
   entity_counts: AnalyticsEntityCounts;
   fresh_vs_frozen: Record<string, AnalyticsFreshFrozenStats>;
@@ -262,6 +265,8 @@ export interface AnalyticsFunnelStage {
 
 export interface AnalyticsFunnelResponse {
   stages: AnalyticsFunnelStage[];
+  /** Items recorded with the transfers that are not funnel stages (CL measure, linked embryo). */
+  coverage?: { label: string; count: number; total: number }[];
 }
 
 export interface AnalyticsProtocolRate {

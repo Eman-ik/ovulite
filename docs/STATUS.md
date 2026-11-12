@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.6. |
-| **Version** | 1.14, 12 November 2026 (1.1 plus PLAN steps 0.2 to 0.6, 2.1, 1.1, 1.2, 2.2 and 2.3, and the documentation of 5 and 9 November; §7 has the latest test results) |
+| **Version** | 1.15, 12 November 2026 (1.1 plus PLAN steps 0.2 to 0.6, 2.1, 1.1, 1.2, 2.2 and 2.3 and the analytics funnel fix, and the documentation of 5 and 9 November; §7 has the latest test results) |
 | **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at `3b714d7` (PLAN step 2.1, pushed 10 November 2026) plus the first part of PLAN step 1.1. File paths below are on that branch. |
 | **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
 | **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
@@ -39,13 +39,13 @@ this repository has work towards the requirement which the development branch la
 | 4 Veterinary: transfer and insemination | 8 | 10 | 17 | 1 | 0 | 36 |
 | 5 Pregnancy prediction | 10 | 5 | 9 | 1 | 1 | 26 |
 | 6 Embryo grading | 6 | 3 | 6 | 3 | 2 | 20 |
-| 7 Dashboard, analytics and public results | 15 | 9 | 8 | 2 | 0 | 34 |
+| 7 Dashboard, analytics and public results | 16 | 8 | 8 | 2 | 0 | 34 |
 | 8 Quality control | 5 | 3 | 9 | 0 | 0 | 17 |
 | 9 Literature assistant | 10 | 2 | 2 | 3 | 0 | 17 |
 | 10 Reports, audit and export | 2 | 3 | 9 | 1 | 1 | 16 |
 | 11 Matching | 1 | 0 | 9 | 0 | 3 | 13 |
 | Non-functional | 23 | 22 | 11 | 24 | 1 | 81 |
-| **All requirements** | **111** | **91** | **120** | **36** | **10** | **368** |
+| **All requirements** | **112** | **90** | **120** | **36** | **10** | **368** |
 
 **The five gaps that matter most now**
 
@@ -136,7 +136,7 @@ worktree was removed on 2 November (§8).
 |---|---|---|
 | FR2.1 | Partly | Recipients are unique by farm and tag. Donors have no farm, so the importer writes the farm into the tag text to keep same-tag donors apart |
 | FR2.2 | Built | Donor, sire and recipient models carry these fields (not re-verified field by field) |
-| FR2.3 | Built | PLAN 2.2: a new transfer without an ET number is refused (422), a repeated one too (409; unique within the organization since migration `005`), and an edit cannot remove one (422). All 931 imported transfers have one. QA on 1 November had saved four without one. Regression, integration, live and browser checks pass |
+| FR2.3 | Built | PLAN 2.2: a new transfer without an ET number is refused (422), a repeated one too (409; unique within the organization since migration `005`), and an edit cannot remove one (422). All 931 imported transfers have one. QA on 1 November had saved four without one. The owner confirmed the rule on 12 November (DEC-88). Regression, integration, live and browser checks pass |
 | FR2.4 | Built | Links to another organization's records are refused on every write path (`76b538c`) |
 | FR2.5 | Partly | Case timeline with review flags. Since PLAN 1.1 the API's timeline includes the IVM stage (`53a68ae`), checked from donor to transfer; the transfer page does not draw the timeline's events yet, and undated events and thaws are not shown |
 | FR2.6 | Built | Donor and recipient history on the case (60% release) |
@@ -323,9 +323,9 @@ worktree was removed on 2 November (§8).
 
 | ID | Status | Evidence or gap |
 |---|---|---|
-| FR7.1 | Built | KPI cards from live records |
+| FR7.1 | Built | KPI cards from live records. Since 12 November embryo utilization follows BR7.1: embryos transferred over embryos available, from the embryo records (available: Transferable, Frozen, Assigned or Transferred; 931 of 931 on the development data). It used to divide every transfer by the embryos named in transfers, which read 101% on a copy where one transfer had no embryo |
 | FR7.2 | Built | Day / Week / Month; Day refused over a year |
-| FR7.3 | Partly | The dashboard's funnel: live births kept out of the steepest-drop claim. Found 12 November, not fixed: the analytics screen's "IVF / ET Funnel" puts "CL Verified" (transfers with a CL measure, 885) before "Transferred" (931), so on the development data it shows 105.2% "of previous stage"; a CL measure is a property of a transfer, not a step before it (PLAN §13) |
+| FR7.3 | Built | The dashboard's funnel: live births kept out of the steepest-drop claim. Since 12 November the analytics screen's funnel holds only stages that are part of the one before: transferred, first-check result recorded, pregnant (931, 919 and 263 on the development data); the CL measure and the linked embryo are listed as recorded with the transfers, not as stages. It had put "CL Verified" (885) before "Transferred" (931) and showed 105.2% "of previous stage" |
 | FR7.4 | Built | Filters on every panel, click-to-filter, removable chips |
 | FR7.5 | Built | Comparisons with counts and intervals; administrators and researchers only |
 | FR7.6 | Built | Wilson-interval verdicts (`frontend/src/lib/chartPalette.ts`) |

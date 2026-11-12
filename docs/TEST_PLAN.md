@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is tested, what "everything passes" means, where it stands today, and how it gets there. |
-| **Version** | 1.6, 12 November 2026 |
+| **Version** | 1.7, 12 November 2026 |
 | **Commands** | [RUNNING.md](RUNNING.md) §5. Results per requirement are in [STATUS.md](STATUS.md). |
 | **Changes** | Updated whenever a test layer, a known gap or a result changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -29,7 +29,7 @@ fail. Ovulite counts as passing only when all of these hold:
 |---|---|---:|---|
 | Unit | `backend/tests/unit/` | 86 | Single functions: passwords, tokens, validation |
 | Integration | `backend/tests/integration/` | 179 | The API through a test client, with an in-memory database |
-| Regression | `backend/tests/regression/` | 148 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals, the transfer rules, honest trends and rates |
+| Regression | `backend/tests/regression/` | 150 | Bugs and rules that must not come back: tenancy, retired features, errors that name no internals, the transfer rules, honest trends and rates |
 | Acceptance | `backend/tests/acceptance/` | 91 | SRS acceptance tests AT-1 to AT-10, and the SDS test plan's sections 5.1 to 5.4 (`test_sds_test_plan.py`), each naming its SRS requirement |
 | Live API, every role | `backend/tests/e2e/` | 39 (63 cases across roles) | A running backend on a copy of the real data, called as each role |
 | Screen walkthrough, every role | `frontend/e2e/walkthrough.mjs` | 290 screen visits | Every screen opened as each role, plus signed out: no crash, no blank page, no forbidden data |
