@@ -13,6 +13,9 @@ import pytest
 
 from .helpers import BASE, PASSWORD, STAFF, bearer, login, unique
 
+# CI runs the live checks with -m e2e: a file without this mark is left out there.
+pytestmark = pytest.mark.e2e
+
 APP = {"X-Ovulite-Request": "1"}
 
 
