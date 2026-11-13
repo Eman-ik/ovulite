@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.6, 13 November 2026 |
+| **Version** | 1.7, 14 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -177,6 +177,19 @@ The assistant answers from openly licensed papers; 61 are in `backend/resources/
 administrator calls `POST /literature/seed`. Answers are generated only when a local model runtime is available
 (Ollama with `qwen2.5:1.5b`; `docker-compose.literature.yml` runs one). Without it the assistant returns the retrieved
 passages.
+
+Docker does not run on this machine, so the local runtime is the way to try it here. Everything stays inside the
+project, in `.runtime/literature/` (ignored by git):
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe scripts\bootstrap_literature_runtime.py   # fetches llama.cpp and a public Qwen model, recording hashes
+.\scripts\start_literature_runtime.ps1                                 # serves it on 127.0.0.1:8012
+```
+
+Then start the backend with `LITERATURE_RAG_ENABLED=true` and `LITERATURE_GENERATION_PROVIDER=llama_cpp`.
+`scripts/smoke_literature_rag.py` asks it a few questions on a throwaway database and saves what it answered in
+`outputs/`. `scripts/build_literature_corpus.py` rebuilds the bundled papers from Europe PMC.
 
 ## 8. Troubleshooting
 

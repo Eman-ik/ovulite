@@ -79,7 +79,7 @@ class Recipient(OrganizationScopedMixin, Base):
         ),
         # tag_id is unique per organization AND farm, not org-wide — the same
         # tag number is legitimately reused for a different physical animal
-        # at a different farm (see scripts/ingest_et_data.py's
+        # at a different farm (see the retired CSV loader's
         # get_or_create_recipient, which has always matched this way).
         UniqueConstraint(
             "organization_id", "tag_id", "laboratory_id", name="uq_recipients_org_tag_lab"

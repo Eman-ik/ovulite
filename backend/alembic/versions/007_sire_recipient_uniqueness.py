@@ -7,7 +7,7 @@ no uniqueness constraint at all (not even the old global one). sires.name
 had no duplicates, so it gets the same UNIQUE(organization_id, name)
 treatment as donors/technicians/protocols.
 
-recipients.tag_id is different: scripts/ingest_et_data.py's
+recipients.tag_id is different: the retired CSV loader's
 get_or_create_recipient() has always matched on tag_id **+ farm_location**
 ("Recipients may share tag IDs across farms" — its own comment), because
 the same tag number can legitimately be reused for a different physical

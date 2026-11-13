@@ -31,6 +31,10 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
 - **The development database is the PostgreSQL cluster in `.devdb/`** inside this folder: port **15460**, 127.0.0.1
   only, holding the OVULITE_DATASETS import (931 transfers). The whole folder is ignored by git. `.devdb/README.md`
   has start/stop, the password files and how it was built. Work only in this folder (docs/DECISIONS.md DEC-55, DEC-65).
+- **Nothing is written outside this folder** (DEC-93, the owner's warning of 14 November): not `../`, not the user's
+  Downloads, not `%TEMP%`. Temporary scripts and logs go in `.work/` (ignored through `.git/info/exclude`); a headless
+  browser gets an explicit download folder under `frontend/e2e/out/` (`Page.setDownloadBehavior`), or Chrome saves
+  into the user's Downloads.
 - Do not use ports from 49152 up for local servers: Windows reserves ranges there after a reboot (55460 was taken
   this way, and `bind` then fails with "Permission denied"). Check `netsh interface ipv4 show excludedportrange protocol=tcp`.
 - On Windows, never pipe `pg_ctl start` into another command: the pipe stays open and the shell waits for ever.

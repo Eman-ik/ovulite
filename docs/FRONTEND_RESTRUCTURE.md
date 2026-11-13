@@ -81,7 +81,7 @@ Frontend, fixed in this restructure:
 
 Backend, recorded and **not** changed (out of scope):
 
-6. **`normalize_pc_result` in `backend/scripts/ingest_et_data.py` tests `"pregnant" in s` first**, so a source
+6. **`normalize_pc_result` in `backend/scripts/ingest_et_data.py` (deleted on 14 November 2026) tests `"pregnant" in s` first**, so a source
    value of "Non Pregnant" or "Not Pregnant" would be stored as **Pregnant**. The current cleaned CSV only
    contains `Open`, `Pregnant`, `Recheck` and blank, so no stored row is affected today; any new source that
    writes "Not Pregnant" would be.
