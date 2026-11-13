@@ -9,7 +9,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 
 from app.services.record_dates import check_record_date
 
@@ -43,10 +43,11 @@ class RecipientEvaluationBase(BaseModel):
 
 
 class RecipientEvaluationCreate(RecipientEvaluationBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class RecipientEvaluationUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     evaluation_date: Optional[date] = None
     technician_id: Optional[int] = None
     cl_present: Optional[bool] = None
@@ -86,6 +87,8 @@ class PregnancyCheckBase(BaseModel):
 
 
 class PregnancyCheckCreate(PregnancyCheckBase):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+
     @field_validator("check_date")
     @classmethod
     def validate_check_date(cls, v: date) -> date:
@@ -93,6 +96,7 @@ class PregnancyCheckCreate(PregnancyCheckBase):
 
 
 class PregnancyCheckUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     check_date: Optional[date] = None
     result: Optional[CheckResult] = None
     method: Optional[CheckMethod] = None
@@ -149,10 +153,11 @@ class CalvingRecordBase(CalvingRecordFields):
 
 
 class CalvingRecordCreate(CalvingRecordBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class CalvingRecordUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     calving_date: Optional[date] = None
     outcome: Optional[CalvingOutcome] = None
     calf_sex: Optional[CalfSex] = None
@@ -229,10 +234,11 @@ class ProtocolStepBase(BaseModel):
 
 
 class ProtocolStepCreate(ProtocolStepBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class ProtocolStepUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     day_offset: Optional[int] = Field(default=None, ge=-30, le=365)
     step_name: Optional[str] = None
     drug_name: Optional[str] = None
@@ -258,10 +264,11 @@ class EnrollmentBase(BaseModel):
 
 
 class EnrollmentCreate(EnrollmentBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class EnrollmentUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     start_date: Optional[date] = None
     status: Optional[EnrollmentStatus] = None
     withdrawn_reason: Optional[str] = None
@@ -326,6 +333,7 @@ class VetBoardResponse(BaseModel):
 
 class TreatmentLogCreate(BaseModel):
     """Record that a scheduled step was actually administered."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     step_id: int
     step_date: date

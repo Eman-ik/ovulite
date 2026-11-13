@@ -4,10 +4,10 @@ from decimal import Decimal
 from datetime import date, datetime
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, computed_field, model_validator
+from pydantic import BaseModel, Field, computed_field, model_validator, ConfigDict
 
 
-class IVFBatchBase(BaseModel):
+class IVFBatchFields(BaseModel):
     opu_id: int
     sire_id: Optional[int] = None
     ivf_date: Optional[date] = None
@@ -25,6 +25,11 @@ class IVFBatchBase(BaseModel):
     fertilization_medium: Optional[str] = None
     fertilization_hours: Optional[Decimal] = Field(default=None, ge=0, le=96)
     notes: Optional[str] = None
+
+
+class IVFBatchBase(IVFBatchFields):
+    """The rules a new record meets. Responses use the fields alone (PLAN 2.6, like ETTransferFields): a stored
+    row that breaks a rule written later must still be readable, not turn its list into a server error."""
 
     @model_validator(mode="after")
     def validate_counts(self) -> "IVFBatchBase":
@@ -50,10 +55,11 @@ class IVFBatchBase(BaseModel):
 
 
 class IVFBatchCreate(IVFBatchBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class IVFBatchUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     opu_id: Optional[int] = None
     sire_id: Optional[int] = None
     ivf_date: Optional[date] = None
@@ -73,7 +79,7 @@ class IVFBatchUpdate(BaseModel):
     notes: Optional[str] = None
 
 
-class IVFBatchResponse(IVFBatchBase):
+class IVFBatchResponse(IVFBatchFields):
     ivf_batch_id: int
     opu_donor_tag: Optional[str] = None
     opu_date: Optional[date] = None

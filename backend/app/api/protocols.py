@@ -11,6 +11,7 @@ from app.models.protocol import Protocol
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.protocol import ProtocolCreate, ProtocolResponse, ProtocolUpdate
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -66,7 +67,7 @@ def update_protocol(
     ).first()
     if not p:
         raise HTTPException(status_code=404, detail="Protocol not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in checked_changes(p, payload, ProtocolCreate).items():
         setattr(p, key, value)
     db.commit()
     db.refresh(p)

@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class PredictionInput(BaseModel):
@@ -12,6 +12,7 @@ class PredictionInput(BaseModel):
     These map to the canonical feature set from REQUIREMENTS §3.4.
     Required fields enforce the business rule that prediction cannot run on incomplete ET input.
     """
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     # Numeric features
     cl_measure_mm: float = Field(..., ge=0, le=50, description="CL diameter in mm")
@@ -154,10 +155,12 @@ class PredictionHistoryResponse(BaseModel):
 
 
 class PredictionOutcomeInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     actual_outcome: str = Field(pattern="^(Pregnant|Open)$")
 
 
 class PredictionSelectionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     selected: bool = True
 
 

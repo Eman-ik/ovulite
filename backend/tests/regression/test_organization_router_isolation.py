@@ -10,7 +10,8 @@ import pytest
 
 from .two_organizations import add_organization, add_user, headers, login
 
-INVITE = {"email": "invitee@example.com", "role": "admin", "expires_at": "2027-01-01T00:00:00Z"}
+# The server sets the expiry (7 days, PLAN 2.5); an expiry sent with the invitation is refused as unknown (SEC-14).
+INVITE = {"email": "invitee@example.com", "role": "admin"}
 
 
 @pytest.fixture

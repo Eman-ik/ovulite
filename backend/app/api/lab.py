@@ -47,6 +47,7 @@ from app.schemas.lab import (
     StatusChange,
     WorkflowStage,
 )
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -478,7 +479,7 @@ def update_observation(
     )
     if observation is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Observation not found in your organization")
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    for field, value in checked_changes(observation, payload, EmbryoObservationCreate).items():
         setattr(observation, field, value)
     db.commit()
     db.refresh(observation)
@@ -582,7 +583,7 @@ def update_ivm_batch(
     )
     if batch is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "IVM batch not found in your organization")
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    for field, value in checked_changes(batch, payload, IVMBatchCreate).items():
         setattr(batch, field, value)
     db.commit()
     db.refresh(batch)

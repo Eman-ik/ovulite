@@ -230,7 +230,6 @@ def sample_prediction_input():
         "embryo_grade": 1,
         "protocol_name": "CIDR",
         "donor_breed": "Holstein",
-        "sire_breed": "Angus",
         "fresh_or_frozen": "Fresh"
     }
 

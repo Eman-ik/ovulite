@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, ConfigDict
 
 # Ordered as the embryo moves through the lab, which is also the order the
 # frontend offers them in.
@@ -63,10 +63,11 @@ class EmbryoBase(BaseModel):
 
 
 class EmbryoCreate(EmbryoBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class EmbryoUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     donor_id: Optional[int] = None
     sire_id: Optional[int] = None
     opu_id: Optional[int] = None

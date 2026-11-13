@@ -8,7 +8,7 @@ given ET transfer — distinct from the Protocol template itself.
 from datetime import date, datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class ProtocolLogBase(BaseModel):
@@ -26,10 +26,11 @@ class ProtocolLogBase(BaseModel):
 
 
 class ProtocolLogCreate(ProtocolLogBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class ProtocolLogUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     transfer_id: Optional[int] = None
     protocol_id: Optional[int] = None
     enrollment_id: Optional[int] = None

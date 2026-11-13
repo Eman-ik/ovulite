@@ -14,6 +14,7 @@ from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.ivf_batch import IVFBatchCreate, IVFBatchResponse, IVFBatchUpdate
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -112,7 +113,7 @@ def update_ivf_batch(
     ).first()
     if not b:
         raise HTTPException(status_code=404, detail="IVF batch not found")
-    changes = payload.model_dump(exclude_unset=True)
+    changes = checked_changes(b, payload, IVFBatchCreate)
     # Older batches without an IVM batch stay editable; a change of OPU session or IVM batch must still match.
     if "opu_id" in changes or "ivm_batch_id" in changes:
         _check_ivm_stage(db, current_user.organization_id, changes.get("opu_id", b.opu_id),

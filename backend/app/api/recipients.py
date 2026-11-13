@@ -12,6 +12,7 @@ from app.models.recipient import Recipient
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.recipient import RecipientCreate, RecipientResponse, RecipientUpdate
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -80,7 +81,7 @@ def update_recipient(
     ).first()
     if not r:
         raise HTTPException(status_code=404, detail="Recipient not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in checked_changes(r, payload, RecipientCreate).items():
         setattr(r, key, value)
     db.commit()
     db.refresh(r)

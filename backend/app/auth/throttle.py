@@ -10,8 +10,10 @@ across usernames, or many addresses trying one username.
 Delays increase for an address that keeps coming back (FR1.22): the first time it reaches the limit it waits a minute,
 and each time it reaches it again within 15 minutes the wait doubles, up to 15 minutes. A username never waits more
 than the minute, so failures sent from elsewhere cannot keep a real user out for long (FR1.22's acceptance rule);
-the account lockout ends by itself after OVULITE_LOCKOUT_MINUTES, and administrators are alerted to lockouts. Sign-up counts every attempt (each one creates an account
-request); token refresh, Google sign-in and invitation links count only the refused ones.
+the account lockout ends by itself after OVULITE_LOCKOUT_MINUTES, and administrators are alerted to lockouts.
+
+Sign-up counts every attempt (each one creates an account request); token refresh, Google sign-in and invitation
+links count only the refused ones.
 
 The counts live in this process's memory. That is right for the single backend process production runs today; more
 than one process would need a shared store (Redis), and each would otherwise count on its own.

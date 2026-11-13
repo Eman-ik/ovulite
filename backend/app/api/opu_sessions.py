@@ -12,6 +12,7 @@ from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.opu_session import OPUSessionCreate, OPUSessionResponse, OPUSessionUpdate
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -79,7 +80,7 @@ def update_opu_session(
     ).first()
     if not s:
         raise HTTPException(status_code=404, detail="OPU session not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in checked_changes(s, payload, OPUSessionCreate).items():
         setattr(s, key, value)
     db.commit()
     db.refresh(s)

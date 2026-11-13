@@ -12,6 +12,7 @@ from app.models.protocol_log import ProtocolLog
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.protocol_log import ProtocolLogCreate, ProtocolLogResponse, ProtocolLogUpdate
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -69,7 +70,7 @@ def update_protocol_log(
     ).first()
     if not log:
         raise HTTPException(status_code=404, detail="Protocol log entry not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in checked_changes(log, payload, ProtocolLogCreate).items():
         setattr(log, key, value)
     db.commit()
     db.refresh(log)

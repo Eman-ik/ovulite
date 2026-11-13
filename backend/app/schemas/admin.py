@@ -23,6 +23,7 @@ def _validate_password(value: str) -> str:
 
 
 class AdminUserCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     username: str = Field(min_length=3, max_length=100)
     password: str
     role: str
@@ -40,6 +41,7 @@ class AdminUserUpdate(BaseModel):
     Bundling a password reset into a general update makes it impossible to audit
     "who changed whose password" separately from "who renamed whom".
     """
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     role: Optional[str] = None
     full_name: Optional[str] = None
@@ -50,6 +52,7 @@ class AdminUserUpdate(BaseModel):
 
 
 class AdminPasswordReset(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     new_password: str
     _password = field_validator("new_password")(lambda cls, v: _validate_password(v))
 
@@ -75,6 +78,7 @@ class AdminUserResponse(BaseModel):
 
 class AdminApproval(BaseModel):
     """Approving a sign-up. The account is a viewer unless a role is given here."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     role: Optional[str] = None
     _role = field_validator("role")(lambda cls, v: _validate_role(v))

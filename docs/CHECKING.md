@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.1, 13 November 2026 |
+| **Version** | 1.2, 13 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -54,6 +54,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | Token library (PyJWT) | Tokens signed and checked with PyJWT | Nothing to see on screen: signing in and staying signed in work as before. Its tests are `backend/tests/regression/test_token_library.py` |
 | Heat rule (DEC-90) | A blank Heat cell is stored as No | As `admin`, open any transfer whose workbook row has no Heat: **Heat observed** says No |
 | **2.5** Sign-in and sessions | Throttling, idle sign-out, the refresh cookie, invitations | **Everyone signs in once more** after this step. **Invitation:** as `admin`, **Settings › Users › Invite a member of staff**: an email and a role give a link, shown once. Open it in a private window: it names the role and email; choose a username and a password (a short one is refused), and the new account signs in at once. Open the link again: "already used". **Idle:** start the app with `-IdleTimeoutMinutes 2`, sign in, leave the mouse alone: after a minute a box counts down with **Stay signed in**; click it, then wait 2 minutes more: the sign-in page says you were signed out for inactivity. **Throttling:** type a wrong password 11 times within a minute: the 11th says "Too many attempts. Try again in N seconds" (sign-in from that computer then waits a minute). **Cookie:** browser developer tools › Application › Local Storage holds no token; Cookies for localhost:8000 hold `ovulite_refresh`, marked HttpOnly. **Lockouts:** lock `qa_research` (five wrong passwords), then as `admin` the dashboard's alerts say one account was locked in the last 24 hours |
+| **2.6** Integrity and error answers | Unknown fields refused; updates meet the rules of a new record; exports that say what they hold and run no formula; error answers with a request id | As `admin`, **Reports**, Download CSV for Transfers: the screen gives the row count; open the file in a text editor: it starts with lines beginning `#` (what it is, when, by whom, the filters, the rows). Set a date range and export Embryos: the `# Filters:` line names the OPU date range. The file is named with the date (`ovulite-transfers-<date>.csv`). Open it in Excel: text that began with `=` shows as text, with an apostrophe in the cell. Any table's **Export CSV** opens with the same kind of lines. In the browser's developer tools (Network), any refused request's answer has a `request_id`, and the same id is in its `X-Request-ID` header. The other parts have no screen of their own: their checks are `backend/tests/regression/test_integrity_and_errors.py` and the live checks |
 
 ## 4. Let the computer check it
 

@@ -46,6 +46,8 @@ check, the refusal that follows for a pregnant recipient); the administrator (da
 accepted (PLAN 2.5); the idle sign-out, run only when the app was started with `-IdleTimeoutMinutes 2`; and
 sign-in throttling, last, because sign-in from this computer then waits a minute. It refuses any database but
 the QA copy, and creates the QA logins it needs. Between users it clears the sign-in cookie as well as storage.
+The administrator's journey exports the transfers (PLAN 2.6); the browser saves the file in
+`e2e/out/journeys/downloads/`, never in your Downloads folder, and the journey reads it.
 
 ```bash
 npm run e2e:journeys

@@ -9,7 +9,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 EmbryoStatus = Literal[
     "In Culture", "Transferable", "Frozen", "Assigned", "Transferred", "Discarded"
@@ -34,11 +34,11 @@ class IVMBatchBase(BaseModel):
 
 
 class IVMBatchCreate(IVMBatchBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class IVMBatchUpdate(IVMBatchBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class IVMBatchResponse(IVMBatchBase):
@@ -69,10 +69,11 @@ class EmbryoObservationBase(BaseModel):
 
 
 class EmbryoObservationCreate(EmbryoObservationBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class EmbryoObservationUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     observation_date: Optional[date] = None
     stage: Optional[int] = Field(default=None, ge=1, le=9)
     grade: Optional[int] = Field(default=None, ge=1, le=4)
@@ -139,6 +140,7 @@ class InventoryResponse(BaseModel):
 
 
 class StatusChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     status: EmbryoStatus
     discarded_reason: Optional[str] = None
 
@@ -191,6 +193,7 @@ class OocyteGradeSummary(BaseModel):
 
 class OocyteGradeUpdate(BaseModel):
     """Just the grade tally — see the endpoint for why this is not a full PUT."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     grade_a_oocytes: Optional[int] = Field(default=None, ge=0, le=200)
     grade_b_oocytes: Optional[int] = Field(default=None, ge=0, le=200)

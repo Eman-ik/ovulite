@@ -3,10 +3,10 @@
 from datetime import date, datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field, computed_field, model_validator
+from pydantic import BaseModel, Field, computed_field, model_validator, ConfigDict
 
 
-class OPUSessionBase(BaseModel):
+class OPUSessionFields(BaseModel):
     donor_id: int
     opu_date: date
     technician_id: Optional[int] = None
@@ -24,6 +24,11 @@ class OPUSessionBase(BaseModel):
     degenerated_oocytes: Optional[int] = Field(default=None, ge=0, le=200)
     oocyte_morphology_notes: Optional[str] = None
     notes: Optional[str] = None
+
+
+class OPUSessionBase(OPUSessionFields):
+    """The rules a new record meets. Responses use the fields alone (PLAN 2.6, like ETTransferFields): a stored
+    row that breaks a rule written later must still be readable, not turn its list into a server error."""
 
     @model_validator(mode="after")
     def validate_oocyte_grades(self) -> "OPUSessionBase":
@@ -65,10 +70,11 @@ class OPUSessionBase(BaseModel):
 
 
 class OPUSessionCreate(OPUSessionBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class OPUSessionUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     donor_id: Optional[int] = None
     opu_date: Optional[date] = None
     technician_id: Optional[int] = None
@@ -85,7 +91,7 @@ class OPUSessionUpdate(BaseModel):
     notes: Optional[str] = None
 
 
-class OPUSessionResponse(OPUSessionBase):
+class OPUSessionResponse(OPUSessionFields):
     opu_id: int
     donor_tag: Optional[str] = None
     technician_name: Optional[str] = None

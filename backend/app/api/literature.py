@@ -1,3 +1,4 @@
+import logging
 import hashlib
 from typing import Literal
 
@@ -12,11 +13,13 @@ from app.models.literature import LiteratureDocument
 from app.models.user import User
 from app.services.literature_rag import answer_question, settings
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter()
 
 
 class DocumentInput(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     title: str = Field(min_length=3, max_length=500)
     authors: str = Field(min_length=2, max_length=1000)
     year: int = Field(ge=1900, le=2100)
@@ -27,7 +30,7 @@ class DocumentInput(BaseModel):
 
 
 class Question(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     question: str = Field(min_length=3, max_length=2000)
 
 
@@ -67,7 +70,14 @@ def add_document(payload: DocumentInput, db: Session = Depends(get_db),
 @router.post("/query")
 def query(payload: Question, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     rows = db.query(LiteratureDocument).filter_by(organization_id=organization(user)).all()
-    return answer_question(db, payload.question, rows)
+    try:
+        return answer_question(db, payload.question, rows)
+    except ValueError:
+        # An answer citing outside its sources, or a changed embedding model: a fixed message here, the detail in the
+        # log (SEC-18, PLAN step 2.6). The text of such errors used to be the answer.
+        logger.exception("Literature query failed")
+        raise HTTPException(502, "The literature assistant could not give an answer it can support with its sources. "
+                                 "Try again, or report it with the request id.")
 
 
 @router.get("/status")

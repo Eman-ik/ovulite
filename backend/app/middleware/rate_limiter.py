@@ -43,7 +43,9 @@ async def rate_limit_middleware(request: Request, call_next):
                 "detail": "Too many requests. Please retry later.",
                 "retry_after": _WINDOW_SECONDS,
                 "status_code": 429,
+                "request_id": getattr(request.state, "request_id", None),
             },
+            headers={"Retry-After": str(_WINDOW_SECONDS)},
         )
 
     bucket.append(now)

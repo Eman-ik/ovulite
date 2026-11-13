@@ -11,6 +11,7 @@ from app.models.technician import Technician
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.technician import TechnicianCreate, TechnicianResponse, TechnicianUpdate
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -66,7 +67,7 @@ def update_technician(
     ).first()
     if not t:
         raise HTTPException(status_code=404, detail="Technician not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in checked_changes(t, payload, TechnicianCreate).items():
         setattr(t, key, value)
     db.commit()
     db.refresh(t)

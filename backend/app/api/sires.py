@@ -12,6 +12,7 @@ from app.models.sire import Sire
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.sire import SireCreate, SireResponse, SireUpdate
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -70,7 +71,7 @@ def update_sire(
     ).first()
     if not sire:
         raise HTTPException(status_code=404, detail="Sire not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    for key, value in checked_changes(sire, payload, SireCreate).items():
         setattr(sire, key, value)
     db.commit()
     db.refresh(sire)

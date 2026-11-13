@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
 
 class OrganizationBase(BaseModel):
@@ -38,6 +38,7 @@ class OrganizationMembershipResponse(BaseModel):
 
 class OrganizationInvitationCreate(BaseModel):
     """An administrator invites a member of staff (FR1.19). The server sets the expiry: 7 days (SRS Appendix F)."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     email: EmailStr
     role: str

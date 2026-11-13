@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class TechnicianBase(BaseModel):
@@ -13,10 +13,11 @@ class TechnicianBase(BaseModel):
 
 
 class TechnicianCreate(TechnicianBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class TechnicianUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     name: Optional[str] = None
     role: Optional[str] = None
     active: Optional[bool] = None

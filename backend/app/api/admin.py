@@ -46,6 +46,7 @@ from app.schemas.admin import (
 )
 from app.schemas.common import PaginatedResponse
 from app.services.audit import record
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -194,7 +195,7 @@ def update_user(
     actor: User = Depends(require_role(*ADMIN_ROLES)),
 ):
     target = _owned(user_id, db, actor)
-    changes = payload.model_dump(exclude_unset=True)
+    changes = checked_changes(target, payload, AdminUserCreate)
     if changes.get("active") and target.approval_status != "approved":
         raise HTTPException(
             status_code=409,

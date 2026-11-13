@@ -25,6 +25,7 @@ from app.schemas.laboratory import (
     LaboratoryUpdate,
     LaboratoryUsage,
 )
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -132,7 +133,7 @@ def update_laboratory(
     current_user: User = Depends(require_role(*ADMIN_ROLES)),
 ):
     lab = _owned(laboratory_id, db, current_user)
-    changes = payload.model_dump(exclude_unset=True)
+    changes = checked_changes(lab, payload, LaboratoryCreate)
 
     new_name = changes.get("name")
     if new_name and new_name != lab.name:

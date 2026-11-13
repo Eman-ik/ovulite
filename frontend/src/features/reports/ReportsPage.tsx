@@ -51,9 +51,12 @@ export default function ReportsExportPage() {
       const blob = data as Blob;
       // Row count from the file itself, so the confirmation describes what was
       // actually written rather than what was requested.
+      // The file states its own row count in its opening "#" lines (FR10.7); counting lines would also count those,
+      // and break on a note that runs over several lines.
       const text = await blob.text();
-      const lines = text.trim().split("\n");
-      const rows = text.startsWith("no_rows_matched") ? 0 : Math.max(0, lines.length - 1);
+      const stated = text.match(/^# Rows: (\d+)$/m);
+      const lines = text.trim().split(/\r?\n/).filter((line) => !line.startsWith("#"));
+      const rows = stated ? Number(stated[1]) : lines[0] === "no_rows_matched" ? 0 : Math.max(0, lines.length - 1);
 
       const disposition = String(headers?.["content-disposition"] ?? "");
       const match = disposition.match(/filename="?([^";]+)"?/);
@@ -108,7 +111,8 @@ export default function ReportsExportPage() {
       <div className="dash-card">
         <h2 className="text-base font-semibold dash-heading">Date range</h2>
         <p className="mt-1 text-xs dash-muted">
-          Applies to transfers only; the embryo bank and OPU exports are complete inventories.
+          Transfers by their transfer date; embryos and OPU sessions by their OPU date (an embryo without one is left
+          out of a dated export). Every file states the range it used in its opening lines.
         </p>
         <div className="mt-3 flex flex-wrap gap-3">
           <label className="text-xs dash-muted">

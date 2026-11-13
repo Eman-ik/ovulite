@@ -7,7 +7,7 @@
 // Records that are not the subject of a journey (a fresh recipient, the lab's embryo) are made through the API first.
 // Exit code 0 when every step passes. The report and screenshots go to e2e/out/journeys/.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -121,6 +121,11 @@ const byId = (id) => `document.getElementById(${JSON.stringify(id)})`;
 const clickButton = (pattern) => evaluate(`(() => { const b = [...document.querySelectorAll('button, a')].find(x => ${pattern}.test(x.textContent));
   if (!b) return false; b.click(); return true; })()`);
 for (const domain of ["Page.enable", "Runtime.enable", "Network.enable"]) await send(domain);
+// Downloads go to this run's own folder (e2e/out/journeys), never to the user's Downloads: an export holds the
+// programme's records. e2e/out is ignored by git and not watched by the dev server.
+const DOWNLOADS = join(OUT, "downloads");
+mkdirSync(DOWNLOADS, { recursive: true });
+await send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: DOWNLOADS });
 
 // Ends the browser's session the hard way: its cookie (the refresh token, PLAN step 2.5) and its storage.
 async function forgetSession() {
@@ -253,6 +258,19 @@ check("this month, with a transfer awaiting its check, is marked incomplete (FR7
 await shot("7_admin_analytics");
 await open("/settings/users", /qa_vet/);
 check("sees the users, including the QA accounts", /qa_vet/.test(await text()));
+// Reports: the file says how many rows it holds (FR10.7, PLAN 2.6); the screen reports that number.
+const transferTotal = (await api("GET", "/transfers/?page_size=1")).data?.total;
+await open("/reports", /Download CSV/);
+await evaluate(`(() => { const card = [...document.querySelectorAll('h3')].find((h) => /^Transfers$/.test(h.textContent.trim()));
+  card?.closest('div.dash-card')?.querySelector('button')?.click(); return true; })()`);
+check("exports the transfers, and the screen gives the file's own row count (FR10.7)",
+  await waitText(new RegExp(`Downloaded ovulite-transfers-[\\d-]+\\.csv[\\s\\S]*${Number(transferTotal).toLocaleString("en-US")} rows`), 20000),
+  transferTotal);
+const downloaded = await until(async () => readdirSync(DOWNLOADS).some((name) => /^ovulite-transfers-[\d-]+\.csv$/.test(name)), 10000);
+const file = downloaded ? readdirSync(DOWNLOADS).find((name) => /^ovulite-transfers-[\d-]+\.csv$/.test(name)) : null;
+const exported = file ? readFileSync(join(DOWNLOADS, file), "utf8") : "";
+check("the file, saved in the run's own folder, says what it holds and how many rows (FR10.7)",
+  /^# Ovulite export: transfers/.test(exported) && new RegExp(`^# Rows: ${transferTotal}$`, "m").test(exported), file ?? "no file");
 check("no request was refused", refused.length === 0, refused.join(", "));
 
 // ── 4. The researcher ─────────────────────────────────────────────────────

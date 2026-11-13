@@ -12,6 +12,7 @@ from app.models.donor import Donor
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.donor import DonorCreate, DonorResponse, DonorUpdate
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -86,7 +87,7 @@ def update_donor(
     ).first()
     if not donor:
         raise HTTPException(status_code=404, detail="Donor not found")
-    update_data = payload.model_dump(exclude_unset=True)
+    update_data = checked_changes(donor, payload, DonorCreate)
     for key, value in update_data.items():
         setattr(donor, key, value)
     db.commit()

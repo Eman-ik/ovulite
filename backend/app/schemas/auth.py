@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class LoginRequest(BaseModel):
@@ -33,6 +33,7 @@ class TokenResponse(BaseModel):
 
 class PasswordChange(BaseModel):
     """A signed-in user changing their own password (SRS FR1.21)."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     current_password: str
     new_password: str
@@ -40,6 +41,7 @@ class PasswordChange(BaseModel):
 
 class RefreshTokenRequest(BaseModel):
     """Request body for token refresh, for clients without the cookie. The browser sends no body."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     refresh_token: str | None = None
 
@@ -55,6 +57,7 @@ class InvitationPreview(BaseModel):
 
 class InvitationAccept(BaseModel):
     """The invited person's own details; the role and email come from the invitation."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     username: str = Field(..., min_length=3, max_length=100, pattern=r"^[A-Za-z0-9_.@-]+$")
     full_name: str | None = Field(default=None, max_length=200)
@@ -63,6 +66,7 @@ class InvitationAccept(BaseModel):
 
 class GoogleAuthRequest(BaseModel):
     """Request body for Google Sign-In — the ID token from Google Identity Services."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     token: str
 

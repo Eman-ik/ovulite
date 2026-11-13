@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class ProtocolBase(BaseModel):
@@ -12,10 +12,11 @@ class ProtocolBase(BaseModel):
 
 
 class ProtocolCreate(ProtocolBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class ProtocolUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     name: Optional[str] = None
     description: Optional[str] = None
 

@@ -14,6 +14,7 @@ from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.embryo import EmbryoCreate, EmbryoResponse, EmbryoUpdate
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -103,7 +104,7 @@ def update_embryo(
     ).first()
     if not e:
         raise HTTPException(status_code=404, detail="Embryo not found")
-    values = payload.model_dump(exclude_unset=True)
+    values = checked_changes(e, payload, EmbryoCreate)
     if "opu_id" in values or "ivf_batch_id" in values:
         # Check the link as it will stand after this update, not just the fields sent.
         values["opu_id"], values["ivf_batch_id"] = _resolve_lab_links(

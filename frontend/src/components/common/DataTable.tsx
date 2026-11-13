@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Download, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorState, LoadingSkeleton } from "./states";
+import { AuthContext } from "@/contexts/auth";
 
 export interface Column<T> {
   key: string;
@@ -80,6 +81,7 @@ export function DataTable<T>({
   footnote,
 }: DataTableProps<T>) {
   const navigate = useNavigate();
+  const auth = useContext(AuthContext);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>(initialSort ?? null);
   const [page, setPage] = useState(1);
@@ -158,7 +160,19 @@ export function DataTable<T>({
       if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
       return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
-    const lines = [cols.map((c) => escape(c.header)).join(",")];
+    // What the file holds, in opening "#" lines (SRS FR10.7, PLAN 2.6): free of commas and quotes, so a spreadsheet
+    // keeps each in one cell and nothing in them can start a formula.
+    const plain = (text: string) => text.replace(/[,"\r\n]+/g, " ").trim();
+    const sortedBy = sort ? columns.find((c) => c.key === sort.key)?.header : undefined;
+    const description = [
+      `Ovulite table export: ${exportName}`,
+      `Generated: ${new Date().toISOString().slice(0, 19)}Z (UTC)${auth?.user ? ` by ${auth.user.username}` : ""}`,
+      `Filters: ${query.trim() ? `search ${query.trim()}` : "none: every row of the table"}`,
+      `Sorted by: ${sortedBy ? `${sortedBy} ${sort?.dir === "desc" ? "descending" : "ascending"}` : "as listed"}`,
+      `Rows: ${sorted.length}`,
+      "Text that begins with = + - or @ starts with an apostrophe so a spreadsheet does not run it as a formula",
+    ].map((line) => `# ${plain(line)}`);
+    const lines = [...description, cols.map((c) => escape(c.header)).join(",")];
     for (const row of sorted) lines.push(cols.map((c) => escape(c.value!(row))).join(","));
     const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);

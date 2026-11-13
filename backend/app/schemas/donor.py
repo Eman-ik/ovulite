@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class DonorBase(BaseModel):
@@ -15,10 +15,11 @@ class DonorBase(BaseModel):
 
 
 class DonorCreate(DonorBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class DonorUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     tag_id: Optional[str] = None
     breed: Optional[str] = None
     birth_weight_epd: Optional[Decimal] = None

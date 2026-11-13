@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class RecipientBase(BaseModel):
@@ -25,10 +25,11 @@ class RecipientBase(BaseModel):
 
 
 class RecipientCreate(RecipientBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class RecipientUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     tag_id: Optional[str] = None
     farm_location: Optional[str] = None
     laboratory_id: Optional[int] = None

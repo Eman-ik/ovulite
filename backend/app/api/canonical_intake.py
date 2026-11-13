@@ -4,7 +4,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -27,6 +27,7 @@ writer = require_role("admin", "organization_admin", "embryologist", "et team", 
 
 
 class Preview(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     filename: str = Field(min_length=1, max_length=200)
     csv_text: str = Field(min_length=1, max_length=5000000)
     mapping: dict[str, str]
@@ -40,6 +41,7 @@ class Preview(BaseModel):
 
 
 class Inspect(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     csv_text: str = Field(min_length=1, max_length=5000000)
 
 
@@ -168,6 +170,7 @@ def schema(user: User = Depends(writer)):
 
 
 class ManualInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     record: CanonicalET
     source_reference: str = Field(min_length=5, max_length=1000)
 

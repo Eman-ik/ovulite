@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -124,23 +125,6 @@ app = FastAPI(title="Ovulite API", version="0.1.0", lifespan=lifespan)
 
 register_exception_handlers(app)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://localhost:5175",
-        "http://localhost:5176",
-        "http://127.0.0.1:5173",
-        "http://127.0.0.1:5174",
-        "http://127.0.0.1:5175",
-        "http://127.0.0.1:5176",
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 # Who may reach each router at all (SRS §2.3.1). A route's own role check still applies on top, so a router-level
 # rule only ever narrows. Outsiders reach nothing here but sign-in, their own account and the health check (SEC-17,
 # DEC-21); veterinarians do not reach lab work (DEC-82); research views are for administrators and researchers (DEC-24).
@@ -181,24 +165,12 @@ app.include_router(canonical_intake_router, prefix="/intake", tags=["intake"], d
 app.include_router(case_timeline_router, prefix="/case-timeline", tags=["cases"], dependencies=STAFF_ONLY)
 
 
-@app.middleware("http")
-async def request_logging_middleware(request: Request, call_next):
-    """Log every request with method, path, status, duration, and a unique request_id."""
-    request_id = str(uuid.uuid4())
-    request.state.request_id = request_id
+_PLAIN_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
-    start = time.perf_counter()
-    response = await call_next(request)
-    duration_ms = round((time.perf_counter() - start) * 1000, 2)
-
-    logger.info(
-        "%s %s → %s (%.2fms)",
-        request.method,
-        request.url.path,
-        response.status_code,
-        duration_ms,
-    )
-    return response
+# Middleware order (SEC-18, PLAN step 2.6). Each one added wraps the ones added before it, so from the outside in:
+# CORS, request id and logging, the error catcher, the rate limiter. CORS used to sit inside the error catcher and the
+# rate limiter, so their answers (a generic 500, a 429) reached the browser without CORS headers and the screen said
+# "the server could not be reached". The request id is now set before anything can fail, and every answer carries it.
 
 
 @app.middleware("http")
@@ -209,3 +181,51 @@ async def rate_limit_http_middleware(request: Request, call_next):
 @app.middleware("http")
 async def error_handler_http_middleware(request: Request, call_next):
     return await error_handling_middleware(request, call_next)
+
+
+@app.middleware("http")
+async def request_logging_middleware(request: Request, call_next):
+    """Give every request an id, send it back as X-Request-ID, and log method, path, status and duration.
+
+    An id the caller sends (a proxy tracing a request through) is kept when it is plain: letters, digits, dots, dashes
+    and underscores, 64 at most. Anything else is replaced, so a header cannot write arbitrary text into the log.
+    """
+    offered = request.headers.get("x-request-id", "")
+    request_id = offered if _PLAIN_REQUEST_ID.fullmatch(offered) else str(uuid.uuid4())
+    request.state.request_id = request_id
+
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = round((time.perf_counter() - start) * 1000, 2)
+    response.headers["X-Request-ID"] = request_id
+
+    logger.info(
+        "%s %s → %s (%.2fms) [%s]",
+        request.method,
+        request.url.path,
+        response.status_code,
+        duration_ms,
+        request_id,
+    )
+    return response
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:5175",
+        "http://localhost:5176",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+        "http://127.0.0.1:5175",
+        "http://127.0.0.1:5176",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    # The screens may read these: the id to quote when reporting an error, how long a throttled sign-in waits, and an
+    # export's file name (without it the browser saved every export as ovulite-<dataset>.csv, undated).
+    expose_headers=["X-Request-ID", "Retry-After", "Content-Disposition"],
+)

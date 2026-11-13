@@ -102,12 +102,14 @@ class ETTransferNew(ETTransferCreate):
     without a recipient or an ET number must stay editable. The CL measure stays optional; the SRS does not
     require it. The ET number became required in PLAN step 2.2, as recommended in PLAN section 13.
     """
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     recipient_id: int
     et_number: int = Field(ge=1)
 
 
 class ETTransferUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     et_number: Optional[int] = None
     lab: Optional[str] = None
     satellite: Optional[str] = None

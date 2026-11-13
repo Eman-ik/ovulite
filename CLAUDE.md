@@ -115,20 +115,29 @@ entry to `.claude/launch.json` and use the preview tooling.
 ## Schema and API gotchas
 
 - Exception text never goes into a response (SEC-18): an endpoint raises a fixed message and logs the exception,
-  because driver and file errors name hosts and absolute paths. Keep the `except` blocks that do this: the error
-  middleware sits outside CORS, so its generic 500 reaches the browser as "unreachable". That, and
-  `value_error_handler` returning the text of any uncaught `ValueError`, are PLAN step 2.6.
+  because driver and file errors name hosts and absolute paths. Since PLAN 2.6 every error answer carries
+  `request_id` (and `X-Request-ID`), an uncaught `ValueError` answers a fixed message, a 422 lists `type`, `loc` and
+  `msg` only (`public_errors()` in `app/middleware/error_handler.py`), and CORS is the outermost middleware in
+  `app/main.py`, so a generic 500 reaches the browser readable. Keep CORS added last.
+- **Request bodies (PLAN 2.6, SEC-14).** Every request model has `model_config = ConfigDict(extra="forbid")`: an unknown
+  field is a 422, never dropped. `tests/regression/test_integrity_and_errors.py` fails on a new request model without
+  it. Partial updates go through `checked_changes(record, payload, XCreate)` (`app/services/update_rules.py`), which
+  applies the Create rules to the record as it would stand. Tests and fixtures must send only real fields.
 - "Similar cases" on a case page (`api/cases.py`) and in a prediction (`ml/predict.py`) are built from transfer records
   and are not the similar-image search removed under FR6.13. The general agent API and the floating "Ovulite Assistant"
   (canned text presented as a chat) are gone too (FR11.1, DEC-07).
 - Several `*Update` schemas (`OPUSessionUpdate`, `IVFBatchUpdate`, `EmbryoUpdate`, …) are
-  standalone `BaseModel`s, not subclasses of their `*Base`. A field missing from them is
-  **silently dropped on PUT** — the API returns 200 and saves nothing. Add new fields to the
-  Update model too.
+  standalone `BaseModel`s, not subclasses of their `*Base`. A field missing from them is now refused (422) on PUT
+  instead of being dropped silently. Add new fields to the Update model too.
 - Transfer responses use `ETTransferFields` (no rules); only `ETTransferBase`/`Create` carry the input
   validators. Response models used to inherit them, so one stored row breaking a rule made the whole list 500
   (without CORS headers, so the browser said "unreachable"). Stored rows that break a rule are returned with
-  `data_issues` naming it. Keep validators off response models. The frontend still reads the full list through
+  `data_issues` naming it. Keep validators off response models: OPU sessions, IVF batches and sites follow the same
+  split since PLAN 2.6 (`*Fields` for answers, `*Base` with the rules), and a test fails on a response model with rules
+  (embryos excepted: the database enforces the same ones).
+- **Exports (PLAN 2.6, FR10.7, FR10.11).** Every CSV, from `/reports/export/*` and from `DataTable`'s Export CSV, opens
+  with lines beginning `# ` (dataset, time, who, filters, `Rows: n`); read it with `comment="#"`. Text starting with
+  = + - @ gets a leading apostrophe (`safe_cell()`). The frontend still reads the full list through
   `useAllTransfers()` / `fetchAllPagesIsolating()`, which re-reads a failed page in smaller pages, drops only the
   refused rows and shows a banner with the count; against this backend no page fails, so it only matters with an
   older server.

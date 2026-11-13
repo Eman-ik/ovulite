@@ -12,6 +12,7 @@ from app.models.case_metadata import CaseMetadata, CaseAudit
 from app.models.intake_batch import TransferProvenance
 from app.models.organization import Organization
 
+from app.middleware.error_handler import public_errors
 from app.auth.dependencies import ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.donor import Donor
@@ -329,7 +330,8 @@ def update_transfer(
     try:
         ETTransferCreate.model_validate(combined)
     except ValidationError as error:
-        raise HTTPException(422, detail=jsonable_encoder(error.errors(), custom_encoder={ValueError: str}))
+        # Where and what, never the stored or sent value (SEC-18).
+        raise HTTPException(422, detail=public_errors(error.errors()))
     _validate_links(db, combined, current_user.organization_id, transfer_id)
     # Only a change of embryo is checked: the record's own embryo is Transferred, and editing must still work.
     new_embryo = payload.model_dump(exclude_unset=True).get("embryo_id", t.embryo_id)

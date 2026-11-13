@@ -66,7 +66,7 @@ def test_a_transfer_whose_embryo_is_transferred_stays_editable(client, auth_head
     assert client.put(f"/embryos/{embryo}", headers=auth_headers, json={"status": "Transferred"}).status_code == 200
     # The form sends the embryo it already has; that is not a second use of it.
     edited = client.put(f"/transfers/{transfer['transfer_id']}", headers=auth_headers,
-                        json={"embryo_id": embryo, "notes": "edited"})
+                        json={"embryo_id": embryo, "assistant_name": "edited"})
     assert edited.status_code == 200, edited.text
 
 

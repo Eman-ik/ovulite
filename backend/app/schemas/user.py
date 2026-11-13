@@ -3,11 +3,12 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, ConfigDict
 
 
 class UserCreate(BaseModel):
     """Schema for creating a new user."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     username: str
     password: str

@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from app.models.laboratory import SITE_TYPES
 
 
-class LaboratoryBase(BaseModel):
+class LaboratoryFields(BaseModel):
     name: str
     code: Optional[str] = None
     site_type: Optional[str] = None
@@ -20,6 +20,11 @@ class LaboratoryBase(BaseModel):
     contact_email: Optional[str] = None
     active: bool = True
     notes: Optional[str] = None
+
+
+class LaboratoryBase(LaboratoryFields):
+    """The rules a new record meets. Responses use the fields alone (PLAN 2.6, like ETTransferFields): a stored
+    row that breaks a rule written later must still be readable, not turn its list into a server error."""
 
     @field_validator("name")
     @classmethod
@@ -40,13 +45,14 @@ class LaboratoryBase(BaseModel):
 
 
 class LaboratoryCreate(LaboratoryBase):
-    pass
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
 
 class LaboratoryUpdate(BaseModel):
     """Every field optional, but each one that exists on the base must appear
     here too — a field missing from an Update schema is silently dropped on PUT.
     """
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     name: Optional[str] = None
     code: Optional[str] = None
@@ -68,7 +74,7 @@ class LaboratoryUpdate(BaseModel):
     )
 
 
-class LaboratoryResponse(LaboratoryBase):
+class LaboratoryResponse(LaboratoryFields):
     model_config = ConfigDict(from_attributes=True)
 
     laboratory_id: int

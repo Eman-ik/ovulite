@@ -93,7 +93,10 @@ def test_a_write_cannot_point_at_another_organizations_record(client, db_session
     # A missing record is refused with exactly the same answer, so the error says nothing about organization A.
     missing = client.request(method, url, headers=orgs["b_headers"], json={**base(b), field: 999999})
     discard_refused_changes(db_session)
-    assert (missing.status_code, missing.json()) == (foreign.status_code, foreign.json())
+    # Every answer carries its own request id (SEC-18); the rest must be the same.
+    def answer(r):
+        return r.status_code, {k: v for k, v in r.json().items() if k != "request_id"}
+    assert answer(missing) == answer(foreign)
 
     own = client.request(method, url, headers=orgs["b_headers"], json={**base(b), field: b[kind]})
     assert own.status_code in (200, 201), own.text

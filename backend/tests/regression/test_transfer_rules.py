@@ -148,7 +148,9 @@ def test_moving_a_transfer_to_an_unavailable_recipient_is_refused(client, auth_h
 
 def test_check_and_calving_dates_cannot_be_in_the_future(client, auth_headers):
     tr = _transfer(client, auth_headers, _recipient(client, auth_headers), on=_days_ago(290))
-    tomorrow = (TODAY + timedelta(days=1)).isoformat()
+    # Worked out when the test runs, not when the file loads: a full run that crossed midnight on 13 November made
+    # the load-time "tomorrow" today, and the check was rightly accepted.
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
     check = client.post(f"/vet/transfers/{tr['transfer_id']}/pregnancy-checks", headers=auth_headers,
                         json={"check_date": tomorrow, "result": "Pregnant"})
     calving = client.post(f"/vet/transfers/{tr['transfer_id']}/calving", headers=auth_headers,

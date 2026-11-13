@@ -55,6 +55,7 @@ from app.schemas.vet import (
     TreatmentLogCreate,
     VetBoardResponse,
 )
+from app.services.update_rules import checked_changes
 
 router = APIRouter()
 
@@ -330,7 +331,7 @@ def update_evaluation(
     if evaluation is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Evaluation not found in your organization")
 
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    for field, value in checked_changes(evaluation, payload, RecipientEvaluationCreate).items():
         setattr(evaluation, field, value)
     db.commit()
     db.refresh(evaluation)
@@ -427,7 +428,7 @@ def update_check(
     if check is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Check not found in your organization")
 
-    changes = payload.model_dump(exclude_unset=True)
+    changes = checked_changes(check, payload, PregnancyCheckCreate)
     transfer = _owned_transfer(db, check.transfer_id, current_user.organization_id)
     _refuse_check_before_transfer(changes.get("check_date", check.check_date), transfer)
     for field, value in changes.items():
@@ -514,7 +515,7 @@ def update_calving(
     )
     if record is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Calving record not found in your organization")
-    changes = payload.model_dump(exclude_unset=True)
+    changes = checked_changes(record, payload, CalvingRecordCreate)
     if changes.get("calving_date") is not None:
         # The same rules as a new calving; a moved date without an entered gestation recomputes it.
         transfer = _owned_transfer(db, record.transfer_id, current_user.organization_id)
@@ -743,7 +744,7 @@ def update_protocol_step(
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     step = _owned_step(db, step_id, current_user.organization_id)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    for field, value in checked_changes(step, payload, ProtocolStepCreate).items():
         setattr(step, field, value)
     db.commit()
     db.refresh(step)
@@ -830,7 +831,7 @@ def update_enrollment(
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     enrollment = _owned_enrollment(db, enrollment_id, current_user.organization_id)
-    values = payload.model_dump(exclude_unset=True)
+    values = checked_changes(enrollment, payload, EnrollmentCreate)
     if values.get("transfer_id") is not None:
         _owned_transfer(db, values["transfer_id"], current_user.organization_id)
     if values.get("status") == "Withdrawn" and not (
