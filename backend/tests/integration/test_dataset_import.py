@@ -260,6 +260,33 @@ def test_undated_losses_and_calvings_are_imported_without_a_date(db_session, pla
     assert {r.recorded_as for r in undated if r.outcome == "Abortion"} >= {"Abort 152 days", "Abort at 167 Day"}
 
 
+def test_clients_are_imported_and_linked(db_session, plan):
+    """Migration 023 (DEC-94): the 35 clients of clients.csv, 592 transfers and 9 farms linked to theirs. The six that
+    may be another client stay separate rows. Links that are empty on rows already in the database are filled."""
+    from app.models import Client, ETTransfer, Laboratory
+
+    org = Organization(name="Client test", slug="client-test")
+    db_session.add(org)
+    db_session.flush()
+    apply_plan(plan, db_session, org.organization_id)
+    clients = db_session.query(Client).filter_by(organization_id=org.organization_id).all()
+    assert len(clients) == 35 and len({c.code for c in clients}) == 35
+    assert {"CL-AHMAD", "CL-DAYZEE-FAHAD", "CL-FAIZAN-MAIDAN"} <= {c.code for c in clients}
+    linked = db_session.query(ETTransfer).filter(ETTransfer.organization_id == org.organization_id,
+                                                 ETTransfer.client_id.isnot(None))
+    assert linked.count() == 592
+    farms = db_session.query(Laboratory).filter(Laboratory.organization_id == org.organization_id,
+                                                Laboratory.client_id.isnot(None)).count()
+    assert farms == 9
+    # A database imported before migration 023 has transfers with no client: a repeat import links them.
+    for transfer in linked.limit(5):
+        transfer.client_id = None
+    db_session.flush()
+    again = apply_plan(plan, db_session, org.organization_id)
+    assert again.counts["et_transfers"]["filled"] == 5 and again.counts["clients"]["inserted"] == 0
+    assert linked.count() == 592
+
+
 def test_imported_transfers_list_through_the_api(client, auth_headers, admin_org_id, db_session, plan):
     apply_plan(plan, db_session, admin_org_id)
     response = client.get("/transfers/", params={"page_size": 100}, headers=auth_headers)

@@ -68,6 +68,21 @@ export interface Protocol {
   created_at: string;
 }
 
+/** GET /clients/: a client of the programme (migration 023). Contact details are filled for administrators only. */
+export interface Client {
+  client_id: number;
+  code: string | null;
+  name: string;
+  also_recorded_as: string | null;
+  active: boolean;
+  notes: string | null;
+  contact_name: string | null;
+  contact_phone: string | null;
+  contact_email: string | null;
+  transfers: number;
+  farms: string[];
+}
+
 export interface OPUSessionDonor {
   donor_id: number;
   tag_id: string | null;
@@ -150,7 +165,11 @@ export interface ETTransfer {
   et_number: number | null;
   lab: string | null;
   satellite: string | null;
+  /** The register's customer column, as recorded. Not the client. */
   customer_id: string | null;
+  /** The client the transfer was done for (migration 023). */
+  client_id?: number | null;
+  client_name?: string | null;
   et_date: string;
   farm_location: string | null;
   /** Site this record belongs to. `farm_location` is the imported free

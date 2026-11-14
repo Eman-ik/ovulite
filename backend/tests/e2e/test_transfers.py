@@ -210,3 +210,14 @@ def test_fr4_9_an_outcome_without_a_date_is_kept_as_written(client, headers, adm
                           json={"outcome": "Live Birth", "recorded_as": "Calved"})
     assert undated.status_code == 201, undated.text
     assert undated.json()["calving_date"] is None and undated.json()["date_basis"] == "not_recorded"
+
+
+def test_fr2_51_clients_are_records_linked_from_their_transfers(client, headers, admin):
+    """Migration 023 (DEC-94): the register's 35 clients are records; a transfer names its client, and only
+    administrators read a client's contact details. ET 854 was done for Ghani Dairies (CL-GHANI)."""
+    clients = client.get("/clients/", headers=headers["researcher"], params={"search": "CL-GHANI"}).json()["items"]
+    assert len(clients) == 1 and clients[0]["transfers"] >= 1 and clients[0]["contact_phone"] is None
+    imported = client.get("/transfers/", headers=admin, params={"et_number": 854}).json()["items"]
+    assert [t["client_id"] for t in imported] == [clients[0]["client_id"]] and imported[0]["client_name"]
+    total = client.get("/clients/", headers=admin, params={"page_size": 100}).json()["total"]
+    assert total >= 35

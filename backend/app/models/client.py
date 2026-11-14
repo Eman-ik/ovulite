@@ -1,0 +1,43 @@
+"""A client of the programme: the farm owner or buyer a transfer is done for (schema proposal change 4, migration 023,
+DEC-94; SRS FR2.51).
+
+The register names 35 clients, 28 of them on 592 transfers. Names are kept as recorded and are not unique: six
+clients may be another client under a different name ("ambiguous_client" review flags), and they stay separate rows
+until the review answers are applied (PLAN 5.4). A client is not the register's *customer* column
+(``et_transfers.customer_id``), which is a different field and keeps its own value.
+
+Contact details are personal data: only administrators read them (DATA_PROTECTION.md).
+"""
+from datetime import datetime
+from typing import TYPE_CHECKING, Optional
+
+from sqlalchemy import Boolean, String, Text, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+from app.models.mixins import OrganizationScopedMixin
+
+if TYPE_CHECKING:
+    from app.models.et_transfer import ETTransfer
+    from app.models.laboratory import Laboratory
+
+
+class Client(OrganizationScopedMixin, Base):
+    __tablename__ = "clients"
+    __table_args__ = (UniqueConstraint("organization_id", "code", name="uq_clients_org_code"),)
+
+    client_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    # The dataset's id (CL-...), unique in the organization when set.
+    code: Mapped[Optional[str]] = mapped_column(String(50))
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    also_recorded_as: Mapped[Optional[str]] = mapped_column(Text)
+    contact_name: Mapped[Optional[str]] = mapped_column(String(200))
+    contact_phone: Mapped[Optional[str]] = mapped_column(String(50))
+    contact_email: Mapped[Optional[str]] = mapped_column(String(200))
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+    transfers: Mapped[list["ETTransfer"]] = relationship(back_populates="client")
+    farms: Mapped[list["Laboratory"]] = relationship(back_populates="client")

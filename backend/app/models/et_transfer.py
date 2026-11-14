@@ -18,6 +18,7 @@ from app.database import Base
 from app.models.mixins import OrganizationScopedMixin
 
 if TYPE_CHECKING:
+    from app.models.client import Client
     from app.models.laboratory import Laboratory
     from app.models.embryo import Embryo
     from app.models.prediction import Prediction
@@ -43,6 +44,9 @@ class ETTransfer(OrganizationScopedMixin, Base):
     # Kept as the imported source record. New writes set laboratory_id;
     # see app/models/laboratory.py.
     farm_location: Mapped[Optional[str]] = mapped_column(String(200))
+    # The client the transfer was done for (migration 023). Not customer_id: that is the register's customer
+    # column, a different field, kept as recorded.
+    client_id: Mapped[Optional[int]] = mapped_column(ForeignKey("clients.client_id"), index=True)
     laboratory_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("laboratories.laboratory_id"), index=True
     )
@@ -91,6 +95,7 @@ class ETTransfer(OrganizationScopedMixin, Base):
 
     # Relationships
     laboratory: Mapped[Optional["Laboratory"]] = relationship(back_populates="transfers")
+    client: Mapped[Optional["Client"]] = relationship(back_populates="transfers")
     recipient: Mapped[Optional["Recipient"]] = relationship(
         back_populates="transfers"
     )

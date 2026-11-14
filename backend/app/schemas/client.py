@@ -1,0 +1,58 @@
+"""Pydantic schemas for clients (migration 023, SRS FR2.51)."""
+from datetime import datetime
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class ClientFields(BaseModel):
+    """A client as stored, with no input rules (responses use this, PLAN 2.6)."""
+
+    code: Optional[str] = None
+    name: str
+    also_recorded_as: Optional[str] = None
+    active: bool = True
+    notes: Optional[str] = None
+
+
+class ClientContact(BaseModel):
+    contact_name: Optional[str] = Field(default=None, max_length=200)
+    contact_phone: Optional[str] = Field(default=None, max_length=50)
+    contact_email: Optional[str] = Field(default=None, max_length=200)
+
+
+class ClientCreate(ClientContact):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    code: Optional[str] = Field(default=None, max_length=50)
+    name: str = Field(min_length=1, max_length=200)
+    also_recorded_as: Optional[str] = None
+    active: bool = True
+    notes: Optional[str] = None
+
+    @field_validator("name")
+    @classmethod
+    def name_is_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("A client needs a name")
+        return value.strip()
+
+
+class ClientUpdate(ClientContact):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    code: Optional[str] = Field(default=None, max_length=50)
+    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    also_recorded_as: Optional[str] = None
+    active: Optional[bool] = None
+    notes: Optional[str] = None
+
+
+class ClientResponse(ClientFields):
+    client_id: int
+    # Personal data (DATA_PROTECTION.md): filled for administrators only, empty for everyone else.
+    contact_name: Optional[str] = None
+    contact_phone: Optional[str] = None
+    contact_email: Optional[str] = None
+    transfers: int = 0
+    farms: list[str] = []
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None

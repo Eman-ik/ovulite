@@ -2,6 +2,7 @@ import api, { fetchAllPages, fetchAllPagesIsolating } from "@/lib/api";
 import { neighbours, reportSkipped } from "@/lib/skippedRecords";
 import { useApiQuery } from "@/lib/useApiQuery";
 import type {
+  Client,
   Donor,
   DonorSummary,
   Embryo,
@@ -48,6 +49,7 @@ export const useAllTransfers = () =>
     { staleMs: LIST_STALE }
   );
 export const useAllDonors = () => useList<Donor>("list:donors", "/donors/");
+export const useAllClients = () => useList<Client>("list:clients", "/clients/");
 export const useAllSires = () => useList<Sire>("list:sires", "/sires/");
 export const useAllRecipients = () => useList<Recipient>("list:recipients", "/recipients/");
 export const useAllEmbryos = () => useList<Embryo>("list:embryos", "/embryos/");

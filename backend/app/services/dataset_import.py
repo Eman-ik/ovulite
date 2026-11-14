@@ -36,7 +36,7 @@ from sqlalchemy import JSON, Boolean, CheckConstraint, Date, Integer, Numeric, S
 from sqlalchemy.orm import Session
 
 from app.models import (
-    CalvingRecord, CaseAudit, CaseMetadata, Donor, Embryo, ETTransfer, IntakeBatch, IVFBatch, Laboratory,
+    CalvingRecord, CaseAudit, CaseMetadata, Client, Donor, Embryo, ETTransfer, IntakeBatch, IVFBatch, Laboratory,
     OPUSession, OPUSessionDonor, PregnancyCheck, Protocol, ProtocolLog, RecipientEvaluation, Recipient, Sire,
     SynchronizationEnrollment, Technician, TransferProvenance,
 )
@@ -54,6 +54,7 @@ BATCH = "OVULITE_DATASETS"
 # own and are found through the transfer that used them.
 TABLES: list[tuple[str, type, tuple[str, ...]]] = [
     ("intake_batches", IntakeBatch, ("checksum",)),
+    ("clients", Client, ("code",)),
     ("laboratories", Laboratory, ("name",)),
     ("technicians", Technician, ("name",)),
     ("protocols", Protocol, ("name",)),
@@ -80,12 +81,17 @@ MODELS = {table: model for table, model, _ in TABLES}
 # Free-text columns written by the importer. They differ on rows that came from elsewhere, which is expected,
 # so they are filled when empty but never reported as conflicts.
 ANNOTATION_COLUMNS = {"notes", "description"}
+# Links a later migration added (023): the dataset is their only source, so a row already in the database gets them
+# when they are empty, without --fill-missing. A link that differs is still a conflict.
+LINKS_ADDED_LATER = {"et_transfers": {"client_id"}, "laboratories": {"client_id"}}
 # Columns that record the import itself rather than the animal, so a difference is not a conflict.
 NOT_COMPARED = {"intake_batches": None, "case_metadata": {"version", "updated_by"}}
 
 MAPPING = {
     "intake_batches": "One row per distinct set of CSVs (manifest checksum); raw_csv holds the manifest.",
-    "laboratories": "farms.csv. DayZee Farms is the laboratory; every other farm is a Farm site.",
+    "clients": "clients.csv, names as recorded (migration 023). Clients that may be another client stay separate rows.",
+    "laboratories": "farms.csv. DayZee Farms is the laboratory; every other farm is a Farm site; client_id is the "
+                    "client that owns it (clients.csv).",
     "technicians": "ET technicians (embryo_transfers.et_technician) and the OPU technician of lab sessions.",
     "protocols": "embryo_transfers.protocol, names as recorded.",
     "sires": "sires.csv, names as recorded. Possible duplicates are noted, never merged.",
@@ -109,7 +115,6 @@ MAPPING = {
 
 NOT_IMPORTED = {
     "animals.csv": "Index of donors and recipients; both are imported from their own files.",
-    "clients.csv": "No client table. The client is kept on each transfer's case metadata as recorded.",
     "client_orders.csv": "No order table.",
     "client_order_lines.csv": "No order table.",
     "client_pregnancy_reports.csv": "No report table. Lines that differ from the register are flagged on the transfer.",
@@ -289,10 +294,21 @@ def _plan_batch(plan: ImportPlan) -> None:
 
 
 def _plan_reference_data(plan: ImportPlan, farms: dict, load) -> None:
+    owner_of = {}
+    for c in load("clients.csv"):
+        plan.add("clients", c["client_id"], {
+            "code": c["client_id"],
+            "name": c["client_name"],
+            "also_recorded_as": _text(c["also_recorded_as"]),
+            "notes": _sentence(c["notes"], f"Dataset record {c['client_id']}."),
+        }, "clients.csv")
+        if c["farm_id"]:
+            owner_of.setdefault(c["farm_id"], c["client_id"])
     for farm_id, f in farms.items():
         plan.add("laboratories", farm_id, {
             "name": f["farm_name"],
             "code": farm_id,
+            "client_id": plan.ref("clients", owner_of.get(farm_id)),
             "site_type": "Laboratory" if farm_id == "DZF" else "Farm",
             "city": _text(f["location"]),
             "notes": _sentence(f"{f['farm_type']}." if f["farm_type"] else None,
@@ -528,6 +544,7 @@ def _plan_transfers(plan: ImportPlan, farms: dict, load, sources: dict, conflict
             "lab": _text(t["laboratory"]),
             "satellite": _text(t["satellite"]),
             "customer_id": _text(t["customer"]),
+            "client_id": plan.ref("clients", _text(t["client_id"])),
             "et_date": et_date,
             "farm_location": farm["farm_name"] if farm else None,
             "laboratory_id": plan.ref("laboratories", t["farm_id"]),
@@ -993,7 +1010,7 @@ def apply_plan(plan: ImportPlan, session: Session, organization_id: int, *, fill
                                                      "database": "keys differ", "dataset": ", ".join(changed)})
                         continue
                     if current is None:
-                        if fill_missing:
+                        if fill_missing or name in LINKS_ADDED_LATER.get(table_name, ()):
                             setattr(existing, name, value)
                             filled = True
                     elif name not in ANNOTATION_COLUMNS:

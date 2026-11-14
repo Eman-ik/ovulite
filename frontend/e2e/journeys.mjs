@@ -284,6 +284,10 @@ check("the funnel never exceeds 100% of the stage before (FR7.3)", shares.length
 check("this month, with a transfer awaiting its check, is marked incomplete (FR7.22)",
   awaiting.status === 201 && new RegExp(`${iso(0).slice(0, 7)}\\s*\\(incomplete\\)`).test(analytics), awaiting.status);
 await shot("7_admin_analytics");
+// Clients (migration 023): the register's clients by name, not the 3 values of the customer column.
+await open("/clients", /Clients/);
+check("lists the clients by name, linked from their transfers (FR2.51)",
+  await waitText(/Ghani Dairies[\s\S]*DayZee Farms|DayZee Farms[\s\S]*Ghani Dairies/, 15000));
 await open("/settings/users", /qa_vet/);
 check("sees the users, including the QA accounts", /qa_vet/.test(await text()));
 // Reports: the file says how many rows it holds (FR10.7, PLAN 2.6); the screen reports that number.

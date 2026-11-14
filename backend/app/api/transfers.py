@@ -127,6 +127,7 @@ def _build_detail(t: ETTransfer, open_questions: int = 0) -> dict:
     d["donor_breed"] = t.embryo.donor.breed if t.embryo and t.embryo.donor else None
     d["sire_name"] = t.embryo.sire.name if t.embryo and t.embryo.sire else None
     d["recipient_tag"] = t.recipient.tag_id if t.recipient else None
+    d["client_name"] = t.client.name if t.client else None
     d["technician_name"] = t.technician.name if t.technician else None
     d["protocol_name"] = t.protocol.name if t.protocol else None
     d["embryo_stage"] = t.embryo.stage if t.embryo else None
@@ -155,6 +156,7 @@ def list_transfers(
         joinedload(ETTransfer.embryo).joinedload(Embryo.donor),
         joinedload(ETTransfer.embryo).joinedload(Embryo.sire),
         joinedload(ETTransfer.recipient),
+        joinedload(ETTransfer.client),
         joinedload(ETTransfer.technician),
         joinedload(ETTransfer.protocol),
     ).filter(ETTransfer.organization_id == current_user.organization_id)
@@ -211,6 +213,7 @@ def get_transfer(
             joinedload(ETTransfer.embryo).joinedload(Embryo.donor),
             joinedload(ETTransfer.embryo).joinedload(Embryo.sire),
             joinedload(ETTransfer.recipient),
+            joinedload(ETTransfer.client),
             joinedload(ETTransfer.technician),
             joinedload(ETTransfer.protocol),
         )

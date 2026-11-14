@@ -69,6 +69,11 @@ ACCESS = {
     "GET /dashboard/performance": "AEVR",
     "GET /dashboard/pipeline": "AEVR",
     "GET /dashboard/trends": "AEVR",
+    # Clients (migration 023): staff read them, administrators keep them; contact details only for administrators.
+    "GET /clients/": "AEVR",
+    "POST /clients/": "A",
+    "GET /clients/{client_id}": "AEVR",
+    "PUT /clients/{client_id}": "A",
     "GET /donors/": "AEVR",
     "POST /donors/": "AE",
     "DELETE /donors/{donor_id}": "AE",

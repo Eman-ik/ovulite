@@ -181,7 +181,8 @@ export default function TransferDetailPage() {
               { label: "Heat observed", value: t?.heat_observed == null ? null : t.heat_observed ? `Yes${t.heat_day != null ? `, day ${t.heat_day}` : ""}` : "No" },
               { label: "CL", value: [t?.cl_side, c.cl_size_mm != null ? `${c.cl_size_mm} mm` : null].filter(Boolean).join(" · ") },
               { label: "Body condition score", value: t?.bc_score != null ? Number(t.bc_score) : null },
-              { label: "Client", value: t?.customer_id ? <EntityLink to={paths.client(t.customer_id)}>{t.customer_id}</EntityLink> : null },
+              { label: "Client", value: t?.client_id != null ? <EntityLink to={paths.client(t.client_id)}>{t.client_name ?? `Client #${t.client_id}`}</EntityLink> : null },
+              { label: "Customer (as recorded)", value: t?.customer_id ?? null },
             ]}
           />
         </Panel>

@@ -22,6 +22,7 @@ from app.api.vet import router as vet_router
 from app.api.lab import router as lab_router
 from app.api.audit import router as audit_router
 from app.api.reports import router as reports_router
+from app.api.clients import router as clients_router
 from app.api.donors import router as donors_router
 from app.api.embryos import router as embryos_router
 from app.api.import_data import router as import_router
@@ -135,6 +136,7 @@ ANALYSTS_ONLY = [Depends(require_role(*ANALYTICS_ROLES))]
 
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
 app.include_router(cases_router, prefix="/cases", tags=["cases"], dependencies=STAFF_ONLY)
+app.include_router(clients_router, prefix="/clients", tags=["clients"], dependencies=STAFF_ONLY)
 app.include_router(donors_router, prefix="/donors", tags=["donors"], dependencies=STAFF_ONLY)
 app.include_router(sires_router, prefix="/sires", tags=["sires"], dependencies=STAFF_ONLY)
 app.include_router(recipients_router, prefix="/recipients", tags=["recipients"], dependencies=STAFF_ONLY)

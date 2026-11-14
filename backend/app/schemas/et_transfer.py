@@ -35,6 +35,8 @@ class ETTransferFields(BaseModel):
     lab: Optional[str] = None
     satellite: Optional[str] = None
     customer_id: Optional[str] = None
+    # The client the transfer was done for (migration 023); customer_id above is the register's customer column.
+    client_id: Optional[int] = None
     et_date: date
     farm_location: Optional[str] = None
     # The site this record belongs to. ``farm_location`` above is the
@@ -130,6 +132,7 @@ class ETTransferUpdate(BaseModel):
     lab: Optional[str] = None
     satellite: Optional[str] = None
     customer_id: Optional[str] = None
+    client_id: Optional[int] = None
     et_date: Optional[date] = None
     farm_location: Optional[str] = None
     laboratory_id: Optional[int] = None
@@ -164,6 +167,7 @@ class ETTransferResponse(ETTransferFields):
 
 class ETTransferDetail(ETTransferResponse):
     """Extended response with joined entity names for table display."""
+    client_name: Optional[str] = None
     donor_tag: Optional[str] = None
     donor_breed: Optional[str] = None
     sire_name: Optional[str] = None

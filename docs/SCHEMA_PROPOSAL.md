@@ -1,6 +1,6 @@
 # Schema proposal: pooled OPU, undated outcomes, CL precision, clients and farms
 
-**Status: approved on 14 November 2026 (DEC-94), built one change at a time in the suggested order.** Changes 3, 1 and 2 are built (migrations `020_cl_measure_precision`, `021_opu_session_donors`, `022_undated_outcomes`); 4 is not yet. Alembic head today: `022_undated_outcomes`. The migration numbers below were written when the head was 018; the last one is 023 (clients).
+**Status: approved on 14 November 2026 (DEC-94), built one change at a time in the suggested order.** **All four are built** (migrations `020_cl_measure_precision`, `021_opu_session_donors`, `022_undated_outcomes`, `023_clients`, 14 and 15 November 2026). Alembic head today: `023_clients`. The migration numbers in the sections below were written when the head was 018.
 
 The numbers below come from the `OVULITE_DATASETS/` import into the isolated development database (931 transfers
 from `docs/dataset/ET Summary.ods`, imported 2026-10-30; report in
@@ -12,7 +12,7 @@ what the current schema cannot hold, what is lost because of that, and how to ch
 | 1 | Several donors per OPU session | 136 pooled sessions and 136 IVF batches are not imported | **Built: 021**, new table, `donor_id` nullable | Medium: per-donor statistics need a counting rule (decided: each donor, flagged) |
 | 2 | Calving and loss records without a date | 12 of 13 losses and all 10 calvings are not imported, so the live birth count is 0 | **Built: 022**, nullable date + `date_basis` | Medium: period views must say what they leave out |
 | 3 | CL size to 0.01 mm | 10 CL sizes are stored rounded (10.25 becomes 10.3) | **Built: 020**, NUMERIC(5,1) to (5,2) | Low |
-| 4 | Clients, and farms that belong to them | 28 clients on 592 transfers exist only as text in case metadata; the Clients page shows 3 groups | 023, `clients` table + foreign keys | Medium: 6 clients are ambiguous and must not be merged |
+| 4 | Clients, and farms that belong to them | 28 clients on 592 transfers exist only as text in case metadata; the Clients page shows 3 groups | **Built: 023**, `clients` table + foreign keys | Medium: 6 clients are ambiguous and must not be merged |
 
 They are independent and can be approved one at a time. Suggested order: 3, 1, 2, 4 (smallest first).
 
@@ -275,7 +275,7 @@ New foreign keys, all nullable:
   `(organization_id, farm_id, tag_id)` and the farm taken out of `tag_id`. That rewrites 385 donor tags, so it gets
   its own migration and review.
 
-### Migration `022_clients`
+### Migration `023_clients` (built 15 November 2026)
 
 1. Create `clients`. Add the two FK columns with indexes.
 2. Backfill from `clients.csv`: 35 rows, the 6 ambiguous ones as separate rows with their notes. Then set
@@ -284,6 +284,16 @@ New foreign keys, all nullable:
 3. Report: rows linked, rows left unlinked, ambiguous clients untouched.
 
 **Downgrade:** drop the FKs and the table. `case_metadata` still holds the original text.
+
+**As built.** Step 2's backfill is done by the importer, which reads `clients.csv`, rather than by the migration:
+a migration does not read dataset files, and CI builds its database the same way. Links a later migration added
+(`et_transfers.client_id`, `laboratories.client_id`) are filled on rows already in the database when they are
+empty, without `--fill-missing`; a link that differs is still reported. On the development database: 35 clients,
+592 transfers and 9 farms linked, the repeat import inserting nothing. The six clients that may be another client
+are separate rows; the owner's answers (for example Ahmad = Ahmed Masood) are applied with the other review
+answers (PLAN 5.4). `/clients` is read by staff and changed by administrators; contact details are blank for
+everyone but administrators. The Clients page and the analytics rate by client group by client, with the customer
+column kept as recorded. Phase 2 (`donors.farm_id`) is not done: it needs its own approval.
 
 ### Code impact
 

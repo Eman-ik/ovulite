@@ -13,18 +13,23 @@ import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, inDateRange } from "@/lib/format";
 import { tallyPregnancy, type PregnancyTally } from "@/lib/pregnancy";
-import { useAllDonors, useAllSires, useAllTransfers } from "@/lib/resources";
+import { useAllClients, useAllDonors, useAllSires, useAllTransfers } from "@/lib/resources";
 import type { ETTransferDetail } from "@/lib/types";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
 
 /**
- * A client is the free-text client reference recorded on each transfer
- * (customer_id). It is not an order and carries no requested quantities:
- * these pages count individual transfers and their recorded results only.
+ * A client is a client record (migration 023) that a transfer links to. It is
+ * not the register's customer column (customer_id), which is shown as recorded.
+ * It is not an order and carries no requested quantities: these pages count
+ * individual transfers and their recorded results only. Clients that may be
+ * another client are separate records until the review answers merge them.
  */
 
 interface ClientRow {
   id: string;
+  name: string;
+  note: string | null;
+  customers: string[];
   transfers: ETTransferDetail[];
   farms: string[];
   tally: PregnancyTally;
@@ -42,10 +47,13 @@ function useClientTransfers() {
   return { ...q, rows };
 }
 
-function summarise(id: string, transfers: ETTransferDetail[]): ClientRow {
+function summarise(id: string, name: string, note: string | null, transfers: ETTransferDetail[]): ClientRow {
   const dates = transfers.map((t) => t.et_date).filter(Boolean).sort();
   return {
     id,
+    name,
+    note,
+    customers: [...new Set(transfers.map((t) => t.customer_id).filter((c): c is string => Boolean(c)))].sort(),
     transfers,
     farms: [...new Set(transfers.map((t) => t.farm_location).filter((f): f is string => Boolean(f)))].sort(),
     tally: tallyPregnancy(transfers.map((t) => t.pc1_result)),
@@ -55,7 +63,7 @@ function summarise(id: string, transfers: ETTransferDetail[]): ClientRow {
 }
 
 const columns: Column<ClientRow>[] = [
-  { key: "client", header: "Client (as recorded)", value: (r) => r.id, cell: (r) => <EntityLink to={paths.client(r.id)}>{r.id}</EntityLink> },
+  { key: "client", header: "Client", value: (r) => r.name, cell: (r) => <EntityLink to={paths.client(r.id)}>{r.name}</EntityLink> },
   { key: "transfers", header: "Transfers", align: "right", value: (r) => r.transfers.length },
   { key: "farms", header: "Farms", value: (r) => r.farms.join(", ") },
   {
@@ -69,21 +77,26 @@ const columns: Column<ClientRow>[] = [
   { key: "pending", header: "No result yet", align: "right", value: (r) => r.tally.noResult },
   { key: "first", header: "First transfer", value: (r) => r.first, cell: (r) => fmtDate(r.first), hidden: true },
   { key: "last", header: "Last transfer", value: (r) => r.last, cell: (r) => fmtDate(r.last) },
+  { key: "customer", header: "Customer (as recorded)", value: (r) => r.customers.join(", "), hidden: true },
+  { key: "note", header: "Note", value: (r) => r.note },
 ];
 
 export function ClientsPage() {
   const q = useClientTransfers();
+  const records = useAllClients();
   const clients = useMemo(() => {
-    const groups = new Map<string, ETTransferDetail[]>();
+    const notes = new Map((records.data ?? []).map((c) => [c.client_id, c.notes]));
+    const groups = new Map<number, ETTransferDetail[]>();
     for (const t of q.rows) {
-      if (!t.customer_id) continue;
-      const list = groups.get(t.customer_id) ?? [];
+      if (t.client_id == null) continue;
+      const list = groups.get(t.client_id) ?? [];
       list.push(t);
-      groups.set(t.customer_id, list);
+      groups.set(t.client_id, list);
     }
-    return [...groups.entries()].map(([id, list]) => summarise(id, list));
-  }, [q.rows]);
-  const withoutClient = q.rows.filter((t) => !t.customer_id).length;
+    return [...groups.entries()].map(([id, list]) =>
+      summarise(String(id), list[0].client_name ?? `Client #${id}`, notes.get(id) ?? null, list));
+  }, [q.rows, records.data]);
+  const withoutClient = q.rows.filter((t) => t.client_id == null).length;
   const loading = q.loading && !q.data;
 
   return (
@@ -91,7 +104,7 @@ export function ClientsPage() {
       <PageHeader
         eyebrow="Farm operations"
         title="Clients"
-        description="Clients as recorded on each transfer. Counts are individual transfers with their recorded results; they are not orders and not client-reported pregnancy totals."
+        description="The client each transfer was done for. Counts are individual transfers with their recorded results; they are not orders and not client-reported pregnancy totals. Clients that may be another client stay separate until the review answers are applied."
         scope={{ farm: true, dates: true }}
       />
       <div className="grid gap-4 sm:grid-cols-3">
@@ -122,10 +135,15 @@ export function ClientDetailPage() {
   const { clientId } = useParams();
   const id = clientId ? decodeURIComponent(clientId) : "";
   const q = useClientTransfers();
+  const records = useAllClients();
   const donors = useAllDonors();
   const sires = useAllSires();
   const maps = useMemo(() => linkMaps(donors.data, sires.data), [donors.data, sires.data]);
-  const client = useMemo(() => summarise(id, q.rows.filter((t) => t.customer_id === id)), [q.rows, id]);
+  const record = records.data?.find((c) => String(c.client_id) === id);
+  const client = useMemo(
+    () => summarise(id, record?.name ?? `Client #${id}`, record?.notes ?? null, q.rows.filter((t) => String(t.client_id) === id)),
+    [q.rows, id, record]
+  );
 
   if (q.error) return <ErrorState message={q.error} onRetry={q.reload} />;
   if (q.loading && !q.data) return <div className="dash-card"><LoadingSkeleton rows={8} label="Loading client" /></div>;
@@ -134,8 +152,8 @@ export function ClientDetailPage() {
     <div className="space-y-5">
       <PageHeader
         eyebrow="Client"
-        title={id}
-        description="Transfers recorded under this client reference. Orders and requested quantities are not recorded in the system."
+        title={client.name}
+        description={[client.note, client.customers.length ? `Customer as recorded: ${client.customers.join(", ")}.` : null, "Orders and requested quantities are not recorded in the system."].filter(Boolean).join(" ")}
         scope={{ farm: true, dates: true }}
       />
       {client.transfers.length === 0 ? (
@@ -161,7 +179,7 @@ export function ClientDetailPage() {
           </Panel>
           <Panel title="Transfers">
             <DataTable
-              caption={`Transfers for ${id}`}
+              caption={`Transfers for ${client.name}`}
               rows={client.transfers}
               columns={transferColumns(maps)}
               rowKey={(t) => t.transfer_id}

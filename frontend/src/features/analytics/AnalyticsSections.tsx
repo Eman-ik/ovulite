@@ -29,6 +29,23 @@ function useScoped({ ignoreFarm = false }: { ignoreFarm?: boolean } = {}) {
   return { rows, loading: q.loading && !q.data, error: q.error };
 }
 
+/** By client (migration 023): the client's id is the key, because two clients may share a name. */
+function groupByClient(rows: ETTransferDetail[]): RateGroup[] {
+  const m = new Map<string, { label: string; list: ETTransferDetail[] }>();
+  for (const t of rows) {
+    const k = t.client_id != null ? String(t.client_id) : "";
+    const group = m.get(k) ?? { label: t.client_name ?? "Not recorded", list: [] };
+    group.list.push(t);
+    m.set(k, group);
+  }
+  return [...m.entries()].map(([k, g]) => ({
+    key: k || "Not recorded",
+    label: k ? g.label : "Not recorded",
+    href: k ? paths.client(k) : null,
+    results: g.list.map((t) => t.pc1_result),
+  }));
+}
+
 function groupBy(rows: ETTransferDetail[], key: (t: ETTransferDetail) => string | null | undefined, href?: (k: string) => string | null): RateGroup[] {
   const m = new Map<string, ETTransferDetail[]>();
   for (const t of rows) {
@@ -115,7 +132,7 @@ export function FarmAnalyticsPage() {
         <GroupRateTable caption="Pregnancy rate by farm" groupHeader="Farm" groups={groupBy(rows, (t) => t.farm_location, (k) => paths.farmLocation(k))} loading={loading} error={error} exportName="ovulite-rate-farm" />
       </Panel>
       <Panel title="Pregnancy rate by client">
-        <GroupRateTable caption="Pregnancy rate by client" groupHeader="Client" groups={groupBy(rows, (t) => t.customer_id, (k) => paths.client(k))} loading={loading} error={error} exportName="ovulite-rate-client" />
+        <GroupRateTable caption="Pregnancy rate by client" groupHeader="Client" groups={groupByClient(rows)} loading={loading} error={error} exportName="ovulite-rate-client" />
       </Panel>
     </div>
   );

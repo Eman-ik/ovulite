@@ -189,6 +189,7 @@ _PENDING_KEY = "ovulite_audit_pending"
 _LOGIN_BOOKKEEPING = {"last_login", "failed_login_count", "locked_until"}
 
 AUDITED_TABLES = {
+    "clients": "client",
     "donors": "donor",
     "sires": "sire",
     "embryos": "embryo",
