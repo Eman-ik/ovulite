@@ -21,7 +21,8 @@ router = APIRouter()
 
 def _build_detail(b: IVFBatch) -> dict:
     d = {c.name: getattr(b, c.name) for c in b.__table__.columns}
-    d["opu_donor_tag"] = b.opu_session.donor.tag_id if b.opu_session and b.opu_session.donor else None
+    # The donor's tag, or for a pooled session every tag and "(pooled)" (DEC-94).
+    d["opu_donor_tag"] = b.opu_session.donor_label if b.opu_session else None
     d["opu_date"] = b.opu_session.opu_date if b.opu_session else None
     d["sire_name"] = b.sire.name if b.sire else None
     d["embryologist_name"] = b.embryologist.name if b.embryologist else None
@@ -31,6 +32,7 @@ def _build_detail(b: IVFBatch) -> dict:
 def _with_joins(db: Session):
     return db.query(IVFBatch).options(
         joinedload(IVFBatch.opu_session).joinedload(OPUSession.donor),
+        joinedload(IVFBatch.opu_session).selectinload(OPUSession.donor_links),
         joinedload(IVFBatch.sire),
         joinedload(IVFBatch.embryologist),
     )

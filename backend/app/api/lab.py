@@ -27,6 +27,7 @@ from app.models.et_transfer import ETTransfer
 from app.models.ivf_batch import IVFBatch
 from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
+from app.models.opu_session_donor import OPUSessionDonor
 from app.models.technician import Technician
 from app.models.user import User
 from app.schemas.lab import (
@@ -519,7 +520,7 @@ def processing(
     )
     return OocyteGradeSummary(
         opu_id=session.opu_id,
-        donor_tag=session.donor.tag_id if session.donor else None,
+        donor_tag=session.donor_label,
         opu_date=session.opu_date,
         oocytes_recovered=session.oocytes_recovered,
         grade_a_oocytes=session.grade_a_oocytes,
@@ -610,11 +611,15 @@ def donor_summary(
     if donor is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Donor not found in your organization")
 
+    # Every session the donor was part of: a pooled one counts whole for each of its donors, and is flagged
+    # (the owner's rule, DEC-94; SRS FR3.9, OI-6). Its totals are the session's, never split.
     sessions = (
         db.query(OPUSession)
-        .filter(OPUSession.organization_id == org_id, OPUSession.donor_id == donor_id)
+        .filter(OPUSession.organization_id == org_id,
+                OPUSession.donor_links.any(OPUSessionDonor.donor_id == donor_id))
         .all()
     )
+    pooled = [s for s in sessions if s.pooled]
     embryos = (
         db.query(Embryo).filter(Embryo.organization_id == org_id, Embryo.donor_id == donor_id).all()
     )
@@ -635,6 +640,8 @@ def donor_summary(
         "parity": donor.parity,
         "reproductive_status": donor.reproductive_status,
         "opu_sessions": len(sessions),
+        "pooled_sessions": len(pooled),
+        "oocytes_recovered_in_pooled_sessions": sum(s.oocytes_recovered or 0 for s in pooled) if pooled else None,
         "oocytes_recovered_total": sum(recovered) if recovered else None,
         "oocytes_recovered_sessions_with_data": len(recovered),
         "mean_oocytes_per_session": round(sum(recovered) / len(recovered), 1) if recovered else None,
@@ -647,6 +654,8 @@ def donor_summary(
             "No composite score is reported: weighting recovery, blastocyst and pregnancy rates "
             "into one number would be an invented metric, and blastocyst counts are null for "
             "every batch in this dataset. Pregnancy rate is withheld below 5 resolved transfers."
+            + (f" {len(pooled)} of the OPU sessions were pooled with another donor: their oocytes are the whole "
+               "session's, counted for each of its donors, never split." if pooled else "")
         ),
     }
 

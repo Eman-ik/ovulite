@@ -1,6 +1,6 @@
 # Schema proposal: pooled OPU, undated outcomes, CL precision, clients and farms
 
-**Status: approved on 14 November 2026 (DEC-94), built one change at a time in the suggested order.** Change 3 is built (migration `020_cl_measure_precision`); 1, 2 and 4 are not yet. Alembic head today: `020_cl_measure_precision`. The migration numbers below were written when the head was 018; the next ones are 021 (pooled sessions), 022 (undated outcomes) and 023 (clients).
+**Status: approved on 14 November 2026 (DEC-94), built one change at a time in the suggested order.** Changes 3 and 1 are built (migrations `020_cl_measure_precision`, `021_opu_session_donors`); 2 and 4 are not yet. Alembic head today: `021_opu_session_donors`. The migration numbers below were written when the head was 018; the next ones are 022 (undated outcomes) and 023 (clients).
 
 The numbers below come from the `OVULITE_DATASETS/` import into the isolated development database (931 transfers
 from `docs/dataset/ET Summary.ods`, imported 2026-10-30; report in
@@ -9,7 +9,7 @@ what the current schema cannot hold, what is lost because of that, and how to ch
 
 | # | Change | What the current schema loses | Migration | Risk |
 |---|---|---|---|---|
-| 1 | Several donors per OPU session | 136 pooled sessions and 136 IVF batches are not imported | 021, new table, `donor_id` nullable | Medium: per-donor statistics need a counting rule (decided: each donor, flagged) |
+| 1 | Several donors per OPU session | 136 pooled sessions and 136 IVF batches are not imported | **Built: 021**, new table, `donor_id` nullable | Medium: per-donor statistics need a counting rule (decided: each donor, flagged) |
 | 2 | Calving and loss records without a date | 12 of 13 losses and all 10 calvings are not imported, so the live birth count is 0 | 022, nullable date + `date_basis` | Medium: period views must say what they leave out |
 | 3 | CL size to 0.01 mm | 10 CL sizes are stored rounded (10.25 becomes 10.3) | **Built: 020**, NUMERIC(5,1) to (5,2) | Low |
 | 4 | Clients, and farms that belong to them | 28 clients on 592 transfers exist only as text in case metadata; the Clients page shows 3 groups | 023, `clients` table + foreign keys | Medium: 6 clients are ambiguous and must not be merged |
@@ -54,7 +54,7 @@ dropped, so existing single-donor code keeps working. Session totals (`oocytes_r
 Rejected alternative: keeping `donor_id NOT NULL` and storing the first donor. It credits one cow with oocytes that
 partly came from another, and every per-donor yield would be wrong without saying so.
 
-### Migration `019_opu_session_donors`
+### Migration `021_opu_session_donors` (built 15 November 2026)
 
 1. Create the table.
 2. Backfill one row (`position` 1) per existing session from `opu_sessions.donor_id`, copying `organization_id`.
@@ -64,6 +64,17 @@ partly came from another, and every per-donor yield would be wrong without sayin
    `donors`, which is cheap because `donor_id` is already unique.
 
 **Downgrade** refuses if any session has more than one donor. Otherwise it restores `NOT NULL` and drops the table.
+
+**As built.** Step 4's composite foreign key is not added: the central guard (`app/services/tenancy.py`) already
+refuses a donor row whose session or donor belongs to another organization, on every flush. A listener
+(`app/models/opu_session_donor.py`) gives a session saved with a `donor_id` and no donor rows its row, so code that
+writes one donor (the case intake, tests) keeps working. The importer finds a session again by its set of donors
+and its date, which is unique for all 272 dated sessions: 135 pooled sessions, 270 donor rows and 134 IVF batches
+were added to the development database, the repeat import inserted nothing, and the 2 undated sessions and their
+2 IVF batches stay held. The donor filters (session list, dashboard, donor summary, the lab's donor table) count a
+pooled session whole for each donor and say so; both OPU forms take a second donor ("Pooled with"), so an edit
+keeps both. Tried on a copy of the development database (up, import twice, downgrade refused while pooled
+sessions exist), on a fresh database as CI builds it, and up-down-up on an empty one.
 
 ### Code impact
 

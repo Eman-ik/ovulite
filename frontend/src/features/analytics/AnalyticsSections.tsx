@@ -148,15 +148,21 @@ export function LabAnalyticsPage() {
   const opu = useMemo(() => (opuQ.data ?? []).filter((o) => inDateRange(o.opu_date, dateFrom, dateTo)), [opuQ.data, dateFrom, dateTo]);
   const ivf = useMemo(() => (ivfQ.data ?? []).filter((b) => inDateRange(b.ivf_date ?? b.opu_date, dateFrom, dateTo)), [ivfQ.data, dateFrom, dateTo]);
   const donors = useMemo(() => {
-    const m = new Map<number, { id: number; tag: string; sessions: number; withCount: number; oocytes: number }>();
+    const m = new Map<number, { id: number; tag: string; sessions: number; pooled: number; withCount: number; oocytes: number }>();
     for (const o of opu) {
-      const d = m.get(o.donor_id) ?? { id: o.donor_id, tag: o.donor_tag ?? `#${o.donor_id}`, sessions: 0, withCount: 0, oocytes: 0 };
-      d.sessions += 1;
-      if (o.oocytes_recovered != null) {
-        d.withCount += 1;
-        d.oocytes += o.oocytes_recovered;
+      // A pooled session counts whole for each of its donors, and is flagged (the owner's rule, DEC-94).
+      const owners = o.donors?.length ? o.donors : o.donor_id != null ? [{ donor_id: o.donor_id, tag_id: o.donor_tag }] : [];
+      for (const owner of owners) {
+        const d = m.get(owner.donor_id)
+          ?? { id: owner.donor_id, tag: owner.tag_id ?? `#${owner.donor_id}`, sessions: 0, pooled: 0, withCount: 0, oocytes: 0 };
+        d.sessions += 1;
+        if (o.pooled) d.pooled += 1;
+        if (o.oocytes_recovered != null) {
+          d.withCount += 1;
+          d.oocytes += o.oocytes_recovered;
+        }
+        m.set(owner.donor_id, d);
       }
-      m.set(o.donor_id, d);
     }
     return [...m.values()];
   }, [opu]);
@@ -179,7 +185,7 @@ export function LabAnalyticsPage() {
         />
       </div>
       <Panel title="Production stages">{loading ? <LoadingSkeleton rows={4} /> : <LabFunnel batches={ivf} />}</Panel>
-      <Panel title="Donor production" description="Oocytes per session averages only the sessions that recorded a count.">
+      <Panel title="Donor production" description="Oocytes per session averages only the sessions that recorded a count. A pooled session (two donors' oocytes collected together) counts whole for each of its donors: its totals are never split.">
         <DataTable
           caption="Donor production"
           rows={loading ? undefined : donors}
@@ -192,7 +198,7 @@ export function LabAnalyticsPage() {
           emptyTitle="No OPU sessions in range"
           columns={[
             { key: "donor", header: "Donor", value: (d) => d.tag, cell: (d) => <EntityLink mono to={paths.donor(d.id)}>{d.tag}</EntityLink> },
-            { key: "sessions", header: "Sessions", align: "right", value: (d) => d.sessions },
+            { key: "sessions", header: "Sessions", align: "right", value: (d) => d.sessions, cell: (d) => (d.pooled ? `${d.sessions} (${d.pooled} pooled)` : d.sessions) },
             { key: "oocytes", header: "Oocytes recovered", align: "right", value: (d) => (d.withCount ? d.oocytes : null) },
             { key: "mean", header: "Per session", align: "right", value: (d) => (d.withCount ? d.oocytes / d.withCount : null), cell: (d) => (d.withCount ? `${fmtNumber(d.oocytes / d.withCount, 1)} (${d.withCount} counted)` : null) },
           ]}

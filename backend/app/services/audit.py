@@ -195,6 +195,7 @@ AUDITED_TABLES = {
     "recipients": "recipient",
     "et_transfers": "et_transfer",
     "opu_sessions": "opu_session",
+    "opu_session_donors": "opu_session_donor",
     "ivf_batches": "ivf_batch",
     "ivm_batches": "ivm_batch",
     "protocols": "protocol",

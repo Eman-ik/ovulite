@@ -207,7 +207,8 @@ def export(
         {
             "opu_id": s.opu_id,
             "opu_date": s.opu_date,
-            "donor_tag": s.donor.tag_id if s.donor else None,
+            "donor_tag": s.donor_label,
+            "pooled": "yes" if s.pooled else "no",
             "farm_location": s.farm_location,
             "total_follicles": s.total_follicles,
             "oocytes_recovered": s.oocytes_recovered,

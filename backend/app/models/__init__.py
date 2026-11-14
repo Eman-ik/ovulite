@@ -12,6 +12,7 @@ from app.models.laboratory import Laboratory
 from app.models.ivm_batch import IVMBatch
 from app.models.embryo_observation import EmbryoObservation
 from app.models.opu_session import OPUSession
+from app.models.opu_session_donor import OPUSessionDonor
 from app.models.organization import Organization, OrganizationInvitation, OrganizationMembership
 from app.models.prediction import Prediction
 from app.models.protocol import Protocol
@@ -45,6 +46,7 @@ __all__ = [
     "IVMBatch",
     "EmbryoObservation",
     "OPUSession",
+    "OPUSessionDonor",
     "Organization",
     "OrganizationInvitation",
     "OrganizationMembership",

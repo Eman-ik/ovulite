@@ -167,6 +167,20 @@ check("records the embryo the veterinarian will choose (through the API, set-up)
 await open("/lab", /Laboratory|IVF|OPU/);
 check("opens the laboratory with no request refused", refused.length === 0, refused.join(", "));
 await shot("1_embryologist_lab");
+// Pooled OPU sessions (migration 021, DEC-94): two donors' oocytes collected together, listed with both tags.
+await open("/opu", /OPU|Sessions/);
+check("lists the workbook's pooled OPU sessions with both donors (FR3.12)", await waitText(/\+ [^\n]*\(pooled\)/, 15000));
+let pooledSession = null;
+for (let page = 1; !pooledSession && page <= 10; page++) {
+  const listed = (await api("GET", `/opu-sessions/?page=${page}&page_size=100`)).data;
+  pooledSession = listed?.items?.find((s) => s.pooled) ?? null;
+  if (!listed || page >= listed.pages) break;
+}
+// The label is styled in capitals, and innerText reports it so.
+await open(`/opu/${pooledSession?.opu_id}`, /Donors \(pooled\)/i);
+const pooledPage = await text();
+check("a pooled session's page names each of its donors (FR3.12)",
+  /Donors \(pooled\)/i.test(pooledPage) && (pooledSession?.donors ?? []).every((d) => pooledPage.includes(d.tag_id)), pooledSession?.opu_id);
 
 // ── 2. The veterinarian ───────────────────────────────────────────────────
 journey = "Veterinarian";
@@ -286,6 +300,9 @@ refused.length = 0;
 check("signs in and lands on the dashboard", (await signIn("qa_research", PASSWORD)) === "/dashboard");
 await open("/analytics", /Transfer Funnel/);
 check("reads the analytics", /Transfer Funnel/.test(await text()));
+await open("/analytics/lab", /Donor production/);
+check("donor production counts a pooled session for each donor and says so (FR3.9, DEC-94)",
+  await waitText(/\d+ \(\d+ pooled\)/, 15000));
 await open(`/transfers/${saved?.transfer_id}`, new RegExp(`ET ${etNumber}`));
 const researcherView = await text();
 check("reads the transfer but is offered no edit and no estimate (reads all, changes none)",

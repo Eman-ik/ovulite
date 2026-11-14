@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is tested, what "everything passes" means, where it stands today, and how it gets there. |
-| **Version** | 1.13, 14 November 2026 |
+| **Version** | 1.14, 15 November 2026 |
 | **Commands** | [RUNNING.md](RUNNING.md) §5. Results per requirement are in [STATUS.md](STATUS.md). |
 | **Changes** | Updated whenever a test layer, a known gap or a result changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -44,11 +44,11 @@ fail. Ovulite counts as passing only when all of these hold:
 
 | Check | Date | Result |
 |---|---|---|
-| Backend tests | 14 Nov | **758 passed, 24 skipped, 0 failed**, `tests/e2e` left out, after migration 020 (CL to 0.01 mm): 11 new tests, and six rules each switched off in turn, each caught. After PLAN 2.6: 752 passed, 98 skipped (8 min 22 s); its 17 new tests each fail with their rule switched off |
+| Backend tests | 15 Nov | **764 passed, 24 skipped, 0 failed (7 min 16 s)**, `tests/e2e` left out, after migration 021 (pooled OPU sessions): 6 new tests, seven rules each switched off in turn, each caught. **758 passed, 24 skipped, 0 failed** on 14 Nov, after migration 020 (CL to 0.01 mm): 11 new tests, and six rules each switched off in turn, each caught. After PLAN 2.6: 752 passed, 98 skipped (8 min 22 s); its 17 new tests each fail with their rule switched off |
 | ML tests | 11 Nov | 5 passed |
 | Frontend type check and lint | 13 Nov | 0 errors |
 | Frontend build | 13 Nov | Passed. On 9 November it first failed because Windows Smart App Control blocked the build tool's native file. Windows' log shows such blocks on 13, 30 and 31 October and twice on 9 November, with successful builds in between: intermittent, and not a code fault. On 10 November the same block stopped pytest at start-up, through `langsmith`'s pytest plugin, which the global Python loads and the project does not use; `-p no:langsmith_plugin` avoids it |
-| Live API checks | 14 Nov | **74 passed, 0 failed**, 1 known gap (migration 020 added 1 check on PostgreSQL: a CL of 10.25 mm kept, 10.255 refused; PLAN 2.6 closed SEC-14 and added 3 checks; PLAN 2.5 added 7; PLAN 2.4 closed FR5.8, FR5.9, FR5.22 and added 1 check; PLAN 2.3 had closed FR7.22, PLAN 2.2 7, PLAN 2.1 17, PLAN 1.1 four) |
+| Live API checks | 15 Nov | **76 passed, 0 failed**, 1 known gap (migration 021 added 2 checks on pooled sessions; migration 020 added 1 check on PostgreSQL: a CL of 10.25 mm kept, 10.255 refused; PLAN 2.6 closed SEC-14 and added 3 checks; PLAN 2.5 added 7; PLAN 2.4 closed FR5.8, FR5.9, FR5.22 and added 1 check; PLAN 2.3 had closed FR7.22, PLAN 2.2 7, PLAN 2.1 17, PLAN 1.1 four) |
 | User journeys | 14 Nov | **49 of 49 steps** after migration 020 (2 new: the CL box, and ET 150's CL of 10.25 mm); the idle sign-out needs the app started with `-IdleTimeoutMinutes 2` and was not run. **53 of 53 steps** after PLAN 2.6, against the app started by `scripts/start-qa-app.ps1 -IdleTimeoutMinutes 2` (2.6 added the transfer export: the screen's row count, and the file itself, saved in the run's own folder; 2.5 the invitation, idle sign-out and throttling journeys) |
 | Screen walkthrough | 14 Nov | **290 screen visits, 0 unexpected failures, no request refused** after migration 020; **290 screen visits, 0 unexpected failures, no request refused** after PLAN 2.6 (after PLAN 2.5: the same), no known gap; no screen asked for anything its role is refused. Browser checks: the veterinarian's transfer form after PLAN 2.2, 18 of 18; the trend screens after PLAN 2.3, 17 of 17 three times; the pregnancy estimate after PLAN 2.4, 14 of 14 from a transfer and 4 of 4 without a model |
 | Dataset validation | 5 Nov | 80 of 80 |

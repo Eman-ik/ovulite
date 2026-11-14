@@ -492,7 +492,9 @@ function OPUSessionModal({
   onSaved: () => void;
 }) {
   const [form, setForm] = useState({
-    donor_id: editing?.donor_id?.toString() ?? "",
+    donor_id: (editing?.donors?.[0]?.donor_id ?? editing?.donor_id)?.toString() ?? "",
+    // A pooled session (DEC-94): the second donor, so an edit keeps both.
+    pooled_with: editing?.donors?.[1]?.donor_id?.toString() ?? "",
     opu_date: editing?.opu_date ?? "",
     technician_id: editing?.technician_id?.toString() ?? "",
     farm_location: editing?.farm_location ?? "",
@@ -516,11 +518,14 @@ function OPUSessionModal({
       setError("Donor and OPU date are required");
       return;
     }
+    if (form.pooled_with && form.pooled_with === form.donor_id) {
+      setError("A session cannot be pooled with the same donor");
+      return;
+    }
     setSaving(true);
-    const payload: Record<string, unknown> = {
-      donor_id: parseInt(form.donor_id),
-      opu_date: form.opu_date,
-    };
+    const payload: Record<string, unknown> = form.pooled_with
+      ? { donor_ids: [parseInt(form.donor_id), parseInt(form.pooled_with)], opu_date: form.opu_date }
+      : { donor_id: parseInt(form.donor_id), opu_date: form.opu_date };
     if (form.technician_id) payload.technician_id = parseInt(form.technician_id);
     if (form.laboratory_id !== null) payload.laboratory_id = form.laboratory_id;
     if (form.total_follicles) payload.total_follicles = parseInt(form.total_follicles);
@@ -550,6 +555,13 @@ function OPUSessionModal({
             <Label htmlFor="opu-donor">Donor *</Label>
             <Select id="opu-donor" value={form.donor_id} onChange={set("donor_id")} required>
               <option value="">Select...</option>
+              {donors.map((d) => <option key={d.donor_id} value={d.donor_id}>{d.tag_id}</option>)}
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="opu-pooled-with">Pooled with (if the oocytes were collected together)</Label>
+            <Select id="opu-pooled-with" value={form.pooled_with} onChange={set("pooled_with")}>
+              <option value="">No: one donor</option>
               {donors.map((d) => <option key={d.donor_id} value={d.donor_id}>{d.tag_id}</option>)}
             </Select>
           </div>

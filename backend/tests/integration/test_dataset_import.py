@@ -217,6 +217,26 @@ def test_the_cl_column_holds_every_recorded_size(db_session, plan):
     assert Decimal(str(transfer.cl_measure_mm)) == Decimal("10.25") == Decimal(meta.data["cl_size_mm"])
 
 
+def test_pooled_sessions_are_imported_with_their_donors(db_session, plan):
+    """Migration 021 (DEC-94): the 135 pooled sessions and their IVF batches are no longer held back. A session is
+    found again by its donors and date, so a repeat import inserts nothing."""
+    from app.models import OPUSession
+
+    org = Organization(name="Pooled test", slug="pooled-test")
+    db_session.add(org)
+    db_session.flush()
+    first = apply_plan(plan, db_session, org.organization_id)
+    assert first.counts["opu_sessions"]["inserted"] == 272
+    assert first.counts["opu_session_donors"]["inserted"] == 270
+    assert first.counts["ivf_batches"]["inserted"] == 161
+    pooled = db_session.query(OPUSession).filter_by(organization_id=org.organization_id, donor_id=None).all()
+    assert len(pooled) == 135 and all(s.pooled and len(s.donor_links) == 2 for s in pooled)
+    assert {h["reason"] for h in plan.held_back if h["dataset"] == "opu_sessions"} == {
+        "No OPU date recorded; opu_sessions.opu_date is required."}
+    second = apply_plan(plan, db_session, org.organization_id)
+    assert all(counts["inserted"] == 0 for counts in second.counts.values())
+
+
 def test_imported_transfers_list_through_the_api(client, auth_headers, admin_org_id, db_session, plan):
     apply_plan(plan, db_session, admin_org_id)
     response = client.get("/transfers/", params={"page_size": 100}, headers=auth_headers)

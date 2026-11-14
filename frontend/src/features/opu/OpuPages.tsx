@@ -134,7 +134,14 @@ export function OpuDetailPage() {
               <Panel title="Session">
                 <DetailList
                   items={[
-                    { label: "Donor", value: <EntityLink mono to={paths.donor(o.donor_id)}>{o.donor_tag ?? `Donor #${o.donor_id}`}</EntityLink> },
+                    {
+                      label: o.pooled ? "Donors (pooled)" : "Donor",
+                      value: o.pooled
+                        ? <span className="flex flex-wrap gap-x-2">{(o.donors ?? []).map((d) => (
+                            <EntityLink key={d.donor_id} mono to={paths.donor(d.donor_id)}>{d.tag_id ?? `Donor #${d.donor_id}`}</EntityLink>
+                          ))}</span>
+                        : o.donor_id != null ? <EntityLink mono to={paths.donor(o.donor_id)}>{o.donor_tag ?? `Donor #${o.donor_id}`}</EntityLink> : null,
+                    },
                     { label: "Date", value: fmtDate(o.opu_date) },
                     { label: "Operator", value: o.technician_name },
                     { label: "Farm", value: o.farm_location ? <EntityLink to={paths.farmLocation(o.farm_location)}>{o.farm_location}</EntityLink> : null },

@@ -3,11 +3,12 @@
 from datetime import date, datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field, computed_field, model_validator, ConfigDict
+from pydantic import BaseModel, Field, computed_field, field_validator, model_validator, ConfigDict
 
 
 class OPUSessionFields(BaseModel):
-    donor_id: int
+    # The donor when there is exactly one; empty for a pooled session, whose donors are listed in `donors`.
+    donor_id: Optional[int] = None
     opu_date: date
     technician_id: Optional[int] = None
     farm_location: Optional[str] = None
@@ -69,13 +70,42 @@ class OPUSessionBase(OPUSessionFields):
         return self
 
 
+def _check_donor_ids(value: Optional[list[int]]) -> Optional[list[int]]:
+    if value is not None:
+        if not value:
+            raise ValueError("donor_ids needs at least one donor")
+        if len(set(value)) != len(value):
+            raise ValueError("donor_ids lists a donor twice")
+    return value
+
+
 class OPUSessionCreate(OPUSessionBase):
+    """One donor (`donor_id`), or several for a pooled session (`donor_ids`, in the order recorded; DEC-94)."""
+
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    donor_ids: Optional[list[int]] = None
+
+    @field_validator("donor_ids")
+    @classmethod
+    def check_donor_ids(cls, value):
+        return _check_donor_ids(value)
+
+    @model_validator(mode="after")
+    def needs_a_donor(self) -> "OPUSessionCreate":
+        if self.donor_id is None and not self.donor_ids:
+            raise ValueError("An OPU session needs donor_id, or donor_ids for a pooled session")
+        return self
 
 
 class OPUSessionUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     donor_id: Optional[int] = None
+    donor_ids: Optional[list[int]] = None
+
+    @field_validator("donor_ids")
+    @classmethod
+    def check_donor_ids(cls, value):
+        return _check_donor_ids(value)
     opu_date: Optional[date] = None
     technician_id: Optional[int] = None
     farm_location: Optional[str] = None
@@ -91,9 +121,19 @@ class OPUSessionUpdate(BaseModel):
     notes: Optional[str] = None
 
 
+class OPUSessionDonorOut(BaseModel):
+    donor_id: int
+    tag_id: Optional[str] = None
+    position: int
+    donor_tag_as_recorded: Optional[str] = None
+
+
 class OPUSessionResponse(OPUSessionFields):
     opu_id: int
+    # The donor's tag, or for a pooled session every tag and "(pooled)".
     donor_tag: Optional[str] = None
+    donors: list[OPUSessionDonorOut] = []
+    pooled: bool = False
     technician_name: Optional[str] = None
     created_at: datetime
     updated_at: datetime

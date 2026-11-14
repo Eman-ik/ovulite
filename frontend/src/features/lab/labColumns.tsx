@@ -22,7 +22,9 @@ export const opuColumns = (hide: string[] = []): Column<OPUSession>[] =>
         key: "donor",
         header: "Donor",
         value: (o) => o.donor_tag,
-        cell: (o) => <EntityLink mono to={paths.donor(o.donor_id)}>{o.donor_tag ?? `Donor #${o.donor_id}`}</EntityLink>,
+        cell: (o) => (o.donor_id != null
+          ? <EntityLink mono to={paths.donor(o.donor_id)}>{o.donor_tag ?? `Donor #${o.donor_id}`}</EntityLink>
+          : <span className="font-mono">{o.donor_tag}</span>),
       },
       { key: "farm", header: "Farm", value: (o) => o.farm_location },
       { key: "technician", header: "Operator", value: (o) => o.technician_name },

@@ -13,11 +13,12 @@ if TYPE_CHECKING:
     from app.models.embryo import Embryo
     from app.models.ivf_batch import IVFBatch
     from app.models.ivm_batch import IVMBatch
+    from app.models.opu_session_donor import OPUSessionDonor
     from app.models.technician import Technician
 
 
 class OPUSession(OrganizationScopedMixin, Base):
-    """A single ovum-pickup event for one donor.
+    """A single ovum-pickup event: one donor, or several when the lab pooled them (``donor_links``, migration 021).
 
     Backfilled rows (see migration 006) are grouped from historical embryo
     records by (donor_id, opu_date) — the only grouping the flat historical
@@ -28,7 +29,8 @@ class OPUSession(OrganizationScopedMixin, Base):
     __tablename__ = "opu_sessions"
 
     opu_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    donor_id: Mapped[int] = mapped_column(ForeignKey("donors.donor_id"), nullable=False)
+    # The donor when there is exactly one; empty for a pooled session. The donors are in ``donor_links``.
+    donor_id: Mapped[Optional[int]] = mapped_column(ForeignKey("donors.donor_id"))
     opu_date: Mapped[date] = mapped_column(Date, nullable=False)
     technician_id: Mapped[Optional[int]] = mapped_column(ForeignKey("technicians.technician_id"))
     # Kept as the imported source record. New writes set laboratory_id;
@@ -54,10 +56,31 @@ class OPUSession(OrganizationScopedMixin, Base):
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
     laboratory: Mapped[Optional["Laboratory"]] = relationship(back_populates="opu_sessions")
-    donor: Mapped["Donor"] = relationship(back_populates="opu_sessions")
+    donor: Mapped[Optional["Donor"]] = relationship(back_populates="opu_sessions")
+    donor_links: Mapped[list["OPUSessionDonor"]] = relationship(
+        back_populates="session", order_by="OPUSessionDonor.position", cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
     technician: Mapped[Optional["Technician"]] = relationship()
     embryos: Mapped[list["Embryo"]] = relationship(back_populates="opu_session")
     ivf_batches: Mapped[list["IVFBatch"]] = relationship(back_populates="opu_session")
     ivm_batches: Mapped[list["IVMBatch"]] = relationship(
         back_populates="opu_session", cascade="all, delete-orphan"
     )
+
+    @property
+    def donor_ids(self) -> list[int]:
+        """Every donor of the session, in the order recorded."""
+        return [link.donor_id for link in self.donor_links]
+
+    @property
+    def pooled(self) -> bool:
+        return len(self.donor_links) > 1
+
+    @property
+    def donor_label(self) -> Optional[str]:
+        """The donor's tag, or for a pooled session every tag and the word "pooled": "612 + 2/4 (pooled)"."""
+        if not self.pooled:
+            return self.donor.tag_id if self.donor else None
+        tags = [link.donor.tag_id if link.donor else str(link.donor_id) for link in self.donor_links]
+        return " + ".join(tags) + " (pooled)"

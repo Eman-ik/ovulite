@@ -72,7 +72,8 @@ WRITES = [
 def discard_refused_changes(db_session):
     """The test client shares one session across requests; a real request's session is closed after a refusal."""
     for instance in list(db_session.new):
-        db_session.expunge(instance)
+        if instance in db_session:  # an expunge cascades: a session's donor rows leave with it
+            db_session.expunge(instance)
     for instance in list(db_session.dirty):
         db_session.expire(instance)
 

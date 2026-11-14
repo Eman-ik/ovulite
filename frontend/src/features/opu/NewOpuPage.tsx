@@ -25,6 +25,7 @@ type Form = Record<string, string>;
 function validate(f: Form): Record<string, string> {
   const e: Record<string, string> = {};
   if (!f.donor_id) e.donor_id = "Choose the donor.";
+  if (f.pooled_with && f.pooled_with === f.donor_id) e.pooled_with = "A session cannot be pooled with the same donor.";
   if (!f.opu_date) e.opu_date = "Enter the session date.";
   else if (f.opu_date > todayIso()) e.opu_date = "The date is in the future.";
   for (const k of ["total_follicles", "oocytes_recovered", "viable_oocytes"]) {
@@ -53,7 +54,9 @@ export default function NewOpuPage() {
   const errors = validate(form);
   const dirty = Object.entries(form).some(([k, v]) => v.trim() !== "" && !(k === "opu_date" && v === todayIso()));
   const farmNames = useMemo(() => [...new Set((sessions.data ?? []).map((s) => s.farm_location).filter(Boolean) as string[])].sort(), [sessions.data]);
-  const donorTag = donors.data?.find((d) => String(d.donor_id) === form.donor_id)?.tag_id;
+  const tagOf = (id?: string) => donors.data?.find((d) => String(d.donor_id) === id)?.tag_id;
+  const donorTag = form.pooled_with && tagOf(form.pooled_with)
+    ? `${tagOf(form.donor_id)} + ${tagOf(form.pooled_with)} (pooled)` : tagOf(form.donor_id);
 
   useEffect(() => {
     if (!dirty || saving) return;
@@ -66,8 +69,11 @@ export default function NewOpuPage() {
   const err = (k: string) => (touched ? errors[k] : undefined);
   const n = (k: string) => (form[k]?.trim() ? Number(form[k]) : null);
   const s = (k: string) => (form[k]?.trim() ? form[k].trim() : null);
+  // A pooled session (two donors' oocytes collected together) sends both donors; its totals are the session's (DEC-94).
+  const donorFields = form.pooled_with?.trim()
+    ? { donor_ids: [n("donor_id"), n("pooled_with")] } : { donor_id: n("donor_id") };
   const body = {
-    donor_id: n("donor_id"),
+    ...donorFields,
     opu_date: s("opu_date"),
     technician_id: n("technician_id"),
     laboratory_id: n("laboratory_id"),
@@ -116,6 +122,14 @@ export default function NewOpuPage() {
             <Field label="Donor" required error={err("donor_id")}>
               <select className={cn(inputCls, "font-mono")} value={form.donor_id ?? ""} onChange={set("donor_id")} aria-invalid={Boolean(err("donor_id"))}>
                 <option value="">{donors.loading ? "Loading donors…" : "Choose a donor"}</option>
+                {(donors.data ?? []).slice().sort((a, b) => a.tag_id.localeCompare(b.tag_id, "en", { numeric: true })).map((d) => (
+                  <option key={d.donor_id} value={d.donor_id}>{d.tag_id}{d.breed ? ` · ${d.breed}` : ""}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Pooled with (if the oocytes were collected together)" error={err("pooled_with")}>
+              <select className={cn(inputCls, "font-mono")} value={form.pooled_with ?? ""} onChange={set("pooled_with")} aria-invalid={Boolean(err("pooled_with"))}>
+                <option value="">No: one donor</option>
                 {(donors.data ?? []).slice().sort((a, b) => a.tag_id.localeCompare(b.tag_id, "en", { numeric: true })).map((d) => (
                   <option key={d.donor_id} value={d.donor_id}>{d.tag_id}{d.breed ? ` · ${d.breed}` : ""}</option>
                 ))}

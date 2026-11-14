@@ -4,11 +4,12 @@ import math
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.opu_session import OPUSession
+from app.models.opu_session_donor import OPUSessionDonor
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.opu_session import OPUSessionCreate, OPUSessionResponse, OPUSessionUpdate
@@ -19,15 +20,47 @@ router = APIRouter()
 
 def _build_detail(s: OPUSession) -> dict:
     d = {c.name: getattr(s, c.name) for c in s.__table__.columns}
-    d["donor_tag"] = s.donor.tag_id if s.donor else None
+    d["donor_tag"] = s.donor_label
+    d["donors"] = [{"donor_id": link.donor_id, "tag_id": link.donor.tag_id if link.donor else None,
+                    "position": link.position, "donor_tag_as_recorded": link.donor_tag_as_recorded}
+                   for link in s.donor_links]
+    d["pooled"] = s.pooled
     d["technician_name"] = s.technician.name if s.technician else None
     return d
 
 
 def _with_joins(db: Session):
     return db.query(OPUSession).options(
-        joinedload(OPUSession.donor), joinedload(OPUSession.technician)
+        joinedload(OPUSession.donor), joinedload(OPUSession.technician),
+        selectinload(OPUSession.donor_links).joinedload(OPUSessionDonor.donor),
     )
+
+
+def _donor_ids(payload) -> list[int] | None:
+    """The donors a payload names, or None when it names none. Both fields must agree when both are sent."""
+    sent = payload.model_fields_set
+    if "donor_ids" in sent and payload.donor_ids is not None:
+        if "donor_id" in sent and payload.donor_id is not None and payload.donor_ids != [payload.donor_id]:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                "Send donor_ids alone for a pooled session; donor_id names a single donor")
+        return payload.donor_ids
+    if "donor_id" in sent and payload.donor_id is not None:
+        return [payload.donor_id]
+    return None
+
+
+def _set_donors(db: Session, s: OPUSession, donor_ids: list[int]) -> None:
+    """The session's donors, in this order; donor_id is the donor only when there is one (DEC-94)."""
+    if s.donor_ids == donor_ids:
+        return
+    # No single donor while the rows change, so the listener in app/models/opu_session_donor.py stays out of it.
+    s.donor_id = None
+    if s.donor_links:
+        s.donor_links.clear()
+        db.flush()  # the old rows go first: (opu_id, position) is unique, and a flush inserts before it deletes
+    for position, donor_id in enumerate(donor_ids, start=1):
+        s.donor_links.append(OPUSessionDonor(donor_id=donor_id, position=position, organization_id=s.organization_id))
+    s.donor_id = donor_ids[0] if len(donor_ids) == 1 else None
 
 
 @router.get("/", response_model=PaginatedResponse[OPUSessionResponse])
@@ -41,7 +74,8 @@ def list_opu_sessions(
     """List OPU sessions with pagination, optionally filtered by donor."""
     q = _with_joins(db).filter(OPUSession.organization_id == current_user.organization_id)
     if donor_id is not None:
-        q = q.filter(OPUSession.donor_id == donor_id)
+        # Pooled sessions count for each of their donors and say so (`pooled`), DEC-94.
+        q = q.filter(OPUSession.donor_links.any(OPUSessionDonor.donor_id == donor_id))
     total = q.count()
     items = q.order_by(OPUSession.opu_id).offset((page - 1) * page_size).limit(page_size).all()
     return PaginatedResponse(
@@ -64,8 +98,10 @@ def get_opu_session(opu_id: int, db: Session = Depends(get_db), current_user: Us
 def create_opu_session(
     payload: OPUSessionCreate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
-    s = OPUSession(**payload.model_dump(), organization_id=current_user.organization_id)
+    donor_ids = _donor_ids(payload)
+    s = OPUSession(**payload.model_dump(exclude={"donor_id", "donor_ids"}), organization_id=current_user.organization_id)
     db.add(s)
+    _set_donors(db, s, donor_ids)
     db.commit()
     db.refresh(s)
     return _build_detail(s)
@@ -80,8 +116,12 @@ def update_opu_session(
     ).first()
     if not s:
         raise HTTPException(status_code=404, detail="OPU session not found")
+    donor_ids = _donor_ids(payload)
     for key, value in checked_changes(s, payload, OPUSessionCreate).items():
-        setattr(s, key, value)
+        if key not in ("donor_id", "donor_ids"):
+            setattr(s, key, value)
+    if donor_ids is not None:
+        _set_donors(db, s, donor_ids)
     db.commit()
     db.refresh(s)
     return _build_detail(s)

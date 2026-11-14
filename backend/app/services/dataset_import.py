@@ -37,7 +37,7 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     CalvingRecord, CaseAudit, CaseMetadata, Donor, Embryo, ETTransfer, IntakeBatch, IVFBatch, Laboratory,
-    OPUSession, PregnancyCheck, Protocol, ProtocolLog, RecipientEvaluation, Recipient, Sire,
+    OPUSession, OPUSessionDonor, PregnancyCheck, Protocol, ProtocolLog, RecipientEvaluation, Recipient, Sire,
     SynchronizationEnrollment, Technician, TransferProvenance,
 )
 from app.schemas.et_transfer import ETTransferBase
@@ -60,7 +60,10 @@ TABLES: list[tuple[str, type, tuple[str, ...]]] = [
     ("sires", Sire, ("name",)),
     ("donors", Donor, ("tag_id",)),
     ("recipients", Recipient, ("tag_id", "laboratory_id")),
-    ("opu_sessions", OPUSession, ("donor_id", "opu_date")),
+    # A session is found by its set of donors and its date (unique in the data), not by columns: a pooled session
+    # has no single donor_id. See _Existing and validate_plan.
+    ("opu_sessions", OPUSession, ()),
+    ("opu_session_donors", OPUSessionDonor, ("opu_id", "donor_id")),
     ("ivf_batches", IVFBatch, ("opu_id", "ivf_date")),
     ("embryos", Embryo, ()),
     ("et_transfers", ETTransfer, ("et_number",)),
@@ -88,7 +91,9 @@ MAPPING = {
     "sires": "sires.csv, names as recorded. Possible duplicates are noted, never merged.",
     "donors": "donors.csv. Lab donors carry their farm in tag_id because donors has no farm column.",
     "recipients": "recipients.csv; laboratory_id is the farm site.",
-    "opu_sessions": "opu_sessions.csv, single-donor sessions with a date. Pooled sessions are held back.",
+    "opu_sessions": "opu_sessions.csv, sessions with a date, single-donor and pooled (migration 021, DEC-94).",
+    "opu_session_donors": "opu_session_donors.csv, the donors of each pooled session in the order recorded; a "
+                          "single-donor session gets its row from the session.",
     "ivf_batches": "ivf_lab_batches.csv, for lab sessions imported above.",
     "embryos": "embryos.csv, one per transfer; status Transferred.",
     "et_transfers": "embryo_transfers.csv. pc1/pc2 keep the recorded words (Open = not pregnant).",
@@ -110,7 +115,6 @@ NOT_IMPORTED = {
     "reported_summaries.csv": "Figures typed into client reports; no table, and they are not observations.",
     "ai_records.csv": "No artificial insemination table.",
     "ai_treatments.csv": "No artificial insemination table.",
-    "opu_session_donors.csv": "Used to tell single-donor sessions from pooled ones.",
     "pregnancy_followups.csv": "Its checks, losses and calvings are imported from the transfer columns.",
 }
 
@@ -365,29 +369,40 @@ def _plan_animals(plan: ImportPlan, farms: dict, load, conflicts: list[dict]) ->
 def _plan_lab(plan: ImportPlan, farms: dict, load, where) -> None:
     donors_of = defaultdict(list)
     for link in load("opu_session_donors.csv"):
-        donors_of[link["opu_session_id"]].append(link["donor_id"])
+        donors_of[link["opu_session_id"]].append((link["donor_id"], _text(link["donor_tag"])))
     for s in load("opu_sessions.csv"):
         sid, donors = s["opu_session_id"], donors_of.get(s["opu_session_id"], [])
         if not _date(s["opu_date"]):
             plan.hold("opu_sessions", sid, "No OPU date recorded; opu_sessions.opu_date is required.")
             continue
-        if len(donors) != 1:
-            plan.hold("opu_sessions", sid, f"Pooled session ({s['donor_tags_as_recorded']}, {len(donors)} donors); "
-                                           "opu_sessions.donor_id holds a single donor.")
+        if not donors:
+            plan.hold("opu_sessions", sid, "No donor recorded.")
             continue
+        pooled = len(donors) > 1
         farm = farms.get(s["farm_id"])
         plan.add("opu_sessions", sid, {
-            "donor_id": plan.ref("donors", donors[0]),
+            # A pooled session has no single donor: its donors are planned in opu_session_donors below (DEC-94).
+            "donor_id": None if pooled else plan.ref("donors", donors[0][0]),
             "opu_date": _date(s["opu_date"]),
             "technician_id": plan.ref("technicians", _text(s["technician"])),
             "farm_location": farm["farm_name"] if farm else None,
             "laboratory_id": plan.ref("laboratories", s["farm_id"]),
             "oocytes_recovered": _int(s["oocytes_retrieved"]),
             "notes": _sentence(f"{s['record_basis']}.",
+                               f"Pooled session of {len(donors)} donors, recorded as {s['donor_tags_as_recorded']}; "
+                               "its totals are the whole session's." if pooled else None,
                                f"Lab session number {s['lab_session_number']}." if s["lab_session_number"] else None,
                                "Oocyte counts were not recorded." if not s["oocytes_retrieved"] else None,
                                f"Source: {where('opu_sessions', sid)}."),
         }, where("opu_sessions", sid))
+        if pooled:
+            for position, (donor, tag) in enumerate(donors, start=1):
+                plan.add("opu_session_donors", f"{sid}#{position}", {
+                    "opu_id": Ref("opu_sessions", sid),
+                    "donor_id": plan.ref("donors", donor),
+                    "position": position,
+                    "donor_tag_as_recorded": tag or None,
+                }, "opu_session_donors.csv")
 
     for b in load("ivf_lab_batches.csv"):
         bid, sid = b["ivf_batch_id"], b["opu_session_id"]
@@ -819,6 +834,18 @@ def validate_plan(plan: ImportPlan) -> dict:
                 if first != row.key:
                     error(",".join(columns), f"duplicates {first} on ({', '.join(columns)})")
 
+    # A session is identified by its donors and date (TABLES): two planned sessions must not share them.
+    pooled_donors = defaultdict(set)
+    for link in plan.rows.get("opu_session_donors", []):
+        pooled_donors[link.values["opu_id"].key].add(link.values["donor_id"])
+    seen_sessions = {}
+    for row in plan.rows.get("opu_sessions", []):
+        key = (frozenset(pooled_donors.get(row.key) or {row.values.get("donor_id")}), row.values.get("opu_date"))
+        first = seen_sessions.setdefault(key, row.key)
+        if first != row.key:
+            errors.append({"table": "opu_sessions", "record_id": row.key, "column": "donors,opu_date",
+                           "message": f"duplicates {first} on its donors and date"})
+
     # The transfer API applies stricter rules than the database (pc1 on or after the ET date, BCS 1-5, CL 0-50
     # mm). Rows that break them still import, but a person could not have entered them through the API.
     for row in plan.rows.get("et_transfers", []):
@@ -879,6 +906,10 @@ def apply_plan(plan: ImportPlan, session: Session, organization_id: int, *, fill
     new_batch = None
     scales = _numeric_scales(session)
 
+    planned_donors = defaultdict(set)  # planned session -> dataset keys of its donors, for a pooled session
+    for link in plan.rows.get("opu_session_donors", []):
+        planned_donors[link.values["opu_id"].key].add(link.values["donor_id"].key if link.values["donor_id"] else None)
+
     for table_name, model, match in TABLES:
         pk = model.__table__.primary_key.columns.values()[0].name
         counts = result.counts[table_name]
@@ -912,7 +943,10 @@ def apply_plan(plan: ImportPlan, session: Session, organization_id: int, *, fill
                                            "reason": f"depends on a skipped row ({', '.join(hard)})"})
                     continue
 
-                existing = existing_rows.find(values, transfer_of_embryo.get(row.key))
+                donors = None
+                if table_name == "opu_sessions":
+                    donors = frozenset(ids.get(("donors", key)) for key in planned_donors[row.key])                         if row.key in planned_donors else frozenset({values["donor_id"]})
+                existing = existing_rows.find(values, transfer_of_embryo.get(row.key), donors)
                 if existing == "conflict":
                     counts["skipped"] += 1
                     result.skipped.append({"table": table_name, "record_id": row.key,
@@ -986,6 +1020,15 @@ class _Existing:
             if table_name == "recipients" and row.laboratory_id is None:
                 # Records loaded before laboratories existed have only a farm name.
                 self.by_farm.setdefault((row.tag_id, row.farm_location), row)
+        if table_name == "opu_sessions":
+            # Found by its donors and date: a pooled session has no donor_id (migration 021).
+            donors = defaultdict(set)
+            for link in session.query(OPUSessionDonor).filter_by(organization_id=organization_id):
+                donors[link.opu_id].add(link.donor_id)
+            self.by_donors = {}
+            for row in rows:
+                found = donors[row.opu_id] or ({row.donor_id} if row.donor_id else set())
+                self.by_donors.setdefault((frozenset(found), row.opu_date), row)
         if table_name == "embryos":
             self.transfers = {}
             for transfer in session.query(ETTransfer).filter_by(organization_id=organization_id).order_by(
@@ -993,7 +1036,9 @@ class _Existing:
                 self.transfers.setdefault(transfer.et_number, transfer)
             self.by_id = {row.embryo_id: row for row in rows}
 
-    def find(self, values, transfer_row):
+    def find(self, values, transfer_row, donors=None):
+        if self.table_name == "opu_sessions":
+            return self.by_donors.get((donors, values["opu_date"]))
         if self.table_name == "embryos":
             transfer = self.transfers.get(transfer_row.values["et_number"]) if transfer_row else None
             if transfer is None or transfer.embryo_id is None:

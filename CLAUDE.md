@@ -70,7 +70,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 020 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 021 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -207,6 +207,12 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
+- **Pooled OPU sessions (migration 021, DEC-94).** A session's donors are `opu_session_donors` (order, tag as
+  written); `opu_sessions.donor_id` is the donor only when there is one, null for a pooled session. Select a donor's
+  sessions with `OPUSession.donor_links.any(OPUSessionDonor.donor_id == x)`, never `donor_id ==`: a pooled session
+  counts whole for each donor and is flagged (`pooled`), and its totals are never split. A listener in
+  `app/models/opu_session_donor.py` gives a session saved with only `donor_id` its row. The importer finds a session
+  by its donors and date. Labels come from `OPUSession.donor_label` ("612 + 2/4 (pooled)").
 - **NUMERIC precision (migration 020, DEC-94).** Every NUMERIC column in the models declares the precision its
   migration gives it; `tests/regression/test_cl_precision.py` fails on one that does not. Without it a schema built
   from the models (as the tests build theirs) rounds nothing, while PostgreSQL rounds silently. `cl_measure_mm` is

@@ -68,10 +68,22 @@ export interface Protocol {
   created_at: string;
 }
 
+export interface OPUSessionDonor {
+  donor_id: number;
+  tag_id: string | null;
+  position: number;
+  donor_tag_as_recorded: string | null;
+}
+
 export interface OPUSession {
   opu_id: number;
-  donor_id: number;
+  /** The donor when there is exactly one; null for a pooled session (migration 021, DEC-94). */
+  donor_id: number | null;
+  /** The donor's tag, or for a pooled session every tag and "(pooled)". */
   donor_tag: string | null;
+  /** Every donor, in the order recorded. A pooled session's totals are the whole session's, never split. */
+  donors?: OPUSessionDonor[];
+  pooled?: boolean;
   opu_date: string;
   technician_id: number | null;
   technician_name: string | null;

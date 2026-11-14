@@ -24,7 +24,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.api.transfers import _clean_pregnancy_result, et_label
 from app.auth.dependencies import ANALYTICS_ROLES, canonical_role, get_current_user, require_role
@@ -35,6 +35,7 @@ from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
 from app.models.ivf_batch import IVFBatch
 from app.models.opu_session import OPUSession
+from app.models.opu_session_donor import OPUSessionDonor
 from app.models.prediction import Prediction
 from app.models.protocol import Protocol
 from app.models.sire import Sire
@@ -263,23 +264,32 @@ def _apply_breed(query, donor_id_col, db: Session, org_id: int, breed: Optional[
     return query
 
 
+def _session_of(query, db: Session, org_id: int, donor_id: Optional[int], breed: Optional[str]):
+    """OPU sessions of a donor or a breed, through every donor of the session: a pooled session counts for each of
+    its donors (the owner's rule, DEC-94), and the figures built on it say so."""
+    if donor_id:
+        query = query.filter(OPUSession.donor_links.any(OPUSessionDonor.donor_id == donor_id))
+    if breed:
+        subq = db.query(Donor.donor_id).filter(Donor.organization_id == org_id, Donor.breed == breed)
+        query = query.filter(OPUSession.donor_links.any(OPUSessionDonor.donor_id.in_(subq)))
+    return query
+
+
 # --------------------------------------------------------------------------
 # Data fetchers — one per entity, shared by every endpoint below
 # --------------------------------------------------------------------------
 
 def _fetch_opu(db: Session, org_id: int, f: DashboardFilterValues, start: date, end: date) -> list[OPUSession]:
-    q = db.query(OPUSession).options(joinedload(OPUSession.donor)).filter(
+    q = db.query(OPUSession).options(joinedload(OPUSession.donor), selectinload(OPUSession.donor_links)).filter(
         OPUSession.organization_id == org_id,
         OPUSession.opu_date >= start,
         OPUSession.opu_date <= end,
     )
     if f.farm_location:
         q = q.filter(OPUSession.farm_location == f.farm_location)
-    if f.donor_id:
-        q = q.filter(OPUSession.donor_id == f.donor_id)
     if f.embryologist_id:
         q = q.filter(OPUSession.technician_id == f.embryologist_id)
-    q = _apply_breed(q, OPUSession.donor_id, db, org_id, f.breed)
+    q = _session_of(q, db, org_id, f.donor_id, f.breed)
     return q.all()
 
 
@@ -292,13 +302,11 @@ def _fetch_ivf(db: Session, org_id: int, f: DashboardFilterValues, start: date, 
     )
     if f.farm_location:
         q = q.filter(OPUSession.farm_location == f.farm_location)
-    if f.donor_id:
-        q = q.filter(OPUSession.donor_id == f.donor_id)
     if f.sire_id:
         q = q.filter(IVFBatch.sire_id == f.sire_id)
     if f.embryologist_id:
         q = q.filter(IVFBatch.embryologist_id == f.embryologist_id)
-    q = _apply_breed(q, OPUSession.donor_id, db, org_id, f.breed)
+    q = _session_of(q, db, org_id, f.donor_id, f.breed)
     return q.all()
 
 
@@ -629,6 +637,10 @@ def get_kpis(
         "count", comparison_label,
         _sum_sparkline(opu_rows, "opu_date", "oocytes_recovered", start, end, granularity),
     ))
+    pooled = sum(1 for o in opu_rows if o.pooled)
+    if pooled and (filters.donor_id or filters.breed):
+        kpis[-1].detail = (f"Includes {pooled} pooled session{'s' if pooled != 1 else ''}: a pooled session's oocytes "
+                           "are counted whole for each of its donors, never split")
 
     # 2. Maturation rate
     kpis.append(_build_kpi(
@@ -1124,7 +1136,7 @@ def get_pipeline(
         opu_today_q = opu_today_q.filter(OPUSession.technician_id == filters.embryologist_id)
     for o in opu_today_q.all():
         rows.append(PipelineRow(
-            stage="opu", entity_id=o.opu_id, label=o.donor.tag_id if o.donor else f"OPU #{o.opu_id}",
+            stage="opu", entity_id=o.opu_id, label=o.donor_label or f"OPU #{o.opu_id}",
             date=o.opu_date, detail="OPU session today",
         ))
 
@@ -1140,7 +1152,7 @@ def get_pipeline(
     if filters.embryologist_id:
         ivf_q = ivf_q.filter(IVFBatch.embryologist_id == filters.embryologist_id)
     for b in ivf_q.all():
-        donor_tag = b.opu_session.donor.tag_id if b.opu_session and b.opu_session.donor else None
+        donor_tag = b.opu_session.donor_label if b.opu_session else None
         rows.append(PipelineRow(
             stage="ivf", entity_id=b.ivf_batch_id,
             label=f"IVF batch — {donor_tag or b.ivf_batch_id}",
