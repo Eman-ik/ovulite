@@ -32,6 +32,7 @@ from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
 from app.models.opu_session import OPUSession
 from app.models.user import User
+from app.schemas.et_transfer import decimal_text
 
 router = APIRouter()
 
@@ -156,7 +157,7 @@ def export(
                 "technician": t.technician.name if t.technician else None,
                 "bc_score": t.bc_score,
                 "cl_side": t.cl_side,
-                "cl_measure_mm": t.cl_measure_mm,
+                "cl_measure_mm": None if t.cl_measure_mm is None else decimal_text(t.cl_measure_mm),
                 # The normalised value, so an export cannot disagree with what
                 # the app shows. Raw values that do not resolve become blank.
                 "pc1_result": _clean_pregnancy_result(t.pc1_result),

@@ -177,3 +177,18 @@ def test_fr7_21_empty_period_shows_no_rate(client, admin):
     # model_auc describes the model, not the period, so it keeps its value
     rates = [k["value"] for k in kpis["kpis"] if k["unit"] == "percent" and k["key"] != "model_auc"]
     assert rates and all(value is None for value in rates)
+
+
+def test_dr_1_cl_size_is_stored_to_a_hundredth_of_a_millimetre(client, headers, admin):
+    """SRS DR-1, migration 020: while the column was NUMERIC(5,1), PostgreSQL stored 10.25 mm as 10.3 without an error.
+
+    SQLite does not round, so only a check against PostgreSQL can show it. The imported ET 150 was recorded as 10.25.
+    """
+    imported = client.get("/transfers/", headers=admin, params={"et_number": 150}).json()["items"]
+    assert [t["cl_measure_mm"] for t in imported] == ["10.25"]
+    created = new_transfer(client, headers, recipient_id=fresh_recipient(client, headers), cl_measure_mm=10.25)
+    assert created.status_code == 201, created.text
+    transfer_id = created.json()["transfer_id"]
+    assert client.get(f"/transfers/{transfer_id}", headers=headers["veterinarian"]).json()["cl_measure_mm"] == "10.25"
+    refused = client.put(f"/transfers/{transfer_id}", headers=headers["veterinarian"], json={"cl_measure_mm": "10.255"})
+    assert refused.status_code == 422 and "0.01 mm" in refused.text, refused.text

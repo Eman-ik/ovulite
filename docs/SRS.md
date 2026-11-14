@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.9 |
-| **Date** | 13 November 2026 |
+| **Version** | 2.10 |
+| **Date** | 14 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -29,6 +29,7 @@
 | **2.7** | **12 November 2026** | The owner's decisions for PLAN step 2.2 (DEC-87). FR4.15: a recipient recorded pregnant is held until a calving or loss is recorded, or for 300 days after the transfer; after that a transfer is accepted with a notice asking for the outcome. FR7.28: the default dashboard period ends at the latest record dated on or before today, not at today. The 300-day hold is added to Appendix F, and whether it suits the programme is OI-21 for the vet team. No module added. |
 | **2.8** | **12 November 2026** | PLAN step 2.3: Appendix F states when a trend period counts as incomplete (FR7.22): 60 days after a transfer for the first check, 7 days after IVF for lab counts. No requirement changes. |
 | **2.9** | **13 November 2026** | PLAN step 2.5 (DEC-91): Appendix F's sign-in throttle is decided (10 failed attempts a minute per address and per username, longer waits for an address that returns) and no longer proposed; the inactivity timeout carries its warning; OI-2 is closed at 30 minutes |
+| **2.10** | **14 November 2026** | PLAN step 3.2 (DEC-94): OI-6 is decided by the owner: a pooled OPU session counts for each of its donors, flagged, and its totals are never split (FR3.9). DR-1's 0.01 mm is what the database stores since migration 020 (Appendix C). |
 
 ---
 
@@ -554,7 +555,7 @@ UC-06 to UC-09, UC-30. Default priority M.
 | FR3.6 | M | The system shall let authorized users review historical laboratory activity. | BR3.6: historical records keep the links needed for traceability. | SDS FR3.6 |
 | FR3.7 | M | Embryos shall follow the lifecycle in §3.12.3: Available, Reserved, Frozen, Thawed, Transferred, Discarded (and, optionally, Released). A discard records a reason. | Transferred, Discarded and Released are final. A Transferred embryo cannot be selected again. | SDS 3.4.5, STD-6, UT-4; AM B3-05 |
 | FR3.8 | M | The system shall provide an embryo inventory of available and frozen embryos, with lineage, owner and storage location, for selection in the ET workflow. | | SDS FR4.2; ID C3 |
-| FR3.9 | S | The system should summarize each donor's laboratory performance: OPU sessions, oocyte yield, embryos produced and their transfer outcomes. | Pooled sessions are left out of per-donor yields and shown separately (Appendix G, OI-6). | SRS M6 FE-3; SP 1 |
+| FR3.9 | S | The system should summarize each donor's laboratory performance: OPU sessions, oocyte yield, embryos produced and their transfer outcomes. | A pooled session counts for each of its donors and is flagged as pooled; its totals are never split between them (OI-6, decided by the owner on 14 November 2026, DEC-94). | SRS M6 FE-3; SP 1 |
 | FR3.10 | — | *Merged into FR2.12 in v2.0 (laboratory or site of each procedure).* | | AM C-08 |
 | FR3.11 | M | Zero-yield results are valid: an OPU with 0 oocytes, or an IVF batch with 0 cleaved, shall be recorded, count toward lab rates, and close its chain without an error. | | AM B2-01 |
 | FR3.12 | S | **Pooled sessions.** An OPU session may list several donors, in the order recorded, with the tag as written. Its totals stay on the session and are never split between donors. | No per-donor count is invented. | AM B2-02; SP 1 |
@@ -1571,7 +1572,7 @@ option that protects data integrity and honesty. The team can overrule any row b
 | Inactivity timeout | SRS: 15 or 30 min. SDS: 8-hour session | Configurable, default 30 min, with a warning (DEC-91) | FR1.7 |
 | Account lockout | SRS: lock after 5, admin unlock | Lock after 5; unlock by an admin or after a configurable period | FR1.6 |
 | Password hashing | SRS: bcrypt. SDS: no plaintext | Salted slow adaptive hash, for example argon2 | SEC-3 |
-| CL range and precision | SRS: 10–30. SDS and CD: 0–50. Database: 0.1 mm | Accept 0–50 to 0.01 mm; flag outside 10–30 | DR-1 |
+| CL range and precision | SRS: 10–30. SDS and CD: 0–50. Database: 0.1 mm until migration 020 | Accept 0–50 to 0.01 mm; flag outside 10–30 | DR-1 |
 | Embryo stage range | SDS: 1–9. CD (transfers): 4–8 | 1–9 on embryo records; 4–8 on transfers | DR-3 |
 | Import format | SDS: fixed 39-column CSV. R60, CD: canonical schema with mapping | Canonical schema with mapping; CSV, XLSX and ODS | FR2.17, FR2.42 |
 | Import transaction | SDS: insert valid rows, log invalid, roll back on failure | Kept, plus an optional all-or-nothing mode | FR2.19, FR2.37 |
@@ -1806,7 +1807,7 @@ Every value below can be changed by an administrator unless stated otherwise, an
 | OI-3 | Can the researcher role ever be given to someone outside the programme? | No; outside partners get anonymized exports (FR10.13) | Owner | §2.3 |
 | OI-4 | 22 of the 41 historical inseminations have no recorded result ([the list](review/insemination_results_needed.csv)). 18 of those 22 name no sire or technician (11 show only a "GnRH+AI" step, 7 an AI step with a time), so some may not have taken place | The programme supplies the results for manual entry and confirms the 18 | Programme; vet team | FR4.36 |
 | OI-5 | 46 imported transfers were pregnant at PC1 and not at PC2, 44 with no loss written: losses or recording errors? | Review flags, not counted as losses | Vet team | FR4.24, FR2.48 |
-| OI-6 | How pooled OPU sessions count in per-donor statistics | Left out of per-donor yields and shown separately | Owner with vet team | FR3.9, FR3.12 |
+| OI-6 | How pooled OPU sessions count in per-donor statistics | **Decided 14 November 2026 (DEC-94):** counted for each donor, flagged as pooled | Owner (decided) | FR3.9, FR3.12 |
 | OI-7 | Likelihood-band thresholds | 30% / 60% | Owner, after calibration is known | FR5.4 |
 | OI-8 | When model training moves from the cleaned CSV export to the system's own records | Not yet; retraining needs owner approval anyway (AIG-11) | Owner | DR-24 |
 | OI-9 | In a loss recorded as "Abort 152 days", is the number gestation days or days since transfer? | Kept as recorded text; no gestation computed | Vet team | FR4.9, DR-31 |

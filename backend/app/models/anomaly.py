@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import String, Text, func
+from sqlalchemy import Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -18,6 +18,6 @@ class Anomaly(OrganizationScopedMixin, Base):
     entity_id: Mapped[Optional[str]] = mapped_column(String(100))
     severity: Mapped[Optional[str]] = mapped_column(String(20))
     description: Mapped[Optional[str]] = mapped_column(Text)
-    metric_value: Mapped[Optional[Decimal]] = mapped_column()
-    baseline_value: Mapped[Optional[Decimal]] = mapped_column()
+    metric_value: Mapped[Optional[Decimal]] = mapped_column(Numeric(8, 4))
+    baseline_value: Mapped[Optional[Decimal]] = mapped_column(Numeric(8, 4))
     detected_at: Mapped[datetime] = mapped_column(server_default=func.now())

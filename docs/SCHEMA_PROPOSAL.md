@@ -1,7 +1,6 @@
 # Schema proposal: pooled OPU, undated outcomes, CL precision, clients and farms
 
-**Status: proposal only. Nothing here is implemented.** Approval is needed before any migration is written.
-Alembic head today: `018_embryo_ai_assessment`.
+**Status: approved on 14 November 2026 (DEC-94), built one change at a time in the suggested order.** Change 3 is built (migration `020_cl_measure_precision`); 1, 2 and 4 are not yet. Alembic head today: `020_cl_measure_precision`. The migration numbers below were written when the head was 018; the next ones are 021 (pooled sessions), 022 (undated outcomes) and 023 (clients).
 
 The numbers below come from the `OVULITE_DATASETS/` import into the isolated development database (931 transfers
 from `docs/dataset/ET Summary.ods`, imported 2026-10-30; report in
@@ -10,10 +9,10 @@ what the current schema cannot hold, what is lost because of that, and how to ch
 
 | # | Change | What the current schema loses | Migration | Risk |
 |---|---|---|---|---|
-| 1 | Several donors per OPU session | 136 pooled sessions and 136 IVF batches are not imported | 019, new table, `donor_id` nullable | Medium: per-donor statistics need a counting rule |
-| 2 | Calving and loss records without a date | 12 of 13 losses and all 10 calvings are not imported, so the live birth count is 0 | 020, nullable date + `date_basis` | Medium: period views must say what they leave out |
-| 3 | CL size to 0.01 mm | 10 CL sizes are stored rounded (10.25 becomes 10.3) | 021, NUMERIC(5,1) to (5,2) | Low |
-| 4 | Clients, and farms that belong to them | 28 clients on 592 transfers exist only as text in case metadata; the Clients page shows 3 groups | 022, `clients` table + foreign keys | Medium: 6 clients are ambiguous and must not be merged |
+| 1 | Several donors per OPU session | 136 pooled sessions and 136 IVF batches are not imported | 021, new table, `donor_id` nullable | Medium: per-donor statistics need a counting rule (decided: each donor, flagged) |
+| 2 | Calving and loss records without a date | 12 of 13 losses and all 10 calvings are not imported, so the live birth count is 0 | 022, nullable date + `date_basis` | Medium: period views must say what they leave out |
+| 3 | CL size to 0.01 mm | 10 CL sizes are stored rounded (10.25 becomes 10.3) | **Built: 020**, NUMERIC(5,1) to (5,2) | Low |
+| 4 | Clients, and farms that belong to them | 28 clients on 592 transfers exist only as text in case metadata; the Clients page shows 3 groups | 023, `clients` table + foreign keys | Medium: 6 clients are ambiguous and must not be merged |
 
 They are independent and can be approved one at a time. Suggested order: 3, 1, 2, 4 (smallest first).
 
@@ -86,6 +85,9 @@ partly came from another, and every per-donor yield would be wrong without sayin
 **How should pooled sessions count in per-donor statistics?** Options: (a) leave them out of per-donor yields and
 show them separately; (b) count the session for each donor, flagged. Splitting the totals between donors would be
 invented data. Recommendation: (a).
+
+**Decided on 14 November 2026: (b)** (DEC-94, SRS OI-6). A donor's figures include each pooled session the donor was part of, flagged
+as pooled; the session's totals are never split between its donors.
 
 ---
 
@@ -181,7 +183,7 @@ nullability drifts (mostly `created_at`/`updated_at`: nullable in the database, 
 `users.organization_id` is the reverse. Aligning those is a separate, later migration, run after checking that no
 `NULL` exists.
 
-### Migration `021_cl_measure_precision`
+### Migration `020_cl_measure_precision` (built 14 November 2026)
 
 1. `ALTER TABLE et_transfers ALTER COLUMN cl_measure_mm TYPE NUMERIC(5,2)`. 931 rows, so the table rewrite is
    instant.
@@ -193,6 +195,17 @@ nullability drifts (mostly `created_at`/`updated_at`: nullable in the database, 
 
 Tests: add one test on the PostgreSQL CI job (`.github/workflows/test.yml` already starts one). It stores 10.25 and
 reads back 10.25. SQLite cannot catch this.
+
+**As built.** Two changes from the steps above. The backfill reads the value as recorded from `case_metadata.data`
+(`cl_size_mm`), which the importer keeps, because the import report is not in the database; and it writes its audit
+rows itself (shaped like the listener's, with the migration as actor), because a migration has no signed-in session.
+The view `vw_et_features` depends on the column, so the migration drops it and recreates it unchanged. Also built:
+the API refuses a third decimal instead of letting the database round it; it sends a size without the zeros the
+column adds (18, not 18.00); the transfer form and the estimate form take 0.01 mm steps; the model-only
+declarations above are made. Checked on a copy of the development database first (up, down, up with one value
+edited by hand, which was kept), then on a fresh database built from the migrations and the importer (the repeat
+import inserted nothing). The live check `test_dr_1_cl_size_is_stored_to_a_hundredth_of_a_millimetre` runs on CI's
+PostgreSQL.
 
 ---
 

@@ -847,8 +847,9 @@ class ApplyResult:
 def _numeric_scales(session: Session) -> dict[str, dict[str, int]]:
     """Decimal places of each NUMERIC column in the connected database.
 
-    Migrations can be narrower than the models: et_transfers.cl_measure_mm is NUMERIC(5,1) in the database and
-    unconstrained in the model, so a recorded 10.25 mm is stored as 10.3 without any error.
+    A column can hold fewer decimal places than the source records, and PostgreSQL then rounds without any error:
+    et_transfers.cl_measure_mm was NUMERIC(5,1) until migration 020, so a recorded 10.25 mm was stored as 10.3.
+    Reading the scale from the database, not the models, keeps the report right on a database at any revision.
     """
     inspector = inspect(session.get_bind())
     scales = defaultdict(dict)

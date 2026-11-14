@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -18,7 +18,7 @@ class Sire(OrganizationScopedMixin, Base):
     sire_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     breed: Mapped[Optional[str]] = mapped_column(String(100))
-    birth_weight_epd: Mapped[Optional[Decimal]] = mapped_column()
+    birth_weight_epd: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2))
     semen_type: Mapped[Optional[str]] = mapped_column(String(50))
     notes: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

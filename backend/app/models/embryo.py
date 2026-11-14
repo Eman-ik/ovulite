@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, String, Text, func
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -38,7 +38,7 @@ class Embryo(OrganizationScopedMixin, Base):
     cane_number: Mapped[Optional[str]] = mapped_column(String(50))
     freezing_date: Mapped[Optional[date]] = mapped_column(Date)
     ai_grade: Mapped[Optional[int]] = mapped_column(Integer)
-    ai_viability: Mapped[Optional[Decimal]] = mapped_column()
+    ai_viability: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 4))
     # Where the embryo is in its life, as distinct from what it looks like.
     # "In Culture" -> "Transferable"/"Discarded" -> "Frozen"/"Assigned" ->
     # "Transferred". Null means the lifecycle was never recorded, which is

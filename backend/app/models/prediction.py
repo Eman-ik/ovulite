@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Optional
 
-from sqlalchemy import Boolean, ForeignKey, JSON, String, Text, func
+from sqlalchemy import Boolean, ForeignKey, JSON, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -21,9 +21,9 @@ class Prediction(OrganizationScopedMixin, Base):
     )
     model_name: Mapped[str] = mapped_column(String(100), nullable=False)
     model_version: Mapped[Optional[str]] = mapped_column(String(50))
-    probability: Mapped[Decimal] = mapped_column(nullable=False)
-    confidence_lower: Mapped[Optional[Decimal]] = mapped_column()
-    confidence_upper: Mapped[Optional[Decimal]] = mapped_column()
+    probability: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
+    confidence_lower: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 4))
+    confidence_upper: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 4))
     risk_band: Mapped[Optional[str]] = mapped_column(String(20))
     shap_json: Mapped[Optional[Any]] = mapped_column(JSON)
     feature_snapshot: Mapped[Optional[Any]] = mapped_column(JSON)

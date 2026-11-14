@@ -48,6 +48,7 @@ ml/artifacts/*.joblib
 backend/*.db
 backend/*_output.txt
 backend/test_results.txt
+backend/.test-tmp/
 backend/data/
 
 # Claude Code local session state

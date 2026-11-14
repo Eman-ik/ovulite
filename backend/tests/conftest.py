@@ -19,6 +19,12 @@ from fastapi.testclient import TestClient
 # The API refuses to start without a stated ENVIRONMENT; the suite runs as "test" unless the caller says otherwise.
 os.environ.setdefault("ENVIRONMENT", "test")
 
+# Nothing is written outside the repository (DEC-93), not even the system temp folder: every temporary file the suite
+# makes, through tempfile or pytest's tmp_path, goes in backend/.test-tmp/ (ignored by git).
+SCRATCH = Path(__file__).resolve().parents[1] / ".test-tmp"
+SCRATCH.mkdir(exist_ok=True)
+tempfile.tempdir = str(SCRATCH)
+
 # The API also refuses to start without a database address. Its own engine serves app start-up and the failed-login
 # audit rows, so the suite gives it a throwaway file, whatever the shell says: with dev-env.ps1 loaded, those writes
 # would otherwise land in the development database. The fixtures below use TEST_DATABASE_URL.
@@ -27,6 +33,16 @@ os.environ["DATABASE_URL"] = f"sqlite:///{Path(_app_database.name).as_posix()}/a
 
 from app.main import app  # noqa: E402
 from app.database import Base, engine as app_engine, get_db  # noqa: E402
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config):
+    """pytest's tmp_path inside the repository too, unless the run names its own --basetemp.
+
+    pytest empties its basetemp at the start of a run, so two runs at once would share it: run them one at a time.
+    """
+    if not config.option.basetemp:
+        config.option.basetemp = str(SCRATCH / "pytest")
 
 
 def pytest_sessionfinish(session, exitstatus):

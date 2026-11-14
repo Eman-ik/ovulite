@@ -34,7 +34,8 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
 - **Nothing is written outside this folder** (DEC-93, the owner's warning of 14 November): not `../`, not the user's
   Downloads, not `%TEMP%`. Temporary scripts and logs go in `.work/` (ignored through `.git/info/exclude`); a headless
   browser gets an explicit download folder under `frontend/e2e/out/` (`Page.setDownloadBehavior`), or Chrome saves
-  into the user's Downloads.
+  into the user's Downloads, and its profile goes in `e2e/out/` too. The backend tests set `tempfile.tempdir` and
+  pytest's basetemp to `backend/.test-tmp/` (`tests/conftest.py`); until 14 November both landed in `%TEMP%`.
 - Do not use ports from 49152 up for local servers: Windows reserves ranges there after a reboot (55460 was taken
   this way, and `bind` then fails with "Permission denied"). Check `netsh interface ipv4 show excludedportrange protocol=tcp`.
 - On Windows, never pipe `pg_ctl start` into another command: the pipe stays open and the shell waits for ever.
@@ -69,7 +70,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 019; its pre-migration backup is in `.devdb/backups/`.
+    `.devdb` database is at 020 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -206,10 +207,13 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
-- Migrations give some NUMERIC columns a precision the models do not declare: `et_transfers.cl_measure_mm` is
-  NUMERIC(5,1), `bc_score` (4,2), `birth_weight_epd` (6,2), prediction probabilities (5,4). PostgreSQL rounds silently
-  (CL 10.25 mm is stored as 10.3); SQLite does not, so tests pass either way. The importer reads the real scale and
-  reports what it rounds.
+- **NUMERIC precision (migration 020, DEC-94).** Every NUMERIC column in the models declares the precision its
+  migration gives it; `tests/regression/test_cl_precision.py` fails on one that does not. Without it a schema built
+  from the models (as the tests build theirs) rounds nothing, while PostgreSQL rounds silently. `cl_measure_mm` is
+  NUMERIC(5,2) since 020 (it was (5,1), and 10.25 mm was stored as 10.3); the API refuses a third decimal and sends
+  the size without the column's padding zeros (`CLSize` in `app/schemas/et_transfer.py`). The migration drops and
+  recreates the view `vw_et_features`, which uses the column: a later type change to a column it selects must do
+  the same. The importer reads the real scale and reports anything it would round.
 
 ## Frontend structure
 

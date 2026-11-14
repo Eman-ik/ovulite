@@ -425,7 +425,7 @@ export default function TransferFormPage() {
               <Input
                 id="cl_measure_mm"
                 type="number"
-                step="0.1"
+                step="0.01"
                 min="0"
                 max="50"
                 value={form.cl_measure_mm}

@@ -8,7 +8,6 @@
 // Exit code 0 when every step passes. The report and screenshots go to e2e/out/journeys/.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const OUT = join(import.meta.dirname, "out", "journeys");
@@ -73,7 +72,8 @@ if (!(await login("qa_viewer", PASSWORD))) {
 if (!CHROME) throw new Error("No Chrome or Edge found; set CHROME_PATH");
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-const profile = mkdtempSync(join(tmpdir(), "ovulite-journeys-"));
+// The profile stays inside the project (DEC-93); the dev server ignores e2e/out/ (vite.config.ts).
+const profile = mkdtempSync(join(OUT, "profile-"));
 const chrome = spawn(CHROME, ["--remote-debugging-port=9337", "--headless=new", `--user-data-dir=${profile}`,
   "--window-size=1366,1800", "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
 let targets = [];
@@ -183,6 +183,13 @@ await setValue(byId("recipient_id"), recipient.data.recipient_id);
 check("finds the lab's Transferable embryo in the list (FR4.3)",
   await evaluate(`[...${byId("embryo_id")}.options].some(o => o.value === '${embryo.data.embryo_id}')`));
 await setValue(byId("embryo_id"), embryo.data.embryo_id);
+// The CL box takes 0.01 mm (SRS DR-1, migration 020) and stops a third decimal before anything is sent.
+await setValue(byId("cl_measure_mm"), "10.255");
+const thirdDecimal = await evaluate(`${byId("cl_measure_mm")}.validity.stepMismatch`);
+await setValue(byId("cl_measure_mm"), "10.25");
+const hundredths = await evaluate(`${byId("cl_measure_mm")}.validity.valid`);
+check("the CL box takes 10.25 mm and refuses 10.255 (DR-1)", thirdDecimal === true && hundredths === true,
+  `10.255 refused: ${thirdDecimal}, 10.25 accepted: ${hundredths}`);
 // What a transfer records, and the key inputs of the estimate: CL size, heat day, protocol.
 await setValue(byId("cl_measure_mm"), 18);
 await setValue(byId("heat_day"), 7);
@@ -283,6 +290,10 @@ await open(`/transfers/${saved?.transfer_id}`, new RegExp(`ET ${etNumber}`));
 const researcherView = await text();
 check("reads the transfer but is offered no edit and no estimate (reads all, changes none)",
   new RegExp(`ET ${etNumber}`).test(researcherView) && !/Estimate pregnancy chance/.test(researcherView) && !/\bEdit\b/.test(researcherView));
+// CL to 0.01 mm (SRS DR-1, migration 020): the workbook recorded 10.25 mm for ET 150, which the database stored as 10.3.
+const et150 = (await api("GET", "/transfers/?et_number=150")).data?.items?.[0];
+await open(`/transfers/${et150?.transfer_id}`, /ET 150/);
+check("reads ET 150's CL size to 0.01 mm, as recorded (DR-1)", await waitText(/CL[\s\S]{0,40}10\.25 mm/, 15000), et150?.transfer_id);
 check("no request was refused", refused.length === 0, refused.join(", "));
 
 // ── 5. The viewer ─────────────────────────────────────────────────────────

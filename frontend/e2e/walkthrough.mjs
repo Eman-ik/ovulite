@@ -6,7 +6,6 @@
 // Exit code 0: no unexpected failure and no known gap closed. Screenshots and the report go to e2e/out/.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const OUT = join(import.meta.dirname, "out");
@@ -51,9 +50,9 @@ const KNOWN_GAPS = {};
 if (!CHROME) throw new Error("No Chrome or Edge found; set CHROME_PATH");
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(SHOTS, { recursive: true });
-// The browser profile lives in the system temp folder: inside the project, the dev server's file watcher trips over
-// Chrome's locked files and stops.
-const PROFILE = mkdtempSync(join(tmpdir(), "ovulite-walkthrough-"));
+// The browser profile stays inside the project (DEC-93), in e2e/out/, which the dev server does not watch
+// (vite.config.ts): when it did, Chrome's locked files stopped it.
+const PROFILE = mkdtempSync(join(OUT, "profile-"));
 const chrome = spawn(CHROME, [`--remote-debugging-port=${DEBUG_PORT}`, "--headless=new",
   `--user-data-dir=${PROFILE}`, "--window-size=1440,900", "--no-first-run",
   "--no-default-browser-check", "about:blank"], { stdio: "ignore" });

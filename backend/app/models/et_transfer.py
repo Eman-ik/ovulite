@@ -8,6 +8,7 @@ from sqlalchemy import (
     Date,
     ForeignKey,
     Integer,
+    Numeric,
     String,
     func,
 )
@@ -50,11 +51,11 @@ class ETTransfer(OrganizationScopedMixin, Base):
     recipient_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("recipients.recipient_id")
     )
-    bc_score: Mapped[Optional[Decimal]] = mapped_column()
+    bc_score: Mapped[Optional[Decimal]] = mapped_column(Numeric(4, 2))
 
     # CL (Corpus Luteum) data
     cl_side: Mapped[Optional[str]] = mapped_column(String(10))
-    cl_measure_mm: Mapped[Optional[Decimal]] = mapped_column()
+    cl_measure_mm: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 2))  # 0.01 mm since migration 020
 
     # Synchronization
     protocol_id: Mapped[Optional[int]] = mapped_column(

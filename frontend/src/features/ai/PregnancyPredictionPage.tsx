@@ -775,7 +775,7 @@ export default function PredictionPage() {
                   <SelectField value={form.clSide} onValueChange={setField("clSide")} placeholder="Select side" options={["Left", "Right"]} />
                 </Field>
                 <Field label="CL Size (mm)" helper="Required by the prediction API.">
-                  <TextInput type="number" min="0" max="50" step="0.1" value={form.clSize} onChange={setField("clSize")} placeholder="18.5" />
+                  <TextInput type="number" min="0" max="50" step="0.01" value={form.clSize} onChange={setField("clSize")} placeholder="18.5" />
                 </Field>
                 <Field label="CL Quality">
                   <SelectField value={form.clQuality} onValueChange={setField("clQuality")} placeholder="Select quality" options={["Excellent", "Good", "Fair", "Poor", "Unknown"]} />

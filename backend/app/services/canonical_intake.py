@@ -3,6 +3,7 @@ import csv
 import io
 from collections import Counter
 from datetime import date
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -85,6 +86,14 @@ class CanonicalET(BaseModel):
         if value is None:
             return None
         return normalize_pregnancy_result(value) or value
+
+    @field_validator("cl_measure_mm")
+    @classmethod
+    def cl_to_hundredths(cls, value):
+        # SRS DR-1: the column holds 0.01 mm (migration 020); a third decimal would be rounded without a word.
+        if value is not None and Decimal(str(value)).normalize().as_tuple().exponent < -2:
+            raise ValueError("CL measure is recorded to 0.01 mm at most")
+        return value
 
     @model_validator(mode="after")
     def checkpoint(self):

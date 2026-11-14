@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Date, Integer, CheckConstraint, String, Text, UniqueConstraint, func
+from sqlalchemy import Date, Integer, CheckConstraint, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -19,7 +19,7 @@ class Donor(OrganizationScopedMixin, Base):
     donor_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     tag_id: Mapped[str] = mapped_column(String(50), nullable=False)
     breed: Mapped[Optional[str]] = mapped_column(String(100))
-    birth_weight_epd: Mapped[Optional[Decimal]] = mapped_column()
+    birth_weight_epd: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2))
     # Date of birth rather than an age column, for the same reason as
     # Recipient: a stored age is wrong the day after it is written.
     birth_date: Mapped[Optional[date]] = mapped_column(Date)

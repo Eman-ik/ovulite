@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.7, 14 November 2026 |
+| **Version** | 1.8, 14 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -130,7 +130,7 @@ To see the app as a user does, on a copy of the data with a login per role, run 
 
 | Check | Command | Notes |
 |---|---|---|
-| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest tests` | In memory (SQLite), with a throwaway file for the app's own engine, whatever `DATABASE_URL` your shell has; about 10 minutes; the live e2e checks are skipped |
+| Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest tests` | In memory (SQLite), with a throwaway file for the app's own engine, whatever `DATABASE_URL` your shell has; every temporary file the suite makes, pytest's `tmp_path` included, goes in `backend/.test-tmp/` (ignored), never the system temp folder (DEC-93), so run one suite at a time; about 10 minutes; the live e2e checks are skipped |
 | ML tests | `backend/venv/Scripts/python.exe -m pytest ml/tests` | |
 | Frontend type check | `cd frontend && npx tsc -p tsconfig.app.json --noEmit` | Plain `npx tsc --noEmit` checks nothing in this repository |
 | Frontend lint | `cd frontend && npm run lint` | |

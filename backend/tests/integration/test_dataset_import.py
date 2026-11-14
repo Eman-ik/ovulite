@@ -184,10 +184,11 @@ def test_existing_values_are_kept_and_conflicts_skipped(imported, plan):
 
 
 def test_values_a_narrow_column_rounds_are_reported_not_hidden(db_session, plan, monkeypatch):
-    """PostgreSQL's et_transfers.cl_measure_mm is NUMERIC(5,1); SQLite has no such limit, so simulate it.
+    """A column narrower than the records: et_transfers.cl_measure_mm was NUMERIC(5,1) until migration 020.
 
     The first import on PostgreSQL stored ten recorded CL sizes such as 10.25 mm as 10.3 without an error, and the
     repeat import then reported each as a difference. Rounding must be listed once, and the recorded value kept.
+    SQLite has no such limit, so the narrow scale is simulated; it still guards any column narrower than its data.
     """
     import app.services.dataset_import as importer
     monkeypatch.setattr(importer, "_numeric_scales", lambda session: {"et_transfers": {"cl_measure_mm": 1}})
@@ -203,6 +204,17 @@ def test_values_a_narrow_column_rounds_are_reported_not_hidden(db_session, plan,
     assert meta.data["cl_size_mm"] == "10.25"
     second = apply_plan(plan, db_session, org.organization_id)
     assert second.conflicts == []
+
+
+def test_the_cl_column_holds_every_recorded_size(db_session, plan):
+    """Since migration 020 (NUMERIC(5,2), SRS DR-1) nothing is rounded: the ten sizes recorded to 0.01 mm are kept."""
+    org = Organization(name="Precision test", slug="precision-test")
+    db_session.add(org)
+    db_session.flush()
+    result = apply_plan(plan, db_session, org.organization_id)
+    assert result.rounded == []
+    transfer, meta = by_record(db_session, org.organization_id)["ET-0150"]
+    assert Decimal(str(transfer.cl_measure_mm)) == Decimal("10.25") == Decimal(meta.data["cl_size_mm"])
 
 
 def test_imported_transfers_list_through_the_api(client, auth_headers, admin_org_id, db_session, plan):

@@ -2,11 +2,24 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, field_validator, model_validator
 
 from app.services.record_dates import check_record_date
+
+
+def decimal_text(value: Decimal) -> str:
+    """A stored decimal without the zeros its column pads it with: NUMERIC(5,2) holds a CL of 18 mm as 18.00.
+
+    Sending 18.00 would claim a precision nobody measured; most CL sizes are recorded in whole millimetres.
+    """
+    text = format(value, "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+# A CL size as the API sends it (migration 020 stores it to 0.01 mm): 18, 18.5 or 10.25, never 18.00.
+CLSize = Annotated[Decimal, PlainSerializer(decimal_text, return_type=str, when_used="json")]
 
 
 class ETTransferFields(BaseModel):
@@ -31,7 +44,7 @@ class ETTransferFields(BaseModel):
     recipient_id: Optional[int] = None
     bc_score: Optional[Decimal] = None
     cl_side: Optional[str] = None
-    cl_measure_mm: Optional[Decimal] = None
+    cl_measure_mm: Optional[CLSize] = None
     protocol_id: Optional[int] = None
     heat_observed: Optional[bool] = None
     heat_day: Optional[int] = None
@@ -71,6 +84,9 @@ class ETTransferBase(ETTransferFields):
     def validate_cl_measure(cls, v: Decimal | None) -> Decimal | None:
         if v is not None and (v < 0 or v > 50):
             raise ValueError("CL measure must be between 0 and 50 mm")
+        # SRS DR-1: stored to 0.01 mm (migration 020). A third decimal would be rounded by the database without a word.
+        if v is not None and v.is_finite() and v.normalize().as_tuple().exponent < -2:
+            raise ValueError("CL measure is recorded to 0.01 mm at most")
         return v
 
     @field_validator("pc1_result")
