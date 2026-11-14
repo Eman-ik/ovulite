@@ -269,6 +269,13 @@ const dashboard = await text();
 check("the pregnancy rate shows its sample, never a bare figure (FR7.7)", /with a result/.test(dashboard));
 check("the trends key their incomplete periods (FR7.22)", /Incomplete: some transfers from the last 60 days/.test(dashboard));
 check("the gallery shows 'No result yet' apart from 'Not pregnant' (FR7.22)", /No result yet/.test(dashboard) && !/Not pregnant \/ no result yet/.test(dashboard));
+// Migration 022: most calvings are never recorded, so the funnel's live births say how many outcomes are recorded.
+check("the funnel says live births are recorded outcomes only, with no percentage (FR4.9)",
+  await waitText(/Recorded outcomes only: \d+ of \d+ pregnancies/, 15000));
+const et405 = (await api("GET", "/transfers/?et_number=405")).data?.items?.[0];
+await open(`/transfers/${et405?.transfer_id}`, /ET 405/);
+check("an undated loss reads 'date not recorded' with the register's words (FR4.9, DR-31)",
+  await waitText(/date not recorded \(written "Abort 152 days"\)/i, 15000), et405?.transfer_id);
 await shot("6_admin_dashboard");
 await open("/analytics", /Transfer Funnel[\s\S]*Pregnant/);
 const analytics = await text();

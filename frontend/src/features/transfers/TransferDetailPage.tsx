@@ -217,7 +217,7 @@ export default function TransferDetailPage() {
         <DataTable caption="Pregnancy checks" rows={checks} loading={chain.loading && !chain.data} columns={checkColumns(["transfer"])} rowKey={(r) => r.key} searchable={false} initialSort={{ key: "date", dir: "asc" }} emptyTitle="No pregnancy check recorded" />
         {chain.data?.calving && (
           <p className="mt-3 text-sm text-[var(--foreground)]">
-            Calving: <strong>{chain.data.calving.outcome}</strong> on {fmtDate(chain.data.calving.calving_date)}
+            Calving: <strong>{chain.data.calving.outcome}</strong> {chain.data.calving.calving_date ? <>on {fmtDate(chain.data.calving.calving_date)}</> : <>, date not recorded{chain.data.calving.recorded_as ? ` (written "${chain.data.calving.recorded_as}")` : ""}</>}
             {chain.data.calving.calf_sex ? ` · ${chain.data.calving.calf_sex}` : ""}
           </p>
         )}

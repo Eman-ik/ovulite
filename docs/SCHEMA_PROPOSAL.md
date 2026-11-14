@@ -1,6 +1,6 @@
 # Schema proposal: pooled OPU, undated outcomes, CL precision, clients and farms
 
-**Status: approved on 14 November 2026 (DEC-94), built one change at a time in the suggested order.** Changes 3 and 1 are built (migrations `020_cl_measure_precision`, `021_opu_session_donors`); 2 and 4 are not yet. Alembic head today: `021_opu_session_donors`. The migration numbers below were written when the head was 018; the next ones are 022 (undated outcomes) and 023 (clients).
+**Status: approved on 14 November 2026 (DEC-94), built one change at a time in the suggested order.** Changes 3, 1 and 2 are built (migrations `020_cl_measure_precision`, `021_opu_session_donors`, `022_undated_outcomes`); 4 is not yet. Alembic head today: `022_undated_outcomes`. The migration numbers below were written when the head was 018; the last one is 023 (clients).
 
 The numbers below come from the `OVULITE_DATASETS/` import into the isolated development database (931 transfers
 from `docs/dataset/ET Summary.ods`, imported 2026-10-30; report in
@@ -10,7 +10,7 @@ what the current schema cannot hold, what is lost because of that, and how to ch
 | # | Change | What the current schema loses | Migration | Risk |
 |---|---|---|---|---|
 | 1 | Several donors per OPU session | 136 pooled sessions and 136 IVF batches are not imported | **Built: 021**, new table, `donor_id` nullable | Medium: per-donor statistics need a counting rule (decided: each donor, flagged) |
-| 2 | Calving and loss records without a date | 12 of 13 losses and all 10 calvings are not imported, so the live birth count is 0 | 022, nullable date + `date_basis` | Medium: period views must say what they leave out |
+| 2 | Calving and loss records without a date | 12 of 13 losses and all 10 calvings are not imported, so the live birth count is 0 | **Built: 022**, nullable date + `date_basis` | Medium: period views must say what they leave out |
 | 3 | CL size to 0.01 mm | 10 CL sizes are stored rounded (10.25 becomes 10.3) | **Built: 020**, NUMERIC(5,1) to (5,2) | Low |
 | 4 | Clients, and farms that belong to them | 28 clients on 592 transfers exist only as text in case metadata; the Clients page shows 3 groups | 023, `clients` table + foreign keys | Medium: 6 clients are ambiguous and must not be merged |
 
@@ -135,7 +135,7 @@ the vet team answers, the number stays in `recorded_as` and `gestation_days` sta
 The same gap exists for pregnancy checks: `pregnancy_followups.csv` has 185 checks with no date, and
 `pregnancy_checks.check_date` is `NOT NULL`. That is out of scope here, but the same pattern would apply.
 
-### Migration `020_undated_outcomes`
+### Migration `022_undated_outcomes` (built 15 November 2026)
 
 1. Add `date_basis` with default `'recorded'`, so every existing row is correct immediately. Add `recorded_as`.
 2. Drop `NOT NULL` on `calving_date`. Add the CHECK.
@@ -144,6 +144,18 @@ The same gap exists for pregnancy checks: `pregnancy_followups.csv` has 185 chec
 
 **Downgrade** refuses while any row has `calving_date IS NULL`. Those rows can be deleted first and re-imported
 later from the dataset.
+
+**As built.** `date_basis` is set by the server from the date and is not accepted from a caller (sending it is a
+422), so no request can claim a recorded date it did not send; an edit that adds, moves or removes the date moves
+the basis with it and recomputes or clears the gestation. The importer added 12 losses (`Abortion`), 8 `Live
+Birth` and 2 `Stillbirth`, each with `recorded_as` and no date; the repeat import inserted nothing. An undated
+outcome frees the recipient like a dated one (DEC-87). Live births are counted against the transfer's date, so an
+undated birth still falls in its period; the dashboard funnel's live-births stage gives no conversion and says how
+many pregnancies have an outcome recorded, because most calvings are not. The owner's answer on "Abort N days"
+was "days after the transfer", but the two records checked against it were already open at their second check, so
+it stays an open question (OI-9) and no gestation is computed. ET 459 ("Dead (200 days of Pregnancy)") is imported
+as written; the owner said it is pregnant, and that answer is applied with the other review answers (PLAN 5.4).
+Tried on a copy of the development database, on a fresh database as CI builds it, and up-down-up on an empty one.
 
 ### Code impact
 

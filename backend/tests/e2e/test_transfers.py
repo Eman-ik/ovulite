@@ -192,3 +192,21 @@ def test_dr_1_cl_size_is_stored_to_a_hundredth_of_a_millimetre(client, headers, 
     assert client.get(f"/transfers/{transfer_id}", headers=headers["veterinarian"]).json()["cl_measure_mm"] == "10.25"
     refused = client.put(f"/transfers/{transfer_id}", headers=headers["veterinarian"], json={"cl_measure_mm": "10.255"})
     assert refused.status_code == 422 and "0.01 mm" in refused.text, refused.text
+
+
+def test_fr4_9_an_outcome_without_a_date_is_kept_as_written(client, headers, admin):
+    """Migration 022 (DEC-94): the register's undated losses and calvings are stored with no date, and none is
+    estimated. ET 405 was written "Abort 152 days"."""
+    imported = client.get("/transfers/", headers=admin, params={"et_number": 405}).json()["items"]
+    chain = client.get(f"/vet/transfers/{imported[0]['transfer_id']}/outcome-chain", headers=headers["veterinarian"])
+    assert chain.status_code == 200, chain.text
+    calving = chain.json()["calving"]
+    assert calving["calving_date"] is None and calving["date_basis"] == "not_recorded"
+    assert calving["recorded_as"] == "Abort 152 days" and calving["gestation_days"] is None
+    transfer = new_transfer(client, headers, et_date=str(TODAY - dt.timedelta(days=280)),
+                            recipient_id=fresh_recipient(client, headers))
+    assert transfer.status_code == 201, transfer.text
+    undated = client.post(f"/vet/transfers/{transfer.json()['transfer_id']}/calving", headers=headers["veterinarian"],
+                          json={"outcome": "Live Birth", "recorded_as": "Calved"})
+    assert undated.status_code == 201, undated.text
+    assert undated.json()["calving_date"] is None and undated.json()["date_basis"] == "not_recorded"

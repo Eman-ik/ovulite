@@ -24,7 +24,7 @@ export default function ReproductiveFunnel({
   const maxValue = Math.max(1, ...stages.map((s) => s.value));
 
   // The steepest drop between consecutive stages, where the stages are comparable. Live births
-  // are left out: no calving outcome is recorded for this programme, so a zero there is missing data.
+  // are left out: most calvings are never recorded, so few births there is mostly missing data.
   const drops = stages
     .map((s, i) => ({ s, prev: stages[i - 1] }))
     .filter(({ s, prev }) => prev && !s.cohort_break && s.name !== "Live Births" && s.conversion_pct_from_previous != null && prev.value > 0);
@@ -61,6 +61,8 @@ export default function ReproductiveFunnel({
                   <span className="italic opacity-70">new cohort</span>
                 ) : stage.conversion_pct_from_previous !== null ? (
                   `${stage.conversion_pct_from_previous}%`
+                ) : stage.cohort_note ? (
+                  <span className="italic opacity-70">recorded only</span>
                 ) : (
                   <span className="italic opacity-60">no data</span>
                 )}
@@ -92,6 +94,8 @@ export default function ReproductiveFunnel({
                 </span>
               ) : stage.conversion_pct_from_previous !== null ? (
                 <span>{stage.conversion_pct_from_previous}% of prior</span>
+              ) : stage.cohort_note ? (
+                <span className="italic opacity-70" title={stage.cohort_note}>recorded only</span>
               ) : (
                 <span className="italic opacity-60">no data</span>
               )}
@@ -99,6 +103,12 @@ export default function ReproductiveFunnel({
           </div>
         );
       })}
+
+      {stages.filter((s) => !s.cohort_break && s.cohort_note).map((s) => (
+        <p key={`note-${s.name}`} className="text-xs dash-muted">
+          <span className="font-medium">{s.name}:</span> {s.cohort_note}
+        </p>
+      ))}
 
       {omitted.map((stage) => (
         <div key={stage.name} className="flex flex-col gap-1.5 opacity-60 sm:flex-row sm:items-center sm:gap-4">

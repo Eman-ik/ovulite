@@ -70,7 +70,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 021 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 022 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -284,8 +284,10 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
   the gallery does not use them. Clicking a bar, slice, bubble or
   period sets the matching dashboard filter (breed, fresh/frozen, protocol, donor, or the period's dates); the active
   filters show as chips above the charts. Faded bars, segments, bubbles and columns have fewer than 20 transfers with
-  a result. Live births are not in the funnel's steepest-drop claim: no calving outcome is recorded for this
-  programme, so a zero there is missing data. The lab-side funnel still shows seeded figures. The homepage has no
+  a result. Live births are not in the funnel's steepest-drop claim, and their stage carries no conversion but a
+  note of how many pregnancies have an outcome recorded: most calvings are never written down, so few births is
+  missing data. Undated losses and calvings (migration 022) have `calving_date` null, `date_basis`
+  'not_recorded' (set by the server, never by a caller) and `recorded_as`; never estimate a date or a gestation. The lab-side funnel still shows seeded figures. The homepage has no
   Data Quality panel; `/dashboard/data-quality` remains in the API.
 - **Awaiting and incomplete (FR7.22, PLAN 2.3):** a transfer without a result, or a batch whose next count is not recorded, is counted as awaiting and left out of every rate; it is never a zero or "not pregnant" (lab sums go through `_paired_sums` in `app/api/dashboard.py`). A trend period is incomplete while such a record is recent: 60 days for the first check, 7 for lab counts (`app/services/trend_periods.py`, mirrored in `ml/analytics/config.py`). Incomplete periods are drawn hollow, keyed under the chart and left out of takeaways. The pregnancy KPI carries `n`, `awaiting`, `detail` and `delta_clear`: under 20 results it is low evidence and not compared, and a change is called an improvement or a decline only when a two-proportion test says it is clear (FR7.7, FR7.8).
 - **Takeaways:** the gallery, the two trend charts and the funnel each state a finding. The text is computed, and it

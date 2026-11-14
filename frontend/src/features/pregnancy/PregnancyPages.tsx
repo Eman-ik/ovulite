@@ -330,7 +330,7 @@ export function PregnancyDetailPage() {
                 const tone: Tone = s === "pregnant" ? "positive" : s === "not_pregnant" ? "negative" : s === "lost" ? "danger" : s === "review" ? "warning" : "pending";
                 return { id: r.key, date: r.date, title: r.label, aside: <PregnancyBadge value={r.result} />, detail: [r.daysAfterEt != null ? `${r.daysAfterEt} days after transfer` : null, r.method, r.technician, r.notes].filter(Boolean).join(" · ") || undefined, tone };
               }),
-              ...(chain.data?.calving ? [{ id: "calving", date: chain.data.calving.calving_date, title: `Calving: ${chain.data.calving.outcome}`, tone: (chain.data.calving.outcome === "Live Birth" ? "positive" : "danger") as Tone }] : []),
+              ...(chain.data?.calving ? [{ id: "calving", date: chain.data.calving.calving_date, title: `Calving: ${chain.data.calving.outcome}`, detail: chain.data.calving.calving_date ? undefined : `Date not recorded${chain.data.calving.recorded_as ? `: written "${chain.data.calving.recorded_as}"` : ""}`, tone: (chain.data.calving.outcome === "Live Birth" ? "positive" : "danger") as Tone }] : []),
             ]}
           />
         </Panel>

@@ -102,9 +102,14 @@ def test_pregnant_then_open_is_not_classified_as_a_loss(imported):
     flagged = [tid for tid, row in rows.items() if row["followup_conflict"]]
     assert len(flagged) == 46
     cases = by_record(db, org_id)
+    written = [tid for tid in flagged if rows[tid]["pregnancy_loss"] == "Yes"]
+    assert len(written) == 2  # ET 278 "Abort at 167 Day", ET 366 "Abort at 150 Day"
     for tid in flagged:
         transfer, meta = cases[tid]
-        assert db.query(CalvingRecord).filter_by(transfer_id=transfer.transfer_id).count() == 0
+        outcomes = [(c.outcome, c.calving_date) for c in db.query(CalvingRecord).filter_by(transfer_id=transfer.transfer_id)]
+        # The pattern alone is never a loss. Where the register writes the loss itself, it is kept as written, with no
+        # date (migration 022).
+        assert outcomes == ([("Abortion", None)] if tid in written else [])
         checks = {c.check_date: c.result for c in db.query(PregnancyCheck).filter_by(transfer_id=transfer.transfer_id)}
         assert "Lost" not in checks.values()
         assert checks.get(transfer.pc2_date) == "Open"
@@ -235,6 +240,24 @@ def test_pooled_sessions_are_imported_with_their_donors(db_session, plan):
         "No OPU date recorded; opu_sessions.opu_date is required."}
     second = apply_plan(plan, db_session, org.organization_id)
     assert all(counts["inserted"] == 0 for counts in second.counts.values())
+
+
+def test_undated_losses_and_calvings_are_imported_without_a_date(db_session, plan):
+    """Migration 022 (DEC-94): the 12 losses given only as an age and the 10 undated calvings are stored, with the
+    register's words and no date; none is estimated."""
+    from app.models import CalvingRecord
+
+    org = Organization(name="Undated test", slug="undated-test")
+    db_session.add(org)
+    db_session.flush()
+    apply_plan(plan, db_session, org.organization_id)
+    rows = db_session.query(CalvingRecord).filter_by(organization_id=org.organization_id).all()
+    undated = [r for r in rows if r.calving_date is None]
+    assert len(rows) == 23 and len(undated) == 22
+    assert all(r.date_basis == "not_recorded" and r.recorded_as and r.gestation_days is None for r in undated)
+    outcomes = sorted(r.outcome for r in undated)
+    assert outcomes.count("Abortion") == 12 and outcomes.count("Live Birth") == 8 and outcomes.count("Stillbirth") == 2
+    assert {r.recorded_as for r in undated if r.outcome == "Abortion"} >= {"Abort 152 days", "Abort at 167 Day"}
 
 
 def test_imported_transfers_list_through_the_api(client, auth_headers, admin_org_id, db_session, plan):

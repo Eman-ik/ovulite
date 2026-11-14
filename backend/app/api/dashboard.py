@@ -765,26 +765,25 @@ def _count_sparkline(rows, date_field: str, start: date, end: date, granularity:
 
 def _count_live_births(
     db: Session, org_id: int, f: DashboardFilterValues, start: date, end: date
-) -> int:
-    """Live births among transfers made inside the window.
+) -> tuple[int, int]:
+    """Live births, and transfers with any outcome recorded (birth, stillbirth or loss), among transfers made inside
+    the window.
 
     Counted against the transfer's own date, not the calving date, so the stage
-    stays on the same cohort as the transfer and pregnancy stages above it.
+    stays on the same cohort as the transfer and pregnancy stages above it, and
+    an outcome recorded without a date (migration 022) still counts.
     """
     from app.models.calving_record import CalvingRecord
 
     transfer_ids = [t.transfer_id for t in _fetch_transfers(db, org_id, f, start, end)]
     if not transfer_ids:
-        return 0
-    return (
-        db.query(CalvingRecord)
-        .filter(
-            CalvingRecord.organization_id == org_id,
-            CalvingRecord.transfer_id.in_(transfer_ids),
-            CalvingRecord.outcome == "Live Birth",
-        )
-        .count()
+        return 0, 0
+    outcomes = (
+        db.query(CalvingRecord.outcome)
+        .filter(CalvingRecord.organization_id == org_id, CalvingRecord.transfer_id.in_(transfer_ids))
+        .all()
     )
+    return sum(1 for (outcome,) in outcomes if outcome == "Live Birth"), len(outcomes)
 
 
 @router.get("/funnel", response_model=FunnelResponse)
@@ -815,7 +814,7 @@ def get_funnel(
         and _clean_pregnancy_result(t.pc2_result) == "Pregnant"
     )
 
-    live_births = _count_live_births(db, org_id, filters, start, end)
+    live_births, outcomes_recorded = _count_live_births(db, org_id, filters, start, end)
 
     # The first five stages follow one cohort of oocytes through the lab. The
     # transfer stages follow a different set of animals: an embryo banked in
@@ -852,6 +851,13 @@ def get_funnel(
             cohort_note=COHORT_NOTE if is_break else None,
         ))
         prev_value = value
+
+    # Most calvings are never written down, so live births over pregnancies would read as losses. The stage gives the
+    # count and how many pregnancies have an outcome recorded, and no conversion (house style: no implied certainty).
+    births = stages[-1]
+    births.conversion_pct_from_previous = births.conversion_pct_from_first = None
+    births.cohort_note = (f"Recorded outcomes only: {outcomes_recorded} of {pregnancies} pregnancies have a calving or "
+                          "loss recorded; the others are not recorded, which is not the same as lost.")
 
     stages = [s for s in stages if _visible(current_user, "funnel", s.name)]
     return FunnelResponse(stages=stages, omitted_stages=[])

@@ -2,8 +2,9 @@
 
 A recipient awaiting a check after her latest transfer cannot receive an embryo or start a new protocol. A recipient
 whose latest transfer is recorded Pregnant, with no calving or loss recorded, is held for GESTATION_HOLD_DAYS after that
-transfer. After that she is no longer held, because this programme records almost no calvings (one in the imported
-data) and recipients are used again; the transfer is accepted with a notice asking for the calving or loss. The vet
+transfer. After that she is no longer held, because this programme records few outcomes (23 recorded against 263
+pregnancies in the imported data, 22 of them without a date; an undated outcome frees her too) and recipients are
+used again; the transfer is accepted with a notice asking for the calving or loss. The vet
 team is asked to confirm the period (docs/review/VET_QUESTIONS.md).
 
 "Latest" is the recipient's latest transfer on or before the date of the new event, so back-dated entry still works.

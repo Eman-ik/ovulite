@@ -298,7 +298,7 @@ export default function PregnancyDiagnosisPage() {
               <div className="mt-4 rounded-2xl bg-[rgba(148, 169, 190,0.14)] p-4 text-sm">
                 <p className="font-semibold text-[#3F4758]">{chain.calving.outcome}</p>
                 <p className="mt-1 dash-muted">
-                  {chain.calving.calving_date}
+                  {chain.calving.calving_date ?? `Date not recorded${chain.calving.recorded_as ? ` (written "${chain.calving.recorded_as}")` : ""}`}
                   {chain.calving.gestation_days && ` · ${chain.calving.gestation_days} days gestation`}
                   {chain.calving.calf_sex && ` · ${chain.calving.calf_sex}`}
                   {chain.calving.calf_weight_kg && ` · ${chain.calving.calf_weight_kg} kg`}

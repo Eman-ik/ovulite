@@ -47,7 +47,11 @@ class CalvingRecord(OrganizationScopedMixin, Base):
     transfer_id: Mapped[int] = mapped_column(
         ForeignKey("et_transfers.transfer_id"), nullable=False, index=True
     )
-    calving_date: Mapped[date] = mapped_column(Date, nullable=False)
+    # Empty when the register gives no date (migration 022): date_basis says so, and recorded_as keeps its words.
+    # No date is ever estimated from "Abort 152 days".
+    calving_date: Mapped[Optional[date]] = mapped_column(Date)
+    date_basis: Mapped[str] = mapped_column(String(20), nullable=False, default="recorded", server_default="recorded")
+    recorded_as: Mapped[Optional[str]] = mapped_column(String(200))
     outcome: Mapped[str] = mapped_column(String(20), nullable=False)
 
     calf_sex: Mapped[Optional[str]] = mapped_column(String(10))
@@ -74,4 +78,7 @@ class CalvingRecord(OrganizationScopedMixin, Base):
         # the single row (notes/weight); a second row would double-count the
         # transfer in every rate that uses this table as a denominator.
         UniqueConstraint("transfer_id", name="uq_calving_records_transfer"),
+        CheckConstraint("date_basis IN ('recorded', 'not_recorded')", name="ck_calving_records_date_basis"),
+        CheckConstraint("(calving_date IS NOT NULL) = (date_basis = 'recorded')",
+                        name="ck_calving_records_date_matches_basis"),
     )

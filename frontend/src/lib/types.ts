@@ -695,7 +695,11 @@ export interface PregnancyCheck {
 export interface CalvingRecord {
   calving_id: number;
   transfer_id: number;
-  calving_date: string;
+  /** Null when the register gives no date (migration 022); no date is ever estimated. */
+  calving_date: string | null;
+  date_basis?: "recorded" | "not_recorded";
+  /** The register's words, e.g. "Abort 152 days". */
+  recorded_as?: string | null;
   outcome: CalvingOutcome;
   calf_sex: "Male" | "Female" | "Unknown" | null;
   calf_weight_kg: string | number | null;

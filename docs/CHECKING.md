@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.4, 15 November 2026 |
+| **Version** | 1.5, 15 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -57,6 +57,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **2.6** Integrity and error answers | Unknown fields refused; updates meet the rules of a new record; exports that say what they hold and run no formula; error answers with a request id | As `admin`, **Reports**, Download CSV for Transfers: the screen gives the row count; open the file in a text editor: it starts with lines beginning `#` (what it is, when, by whom, the filters, the rows). Set a date range and export Embryos: the `# Filters:` line names the OPU date range. The file is named with the date (`ovulite-transfers-<date>.csv`). Open it in Excel: text that began with `=` shows as text, with an apostrophe in the cell. Any table's **Export CSV** opens with the same kind of lines. In the browser's developer tools (Network), any refused request's answer has a `request_id`, and the same id is in its `X-Request-ID` header. The other parts have no screen of their own: their checks are `backend/tests/regression/test_integrity_and_errors.py` and the live checks |
 | **3.2** CL to 0.01 mm (first of four schema changes) | A CL size keeps its hundredths; a third decimal is refused | As `qa_research`, type `150` in the search box at the top and press Enter on **ET 150**: **CL** says 10.25 mm (it said 10.3 before). As `qa_vet`, **Embryo Transfers › New transfer**: the CL box takes 10.25, and the transfer page then shows 10.25 mm; a size of 18 shows as 18 mm, not 18.00. Type 10.255: the box refuses it. The browser journeys check ET 150 (`npm run e2e:journeys`) |
 | **3.2** Pooled OPU sessions (second of four) | A session can have two donors; each donor's figures count it, flagged | As `qa_lab`, **OPU › Sessions**: sessions whose donor reads like "9840 + 9063 (pooled)" are the 135 pooled sessions from the workbook; open one: **Donors (pooled)** names both. **OPU › New session**: choose a donor and a second one under **Pooled with**, save: the session shows both tags. As `qa_research`, **Analytics › Lab**, Donor production: a donor in a pooled session shows e.g. "3 (1 pooled)" sessions. The browser journeys check all three (`npm run e2e:journeys`) |
+| **3.2** Losses and calvings without a date (third of four) | The register's 22 undated outcomes are kept, with no invented date | As `qa_vet`, type `405` in the search box and press Enter on **ET 405**: the outcome reads Abortion, "date not recorded", written "Abort 152 days". ET 1 reads Live Birth with no date. As `admin`, **Dashboard**, the funnel: Live Births shows "recorded only" instead of a percentage, and the line under the funnel says how many pregnancies have an outcome recorded |
 
 ## 4. Let the computer check it
 

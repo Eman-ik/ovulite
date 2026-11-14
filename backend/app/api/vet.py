@@ -487,7 +487,9 @@ def create_calving(
             status.HTTP_409_CONFLICT, "This transfer already has a calving record — edit it instead"
         )
 
-    values = {**payload.model_dump(), "gestation_days": gestation_days}
+    values = {**payload.model_dump(), "gestation_days": gestation_days,
+              # The basis follows the date (migration 022): a calving sent without one is 'not_recorded'.
+              "date_basis": "recorded" if payload.calving_date is not None else "not_recorded"}
 
     record = CalvingRecord(
         transfer_id=transfer_id, organization_id=current_user.organization_id, **values
@@ -516,10 +518,16 @@ def update_calving(
     if record is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Calving record not found in your organization")
     changes = checked_changes(record, payload, CalvingRecordCreate)
-    if changes.get("calving_date") is not None:
-        # The same rules as a new calving; a moved date without an entered gestation recomputes it.
-        transfer = _owned_transfer(db, record.transfer_id, current_user.organization_id)
-        changes["gestation_days"] = _calving_gestation(transfer, changes["calving_date"], changes.get("gestation_days"))
+    if "calving_date" in changes:
+        # A date added, moved or removed: the basis follows it (migration 022), and gestation is recomputed from it.
+        changes["date_basis"] = "recorded" if changes["calving_date"] is not None else "not_recorded"
+        if changes["calving_date"] is not None:
+            # The same rules as a new calving; a moved date without an entered gestation recomputes it.
+            transfer = _owned_transfer(db, record.transfer_id, current_user.organization_id)
+            changes["gestation_days"] = _calving_gestation(transfer, changes["calving_date"],
+                                                           changes.get("gestation_days"))
+        elif "gestation_days" not in changes:
+            changes["gestation_days"] = None  # computed from a date that is no longer recorded
     for field, value in changes.items():
         setattr(record, field, value)
     db.commit()

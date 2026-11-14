@@ -100,7 +100,8 @@ MAPPING = {
     "transfer_provenance": "Workbook row of each transfer (ET Data sheet).",
     "case_metadata": "Values with no column, as recorded, plus review flags.",
     "pregnancy_checks": "Dated first and second checks. A recorded abortion at the second check is 'Lost'.",
-    "calving_records": "Only losses the register records with a date (outcome Abortion).",
+    "calving_records": "Losses (outcome Abortion) and calvings the register records; without a date when it gives none "
+                       "(date_basis not_recorded, migration 022). No date is estimated.",
     "recipient_evaluations": "CL checks from recipient_treatment_cycles.csv.",
     "synchronization_enrollments": "Treatment cycles linked to a transfer; protocol from that transfer.",
     "protocol_logs": "recipient_treatments.csv steps of the enrolled cycles.",
@@ -119,6 +120,8 @@ NOT_IMPORTED = {
 }
 
 PC_RESULTS = ("Pregnant", "Open", "Recheck")
+# The register's calving words and the outcome each is stored as (migration 022).
+CALVING_WORDS = {"Calved": "Live Birth", "Stillbirth": "Stillbirth"}
 SEMEN_TYPES = {"Conventional": "Conventional", "Sexed": "Sexed", "Sexed (female)": "Sexed"}
 
 
@@ -625,20 +628,32 @@ def _plan_outcomes(plan: ImportPlan, t: dict, et_date: date, log_cycle: dict | N
                                      f"{log_cycle['abort_date']}; the register records "
                                      f"{'a loss on ' + loss_date.isoformat() if loss_date else 'no loss'}. "
                                      "No calving record was made."})
-    if lost and loss_date is None:
-        found = ("found at a dated second check, imported as a 'Lost' check"
-                 if pc2_date and pc2 and pc2 not in ("Pregnant", "Open")
-                 else f"written in the status column only (second check recorded '{pc2 or 'nothing'}')")
-        plan.note("calving_records", tid, f"Pregnancy loss with no loss date, {found}; the recorded text is in case "
-                                          "metadata (calving_date is required).")
-    if t["calving_outcome"]:
-        plan.note("calving_records", tid, f"Outcome '{t['calving_outcome']}' recorded with no date; kept in case "
-                                          "metadata (calving_date is required).")
     if loss_date:
         plan.add("calving_records", tid, {
             "transfer_id": Ref("et_transfers", tid), "calving_date": loss_date, "outcome": "Abortion",
+            "recorded_as": t["pregnancy_loss_recorded"][:200] or None,
             "notes": _sentence(f"Recorded as '{t['pregnancy_loss_recorded']}'.", f"Dataset record {tid}."),
         }, tid)
+    elif lost:
+        # Migration 022: a loss the register gives only as an age ("Abort 152 days") is stored with no date. None is
+        # estimated: the owner could not say what the number counts from (DEC-94).
+        found = ("also recorded as a dated 'Lost' second check"
+                 if pc2_date and pc2 and pc2 not in ("Pregnant", "Open")
+                 else f"written in the status column only (second check recorded '{pc2 or 'nothing'}')")
+        plan.add("calving_records", tid, {
+            "transfer_id": Ref("et_transfers", tid), "calving_date": None, "date_basis": "not_recorded",
+            "outcome": "Abortion", "recorded_as": t["pregnancy_loss_recorded"][:200] or None,
+            "notes": _sentence(f"Pregnancy loss with no date recorded, {found}.", f"Dataset record {tid}."),
+        }, tid)
+    elif t["calving_outcome"] in CALVING_WORDS:
+        plan.add("calving_records", tid, {
+            "transfer_id": Ref("et_transfers", tid), "calving_date": None, "date_basis": "not_recorded",
+            "outcome": CALVING_WORDS[t["calving_outcome"]], "recorded_as": t["calving_outcome"],
+            "notes": _sentence("Calving recorded with no date.", f"Dataset record {tid}."),
+        }, tid)
+    elif t["calving_outcome"]:
+        plan.note("calving_records", tid, f"Outcome '{t['calving_outcome']}' is not a known calving outcome; kept "
+                                          "in case metadata.")
     return loss_date
 
 

@@ -131,7 +131,9 @@ class CalvingRecordFields(BaseModel):
     """A calving as stored, with no input rules. Responses use this: a stored record that breaks a rule (QA
     1 November: a calving 100 days after its transfer) made every read of its transfer fail (audit F-01)."""
 
-    calving_date: date
+    # Empty when no date was recorded (migration 022); recorded_as keeps the register's words. Never estimated.
+    calving_date: Optional[date] = None
+    recorded_as: Optional[str] = None
     outcome: CalvingOutcome
     calf_sex: Optional[CalfSex] = None
     calf_weight_kg: Optional[Decimal] = None
@@ -146,10 +148,12 @@ class CalvingRecordBase(CalvingRecordFields):
     calf_weight_kg: Optional[Decimal] = Field(default=None, ge=0, le=120)
     gestation_days: Optional[int] = Field(default=None, ge=150, le=330)
 
+    recorded_as: Optional[str] = Field(default=None, max_length=200)
+
     @field_validator("calving_date")
     @classmethod
-    def validate_calving_date(cls, v: date) -> date:
-        return check_record_date(v, "Calving date")  # SRS FR4.28
+    def validate_calving_date(cls, v: Optional[date]) -> Optional[date]:
+        return check_record_date(v, "Calving date") if v is not None else v  # SRS FR4.28
 
 
 class CalvingRecordCreate(CalvingRecordBase):
@@ -159,6 +163,7 @@ class CalvingRecordCreate(CalvingRecordBase):
 class CalvingRecordUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     calving_date: Optional[date] = None
+    recorded_as: Optional[str] = Field(default=None, max_length=200)
     outcome: Optional[CalvingOutcome] = None
     calf_sex: Optional[CalfSex] = None
     calf_weight_kg: Optional[Decimal] = Field(default=None, ge=0, le=120)
@@ -169,11 +174,13 @@ class CalvingRecordUpdate(BaseModel):
     @field_validator("calving_date")
     @classmethod
     def validate_calving_date(cls, v: Optional[date]) -> Optional[date]:
-        return check_record_date(v, "Calving date")  # SRS FR4.28
+        return check_record_date(v, "Calving date") if v is not None else v  # SRS FR4.28
 
 
 class CalvingRecordResponse(CalvingRecordFields):
     calving_id: int
+    # Set by the server from the date, never sent: 'not_recorded' when the register gives no date (migration 022).
+    date_basis: Literal["recorded", "not_recorded"] = "recorded"
     transfer_id: int
     created_at: datetime
     updated_at: datetime
