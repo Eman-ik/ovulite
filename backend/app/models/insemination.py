@@ -57,6 +57,8 @@ class InseminationCycle(OrganizationScopedMixin, Base):
     # The recipient record, where the cow is one; the safety rule of FR4.35 (PLAN 5.4) reads it.
     recipient_id: Mapped[Optional[int]] = mapped_column(ForeignKey("recipients.recipient_id"), index=True)
     client_id: Mapped[Optional[int]] = mapped_column(ForeignKey("clients.client_id"), index=True)
+    # The order line this insemination serves (migration 025); one line at most (FR2.55).
+    order_line_id: Mapped[Optional[int]] = mapped_column(ForeignKey("client_order_lines.line_id"), index=True)
     laboratory_id: Mapped[Optional[int]] = mapped_column(ForeignKey("laboratories.laboratory_id"), index=True)
     protocol_id: Mapped[Optional[int]] = mapped_column(ForeignKey("protocols.protocol_id"))
     protocol_start_date: Mapped[Optional[date]] = mapped_column(Date)

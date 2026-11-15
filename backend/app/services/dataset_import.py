@@ -36,7 +36,7 @@ from sqlalchemy import JSON, Boolean, CheckConstraint, Date, Integer, Numeric, S
 from sqlalchemy.orm import Session
 
 from app.models import (
-    CalvingRecord, CaseAudit, CaseMetadata, Client, InseminationCheck, InseminationCycle, InseminationTreatment, Donor, Embryo, ETTransfer, IntakeBatch, IVFBatch, Laboratory,
+    CalvingRecord, CaseAudit, CaseMetadata, Client, ClientOrder, ClientOrderLine, InseminationCheck, InseminationCycle, InseminationTreatment, Donor, Embryo, ETTransfer, IntakeBatch, IVFBatch, Laboratory,
     OPUSession, OPUSessionDonor, PregnancyCheck, Protocol, ProtocolLog, RecipientEvaluation, Recipient, Sire,
     SynchronizationEnrollment, Technician, TransferProvenance,
 )
@@ -61,6 +61,8 @@ TABLES: list[tuple[str, type, tuple[str, ...]]] = [
     ("sires", Sire, ("name",)),
     ("donors", Donor, ("tag_id",)),
     ("recipients", Recipient, ("tag_id", "laboratory_id")),
+    ("client_orders", ClientOrder, ("code",)),
+    ("client_order_lines", ClientOrderLine, ("code",)),
     # A session is found by its set of donors and its date (unique in the data), not by columns: a pooled session
     # has no single donor_id. See _Existing and validate_plan.
     ("opu_sessions", OPUSession, ()),
@@ -86,7 +88,7 @@ MODELS = {table: model for table, model, _ in TABLES}
 ANNOTATION_COLUMNS = {"notes", "description"}
 # Links a later migration added (023): the dataset is their only source, so a row already in the database gets them
 # when they are empty, without --fill-missing. A link that differs is still a conflict.
-LINKS_ADDED_LATER = {"et_transfers": {"client_id"}, "laboratories": {"client_id"}}
+LINKS_ADDED_LATER = {"et_transfers": {"client_id", "order_line_id"}, "laboratories": {"client_id"}}
 # Columns that record the import itself rather than the animal, so a difference is not a conflict.
 NOT_COMPARED = {"intake_batches": None, "case_metadata": {"version", "updated_by"}}
 
@@ -114,6 +116,10 @@ MAPPING = {
     "recipient_evaluations": "CL checks from recipient_treatment_cycles.csv.",
     "synchronization_enrollments": "Treatment cycles linked to a transfer; protocol from that transfer.",
     "protocol_logs": "recipient_treatments.csv steps of the enrolled cycles.",
+    "client_orders": "client_orders.csv (migration 025). The state is the sheet's (Completed, New Order, otherwise In "
+                     "progress), its words kept; the sheet's figures are reported, never progress.",
+    "client_order_lines": "client_order_lines.csv: pairings and single ordered pregnancies; a transfer the line names "
+                          "links to it (et_transfers.order_line_id).",
     "insemination_cycles": "ai_records.csv (migration 024). Decision Inseminated only where an insemination is "
                            "recorded, otherwise Not recorded; the cycles the owner removed are held back.",
     "insemination_treatments": "ai_treatments.csv, the protocol steps of the cycles imported.",
@@ -122,8 +128,6 @@ MAPPING = {
 
 NOT_IMPORTED = {
     "animals.csv": "Index of donors and recipients; both are imported from their own files.",
-    "client_orders.csv": "No order table.",
-    "client_order_lines.csv": "No order table.",
     "client_pregnancy_reports.csv": "No report table. Lines that differ from the register are flagged on the transfer.",
     "reported_summaries.csv": "Figures typed into client reports; no table, and they are not observations.",
     "pregnancy_followups.csv": "Its checks, losses and calvings are imported from the transfer columns.",
@@ -161,6 +165,8 @@ class ImportPlan:
     workbook_sha256: str | None = None
     transfer_rows: dict[str, int] = field(default_factory=dict)
     batches_of: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
+    # The order line a transfer serves (client_order_lines.csv names the transfer), planned before the transfers.
+    line_of_transfer: dict[str, str] = field(default_factory=dict)
     _index: dict[str, dict[str, PlannedRow]] = field(default_factory=lambda: defaultdict(dict))
 
     def add(self, table: str, key: str, values: dict, source: str = "") -> PlannedRow:
@@ -267,6 +273,7 @@ def build_plan(dataset_dir: Path | str) -> ImportPlan:
     _plan_reference_data(plan, farms, load)
     _plan_animals(plan, farms, load, conflicts)
     _plan_lab(plan, farms, load, where)
+    _plan_orders(plan, load)
     _plan_transfers(plan, farms, load, sources, conflicts, where)
     _plan_cycles(plan, load, where)
     _plan_inseminations(plan, load)
@@ -551,6 +558,7 @@ def _plan_transfers(plan: ImportPlan, farms: dict, load, sources: dict, conflict
             "satellite": _text(t["satellite"]),
             "customer_id": _text(t["customer"]),
             "client_id": plan.ref("clients", _text(t["client_id"])),
+            "order_line_id": plan.ref("client_order_lines", plan.line_of_transfer.get(tid)),
             "et_date": et_date,
             "farm_location": farm["farm_name"] if farm else None,
             "laboratory_id": plan.ref("laboratories", t["farm_id"]),
@@ -763,6 +771,60 @@ OWNER_REMOVED_AI = {
 }
 OWNER_REMOVED_REASON = ("Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no "
                         "other record of the same cow that day.")
+
+
+ORDER_STATES_RECORDED = {"Completed": "Completed", "New Order": "New"}
+
+
+def _plan_orders(plan: ImportPlan, load) -> None:
+    """client_orders.csv and client_order_lines.csv (migration 025, SRS FR2.53 to FR2.59)."""
+    for o in load("client_orders.csv"):
+        oid = o["order_id"]
+        plan.add("client_orders", oid, {
+            "code": oid,
+            "client_id": plan.ref("clients", o["client_id"]),
+            "pregnancies_ordered": _int(o["pregnancies_required"]),
+            "status": ORDER_STATES_RECORDED.get(o["status_notes"].strip(), "In progress"),
+            "status_recorded": _text(o["status_notes"]),
+            "terms_recorded": _text(o["order_terms_recorded"]),
+            "summary_line": _int(o["summary_line"]),
+            "reported_first_check": _int(o["first_pd_reported"]),
+            "reported_second_check": _int(o["second_pd_reported"]),
+            "reported_remaining": _int(o["remaining_reported"]),
+            "notes": _sentence(f"Client as written on the Summary sheet: {o['client_name_recorded']}."
+                               if o["client_name_recorded"] else None, f"Dataset record {oid}."),
+            "source_reference": f"OVULITE_DATASETS/client_orders.csv; dataset record {oid}",
+        }, "client_orders.csv")
+    for line in load("client_order_lines.csv"):
+        lid, kind = line["order_line_id"], line["line_type"]
+        # Only where the sheet says which; an ordered pregnancy does not say how it is to be made.
+        purpose = ("Insemination" if "insemination" in kind.lower() else "Embryo transfer" if "IVF" in kind else None)
+        semen = line["semen_type"].strip()
+        plan.add("client_order_lines", lid, {
+            "code": lid,
+            "order_id": Ref("client_orders", line["order_id"]),
+            "line_number": _int(line["line_number"]),
+            "line_type_recorded": _text(kind),
+            "purpose": purpose,
+            "dam_recorded": _text(line["dam_recorded"]),
+            "sire_recorded": _text(line["sire_recorded"]),
+            "semen_type": semen if semen in ("Conventional", "Sexed") else None,
+            "quantity": _int(line["quantity"]),
+            "status_recorded": _text(line["status_recorded"]),
+            "reported_pregnancies": _int(line["pregnancies_reported"]),
+            "reported_replacements": _int(line["replacements_reported"]),
+            "reported_aborted": _int(line["aborted_reported"]),
+            "reported_pending": _int(line["pending_reported"]),
+            "reported_embryos_in_stock": _int(line["embryos_in_stock"]),
+            "et_date_recorded": _date(line["et_date"]),
+            "recipient_tag_recorded": _text(line["recipient_tag"]),
+            "days_in_pregnancy_recorded": _int(line["days_in_pregnancy"]),
+            "client_on_line": _text(line["client_on_line"]),
+            "notes": _sentence(line["notes"], f"Dataset record {lid}."),
+            "source_reference": f"OVULITE_DATASETS/client_order_lines.csv; dataset record {lid}",
+        }, "client_order_lines.csv")
+        if line["transfer_id"]:
+            plan.line_of_transfer.setdefault(line["transfer_id"], lid)
 
 
 def _time(value: str) -> str | None:

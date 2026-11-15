@@ -190,6 +190,8 @@ _LOGIN_BOOKKEEPING = {"last_login", "failed_login_count", "locked_until"}
 
 AUDITED_TABLES = {
     "clients": "client",
+    "client_orders": "client_order",
+    "client_order_lines": "client_order_line",
     "insemination_cycles": "insemination_cycle",
     "insemination_treatments": "insemination_treatment",
     "insemination_checks": "insemination_check",

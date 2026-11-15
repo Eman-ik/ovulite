@@ -47,6 +47,8 @@ class ETTransfer(OrganizationScopedMixin, Base):
     # The client the transfer was done for (migration 023). Not customer_id: that is the register's customer
     # column, a different field, kept as recorded.
     client_id: Mapped[Optional[int]] = mapped_column(ForeignKey("clients.client_id"), index=True)
+    # The order line this transfer serves (migration 025); one line at most (FR2.55).
+    order_line_id: Mapped[Optional[int]] = mapped_column(ForeignKey("client_order_lines.line_id"), index=True)
     laboratory_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("laboratories.laboratory_id"), index=True
     )

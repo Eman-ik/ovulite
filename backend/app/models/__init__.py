@@ -10,6 +10,7 @@ from app.models.et_transfer import ETTransfer
 from app.models.ivf_batch import IVFBatch
 from app.models.laboratory import Laboratory
 from app.models.client import Client
+from app.models.client_order import ClientOrder, ClientOrderLine
 from app.models.insemination import InseminationCheck, InseminationCycle, InseminationTreatment
 from app.models.ivm_batch import IVMBatch
 from app.models.embryo_observation import EmbryoObservation
@@ -46,6 +47,8 @@ __all__ = [
     "IVFBatch",
     "Laboratory",
     "Client",
+    "ClientOrder",
+    "ClientOrderLine",
     "InseminationCycle",
     "InseminationTreatment",
     "InseminationCheck",

@@ -311,6 +311,35 @@ def test_inseminations_are_imported_without_the_cycles_the_owner_removed(db_sess
                for t in ("insemination_cycles", "insemination_treatments", "insemination_checks"))
 
 
+def test_orders_and_their_lines_are_imported_with_reported_figures_apart(db_session, plan):
+    """Migration 025 (DEC-97): 20 orders in the state their sheet records (11 Completed, 7 In progress, 2 New) with its
+    words kept; 379 lines; the 13 transfers a line names link to it; the sheet's figures stay reported figures."""
+    from app.models import ClientOrder, ClientOrderLine, ETTransfer
+
+    org = Organization(name="Order test", slug="order-test")
+    db_session.add(org)
+    db_session.flush()
+    apply_plan(plan, db_session, org.organization_id)
+    orders = {o.code: o for o in db_session.query(ClientOrder).filter_by(organization_id=org.organization_id)}
+    states = sorted(o.status for o in orders.values())
+    assert len(orders) == 20 and (states.count("Completed"), states.count("In progress"), states.count("New")) == (11, 7, 2)
+    palari = orders["ORD-PALARI"]
+    assert (palari.pregnancies_ordered, palari.reported_first_check, palari.reported_second_check,
+            palari.reported_remaining) == (37, 46, 37, 0)
+    assert orders["ORD-MUZAMMIL"].status == "In progress" and "Two Aborted" in orders["ORD-MUZAMMIL"].status_recorded
+    assert db_session.query(ClientOrderLine).filter_by(organization_id=org.organization_id).count() == 379
+    linked = db_session.query(ETTransfer).filter(ETTransfer.organization_id == org.organization_id,
+                                                 ETTransfer.order_line_id.isnot(None))
+    assert linked.count() == 13
+    # A database imported before migration 025: a repeat import links the transfers.
+    for transfer in linked.limit(3):
+        transfer.order_line_id = None
+    db_session.flush()
+    again = apply_plan(plan, db_session, org.organization_id)
+    assert again.counts["client_orders"]["inserted"] == 0 and again.counts["client_order_lines"]["inserted"] == 0
+    assert linked.count() == 13
+
+
 def test_imported_transfers_list_through_the_api(client, auth_headers, admin_org_id, db_session, plan):
     apply_plan(plan, db_session, admin_org_id)
     response = client.get("/transfers/", params={"page_size": 100}, headers=auth_headers)

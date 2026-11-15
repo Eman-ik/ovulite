@@ -1,0 +1,111 @@
+"""Client orders and their lines (migration 025, PLAN step 3.2, DEC-97; SRS FR2.53 to FR2.59).
+
+An order is what a client asked for: so many pregnancies, on terms recorded as text. Its lines are the donor x sire
+pairings or the single ordered pregnancies. Transfers and inseminations that serve a line link to it
+(``order_line_id``), so each counts toward at most one line (FR2.55).
+
+Progress is computed from the linked records (FR2.56, PLAN 5.2); nothing typed in counts as progress. The figures
+written in the order sheets ("first PD 2, remaining 0") are kept in the ``reported_*`` columns, shown beside the
+computed progress and never added to it (FR2.57). Order terms, with any prices, are for administrators only (FR2.58).
+
+States (SRS §3.12.9): New, In progress, Completed, Cancelled (with a reason). An imported order takes the state its
+sheet records; the sheet's words stay in ``status_recorded``.
+"""
+from datetime import date, datetime
+from typing import TYPE_CHECKING, Optional
+
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, SmallInteger, String, Text, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+from app.models.mixins import OrganizationScopedMixin
+
+if TYPE_CHECKING:
+    from app.models.client import Client
+
+ORDER_STATES = ("New", "In progress", "Completed", "Cancelled")
+SUPPLIERS = ("Client", "Programme")
+
+
+class ClientOrder(OrganizationScopedMixin, Base):
+    __tablename__ = "client_orders"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "code", name="uq_client_orders_org_code"),
+        CheckConstraint("status IN ('New', 'In progress', 'Completed', 'Cancelled')", name="ck_client_orders_status"),
+        CheckConstraint("status <> 'Cancelled' OR cancel_reason IS NOT NULL", name="ck_client_orders_cancel_reason"),
+        CheckConstraint("pregnancies_ordered IS NULL OR pregnancies_ordered >= 0", name="ck_client_orders_ordered"),
+        *(CheckConstraint(f"{column} IS NULL OR {column} IN ('Client', 'Programme')", name=f"ck_client_orders_{column}")
+          for column in ("donor_supplied_by", "semen_supplied_by", "recipients_supplied_by")),
+    )
+
+    order_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    # The dataset's id (ORD-...), unique in the organization when set.
+    code: Mapped[Optional[str]] = mapped_column(String(50))
+    client_id: Mapped[int] = mapped_column(ForeignKey("clients.client_id"), nullable=False, index=True)
+    order_date: Mapped[Optional[date]] = mapped_column(Date)
+    pregnancies_ordered: Mapped[Optional[int]] = mapped_column(Integer)
+    # What counts as a delivered pregnancy, e.g. "confirmed at the second check" or "3 months of gestation".
+    delivered_definition: Mapped[Optional[str]] = mapped_column(Text)
+    donor_supplied_by: Mapped[Optional[str]] = mapped_column(String(20))
+    semen_supplied_by: Mapped[Optional[str]] = mapped_column(String(20))
+    recipients_supplied_by: Mapped[Optional[str]] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="New", server_default="New")
+    status_recorded: Mapped[Optional[str]] = mapped_column(Text)
+    cancel_reason: Mapped[Optional[str]] = mapped_column(Text)
+    # The order's terms as written, with any prices: administrators only (FR2.58).
+    terms_recorded: Mapped[Optional[str]] = mapped_column(Text)
+    summary_line: Mapped[Optional[int]] = mapped_column(SmallInteger)
+    # Figures written in the sheets (FR2.57): shown beside the computed progress, never added to it.
+    reported_first_check: Mapped[Optional[int]] = mapped_column(Integer)
+    reported_second_check: Mapped[Optional[int]] = mapped_column(Integer)
+    reported_remaining: Mapped[Optional[int]] = mapped_column(Integer)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    source_reference: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+    client: Mapped["Client"] = relationship()
+    lines: Mapped[list["ClientOrderLine"]] = relationship(
+        back_populates="order", cascade="all, delete-orphan", passive_deletes=True)
+
+
+class ClientOrderLine(OrganizationScopedMixin, Base):
+    __tablename__ = "client_order_lines"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "code", name="uq_client_order_lines_org_code"),
+        CheckConstraint("purpose IS NULL OR purpose IN ('Embryo transfer', 'Insemination')",
+                        name="ck_client_order_lines_purpose"),
+        CheckConstraint("semen_type IS NULL OR semen_type IN ('Conventional', 'Sexed')",
+                        name="ck_client_order_lines_semen_type"),
+        CheckConstraint("quantity IS NULL OR quantity >= 0", name="ck_client_order_lines_quantity"),
+    )
+
+    line_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    code: Mapped[Optional[str]] = mapped_column(String(60))
+    order_id: Mapped[int] = mapped_column(ForeignKey("client_orders.order_id", ondelete="CASCADE"), nullable=False,
+                                          index=True)
+    line_number: Mapped[Optional[int]] = mapped_column(Integer)
+    line_type_recorded: Mapped[Optional[str]] = mapped_column(String(120))
+    # Embryo transfer or insemination, where the sheet says which.
+    purpose: Mapped[Optional[str]] = mapped_column(String(20))
+    donor_id: Mapped[Optional[int]] = mapped_column(ForeignKey("donors.donor_id"))
+    # As written; one sheet wrote a 197-character note in the dam column, so no length limit.
+    dam_recorded: Mapped[Optional[str]] = mapped_column(Text)
+    sire_id: Mapped[Optional[int]] = mapped_column(ForeignKey("sires.sire_id"))
+    sire_recorded: Mapped[Optional[str]] = mapped_column(Text)
+    semen_type: Mapped[Optional[str]] = mapped_column(String(20))
+    quantity: Mapped[Optional[int]] = mapped_column(Integer)
+    status_recorded: Mapped[Optional[str]] = mapped_column(String(120))
+    reported_pregnancies: Mapped[Optional[int]] = mapped_column(Integer)
+    reported_replacements: Mapped[Optional[int]] = mapped_column(Integer)
+    reported_aborted: Mapped[Optional[int]] = mapped_column(Integer)
+    reported_pending: Mapped[Optional[int]] = mapped_column(Integer)
+    reported_embryos_in_stock: Mapped[Optional[int]] = mapped_column(Integer)
+    et_date_recorded: Mapped[Optional[date]] = mapped_column(Date)
+    recipient_tag_recorded: Mapped[Optional[str]] = mapped_column(String(50))
+    days_in_pregnancy_recorded: Mapped[Optional[int]] = mapped_column(Integer)
+    client_on_line: Mapped[Optional[str]] = mapped_column(String(20))
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    source_reference: Mapped[Optional[str]] = mapped_column(Text)
+
+    order: Mapped["ClientOrder"] = relationship(back_populates="lines")

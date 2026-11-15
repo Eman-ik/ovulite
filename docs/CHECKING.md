@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.7, 15 November 2026 |
+| **Version** | 1.8, 15 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -60,6 +60,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **3.2** Losses and calvings without a date (third of four) | The register's 22 undated outcomes are kept, with no invented date | As `qa_vet`, type `405` in the search box and press Enter on **ET 405**: the outcome reads Abortion, "date not recorded", written "Abort 152 days". ET 1 reads Live Birth with no date. As `admin`, **Dashboard**, the funnel: Live Births shows "recorded only" instead of a percentage, and the line under the funnel says how many pregnancies have an outcome recorded |
 | **3.2** Clients and their farms (fourth of four) | The register's clients are records, linked from transfers and farms | As `admin`, **Clients**: the clients by name (DayZee Farms, Ghani Dairies, …), not the three customer codes; the Note column says which may be another client. Open **Ghani Dairies**: its transfers, and the customer as recorded in the description. Open **ET 854**: **Client** reads Ghani Dairies, with **Customer (as recorded)** beside it. As `qa_research`, the same client shows no contact details |
 | **3.2** Inseminations (tables and import) | The 38 historical insemination cycles are stored; the 19 you removed are not | Nothing on screen yet: the Artificial Insemination page stays planned until PLAN 5.4. The import report for the development database (`.devdb/reports/2026-11-15_inseminations/`) lists 38 cycles, 120 steps and 19 results imported, and the 19 removed cycles with your reason |
+| **3.2** Client orders (tables and import) | The 20 orders and 379 lines are stored, with the sheets' figures kept as reported | Nothing on screen yet: the Client Orders page stays planned until PLAN 5.2, which computes each order's progress. The import report for the development database (`.devdb/reports/2026-11-15_client_orders/`) lists 20 orders, 379 lines and 13 transfers linked |
 
 ## 4. Let the computer check it
 
