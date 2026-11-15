@@ -30,6 +30,8 @@ class RecipientCreate(RecipientBase):
 
 class RecipientUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    # Deactivated instead of deleted (FR2.13, migration 026); true brings it back.
+    active: Optional[bool] = None
     tag_id: Optional[str] = None
     farm_location: Optional[str] = None
     laboratory_id: Optional[int] = None
@@ -45,6 +47,8 @@ class RecipientUpdate(BaseModel):
 
 
 class RecipientResponse(RecipientBase):
+    # False once deactivated: kept for the records that name it (FR2.13).
+    active: bool = True
     recipient_id: int
     # Derived from birth_date on read, so it can never be a stale stored value.
     age_years: Optional[float] = None

@@ -340,6 +340,30 @@ def test_orders_and_their_lines_are_imported_with_reported_figures_apart(db_sess
     assert linked.count() == 13
 
 
+def test_a_voided_transfer_is_not_imported_again(db_session, plan):
+    """Migration 026 (DEC-98): the importer sees voided records, so a transfer voided as entered in error stays voided
+    and is not brought back as a new one."""
+    from datetime import datetime, timezone
+
+    from app.models import ETTransfer
+
+    org = Organization(name="Void test", slug="void-test")
+    db_session.add(org)
+    db_session.flush()
+    apply_plan(plan, db_session, org.organization_id)
+    transfer = db_session.query(ETTransfer).filter_by(organization_id=org.organization_id, et_number=150).one()
+    transfer.voided_at, transfer.void_reason = datetime.now(timezone.utc), "entered in error"
+    db_session.flush()
+    again = apply_plan(plan, db_session, org.organization_id)
+    assert again.counts["et_transfers"]["inserted"] == 0
+    # Only while the importer runs: afterwards the session's reads leave voided records out again.
+    assert "include_voided" not in db_session.info
+    assert db_session.query(ETTransfer).filter_by(organization_id=org.organization_id, et_number=150).first() is None
+    rows = db_session.query(ETTransfer).execution_options(include_voided=True).filter_by(
+        organization_id=org.organization_id, et_number=150).all()
+    assert len(rows) == 1 and rows[0].voided_at is not None
+
+
 def test_imported_transfers_list_through_the_api(client, auth_headers, admin_org_id, db_session, plan):
     apply_plan(plan, db_session, admin_org_id)
     response = client.get("/transfers/", params={"page_size": 100}, headers=auth_headers)

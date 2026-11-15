@@ -23,6 +23,7 @@ from app.database import get_db
 from app.models.calving_record import CalvingRecord
 from app.models.et_transfer import ETTransfer
 from app.models.pregnancy_check import PregnancyCheck
+from app.services.voiding import VOID_REASON, void
 from app.models.protocol import Protocol
 from app.models.protocol_log import ProtocolLog
 from app.models.protocol_step import ProtocolStep
@@ -446,9 +447,11 @@ def update_check(
 @router.delete("/pregnancy-checks/{check_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_check(
     check_id: int,
+    reason: str = VOID_REASON,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
+    """Void a check recorded in error (SRS FR2.47); the transfer's first-check result follows the checks left."""
     check = (
         db.query(PregnancyCheck)
         .filter(
@@ -460,9 +463,15 @@ def delete_check(
     if check is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Check not found in your organization")
     transfer = _owned_transfer(db, check.transfer_id, current_user.organization_id)
-    db.delete(check)
+    was_source = transfer.pc1_date is not None and transfer.pc1_date == check.check_date
+    void(check, current_user, reason)
     db.flush()
     _sync_pc1(db, transfer)
+    # _sync_pc1 keeps a first-check result that no check row backs (imported ones). One that came from the check just
+    # voided goes with it: a voided record leaves every figure (DR-34).
+    remaining = db.query(PregnancyCheck).filter(PregnancyCheck.transfer_id == transfer.transfer_id).count()
+    if was_source and not remaining:
+        transfer.pc1_date, transfer.pc1_result = None, None
     db.commit()
 
 
@@ -771,11 +780,13 @@ def delete_protocol_step(
     orphan a record of something that was actually administered.
     """
     step = _owned_step(db, step_id, current_user.organization_id)
-    logged = db.query(ProtocolLog).filter(ProtocolLog.step_id == step_id).count()
+    # Voided logs count too: they keep pointing at the step (migration 026).
+    logged = (db.query(ProtocolLog).execution_options(include_voided=True)
+              .filter(ProtocolLog.step_id == step_id).count())
     if logged:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            f"{logged} treatment(s) are logged against this step; it cannot be deleted",
+            f"{logged} treatment(s) are logged against this step, voided ones included; it cannot be deleted",
         )
     db.delete(step)
     db.commit()

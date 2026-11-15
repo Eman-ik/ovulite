@@ -6,7 +6,7 @@ from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, Numeric, Stri
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import VoidableMixin, OrganizationScopedMixin
 
 if TYPE_CHECKING:
     from app.models.embryo_ai_assessment import EmbryoAIAssessment
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from app.models.sire import Sire
 
 
-class Embryo(OrganizationScopedMixin, Base):
+class Embryo(OrganizationScopedMixin, VoidableMixin, Base):
     __tablename__ = "embryos"
 
     embryo_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

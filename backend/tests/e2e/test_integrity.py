@@ -1,7 +1,8 @@
-"""Record integrity and quality control, checked live (SEC-14, FR2.13, FR8.7)."""
+"""Record integrity and quality control, checked live (SEC-14, FR2.13, FR2.47, FR8.7)."""
 import pytest
 
-from tests.e2e.helpers import known_gap, unique
+from tests.e2e.helpers import unique
+from tests.et_numbers import next_et_number
 
 pytestmark = pytest.mark.e2e
 
@@ -47,8 +48,8 @@ def test_sec18_a_fixed_message_carries_the_request_id(client, admin):
     assert response.json()["request_id"] == response.headers["x-request-id"]
 
 
-@known_gap("FR2.13", "3.2")
 def test_fr2_13_delete_keeps_the_record(client, admin):
+    """Closed by migration 026 (DEC-98): a technician history may refer to is deactivated, never deleted."""
     created = client.post("/technicians/", headers=admin, json={"name": unique("QA technician")})
     assert created.status_code == 201
     technician_id = created.json()["technician_id"]
@@ -60,3 +61,23 @@ def test_fr2_13_delete_keeps_the_record(client, admin):
 def test_fr8_7_only_administrators_run_qc(client, headers):
     assert client.post("/qc/run", headers=headers["veterinarian"]).status_code == 403
     assert client.post("/qc/run", headers=headers["admin"]).status_code == 200
+
+
+def test_fr2_47_a_voided_transfer_is_kept_and_left_out(client, headers, admin):
+    """Migration 026 (DEC-98), on PostgreSQL: a transfer entered in error is voided with a reason, leaves the lists,
+    stays readable by an administrator, and its ET number can be used again."""
+    vet = headers["veterinarian"]
+    recipient = client.post("/recipients/", headers=vet, json={"tag_id": unique("QA-VOID")}).json()["recipient_id"]
+    et_number = next_et_number()
+    created = client.post("/transfers/", headers=vet, json={"et_number": et_number, "et_date": "2026-01-15",
+                                                           "recipient_id": recipient})
+    assert created.status_code == 201, created.text
+    transfer_id = created.json()["transfer_id"]
+    assert client.delete(f"/transfers/{transfer_id}", headers=vet).status_code == 422
+    assert client.delete(f"/transfers/{transfer_id}", headers=vet, params={"reason": "entered twice"}).status_code == 204
+    assert client.get(f"/transfers/{transfer_id}", headers=vet).status_code == 404
+    assert client.get("/transfers/", headers=admin, params={"et_number": et_number}).json()["total"] == 0
+    shown = client.get(f"/transfers/{transfer_id}", headers=admin, params={"include_voided": True})
+    assert shown.status_code == 200 and shown.json()["void_reason"] == "entered twice"
+    assert any(i["id"] == transfer_id for i in client.get("/admin/voided", headers=admin).json()["items"])
+

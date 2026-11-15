@@ -22,6 +22,7 @@ SYNONYMS = {"organization_admin": "admin", "et team": "veterinarian"}
 ACCESS = {
     "GET /admin/roles": "A",
     "GET /admin/users": "A",
+    "GET /admin/voided": "A",  # voided records, for administrators only (FR2.47, migration 026)
     "POST /admin/users": "A",
     "DELETE /admin/users/{user_id}": "A",
     "GET /admin/users/{user_id}": "A",

@@ -5,7 +5,7 @@ from sqlalchemy import Date, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import VoidableMixin, OrganizationScopedMixin
 
 if TYPE_CHECKING:
     from app.models.et_transfer import ETTransfer
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from app.models.synchronization_enrollment import SynchronizationEnrollment
 
 
-class ProtocolLog(OrganizationScopedMixin, Base):
+class ProtocolLog(OrganizationScopedMixin, VoidableMixin, Base):
     __tablename__ = "protocol_logs"
 
     log_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

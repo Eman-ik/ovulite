@@ -1057,4 +1057,5 @@ export interface LaboratoryUsage {
   transfers: number;
   opu_sessions: number;
   recipients: number;
+  inseminations: number;
 }

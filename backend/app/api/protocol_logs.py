@@ -13,6 +13,7 @@ from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.protocol_log import ProtocolLogCreate, ProtocolLogResponse, ProtocolLogUpdate
 from app.services.update_rules import checked_changes
+from app.services.voiding import VOID_REASON, refuse_while_used, void
 
 router = APIRouter()
 
@@ -78,11 +79,13 @@ def update_protocol_log(
 
 
 @router.delete("/{log_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_protocol_log(log_id: int, db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES))):
+def delete_protocol_log(log_id: int, reason: str = VOID_REASON, db: Session = Depends(get_db),
+                        current_user: User = Depends(require_role(*ET_WRITE_ROLES))):
+    """Void a treatment logged in error (SRS FR2.47): kept, left out of every count."""
     log = db.query(ProtocolLog).filter(
         ProtocolLog.log_id == log_id, ProtocolLog.organization_id == current_user.organization_id
     ).first()
     if not log:
         raise HTTPException(status_code=404, detail="Protocol log entry not found")
-    db.delete(log)
+    void(log, current_user, reason)
     db.commit()

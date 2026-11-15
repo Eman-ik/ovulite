@@ -5,7 +5,7 @@ from sqlalchemy import Date, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import VoidableMixin, OrganizationScopedMixin
 
 if TYPE_CHECKING:
     from app.models.laboratory import Laboratory
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from app.models.technician import Technician
 
 
-class OPUSession(OrganizationScopedMixin, Base):
+class OPUSession(OrganizationScopedMixin, VoidableMixin, Base):
     """A single ovum-pickup event: one donor, or several when the lab pooled them (``donor_links``, migration 021).
 
     Backfilled rows (see migration 006) are grouped from historical embryo

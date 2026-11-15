@@ -95,3 +95,4 @@ class LaboratoryUsage(BaseModel):
     transfers: int
     opu_sessions: int
     recipients: int
+    inseminations: int = 0

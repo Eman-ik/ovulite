@@ -101,11 +101,12 @@ def delete_donor(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
-    """Delete a donor."""
+    """Deactivate a donor (FR2.13): kept for the records that name it, out of new choices."""
     donor = db.query(Donor).filter(
         Donor.donor_id == donor_id, Donor.organization_id == current_user.organization_id
     ).first()
     if not donor:
         raise HTTPException(status_code=404, detail="Donor not found")
-    db.delete(donor)
+    # Deactivated, never deleted: history refers to it (SRS FR2.13, DR-12; migration 026).
+    donor.active = False
     db.commit()

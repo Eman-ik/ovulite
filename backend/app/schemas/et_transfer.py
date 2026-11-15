@@ -158,6 +158,9 @@ class ETTransferResponse(ETTransferFields):
     transfer_id: int
     created_at: datetime
     updated_at: datetime
+    # Set only on a voided transfer, which only an administrator reads (SRS FR2.47, migration 026).
+    voided_at: Optional[datetime] = None
+    void_reason: Optional[str] = None
     # Reminders that do not block the save, for example a recipient whose pregnancy has no recorded outcome
     # (FR4.15, DEC-87). Set on the response to a create or an update only.
     notices: list[str] = []

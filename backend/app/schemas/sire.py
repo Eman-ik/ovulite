@@ -21,6 +21,8 @@ class SireCreate(SireBase):
 
 class SireUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    # Deactivated instead of deleted (FR2.13, migration 026); true brings it back.
+    active: Optional[bool] = None
     name: Optional[str] = None
     breed: Optional[str] = None
     birth_weight_epd: Optional[Decimal] = None
@@ -29,6 +31,8 @@ class SireUpdate(BaseModel):
 
 
 class SireResponse(SireBase):
+    # False once deactivated: kept for the records that name it (FR2.13).
+    active: bool = True
     sire_id: int
     created_at: datetime
     updated_at: datetime

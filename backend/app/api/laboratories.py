@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import get_current_user, require_role
 from app.database import get_db
 from app.models.et_transfer import ETTransfer
+from app.models.insemination import InseminationCycle
 from app.models.laboratory import Laboratory
 from app.models.opu_session import OPUSession
 from app.models.recipient import Recipient
@@ -47,12 +48,18 @@ def _owned(laboratory_id: int, db: Session, user: User) -> Laboratory:
 
 
 def _usage(lab: Laboratory, db: Session) -> LaboratoryUsage:
+    """Every record that points at the site, voided ones included: they keep pointing at it (migration 026)."""
+    def count(model):
+        return (db.query(model).execution_options(include_voided=True)
+                .filter(model.laboratory_id == lab.laboratory_id).count())
+
     return LaboratoryUsage(
         laboratory_id=lab.laboratory_id,
         name=lab.name,
-        transfers=db.query(ETTransfer).filter(ETTransfer.laboratory_id == lab.laboratory_id).count(),
-        opu_sessions=db.query(OPUSession).filter(OPUSession.laboratory_id == lab.laboratory_id).count(),
-        recipients=db.query(Recipient).filter(Recipient.laboratory_id == lab.laboratory_id).count(),
+        transfers=count(ETTransfer),
+        opu_sessions=count(OPUSession),
+        recipients=count(Recipient),
+        inseminations=count(InseminationCycle),
     )
 
 
@@ -172,7 +179,7 @@ def deactivate_laboratory(
     """
     lab = _owned(laboratory_id, db, current_user)
     usage = _usage(lab, db)
-    attached = usage.transfers + usage.opu_sessions + usage.recipients
+    attached = usage.transfers + usage.opu_sessions + usage.recipients + usage.inseminations
     if attached == 0:
         db.delete(lab)
     else:

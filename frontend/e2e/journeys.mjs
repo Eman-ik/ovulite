@@ -181,6 +181,26 @@ await open(`/opu/${pooledSession?.opu_id}`, /Donors \(pooled\)/i);
 const pooledPage = await text();
 check("a pooled session's page names each of its donors (FR3.12)",
   /Donors \(pooled\)/i.test(pooledPage) && (pooledSession?.donors ?? []).every((d) => pooledPage.includes(d.tag_id)), pooledSession?.opu_id);
+// Void instead of delete (migration 026, DEC-98): a session entered in error is voided with a reason, never removed.
+// Donor 1 is among the donors the page's filter offers; the session is made through the API (set-up).
+const mistaken = await api("POST", "/opu-sessions/", { donor_id: 1, opu_date: iso(-2) }, lab);
+const VOID_REASON = "entered twice (journey)";
+await open("/lab/manage", /total OPU sessions/);
+const donorFilter = "[...document.querySelectorAll('select')].find(s => [...s.options].some(o => o.text === 'All Donors'))";
+await until(async () => await evaluate(`!!(${donorFilter})?.querySelector('option[value="1"]')`));
+await setValue(donorFilter, 1);
+const voidRow = `[...document.querySelectorAll('tr')].find(r => r.cells[0]?.textContent.trim() === ${JSON.stringify(String(mistaken.data?.opu_id))})`;
+await until(async () => await evaluate(`!!${voidRow}`));
+const voidClicked = await evaluate(`(() => { window.prompt = () => ${JSON.stringify(VOID_REASON)}; const row = ${voidRow};
+  const b = row?.querySelector('button[aria-label="Void as entered in error"]'); if (!b) return false; b.click(); return true; })()`);
+const voidGone = voidClicked && await until(async () => !(await evaluate(`!!${voidRow}`)), 10000);
+check("voids a session entered in error, giving a reason, and it leaves the list (FR2.47)", mistaken.status === 201 && voidGone,
+  `${mistaken.status} clicked=${voidClicked}`);
+const voidedList = await api("GET", "/admin/voided");
+check("the voided session is kept, with the reason, for administrators only (FR2.47)",
+  (await api("GET", `/opu-sessions/${mistaken.data?.opu_id}`, undefined, lab)).status === 404
+  && (await api("GET", "/admin/voided", undefined, lab)).status === 403
+  && (voidedList.data?.items ?? []).some((i) => i.kind === "opu_session" && i.id === mistaken.data?.opu_id && i.reason === VOID_REASON));
 
 // ── 2. The veterinarian ───────────────────────────────────────────────────
 journey = "Veterinarian";

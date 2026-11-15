@@ -85,5 +85,6 @@ def delete_sire(sire_id: int, db: Session = Depends(get_db), current_user: User 
     ).first()
     if not sire:
         raise HTTPException(status_code=404, detail="Sire not found")
-    db.delete(sire)
+    # Deactivated, never deleted: history refers to it (SRS FR2.13, DR-12; migration 026).
+    sire.active = False
     db.commit()

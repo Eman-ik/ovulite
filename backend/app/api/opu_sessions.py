@@ -8,12 +8,15 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
+from app.models.embryo import Embryo
+from app.models.ivf_batch import IVFBatch
 from app.models.opu_session import OPUSession
 from app.models.opu_session_donor import OPUSessionDonor
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.opu_session import OPUSessionCreate, OPUSessionResponse, OPUSessionUpdate
 from app.services.update_rules import checked_changes
+from app.services.voiding import VOID_REASON, refuse_while_used, void
 
 router = APIRouter()
 
@@ -128,11 +131,17 @@ def update_opu_session(
 
 
 @router.delete("/{opu_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_opu_session(opu_id: int, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+def delete_opu_session(opu_id: int, reason: str = VOID_REASON, db: Session = Depends(get_db),
+                       current_user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+    """Void an OPU session entered in error (SRS FR2.47): kept, left out of every count."""
     s = db.query(OPUSession).filter(
         OPUSession.opu_id == opu_id, OPUSession.organization_id == current_user.organization_id
     ).first()
     if not s:
         raise HTTPException(status_code=404, detail="OPU session not found")
-    db.delete(s)
+    org = current_user.organization_id
+    refuse_while_used(db.query(IVFBatch).filter(IVFBatch.opu_id == opu_id, IVFBatch.organization_id == org).count()
+                      + db.query(Embryo).filter(Embryo.opu_id == opu_id, Embryo.organization_id == org).count(),
+                      "IVF batch(es) and embryo(s)")
+    void(s, current_user, reason)
     db.commit()

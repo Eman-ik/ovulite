@@ -1096,6 +1096,20 @@ def _same(a, b) -> bool:
 def apply_plan(plan: ImportPlan, session: Session, organization_id: int, *, fill_missing: bool = False) -> ApplyResult:
     """Write the plan in the session's transaction. The caller commits or rolls back."""
     set_audit_actor(session, None, IMPORTER, "system", organization_id)
+    # The importer sees voided records too (migration 026), so a record voided as entered in error is never imported
+    # again as a new one. Only while it runs: the caller's own reads on the session leave them out again.
+    before = session.info.get("include_voided")
+    session.info["include_voided"] = True
+    try:
+        return _apply_plan(plan, session, organization_id, fill_missing)
+    finally:
+        if before is None:
+            session.info.pop("include_voided", None)
+        else:
+            session.info["include_voided"] = before
+
+
+def _apply_plan(plan: ImportPlan, session: Session, organization_id: int, fill_missing: bool) -> ApplyResult:
     result = ApplyResult()
     ids: dict[tuple[str, str], Any] = {}
     transfer_of_embryo = {row.values["embryo_id"].key: row for row in plan.rows.get("et_transfers", [])}

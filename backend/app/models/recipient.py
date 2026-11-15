@@ -5,7 +5,7 @@ from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, String, Text,
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import DeactivatableMixin, OrganizationScopedMixin
 
 if TYPE_CHECKING:
     from app.models.laboratory import Laboratory
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from app.models.synchronization_enrollment import SynchronizationEnrollment
 
 
-class Recipient(OrganizationScopedMixin, Base):
+class Recipient(OrganizationScopedMixin, DeactivatableMixin, Base):
     __tablename__ = "recipients"
 
     recipient_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

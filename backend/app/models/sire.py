@@ -6,13 +6,13 @@ from sqlalchemy import CheckConstraint, Numeric, String, Text, UniqueConstraint,
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import DeactivatableMixin, OrganizationScopedMixin
 
 if TYPE_CHECKING:
     from app.models.embryo import Embryo
 
 
-class Sire(OrganizationScopedMixin, Base):
+class Sire(OrganizationScopedMixin, DeactivatableMixin, Base):
     __tablename__ = "sires"
 
     sire_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

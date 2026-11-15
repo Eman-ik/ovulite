@@ -81,5 +81,6 @@ def delete_technician(technician_id: int, db: Session = Depends(get_db), current
     ).first()
     if not t:
         raise HTTPException(status_code=404, detail="Technician not found")
-    db.delete(t)
+    # Deactivated, never deleted: history refers to it (SRS FR2.13, DR-12; migration 026).
+    t.active = False
     db.commit()

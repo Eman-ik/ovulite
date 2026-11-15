@@ -103,7 +103,9 @@ def test_update_and_delete_ivf_batch(client, auth_headers):
     assert update_resp.status_code == 200
     assert update_resp.json()["oocytes_used"] == 20
 
-    delete_resp = client.delete(f"/ivf-batches/{batch_id}", headers=auth_headers)
+    # Voided, never deleted (FR2.47): it needs a reason, and is then left out of every read.
+    assert client.delete(f"/ivf-batches/{batch_id}", headers=auth_headers).status_code == 422
+    delete_resp = client.delete(f"/ivf-batches/{batch_id}", headers=auth_headers, params={"reason": "entered twice"})
     assert delete_resp.status_code == 204
 
     get_resp = client.get(f"/ivf-batches/{batch_id}", headers=auth_headers)

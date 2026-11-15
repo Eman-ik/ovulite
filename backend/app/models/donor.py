@@ -6,14 +6,14 @@ from sqlalchemy import Date, Integer, CheckConstraint, Numeric, String, Text, Un
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import DeactivatableMixin, OrganizationScopedMixin
 
 if TYPE_CHECKING:
     from app.models.embryo import Embryo
     from app.models.opu_session import OPUSession
 
 
-class Donor(OrganizationScopedMixin, Base):
+class Donor(OrganizationScopedMixin, DeactivatableMixin, Base):
     __tablename__ = "donors"
 
     donor_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

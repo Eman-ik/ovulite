@@ -81,5 +81,6 @@ def delete_protocol(protocol_id: int, db: Session = Depends(get_db), current_use
     ).first()
     if not p:
         raise HTTPException(status_code=404, detail="Protocol not found")
-    db.delete(p)
+    # Deactivated, never deleted: history refers to it (SRS FR2.13, DR-12; migration 026).
+    p.active = False
     db.commit()

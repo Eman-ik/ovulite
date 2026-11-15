@@ -70,7 +70,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 025 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 026 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -207,6 +207,13 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
+- **Void and deactivate (migration 026, DEC-98).** Never delete a clinical record: models with `VoidableMixin`
+  (transfers, embryos, OPU sessions, IVF batches, treatment logs, pregnancy checks) are voided with
+  `app/services/voiding.py` `void()` and a reason. `_hide_voided` in `app/models/mixins.py` leaves voided rows out of
+  every ORM read; read them with `.execution_options(include_voided=True)` (administrators only, `voided_view()`) or
+  `session.info["include_voided"]` (the importer, only while it runs). A count that guards a hard delete or a
+  foreign key must include voided rows. Hand-written SQL bypasses the rule: do not read clinical tables with it.
+  Donors, sires, recipients and protocols have `DeactivatableMixin` (`active`); a delete deactivates them.
 - **Client orders (migration 025, DEC-97).** `client_orders` and `client_order_lines`; `et_transfers` and
   `insemination_cycles` carry `order_line_id` (one line each, FR2.55). The `reported_*` columns are what the sheets
   wrote: never add them to computed progress (FR2.57). Order terms are for administrators only (FR2.58). No API or

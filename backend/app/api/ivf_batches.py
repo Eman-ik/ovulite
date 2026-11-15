@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
+from app.models.embryo import Embryo
 from app.models.ivf_batch import IVFBatch
 from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
@@ -15,6 +16,7 @@ from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.ivf_batch import IVFBatchCreate, IVFBatchResponse, IVFBatchUpdate
 from app.services.update_rules import checked_changes
+from app.services.voiding import VOID_REASON, refuse_while_used, void
 
 router = APIRouter()
 
@@ -128,11 +130,16 @@ def update_ivf_batch(
 
 
 @router.delete("/{ivf_batch_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_ivf_batch(ivf_batch_id: int, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+def delete_ivf_batch(ivf_batch_id: int, reason: str = VOID_REASON, db: Session = Depends(get_db),
+                     current_user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+    """Void an IVF batch entered in error (SRS FR2.47): kept, left out of every count."""
     b = db.query(IVFBatch).filter(
         IVFBatch.ivf_batch_id == ivf_batch_id, IVFBatch.organization_id == current_user.organization_id
     ).first()
     if not b:
         raise HTTPException(status_code=404, detail="IVF batch not found")
-    db.delete(b)
+    refuse_while_used(db.query(Embryo).filter(Embryo.ivf_batch_id == ivf_batch_id,
+                                              Embryo.organization_id == current_user.organization_id).count(),
+                      "embryo(s)")
+    void(b, current_user, reason)
     db.commit()

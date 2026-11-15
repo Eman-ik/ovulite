@@ -95,5 +95,6 @@ def delete_recipient(recipient_id: int, db: Session = Depends(get_db), current_u
     ).first()
     if not r:
         raise HTTPException(status_code=404, detail="Recipient not found")
-    db.delete(r)
+    # Deactivated, never deleted: history refers to it (SRS FR2.13, DR-12; migration 026).
+    r.active = False
     db.commit()

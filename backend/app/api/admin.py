@@ -34,7 +34,13 @@ from app.auth.dependencies import (
 )
 from app.auth.security import hash_password
 from app.database import get_db
+from app.models.embryo import Embryo
+from app.models.et_transfer import ETTransfer
+from app.models.ivf_batch import IVFBatch
+from app.models.opu_session import OPUSession
 from app.models.organization import OrganizationMembership
+from app.models.pregnancy_check import PregnancyCheck
+from app.models.protocol_log import ProtocolLog
 from app.models.user import User
 from app.schemas.admin import (
     AdminApproval,
@@ -349,3 +355,28 @@ def deactivate_user(
     target.active = False
     db.commit()
     return None
+
+
+# ── Voided records (SRS FR2.47, migration 026) ──────────────────────────────
+
+VOIDED_KINDS = (("transfer", ETTransfer, "transfer_id"), ("embryo", Embryo, "embryo_id"),
+                ("opu_session", OPUSession, "opu_id"), ("ivf_batch", IVFBatch, "ivf_batch_id"),
+                ("pregnancy_check", PregnancyCheck, "check_id"), ("treatment_log", ProtocolLog, "log_id"))
+
+
+@router.get("/voided")
+def list_voided(db: Session = Depends(get_db), actor: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    """Records voided as entered in error: left out of every list and count, kept here for administrators."""
+    org = actor.organization_id
+    names = dict(db.query(User.user_id, User.username).filter(User.organization_id == org).all())
+    items = []
+    for kind, model, key in VOIDED_KINDS:
+        rows = (db.query(model).execution_options(include_voided=True)
+                .filter(model.organization_id == org, model.voided_at.isnot(None)).all())
+        items += [{"kind": kind, "id": getattr(r, key),
+                   "label": f"ET {r.et_number}" if kind == "transfer" and r.et_number is not None else None,
+                   "voided_at": r.voided_at, "voided_by": names.get(r.voided_by_user_id), "reason": r.void_reason}
+                  for r in rows]
+    items.sort(key=lambda item: item["voided_at"], reverse=True)
+    return {"items": items, "total": len(items)}
+

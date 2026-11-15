@@ -19,11 +19,11 @@ source of truth.
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, String, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import VoidableMixin, OrganizationScopedMixin
 
 if TYPE_CHECKING:
     from app.models.et_transfer import ETTransfer
@@ -36,7 +36,7 @@ CHECK_RESULTS = ("Pregnant", "Open", "Recheck", "Lost")
 CHECK_METHODS = ("Ultrasound", "Rectal Palpation", "Blood Test", "Other")
 
 
-class PregnancyCheck(OrganizationScopedMixin, Base):
+class PregnancyCheck(OrganizationScopedMixin, VoidableMixin, Base):
     __tablename__ = "pregnancy_checks"
 
     check_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -71,6 +71,9 @@ class PregnancyCheck(OrganizationScopedMixin, Base):
             name="ck_pregnancy_checks_method",
         ),
         # One diagnosis per transfer per day. Re-examining the same animal
-        # twice in one day is a correction, not a second data point.
-        UniqueConstraint("transfer_id", "check_date", name="uq_pregnancy_checks_transfer_date"),
+        # twice in one day is a correction, not a second data point. A voided
+        # check does not count, so the right one can be entered on its date
+        # (migration 026, DEC-98).
+        Index("uq_pregnancy_checks_transfer_date", "transfer_id", "check_date", unique=True,
+              postgresql_where=text("voided_at IS NULL"), sqlite_where=text("voided_at IS NULL")),
     )

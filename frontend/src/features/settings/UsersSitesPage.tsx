@@ -883,7 +883,7 @@ function SitesPanel() {
               )}
               {sites.map((s) => {
                 const u = usage[s.laboratory_id];
-                const attached = u ? u.transfers + u.opu_sessions + u.recipients : 0;
+                const attached = u ? u.transfers + u.opu_sessions + u.recipients + u.inseminations : 0;
                 return (
                   <tr key={s.laboratory_id} className="border-b border-[var(--border)] last:border-0">
                     <td className="px-4 py-3">
@@ -895,7 +895,7 @@ function SitesPanel() {
                     <td className="px-4 py-3 dash-muted">{s.site_type ?? "—"}</td>
                     <td className="px-4 py-3 dash-muted">
                       {u ? (
-                        <span title={`${u.transfers} transfers, ${u.opu_sessions} OPU sessions, ${u.recipients} recipients`}>
+                        <span title={`${u.transfers} transfers, ${u.opu_sessions} OPU sessions, ${u.recipients} recipients, ${u.inseminations} insemination cycles (voided records included)`}>
                           {attached.toLocaleString()}
                         </span>
                       ) : (

@@ -152,10 +152,12 @@ function OPUSessionsTab({ donors, technicians }: { donors: Donor[]; technicians:
     };
   }, [page, filterDonor, requestKey]);
 
+  // Voided, never deleted (SRS FR2.47): the session is kept with the reason and left out of every list and count.
   const handleDelete = async (s: OPUSession) => {
-    if (!window.confirm(`Delete OPU session #${s.opu_id} (${s.donor_tag ?? s.donor_id}, ${s.opu_date})?`)) return;
+    const reason = window.prompt(`Void OPU session #${s.opu_id} (${s.donor_tag ?? s.donor_id}, ${s.opu_date}) as entered in error? It stays in the records for administrators. Why?`);
+    if (!reason?.trim()) return;
     try {
-      await api.delete(`/opu-sessions/${s.opu_id}`);
+      await api.delete(`/opu-sessions/${s.opu_id}`, { params: { reason: reason.trim() } });
       setRefreshNonce((n) => n + 1);
     } catch (err) {
       alert(getApiErrorMessage(err));
@@ -231,7 +233,7 @@ function OPUSessionsTab({ donors, technicians }: { donors: Donor[]; technicians:
                         <Button variant="ghost" size="sm" onClick={() => { setEditing(s); setModalOpen(true); }}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete(s)}>
+                        <Button variant="ghost" size="sm" onClick={() => handleDelete(s)} title="Void as entered in error" aria-label="Void as entered in error">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
@@ -312,10 +314,12 @@ function IVFBatchesTab({ technicians, sires }: { technicians: Technician[]; sire
     };
   }, [page, filterOpu, requestKey]);
 
+  // Voided, never deleted (SRS FR2.47): the batch is kept with the reason and left out of every list and count.
   const handleDelete = async (b: IVFBatch) => {
-    if (!window.confirm(`Delete IVF batch #${b.ivf_batch_id}?`)) return;
+    const reason = window.prompt(`Void IVF batch #${b.ivf_batch_id} as entered in error? It stays in the records for administrators. Why?`);
+    if (!reason?.trim()) return;
     try {
-      await api.delete(`/ivf-batches/${b.ivf_batch_id}`);
+      await api.delete(`/ivf-batches/${b.ivf_batch_id}`, { params: { reason: reason.trim() } });
       setRefreshNonce((n) => n + 1);
     } catch (err) {
       alert(getApiErrorMessage(err));
@@ -404,7 +408,7 @@ function IVFBatchesTab({ technicians, sires }: { technicians: Technician[]; sire
                         <Button variant="ghost" size="sm" onClick={() => { setEditing(b); setModalOpen(true); }}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete(b)}>
+                        <Button variant="ghost" size="sm" onClick={() => handleDelete(b)} title="Void as entered in error" aria-label="Void as entered in error">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>

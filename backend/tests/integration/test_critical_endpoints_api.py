@@ -46,6 +46,8 @@ def test_donors_crud(client, auth_headers):
 
     deleted = client.delete(f"/donors/{donor_id}", headers=auth_headers)
     assert deleted.status_code == 204
+    # Deactivated, never deleted (FR2.13).
+    assert client.get(f"/donors/{donor_id}", headers=auth_headers).json()["active"] is False
 
 
 @pytest.mark.integration
@@ -81,6 +83,8 @@ def test_sires_crud(client, auth_headers):
 
     deleted = client.delete(f"/sires/{sire_id}", headers=auth_headers)
     assert deleted.status_code == 204
+    # Deactivated, never deleted (FR2.13).
+    assert client.get(f"/sires/{sire_id}", headers=auth_headers).json()["active"] is False
 
 
 @pytest.mark.integration
@@ -115,6 +119,8 @@ def test_recipients_crud(client, auth_headers):
 
     deleted = client.delete(f"/recipients/{recipient_id}", headers=auth_headers)
     assert deleted.status_code == 204
+    # Deactivated, never deleted (FR2.13).
+    assert client.get(f"/recipients/{recipient_id}", headers=auth_headers).json()["active"] is False
 
 
 @pytest.mark.integration
@@ -147,7 +153,7 @@ def test_embryos_crud(client, auth_headers):
     assert updated.status_code == 200
     assert updated.json()["grade"] == 2
 
-    deleted = client.delete(f"/embryos/{embryo_id}", headers=auth_headers)
+    deleted = client.delete(f"/embryos/{embryo_id}", headers=auth_headers, params={"reason": "entered in error"})
     assert deleted.status_code == 204
 
 
@@ -185,7 +191,7 @@ def test_transfers_crud(client, auth_headers):
     assert updated.status_code == 200
     assert updated.json()["pc1_result"] == "Pregnant"
 
-    deleted = client.delete(f"/transfers/{transfer_id}", headers=auth_headers)
+    deleted = client.delete(f"/transfers/{transfer_id}", headers=auth_headers, params={"reason": "entered in error"})
     assert deleted.status_code == 204
 
 

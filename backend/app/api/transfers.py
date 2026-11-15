@@ -5,11 +5,9 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy.exc import IntegrityError
 from pydantic import ValidationError
 from fastapi.encoders import jsonable_encoder
 from app.models.case_metadata import CaseMetadata, CaseAudit
-from app.models.intake_batch import TransferProvenance
 from app.models.organization import Organization
 
 from app.middleware.error_handler import public_errors
@@ -17,7 +15,9 @@ from app.auth.dependencies import ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.donor import Donor
 from app.models.embryo import Embryo
+from app.models.calving_record import CalvingRecord
 from app.models.et_transfer import ETTransfer
+from app.models.pregnancy_check import PregnancyCheck
 from app.services.recipient_availability import recipient_availability
 from app.models.protocol import Protocol
 from app.models.recipient import Recipient
@@ -33,6 +33,7 @@ from app.schemas.et_transfer import (
     ETTransferUpdate,
 )
 from app.services.pregnancy_results import normalize_pregnancy_result
+from app.services.voiding import INCLUDE_VOIDED, VOID_REASON, refuse_while_used, void, voided_view
 
 router = APIRouter()
 
@@ -204,11 +205,13 @@ def list_transfers(
 @router.get("/{transfer_id}", response_model=ETTransferDetail)
 def get_transfer(
     transfer_id: int,
+    include_voided: bool = INCLUDE_VOIDED,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     t = (
         db.query(ETTransfer)
+        .execution_options(**voided_view(current_user, include_voided))
         .options(
             joinedload(ETTransfer.embryo).joinedload(Embryo.donor),
             joinedload(ETTransfer.embryo).joinedload(Embryo.sire),
@@ -364,9 +367,12 @@ def update_transfer(
 @router.delete("/{transfer_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_transfer(
     transfer_id: int,
+    reason: str = VOID_REASON,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
+    """Void a transfer entered in error (SRS FR2.47): it keeps its case record and history, is left out of every count,
+    and frees its embryo. Its pregnancy checks are voided with it."""
     t = (
         db.query(ETTransfer)
         .filter(
@@ -377,17 +383,16 @@ def delete_transfer(
     )
     if not t:
         raise HTTPException(status_code=404, detail="Transfer not found")
-    metadata = db.query(CaseMetadata).filter_by(transfer_id=transfer_id, organization_id=current_user.organization_id).first()
-    db.add(CaseAudit(transfer_id=transfer_id, organization_id=current_user.organization_id, action="delete", actor=current_user.username,
-        details={"record": metadata.data if metadata else jsonable_encoder({c.name: getattr(t, c.name) for c in t.__table__.columns})}))
-    db.query(TransferProvenance).filter_by(transfer_id=transfer_id, organization_id=current_user.organization_id).delete()
-    if metadata:
-        db.delete(metadata)
-    _release_embryo(db, t.embryo_id, current_user.organization_id, transfer_id)
-    db.flush()
-    db.delete(t)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(409, "This transfer has dependent records and cannot be deleted")
+    org = current_user.organization_id
+    # A calving or loss cannot be voided, and it would be left counting without its transfer.
+    refuse_while_used(db.query(CalvingRecord).filter(CalvingRecord.transfer_id == transfer_id,
+                                                     CalvingRecord.organization_id == org).count(),
+                      "calving or loss record(s)")
+    void(t, current_user, reason)
+    for check in db.query(PregnancyCheck).filter(PregnancyCheck.transfer_id == transfer_id,
+                                                 PregnancyCheck.organization_id == org).all():
+        void(check, current_user, f"Its transfer was voided: {t.void_reason}")
+    db.add(CaseAudit(transfer_id=transfer_id, organization_id=org, action="void", actor=current_user.username,
+                     details={"reason": t.void_reason}))
+    _release_embryo(db, t.embryo_id, org, transfer_id)
+    db.commit()
