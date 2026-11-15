@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.10 |
-| **Date** | 14 November 2026 |
+| **Version** | 2.11 |
+| **Date** | 15 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -30,6 +30,7 @@
 | **2.8** | **12 November 2026** | PLAN step 2.3: Appendix F states when a trend period counts as incomplete (FR7.22): 60 days after a transfer for the first check, 7 days after IVF for lab counts. No requirement changes. |
 | **2.9** | **13 November 2026** | PLAN step 2.5 (DEC-91): Appendix F's sign-in throttle is decided (10 failed attempts a minute per address and per username, longer waits for an address that returns) and no longer proposed; the inactivity timeout carries its warning; OI-2 is closed at 30 minutes |
 | **2.10** | **14 November 2026** | PLAN step 3.2 (DEC-94): OI-6 is decided by the owner: a pooled OPU session counts for each of its donors, flagged, and its totals are never split (FR3.9). DR-1's 0.01 mm is what the database stores since migration 020 (Appendix C). |
+| **2.11** | **15 November 2026** | OI-4 is decided by the owner (DEC-96): the 18 inseminations that name no sire, technician or result are removed, with the result that names no insemination; 4 results are still to be supplied. No requirement changes. |
 
 ---
 
@@ -1805,7 +1806,7 @@ Every value below can be changed by an administrator unless stated otherwise, an
 | OI-1 | Should approved viewers use the literature assistant? It uses only published papers, but it is an internal tool | Not offered | Owner | FR9.1, §2.3.1 |
 | OI-2 | Inactivity timeout value | **Decided 12 November 2026: 30 minutes (DEC-91)** | Owner | FR1.7 |
 | OI-3 | Can the researcher role ever be given to someone outside the programme? | No; outside partners get anonymized exports (FR10.13) | Owner | §2.3 |
-| OI-4 | 22 of the 41 historical inseminations have no recorded result ([the list](review/insemination_results_needed.csv)). 18 of those 22 name no sire or technician (11 show only a "GnRH+AI" step, 7 an AI step with a time), so some may not have taken place | The programme supplies the results for manual entry and confirms the 18 | Programme; vet team | FR4.36 |
+| OI-4 | 22 of the 41 historical inseminations have no recorded result ([the list](review/insemination_results_needed.csv)). 18 of those 22 name no sire or technician (11 show only a "GnRH+AI" step, 7 an AI step with a time), so some may not have taken place | **Decided 15 November 2026 (DEC-96):** the 18 are removed (no other record of the same cow that day), with AI-001 (a result and no insemination); 4 results (AI-030, AI-033, AI-034, AI-035) stay "no result" until supplied | Owner (decided); the programme supplies the 4 | FR4.36 |
 | OI-5 | 46 imported transfers were pregnant at PC1 and not at PC2, 44 with no loss written: losses or recording errors? | Review flags, not counted as losses | Vet team | FR4.24, FR2.48 |
 | OI-6 | How pooled OPU sessions count in per-donor statistics | **Decided 14 November 2026 (DEC-94):** counted for each donor, flagged as pooled | Owner (decided) | FR3.9, FR3.12 |
 | OI-7 | Likelihood-band thresholds | 30% / 60% | Owner, after calibration is known | FR5.4 |

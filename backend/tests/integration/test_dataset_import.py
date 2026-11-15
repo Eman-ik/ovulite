@@ -287,6 +287,30 @@ def test_clients_are_imported_and_linked(db_session, plan):
     assert linked.count() == 592
 
 
+def test_inseminations_are_imported_without_the_cycles_the_owner_removed(db_session, plan):
+    """Migration 024 (DEC-96): 57 cycles in ai_records.csv. The owner removed 19 (18 naming an insemination step with no
+    technician, sire or result, and one result with no insemination), so 38 are imported: 23 inseminations and 15 with
+    no decision recorded, with 120 treatment steps and 19 results (14 pregnant, 5 open). A repeat inserts nothing."""
+    from app.models import InseminationCheck, InseminationCycle, InseminationTreatment
+
+    org = Organization(name="Insemination test", slug="insemination-test")
+    db_session.add(org)
+    db_session.flush()
+    apply_plan(plan, db_session, org.organization_id)
+    cycles = db_session.query(InseminationCycle).filter_by(organization_id=org.organization_id).all()
+    decisions = sorted(c.decision for c in cycles)
+    assert len(cycles) == 38 and decisions.count("Inseminated") == 23 and decisions.count("Not recorded") == 15
+    assert not {"AI-001", "AI-021", "AI-056"} & {c.code for c in cycles}
+    results = sorted(c.result for c in db_session.query(InseminationCheck).filter_by(organization_id=org.organization_id))
+    assert results.count("Pregnant") == 14 and results.count("Open") == 5
+    assert db_session.query(InseminationTreatment).filter_by(organization_id=org.organization_id).count() == 120
+    removed = [h for h in plan.held_back if h["dataset"] == "ai_records"]
+    assert len(removed) == 19 and all("DEC-96" in h["reason"] for h in removed)
+    again = apply_plan(plan, db_session, org.organization_id)
+    assert all(again.counts[t]["inserted"] == 0
+               for t in ("insemination_cycles", "insemination_treatments", "insemination_checks"))
+
+
 def test_imported_transfers_list_through_the_api(client, auth_headers, admin_org_id, db_session, plan):
     apply_plan(plan, db_session, admin_org_id)
     response = client.get("/transfers/", params={"page_size": 100}, headers=auth_headers)

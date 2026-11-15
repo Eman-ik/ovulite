@@ -70,7 +70,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 023 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 024 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -207,6 +207,10 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
+- **Inseminations (migration 024, DEC-96).** `insemination_cycles` (decision Inseminated only with its date; Not
+  recorded where the sheet has none), `insemination_treatments`, `insemination_checks` (Open = not pregnant, no
+  estimated date). Never counted in transfer rates. The importer holds back the 19 cycles the owner removed
+  (`OWNER_REMOVED_AI`). No API or screen until PLAN 5.4.
 - **Clients (migration 023, DEC-94).** `clients` holds the register's clients; `et_transfers.client_id` and
   `laboratories.client_id` link to them. `customer_id` is the register's *customer* column, a different field:
   never use it as the client. Names are not unique (clients that may be another client stay separate rows until the

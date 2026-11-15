@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.11, 15 November 2026 |
+| **Version** | 1.12, 15 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -59,7 +59,7 @@ The report's five layers (Table 3.1), with what exists today.
 | **1 Presentation** | React 19, TypeScript, Vite, Tailwind | Same. See [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | Redesign per role (PLAN Phase 4) |
 | **2 Application** | FastAPI, Pydantic v2, Uvicorn, JWT, role-based access | FastAPI with 139 paths and 183 operations in 31 groups; Pydantic v2; signed tokens (HS256, PyJWT since 12 November, DEC-89): 30-minute access, 7-day refresh, both revocable | The report gives an 8-hour session; the code uses short access tokens with refresh |
 | **3 Machine learning** | PyTorch, torchvision, TabPFN, XGBoost, scikit-learn, SHAP | scikit-learn and XGBoost trained; TabPFN not installed, so a calibrated logistic regression stands in; no grading model installed (DEC-78); quality control with Isolation Forest, EWMA and CUSUM | §9 |
-| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL (17 in development, 15 in Docker); SQLAlchemy 2.0 with synchronous sessions; 23 Alembic migrations; 38 tables | Not async. 36 tables, not the report's 20 (§6) |
+| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL (17 in development, 15 in Docker); SQLAlchemy 2.0 with synchronous sessions; 24 Alembic migrations; 41 tables | Not async. 36 tables, not the report's 20 (§6) |
 | **5 Infrastructure** | Docker Compose, volumes, internal network | Three compose files and Caddy for TLS | Production runs the development servers and has no backups ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 ## 3. Architectural choices
@@ -150,8 +150,8 @@ The report had five outside parties. The SRS has six roles; the owner described 
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **38**, created by 23 migrations; Alembic's head is
-`023_clients`. Every table except `revoked_tokens` carries `organization_id` (§8).
+The report shows 20 tables (§3.4). The code has **41**, created by 24 migrations; Alembic's head is
+`024_inseminations`. Every table except `revoked_tokens` carries `organization_id` (§8).
 
 The diagram is generated from the code's table definitions. Links to `organizations` are left out, because every table
 has one.
@@ -163,6 +163,9 @@ erDiagram
     donors ||--o{ opu_session_donors : ""
     clients ||--o{ et_transfers : ""
     clients ||--o{ laboratories : ""
+    clients ||--o{ insemination_cycles : ""
+    insemination_cycles ||--o{ insemination_treatments : ""
+    insemination_cycles ||--o{ insemination_checks : ""
     opu_sessions ||--|{ opu_session_donors : ""
     embryos ||--o{ embryo_ai_assessments : ""
     embryos ||--o{ embryo_identifiers : ""
@@ -224,7 +227,8 @@ erDiagram
 
 ### 6.2 What the schema cannot hold yet
 
-The workbook holds records with no table: insemination records and orders. Clients have one since migration 023
+The workbook holds records with no table: orders. Insemination cycles have three since migration 024
+(`insemination_cycles`, `insemination_treatments`, `insemination_checks`), and clients one since migration 023
 (`clients`, linked from transfers and from the farms they own). Pooled OPU sessions (several
 donors, `opu_session_donors`) have one since migration 021, and losses and calvings without a date (`date_basis`,
 `recorded_as` on `calving_records`) since 022. The import holds them back ([STATUS.md](STATUS.md) §5). The tables come in
@@ -290,7 +294,7 @@ retrained without the owner's approval (DEC-40).
 
 | Gap | PLAN step |
 |---|---|
-| Tables for orders and insemination; voiding instead of deleting | 3.2 |
+| Tables for orders; voiding instead of deleting | 3.2 |
 | Frontend per role | Phase 4 |
 | Public results page; matching | 5.1; 6.4 |
 | Model files reaching a deployment; a model better than chance; a grading model | 6.1 to 6.3 |

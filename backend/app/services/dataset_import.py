@@ -36,7 +36,7 @@ from sqlalchemy import JSON, Boolean, CheckConstraint, Date, Integer, Numeric, S
 from sqlalchemy.orm import Session
 
 from app.models import (
-    CalvingRecord, CaseAudit, CaseMetadata, Client, Donor, Embryo, ETTransfer, IntakeBatch, IVFBatch, Laboratory,
+    CalvingRecord, CaseAudit, CaseMetadata, Client, InseminationCheck, InseminationCycle, InseminationTreatment, Donor, Embryo, ETTransfer, IntakeBatch, IVFBatch, Laboratory,
     OPUSession, OPUSessionDonor, PregnancyCheck, Protocol, ProtocolLog, RecipientEvaluation, Recipient, Sire,
     SynchronizationEnrollment, Technician, TransferProvenance,
 )
@@ -75,6 +75,9 @@ TABLES: list[tuple[str, type, tuple[str, ...]]] = [
     ("recipient_evaluations", RecipientEvaluation, ("recipient_id", "evaluation_date")),
     ("synchronization_enrollments", SynchronizationEnrollment, ("recipient_id", "start_date")),
     ("protocol_logs", ProtocolLog, ("enrollment_id", "step_date", "step_name")),
+    ("insemination_cycles", InseminationCycle, ("code",)),
+    ("insemination_treatments", InseminationTreatment, ("cycle_id", "step")),
+    ("insemination_checks", InseminationCheck, ("cycle_id", "check_date")),
 ]
 MODELS = {table: model for table, model, _ in TABLES}
 
@@ -111,6 +114,10 @@ MAPPING = {
     "recipient_evaluations": "CL checks from recipient_treatment_cycles.csv.",
     "synchronization_enrollments": "Treatment cycles linked to a transfer; protocol from that transfer.",
     "protocol_logs": "recipient_treatments.csv steps of the enrolled cycles.",
+    "insemination_cycles": "ai_records.csv (migration 024). Decision Inseminated only where an insemination is "
+                           "recorded, otherwise Not recorded; the cycles the owner removed are held back.",
+    "insemination_treatments": "ai_treatments.csv, the protocol steps of the cycles imported.",
+    "insemination_checks": "The pregnancy result of a cycle, where recorded (Open = not pregnant); no date is estimated.",
 }
 
 NOT_IMPORTED = {
@@ -119,8 +126,6 @@ NOT_IMPORTED = {
     "client_order_lines.csv": "No order table.",
     "client_pregnancy_reports.csv": "No report table. Lines that differ from the register are flagged on the transfer.",
     "reported_summaries.csv": "Figures typed into client reports; no table, and they are not observations.",
-    "ai_records.csv": "No artificial insemination table.",
-    "ai_treatments.csv": "No artificial insemination table.",
     "pregnancy_followups.csv": "Its checks, losses and calvings are imported from the transfer columns.",
 }
 
@@ -264,6 +269,7 @@ def build_plan(dataset_dir: Path | str) -> ImportPlan:
     _plan_lab(plan, farms, load, where)
     _plan_transfers(plan, farms, load, sources, conflicts, where)
     _plan_cycles(plan, load, where)
+    _plan_inseminations(plan, load)
     _plan_held_back_datasets(plan, load, conflicts)
     return plan
 
@@ -745,6 +751,102 @@ def _plan_cycles(plan: ImportPlan, load, where) -> None:
             "enrollment_id": Ref("synchronization_enrollments", cid), "step_name": name, "step_date": when,
             "notes": f"Step {s['step']} on the recipient treatment log. Dataset record {sid}.",
         }, cid)
+
+
+# The owner's answer in the vet-question session of 15 November 2026 (DEC-96): these cycles name an insemination step
+# but no technician, sire or result, and no other record of the same cow that day gives them; "otherwise remove it".
+# AI-001 records a result with no insemination. Their source rows stay in OVULITE_DATASETS.
+OWNER_REMOVED_AI = {
+    *(f"AI-0{n}" for n in ("21", "22", "23", "24", "25", "26", "27", "39", "41", "42", "43", "44", "47", "48", "51",
+                           "52", "53", "56")),
+    "AI-001",
+}
+OWNER_REMOVED_REASON = ("Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no "
+                        "other record of the same cow that day.")
+
+
+def _time(value: str) -> str | None:
+    match = re.fullmatch(r"(\d{1,2}):(\d{2})(?::\d{2})?", value.strip()) if value else None
+    return f"{int(match.group(1)):02d}:{match.group(2)}" if match else None
+
+
+def _decimal_or_none(value: str) -> Decimal | None:
+    try:
+        return Decimal(value.strip()) if value and value.strip() else None
+    except ArithmeticError:
+        return None
+
+
+def _plan_inseminations(plan: ImportPlan, load) -> None:
+    """ai_records.csv and ai_treatments.csv (migration 024, SRS FR4.30 to FR4.36). Never counted in transfer rates."""
+    steps = defaultdict(list)
+    for s in load("ai_treatments.csv"):
+        steps[s["ai_record_id"]].append(s)
+    for r in load("ai_records.csv"):
+        rid = r["ai_record_id"]
+        if rid in OWNER_REMOVED_AI:
+            plan.hold("ai_records", rid, OWNER_REMOVED_REASON)
+            if steps[rid]:
+                plan.hold("ai_treatments", rid, OWNER_REMOVED_REASON, len(steps[rid]))
+            continue
+        when = _date(r["insemination_date"])
+        inseminated = r["inseminated"] == "Yes" and when is not None
+        technician = _text(r["technician"])
+        technician_is_text = technician is not None and not re.search(r"\d+/\d+/\d{4}", technician)
+        sire = _text(r["sire_recorded"])
+        semen = ("Sexed" if sire and "sexed" in sire.lower()
+                 else "Conventional" if sire and "conventional" in sire.lower() else None)
+        finding = _text(r["follicle_status_recorded"])
+        side = "Right" if finding and finding.startswith("RDF") else "Left" if finding and finding.startswith("LDF") else None
+        plan.add("insemination_cycles", rid, {
+            "code": rid,
+            "animal_tag": r["animal_tag"],
+            "client_id": plan.ref("clients", _text(r["client_id"])),
+            "protocol_start_date": _date(r["protocol_start_date"]),
+            "follicle_check_date": _date(r["follicle_check_date"]),
+            "follicle_side": side,
+            "follicle_size_mm": _decimal_or_none(r["follicle_size_mm"]),
+            "follicle_finding_recorded": finding,
+            "decision": "Inseminated" if inseminated else "Not recorded",
+            "insemination_date": when if inseminated else None,
+            "insemination_time": _time(r["insemination_time"]) if inseminated else None,
+            "sire_recorded": sire,
+            "semen_type": semen,
+            "technician_id": plan.ref("technicians", technician) if technician_is_text else None,
+            "technician_recorded": technician if technician_is_text else None,
+            "body_weight_kg": _decimal_or_none(r["body_weight_kg"]),
+            "notes": _sentence(
+                r["notes"],
+                f"The technician column holds '{technician}'." if technician and not technician_is_text else None,
+                "Inseminated is recorded, but with no date." if r["inseminated"] == "Yes" and when is None else None,
+                f"Dataset record {rid}."),
+            "source_reference": f"OVULITE_DATASETS/ai_records.csv; dataset record {rid}",
+        }, "ai_records.csv")
+        for s in steps[rid]:
+            on = _date(s["treatment_date"])
+            if on is None or not s["treatment"].strip():
+                plan.note("insemination_treatments", s["ai_treatment_id"], "No date or treatment written; not imported.")
+                continue
+            plan.add("insemination_treatments", s["ai_treatment_id"], {
+                "cycle_id": Ref("insemination_cycles", rid),
+                "step": int(s["step"]),
+                "treatment_date": on,
+                "treatment_time": _time(s["treatment_time"]),
+                "treatment_recorded": s["treatment"].strip()[:100],
+            }, "ai_treatments.csv")
+        status = r["pregnancy_status"]
+        if status in ("Pregnant", "Not Pregnant"):
+            plan.add("insemination_checks", rid, {
+                "cycle_id": Ref("insemination_cycles", rid),
+                "check_date": _date(r["pregnancy_check_date"]),
+                "result": "Pregnant" if status == "Pregnant" else "Open",
+                "result_recorded": _text(r["pregnancy_result_recorded"]),
+                "notes": _sentence(
+                    f"Days in calf recorded: {r['days_in_calf_recorded']}." if r["days_in_calf_recorded"] else None,
+                    f"Days in pregnancy (months) recorded: {r['days_in_pregnancy_months']}."
+                    if r["days_in_pregnancy_months"] else None,
+                    f"Days in pregnancy recorded: {r['days_in_pregnancy']}." if r["days_in_pregnancy"] else None),
+            }, "ai_records.csv")
 
 
 def _plan_held_back_datasets(plan: ImportPlan, load, conflicts: list[dict]) -> None:

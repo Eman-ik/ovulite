@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is tested, what "everything passes" means, where it stands today, and how it gets there. |
-| **Version** | 1.16, 15 November 2026 |
+| **Version** | 1.17, 15 November 2026 |
 | **Commands** | [RUNNING.md](RUNNING.md) §5. Results per requirement are in [STATUS.md](STATUS.md). |
 | **Changes** | Updated whenever a test layer, a known gap or a result changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -44,7 +44,7 @@ fail. Ovulite counts as passing only when all of these hold:
 
 | Check | Date | Result |
 |---|---|---|
-| Backend tests | 15 Nov | **777 passed, 24 skipped, 0 failed (14 min 56 s)**, after migration 023 (clients): 6 new tests, six rules each switched off in turn, each caught. After migration 022: **771 passed, 24 skipped, 1 failed (16 min 4 s), then fixed: an importer test assumed none of the 46 PC1-pregnant, PC2-open transfers had a loss, but ET 278 and 366 have one written in the register; corrected, its file rerun, 19 passed**, `tests/e2e` left out, after migration 022 (undated losses and calvings): 8 new tests, six rules each switched off in turn, each caught. **764 passed, 24 skipped, 0 failed (7 min 16 s)** after migration 021 (pooled OPU sessions): 6 new tests, seven rules each switched off in turn, each caught. **758 passed, 24 skipped, 0 failed** on 14 Nov, after migration 020 (CL to 0.01 mm): 11 new tests, and six rules each switched off in turn, each caught. After PLAN 2.6: 752 passed, 98 skipped (8 min 22 s); its 17 new tests each fail with their rule switched off |
+| Backend tests | 15 Nov | **785 passed, 24 skipped, 0 failed (5 min 9 s)**, after migration 024 (inseminations): 8 new tests, four rules each switched off in turn, each caught. **777 passed, 24 skipped, 0 failed (14 min 56 s)**, after migration 023 (clients): 6 new tests, six rules each switched off in turn, each caught. After migration 022: **771 passed, 24 skipped, 1 failed (16 min 4 s), then fixed: an importer test assumed none of the 46 PC1-pregnant, PC2-open transfers had a loss, but ET 278 and 366 have one written in the register; corrected, its file rerun, 19 passed**, `tests/e2e` left out, after migration 022 (undated losses and calvings): 8 new tests, six rules each switched off in turn, each caught. **764 passed, 24 skipped, 0 failed (7 min 16 s)** after migration 021 (pooled OPU sessions): 6 new tests, seven rules each switched off in turn, each caught. **758 passed, 24 skipped, 0 failed** on 14 Nov, after migration 020 (CL to 0.01 mm): 11 new tests, and six rules each switched off in turn, each caught. After PLAN 2.6: 752 passed, 98 skipped (8 min 22 s); its 17 new tests each fail with their rule switched off |
 | ML tests | 11 Nov | 5 passed |
 | Frontend type check and lint | 13 Nov | 0 errors |
 | Frontend build | 13 Nov | Passed. On 9 November it first failed because Windows Smart App Control blocked the build tool's native file. Windows' log shows such blocks on 13, 30 and 31 October and twice on 9 November, with successful builds in between: intermittent, and not a code fault. On 10 November the same block stopped pytest at start-up, through `langsmith`'s pytest plugin, which the global Python loads and the project does not use; `-p no:langsmith_plugin` avoids it |
