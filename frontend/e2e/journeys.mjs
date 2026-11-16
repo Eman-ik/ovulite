@@ -27,6 +27,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const uniqueEt = () => 8_000_000 + Math.floor(Math.random() * 900_000);
 
 const results = [];
+// Steps that could not run here, and why (reported at the end).
+const notRun = [];
 let journey = "";
 const check = (name, ok, detail = "") => {
   results.push({ journey, name, ok: Boolean(ok), detail: String(detail ?? "") });
@@ -251,6 +253,32 @@ if (modelInstalled) {
   check("the factors name this case's inputs with its values (FR5.9)",
     /(CL size: 18|Embryo stage: 7|Fresh or frozen: Fresh|Heat day: 7)/.test(result) && !/__/.test(result));
   check("the model's limits are stated beside the number", /not distinguishable from chance|Method: /.test(result));
+
+  // The estimate that counts (SRS FR5.21, migration 031) is chosen before the transfer: not for this one, 30 days ago.
+  const recentRows = "[...([...document.querySelectorAll('section')].find((s) => /Recent Pregnancy Predictions/.test(s.querySelector('h2')?.textContent ?? ''))?.querySelectorAll('tbody tr') ?? [])]";
+  const rowFor = (et) => `${recentRows}.find((tr) => tr.cells[0]?.textContent.includes('ET ${et}'))`;
+  const clickInRow = (et, label) => evaluate(`[...(${rowFor(et)}?.querySelectorAll('button') ?? [])].find((b) => ${label}.test(b.textContent))?.click(); true`);
+  await until(async () => await evaluate(`!!${rowFor(etNumber)}`), 15000);
+  await clickInRow(etNumber, "/Count this one/");
+  check("an estimate cannot become the one that counts after its transfer, and the screen says why (FR5.21)",
+    await waitText(/chosen before the transfer/, 10000),
+    await evaluate(`${recentRows}.slice(0, 3).map((tr) => tr.textContent.slice(0, 90)).join(' | ')`));
+  // A transfer today (set up through the API): the veterinarian marks its estimate as the one that counts.
+  const todayRecipient = await api("POST", "/recipients/", { tag_id: `JOURNEY-${uniqueEt()}` });
+  const todayEt = uniqueEt();
+  // The server judges 'before the transfer' by its own local date, which near midnight is not the UTC one iso() gives.
+  const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const todayTransfer = await api("POST", "/transfers/", { et_number: todayEt, et_date: localToday,
+    recipient_id: todayRecipient.data?.recipient_id });
+  const todayEstimate = await api("POST", "/predict/pregnancy", { cl_measure_mm: 18, embryo_stage: 7, embryo_grade: 1,
+    heat_day: 7, fresh_or_frozen: "Fresh", transfer_id: todayTransfer.data?.transfer_id });
+  await open(await path(), /Recent Pregnancy Predictions/);
+  await until(async () => await evaluate(`!!${rowFor(todayEt)}`), 15000);
+  await clickInRow(todayEt, "/Count this one/");
+  check("marks the estimate for today's transfer as the one that counts (FR5.21)",
+    todayEstimate.status === 200
+    && await until(async () => /Counts for this transfer/.test(await evaluate(`${rowFor(todayEt)}?.textContent ?? ''`)), 10000),
+    `${todayTransfer.status} ${todayEstimate.status}`);
   await shot("3_vet_estimate");
 } else {
   check("without a model the screen says so (FR5.26)", await waitText(/no trained model is installed/, 15000));
@@ -311,7 +339,8 @@ await setValue(byId("thaw_embryo_id"), frozenId);
 await evaluate(`${byId("thawBtn")}.click(); true`);
 check("records the thaw, and the thawed embryo is chosen for the transfer (FR3.20)",
   await waitText(/thaw is recorded; it is chosen above/, 10000)
-  && (await evaluate(`${byId("embryo_id")}.value`)) === frozenId);
+  && (await evaluate(`${byId("embryo_id")}.value`)) === frozenId,
+  `chosen ${await evaluate(`${byId("embryo_id")}?.value`)}; ${(await text()).match(/(Embryo #\d+'s thaw[^.]*|The thaw could not[^.]*|Recorded as a failed[^.]*|[^.]*thaw[^.]*refus[^.]*)/i)?.[0] ?? "no thaw note"}`);
 const bank = (await api("GET", `/embryos/${frozenId}/bank`)).data;
 check("the embryo left its straw, which is free again; the thaw names where it came from (FR3.16)",
   bank?.status === "Thawed" && bank?.thaw?.from_location === straw.data?.label && bank?.location === "out of the bank (Thawed)",
@@ -359,6 +388,33 @@ await shot("7_admin_analytics");
 await open("/clients", /Clients/);
 check("lists the clients by name, linked from their transfers (FR2.51)",
   await waitText(/Ghani Dairies[\s\S]*DayZee Farms|DayZee Farms[\s\S]*Ghani Dairies/, 15000));
+// QC alerts (SRS FR8.6, migration 031): the administrator acknowledges an Open alert, assigns it, and resolves it.
+await open("/quality", /QC Alerts/);
+await until(async () => await evaluate("document.querySelectorAll('[data-alert-status]').length > 0"), 20000);
+const alertKey = await evaluate("document.querySelector('[data-alert-status=\"Open\"][data-fingerprint]')?.dataset.fingerprint ?? ''");
+if (!alertKey) {
+  notRun.push("QC alert lifecycle: this database's records raise no Open QC alert; rebuild ovulite_qa");
+  console.log(`NOT RUN [${journey}] ${notRun.at(-1)}`);
+} else {
+  const cell = `[...document.querySelectorAll('[data-fingerprint]')].find((d) => d.dataset.fingerprint === ${JSON.stringify(alertKey)})`;
+  const cellText = () => evaluate(`${cell}?.textContent ?? ''`);
+  const clickIn = (label) => evaluate(`[...(${cell}?.querySelectorAll('button') ?? [])].find((b) => ${label}.test(b.textContent))?.click(); true`);
+  const qaLab = ((await api("GET", "/admin/users?search=qa_lab")).data?.items ?? []).find((u) => u.username === "qa_lab");
+  await clickIn("/^Acknowledge$/");
+  await until(async () => await evaluate(`!!${cell}?.querySelector('select')`), 5000);
+  await setValue(`${cell}.querySelector('select')`, qaLab?.user_id ?? "");
+  await setValue(`${cell}.querySelector('input')`, "Journey: checking the batches");
+  await clickIn("/^Confirm$/");
+  check("acknowledges an Open QC alert and assigns it to the lab (FR8.6)",
+    await until(async () => /^Acknowledged[\s\S]*assigned to qa_lab/.test(await cellText()), 10000), await cellText());
+  await clickIn("/^Resolve$/");
+  await until(async () => await evaluate(`!!${cell}?.querySelector('input')`), 5000);
+  await setValue(`${cell}.querySelector('input')`, "Journey: reviewed, no action needed");
+  await clickIn("/^Mark resolved$/");
+  check("resolves it, saying how; the alert shows who resolved it and how (FR8.6)",
+    await until(async () => /^Resolved[\s\S]*Journey: reviewed, no action needed/.test(await cellText()), 10000), await cellText());
+  await shot("7b_admin_qc_alert");
+}
 await open("/settings/users", /qa_vet/);
 check("sees the users, including the QA accounts", /qa_vet/.test(await text()));
 // Reports: the file says how many rows it holds (FR10.7, PLAN 2.6); the screen reports that number.
@@ -487,7 +543,6 @@ check("the link does not work a second time", await waitText(/already used/));
 const idleMinutes = (await (await fetch(`${API}/auth/login`, { method: "POST",
   headers: { "Content-Type": "application/x-www-form-urlencoded" },
   body: new URLSearchParams({ username: "qa_research", password: PASSWORD }) })).json()).idle_timeout_minutes;
-const notRun = [];
 if (idleMinutes > 3) {
   notRun.push(`Idle sign-out: the app runs with a ${idleMinutes}-minute idle period; start it with -IdleTimeoutMinutes 2 to check it`);
   console.log(`NOT RUN [Idle sign-out] ${notRun.at(-1)}`);

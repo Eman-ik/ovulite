@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.13, 16 November 2026 |
+| **Version** | 1.14, 16 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -66,6 +66,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **3.2** Two people editing the same record | The second save is refused, saying who changed the record and when; the first save stands | Open the same transfer's **Edit** in two browser windows (for example as `qa_vet` in one and `admin` in the other), change the CL size in each, save in the first, then save in the second: it says "Changed by … at …, after you opened it" and nothing of the second is saved. Open the transfer again to see the first change |
 | **3.2** The frozen embryo bank | A frozen embryo's place, owner, moves and thaw are recorded; it is transferred only after its thaw | As `qa_lab`, **IVF Laboratory**: a frozen embryo with no place reads "location not recorded" under Storage, with "Owner: the programme". Placing it in a straw is not on a screen yet (the API: `POST /embryos/{id}/moves`). As `qa_vet`, **New ET Transfer**: a frozen embryo is not in the Embryo list but under **Thaw a frozen embryo**; record its thaw and it is chosen above. A thaw marked as failed discards it |
 | **3.2** Sign-up reasons and consultation requests | A prospective client says why they sign up and can ask for a consultation; administrators see both | Signed out, **Sign up**: the form asks for phone, farm or business and "Why are you signing up?", and refuses an empty reason. As `admin`, **Administration** › **Users & Roles**: a pending sign-up shows its reason. As `qa_viewer`, the welcome page: **Request a consultation**, send a message, and it shows as Open. As `admin`, **Administration** › **Consultations**: the request with who asked; **Mark handled**, and the viewer sees Handled |
+| **3.2** QC-alert and prediction states | A QC alert is acknowledged and resolved; one estimate per transfer counts | As `admin`, **Quality Control** › **QC Alerts**: an alert reads Open; **Acknowledge**, choose someone under "Assign to", **Confirm**: it reads Acknowledged, assigned to them; **Resolve**, say how, **Mark resolved**: it reads Resolved with your words. As a veterinarian, **Pregnancy Prediction** › **Recent Pregnancy Predictions**: an estimate for an earlier transfer refuses **Count this one** and says why; one for a transfer dated today reads "Counts for this transfer" after it |
 
 ## 4. Let the computer check it
 

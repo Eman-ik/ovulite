@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { fetchAllPages } from "@/lib/api";
-import { apiErrorDetail } from "@/lib/useApiQuery";
+import { apiErrorDetail, invalidateQueries } from "@/lib/useApiQuery";
 import SitePicker from "@/components/SitePicker";
 import type {
   Donor,
@@ -295,6 +295,8 @@ export default function TransferFormPage() {
         ? await api.put<{ transfer_id: number; notices?: string[] }>(`/transfers/${id}`, payload,
             readVersion != null ? { params: { version: readVersion } } : undefined)
         : await api.post<{ transfer_id: number; notices?: string[] }>("/transfers/", payload);
+      // Lists cached earlier in the session (the ET numbers screens show) include it from now on, as other forms do.
+      invalidateQueries("list:transfers");
 
       // A reminder from the server is shown before leaving, so it is read rather than lost.
       if (saved.data.notices?.length) {
@@ -524,7 +526,8 @@ export default function TransferFormPage() {
               )}
               {embryoLoadError && <p className="text-xs text-destructive">{embryoLoadError}</p>}
             </div>
-            {frozenEmbryos.length > 0 && (
+            {/* Kept while it has a note to show: thawing the last frozen embryo must not hide its confirmation. */}
+            {(frozenEmbryos.length > 0 || thawNote) && (
               <fieldset className="space-y-3 rounded-md border p-3">
                 <legend className="px-1 text-sm font-medium">Thaw a frozen embryo</legend>
                 <p className="text-xs text-muted-foreground">

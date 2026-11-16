@@ -1,6 +1,8 @@
 """Pydantic schemas for Lab QC & Anomaly Detection API."""
 
-from pydantic import BaseModel, Field
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class QCAlert(BaseModel):
@@ -15,6 +17,31 @@ class QCAlert(BaseModel):
     description: str = ""
     period: str | None = None
     timestamp: str | None = None
+    # Its lifecycle (SRS FR8.6, §3.12.10; migration 031): Open, Acknowledged or Resolved. Open alerts are not stored.
+    fingerprint: str | None = None
+    status: str = "Open"
+    alert_id: int | None = None
+    still_detected: bool | None = None  # False: acted on earlier, and the latest run no longer detects it
+    assigned_to: str | None = None
+    assigned_to_user_id: int | None = None
+    acknowledged_by: str | None = None
+    acknowledged_at: datetime | None = None
+    acknowledgement_note: str | None = None
+    resolved_by: str | None = None
+    resolved_at: datetime | None = None
+    resolution: str | None = None
+
+
+class QCAlertAcknowledge(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    fingerprint: str = Field(min_length=1, max_length=300)
+    assigned_to_user_id: int | None = None
+    note: str | None = Field(None, max_length=2000)
+
+
+class QCAlertResolve(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    resolution: str = Field(min_length=1, max_length=4000)
 
 
 class QCAlertsResponse(BaseModel):
@@ -24,6 +51,9 @@ class QCAlertsResponse(BaseModel):
     critical_count: int = 0
     warning_count: int = 0
     info_count: int = 0
+    open_count: int = 0
+    acknowledged_count: int = 0
+    resolved_count: int = 0
 
 
 class EWMAPoint(BaseModel):

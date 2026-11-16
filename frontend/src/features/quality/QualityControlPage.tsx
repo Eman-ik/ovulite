@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import api from "@/lib/api";
+import { useAuth } from "@/contexts/auth";
+import { getPermissions } from "@/lib/roleRoutes";
+import { QcAlertState, type AlertState, type StaffMember } from "./QcAlertState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -33,7 +36,7 @@ import {
 
 /* ─── Types ─────────────────────────────────────────────── */
 
-interface QCAlert {
+interface QCAlert extends AlertState {
   alert_type: string;
   entity_type: string;
   entity_id: string;
@@ -126,6 +129,10 @@ export default function QCDashboardPage() {
   // The detector's synthetic self-test reports here; it never changes the figures on the page.
   const [selfTest, setSelfTest] = useState<string | null>(null);
   const [activeChart, setActiveChart] = useState<string>("pregnancy_rate");
+  // Only administrators acknowledge and resolve alerts (SRS FR8.6, FR8.7; migration 031).
+  const { user } = useAuth();
+  const canActOnAlerts = getPermissions(user?.role).canManageUsers;
+  const [staff, setStaff] = useState<StaffMember[]>([]);
 
   /* ── Data fetching ────────────────────────────────────── */
 
@@ -176,6 +183,25 @@ export default function QCDashboardPage() {
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
+
+  useEffect(() => {
+    if (!canActOnAlerts) return;
+    api.get<{ items: { user_id: number; username: string; full_name: string | null; role: string; active: boolean }[] }>(
+      "/admin/users", { params: { page_size: 100, include_inactive: false } })
+      .then(({ data }) => setStaff(data.items.filter((u) => u.active && u.role !== "viewer")
+        .map((u) => ({ user_id: u.user_id, label: u.full_name || u.username }))))
+      .catch(() => setStaff([]));
+  }, [canActOnAlerts]);
+
+  // After an acknowledgement or a resolution, only the alert list is fetched again.
+  const reloadAlerts = useCallback(async () => {
+    try {
+      const res = await api.get<{ alerts?: QCAlert[] }>("/qc/anomalies");
+      setAlerts(Array.isArray(res.data.alerts) ? res.data.alerts : []);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to load QC alerts");
+    }
+  }, []);
 
   const runPipeline = useCallback(
     async (withSynthetic: boolean = false) => {
@@ -517,7 +543,8 @@ export default function QCDashboardPage() {
             QC Alerts
           </CardTitle>
           <CardDescription>
-            Anomalies detected by Isolation Forest and control chart violations
+            Anomalies detected by Isolation Forest and control chart violations. An alert stays Open until an
+            administrator acknowledges it; a new run replaces only Open alerts.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -535,6 +562,7 @@ export default function QCDashboardPage() {
                   <TableHead>Period</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead className="text-right">Value</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -542,7 +570,7 @@ export default function QCDashboardPage() {
                   const sev = SEVERITY_CONFIG[alert.severity] ?? SEVERITY_CONFIG.info;
                   const SevIcon = sev.icon;
                   return (
-                    <TableRow key={i}>
+                    <TableRow key={alert.fingerprint ?? i}>
                       <TableCell>
                         <Badge variant={sev.badge} className="gap-1">
                           <SevIcon className="h-3 w-3" />
@@ -561,6 +589,9 @@ export default function QCDashboardPage() {
                       </TableCell>
                       <TableCell className="text-right font-mono">
                         {alert.metric_value != null ? alert.metric_value.toFixed(3) : "—"}
+                      </TableCell>
+                      <TableCell>
+                        <QcAlertState alert={alert} canAct={canActOnAlerts} staff={staff} onChanged={() => void reloadAlerts()} />
                       </TableCell>
                     </TableRow>
                   );

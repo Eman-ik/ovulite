@@ -2,7 +2,12 @@
 
 Skipped when no trained pregnancy model is installed: the model file is not part of the repository.
 """
+from datetime import date
+
 import pytest
+
+from tests.e2e.helpers import unique
+from tests.et_numbers import next_et_number
 
 
 pytestmark = pytest.mark.e2e
@@ -66,3 +71,30 @@ def test_fr5_6_an_estimate_is_prefilled_from_a_transfer_and_linked_to_it(client,
 def test_sec18_model_info_shows_no_server_paths(client, headers):
     text = client.get("/grade/model-info", headers=headers["embryologist"]).text
     assert ":\\\\" not in text and "/Users/" not in text and "\\\\Users\\\\" not in text
+
+
+def test_fr5_20_fr5_21_one_estimate_counts_chosen_before_the_transfer(client, headers, transfers, predict):
+    """Migration 031 (DEC-103), on PostgreSQL: of two estimates for today's transfer one is marked as the one that
+    counts, and the second is refused; an estimate for a transfer whose result is on record is retrospective. A
+    transfer cannot be entered with a future date, so the estimate that counts is marked on the day at the latest."""
+    vet = headers["veterinarian"]
+    recipient = client.post("/recipients/", headers=vet, json={"tag_id": unique("QA-USED")}).json()["recipient_id"]
+    planned = client.post("/transfers/", headers=vet, json={
+        "et_number": next_et_number(), "et_date": date.today().isoformat(),
+        "recipient_id": recipient})
+    assert planned.status_code == 201, planned.text
+    transfer_id = planned.json()["transfer_id"]
+    first, second = (predict({**FRESH_LEFT, "transfer_id": transfer_id}).json() for _ in range(2))
+    assert (first["state"], first["is_retrospective"]) == ("Exploratory", False)
+    used = client.patch(f"/predict/{first['prediction_id']}/selection", headers=vet, json={"selected": True})
+    assert used.status_code == 200 and used.json()["state"] == "Used", used.text
+    doubled = client.patch(f"/predict/{second['prediction_id']}/selection", headers=vet, json={"selected": True})
+    assert doubled.status_code == 409, doubled.text
+
+    known = next((t for t in transfers if t.get("pc1_result")), None)
+    if known is None:
+        pytest.skip("no transfer with a first-check result in this database")
+    late = predict({**FRESH_LEFT, "transfer_id": known["transfer_id"]}).json()
+    assert (late["state"], late["is_retrospective"]) == ("Retrospective", True)
+    refused = client.patch(f"/predict/{late['prediction_id']}/selection", headers=vet, json={"selected": True})
+    assert refused.status_code == 422 and "retrospective" in refused.text

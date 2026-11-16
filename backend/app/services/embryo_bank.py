@@ -51,7 +51,9 @@ def leave_bank_if_out(embryo) -> None:
 
 
 def _today() -> date:
-    return datetime.now(timezone.utc).date()
+    """The server's own date, as every other date rule uses (app/services/record_dates.py). It was the UTC date, which
+    from midnight to 5 a.m. in Pakistan is yesterday, so a move dated today was refused as in the future."""
+    return date.today()
 
 
 def move(db, embryo, to_location_id: int, moved_on: date, technician_id, notes, user):

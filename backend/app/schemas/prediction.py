@@ -101,6 +101,9 @@ class PredictionOutput(BaseModel):
         description="SHAP feature contributions",
     )
     prediction_id: Optional[int] = Field(None, description="DB prediction_id if persisted")
+    # Made after the transfer's outcome was recorded: it never counts in monitoring (FR5.20, migration 031).
+    is_retrospective: bool = False
+    state: str = "Exploratory"
 
 
 class TransferPredictionInputs(BaseModel):
@@ -143,8 +146,13 @@ class PredictionHistoryItem(BaseModel):
     request_id: Optional[str] = None
     uncertainty_level: Optional[str] = None
     is_ood: bool = False
-    selected_for_case: bool = False
+    selected_for_case: bool = False  # the SRS's "used" (FR5.21)
     actual_outcome: Optional[str] = None
+    # SRS §3.12.12 (migration 031): Exploratory, Used, Retrospective or Resolved; only Used and Resolved count.
+    state: str = "Exploratory"
+    is_retrospective: bool = False
+    counts_in_monitoring: bool = False
+    used_marked_at: Optional[datetime] = None
 
 
 class PredictionHistoryResponse(BaseModel):

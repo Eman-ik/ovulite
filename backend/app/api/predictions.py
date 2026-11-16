@@ -9,7 +9,7 @@ import json
 import logging
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -99,6 +99,7 @@ def predict_pregnancy(
     if refusal:
         raise HTTPException(status_code=422, detail=refusal)
     transfer_label = None
+    retrospective = False
     if input_data.transfer_id is not None:
         found = inputs_from_transfer(db, input_data.transfer_id, current_user.organization_id)
         if found is None:
@@ -106,6 +107,8 @@ def predict_pregnancy(
         from app.api.transfers import et_label
 
         transfer_label = et_label(found[0])
+        # Made after the outcome was recorded: kept, marked retrospective, never counted (FR5.20).
+        retrospective = _outcome_recorded(db, found[0])
 
     predictor = _get_predictor()
     try:
@@ -175,6 +178,7 @@ def predict_pregnancy(
         ood_reasons=result["ood_reasons"],
         similar_cases=result["similar_cases"],
         plain_language_summary=summary,
+        is_retrospective=retrospective,
     )
     db.add(prediction_record)
     db.commit()
@@ -202,6 +206,8 @@ def predict_pregnancy(
         model_version=result["model_version"],
         shap_explanation=shap_explanation,
         prediction_id=prediction_record.prediction_id,
+        is_retrospective=prediction_record.is_retrospective,
+        state=prediction_record.state,
     )
 
 
@@ -313,11 +319,45 @@ def get_prediction_history(
             is_ood=pred.is_ood,
             selected_for_case=pred.selected_for_case,
             actual_outcome=pred.actual_outcome,
+            state=pred.state,
+            is_retrospective=pred.is_retrospective,
+            counts_in_monitoring=pred.counts_in_monitoring,
+            used_marked_at=pred.used_marked_at,
         )
         for pred in predictions
     ]
     
     return PredictionHistoryResponse(predictions=items, total=total)
+
+
+def _outcome_recorded(db: Session, transfer) -> bool:
+    """A first-check result, or a pregnancy check that is not voided, is on record for the transfer."""
+    from app.models.pregnancy_check import PregnancyCheck
+
+    if transfer.pc1_result is not None:
+        return True
+    return db.query(PregnancyCheck.check_id).filter(PregnancyCheck.transfer_id == transfer.transfer_id).first() is not None
+
+
+def _check_used_change(db: Session, prediction: Prediction, selected: bool) -> None:
+    """At most one estimate per transfer counts; it is chosen before the transfer and is never retrospective."""
+    if selected and prediction.transfer_id is None:
+        raise HTTPException(422, "Link the estimate to a transfer first: only an estimate made for a transfer can count "
+                                 "(FR5.21).")
+    if selected and prediction.is_retrospective:
+        raise HTTPException(422, "This estimate was made after the transfer's outcome was recorded. It is "
+                                 "retrospective and cannot count (FR5.20).")
+    transfer = prediction.transfer
+    if transfer is not None and transfer.et_date < date.today():
+        raise HTTPException(422, f"The transfer was on {transfer.et_date.isoformat()}: the estimate that counts is "
+                                 "chosen before the transfer and does not change after it (FR5.21).")
+    if selected:
+        other = db.query(Prediction.prediction_id).filter(
+            Prediction.transfer_id == prediction.transfer_id, Prediction.selected_for_case.is_(True),
+            Prediction.prediction_id != prediction.prediction_id).first()
+        if other is not None:
+            raise HTTPException(409, f"Estimate {other.prediction_id} already counts for this transfer; unmark it "
+                                     "first (FR5.21).")
 
 
 def _owned_prediction(prediction_id: int, db: Session, user: User) -> Prediction:
@@ -332,8 +372,13 @@ def _owned_prediction(prediction_id: int, db: Session, user: User) -> Prediction
 
 @router.patch("/{prediction_id}/selection", response_model=PredictionHistoryItem)
 def select_prediction(prediction_id: int, payload: PredictionSelectionInput, db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES))):
+    """Mark the estimate that counts for its transfer ("used", FR5.21), or unmark it, before the transfer."""
     prediction = _owned_prediction(prediction_id, db, current_user)
-    prediction.selected_for_case = payload.selected
+    if payload.selected != prediction.selected_for_case:
+        _check_used_change(db, prediction, payload.selected)
+        prediction.selected_for_case = payload.selected
+        prediction.used_marked_at = datetime.now(timezone.utc) if payload.selected else None
+        prediction.used_marked_by_user_id = current_user.user_id if payload.selected else None
     db.commit()
     db.refresh(prediction)
     return PredictionHistoryItem.model_validate(prediction, from_attributes=True)

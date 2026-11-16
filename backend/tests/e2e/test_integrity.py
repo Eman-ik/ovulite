@@ -63,6 +63,30 @@ def test_fr8_7_only_administrators_run_qc(client, headers):
     assert client.post("/qc/run", headers=headers["admin"]).status_code == 200
 
 
+def test_fr8_6_a_qc_alert_is_acknowledged_then_resolved(client, headers, admin):
+    """Migration 031 (DEC-103), on PostgreSQL: an administrator acknowledges an Open alert from the real records and
+    resolves it, saying how; the lab sees it Resolved. Only administrators act (FR8.7)."""
+    listed = client.get("/qc/anomalies", headers=admin)
+    assert listed.status_code == 200, listed.text
+    open_alerts = [a for a in listed.json()["alerts"] if a["status"] == "Open" and a["fingerprint"]]
+    if not open_alerts:
+        pytest.skip("this database's records raise no Open QC alert to act on")
+    alert = open_alerts[0]
+    lab = headers["embryologist"]
+    assert client.post("/qc/alerts", headers=lab, json={"fingerprint": alert["fingerprint"]}).status_code == 403
+    acknowledged = client.post("/qc/alerts", headers=admin, json={"fingerprint": alert["fingerprint"],
+                                                                  "note": "QA live check"})
+    assert acknowledged.status_code == 201 and acknowledged.json()["status"] == "Acknowledged", acknowledged.text
+    assert client.post("/qc/alerts", headers=admin, json={"fingerprint": alert["fingerprint"]}).status_code == 409
+    alert_id = acknowledged.json()["alert_id"]
+    resolved = client.post(f"/qc/alerts/{alert_id}/resolve", headers=admin,
+                           json={"resolution": "QA live check: reviewed, no action needed"})
+    assert resolved.status_code == 200 and resolved.json()["status"] == "Resolved", resolved.text
+    seen = {a["fingerprint"]: a for a in client.get("/qc/anomalies", headers=lab).json()["alerts"]}
+    assert seen[alert["fingerprint"]]["status"] == "Resolved"
+    assert seen[alert["fingerprint"]]["resolution"] == "QA live check: reviewed, no action needed"
+
+
 def test_fr2_47_a_voided_transfer_is_kept_and_left_out(client, headers, admin):
     """Migration 026 (DEC-98), on PostgreSQL: a transfer entered in error is voided with a reason, leaves the lists,
     stays readable by an administrator, and its ET number can be used again."""

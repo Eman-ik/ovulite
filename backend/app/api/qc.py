@@ -10,6 +10,8 @@ Provides:
 - GET  /qc/technicians   — per-technician QC statistics
 - GET  /qc/summary       — pipeline overview stats
 - POST /qc/run           — trigger QC pipeline execution
+- POST /qc/alerts        — acknowledge an Open alert, optionally assigning it (migration 031, FR8.6)
+- POST /qc/alerts/{id}/resolve — resolve an acknowledged alert, saying how
 """
 
 import logging
@@ -19,13 +21,16 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user, require_role
+from app.auth.dependencies import ADMIN_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.user import User
+from app.services import qc_alerts
 
 from app.schemas.qc import (
     ControlChartData,
     QCAlert,
+    QCAlertAcknowledge,
+    QCAlertResolve,
     QCAlertsResponse,
     QCChartsResponse,
     QCSummary,
@@ -86,6 +91,7 @@ def _normalize_qc_alert(raw: dict, default_metric: str | None = None) -> dict:
 @router.get("/anomalies", response_model=QCAlertsResponse)
 def get_anomalies(
     severity: str | None = Query(None, description="Filter by severity: info, warning, critical"),
+    status: str | None = Query(None, description="Filter by state: Open, Acknowledged, Resolved"),
     limit: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -93,33 +99,65 @@ def get_anomalies(
     """List detected QC anomalies, optionally filtered by severity.
 
     Returns alerts from both Isolation Forest and control chart violations,
-    sorted by severity (critical first) then by metric magnitude.
+    sorted by severity (critical first) then by metric magnitude, each with its state (FR8.6); then the alerts a person
+    acted on that the latest run no longer detects.
     """
-    alerts_data = _organization_qc(db, current_user)["alerts"]
+    alerts_data = _current_alerts(db, current_user)
+    alerts_data = qc_alerts.with_states(db, current_user.organization_id, alerts_data)
 
-    # Filter by severity
     if severity:
         alerts_data = [a for a in alerts_data if a.get("severity") == severity]
-
-    # Limit
+    if status:
+        alerts_data = [a for a in alerts_data if a.get("status") == status]
     alerts_data = alerts_data[:limit]
 
-    # Count by severity
-    critical = sum(1 for a in alerts_data if a.get("severity") == "critical")
-    warning = sum(1 for a in alerts_data if a.get("severity") == "warning")
-    info = sum(1 for a in alerts_data if a.get("severity") == "info")
-
-    normalized_alerts = [
-        _normalize_qc_alert(a) for a in alerts_data if isinstance(a, dict)
-    ]
+    def count(key, value):
+        return sum(1 for a in alerts_data if a.get(key) == value)
 
     return QCAlertsResponse(
-        alerts=[QCAlert(**a) for a in normalized_alerts],
-        total=len(normalized_alerts),
-        critical_count=critical,
-        warning_count=warning,
-        info_count=info,
+        alerts=[QCAlert(**a) for a in alerts_data],
+        total=len(alerts_data),
+        critical_count=count("severity", "critical"),
+        warning_count=count("severity", "warning"),
+        info_count=count("severity", "info"),
+        open_count=count("status", qc_alerts.OPEN),
+        acknowledged_count=count("status", qc_alerts.ACKNOWLEDGED),
+        resolved_count=count("status", qc_alerts.RESOLVED),
     )
+
+
+def _current_alerts(db: Session, user: User) -> list[dict]:
+    return [_normalize_qc_alert(a) for a in _organization_qc(db, user)["alerts"] if isinstance(a, dict)]
+
+
+@router.post("/alerts", response_model=QCAlert, status_code=201)
+def acknowledge_alert(
+    payload: QCAlertAcknowledge,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(*ADMIN_ROLES)),
+):
+    """Open → Acknowledged (SRS FR8.6), optionally assigned to a member of staff. Audited (BR8.5)."""
+    alert = next((a for a in _current_alerts(db, current_user)
+                  if qc_alerts.fingerprint(a) == payload.fingerprint), None)
+    if alert is None:
+        raise HTTPException(404, "This alert is not in the latest QC run. Reload the page: QC is computed from the "
+                                 "current records.")
+    qc_alerts.acknowledge(db, current_user, alert, assigned_to_user_id=payload.assigned_to_user_id, note=payload.note)
+    db.commit()
+    return QCAlert(**qc_alerts.with_states(db, current_user.organization_id, [alert])[0])
+
+
+@router.post("/alerts/{alert_id}/resolve", response_model=QCAlert)
+def resolve_alert(
+    alert_id: int,
+    payload: QCAlertResolve,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(*ADMIN_ROLES)),
+):
+    """Acknowledged → Resolved, with who, when and how (SRS FR8.6). Audited (BR8.5)."""
+    row = qc_alerts.resolve(db, current_user, alert_id, payload.resolution)
+    db.commit()
+    return QCAlert(**qc_alerts.as_alert(db, row))
 
 
 @router.get("/charts", response_model=QCChartsResponse)

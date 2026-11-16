@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.7, 16 November 2026 |
+| **Version** | 1.8, 16 November 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -30,6 +30,7 @@
 | Clients: 35 names, 20 orders, 189 client-report lines | The 35 names in the database (`clients`, since migration 023, with room for a contact name, phone and email that only administrators read); the 20 orders and their lines too (`client_orders`, since migration 025; their terms, with any prices, are for administrators only once the order screens exist, FR2.58); client-report lines in `OVULITE_DATASETS/` and the workbook | Business-confidential, and names people |
 | Animal, lab, transfer and pregnancy records; the frozen embryo bank (places, owners, moves, thaws; migration 029) | The database, the datasets, the workbook | Business-confidential |
 | Corrections: a corrected field's old and new value, the reason as written, who and when | `record_corrections` (migration 027), read only by those who may read the record | Business-confidential; a reason may name people |
+| QC alerts acted on: who acknowledged, assigned and resolved each, when, and the note and resolution as written; who marked an estimate as the one that counts | `anomalies` and `predictions` (migration 031), read by those who read QC and predictions | Business-confidential; names staff |
 | The vet team's questions, which name clients and disputes | `docs/review/` | Business-confidential |
 | Embryo images | `uploads/embryo_images/` | No |
 | Sign-in tokens | The browser's local storage | Yes, while signed in |

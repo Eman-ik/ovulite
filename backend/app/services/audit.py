@@ -217,6 +217,8 @@ AUDITED_TABLES = {
     "embryo_thaws": "embryo_thaw",
     # Prospective clients' consultation requests (FR1.25, FR10.3; migration 030).
     "consultation_requests": "consultation_request",
+    # QC alerts a person acknowledged or resolved (FR8.5, BR8.5; migration 031).
+    "anomalies": "qc_alert",
     "calving_records": "calving_record",
     "recipient_evaluations": "recipient_evaluation",
     "synchronization_enrollments": "synchronization_enrollment",

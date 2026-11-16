@@ -189,6 +189,16 @@ type HistoryItem = {
   risk_band: string | null;
   predicted_at: string;
   actual_outcome: string | null;
+  /** SRS §3.12.12 (migration 031): only Used and Resolved estimates count in monitoring. */
+  state?: "Exploratory" | "Used" | "Retrospective" | "Resolved";
+  counts_in_monitoring?: boolean;
+};
+
+const STATE_TEXT: Record<string, string> = {
+  Exploratory: "Exploratory: does not count",
+  Used: "Counts for this transfer",
+  Retrospective: "Retrospective: made after the outcome was recorded; never counts",
+  Resolved: "Counted, outcome recorded",
 };
 
 function SectionShell({
@@ -591,6 +601,8 @@ export default function PredictionPage() {
       const response = await api.post<PredictionResult>("/predict/pregnancy", payload);
       if (!isPredictionResult(response.data)) throw new Error("Prediction response has an unexpected format.");
       setPrediction(response.data);
+      // The new estimate joins the recent list, where it can be marked as the one that counts (FR5.21).
+      setRecentRefreshKey((key) => key + 1);
     } catch (predictError: unknown) {
       setError(getApiErrorMessage(predictError));
     } finally {
@@ -1130,6 +1142,8 @@ function RecentPredictions({
   refreshKey: number;
 }) {
   const [items, setItems] = useState<HistoryItem[]>([]);
+  // Why the API refused to change which estimate counts (FR5.21), shown above the table.
+  const [markError, setMarkError] = useState("");
   // ET numbers for records that carry only transfer_id; never show the id itself as the ET number.
   const etNumbers = useEtNumbers();
   // Loading while the last settled request is for an earlier refresh.
@@ -1160,6 +1174,17 @@ function RecentPredictions({
     Open: "border-red-200 bg-red-50 text-red-700",
   };
 
+  // One estimate per transfer counts, chosen before the transfer; the row shows what the API saved.
+  const markUsed = async (predictionId: number, selected: boolean) => {
+    setMarkError("");
+    try {
+      const res = await api.patch<HistoryItem>(`/predict/${predictionId}/selection`, { selected });
+      setItems((rows) => rows.map((row) => (row.prediction_id === predictionId ? { ...row, ...res.data } : row)));
+    } catch (err) {
+      setMarkError(getApiErrorMessage(err));
+    }
+  };
+
   return (
     <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: 0.5 }} className="mt-12">
       <div className="mb-4 flex items-end justify-between">
@@ -1169,6 +1194,7 @@ function RecentPredictions({
         </div>
       </div>
 
+      {markError && <p role="alert" className="mb-3 text-sm text-red-600">{markError}</p>}
       <div className="pp-glass-card overflow-hidden rounded-2xl">
         <div className="overflow-x-auto">
           {loading ? (
@@ -1181,7 +1207,7 @@ function RecentPredictions({
             <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="bg-[var(--pp-foam)]/40 text-left">
-                  {["ET #", "Model", "Date", "Probability", "Prediction Band", "Outcome", "Actions"].map((heading) => (
+                  {["ET #", "Model", "Date", "Probability", "Prediction Band", "Outcome", "Counts?", "Actions"].map((heading) => (
                     <th key={heading} className="px-4 py-3 font-semibold text-[var(--pp-foreground)]">{heading}</th>
                   ))}
                 </tr>
@@ -1208,8 +1234,17 @@ function RecentPredictions({
                       </td>
                       <td className="px-4 py-3"><span className="rounded-full bg-[var(--pp-ocean)]/10 px-2.5 py-1 text-xs text-[var(--pp-ocean)]">{item.risk_band ?? "—"}</span></td>
                       <td className="px-4 py-3"><span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${outcomeStyle[outcomeLabel] ?? outcomeStyle.Pending}`}><Circle className="h-2 w-2 fill-current" />{outcomeDisplay}</span></td>
+                      <td className="px-4 py-3 text-xs text-[var(--pp-muted)]" data-state={item.state ?? "Exploratory"}>
+                        {STATE_TEXT[item.state ?? "Exploratory"]}
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1">
+                          {onUpdateOutcome && item.transfer_id && (item.state ?? "Exploratory") === "Exploratory" && (
+                            <button type="button" className="pp-table-button" onClick={() => void markUsed(item.prediction_id, true)}>Count this one</button>
+                          )}
+                          {onUpdateOutcome && item.state === "Used" && (
+                            <button type="button" className="pp-table-button" onClick={() => void markUsed(item.prediction_id, false)}>Unmark</button>
+                          )}
                           {onUpdateOutcome && (
                             <button type="button" className="pp-table-button" onClick={() => onUpdateOutcome(item.prediction_id)}>Update Outcome</button>
                           )}

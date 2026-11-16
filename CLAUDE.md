@@ -70,7 +70,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 030 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 031 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -210,6 +210,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
+- **QC-alert and prediction states (migration 031, DEC-103).** QC alerts are still computed on every request;
+  only acted-on ones are stored in `anomalies`, keyed by `qc_alerts.fingerprint()` (app/services/qc_alerts.py).
+  `selected_for_case` on a prediction is the SRS's "used": one per transfer (a partial unique index), before
+  the transfer, never `is_retrospective`; `Prediction.state` and `counts_in_monitoring` are what monitoring
+  (PLAN 6.1) must use.
 - **Sign-up reasons and consultations (migration 030, DEC-102).** `/auth/register` needs `signup_reason`; every
   test or script that signs up must send one (the e2e conftest, the journeys, `scripts/start-qa-app.ps1`).
   `/consultations/` is the one router a viewer reaches beyond their own account (`VIEWER_MAY` in the role-access

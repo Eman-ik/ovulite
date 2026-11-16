@@ -178,6 +178,8 @@ ACCESS = {
     "GET /protocols/{protocol_id}": "AEVR",
     "PUT /protocols/{protocol_id}": "AV",
     "GET /qc/anomalies": "AER",
+    "POST /qc/alerts": "A",  # acknowledge (migration 031, FR8.6)
+    "POST /qc/alerts/{alert_id}/resolve": "A",
     "GET /qc/charts": "AER",
     "POST /qc/run": "A",
     "GET /qc/summary": "AER",
