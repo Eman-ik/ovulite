@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The order in which Ovulite is cleaned up, repaired and completed. |
-| **Version** | 1.34, 17 November 2026 |
+| **Version** | 1.35, 17 November 2026 |
 | **Based on** | [STATUS.md](STATUS.md) 1.35 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.11, [DECISIONS.md](DECISIONS.md) |
 | **Approved** | Sequence approved by the owner on 1 November 2026 (DEC-57). Each step still needs the owner's go-ahead before it starts. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The progress log (§3) is updated at the end of every step. |
@@ -56,12 +56,12 @@
 
 ## 3. Progress log
 
-**Where things stand (13 November 2026).** Phases 0, 1 and 2 are done, committed and pushed
+**Where things stand (17 November 2026).** Phases 0, 1 and 2 are done; in Phase 3, steps 3.1 and 3.2 are done (migrations 020 to 033, 14 to 17 November, CI passing). All committed and pushed
 (the repository is private), and CI passes on GitHub. The change of token library from `python-jose` to PyJWT, set apart
 as its own step (DEC-85), was made on 12 November with the owner's go-ahead (DEC-89). **On hold by the owner:**
 the frontend (Phase 4, DEC-83) and the embryo grader (step 6.3, DEC-78). **With the owner:** arranging the vet team's
 session and supplying the insemination results (`review/`), and the vet team's answer on the 300-day hold (OI-21).
-**Next:** Phase 3, step 3.2: the schema migrations, which wait for the owner's approval of the schema proposal's four changes.
+**Next:** Phase 3, step 3.3 (the canonical record definition, SRS Appendix B), on the owner's go-ahead.
 
 | Date | Step | Result | STATUS / documents |
 |---|---|---|---|
@@ -152,7 +152,7 @@ type in the workbook, and nothing is held back except by an owner's decision.
 | Step | What | Approval |
 |---|---|---|
 | **3.1** | ✅ Written 9 November 2026, before Phase 3 (DEC-84): [ARCHITECTURE.md](ARCHITECTURE.md), from the 60% report's design chapter and every decision since. Updated when step 3.2 changes the schema | Owner |
-| **3.2** | Migrations: the schema proposal's four changes (pooled OPU sessions, undated losses and calvings, CL to 0.01 mm, clients and farms); client orders and order lines; inseminations; embryo storage locations, moves, thaws and owners; sign-up reason and consultation requests; review-flag, QC-alert and prediction states; lost to follow-up and check method; void instead of delete, with correction reasons; concurrency versions | Owner, each migration. **In progress** (§3): the schema proposal's four approved on 14 November (DEC-94); the four are done: CL to 0.01 mm (migration 020), pooled OPU sessions (021), undated losses and calvings (022), clients and their farms (023); inseminations (024, DEC-96); client orders and order lines (025, DEC-97); void instead of delete (026, DEC-98); corrections with a reason (027, DEC-99); record versions (028, DEC-100); the frozen embryo bank (029, DEC-101); sign-up reasons and consultation requests (030, DEC-102); QC-alert and prediction states (031, DEC-103); review flags (032, DEC-104); lost to follow-up and the check's method (033, DEC-105). **The list is complete** (17 November) |
+| **3.2** | Migrations: the schema proposal's four changes (pooled OPU sessions, undated losses and calvings, CL to 0.01 mm, clients and farms); client orders and order lines; inseminations; embryo storage locations, moves, thaws and owners; sign-up reason and consultation requests; review-flag, QC-alert and prediction states; lost to follow-up and check method; void instead of delete, with correction reasons; concurrency versions | Owner, each migration. ✅ Done 17 November 2026 (§3): the schema proposal's four approved on 14 November (DEC-94); the four are done: CL to 0.01 mm (migration 020), pooled OPU sessions (021), undated losses and calvings (022), clients and their farms (023); inseminations (024, DEC-96); client orders and order lines (025, DEC-97); void instead of delete (026, DEC-98); corrections with a reason (027, DEC-99); record versions (028, DEC-100); the frozen embryo bank (029, DEC-101); sign-up reasons and consultation requests (030, DEC-102); QC-alert and prediction states (031, DEC-103); review flags (032, DEC-104); lost to follow-up and the check's method (033, DEC-105). **The list is complete** (17 November) |
 | **3.3** | Update the canonical record definition (SRS Appendix B) and regenerate the dictionary; extend the importer to orders, inseminations, pooled sessions and undated outcomes; rebuild `.devdb` and reconcile with the workbook | Owner |
 
 ## 8. Phase 4 — Frontend revamp
