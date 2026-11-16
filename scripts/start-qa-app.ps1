@@ -97,7 +97,8 @@ foreach ($pair in @(@("qa_lab", "embryologist"), @("qa_vet", "veterinarian"), @(
     }
 }
 if (-not (Test-Account "qa_viewer")) {
-    $body = @{ username = "qa_viewer"; password = $password; email = "qa_viewer@ovulite-qa.org"; full_name = "QA Viewer" } | ConvertTo-Json
+    # A sign-up gives its reason (SRS FR1.12, migration 030).
+    $body = @{ username = "qa_viewer"; password = $password; email = "qa_viewer@ovulite-qa.org"; full_name = "QA Viewer"; signup_reason = "QA: a prospective client account for checking" } | ConvertTo-Json
     $viewer = Invoke-RestMethod -Method Post -Uri "$api/auth/register" -ContentType "application/json" -Body $body
     Invoke-RestMethod -Method Post -Uri "$api/admin/users/$($viewer.user_id)/approve" -Headers $headers | Out-Null
 }

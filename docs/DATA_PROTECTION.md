@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.6, 16 November 2026 |
+| **Version** | 1.7, 16 November 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -22,7 +22,8 @@
 | Data | Where | Personal? |
 |---|---|---|
 | Staff accounts: username, full name, email, role, last sign-in, password hash (argon2) | `users` | Yes |
-| Sign-up requests from prospective clients | `users` (pending), and the reason, phone and farm once FR1.12 is built | Yes |
+| Sign-up requests from prospective clients: name, email, phone, farm or business, the reason as written | `users` (pending until approved; phone, business and reason since migration 030), read by administrators | Yes |
+| Consultation requests: who asked, when, the message, Open or Handled | `consultation_requests` (migration 030): the viewer reads their own, administrators all | Yes |
 | Audit trail: who did what, their role, **IP address and browser**, request id | `audit_events` | Yes |
 | Laboratory and farm sites: address, **contact name, phone and email** | `laboratories` | Yes |
 | Technician names | `technicians` | Yes |

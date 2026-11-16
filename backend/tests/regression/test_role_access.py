@@ -66,6 +66,11 @@ ACCESS = {
     "GET /embryos/{embryo_id}/bank": "AEVR",
     "POST /embryos/{embryo_id}/moves": "AE",
     "POST /embryos/{embryo_id}/thaw": "AEV",
+    # Consultation requests (FR1.25, migration 030): a prospective client asks; administrators handle them.
+    "POST /consultations/": "W",
+    "GET /consultations/mine": "W",
+    "GET /consultations/": "A",
+    "PATCH /consultations/{request_id}": "A",
     "GET /cases/": "AEVR",
     "GET /cases/{transfer_id}": "AEVR",
     "GET /dashboard/ai-summary": "AR",
@@ -281,8 +286,10 @@ def test_the_two_names_of_a_role_reach_the_same_operations():
         assert _actual((synonym,)) == _actual((role,)), synonym
 
 
-# Their own account only: see it, sign out, change its password (FR1.21).
-VIEWER_MAY = {"POST /auth/logout", "GET /auth/me", "GET /organizations/me", "POST /auth/change-password"}
+# Their own account only: see it, sign out, change its password (FR1.21); and their own consultation requests, which
+# hold only what they wrote (FR1.25, migration 030).
+VIEWER_MAY = {"POST /auth/logout", "GET /auth/me", "GET /organizations/me", "POST /auth/change-password",
+              "POST /consultations/", "GET /consultations/mine"}
 
 
 def test_viewers_reach_nothing_inside_the_programme():

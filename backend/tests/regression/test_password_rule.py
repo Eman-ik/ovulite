@@ -34,11 +34,12 @@ def test_a_good_password_passes():
 @pytest.mark.parametrize("password", ["abcd1234", "password123"])
 def test_sign_up_refuses_a_weak_password_with_the_reason(client, password):
     response = client.post("/auth/register", json={"username": "weak@example.com", "password": password,
-                                                   "email": "weak@example.com"})
+                                                   "email": "weak@example.com", "signup_reason": "to compare"})
     assert response.status_code == 422
     assert response.json()["detail"] == password_problem(password)
     assert client.post("/auth/register", json={"username": "fine@example.com", "password": GOOD,
-                                                "email": "fine@example.com"}).status_code == 201
+                                                "email": "fine@example.com",
+                                                "signup_reason": "to compare"}).status_code == 201
 
 
 @pytest.mark.parametrize("password", ["Short-1", "1234567890"])

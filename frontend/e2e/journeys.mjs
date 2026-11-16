@@ -64,7 +64,8 @@ for (const [username, role] of [["qa_lab", "embryologist"], ["qa_vet", "veterina
 }
 if (!(await login("qa_viewer", PASSWORD))) {
   const signedUp = await api("POST", "/auth/register", { username: "qa_viewer", password: PASSWORD,
-    email: "qa_viewer@ovulite-qa.org", full_name: "QA Viewer" }, { "Content-Type": "application/json" });
+    email: "qa_viewer@ovulite-qa.org", full_name: "QA Viewer",
+    signup_reason: "QA: a prospective client's account for the journeys" }, { "Content-Type": "application/json" });
   if (signedUp.data?.user_id) await api("POST", `/admin/users/${signedUp.data.user_id}/approve`);
 }
 
@@ -113,7 +114,8 @@ const open = async (route, readyPattern) => {
 };
 const setValue = (selector, value) => evaluate(`(() => { const el = ${selector};
   if (!el) return false;
-  const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype
+    : el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(String(value))});
   el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
@@ -399,7 +401,32 @@ refused.length = 0;
 check("signs in and lands on the welcome page, not the staff screens (SEC-17)", (await signIn("qa_viewer", PASSWORD)) === "/welcome");
 await open("/transfers", null);
 check("is sent back from the transfer records", (await path()) === "/welcome", await path());
+// A consultation request (SRS FR1.25, migration 030): the viewer asks; an administrator sees it and marks it handled.
+await open("/welcome", /Request a consultation/);
+const CONSULT = `QA journey: we would like to discuss ${uniqueEt() % 1000} transfers`;
+await setValue(byId("consult_message"), CONSULT);
+await evaluate(`${byId("consultBtn")}.click(); true`);
+// This request's own row (earlier runs leave requests of their own behind).
+const myRequest = `[...document.querySelectorAll('[aria-label="Your requests"] li')].find((li) => li.textContent.includes(${JSON.stringify(CONSULT)}))?.textContent ?? ''`;
+check("sends a consultation request and sees it open (FR1.25)", await waitText(/Request sent/, 10000)
+  && await until(async () => /^Open/.test(await evaluate(myRequest)), 10000), await evaluate(myRequest));
 await shot("8_viewer");
+// The administrator, on Administration › Users & Roles › Consultations: who asked, then Mark handled.
+await signIn("admin", ADMIN_PASSWORD);
+await open("/settings/users", /Consultations/);
+await evaluate(`[...document.querySelectorAll('[role="tab"]')].find((t) => /Consultations/.test(t.textContent))?.click(); true`);
+const adminCard = `[...document.querySelectorAll('[aria-label="Consultation requests"] > div')].find((d) => d.textContent.includes(${JSON.stringify(CONSULT)}))`;
+const seenByAdmin = await until(async () => await evaluate(`!!${adminCard}`), 10000);
+const adminText = await evaluate(`${adminCard}?.textContent ?? ''`);
+await evaluate(`[...(${adminCard}?.querySelectorAll('button') ?? [])].find((b) => /Mark handled/.test(b.textContent))?.click(); true`);
+const markedHandled = await until(async () => /Reopen/.test(await evaluate(`${adminCard}?.textContent ?? ''`)), 10000);
+await shot("8_admin_consultations");
+await signIn("qa_viewer", PASSWORD);
+await open("/welcome", /Request a consultation/);
+check("an administrator sees who asked on the Consultations tab and marks it handled; the viewer sees Handled",
+  seenByAdmin && /QA Viewer/.test(adminText) && /qa_viewer@ovulite-qa\.org/.test(adminText) && markedHandled
+  && await until(async () => /^Handled/.test(await evaluate(myRequest)), 10000),
+  adminText.slice(0, 200));
 
 // ── 6. Without a model (the server's answer replayed in the browser) ─────
 journey = "No model installed";

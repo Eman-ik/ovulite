@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -29,6 +29,10 @@ class User(Base):
     failed_login_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0", default=0)
     locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false", default=False)
+    # A prospective client's sign-up (SRS FR1.12, migration 030): the contact and the reason the approval queue shows.
+    phone: Mapped[Optional[str]] = mapped_column(String(40))
+    business_name: Mapped[Optional[str]] = mapped_column(String(200))  # the farm or business
+    signup_reason: Mapped[Optional[str]] = mapped_column(Text)
     organization = relationship("Organization", back_populates="users")
     memberships = relationship("OrganizationMembership", back_populates="user")
 

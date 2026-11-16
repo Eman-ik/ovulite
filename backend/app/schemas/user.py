@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import BaseModel, EmailStr, ConfigDict, Field
 
 
 class UserCreate(BaseModel):
@@ -16,6 +16,10 @@ class UserCreate(BaseModel):
     organization_id: Optional[int] = None
     full_name: Optional[str] = None
     email: Optional[EmailStr] = None
+    # A prospective client's sign-up (SRS FR1.12, migration 030): the reason is required at sign-up.
+    phone: Optional[str] = Field(default=None, max_length=40)
+    business_name: Optional[str] = Field(default=None, max_length=200)
+    signup_reason: Optional[str] = Field(default=None, max_length=2000)
 
 
 class UserResponse(BaseModel):

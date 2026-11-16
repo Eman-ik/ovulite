@@ -1011,6 +1011,10 @@ export interface AdminUser {
   locked_until?: string | null;
   /** True after an administrator's reset, until the user sets a new password (FR1.10). */
   must_change_password?: boolean;
+  /** What a prospective client gave at sign-up, for the approval queue (SRS FR1.12, migration 030). */
+  phone?: string | null;
+  business_name?: string | null;
+  signup_reason?: string | null;
 }
 
 /** A role plus what it actually grants, served from the same tuples the API

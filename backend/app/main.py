@@ -33,6 +33,7 @@ from app.api.canonical_intake import router as canonical_intake_router
 from app.api.case_timeline import router as case_timeline_router
 from app.api.corrections import router as corrections_router
 from app.api.storage_locations import router as storage_locations_router
+from app.api.consultations import router as consultations_router
 from app.api.ivf_batches import router as ivf_batches_router
 from app.api.opu_sessions import router as opu_sessions_router
 from app.api.organizations import router as organizations_router
@@ -169,6 +170,8 @@ app.include_router(canonical_intake_router, prefix="/intake", tags=["intake"], d
 app.include_router(case_timeline_router, prefix="/case-timeline", tags=["cases"], dependencies=STAFF_ONLY)
 app.include_router(corrections_router, prefix="/corrections", tags=["cases"], dependencies=STAFF_ONLY)
 app.include_router(storage_locations_router, prefix="/storage-locations", tags=["lab"], dependencies=LAB_ONLY)
+# Viewers send consultation requests; each route names its roles (FR1.25, migration 030).
+app.include_router(consultations_router, prefix="/consultations", tags=["consultations"])
 
 
 _PLAIN_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")

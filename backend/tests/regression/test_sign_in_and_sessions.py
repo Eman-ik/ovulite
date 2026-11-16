@@ -118,7 +118,9 @@ def test_the_audit_log_records_the_real_address(client, db_session, staff, monke
 
 def test_sign_up_is_limited_per_address(client):
     statuses = [client.post("/auth/register", json={"username": f"prospect{n}", "password": "Prospect!Pass-2026",
-                                                     "email": f"p{n}@example.com"}).status_code for n in range(11)]
+                                                     "email": f"p{n}@example.com",
+                                                     "signup_reason": "Buying embryos"}).status_code
+                for n in range(11)]
     assert statuses == [201] * 10 + [429]
 
 

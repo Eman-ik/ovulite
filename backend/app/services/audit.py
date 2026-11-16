@@ -215,6 +215,8 @@ AUDITED_TABLES = {
     "storage_locations": "storage_location",
     "embryo_moves": "embryo_move",
     "embryo_thaws": "embryo_thaw",
+    # Prospective clients' consultation requests (FR1.25, FR10.3; migration 030).
+    "consultation_requests": "consultation_request",
     "calving_records": "calving_record",
     "recipient_evaluations": "recipient_evaluation",
     "synchronization_enrollments": "synchronization_enrollment",

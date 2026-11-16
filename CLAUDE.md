@@ -70,7 +70,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 029 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 030 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -210,6 +210,10 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
+- **Sign-up reasons and consultations (migration 030, DEC-102).** `/auth/register` needs `signup_reason`; every
+  test or script that signs up must send one (the e2e conftest, the journeys, `scripts/start-qa-app.ps1`).
+  `/consultations/` is the one router a viewer reaches beyond their own account (`VIEWER_MAY` in the role-access
+  test): their own requests only.
 - **Frozen embryo bank (migration 029, DEC-101).** `app/services/embryo_bank.py` holds the rules: a place is set
   only by `move()` (one embryo per straw, also a partial unique index), a thaw only by `thaw()` (once; Thawed, or
   Discarded "failed thaw"; never frozen again). Every status change calls `check_status_change()`, and a transfer

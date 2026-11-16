@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.12, 16 November 2026 |
+| **Version** | 1.13, 16 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -65,6 +65,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **3.2** Corrections with a reason | A recorded date, result or animal changes only with a reason, kept with the old and new value | As `qa_vet`, open a transfer, **Edit**, change its ET date and save: a box asks why. Give a reason and it saves; on the transfer's page, **Source and audit trail** lists "Corrected et transfer et date: old → new, because …". Cancel the box and nothing changes. Filling a field that was empty, or changing a CL size, asks nothing |
 | **3.2** Two people editing the same record | The second save is refused, saying who changed the record and when; the first save stands | Open the same transfer's **Edit** in two browser windows (for example as `qa_vet` in one and `admin` in the other), change the CL size in each, save in the first, then save in the second: it says "Changed by … at …, after you opened it" and nothing of the second is saved. Open the transfer again to see the first change |
 | **3.2** The frozen embryo bank | A frozen embryo's place, owner, moves and thaw are recorded; it is transferred only after its thaw | As `qa_lab`, **IVF Laboratory**: a frozen embryo with no place reads "location not recorded" under Storage, with "Owner: the programme". Placing it in a straw is not on a screen yet (the API: `POST /embryos/{id}/moves`). As `qa_vet`, **New ET Transfer**: a frozen embryo is not in the Embryo list but under **Thaw a frozen embryo**; record its thaw and it is chosen above. A thaw marked as failed discards it |
+| **3.2** Sign-up reasons and consultation requests | A prospective client says why they sign up and can ask for a consultation; administrators see both | Signed out, **Sign up**: the form asks for phone, farm or business and "Why are you signing up?", and refuses an empty reason. As `admin`, **Administration** › **Users & Roles**: a pending sign-up shows its reason. As `qa_viewer`, the welcome page: **Request a consultation**, send a message, and it shows as Open. As `admin`, **Administration** › **Consultations**: the request with who asked; **Mark handled**, and the viewer sees Handled |
 
 ## 4. Let the computer check it
 

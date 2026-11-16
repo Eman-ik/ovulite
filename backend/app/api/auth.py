@@ -441,6 +441,11 @@ def register(
     problem = password_problem(payload.password)  # SRS FR1.9: 10 characters, not a common password
     if problem:
         raise HTTPException(status_code=422, detail=problem)
+    # BR1.12 (migration 030): a request without a reason is refused; the approval queue shows it.
+    reason = (payload.signup_reason or "").strip()
+    if len(reason) < 3:
+        raise HTTPException(status_code=422, detail="Say why you are signing up: the administrator reads it before "
+                                                    "approving the request (FR1.12).")
 
     existing = db.query(User).filter(func.lower(User.username) == func.lower(payload.username)).first()
     if existing:
@@ -451,6 +456,11 @@ def register(
 
     user = _pending_sign_up(db, username=payload.username, password_hash=hash_password(payload.password),
                             full_name=payload.full_name, email=payload.email)
+    user.phone = (payload.phone or "").strip() or None
+    user.business_name = (payload.business_name or "").strip() or None
+    user.signup_reason = reason
+    db.commit()
+    db.refresh(user)
     logger.info("User '%s' signed up and awaits approval", user.username)
     return user
 

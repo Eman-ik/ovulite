@@ -71,6 +71,10 @@ class AdminUserResponse(BaseModel):
     last_login: Optional[datetime] = None
     # "pending" or "rejected" for a self sign-up awaiting, or refused, approval; otherwise "approved".
     approval_status: str = "approved"
+    # What a prospective client gave at sign-up, for the approval queue (SRS FR1.12, migration 030).
+    phone: Optional[str] = None
+    business_name: Optional[str] = None
+    signup_reason: Optional[str] = None
     # Sign-in lock after repeated failures (SRS FR1.6) and the pending forced password change (FR1.10).
     locked_until: Optional[datetime] = None
     must_change_password: bool = False

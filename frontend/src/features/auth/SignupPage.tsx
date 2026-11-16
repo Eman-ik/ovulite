@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, CheckCircle, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { ArrowRight, Building2, CheckCircle, Eye, EyeOff, Lock, Mail, MessageSquare, Phone, User } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { GoogleAuthButton } from "@/components/GoogleAuthButton";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
@@ -15,6 +15,10 @@ export function SignupPage() {
   const { user } = useAuth();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  // A prospective client's contact and reason (SRS FR1.12, migration 030); the reason is required.
+  const [phone, setPhone] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [reason, setReason] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -32,6 +36,10 @@ export function SignupPage() {
       setError("Passwords do not match");
       return;
     }
+    if (reason.trim().length < 3) {
+      setError("Say why you are signing up: the administrator reads it before approving your request");
+      return;
+    }
     // The server's rule (SRS FR1.9); it also refuses very common passwords and says so.
     if (password.length < 10) {
       setError("Password must be at least 10 characters");
@@ -45,6 +53,9 @@ export function SignupPage() {
         email: email,
         password: password,
         full_name: fullName,
+        phone: phone.trim() || null,
+        business_name: businessName.trim() || null,
+        signup_reason: reason.trim(),
       });
       setSuccess(true);
       setTimeout(() => navigate("/login"), 5000);
@@ -125,6 +136,48 @@ export function SignupPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={inputClass}
+            />
+          </label>
+
+          <label className="relative block">
+            <span className="sr-only">Phone</span>
+            <Phone className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#1F5468]" />
+            <input
+              id="signup_phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="Phone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+
+          <label className="relative block">
+            <span className="sr-only">Farm or business name</span>
+            <Building2 className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#1F5468]" />
+            <input
+              id="signup_business"
+              type="text"
+              autoComplete="organization"
+              placeholder="Farm or business name"
+              value={businessName}
+              onChange={(e) => setBusinessName(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+
+          <label className="relative block">
+            <span className="sr-only">Why are you signing up?</span>
+            <MessageSquare className="pointer-events-none absolute left-5 top-5 h-5 w-5 text-[#1F5468]" />
+            <textarea
+              id="signup_reason"
+              required
+              rows={3}
+              placeholder="Why are you signing up? (required)"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              className={`${inputClass} resize-none rounded-[28px]`}
             />
           </label>
 

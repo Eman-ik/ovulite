@@ -15,7 +15,8 @@ PASSWORD = "Signup!Pass-2026"
 
 
 def sign_up(client, username="applicant@example.com"):
-    response = client.post("/auth/register", json={"username": username, "password": PASSWORD, "email": username})
+    response = client.post("/auth/register", json={"username": username, "password": PASSWORD, "email": username,
+                                                   "signup_reason": "Buying embryos"})
     assert response.status_code == 201, response.text
     return response.json()
 

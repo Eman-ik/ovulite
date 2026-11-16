@@ -34,7 +34,8 @@ def test_fr1_12_sign_up_cannot_choose_a_role(client):
 def test_fr1_15_pending_account_is_told_it_waits(client):
     username = unique("qa_pending")
     signed_up = client.post("/auth/register", json={"username": username, "password": PASSWORD,
-                                                    "email": f"{username}@ovulite-qa.org"})
+                                                    "email": f"{username}@ovulite-qa.org",
+                                                    "signup_reason": "QA: a pending prospect"})
     assert signed_up.status_code == 201
     response = login(client, username)
     assert response.status_code == 403
@@ -62,7 +63,8 @@ def test_fr1_9_short_password_refused(client):
 def test_fr1_18_approval_grants_viewer_only(client, admin):
     username = unique("qa_prospect")
     signed_up = client.post("/auth/register", json={"username": username, "password": PASSWORD,
-                                                    "email": f"{username}@ovulite-qa.org"})
+                                                    "email": f"{username}@ovulite-qa.org",
+                                                    "signup_reason": "QA: a prospect to approve"})
     approved = client.post(f"/admin/users/{signed_up.json()['user_id']}/approve", headers=admin,
                            json={"role": "veterinarian"})
     assert approved.status_code == 422
@@ -126,3 +128,21 @@ def test_fr7_11_each_role_gets_its_own_dashboard(client, headers):
     assert client.get("/dashboard/operations", headers=headers["researcher"]).status_code == 403
     assert client.get("/dashboard/charts", headers=headers["veterinarian"]).status_code == 403
     assert client.get("/dashboard/charts", headers=headers["researcher"]).status_code == 200
+
+
+def test_fr1_12_fr1_25_a_prospect_gives_a_reason_and_can_ask_for_a_consultation(client, headers, admin):
+    """Migration 030 (DEC-102), on PostgreSQL: a sign-up without a reason is refused; an approved viewer's consultation
+    request reaches the administrators, and its status reaches the viewer."""
+    username = unique("qa_reasonless")
+    refused = client.post("/auth/register", json={"username": username, "password": PASSWORD,
+                                                  "email": f"{username}@ovulite-qa.org"})
+    assert refused.status_code == 422
+    message = f"QA: a consultation about {unique('herd')}"
+    sent = client.post("/consultations/", headers=headers["viewer"], json={"message": message})
+    assert sent.status_code == 201 and sent.json()["status"] == "Open", sent.text
+    listed = next(c for c in client.get("/consultations/", headers=admin).json() if c["message"] == message)
+    assert listed["requester"] and listed["status"] == "Open"
+    assert client.patch(f"/consultations/{listed['request_id']}", headers=admin,
+                        json={"status": "Handled"}).status_code == 200
+    mine = {c["request_id"]: c["status"] for c in client.get("/consultations/mine", headers=headers["viewer"]).json()}
+    assert mine[listed["request_id"]] == "Handled"

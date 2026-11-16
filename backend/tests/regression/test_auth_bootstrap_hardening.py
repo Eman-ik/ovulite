@@ -13,7 +13,8 @@ from app.models.user import User
 
 
 def register(client, **fields):
-    body = {"username": "new_signup", "password": "Signup!2026", **fields}
+    body = {"username": "new_signup", "password": "Signup!2026",
+            "signup_reason": "We breed dairy heifers and want to know your results", **fields}
     return client.post("/auth/register", json=body)
 
 

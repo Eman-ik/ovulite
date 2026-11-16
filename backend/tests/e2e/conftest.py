@@ -51,7 +51,8 @@ def headers(client, admin) -> dict:
         tokens[role] = bearer(response)
     if not exists(VIEWER):
         signed_up = client.post("/auth/register", json={
-            "username": VIEWER, "password": PASSWORD, "email": "qa_viewer@ovulite-qa.org", "full_name": "QA Viewer"})
+            "username": VIEWER, "password": PASSWORD, "email": "qa_viewer@ovulite-qa.org", "full_name": "QA Viewer",
+            "signup_reason": "QA: a prospective client's account for the live checks"})
         assert signed_up.status_code == 201, signed_up.text
         approved = client.post(f"/admin/users/{signed_up.json()['user_id']}/approve", headers=admin)
         assert approved.status_code == 200, approved.text
