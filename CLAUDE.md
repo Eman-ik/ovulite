@@ -84,6 +84,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   A requirement not built yet is a *known gap* (strict xfail, or `KNOWN_GAPS` in the walkthrough) naming its PLAN step;
   when one closes, remove the marker and update docs/STATUS.md.
 - **The owner's checks:** `scripts/start-qa-app.ps1` starts the app on a fresh QA copy with a login per role, and
+  If Windows blocks the build tool (rolldown's native file: neither `vite build` nor the dev server starts), run the
+  browser checks against CI's `frontend-dist` artifact served by `frontend/e2e/serve-dist.mjs`; never change the
+  security setting.
   `docs/CHECKING.md` says what to try per finished step; `npm run e2e:journeys` (frontend) runs the same journeys in a
   browser. Add each finished step's checks to both.
 - **CI** (`.github/workflows/test.yml`) runs on GitHub since 10 November: `Eman-ik/ovulite` is private and this branch

@@ -1,5 +1,10 @@
 # Screen walkthrough (frontend)
 
+> When this machine cannot build the frontend (on 16 November 2026 Windows blocked the build tool's native file),
+> serve CI's build instead of the dev server: `gh run download <run id> -n frontend-dist -D .work/frontend-dist`,
+> then `node frontend/e2e/serve-dist.mjs .work/frontend-dist` from the repository root. Both checks below run
+> against it unchanged.
+
 Signs in through the real login form as each role (administrator, embryologist, veterinarian, researcher, viewer),
 opens every screen, and checks what a user meets. Five field screens are also opened at phone width (390 px), and a
 few pages signed out. It drives headless Chrome (or Edge) over the DevTools protocol; nothing extra is installed.
