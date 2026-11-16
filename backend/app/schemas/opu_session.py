@@ -129,6 +129,7 @@ class OPUSessionDonorOut(BaseModel):
 
 
 class OPUSessionResponse(OPUSessionFields):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     opu_id: int
     # The donor's tag, or for a pooled session every tag and "(pooled)".
     donor_tag: Optional[str] = None

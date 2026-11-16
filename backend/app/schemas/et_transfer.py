@@ -155,6 +155,7 @@ class ETTransferUpdate(BaseModel):
 
 
 class ETTransferResponse(ETTransferFields):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     transfer_id: int
     created_at: datetime
     updated_at: datetime

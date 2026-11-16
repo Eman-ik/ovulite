@@ -23,7 +23,7 @@ from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, String, Text, f
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import VoidableMixin, OrganizationScopedMixin
+from app.models.mixins import VoidableMixin, OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.et_transfer import ETTransfer
@@ -36,7 +36,7 @@ CHECK_RESULTS = ("Pregnant", "Open", "Recheck", "Lost")
 CHECK_METHODS = ("Ultrasound", "Rectal Palpation", "Blood Test", "Other")
 
 
-class PregnancyCheck(OrganizationScopedMixin, VoidableMixin, Base):
+class PregnancyCheck(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     __tablename__ = "pregnancy_checks"
 
     check_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

@@ -15,14 +15,14 @@ from sqlalchemy import Boolean, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.et_transfer import ETTransfer
     from app.models.laboratory import Laboratory
 
 
-class Client(OrganizationScopedMixin, Base):
+class Client(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "clients"
     __table_args__ = (UniqueConstraint("organization_id", "code", name="uq_clients_org_code"),)
 

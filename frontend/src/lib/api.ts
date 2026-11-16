@@ -46,6 +46,7 @@ api.interceptors.request.use(
  * reason. Without one, the answer becomes the server's message, so every page shows it like any other refusal.
  */
 const REASON_REQUIRED = "correction_reason_required";
+const CHANGED_SINCE_READ = "changed_since_read";
 type CorrectionDetail = { code?: string; message?: string };
 
 // Response interceptor: on 401 (other than from the sign-in endpoints themselves), let the auth provider try to
@@ -68,6 +69,11 @@ api.interceptors.response.use(
         }
       }
       error.response.data.detail = detail.message ?? "A reason is needed to change what is recorded.";
+    }
+    // SRS REL-8 (migration 028): someone saved the record after this page read it. The server's sentence says who and
+    // when; each page shows it like any other refusal, and the person opens the record again.
+    if (error.response?.status === 409 && detail && typeof detail === "object" && detail.code === CHANGED_SINCE_READ) {
+      error.response.data.detail = detail.message ?? "Someone changed this record after you opened it. Open it again.";
     }
     return Promise.reject(error);
   }

@@ -17,6 +17,7 @@ from app.schemas.common import PaginatedResponse
 from app.schemas.ivf_batch import IVFBatchCreate, IVFBatchResponse, IVFBatchUpdate
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 from app.services.voiding import VOID_REASON, refuse_while_used, void
 
 router = APIRouter()
@@ -111,7 +112,7 @@ def create_ivf_batch(
 
 @router.put("/{ivf_batch_id}", response_model=IVFBatchResponse)
 def update_ivf_batch(
-    ivf_batch_id: int, payload: IVFBatchUpdate, reason: Optional[str] = CORRECTION_REASON, db: Session = Depends(get_db),
+    ivf_batch_id: int, payload: IVFBatchUpdate, reason: Optional[str] = CORRECTION_REASON, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
     """Edit an IVF batch. Changing its recorded date, OPU session, IVM batch or sire needs `reason` (SRS FR2.46)."""
@@ -120,6 +121,7 @@ def update_ivf_batch(
     ).first()
     if not b:
         raise HTTPException(status_code=404, detail="IVF batch not found")
+    check_version(db, b, version)
     changes = checked_changes(b, payload, IVFBatchCreate)
     # Older batches without an IVM batch stay editable; a change of OPU session or IVM batch must still match.
     if "opu_id" in changes or "ivm_batch_id" in changes:

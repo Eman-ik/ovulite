@@ -47,6 +47,7 @@ class ClientUpdate(ClientContact):
 
 
 class ClientResponse(ClientFields):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     client_id: int
     # Personal data (DATA_PROTECTION.md): filled for administrators only, empty for everyone else.
     contact_name: Optional[str] = None

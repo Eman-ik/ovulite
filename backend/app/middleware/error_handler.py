@@ -13,7 +13,10 @@ from fastapi.responses import JSONResponse
 from starlette import status
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from sqlalchemy.orm.exc import StaleDataError
+
 from app.services.tenancy import CrossOrganizationReference
+from app.services.versions import CHANGED_SINCE_READ, STALE_MESSAGE
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +74,12 @@ def register_exception_handlers(app):
     async def cross_organization_handler(request: Request, exc: CrossOrganizationReference):
         # A fixed sentence naming the field, never the value (app/services/tenancy.py).
         return JSONResponse(status_code=422, content={"detail": str(exc), "request_id": _request_id(request)})
+
+    @app.exception_handler(StaleDataError)
+    async def stale_data_handler(request: Request, exc: StaleDataError):
+        # Two saves read the same version and the other one won (SRS REL-8, app/services/versions.py).
+        return JSONResponse(status_code=409, content={
+            "detail": {"code": CHANGED_SINCE_READ, "message": STALE_MESSAGE}, "request_id": _request_id(request)})
 
     @app.exception_handler(ValueError)
     async def value_error_handler(request: Request, exc: ValueError):

@@ -18,7 +18,7 @@ from sqlalchemy import Boolean, CheckConstraint, ForeignKey, String, Text, Uniqu
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.client import Client
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 SITE_TYPES = ("Laboratory", "Satellite", "Farm", "Customer")
 
 
-class Laboratory(OrganizationScopedMixin, Base):
+class Laboratory(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "laboratories"
 
     laboratory_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

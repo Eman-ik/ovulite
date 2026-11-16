@@ -17,6 +17,7 @@ from app.schemas.common import PaginatedResponse
 from app.schemas.embryo import EmbryoCreate, EmbryoResponse, EmbryoUpdate
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 from app.services.voiding import VOID_REASON, refuse_while_used, void
 
 router = APIRouter()
@@ -100,7 +101,7 @@ def create_embryo(
 
 @router.put("/{embryo_id}", response_model=EmbryoResponse)
 def update_embryo(
-    embryo_id: int, payload: EmbryoUpdate, reason: Optional[str] = CORRECTION_REASON, db: Session = Depends(get_db),
+    embryo_id: int, payload: EmbryoUpdate, reason: Optional[str] = CORRECTION_REASON, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
     """Edit an embryo. Changing a recorded date or its donor, sire, OPU session or IVF batch needs `reason` (FR2.46)."""
@@ -109,6 +110,7 @@ def update_embryo(
     ).first()
     if not e:
         raise HTTPException(status_code=404, detail="Embryo not found")
+    check_version(db, e, version)
     values = checked_changes(e, payload, EmbryoCreate)
     if "opu_id" in values or "ivf_batch_id" in values:
         # Check the link as it will stand after this update, not just the fields sent.

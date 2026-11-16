@@ -6,7 +6,7 @@ from sqlalchemy import Numeric, CheckConstraint, Date, ForeignKey, Integer, Stri
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import VoidableMixin, OrganizationScopedMixin
+from app.models.mixins import VoidableMixin, OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.embryo import Embryo
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from app.models.technician import Technician
 
 
-class IVFBatch(OrganizationScopedMixin, VoidableMixin, Base):
+class IVFBatch(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     """A single laboratory IVF production cycle from one OPU session's oocytes.
 
     Backfilled rows (see migration 006) are grouped from historical embryo

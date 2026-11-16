@@ -12,6 +12,7 @@ from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.technician import TechnicianCreate, TechnicianResponse, TechnicianUpdate
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 
 router = APIRouter()
 
@@ -60,13 +61,14 @@ def create_technician(
 
 @router.put("/{technician_id}", response_model=TechnicianResponse)
 def update_technician(
-    technician_id: int, payload: TechnicianUpdate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
+    technician_id: int, payload: TechnicianUpdate, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     t = db.query(Technician).filter(
         Technician.technician_id == technician_id, Technician.organization_id == current_user.organization_id
     ).first()
     if not t:
         raise HTTPException(status_code=404, detail="Technician not found")
+    check_version(db, t, version)
     for key, value in checked_changes(t, payload, TechnicianCreate).items():
         setattr(t, key, value)
     db.commit()

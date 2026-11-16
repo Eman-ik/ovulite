@@ -28,7 +28,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.et_transfer import ETTransfer
@@ -40,7 +40,7 @@ CALVING_OUTCOMES = ("Live Birth", "Stillbirth", "Abortion")
 CALF_SEXES = ("Male", "Female", "Unknown")
 
 
-class CalvingRecord(OrganizationScopedMixin, Base):
+class CalvingRecord(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "calving_records"
 
     calving_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

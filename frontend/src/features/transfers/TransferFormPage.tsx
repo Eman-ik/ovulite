@@ -74,6 +74,8 @@ export default function TransferFormPage() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [initialLoading, setInitialLoading] = useState(false);
+  // The version this form read (SRS REL-8): the save is refused, saying who changed it, if someone saved since.
+  const [readVersion, setReadVersion] = useState<number | null>(null);
   // Embryos the lab marked Transferable, plus, when editing, the transfer's own embryo (already Transferred).
   const [embryos, setEmbryos] = useState<Embryo[]>([]);
   const [currentEmbryo, setCurrentEmbryo] = useState<Embryo | null>(null);
@@ -144,6 +146,7 @@ export default function TransferFormPage() {
         if (cancelled) return;
         const t = res.data;
         setHadEtNumber(t.et_number != null);
+        setReadVersion(t.version ?? null);
 
         setForm({
           et_number: t.et_number?.toString() ?? "",
@@ -268,7 +271,8 @@ export default function TransferFormPage() {
       if (form.pc1_result) payload.pc1_result = form.pc1_result;
 
       const saved = isEdit
-        ? await api.put<{ transfer_id: number; notices?: string[] }>(`/transfers/${id}`, payload)
+        ? await api.put<{ transfer_id: number; notices?: string[] }>(`/transfers/${id}`, payload,
+            readVersion != null ? { params: { version: readVersion } } : undefined)
         : await api.post<{ transfer_id: number; notices?: string[] }>("/transfers/", payload);
 
       // A reminder from the server is shown before leaving, so it is read rather than lost.

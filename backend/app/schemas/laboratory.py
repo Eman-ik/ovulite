@@ -75,6 +75,7 @@ class LaboratoryUpdate(BaseModel):
 
 
 class LaboratoryResponse(LaboratoryFields):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     model_config = ConfigDict(from_attributes=True)
 
     laboratory_id: int

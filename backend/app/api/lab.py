@@ -50,6 +50,7 @@ from app.schemas.lab import (
 )
 from app.services.update_rules import checked_changes
 from app.services.corrections import CORRECTION_REASON, note_corrections
+from app.services.versions import EXPECTED_VERSION, check_version
 
 router = APIRouter()
 
@@ -469,6 +470,7 @@ def update_observation(
     observation_id: int,
     payload: EmbryoObservationUpdate,
     reason: str | None = CORRECTION_REASON,
+    version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ) -> EmbryoObservationResponse:
@@ -482,6 +484,7 @@ def update_observation(
     )
     if observation is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Observation not found in your organization")
+    check_version(db, observation, version)
     changes = checked_changes(observation, payload, EmbryoObservationCreate)
     note_corrections(db, observation, changes, reason, current_user)
     for field, value in changes.items():
@@ -576,6 +579,7 @@ def update_ivm_batch(
     ivm_batch_id: int,
     payload: IVMBatchUpdate,
     reason: str | None = CORRECTION_REASON,
+    version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ) -> IVMBatchResponse:
@@ -589,6 +593,7 @@ def update_ivm_batch(
     )
     if batch is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "IVM batch not found in your organization")
+    check_version(db, batch, version)
     changes = checked_changes(batch, payload, IVMBatchCreate)
     note_corrections(db, batch, changes, reason, current_user)
     for field, value in changes.items():

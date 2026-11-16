@@ -15,7 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import VoidableMixin, OrganizationScopedMixin
+from app.models.mixins import VoidableMixin, OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.client import Client
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from app.models.synchronization_enrollment import SynchronizationEnrollment
 
 
-class ETTransfer(OrganizationScopedMixin, VoidableMixin, Base):
+class ETTransfer(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     __tablename__ = "et_transfers"
 
     transfer_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

@@ -281,6 +281,17 @@ const listed = await evaluate(`document.querySelector('[aria-label="Corrections"
 check("the transfer's page lists the correction, old and new date, and why (FR2.46)",
   listed.includes(CORRECTION) && listed.includes(transferDate) && listed.includes(iso(-29)), listed);
 
+// Two people at once (SRS REL-8, AT-38, migration 028): while the form is open, the administrator saves the same transfer.
+await open(`/transfers/${saved?.transfer_id}/edit`, /Edit Transfer/);
+await until(async () => (await evaluate(`${byId("et_date")}?.value`)) === iso(-29));
+const otherSave = await api("PUT", `/transfers/${saved?.transfer_id}`, { cl_measure_mm: 17 });
+await setValue(byId("cl_measure_mm"), 19);
+await evaluate(`${byId("saveBtn")}.click(); true`);
+check("a save over someone else's newer save is refused, saying who changed it and when (REL-8)",
+  otherSave.status === 200 && await waitText(/Changed by admin at \d{4}-\d{2}-\d{2}/, 10000), otherSave.status);
+check("the other person's change stands",
+  Number((await api("GET", `/transfers/${saved?.transfer_id}`)).data?.cl_measure_mm) === 17);
+
 await open("/transfers/new", /New ET Transfer/);
 await until(async () => await evaluate(`[...${byId("recipient_id")}.options].some(o => o.value === '${recipient.data.recipient_id}')`));
 await setValue(byId("et_date"), iso(0));

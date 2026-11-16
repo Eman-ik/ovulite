@@ -84,6 +84,7 @@ class EmbryoUpdate(BaseModel):
 
 
 class EmbryoResponse(EmbryoBase):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     embryo_id: int
     ai_grade: Optional[int] = None
     ai_viability: Optional[Decimal] = None

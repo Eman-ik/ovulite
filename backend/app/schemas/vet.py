@@ -65,6 +65,7 @@ class RecipientEvaluationUpdate(BaseModel):
 
 
 class RecipientEvaluationResponse(RecipientEvaluationBase):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     evaluation_id: int
     recipient_id: int
     recipient_tag: Optional[str] = None
@@ -110,6 +111,7 @@ class PregnancyCheckUpdate(BaseModel):
 
 
 class PregnancyCheckResponse(PregnancyCheckBase):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     check_id: int
     transfer_id: int
     days_post_transfer: Optional[int] = None
@@ -178,6 +180,7 @@ class CalvingRecordUpdate(BaseModel):
 
 
 class CalvingRecordResponse(CalvingRecordFields):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     calving_id: int
     # Set by the server from the date, never sent: 'not_recorded' when the register gives no date (migration 022).
     date_basis: Literal["recorded", "not_recorded"] = "recorded"
@@ -256,6 +259,7 @@ class ProtocolStepUpdate(BaseModel):
 
 
 class ProtocolStepResponse(ProtocolStepBase):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     step_id: int
     protocol_id: int
 
@@ -299,6 +303,7 @@ class ScheduledStepResponse(BaseModel):
 
 
 class EnrollmentScheduleResponse(BaseModel):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     enrollment_id: int
     recipient_id: int
     recipient_tag: Optional[str]

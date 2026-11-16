@@ -21,6 +21,7 @@ from app.models.user import User
 from app.schemas.client import ClientCreate, ClientResponse, ClientUpdate
 from app.schemas.common import PaginatedResponse
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 
 router = APIRouter()
 CONTACT = ("contact_name", "contact_phone", "contact_email")
@@ -102,9 +103,10 @@ def create_client(payload: ClientCreate, db: Session = Depends(get_db),
 
 
 @router.put("/{client_id}", response_model=ClientResponse)
-def update_client(client_id: int, payload: ClientUpdate, db: Session = Depends(get_db),
+def update_client(client_id: int, payload: ClientUpdate, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db),
                   current_user: User = Depends(require_role(*ADMIN_ROLES))):
     client = _owned(db, client_id, current_user)
+    check_version(db, client, version)
     changes = checked_changes(client, payload, ClientCreate)
     if "code" in changes:
         _code_free(db, changes["code"], current_user, client_id)

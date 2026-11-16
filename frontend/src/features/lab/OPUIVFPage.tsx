@@ -539,7 +539,8 @@ function OPUSessionModal({
 
     try {
       if (editing) {
-        await api.put(`/opu-sessions/${editing.opu_id}`, payload);
+        // The version this form read (SRS REL-8): refused, naming who changed it, if someone saved since.
+        await api.put(`/opu-sessions/${editing.opu_id}`, payload, { params: { version: editing.version } });
       } else {
         await api.post("/opu-sessions/", payload);
       }
@@ -700,7 +701,8 @@ function IVFBatchModal({
 
     try {
       if (editing) {
-        await api.put(`/ivf-batches/${editing.ivf_batch_id}`, payload);
+        // The version this form read (SRS REL-8).
+        await api.put(`/ivf-batches/${editing.ivf_batch_id}`, payload, { params: { version: editing.version } });
       } else {
         await api.post("/ivf-batches/", payload);
       }

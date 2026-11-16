@@ -25,6 +25,7 @@ from app.models.et_transfer import ETTransfer
 from app.models.pregnancy_check import PregnancyCheck
 from app.services.voiding import VOID_REASON, void
 from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
+from app.services.versions import EXPECTED_VERSION, check_version
 from app.models.protocol import Protocol
 from app.models.protocol_log import ProtocolLog
 from app.models.protocol_step import ProtocolStep
@@ -163,7 +164,7 @@ def _schedule_response(
         )
         .all()
     )
-    return EnrollmentScheduleResponse(**asdict(build_schedule(enrollment, steps)))
+    return EnrollmentScheduleResponse(**asdict(build_schedule(enrollment, steps)), version=enrollment.version)
 
 
 def _check_response(check: PregnancyCheck) -> PregnancyCheckResponse:
@@ -182,6 +183,7 @@ def _check_response(check: PregnancyCheck) -> PregnancyCheckResponse:
         implausible_offset=offset is not None and not (low <= offset <= high),
         created_at=check.created_at,
         updated_at=check.updated_at,
+        version=check.version,
     )
 
 
@@ -320,6 +322,7 @@ def update_evaluation(
     evaluation_id: int,
     payload: RecipientEvaluationUpdate,
     reason: str | None = CORRECTION_REASON,
+    version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
@@ -334,6 +337,7 @@ def update_evaluation(
     if evaluation is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Evaluation not found in your organization")
 
+    check_version(db, evaluation, version)
     changes = checked_changes(evaluation, payload, RecipientEvaluationCreate)
     note_corrections(db, evaluation, changes, reason, current_user)
     for field, value in changes.items():
@@ -420,6 +424,7 @@ def update_check(
     check_id: int,
     payload: PregnancyCheckUpdate,
     reason: str | None = CORRECTION_REASON,
+    version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
@@ -434,6 +439,7 @@ def update_check(
     if check is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Check not found in your organization")
 
+    check_version(db, check, version)
     changes = checked_changes(check, payload, PregnancyCheckCreate)
     transfer = _owned_transfer(db, check.transfer_id, current_user.organization_id)
     _refuse_check_before_transfer(changes.get("check_date", check.check_date), transfer)
@@ -524,6 +530,7 @@ def update_calving(
     calving_id: int,
     payload: CalvingRecordUpdate,
     reason: str | None = CORRECTION_REASON,
+    version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
@@ -537,6 +544,7 @@ def update_calving(
     )
     if record is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Calving record not found in your organization")
+    check_version(db, record, version)
     changes = checked_changes(record, payload, CalvingRecordCreate)
     if "calving_date" in changes:
         # A date added, moved or removed: the basis follows it (migration 022), and gestation is recomputed from it.
@@ -769,10 +777,12 @@ def create_protocol_step(
 def update_protocol_step(
     step_id: int,
     payload: ProtocolStepUpdate,
+    version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     step = _owned_step(db, step_id, current_user.organization_id)
+    check_version(db, step, version)
     for field, value in checked_changes(step, payload, ProtocolStepCreate).items():
         setattr(step, field, value)
     db.commit()
@@ -859,10 +869,12 @@ def update_enrollment(
     enrollment_id: int,
     payload: EnrollmentUpdate,
     reason: str | None = CORRECTION_REASON,
+    version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     enrollment = _owned_enrollment(db, enrollment_id, current_user.organization_id)
+    check_version(db, enrollment, version)
     values = checked_changes(enrollment, payload, EnrollmentCreate)
     if values.get("transfer_id") is not None:
         _owned_transfer(db, values["transfer_id"], current_user.organization_id)

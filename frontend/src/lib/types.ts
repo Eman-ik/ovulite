@@ -92,6 +92,8 @@ export interface OPUSessionDonor {
 
 export interface OPUSession {
   opu_id: number;
+  /** Sent back as ?version= when saving: a save over a newer version is refused (SRS REL-8, migration 028). */
+  version?: number;
   /** The donor when there is exactly one; null for a pooled session (migration 021, DEC-94). */
   donor_id: number | null;
   /** The donor's tag, or for a pooled session every tag and "(pooled)". */
@@ -117,6 +119,8 @@ export interface OPUSession {
 
 export interface IVFBatch {
   ivf_batch_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8, migration 028). */
+  version?: number;
   opu_id: number;
   ivm_batch_id: number | null;
   opu_donor_tag: string | null;
@@ -162,6 +166,8 @@ export interface Embryo {
 
 export interface ETTransfer {
   transfer_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8, migration 028). */
+  version?: number;
   et_number: number | null;
   lab: string | null;
   satellite: string | null;
@@ -1013,6 +1019,8 @@ export interface RoleDescriptor {
 
 export interface Laboratory {
   laboratory_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8, migration 028). */
+  version?: number;
   organization_id: number;
   name: string;
   code: string | null;

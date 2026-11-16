@@ -1,4 +1,4 @@
-"""Record integrity and quality control, checked live (SEC-14, FR2.13, FR2.46, FR2.47, FR8.7)."""
+"""Record integrity and quality control, checked live (SEC-14, FR2.13, FR2.46, FR2.47, FR8.7, REL-8)."""
 import pytest
 
 from tests.e2e.helpers import unique
@@ -101,3 +101,21 @@ def test_fr2_46_a_recorded_result_changes_only_with_a_reason(client, headers):
     kept = client.get("/corrections/", headers=vet, params={"transfer_id": created.json()["transfer_id"]}).json()["items"]
     assert [(c["field"], c["old_value"], c["new_value"], c["reason"]) for c in kept] == [
         ("pc1_result", "Pregnant", "Open", "read from the wrong row")]
+
+
+def test_rel8_the_second_of_two_saves_is_refused_with_who_and_when(client, headers, admin):
+    """Migration 028 (DEC-100), on PostgreSQL: AT-38. Two people edit the same transfer; the save made from the older
+    version is refused with who changed the record and when, and the first save stands."""
+    vet = headers["veterinarian"]
+    recipient = client.post("/recipients/", headers=vet, json={"tag_id": unique("QA-VER")}).json()["recipient_id"]
+    created = client.post("/transfers/", headers=vet, json={"et_number": next_et_number(), "et_date": "2026-01-15",
+                                                           "recipient_id": recipient, "cl_measure_mm": 10})
+    assert created.status_code == 201, created.text
+    path, read = f"/transfers/{created.json()['transfer_id']}", created.json()["version"]
+    first = client.put(path, headers=admin, json={"cl_measure_mm": 12}, params={"version": read})
+    assert first.status_code == 200 and first.json()["version"] == read + 1, first.text
+    second = client.put(path, headers=vet, json={"cl_measure_mm": 14}, params={"version": read})
+    assert second.status_code == 409, second.text
+    detail = second.json()["detail"]
+    assert detail["code"] == "changed_since_read" and detail["changed_at"] and detail["version"] == read + 1
+    assert float(client.get(path, headers=vet).json()["cl_measure_mm"]) == 12

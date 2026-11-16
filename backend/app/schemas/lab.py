@@ -42,6 +42,7 @@ class IVMBatchUpdate(IVMBatchBase):
 
 
 class IVMBatchResponse(IVMBatchBase):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     ivm_batch_id: int
     opu_id: int
     embryologist_name: Optional[str] = None
@@ -86,6 +87,7 @@ class EmbryoObservationUpdate(BaseModel):
 
 
 class EmbryoObservationResponse(EmbryoObservationBase):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     observation_id: int
     embryo_id: int
     stage_label: Optional[str] = None

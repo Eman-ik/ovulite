@@ -14,6 +14,7 @@ from app.schemas.common import PaginatedResponse
 from app.schemas.protocol_log import ProtocolLogCreate, ProtocolLogResponse, ProtocolLogUpdate
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 from app.services.voiding import VOID_REASON, refuse_while_used, void
 
 router = APIRouter()
@@ -65,7 +66,7 @@ def create_protocol_log(
 
 @router.put("/{log_id}", response_model=ProtocolLogResponse)
 def update_protocol_log(
-    log_id: int, payload: ProtocolLogUpdate, reason: Optional[str] = CORRECTION_REASON, db: Session = Depends(get_db),
+    log_id: int, payload: ProtocolLogUpdate, reason: Optional[str] = CORRECTION_REASON, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     """Edit a treatment log. Changing its recorded date, transfer or enrollment needs `reason` (SRS FR2.46)."""
@@ -74,6 +75,7 @@ def update_protocol_log(
     ).first()
     if not log:
         raise HTTPException(status_code=404, detail="Protocol log entry not found")
+    check_version(db, log, version)
     changes = checked_changes(log, payload, ProtocolLogCreate)
     note_corrections(db, log, changes, reason, current_user)
     for key, value in changes.items():

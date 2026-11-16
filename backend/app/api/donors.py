@@ -13,6 +13,7 @@ from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.donor import DonorCreate, DonorResponse, DonorUpdate
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 
 router = APIRouter()
 
@@ -78,6 +79,7 @@ def create_donor(
 def update_donor(
     donor_id: int,
     payload: DonorUpdate,
+    version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
@@ -87,6 +89,7 @@ def update_donor(
     ).first()
     if not donor:
         raise HTTPException(status_code=404, detail="Donor not found")
+    check_version(db, donor, version)
     update_data = checked_changes(donor, payload, DonorCreate)
     for key, value in update_data.items():
         setattr(donor, key, value)

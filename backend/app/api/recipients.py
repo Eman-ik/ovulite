@@ -13,6 +13,7 @@ from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.recipient import RecipientCreate, RecipientResponse, RecipientUpdate
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 
 router = APIRouter()
 
@@ -74,13 +75,14 @@ def create_recipient(
 
 @router.put("/{recipient_id}", response_model=RecipientResponse)
 def update_recipient(
-    recipient_id: int, payload: RecipientUpdate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
+    recipient_id: int, payload: RecipientUpdate, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     r = db.query(Recipient).filter(
         Recipient.recipient_id == recipient_id, Recipient.organization_id == current_user.organization_id
     ).first()
     if not r:
         raise HTTPException(status_code=404, detail="Recipient not found")
+    check_version(db, r, version)
     for key, value in checked_changes(r, payload, RecipientCreate).items():
         setattr(r, key, value)
     db.commit()

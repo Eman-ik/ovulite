@@ -18,6 +18,7 @@ from app.schemas.opu_session import OPUSessionCreate, OPUSessionResponse, OPUSes
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.tenancy import check_values
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 from app.services.voiding import VOID_REASON, refuse_while_used, void
 
 router = APIRouter()
@@ -114,7 +115,7 @@ def create_opu_session(
 
 @router.put("/{opu_id}", response_model=OPUSessionResponse)
 def update_opu_session(
-    opu_id: int, payload: OPUSessionUpdate, reason: Optional[str] = CORRECTION_REASON, db: Session = Depends(get_db),
+    opu_id: int, payload: OPUSessionUpdate, reason: Optional[str] = CORRECTION_REASON, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
     """Edit an OPU session. Changing its recorded date or donors needs `reason` (SRS FR2.46)."""
@@ -123,6 +124,7 @@ def update_opu_session(
     ).first()
     if not s:
         raise HTTPException(status_code=404, detail="OPU session not found")
+    check_version(db, s, version)
     donor_ids = _donor_ids(payload)
     changes = {key: value for key, value in checked_changes(s, payload, OPUSessionCreate).items()
                if key not in ("donor_id", "donor_ids")}

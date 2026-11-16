@@ -12,6 +12,7 @@ from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.protocol import ProtocolCreate, ProtocolResponse, ProtocolUpdate
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 
 router = APIRouter()
 
@@ -60,13 +61,14 @@ def create_protocol(
 
 @router.put("/{protocol_id}", response_model=ProtocolResponse)
 def update_protocol(
-    protocol_id: int, payload: ProtocolUpdate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
+    protocol_id: int, payload: ProtocolUpdate, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     p = db.query(Protocol).filter(
         Protocol.protocol_id == protocol_id, Protocol.organization_id == current_user.organization_id
     ).first()
     if not p:
         raise HTTPException(status_code=404, detail="Protocol not found")
+    check_version(db, p, version)
     for key, value in checked_changes(p, payload, ProtocolCreate).items():
         setattr(p, key, value)
     db.commit()

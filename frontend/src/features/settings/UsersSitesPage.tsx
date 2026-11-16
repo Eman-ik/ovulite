@@ -1022,7 +1022,7 @@ function SitesPanel() {
                     contact_name: next.contact_name.trim() || null,
                     contact_phone: next.contact_phone.trim() || null,
                     contact_email: next.contact_email.trim() || null,
-                  });
+                  }, { params: { version: editing.version } }); // the version read (SRS REL-8)
                 },
                 `${next.name.trim()} updated.`,
               );

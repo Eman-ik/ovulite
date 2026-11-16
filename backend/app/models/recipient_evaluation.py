@@ -32,7 +32,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.et_transfer import ETTransfer
@@ -43,7 +43,7 @@ ELIGIBILITY_VALUES = ("Excellent", "Acceptable", "Not Recommended")
 QUALITY_VALUES = ("Good", "Fair", "Poor")
 
 
-class RecipientEvaluation(OrganizationScopedMixin, Base):
+class RecipientEvaluation(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "recipient_evaluations"
 
     evaluation_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

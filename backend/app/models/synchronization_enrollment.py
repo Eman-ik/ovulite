@@ -20,7 +20,7 @@ from sqlalchemy import CheckConstraint, Date, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.et_transfer import ETTransfer
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 ENROLLMENT_STATUSES = ("Active", "Completed", "Withdrawn")
 
 
-class SynchronizationEnrollment(OrganizationScopedMixin, Base):
+class SynchronizationEnrollment(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "synchronization_enrollments"
 
     enrollment_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

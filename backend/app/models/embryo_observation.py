@@ -28,7 +28,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.embryo import Embryo
@@ -41,7 +41,7 @@ MIN_STAGE, MAX_STAGE = 1, 9
 MIN_GRADE, MAX_GRADE = 1, 4
 
 
-class EmbryoObservation(OrganizationScopedMixin, Base):
+class EmbryoObservation(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "embryo_observations"
 
     observation_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

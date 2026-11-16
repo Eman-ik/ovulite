@@ -47,6 +47,7 @@ class RecipientUpdate(BaseModel):
 
 
 class RecipientResponse(RecipientBase):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     # False once deactivated: kept for the records that name it (FR2.13).
     active: bool = True
     recipient_id: int

@@ -70,7 +70,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 027 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 028 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -207,6 +207,12 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
+- **Record versions (migration 028, DEC-100).** Records people edit have `VersionedMixin` (`version`, also the
+  mapper's `version_id_col`). Every update route takes `version: int | None = EXPECTED_VERSION` and calls
+  `check_version(db, record, version)` (`app/services/versions.py`) right after loading the record, before anything
+  else: a stale save is 409 `changed_since_read` with who and when from the audit trail; a `StaleDataError` is 409
+  too. Answers carry `version`; edit screens send it back as `?version=`. A new edit route or screen must do the
+  same. Accounts are not versioned: every sign-in updates them.
 - **Corrections (migration 027, DEC-99).** Every update route of a clinical record calls `note_corrections()`
   (`app/services/corrections.py`) with the fields it sets, before setting them: a recorded key field (a `Date`
   column, a link to an animal or lineage record, an outcome, the ET number) changes only with `reason`, and each

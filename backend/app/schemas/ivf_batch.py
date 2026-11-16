@@ -80,6 +80,7 @@ class IVFBatchUpdate(BaseModel):
 
 
 class IVFBatchResponse(IVFBatchFields):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     ivf_batch_id: int
     opu_donor_tag: Optional[str] = None
     opu_date: Optional[date] = None

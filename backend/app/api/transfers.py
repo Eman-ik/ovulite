@@ -33,6 +33,7 @@ from app.schemas.et_transfer import (
     ETTransferUpdate,
 )
 from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
+from app.services.versions import EXPECTED_VERSION, check_version
 from app.services.pregnancy_results import normalize_pregnancy_result
 from app.services.voiding import INCLUDE_VOIDED, VOID_REASON, refuse_while_used, void, voided_view
 
@@ -318,6 +319,7 @@ def update_transfer(
     transfer_id: int,
     payload: ETTransferUpdate,
     reason: Optional[str] = CORRECTION_REASON,
+    version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
@@ -332,6 +334,7 @@ def update_transfer(
     )
     if not t:
         raise HTTPException(status_code=404, detail="Transfer not found")
+    check_version(db, t, version)
     combined = {key: getattr(t, key) for key in ETTransferCreate.model_fields}
     combined.update(payload.model_dump(exclude_unset=True))
     if t.et_number is not None and combined.get("et_number") is None:

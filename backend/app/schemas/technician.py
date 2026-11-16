@@ -24,6 +24,7 @@ class TechnicianUpdate(BaseModel):
 
 
 class TechnicianResponse(TechnicianBase):
+    version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     technician_id: int
     created_at: datetime
 

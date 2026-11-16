@@ -13,6 +13,7 @@ from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.sire import SireCreate, SireResponse, SireUpdate
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 
 router = APIRouter()
 
@@ -64,13 +65,14 @@ def create_sire(
 
 @router.put("/{sire_id}", response_model=SireResponse)
 def update_sire(
-    sire_id: int, payload: SireUpdate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
+    sire_id: int, payload: SireUpdate, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
     sire = db.query(Sire).filter(
         Sire.sire_id == sire_id, Sire.organization_id == current_user.organization_id
     ).first()
     if not sire:
         raise HTTPException(status_code=404, detail="Sire not found")
+    check_version(db, sire, version)
     for key, value in checked_changes(sire, payload, SireCreate).items():
         setattr(sire, key, value)
     db.commit()

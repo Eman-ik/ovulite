@@ -27,6 +27,7 @@ from app.schemas.laboratory import (
     LaboratoryUsage,
 )
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 
 router = APIRouter()
 
@@ -136,10 +137,12 @@ def create_laboratory(
 def update_laboratory(
     laboratory_id: int,
     payload: LaboratoryUpdate,
+    version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ADMIN_ROLES)),
 ):
     lab = _owned(laboratory_id, db, current_user)
+    check_version(db, lab, version)
     changes = checked_changes(lab, payload, LaboratoryCreate)
 
     new_name = changes.get("name")

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.10, 16 November 2026 |
+| **Version** | 1.11, 16 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -63,6 +63,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **3.2** Client orders (tables and import) | The 20 orders and 379 lines are stored, with the sheets' figures kept as reported | Nothing on screen yet: the Client Orders page stays planned until PLAN 5.2, which computes each order's progress. The import report for the development database (`.devdb/reports/2026-11-15_client_orders/`) lists 20 orders, 379 lines and 13 transfers linked |
 | **3.2** Void instead of delete | A record entered in error is voided with a reason, never removed; animals, protocols and technicians are deactivated | As `qa_lab`, **IVF Laboratory** › **Edit OPU & IVF records**: the bin button on a session reads **Void as entered in error** and asks why. Give a reason and the session leaves the list and every count; give none and nothing happens. A session with IVF batches or embryos is refused until they are voided. As `admin`, the voided records, with who voided them and why, are at `/admin/voided` in the API (no screen yet: Phase 4) |
 | **3.2** Corrections with a reason | A recorded date, result or animal changes only with a reason, kept with the old and new value | As `qa_vet`, open a transfer, **Edit**, change its ET date and save: a box asks why. Give a reason and it saves; on the transfer's page, **Source and audit trail** lists "Corrected et transfer et date: old → new, because …". Cancel the box and nothing changes. Filling a field that was empty, or changing a CL size, asks nothing |
+| **3.2** Two people editing the same record | The second save is refused, saying who changed the record and when; the first save stands | Open the same transfer's **Edit** in two browser windows (for example as `qa_vet` in one and `admin` in the other), change the CL size in each, save in the first, then save in the second: it says "Changed by … at …, after you opened it" and nothing of the second is saved. Open the transfer again to see the first change |
 
 ## 4. Let the computer check it
 

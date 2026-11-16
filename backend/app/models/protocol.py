@@ -5,7 +5,7 @@ from sqlalchemy import String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import DeactivatableMixin, OrganizationScopedMixin
+from app.models.mixins import DeactivatableMixin, OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.et_transfer import ETTransfer
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from app.models.synchronization_enrollment import SynchronizationEnrollment
 
 
-class Protocol(OrganizationScopedMixin, DeactivatableMixin, Base):
+class Protocol(OrganizationScopedMixin, DeactivatableMixin, VersionedMixin, Base):
     __tablename__ = "protocols"
 
     protocol_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

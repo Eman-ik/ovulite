@@ -29,14 +29,14 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.protocol import Protocol
     from app.models.protocol_log import ProtocolLog
 
 
-class ProtocolStep(OrganizationScopedMixin, Base):
+class ProtocolStep(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "protocol_steps"
 
     step_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

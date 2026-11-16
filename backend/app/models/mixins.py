@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Text, event
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Text, event
 from sqlalchemy.orm import Mapped, Session, declared_attr, mapped_column, with_loader_criteria
 
 
@@ -19,6 +19,22 @@ class DeactivatableMixin:
     """A record that history refers to (an animal, a protocol): deactivated, never deleted (SRS FR2.13, DR-12)."""
 
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+
+
+class VersionedMixin:
+    """A record people edit (SRS REL-8, migration 028, DEC-100): every change raises its version.
+
+    An editor sends the version it read (``app/services/versions.py``); a save over a newer version is refused with who
+    changed the record and when, so no update is lost. The version is also the mapper's ``version_id_col``: of two saves
+    that read the same version at the same moment, the database takes one and the other fails (``StaleDataError``,
+    answered 409). Accounts are not versioned: every sign-in updates them.
+    """
+
+    version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+
+    @declared_attr.directive
+    def __mapper_args__(cls) -> dict:
+        return {"version_id_col": cls.__table__.c.version}
 
 
 class VoidableMixin:
