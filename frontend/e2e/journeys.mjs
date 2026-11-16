@@ -279,6 +279,16 @@ if (modelInstalled) {
     todayEstimate.status === 200
     && await until(async () => /Counts for this transfer/.test(await evaluate(`${rowFor(todayEt)}?.textContent ?? ''`)), 10000),
     `${todayTransfer.status} ${todayEstimate.status}`);
+
+  // Lost to follow-up (SRS FR4.20, migration 033): today's transfer has no check; its recipient was sold.
+  await open(`/pregnancy/diagnosis?transfer=${todayTransfer.data?.transfer_id}`, /Could not be checked/);
+  await setValue(byId("lost_reason"), "Sold");
+  await setValue(byId("lost_note"), "Journey: sold before her check");
+  await until(async () => await evaluate(`!${byId("lostBtn")}.disabled`), 5000);
+  await evaluate(`${byId("lostBtn")}.click(); true`);
+  check("records a recipient sold before her check as lost to follow-up, not Open (FR4.20)",
+    await waitText(/Lost to follow-up since \d{4}-\d{2}-\d{2}: Sold/, 10000)
+    && (await api("GET", `/transfers/${todayTransfer.data?.transfer_id}`)).data?.follow_up_lost_reason === "Sold");
   await shot("3_vet_estimate");
 } else {
   check("without a model the screen says so (FR5.26)", await waitText(/no trained model is installed/, 15000));
@@ -415,6 +425,27 @@ if (!alertKey) {
     await until(async () => /^Resolved[\s\S]*Journey: reviewed, no action needed/.test(await cellText()), 10000), await cellText());
   await shot("7b_admin_qc_alert");
 }
+// Review flags (SRS FR2.48, migration 032): the administrator records the vet team's answer, then closes the flag.
+await open("/data/review-flags", /Review Flags/);
+await until(async () => await evaluate("!!document.querySelector('[data-flag-status=\"Open\"]')"), 15000);
+const flagId = await evaluate("document.querySelector('[data-flag-status=\"Open\"]')?.dataset.flagId ?? ''");
+const flagCard = `document.querySelector('[data-flag-id="${flagId}"]')`;
+const clickInCard = (label) => evaluate(`[...(${flagCard}?.querySelectorAll('button') ?? [])].find((b) => ${label}.test(b.textContent))?.click(); true`);
+const tab = (label) => evaluate(`[...document.querySelectorAll('[role="tab"]')].find((b) => ${label}.test(b.textContent))?.click(); true`);
+await clickInCard("/Record the answer/");
+await setValue(`${flagCard}.querySelector('input')`, "Journey: the vet team confirms the register");
+await clickInCard("/^Save$/");
+await tab("/^Answered/");
+await until(async () => /Answered/.test(await evaluate(`${flagCard}?.dataset.flagStatus ?? ''`)), 10000);
+check("records the vet team's answer to an open question (FR2.48)",
+  Boolean(flagId) && /Journey: the vet team confirms the register/.test(await evaluate(`${flagCard}?.textContent ?? ''`)), flagId);
+await clickInCard("/Close with the action taken/");
+await setValue(`${flagCard}.querySelector('input')`, "Journey: nothing to change");
+await clickInCard("/^Save$/");
+await tab("/^Closed/");
+check("closes it with the action taken; the flag says who closed it and what was done (FR2.48)",
+  await until(async () => /Closed by [\s\S]*Journey: nothing to change/.test(await evaluate(`${flagCard}?.textContent ?? ''`)), 10000),
+  await evaluate(`${flagCard}?.textContent ?? ''`));
 await open("/settings/users", /qa_vet/);
 check("sees the users, including the QA accounts", /qa_vet/.test(await text()));
 // Reports: the file says how many rows it holds (FR10.7, PLAN 2.6); the screen reports that number.

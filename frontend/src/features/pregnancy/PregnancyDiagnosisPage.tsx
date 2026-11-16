@@ -13,9 +13,10 @@ import type {
   TransferOutcomeChain,
 } from "@/lib/types";
 import { etLabel } from "@/lib/etNumber";
+import { LostToFollowUp } from "./LostToFollowUp";
 
 const RESULTS: CheckResult[] = ["Pregnant", "Open", "Recheck", "Lost"];
-const METHODS: CheckMethod[] = ["Ultrasound", "Rectal Palpation", "Blood Test", "Other"];
+const METHODS: CheckMethod[] = ["Ultrasound", "Rectal Palpation", "Blood Test (PAG)", "Blood Test (P4)"];
 
 const RESULT_STYLE: Record<CheckResult, string> = {
   Pregnant: "bg-[rgba(148, 169, 190,0.22)] text-[#3F4758]",
@@ -371,6 +372,8 @@ export default function PregnancyDiagnosisPage() {
                 </p>
               </div>
             )}
+            <LostToFollowUp transferId={chain.transfer_id} hasResult={chain.checks.length > 0} canWrite={canWrite}
+              onChanged={() => void loadChain(String(chain.transfer_id))} />
           </div>
         )}
       </div>

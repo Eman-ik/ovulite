@@ -108,18 +108,14 @@ def _data_issues(values: dict) -> list[str]:
 
 
 def _open_questions(db, organization_id, transfer_ids) -> dict[int, int]:
-    """Unresolved review flags per transfer: questions an import recorded instead of resolving.
+    """Review flags per transfer not yet closed: questions an import recorded instead of resolving.
 
-    They live in case_metadata.data.review_flags (see app/services/dataset_import.py). Nothing resolves them yet,
-    so every flag not marked "resolved" counts.
+    Since migration 032 they are records in review_flags (app/services/review_flags.py), answered and closed in the
+    review queue; case_metadata.data.review_flags keeps the import's own copy.
     """
-    if not transfer_ids:
-        return {}
-    rows = db.query(CaseMetadata.transfer_id, CaseMetadata.data).filter(
-        CaseMetadata.organization_id == organization_id, CaseMetadata.transfer_id.in_(transfer_ids))
-    return {transfer_id: sum(1 for flag in ((data or {}).get("review_flags") or [])
-                             if isinstance(flag, dict) and flag.get("status") != "resolved")
-            for transfer_id, data in rows}
+    from app.services.review_flags import unresolved_per_transfer
+
+    return unresolved_per_transfer(db, organization_id, transfer_ids)
 
 
 def _build_detail(t: ETTransfer, open_questions: int = 0) -> dict:

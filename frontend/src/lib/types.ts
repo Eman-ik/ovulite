@@ -169,6 +169,10 @@ export interface ETTransfer {
   /** Sent back as ?version= when saving (SRS REL-8, migration 028). */
   version?: number;
   et_number: number | null;
+  /** The recipient could not be checked (SRS FR4.20, migration 033). */
+  follow_up_lost_on?: string | null;
+  follow_up_lost_reason?: string | null;
+  follow_up_lost_note?: string | null;
   lab: string | null;
   satellite: string | null;
   /** The register's customer column, as recorded. Not the client. */
@@ -679,7 +683,8 @@ export interface AttributionResponse {
 export type Eligibility = "Excellent" | "Acceptable" | "Not Recommended";
 export type Quality = "Good" | "Fair" | "Poor";
 export type CheckResult = "Pregnant" | "Open" | "Recheck" | "Lost";
-export type CheckMethod = "Ultrasound" | "Rectal Palpation" | "Blood Test" | "Other";
+/** SRS FR4.23 (migration 033). */
+export type CheckMethod = "Ultrasound" | "Rectal Palpation" | "Blood Test (PAG)" | "Blood Test (P4)";
 export type CalvingOutcome = "Live Birth" | "Stillbirth" | "Abortion";
 export type StepState = "Done" | "Overdue" | "Due today" | "Upcoming";
 

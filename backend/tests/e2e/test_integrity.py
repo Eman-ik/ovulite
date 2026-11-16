@@ -87,6 +87,47 @@ def test_fr8_6_a_qc_alert_is_acknowledged_then_resolved(client, headers, admin):
     assert seen[alert["fingerprint"]]["resolution"] == "QA live check: reviewed, no action needed"
 
 
+def test_fr2_48_an_imported_question_is_answered_then_closed(client, headers, admin):
+    """Migration 032 (DEC-104), on PostgreSQL: a veterinarian records the vet team's answer to a real imported question;
+    only an administrator closes it, saying what was done."""
+    vet = headers["veterinarian"]
+    queue = client.get("/review-flags/", headers=vet, params={"status": "Open", "limit": 5})
+    assert queue.status_code == 200, queue.text
+    if not queue.json()["items"]:
+        pytest.skip("this database has no Open review flag")
+    flag = queue.json()["items"][0]
+    assert client.get("/review-flags/", headers=headers["embryologist"]).status_code == 403
+    answered = client.post(f"/review-flags/{flag['flag_id']}/answer", headers=vet,
+                           json={"answer": "QA live check: the vet team's answer"})
+    assert answered.status_code == 200 and answered.json()["status"] == "Answered", answered.text
+    assert client.post(f"/review-flags/{flag['flag_id']}/close", headers=vet,
+                       json={"action_taken": "QA live check"}).status_code == 403
+    closed = client.post(f"/review-flags/{flag['flag_id']}/close", headers=admin,
+                         json={"action_taken": "QA live check: nothing to change"})
+    assert closed.status_code == 200 and closed.json()["status"] == "Closed", closed.text
+    on_case = client.get("/review-flags/", headers=vet, params={"transfer_id": flag["transfer_id"]}).json()["items"]
+    assert any(f["flag_id"] == flag["flag_id"] and f["status"] == "Closed" for f in on_case)
+
+
+def test_fr4_20_a_recipient_that_could_not_be_checked_is_lost_to_follow_up(client, headers, admin):
+    """Migration 033 (DEC-105), on PostgreSQL: lost to follow-up with a reason; no check follows; an administrator
+    clears it only as a correction with a reason."""
+    vet = headers["veterinarian"]
+    recipient = client.post("/recipients/", headers=vet, json={"tag_id": unique("QA-LOST")}).json()["recipient_id"]
+    created = client.post("/transfers/", headers=vet, json={"et_number": next_et_number(), "et_date": "2026-01-15",
+                                                           "recipient_id": recipient})
+    assert created.status_code == 201, created.text
+    url = f"/vet/transfers/{created.json()['transfer_id']}/lost-to-follow-up"
+    lost = client.post(url, headers=vet, json={"lost_on": "2026-02-01", "reason": "Died", "note": "QA live check"})
+    assert lost.status_code == 200 and lost.json()["follow_up_lost_reason"] == "Died", lost.text
+    check = client.post(f"/vet/transfers/{created.json()['transfer_id']}/pregnancy-checks", headers=vet,
+                        json={"check_date": "2026-02-10", "result": "Pregnant", "method": "Blood Test (P4)"})
+    assert check.status_code == 409
+    assert client.delete(url, headers=admin).status_code == 422
+    cleared = client.delete(url, headers=admin, params={"reason": "QA live check: recorded on the wrong transfer"})
+    assert cleared.status_code == 200 and cleared.json()["follow_up_lost_on"] is None, cleared.text
+
+
 def test_fr2_47_a_voided_transfer_is_kept_and_left_out(client, headers, admin):
     """Migration 026 (DEC-98), on PostgreSQL: a transfer entered in error is voided with a reason, leaves the lists,
     stays readable by an administrator, and its ET number can be used again."""

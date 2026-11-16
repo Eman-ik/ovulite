@@ -219,6 +219,8 @@ AUDITED_TABLES = {
     "consultation_requests": "consultation_request",
     # QC alerts a person acknowledged or resolved (FR8.5, BR8.5; migration 031).
     "anomalies": "qc_alert",
+    # Review flags answered and closed (FR2.48, migration 032).
+    "review_flags": "review_flag",
     "calving_records": "calving_record",
     "recipient_evaluations": "recipient_evaluation",
     "synchronization_enrollments": "synchronization_enrollment",

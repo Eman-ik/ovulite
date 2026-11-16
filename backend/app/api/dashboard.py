@@ -692,7 +692,8 @@ def get_kpis(
     # the rate is marked low evidence (FR7.7); the previous period is compared only when both have 20 results, and
     # the change is called clear only when a two-proportion test says so (FR7.8).
     def _preg_counts(transfers: list[ETTransfer]) -> tuple[int, int, int]:
-        cleaned = [_clean_pregnancy_result(t.pc1_result) for t in transfers]
+        # Lost to follow-up is neither a result nor awaiting one: counted on its own (FR4.20, FR7.23; migration 033).
+        cleaned = [_clean_pregnancy_result(t.pc1_result) for t in transfers if t.follow_up_lost_on is None]
         checked = [c for c in cleaned if c in RESULTS]
         return sum(1 for c in checked if c == "Pregnant"), len(checked), len(cleaned) - len(checked)
 
@@ -707,7 +708,8 @@ def get_kpis(
         _pregnancy_rate_sparkline(transfer_rows, start, end, granularity),
     )
     pregnancy.n, pregnancy.awaiting = n_now, awaiting_now
-    parts = [f"{n_now} with a result"] + ([f"{awaiting_now} awaiting"] if awaiting_now else [])
+    lost_now = sum(1 for t in transfer_rows if t.follow_up_lost_on is not None)
+    parts = [f"{n_now} with a result"] + ([f"{awaiting_now} awaiting"] if awaiting_now else [])         + ([f"{lost_now} lost to follow-up"] if lost_now else [])
     if 0 < n_now < LOW_EVIDENCE_RESULTS:
         parts.append(f"low evidence: under {LOW_EVIDENCE_RESULTS} results")
     pregnancy.detail = " · ".join(parts)

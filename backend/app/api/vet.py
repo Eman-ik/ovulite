@@ -14,11 +14,14 @@ not a second place to record a diagnosis.
 from dataclasses import asdict
 from datetime import date, timedelta
 
+from typing import Literal, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session, joinedload
 
 from app.services.recipient_availability import recipient_availability
-from app.auth.dependencies import ET_WRITE_ROLES, get_current_user, require_role
+from app.auth.dependencies import ADMIN_ROLES, ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.calving_record import CalvingRecord
 from app.models.et_transfer import ETTransfer
@@ -389,6 +392,7 @@ def create_check(
     """
     transfer = _owned_transfer(db, transfer_id, current_user.organization_id)
     _refuse_check_before_transfer(payload.check_date, transfer)
+    _refuse_check_after_lost(transfer)
 
     duplicate = (
         db.query(PregnancyCheck)
@@ -417,6 +421,73 @@ def create_check(
     db.commit()
     db.refresh(check)
     return _check_response(check)
+
+
+# ── Lost to follow-up (SRS FR4.20, migration 033, DEC-105) ──────────────
+class FollowUpLost(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    lost_on: date
+    reason: Literal["Sold", "Died", "Moved", "Other"]
+    note: Optional[str] = Field(None, max_length=2000)
+
+    @field_validator("lost_on")
+    @classmethod
+    def _not_future(cls, value: date) -> date:
+        from app.services.record_dates import check_record_date
+
+        return check_record_date(value, "The date")
+
+
+def _refuse_check_after_lost(transfer: ETTransfer) -> None:
+    """A transfer lost to follow-up takes no check, until an administrator corrects that record (FR2.46)."""
+    if transfer.follow_up_lost_on is not None:
+        raise HTTPException(409, f"This transfer was recorded as lost to follow-up on "
+                                 f"{transfer.follow_up_lost_on.isoformat()} ({transfer.follow_up_lost_reason}); a check "
+                                 "cannot follow. An administrator corrects that record first.")
+
+
+@router.post("/transfers/{transfer_id}/lost-to-follow-up")
+def record_lost_to_follow_up(transfer_id: int, payload: FollowUpLost, db: Session = Depends(get_db),
+                             current_user: User = Depends(require_role(*ET_WRITE_ROLES))):
+    """The recipient could not be checked: kept apart from Open, left out of every rate, counted on its own."""
+    from app.schemas.et_transfer import ETTransferResponse
+
+    transfer = _owned_transfer(db, transfer_id, current_user.organization_id)
+    if transfer.follow_up_lost_on is not None:
+        raise HTTPException(409, "This transfer is already recorded as lost to follow-up.")
+    has_check = db.query(PregnancyCheck.check_id).filter(PregnancyCheck.transfer_id == transfer_id).first()
+    if transfer.pc1_result is not None or has_check is not None:
+        raise HTTPException(409, "This transfer has a check result, so it was followed up; it is not lost to "
+                                 "follow-up.")
+    if transfer.et_date and payload.lost_on < transfer.et_date:
+        raise HTTPException(422, "The recipient cannot be lost to follow-up before the transfer.")
+    note = (payload.note or "").strip() or None
+    if payload.reason == "Other" and not note:
+        raise HTTPException(422, "Say what happened: the reason is Other.")
+    transfer.follow_up_lost_on, transfer.follow_up_lost_reason = payload.lost_on, payload.reason
+    transfer.follow_up_lost_note, transfer.follow_up_lost_by_user_id = note, current_user.user_id
+    db.commit()
+    db.refresh(transfer)
+    return ETTransferResponse.model_validate(transfer)
+
+
+@router.delete("/transfers/{transfer_id}/lost-to-follow-up")
+def clear_lost_to_follow_up(transfer_id: int, reason: Optional[str] = CORRECTION_REASON,
+                            db: Session = Depends(get_db),
+                            current_user: User = Depends(require_role(*ADMIN_ROLES))):
+    """A correction (FR2.46): an administrator clears the record, saying why; the correction is kept."""
+    from app.schemas.et_transfer import ETTransferResponse
+
+    transfer = _owned_transfer(db, transfer_id, current_user.organization_id)
+    if transfer.follow_up_lost_on is None:
+        raise HTTPException(404, "This transfer is not recorded as lost to follow-up.")
+    note_corrections(db, transfer, {}, reason, current_user, also={
+        "follow_up_lost_on": (f"{transfer.follow_up_lost_on.isoformat()} ({transfer.follow_up_lost_reason})", None)})
+    transfer.follow_up_lost_on = transfer.follow_up_lost_reason = None
+    transfer.follow_up_lost_note = transfer.follow_up_lost_by_user_id = None
+    db.commit()
+    db.refresh(transfer)
+    return ETTransferResponse.model_validate(transfer)
 
 
 @router.patch("/pregnancy-checks/{check_id}", response_model=PregnancyCheckResponse)

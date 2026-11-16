@@ -1214,6 +1214,10 @@ def _apply_plan(plan: ImportPlan, session: Session, organization_id: int, fill_m
     if new_batch is not None:
         new_batch.report = intake_report(plan, result)
     session.flush()
+    # Each question on a transfer becomes a review flag in the queue, Open, once (migration 032, FR2.48).
+    from app.services.review_flags import sync_from_cases
+
+    result.counts["review_flags"]["inserted"] += sync_from_cases(session, organization_id)
     return result
 
 

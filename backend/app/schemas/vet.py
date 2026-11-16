@@ -17,7 +17,8 @@ Eligibility = Literal["Excellent", "Acceptable", "Not Recommended"]
 Quality = Literal["Good", "Fair", "Poor"]
 Side = Literal["Left", "Right"]
 CheckResult = Literal["Pregnant", "Open", "Recheck", "Lost"]
-CheckMethod = Literal["Ultrasound", "Rectal Palpation", "Blood Test", "Other"]
+# SRS FR4.23 (migration 033).
+CheckMethod = Literal["Ultrasound", "Rectal Palpation", "Blood Test (PAG)", "Blood Test (P4)"]
 CalvingOutcome = Literal["Live Birth", "Stillbirth", "Abortion"]
 CalfSex = Literal["Male", "Female", "Unknown"]
 

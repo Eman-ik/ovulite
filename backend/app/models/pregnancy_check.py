@@ -33,7 +33,8 @@ if TYPE_CHECKING:
 # from a missing result. "Lost" records a pregnancy confirmed earlier and
 # absent now — the event pregnancy retention is built from.
 CHECK_RESULTS = ("Pregnant", "Open", "Recheck", "Lost")
-CHECK_METHODS = ("Ultrasound", "Rectal Palpation", "Blood Test", "Other")
+# SRS FR4.23 (migration 033): ultrasound, rectal palpation, or a blood test, PAG or P4.
+CHECK_METHODS = ("Ultrasound", "Rectal Palpation", "Blood Test (PAG)", "Blood Test (P4)")
 
 
 class PregnancyCheck(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
@@ -67,7 +68,7 @@ class PregnancyCheck(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Bas
             name="ck_pregnancy_checks_result",
         ),
         CheckConstraint(
-            "method IN ('Ultrasound', 'Rectal Palpation', 'Blood Test', 'Other')",
+            "method IN ('Ultrasound', 'Rectal Palpation', 'Blood Test (PAG)', 'Blood Test (P4)')",
             name="ck_pregnancy_checks_method",
         ),
         # One diagnosis per transfer per day. Re-examining the same animal

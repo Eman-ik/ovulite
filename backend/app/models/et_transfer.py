@@ -10,6 +10,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    Text,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -88,6 +89,12 @@ class ETTransfer(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     pc2_result: Mapped[Optional[str]] = mapped_column(String(20))
     fetal_sexing: Mapped[Optional[str]] = mapped_column(String(20))
     days_in_pregnancy: Mapped[Optional[int]] = mapped_column(Integer)
+    # The recipient could not be checked (sold, died, moved): left out of every rate, counted on its own (FR4.20,
+    # FR7.23; migration 033). Cleared only by an administrator's correction with a reason (FR2.46).
+    follow_up_lost_on: Mapped[Optional[date]] = mapped_column(Date)
+    follow_up_lost_reason: Mapped[Optional[str]] = mapped_column(String(10))
+    follow_up_lost_note: Mapped[Optional[str]] = mapped_column(Text)
+    follow_up_lost_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id"))
 
     # Metadata
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -135,4 +142,8 @@ class ETTransfer(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
             "pc1_result IN ('Pregnant', 'Open', 'Recheck') OR pc1_result IS NULL",
             name="ck_et_transfers_pc1_result",
         ),
+        CheckConstraint("follow_up_lost_reason IN ('Sold', 'Died', 'Moved', 'Other')",
+                        name="ck_et_transfers_follow_up_reason"),
+        CheckConstraint("(follow_up_lost_on IS NULL) = (follow_up_lost_reason IS NULL)",
+                        name="ck_et_transfers_follow_up_both"),
     )

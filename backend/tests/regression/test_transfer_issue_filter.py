@@ -5,7 +5,10 @@ resolving (case_metadata review flags, counted as open_questions). Both stay vis
 """
 from datetime import date
 
-from app.models import CaseMetadata, ETTransfer
+from datetime import datetime, timezone
+
+from app.models import CaseMetadata, ETTransfer, ReviewFlag
+from app.services.review_flags import sync_from_cases
 
 
 def seed(db_session, organization_id):
@@ -24,6 +27,11 @@ def seed(db_session, organization_id):
                                     source_type="real_internal", source_reference="test", version=1, updated_by="test",
                                     data={"review_flags": [{"kind": "pc1_pregnant_pc2_open", "detail": "x",
                                                             "status": status}]}))
+    db_session.flush()
+    # Since migration 032 the questions are review_flags records, copied as an import does; "resolved" is a closed one.
+    sync_from_cases(db_session, organization_id)
+    closed = db_session.query(ReviewFlag).filter(ReviewFlag.transfer_id == resolved.transfer_id).one()
+    closed.status, closed.action_taken, closed.closed_at = "Closed", "test", datetime.now(timezone.utc)
     db_session.flush()
 
 

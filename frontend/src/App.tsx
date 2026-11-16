@@ -37,6 +37,7 @@ const AnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsPage"));
 const ResearchPage = lazy(() => import("@/features/analytics/ResearchPage"));
 const ResearchAssistantPage = lazy(() => import("@/features/assistant/ResearchAssistantPage"));
 const DataImportPage = lazy(() => import("@/features/data-import/DataImportPage"));
+const ReviewFlagsPage = lazy(() => import("@/features/data-import/ReviewFlagsPage"));
 const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"));
 const UsersSitesPage = lazy(() => import("@/features/settings/UsersSitesPage"));
 const ActivityPage = lazy(() => import("@/features/activity/ActivityPage"));
@@ -195,6 +196,7 @@ function App() {
                         </RequirePermission>
                       }
                     />
+                    <Route path="/data/review-flags" element={gate(<ReviewFlagsPage />, "canEnterETData", "the review queue")} />
 
                     {/* Administration */}
                     <Route path="/settings" element={<SettingsPage />} />

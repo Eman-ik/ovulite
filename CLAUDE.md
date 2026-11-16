@@ -70,7 +70,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 031 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 033 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -210,6 +210,13 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
+- **Review flags (migration 032, DEC-104).** The import's questions on transfers are `review_flags` records;
+  `case_metadata.data.review_flags` is the import's own copy and is not read for counts any more. The importer
+  adds new questions through `review_flags.sync_from_cases()`, keyed by `source_key()`, which migration 032
+  repeats: change one, change both. Nothing closes a flag but an administrator.
+- **Lost to follow-up and the check's method (migration 033, DEC-105).** `et_transfers.follow_up_lost_*`: not a
+  result and not awaiting one; rates leave it out (`_preg_counts` in dashboard.py) and no check follows. Methods
+  are `CHECK_METHODS` in app/models/pregnancy_check.py, the same four in schemas/vet.py and the frontend.
 - **QC-alert and prediction states (migration 031, DEC-103).** QC alerts are still computed on every request;
   only acted-on ones are stored in `anomalies`, keyed by `qc_alerts.fingerprint()` (app/services/qc_alerts.py).
   `selected_for_case` on a prediction is the SRS's "used": one per transfer (a partial unique index), before
