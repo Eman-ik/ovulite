@@ -15,6 +15,7 @@ from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.embryo import EmbryoCreate, EmbryoResponse, EmbryoUpdate
+from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
 from app.services.voiding import VOID_REASON, refuse_while_used, void
 
@@ -99,8 +100,10 @@ def create_embryo(
 
 @router.put("/{embryo_id}", response_model=EmbryoResponse)
 def update_embryo(
-    embryo_id: int, payload: EmbryoUpdate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
+    embryo_id: int, payload: EmbryoUpdate, reason: Optional[str] = CORRECTION_REASON, db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
+    """Edit an embryo. Changing a recorded date or its donor, sire, OPU session or IVF batch needs `reason` (FR2.46)."""
     e = db.query(Embryo).filter(
         Embryo.embryo_id == embryo_id, Embryo.organization_id == current_user.organization_id
     ).first()
@@ -113,6 +116,7 @@ def update_embryo(
             db, current_user.organization_id,
             values.get("opu_id", e.opu_id), values.get("ivf_batch_id", e.ivf_batch_id),
         )
+    note_corrections(db, e, values, reason, current_user)
     for key, value in values.items():
         setattr(e, key, value)
     db.commit()

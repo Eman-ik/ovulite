@@ -68,7 +68,9 @@ def test_saving_a_transfer_marks_its_embryo_transferred(client, auth_headers, db
 def test_moving_a_transfer_to_another_embryo_frees_the_first(client, auth_headers, db_session):
     first, second = _embryo(client, auth_headers), _embryo(client, auth_headers)
     tr = _transfer(client, auth_headers, _recipient(client, auth_headers), embryo_id=first)
-    assert client.put(f"/transfers/{tr['transfer_id']}", headers=auth_headers, json={"embryo_id": second}).status_code == 200
+    # A recorded embryo link changes only with a reason (FR2.46, migration 027).
+    assert client.put(f"/transfers/{tr['transfer_id']}", headers=auth_headers, json={"embryo_id": second},
+                      params={"reason": "the straw was misread"}).status_code == 200
     db_session.expire_all()
     assert (db_session.get(Embryo, first).status, db_session.get(Embryo, second).status) == ("Transferable", "Transferred")
 
@@ -190,10 +192,13 @@ def test_editing_a_calving_follows_the_same_rules(client, auth_headers):
     created = client.post(url, headers=auth_headers, json={"calving_date": _days_ago(10), "outcome": "Live Birth"})
     assert created.status_code == 201 and created.json()["gestation_days"] == 280, created.text
     calving = f"/vet/calving/{created.json()['calving_id']}"
-    before = client.patch(calving, headers=auth_headers, json={"calving_date": _days_ago(291)})
-    early = client.patch(calving, headers=auth_headers, json={"calving_date": _days_ago(190)})
+    # With a reason, as a correction of a recorded date needs one (FR2.46): the refusals are the date rules'.
+    why = {"reason": "the date was misread"}
+    before = client.patch(calving, headers=auth_headers, json={"calving_date": _days_ago(291)}, params=why)
+    early = client.patch(calving, headers=auth_headers, json={"calving_date": _days_ago(190)}, params=why)
     assert (before.status_code, early.status_code) == (422, 422), (before.text, early.text)
-    moved = client.patch(calving, headers=auth_headers, json={"calving_date": _days_ago(5)})
+    assert "correction_reason_required" not in before.text + early.text
+    moved = client.patch(calving, headers=auth_headers, json={"calving_date": _days_ago(5)}, params=why)
     assert moved.status_code == 200 and moved.json()["gestation_days"] == 285, moved.text
 
 

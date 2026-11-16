@@ -57,6 +57,7 @@ ACCESS = {
     "POST /auth/register-organization": "public",
     "POST /auth/seed": "public",
     "GET /case-timeline/{transfer_id}/timeline": "AEVR",
+    "GET /corrections/": "AEVR",  # corrections with their reasons; lab records only for lab readers (FR2.46, 027)
     "GET /cases/": "AEVR",
     "GET /cases/{transfer_id}": "AEVR",
     "GET /dashboard/ai-summary": "AR",

@@ -1,4 +1,4 @@
-"""Record integrity and quality control, checked live (SEC-14, FR2.13, FR2.47, FR8.7)."""
+"""Record integrity and quality control, checked live (SEC-14, FR2.13, FR2.46, FR2.47, FR8.7)."""
 import pytest
 
 from tests.e2e.helpers import unique
@@ -81,3 +81,23 @@ def test_fr2_47_a_voided_transfer_is_kept_and_left_out(client, headers, admin):
     assert shown.status_code == 200 and shown.json()["void_reason"] == "entered twice"
     assert any(i["id"] == transfer_id for i in client.get("/admin/voided", headers=admin).json()["items"])
 
+
+
+def test_fr2_46_a_recorded_result_changes_only_with_a_reason(client, headers):
+    """Migration 027 (DEC-99), on PostgreSQL: AT-35. A recorded first-check result is not overwritten without a reason;
+    with one, the old and new values are kept with the reason and shown with the case."""
+    vet = headers["veterinarian"]
+    recipient = client.post("/recipients/", headers=vet, json={"tag_id": unique("QA-CORR")}).json()["recipient_id"]
+    created = client.post("/transfers/", headers=vet, json={"et_number": next_et_number(), "et_date": "2026-01-15",
+                                                           "recipient_id": recipient, "pc1_date": "2026-02-14",
+                                                           "pc1_result": "Pregnant"})
+    assert created.status_code == 201, created.text
+    path = f"/transfers/{created.json()['transfer_id']}"
+    refused = client.put(path, headers=vet, json={"pc1_result": "Open"})
+    assert refused.status_code == 422 and refused.json()["detail"]["code"] == "correction_reason_required", refused.text
+    assert client.get(path, headers=vet).json()["pc1_result"] == "Pregnant"
+    changed = client.put(path, headers=vet, json={"pc1_result": "Open"}, params={"reason": "read from the wrong row"})
+    assert changed.status_code == 200 and changed.json()["pc1_result"] == "Open", changed.text
+    kept = client.get("/corrections/", headers=vet, params={"transfer_id": created.json()["transfer_id"]}).json()["items"]
+    assert [(c["field"], c["old_value"], c["new_value"], c["reason"]) for c in kept] == [
+        ("pc1_result", "Pregnant", "Open", "read from the wrong row")]

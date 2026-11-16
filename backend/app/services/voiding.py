@@ -19,7 +19,7 @@ def void(record, user, reason: str) -> None:
     """Mark the record voided by `user`, with the reason they gave. The caller commits."""
     reason = reason.strip()
     if len(reason) < 3:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Give the reason the record is voided")
+        raise HTTPException(422, "Give the reason the record is voided")
     record.voided_at = datetime.now(timezone.utc)
     record.voided_by_user_id = user.user_id
     record.void_reason = reason

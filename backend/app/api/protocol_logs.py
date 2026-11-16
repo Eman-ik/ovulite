@@ -12,6 +12,7 @@ from app.models.protocol_log import ProtocolLog
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.protocol_log import ProtocolLogCreate, ProtocolLogResponse, ProtocolLogUpdate
+from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
 from app.services.voiding import VOID_REASON, refuse_while_used, void
 
@@ -64,14 +65,18 @@ def create_protocol_log(
 
 @router.put("/{log_id}", response_model=ProtocolLogResponse)
 def update_protocol_log(
-    log_id: int, payload: ProtocolLogUpdate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
+    log_id: int, payload: ProtocolLogUpdate, reason: Optional[str] = CORRECTION_REASON, db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
+    """Edit a treatment log. Changing its recorded date, transfer or enrollment needs `reason` (SRS FR2.46)."""
     log = db.query(ProtocolLog).filter(
         ProtocolLog.log_id == log_id, ProtocolLog.organization_id == current_user.organization_id
     ).first()
     if not log:
         raise HTTPException(status_code=404, detail="Protocol log entry not found")
-    for key, value in checked_changes(log, payload, ProtocolLogCreate).items():
+    changes = checked_changes(log, payload, ProtocolLogCreate)
+    note_corrections(db, log, changes, reason, current_user)
+    for key, value in changes.items():
         setattr(log, key, value)
     db.commit()
     db.refresh(log)

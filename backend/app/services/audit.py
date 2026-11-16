@@ -209,6 +209,7 @@ AUDITED_TABLES = {
     "technicians": "technician",
     "users": "user",
     "pregnancy_checks": "pregnancy_check",
+    "protocol_logs": "protocol_log",  # treatments; their edits and voids were not audited before migration 027
     "calving_records": "calving_record",
     "recipient_evaluations": "recipient_evaluation",
     "synchronization_enrollments": "synchronization_enrollment",

@@ -32,6 +32,7 @@ from app.schemas.et_transfer import (
     ETTransferResponse,
     ETTransferUpdate,
 )
+from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
 from app.services.pregnancy_results import normalize_pregnancy_result
 from app.services.voiding import INCLUDE_VOIDED, VOID_REASON, refuse_while_used, void, voided_view
 
@@ -54,7 +55,7 @@ def _validate_links(db, values, organization_id, transfer_id=None):
             raise HTTPException(409, "ET number already exists in your organization")
 
 
-def _audit_snapshot(db, transfer, user, action):
+def _audit_snapshot(db, transfer, user, action, reason=None):
     metadata = db.query(CaseMetadata).filter_by(transfer_id=transfer.transfer_id, organization_id=user.organization_id).first()
     previous = dict(metadata.data) if metadata else None
     core = jsonable_encoder({column.name: getattr(transfer, column.name) for column in transfer.__table__.columns})
@@ -75,7 +76,8 @@ def _audit_snapshot(db, transfer, user, action):
         metadata.version += 1
         metadata.updated_by = user.username
     db.add(CaseAudit(transfer_id=transfer.transfer_id, organization_id=user.organization_id, action=action, actor=user.username,
-        details={"version": metadata.version, "before": previous, "after": data, "source_type": metadata.source_type}))
+        details={"version": metadata.version, "before": previous, "after": data, "source_type": metadata.source_type,
+                 **({"reason": reason} if reason else {})}))
 
 
 def et_label(t: ETTransfer) -> str:
@@ -315,9 +317,11 @@ def create_transfer(
 def update_transfer(
     transfer_id: int,
     payload: ETTransferUpdate,
+    reason: Optional[str] = CORRECTION_REASON,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
+    """Edit a transfer. Changing a recorded date, result, animal link or the ET number needs `reason` (SRS FR2.46)."""
     t = (
         db.query(ETTransfer)
         .filter(
@@ -350,14 +354,19 @@ def update_transfer(
     if new_recipient != t.recipient_id:
         notice = _check_recipient_available(db, new_recipient, current_user.organization_id,
                                             combined.get("et_date"), transfer_id)
+    # Asked last, once the edit is otherwise acceptable: a reason for each recorded key field it changes.
+    before_pc1 = t.pc1_result
+    corrections = note_corrections(db, t, payload.model_dump(exclude_unset=True), reason, current_user)
     for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(t, key, value)
     db.flush()
     if new_embryo != old_embryo:
         _release_embryo(db, old_embryo, current_user.organization_id, transfer_id)
         _mark_embryo_transferred(db, new_embryo, current_user.organization_id)
+    follow_outcome(db, t, before_pc1, reason, current_user)
     db.expire(t, ["recipient", "embryo", "protocol", "technician"])
-    _audit_snapshot(db, t, current_user, "update")
+    _audit_snapshot(db, t, current_user, "correction" if corrections else "update",
+                    reason.strip() if corrections else None)
     db.commit()
     db.refresh(t)
     t.notices = [notice] if notice else []

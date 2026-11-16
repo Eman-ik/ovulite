@@ -15,6 +15,8 @@ from app.models.opu_session_donor import OPUSessionDonor
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.opu_session import OPUSessionCreate, OPUSessionResponse, OPUSessionUpdate
+from app.services.corrections import CORRECTION_REASON, note_corrections
+from app.services.tenancy import check_values
 from app.services.update_rules import checked_changes
 from app.services.voiding import VOID_REASON, refuse_while_used, void
 
@@ -112,17 +114,26 @@ def create_opu_session(
 
 @router.put("/{opu_id}", response_model=OPUSessionResponse)
 def update_opu_session(
-    opu_id: int, payload: OPUSessionUpdate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
+    opu_id: int, payload: OPUSessionUpdate, reason: Optional[str] = CORRECTION_REASON, db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
+    """Edit an OPU session. Changing its recorded date or donors needs `reason` (SRS FR2.46)."""
     s = db.query(OPUSession).filter(
         OPUSession.opu_id == opu_id, OPUSession.organization_id == current_user.organization_id
     ).first()
     if not s:
         raise HTTPException(status_code=404, detail="OPU session not found")
     donor_ids = _donor_ids(payload)
-    for key, value in checked_changes(s, payload, OPUSessionCreate).items():
-        if key not in ("donor_id", "donor_ids"):
-            setattr(s, key, value)
+    changes = {key: value for key, value in checked_changes(s, payload, OPUSessionCreate).items()
+               if key not in ("donor_id", "donor_ids")}
+    # The donors are one key field, single or pooled (migration 021). A donor of another organization, or none, is
+    # refused as such before a reason is asked for.
+    for donor in donor_ids or []:
+        check_values(db, s, {"donor_id": donor})
+    note_corrections(db, s, changes, reason, current_user,
+                     also={"donors": (s.donor_ids, donor_ids)} if donor_ids is not None else None)
+    for key, value in changes.items():
+        setattr(s, key, value)
     if donor_ids is not None:
         _set_donors(db, s, donor_ids)
     db.commit()

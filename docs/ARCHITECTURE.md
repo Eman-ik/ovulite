@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.14, 15 November 2026 |
+| **Version** | 1.15, 16 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -59,7 +59,7 @@ The report's five layers (Table 3.1), with what exists today.
 | **1 Presentation** | React 19, TypeScript, Vite, Tailwind | Same. See [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | Redesign per role (PLAN Phase 4) |
 | **2 Application** | FastAPI, Pydantic v2, Uvicorn, JWT, role-based access | FastAPI with 139 paths and 183 operations in 31 groups; Pydantic v2; signed tokens (HS256, PyJWT since 12 November, DEC-89): 30-minute access, 7-day refresh, both revocable | The report gives an 8-hour session; the code uses short access tokens with refresh |
 | **3 Machine learning** | PyTorch, torchvision, TabPFN, XGBoost, scikit-learn, SHAP | scikit-learn and XGBoost trained; TabPFN not installed, so a calibrated logistic regression stands in; no grading model installed (DEC-78); quality control with Isolation Forest, EWMA and CUSUM | §9 |
-| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL (17 in development, 15 in Docker); SQLAlchemy 2.0 with synchronous sessions; 26 Alembic migrations; 43 tables | Not async. 36 tables, not the report's 20 (§6) |
+| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL (17 in development, 15 in Docker); SQLAlchemy 2.0 with synchronous sessions; 27 Alembic migrations; 44 tables | Not async. 36 tables, not the report's 20 (§6) |
 | **5 Infrastructure** | Docker Compose, volumes, internal network | Three compose files and Caddy for TLS | Production runs the development servers and has no backups ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 ## 3. Architectural choices
@@ -150,8 +150,8 @@ The report had five outside parties. The SRS has six roles; the owner described 
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **43**, created by 26 migrations; Alembic's head is
-`026_void_and_deactivate`. Every table except `revoked_tokens` carries `organization_id` (§8).
+The report shows 20 tables (§3.4). The code has **44**, created by 27 migrations; Alembic's head is
+`027_record_corrections`. Every table except `revoked_tokens` carries `organization_id` (§8).
 
 The diagram is generated from the code's table definitions. Links to `organizations` are left out, because every table
 has one.
@@ -169,6 +169,7 @@ erDiagram
     clients ||--o{ client_orders : ""
     client_orders ||--o{ client_order_lines : ""
     client_order_lines ||--o{ et_transfers : ""
+    et_transfers ||--o{ record_corrections : ""
     opu_sessions ||--|{ opu_session_donors : ""
     embryos ||--o{ embryo_ai_assessments : ""
     embryos ||--o{ embryo_identifiers : ""
@@ -253,6 +254,7 @@ The report's rules (§3.4.6), and where each stands.
 | Lab counts | Usable ≤ collected; matured ≤ in maturation; fertilized ≤ in fertilization; no skipped stage | See STATUS Module 3 |
 | No duplicate transfers | A unique key on embryo, recipient and date | Not enforced: an embryo can be transferred twice (FR4.2, PLAN 2.2) |
 | No hard delete | Records are deactivated, not deleted | Done (migration 026): a clinical record entered in error is voided with a reason and left out of every ORM read by one rule (`_hide_voided`, `app/models/mixins.py`); animals, protocols, technicians, users and any site a record points at are deactivated. SQL written by hand would pass the rule by; none reads the clinical tables |
+| Corrections | A recorded value changes only with a reason; the old and new value are kept | Done (migration 027): every update route of a clinical record calls `note_corrections()` (`app/services/corrections.py`); the values and reasons are in `record_corrections`, apart from the audit trail, which keeps field names only |
 | Files | Images on a volume; the database keeps the path | Images in `uploads/embryo_images/`; no backup of them |
 | Model version | Each result stores the model version and a hash of the model file | The version is stored; the hash is not checked (AIG-5) |
 | Audit | Important changes write an audit row; visible to the administrator only | Done: `audit_events`, written after each flush (`app/services/audit.py`) |
@@ -299,7 +301,7 @@ retrained without the owner's approval (DEC-40).
 
 | Gap | PLAN step |
 |---|---|
-| The rest of step 3.2's list: embryo storage, sign-up reasons and consultations, review-flag, QC-alert and prediction states, lost to follow-up and check method, correction reasons, concurrency versions | 3.2 |
+| The rest of step 3.2's list: embryo storage, sign-up reasons and consultations, review-flag, QC-alert and prediction states, lost to follow-up and check method, concurrency versions | 3.2 |
 | Frontend per role | Phase 4 |
 | Public results page; matching | 5.1; 6.4 |
 | Model files reaching a deployment; a model better than chance; a grading model | 6.1 to 6.3 |

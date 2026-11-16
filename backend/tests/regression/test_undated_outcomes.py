@@ -57,7 +57,9 @@ def test_a_date_added_later_is_checked_and_gives_the_gestation(client, auth_head
     too_early = client.patch(f"/vet/calving/{calving_id}", headers=auth_headers,
                              json={"calving_date": (TODAY - timedelta(days=270)).isoformat()})
     assert too_early.status_code == 422, too_early.text
-    undated = client.patch(f"/vet/calving/{calving_id}", headers=auth_headers, json={"calving_date": None})
+    # Removing a recorded date is a correction: it needs a reason (FR2.46, migration 027).
+    undated = client.patch(f"/vet/calving/{calving_id}", headers=auth_headers, json={"calving_date": None},
+                           params={"reason": "the date was the herd's, not this calf's"})
     assert undated.status_code == 200, undated.text
     assert undated.json()["date_basis"] == "not_recorded" and undated.json()["gestation_days"] is None
 

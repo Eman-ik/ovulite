@@ -9,6 +9,8 @@ from app.models.et_transfer import ETTransfer
 from app.models.intake_batch import IntakeBatch, TransferProvenance
 from app.models.user import User
 from app.models.case_metadata import CaseMetadata, CaseAudit
+from app.models.record_correction import RecordCorrection
+from app.api.corrections import correction_rows
 
 router = APIRouter()
 
@@ -78,6 +80,10 @@ def timeline(transfer_id: int, db: Session = Depends(get_db), user: User = Depen
     return {"events": events, "provenance": source,
             "canonical_record": metadata.data if metadata else None, "record_version": metadata.version if metadata else None,
             "audit": [{"action": row.action, "actor": row.actor, "timestamp": row.created_at, "details": row.details} for row in audit],
+            # Corrections of the transfer, its checks, calving, treatments and predictions (FR2.46). Laboratory records
+            # belong to no case, so a role that does not read the laboratory sees nothing of the laboratory here.
+            "corrections": correction_rows(db, db.query(RecordCorrection).filter(
+                RecordCorrection.organization_id == org_id, RecordCorrection.transfer_id == transfer_id)),
             "recipient_history": history(prior.filter(ETTransfer.recipient_id == transfer.recipient_id)) if transfer.recipient_id else {"total": 0, "items": []},
             "donor_history": history(prior.join(Embryo, ETTransfer.embryo_id == Embryo.embryo_id).filter(Embryo.donor_id == donor_id, Embryo.organization_id == org_id)) if donor_id else {"total": 0, "items": []},
             "limitations": "History includes earlier ET dates only, up to 100 most recent attempts per animal. Missing events and calving outcomes are not inferred."}

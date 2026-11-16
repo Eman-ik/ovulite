@@ -24,6 +24,7 @@ from app.models.protocol_step import ProtocolStep
 from app.models.synchronization_enrollment import SynchronizationEnrollment
 from app.models.recipient import Recipient
 from app.models.recipient_evaluation import RecipientEvaluation
+from app.models.record_correction import RecordCorrection
 from app.models.pregnancy_check import PregnancyCheck
 from app.models.calving_record import CalvingRecord
 from app.models.sire import Sire
@@ -66,6 +67,7 @@ __all__ = [
     "SynchronizationEnrollment",
     "Recipient",
     "RecipientEvaluation",
+    "RecordCorrection",
     "PregnancyCheck",
     "CalvingRecord",
     "RevokedToken",

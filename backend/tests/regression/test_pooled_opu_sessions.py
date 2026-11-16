@@ -86,10 +86,12 @@ def test_the_donors_are_checked(client, auth_headers, db_session, admin_org_id):
 def test_an_update_changes_the_donors(client, auth_headers, db_session, admin_org_id):
     first, second, third = _donors(db_session, admin_org_id, "MOVE-A", "MOVE-B", "MOVE-C")
     opu_id = _session(client, auth_headers, donor_id=first).json()["opu_id"]
-    pooled = client.put(f"/opu-sessions/{opu_id}", headers=auth_headers, json={"donor_ids": [second, first]})
+    # A session's donors are a recorded animal link: changing them needs a reason (FR2.46, migration 027).
+    why = {"reason": "the second donor was left off the sheet"}
+    pooled = client.put(f"/opu-sessions/{opu_id}", headers=auth_headers, json={"donor_ids": [second, first]}, params=why)
     assert pooled.status_code == 200, pooled.text
     assert pooled.json()["donor_id"] is None and [d["donor_id"] for d in pooled.json()["donors"]] == [second, first]
-    single = client.put(f"/opu-sessions/{opu_id}", headers=auth_headers, json={"donor_id": third})
+    single = client.put(f"/opu-sessions/{opu_id}", headers=auth_headers, json={"donor_id": third}, params=why)
     assert single.status_code == 200, single.text
     assert single.json()["donor_id"] == third and [d["donor_id"] for d in single.json()["donors"]] == [third]
     assert single.json()["pooled"] is False

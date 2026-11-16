@@ -115,8 +115,10 @@ def test_update_can_clear_and_reset_the_links(client, auth_headers):
     moved = client.put(f"/embryos/{embryo_id}", json={"opu_id": opu_b}, headers=auth_headers)
     assert moved.status_code == 422, moved.text
 
+    # Clearing recorded links is a correction: it needs a reason (FR2.46, migration 027).
     cleared = client.put(
-        f"/embryos/{embryo_id}", json={"opu_id": None, "ivf_batch_id": None}, headers=auth_headers
+        f"/embryos/{embryo_id}", json={"opu_id": None, "ivf_batch_id": None}, headers=auth_headers,
+        params={"reason": "linked to the wrong session"},
     )
     assert cleared.status_code == 200, cleared.text
     assert cleared.json()["opu_id"] is None

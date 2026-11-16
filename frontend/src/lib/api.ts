@@ -40,6 +40,14 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+/**
+ * SRS FR2.46 (migration 027): changing a recorded date, result, animal link or ET number needs a reason. The server
+ * answers 422 with code correction_reason_required; the person is asked once, and the request is sent again with the
+ * reason. Without one, the answer becomes the server's message, so every page shows it like any other refusal.
+ */
+const REASON_REQUIRED = "correction_reason_required";
+type CorrectionDetail = { code?: string; message?: string };
+
 // Response interceptor: on 401 (other than from the sign-in endpoints themselves), let the auth provider try to
 // renew the session through the cookie, or send the user to sign in.
 api.interceptors.response.use(
@@ -48,6 +56,18 @@ api.interceptors.response.use(
     const url: string = error.config?.url ?? "";
     if (error.response?.status === 401 && !/\/auth\/(login|refresh|logout)/.test(url)) {
       window.dispatchEvent(new CustomEvent("ovulite:unauthorized"));
+    }
+    const detail = error.response?.data?.detail as CorrectionDetail | undefined;
+    if (error.response?.status === 422 && detail && typeof detail === "object" && detail.code === REASON_REQUIRED) {
+      const config = error.config;
+      // Asked once: a request that already carries a reason is not asked again.
+      if (config && !config.params?.reason) {
+        const reason = window.prompt(`${detail.message ?? "This changes what is recorded."}\n\nWhy is it corrected?`);
+        if (reason && reason.trim().length >= 3) {
+          return api.request({ ...config, params: { ...(config.params ?? {}), reason: reason.trim() } });
+        }
+      }
+      error.response.data.detail = detail.message ?? "A reason is needed to change what is recorded.";
     }
     return Promise.reject(error);
   }

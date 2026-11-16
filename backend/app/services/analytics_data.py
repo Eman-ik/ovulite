@@ -18,7 +18,7 @@ import pandas as pd
 from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
-from app.models import Donor, Embryo, ETTransfer, Protocol, Recipient, Sire, Technician
+from app.models import Donor, Embryo, ETTransfer, Protocol, Recipient, RecordCorrection, Sire, Technician
 from app.services.pregnancy_results import OPEN, PREGNANT, normalize_pregnancy_result
 
 # A run fits two small models (protocol regression and importance), and the Analytics page asks several endpoints at
@@ -105,6 +105,10 @@ def _fingerprint(db: Session, organization_id: int) -> tuple:
         stats(func.count(Recipient.recipient_id), func.max(Recipient.updated_at), model=Recipient),
         stats(func.count(Technician.technician_id), func.max(Technician.technician_id), model=Technician),
         stats(func.count(Protocol.protocol_id), func.max(Protocol.protocol_id), model=Protocol),
+        # Every correction (FR2.46, migration 027): the figures follow it even when the record's update time cannot
+        # show the change (a clock counting whole seconds, as SQLite's does, gives the same time twice).
+        stats(func.count(RecordCorrection.correction_id), func.max(RecordCorrection.correction_id),
+              model=RecordCorrection),
     )
 
 

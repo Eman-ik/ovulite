@@ -266,6 +266,21 @@ const checks = await until(async () => ((await api("GET", `/vet/transfers/${save
 check("records the check, dated today, as Pregnant", checks);
 await shot("4_vet_check");
 
+// Correction with a reason (SRS FR2.46, migration 027): moving the recorded ET date asks why; the case shows the answer.
+const CORRECTION = "the date was copied from the next row";
+await open(`/transfers/${saved?.transfer_id}/edit`, /Edit Transfer/);
+await until(async () => (await evaluate(`${byId("et_date")}?.value`)) === transferDate);
+await evaluate(`window.__asked = ''; window.prompt = (message) => { window.__asked = message; return ${JSON.stringify(CORRECTION)}; }; true`);
+await setValue(byId("et_date"), iso(-29));
+await evaluate(`${byId("saveBtn")}.click(); true`);
+const moved = await until(async () => (await api("GET", `/transfers/${saved?.transfer_id}`)).data?.et_date === iso(-29), 10000);
+check("moving a recorded ET date asks why, and saves it with the reason (FR2.46)",
+  moved && /Give the reason for the correction/.test(await evaluate("window.__asked")), await evaluate("window.__asked"));
+await open(`/transfers/${saved?.transfer_id}`, new RegExp(`ET ${etNumber}`));
+const listed = await evaluate(`document.querySelector('[aria-label="Corrections"]')?.textContent ?? ''`);
+check("the transfer's page lists the correction, old and new date, and why (FR2.46)",
+  listed.includes(CORRECTION) && listed.includes(transferDate) && listed.includes(iso(-29)), listed);
+
 await open("/transfers/new", /New ET Transfer/);
 await until(async () => await evaluate(`[...${byId("recipient_id")}.options].some(o => o.value === '${recipient.data.recipient_id}')`));
 await setValue(byId("et_date"), iso(0));

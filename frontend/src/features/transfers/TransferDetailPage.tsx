@@ -54,6 +54,11 @@ interface CaseTimelineResponse {
   donor_history: History;
   provenance: { source_type: string | null; filename: string | null; source_row: number | null; reference: string | null; imported_by: string | null } | null;
   audit: { action: string; actor: string | null; timestamp: string; details: unknown }[];
+  /** Recorded values changed with a reason (SRS FR2.46, migration 027): the transfer, its checks, calving, predictions. */
+  corrections?: {
+    correction_id: number; record_type: string; field: string; old_value: string | null; new_value: string | null;
+    reason: string; corrected_by: string | null; corrected_at: string;
+  }[];
   limitations: string;
   canonical_record: Record<string, unknown> | null;
 }
@@ -313,6 +318,16 @@ export default function TransferDetailPage() {
           ) : (
             <p className="text-[#3F4758]">No changes recorded since auditing began.</p>
           )}
+          {timeline.data?.corrections?.length ? (
+            <ul className="space-y-1" aria-label="Corrections">
+              {timeline.data.corrections.map((c) => (
+                <li key={c.correction_id} className="text-[var(--foreground)]">
+                  Corrected {c.record_type.replace(/_/g, " ")} {c.field.replace(/_/g, " ")}: {c.old_value ?? "empty"} →{" "}
+                  {c.new_value ?? "empty"}, because “{c.reason}” · {c.corrected_by ?? "unknown"} · {fmtDateTime(c.corrected_at)}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {timeline.data?.limitations && <p className="text-xs text-[#3F4758]">{timeline.data.limitations}</p>}
         </div>
       </details>

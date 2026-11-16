@@ -12,7 +12,7 @@ import time
 from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
-from app.models import Donor, Embryo, ETTransfer, Protocol, Technician
+from app.models import Donor, Embryo, ETTransfer, Protocol, RecordCorrection, Technician
 
 # One run fits a 200-tree Isolation Forest (about a second), and the QC page asks four endpoints at once. Results
 # are reused per organization until its records change (see _fingerprint), and at most for _CACHE_SECONDS.
@@ -69,6 +69,9 @@ def _fingerprint(db: Session, organization_id: int) -> tuple:
         stats(func.count(Embryo.embryo_id), func.max(Embryo.updated_at), model=Embryo),
         stats(func.count(Technician.technician_id), func.max(Technician.technician_id), model=Technician),
         stats(func.count(Protocol.protocol_id), func.max(Protocol.protocol_id), model=Protocol),
+        # Every correction (FR2.46, migration 027), whatever the clock's resolution (see analytics_data._fingerprint).
+        stats(func.count(RecordCorrection.correction_id), func.max(RecordCorrection.correction_id),
+              model=RecordCorrection),
     )
 
 

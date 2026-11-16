@@ -67,6 +67,33 @@ def _refuse_cross_organization_references(session, _flush_context, _instances):
 
     if not checks:
         return
+    _refuse_unless_owned(session, wanted, checks)
+
+
+def check_values(session, instance, values: dict) -> None:
+    """The same rule, run early on values about to be set on `instance`.
+
+    A route that asks something more of the caller (a correction's reason, SRS FR2.46) runs this first, so a link to
+    another organization's row, or to no row, is refused as it would be at the flush, before anything else is asked.
+    """
+    organization_id = getattr(instance, "organization_id", None)
+    if organization_id is None:
+        return
+    wanted = defaultdict(set)
+    checks = []
+    for prop in inspect(type(instance)).column_attrs:
+        value = values.get(prop.key)
+        if value is None:
+            continue
+        for fk in prop.columns[0].foreign_keys:
+            if _checked_target(fk.column):
+                wanted[fk.column].add(value)
+                checks.append((prop.key, fk.column, value, organization_id))
+    if checks:
+        _refuse_unless_owned(session, wanted, checks)
+
+
+def _refuse_unless_owned(session, wanted, checks) -> None:
     owner = {}
     with session.no_autoflush:
         for target, ids in wanted.items():

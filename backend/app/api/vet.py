@@ -24,6 +24,7 @@ from app.models.calving_record import CalvingRecord
 from app.models.et_transfer import ETTransfer
 from app.models.pregnancy_check import PregnancyCheck
 from app.services.voiding import VOID_REASON, void
+from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
 from app.models.protocol import Protocol
 from app.models.protocol_log import ProtocolLog
 from app.models.protocol_step import ProtocolStep
@@ -318,6 +319,7 @@ def create_evaluation(
 def update_evaluation(
     evaluation_id: int,
     payload: RecipientEvaluationUpdate,
+    reason: str | None = CORRECTION_REASON,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
@@ -332,7 +334,9 @@ def update_evaluation(
     if evaluation is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Evaluation not found in your organization")
 
-    for field, value in checked_changes(evaluation, payload, RecipientEvaluationCreate).items():
+    changes = checked_changes(evaluation, payload, RecipientEvaluationCreate)
+    note_corrections(db, evaluation, changes, reason, current_user)
+    for field, value in changes.items():
         setattr(evaluation, field, value)
     db.commit()
     db.refresh(evaluation)
@@ -415,6 +419,7 @@ def create_check(
 def update_check(
     check_id: int,
     payload: PregnancyCheckUpdate,
+    reason: str | None = CORRECTION_REASON,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
@@ -432,6 +437,8 @@ def update_check(
     changes = checked_changes(check, payload, PregnancyCheckCreate)
     transfer = _owned_transfer(db, check.transfer_id, current_user.organization_id)
     _refuse_check_before_transfer(changes.get("check_date", check.check_date), transfer)
+    before_pc1 = transfer.pc1_result
+    note_corrections(db, check, changes, reason, current_user)
     for field, value in changes.items():
         setattr(check, field, value)
 
@@ -439,6 +446,7 @@ def update_check(
         check.days_post_transfer = (check.check_date - transfer.et_date).days
     db.flush()
     _sync_pc1(db, transfer)
+    follow_outcome(db, transfer, before_pc1, reason, current_user)
     db.commit()
     db.refresh(check)
     return _check_response(check)
@@ -464,6 +472,7 @@ def delete_check(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Check not found in your organization")
     transfer = _owned_transfer(db, check.transfer_id, current_user.organization_id)
     was_source = transfer.pc1_date is not None and transfer.pc1_date == check.check_date
+    before_pc1 = transfer.pc1_result
     void(check, current_user, reason)
     db.flush()
     _sync_pc1(db, transfer)
@@ -472,6 +481,7 @@ def delete_check(
     remaining = db.query(PregnancyCheck).filter(PregnancyCheck.transfer_id == transfer.transfer_id).count()
     if was_source and not remaining:
         transfer.pc1_date, transfer.pc1_result = None, None
+    follow_outcome(db, transfer, before_pc1, reason, current_user)
     db.commit()
 
 
@@ -513,6 +523,7 @@ def create_calving(
 def update_calving(
     calving_id: int,
     payload: CalvingRecordUpdate,
+    reason: str | None = CORRECTION_REASON,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
@@ -537,6 +548,7 @@ def update_calving(
                                                            changes.get("gestation_days"))
         elif "gestation_days" not in changes:
             changes["gestation_days"] = None  # computed from a date that is no longer recorded
+    note_corrections(db, record, changes, reason, current_user)
     for field, value in changes.items():
         setattr(record, field, value)
     db.commit()
@@ -846,6 +858,7 @@ def create_enrollment(
 def update_enrollment(
     enrollment_id: int,
     payload: EnrollmentUpdate,
+    reason: str | None = CORRECTION_REASON,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
@@ -857,6 +870,7 @@ def update_enrollment(
         values.get("withdrawn_reason") or enrollment.withdrawn_reason
     ):
         raise HTTPException(422, "withdrawn_reason is required when withdrawing an enrollment")
+    note_corrections(db, enrollment, values, reason, current_user)
     for field, value in values.items():
         setattr(enrollment, field, value)
     db.commit()
