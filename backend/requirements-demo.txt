@@ -1,0 +1,34 @@
+# The demo image's packages (docker-compose.demo.yml), pinned to the versions the development venv runs, so the
+# saved prediction model loads exactly as it does locally. torch is left out: the grader for the demo (option A)
+# needs scikit-learn and OpenCV only. After upgrading the venv, update these pins to its `pip freeze`.
+fastapi==0.139.0
+uvicorn[standard]==0.49.0
+SQLAlchemy[asyncio]==2.0.51
+alembic==1.18.5
+psycopg2-binary==2.9.12
+psycopg==3.3.4
+psycopg-binary==3.3.4
+PyJWT==2.13.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.1.3
+python-multipart==0.0.32
+argon2-cffi==23.1.0
+pydantic[email]==2.13.4
+email-validator==2.3.0
+python-dotenv==1.2.2
+google-auth==2.56.3
+requests==2.34.2
+PyYAML==6.0.3
+httpx==0.28.1
+pandas==3.0.3
+pyarrow==24.0.0
+numpy==2.4.6
+scipy==1.18.0
+scikit-learn==1.9.0
+xgboost==3.3.0
+catboost==1.2.10
+shap==0.52.0
+joblib==1.5.3
+pillow==12.3.0
+reportlab==5.0.0
+opencv-python-headless==5.0.0.93

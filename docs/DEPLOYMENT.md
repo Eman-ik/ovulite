@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.6, 14 November 2026 |
+| **Version** | 1.7, 17 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. Docker does not start on the development computer, so none of this has been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -19,6 +19,9 @@ no backups and ships no model. Section 4 lists what has to change.
 | `docker-compose.yml` | Three services: `db` (PostgreSQL 15, bound to 127.0.0.1), `backend` (port 8000), `frontend` (port 5174). Named volumes `pgdata` and `uploads` |
 | `docker-compose.prod.yml` | An overlay: sets `ENVIRONMENT=production` and adds Caddy on ports 80 and 443 for HTTPS. Its own comment warns that the plain ports stay open unless removed |
 | `docker-compose.literature.yml` | Adds Ollama 0.11.10 with the `qwen2.5:1.5b` model for the literature assistant |
+| `docker-compose.demo.yml` | The demo stack (DEC-107): PostgreSQL 17, the backend in production mode, the built frontend behind nginx, Ollama; run with `scripts/demo.ps1` ([RUNNING.md](RUNNING.md) §6) |
+| `backend/Dockerfile.demo`, `backend/requirements-demo.txt` | Python 3.14 and the packages pinned to the development venv, so the saved models load as they do there; migrations on start; no `--reload` |
+| `frontend/Dockerfile.demo`, `frontend/nginx.demo.conf` | The production build, served on 5174, every route falling back to `index.html` |
 | `deploy/Caddyfile` | Sends `API_DOMAIN` to the backend and `APP_DOMAIN` to the frontend, with automatic certificates |
 | `backend/Dockerfile` | Python 3.11; copies `app/`, `resources/`, `config/` and `alembic/`; starts Uvicorn with `--reload` |
 | `frontend/Dockerfile` | Node 20; starts the Vite development server |

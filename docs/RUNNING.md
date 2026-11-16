@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.9, 16 November 2026 |
+| **Version** | 1.10, 17 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -172,6 +172,19 @@ The Docker database starts empty: import the workbook with `scripts/import_ovuli
 container. `docker-compose.prod.yml` adds a TLS front end (Caddy); `docker-compose.literature.yml` adds the local
 language model (§7).
 
+### The demo stack
+
+For the demo (DEC-107), one command runs everything in Docker on this laptop, with real data and a login per role. Stop the development servers first (ports 8000 and 5174).
+
+```powershell
+scripts\demo.ps1 up       # build, start, import the datasets once, add the logins
+scripts\demo.ps1 reset    # back to a clean demo (the literature model stays downloaded)
+scripts\demo.ps1 down     # stop; the data stays
+scripts\demo.ps1 status
+```
+
+The app is at http://localhost:5174. The logins are `admin`, `demo_lab`, `demo_vet`, `demo_research` and `demo_viewer`; their passwords are generated into `.env.demo` (git-ignored) on the first `up`: the administrator's is `DEMO_ADMIN_PASSWORD`, the others' `DEMO_STAFF_PASSWORD`. The stack runs in production mode and does not touch `.devdb`.
+
 ## 7. Optional: literature assistant
 
 The assistant answers from openly licensed papers; 61 are in `backend/resources/`, and none is loaded until an
@@ -179,7 +192,7 @@ administrator calls `POST /literature/seed`. Answers are generated only when a l
 (Ollama with `qwen2.5:1.5b`; `docker-compose.literature.yml` runs one). Without it the assistant returns the retrieved
 passages.
 
-Docker does not run on this machine, so the local runtime is the way to try it here. Everything stays inside the
+Docker runs on this machine since 17 November (the demo stack above runs the model in Docker). Without Docker, the local runtime is the way to try it. Everything stays inside the
 project, in `.runtime/literature/` (ignored by git):
 
 ```powershell

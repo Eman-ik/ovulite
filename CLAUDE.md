@@ -210,6 +210,10 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
+- **The demo (DEC-106, DEC-107).** Work follows the critical path in PLAN §3, one tested commit per item. The
+  demo runs in Docker (`scripts/demo.ps1`, `docker-compose.demo.yml`), production mode, its own volumes; its
+  secrets are in the git-ignored `.env.demo`. Stop the development servers before `up` (ports 8000, 5174).
+  Pin a new Python package in `backend/requirements-demo.txt` too, or the demo image will not have it.
 - **Review flags (migration 032, DEC-104).** The import's questions on transfers are `review_flags` records;
   `case_metadata.data.review_flags` is the import's own copy and is not read for counts any more. The importer
   adds new questions through `review_flags.sync_from_cases()`, keyed by `source_key()`, which migration 032

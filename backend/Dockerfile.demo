@@ -1,0 +1,20 @@
+# The backend for the demo stack (docker-compose.demo.yml, DEC-107). Python 3.14 and the pinned packages of
+# requirements-demo.txt match the development venv, so the saved models load as they do there. Migrations run on
+# start; no --reload.
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+
+COPY requirements-demo.txt .
+RUN pip install --no-cache-dir -r requirements-demo.txt
+
+COPY app/ ./app/
+COPY resources/ ./resources/
+COPY config/ ./config/
+COPY alembic/ ./alembic/
+COPY alembic.ini ./alembic.ini
+COPY scripts/ ./scripts/
+
+EXPOSE 8000
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

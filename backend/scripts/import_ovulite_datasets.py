@@ -50,7 +50,8 @@ def expected_head() -> str:
     from alembic.script import ScriptDirectory
 
     config = Config()
-    config.set_main_option("script_location", str(ROOT / "backend" / "alembic"))
+    # The backend folder holding this script: <repository>/backend here, /app in the demo container (DEC-107).
+    config.set_main_option("script_location", str(Path(__file__).resolve().parents[1] / "alembic"))
     return ScriptDirectory.from_config(config).get_current_head()
 
 
