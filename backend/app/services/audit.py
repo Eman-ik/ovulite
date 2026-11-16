@@ -211,6 +211,10 @@ AUDITED_TABLES = {
     "pregnancy_checks": "pregnancy_check",
     "protocol_logs": "protocol_log",  # treatments; their edits and voids were not audited before migration 027
     "laboratories": "laboratory",  # sites; audited since migration 028, so a refused save can say who changed one
+    # The frozen embryo bank (migration 029): places, every move (FR3.19) and every thaw.
+    "storage_locations": "storage_location",
+    "embryo_moves": "embryo_move",
+    "embryo_thaws": "embryo_thaw",
     "calving_records": "calving_record",
     "recipient_evaluations": "recipient_evaluation",
     "synchronization_enrollments": "synchronization_enrollment",

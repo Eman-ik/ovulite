@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Integer, Numeric, String, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -10,6 +10,7 @@ from app.models.mixins import VoidableMixin, OrganizationScopedMixin, VersionedM
 
 if TYPE_CHECKING:
     from app.models.embryo_ai_assessment import EmbryoAIAssessment
+    from app.models.embryo_bank import StorageLocation
     from app.models.donor import Donor
     from app.models.embryo_image import EmbryoImage
     from app.models.embryo_observation import EmbryoObservation
@@ -46,6 +47,17 @@ class Embryo(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     status: Mapped[Optional[str]] = mapped_column(String(20))
     discarded_reason: Mapped[Optional[str]] = mapped_column(Text)
 
+    # The frozen embryo bank (migration 029, FR3.16 to FR3.18): how it was frozen, where it is now, whose it is.
+    freezing_method: Mapped[Optional[str]] = mapped_column(String(30))
+    frozen_by_technician_id: Mapped[Optional[int]] = mapped_column(ForeignKey("technicians.technician_id"))
+    straw_label: Mapped[Optional[str]] = mapped_column(String(60))
+    # Set only by a placement or move (app/services/embryo_bank.py), cleared by its thaw; one embryo per straw.
+    storage_location_id: Mapped[Optional[int]] = mapped_column(ForeignKey("storage_locations.location_id"))
+    # The client who owns it; none means the programme. A client-owned embryo names its order line (FR2.55).
+    owner_client_id: Mapped[Optional[int]] = mapped_column(ForeignKey("clients.client_id"))
+    order_line_id: Mapped[Optional[int]] = mapped_column(ForeignKey("client_order_lines.line_id"))
+    storage_end_date: Mapped[Optional[date]] = mapped_column(Date)
+
     notes: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -70,6 +82,12 @@ class Embryo(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
         order_by="EmbryoObservation.day_number",
     )
     transfers: Mapped[list["ETTransfer"]] = relationship(back_populates="embryo")
+    storage_location: Mapped[Optional["StorageLocation"]] = relationship(foreign_keys=[storage_location_id])
+
+    @property
+    def storage_location_label(self) -> Optional[str]:
+        """Where the embryo is in the bank now, e.g. "Tank 1 · Canister 3 · Cane 12 · Straw 2"; None when not in it."""
+        return self.storage_location.label if self.storage_location else None
 
     __table_args__ = (
         CheckConstraint("stage BETWEEN 1 AND 9", name="ck_embryos_stage"),
@@ -80,7 +98,16 @@ class Embryo(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
         ),
         CheckConstraint(
             "status IS NULL OR status IN "
-            "('In Culture', 'Transferable', 'Frozen', 'Assigned', 'Transferred', 'Discarded')",
+            "('In Culture', 'Transferable', 'Frozen', 'Thawed', 'Assigned', 'Transferred', 'Discarded')",
             name="ck_embryos_status",
         ),
+        CheckConstraint(
+            "freezing_method IS NULL OR freezing_method IN "
+            "('Slow freezing', 'Vitrification', 'Direct transfer', 'Other')",
+            name="ck_embryos_freezing_method",
+        ),
+        # Two embryos cannot occupy the same straw position (FR3.16); a voided embryo holds none.
+        Index("uq_embryos_storage_location", "storage_location_id", unique=True,
+              postgresql_where=text("storage_location_id IS NOT NULL AND voided_at IS NULL"),
+              sqlite_where=text("storage_location_id IS NOT NULL AND voided_at IS NULL")),
     )

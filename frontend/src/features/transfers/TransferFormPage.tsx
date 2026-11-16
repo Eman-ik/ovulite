@@ -65,6 +65,22 @@ const emptyForm: FormData = {
   pc1_result: "",
 };
 
+/** The embryos a transfer may use (Transferable, and Thawed after their thaw), and the frozen ones still to thaw. */
+async function loadEmbryos(): Promise<[Embryo[], Embryo[]]> {
+  const [transferable, thawed, frozen] = await Promise.all([
+    fetchAllPages<Embryo>("/embryos/", { status: "Transferable" }),
+    fetchAllPages<Embryo>("/embryos/", { status: "Thawed" }),
+    fetchAllPages<Embryo>("/embryos/", { status: "Frozen" }),
+  ]);
+  return [[...transferable, ...thawed], frozen];
+}
+
+/** Now, as a datetime-local input wants it (the browser's own time zone). */
+function nowForInput(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 export default function TransferFormPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -78,6 +94,11 @@ export default function TransferFormPage() {
   const [readVersion, setReadVersion] = useState<number | null>(null);
   // Embryos the lab marked Transferable, plus, when editing, the transfer's own embryo (already Transferred).
   const [embryos, setEmbryos] = useState<Embryo[]>([]);
+  // Frozen embryos are transferred only after their thaw is recorded (SRS FR3.20, BR3.20, migration 029).
+  const [frozenEmbryos, setFrozenEmbryos] = useState<Embryo[]>([]);
+  const [thaw, setThaw] = useState({ embryo_id: "", thawed_at: nowForInput(), survived: "yes" });
+  const [thawNote, setThawNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [thawing, setThawing] = useState(false);
   const [currentEmbryo, setCurrentEmbryo] = useState<Embryo | null>(null);
   const [embryoLoadError, setEmbryoLoadError] = useState("");
   // Reminders the server attached to a saved transfer (for example a pregnancy with no recorded outcome, FR4.15).
@@ -123,8 +144,8 @@ export default function TransferFormPage() {
         setError(msg);
       });
 
-    fetchAllPages<Embryo>("/embryos/", { status: "Transferable" })
-      .then((rows) => { if (!cancelled) setEmbryos(rows); })
+    loadEmbryos()
+      .then(([ready, frozen]) => { if (!cancelled) { setEmbryos(ready); setFrozenEmbryos(frozen); } })
       .catch((err: unknown) => { if (!cancelled) setEmbryoLoadError(apiErrorDetail(err) ?? "Embryos could not be loaded"); });
 
     return () => {
@@ -481,8 +502,8 @@ export default function TransferFormPage() {
           <CardHeader>
             <CardTitle>Embryo</CardTitle>
             <CardDescription>
-              Choose an embryo the laboratory has recorded as Transferable. Its details come from the lab's record and
-              are not edited here.
+              Choose an embryo the laboratory has recorded as Transferable, or a frozen one once its thaw is recorded
+              below. Its details come from the lab's record and are not edited here.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -503,6 +524,68 @@ export default function TransferFormPage() {
               )}
               {embryoLoadError && <p className="text-xs text-destructive">{embryoLoadError}</p>}
             </div>
+            {frozenEmbryos.length > 0 && (
+              <fieldset className="space-y-3 rounded-md border p-3">
+                <legend className="px-1 text-sm font-medium">Thaw a frozen embryo</legend>
+                <p className="text-xs text-muted-foreground">
+                  A frozen embryo is transferred only after its thaw is recorded (FR3.20). One that survives can then be
+                  chosen above; one that does not is recorded as discarded.
+                </p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="thaw_embryo_id">Frozen embryo</Label>
+                    <Select id="thaw_embryo_id" value={thaw.embryo_id}
+                      onChange={(e) => setThaw((t) => ({ ...t, embryo_id: e.target.value }))}>
+                      <option value="">Choose…</option>
+                      {frozenEmbryos.map((e) => <option key={e.embryo_id} value={e.embryo_id}>{embryoLabel(e)}</option>)}
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="thaw_at">Thawed at</Label>
+                    <Input id="thaw_at" type="datetime-local" value={thaw.thawed_at}
+                      onChange={(e) => setThaw((t) => ({ ...t, thawed_at: e.target.value }))} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="thaw_survived">Survived the thaw</Label>
+                    <Select id="thaw_survived" value={thaw.survived}
+                      onChange={(e) => setThaw((t) => ({ ...t, survived: e.target.value }))}>
+                      <option value="yes">Yes</option>
+                      <option value="no">No: a failed thaw</option>
+                    </Select>
+                  </div>
+                </div>
+                <Button id="thawBtn" type="button" size="sm" variant="outline" disabled={!thaw.embryo_id || !thaw.thawed_at || thawing}
+                  onClick={async () => {
+                    setThawing(true);
+                    setThawNote(null);
+                    try {
+                      const id = Number(thaw.embryo_id);
+                      await api.post(`/embryos/${id}/thaw`, {
+                        thawed_at: new Date(thaw.thawed_at).toISOString(), survived: thaw.survived === "yes",
+                      });
+                      const [ready, frozen] = await loadEmbryos();
+                      setEmbryos(ready);
+                      setFrozenEmbryos(frozen);
+                      setThaw({ embryo_id: "", thawed_at: nowForInput(), survived: "yes" });
+                      if (thaw.survived === "yes") {
+                        setForm((f) => ({ ...f, embryo_id: String(id) }));
+                        setThawNote({ ok: true, text: `Embryo #${id}'s thaw is recorded; it is chosen above.` });
+                      } else {
+                        setThawNote({ ok: true, text: `Recorded as a failed thaw: embryo #${id} is discarded.` });
+                      }
+                    } catch (err: unknown) {
+                      setThawNote({ ok: false, text: apiErrorDetail(err) ?? "The thaw could not be recorded" });
+                    } finally {
+                      setThawing(false);
+                    }
+                  }}>
+                  {thawing ? "Recording…" : "Record thaw"}
+                </Button>
+                {thawNote && (
+                  <p className={`text-xs ${thawNote.ok ? "text-muted-foreground" : "text-destructive"}`}>{thawNote.text}</p>
+                )}
+              </fieldset>
+            )}
             {chosenEmbryo && (
               <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
                 <div><dt className="text-muted-foreground">Donor</dt><dd>{donorTag(chosenEmbryo.donor_id) ?? "Not recorded"}</dd></div>

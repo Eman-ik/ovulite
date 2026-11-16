@@ -125,6 +125,11 @@ class InventoryRow(BaseModel):
     status: Optional[str]
     transfer_id: Optional[int]
     observation_count: int
+    # The bank (migration 029): where it is, "location not recorded" for a frozen embryo with no place (FR3.23),
+    # and whose it is (a client, or the programme).
+    storage_location: Optional[str] = None
+    owner: Optional[str] = None
+    storage_end_date: Optional[date] = None
 
 
 class InventorySummary(BaseModel):

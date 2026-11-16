@@ -307,6 +307,8 @@ export default function LaboratoryPage() {
                       <td className="py-2.5 pr-3 dash-muted">
                         {r.fresh_or_frozen ?? "—"}
                         {r.cane_number && <span className="block text-xs">{r.cane_number}</span>}
+                        {r.storage_location && <span className="block text-xs">{r.storage_location}</span>}
+                        {r.owner && <span className="block text-xs">Owner: {r.owner}</span>}
                       </td>
                       <td className="py-2.5 pr-3">
                         {canWrite && !r.transfer_id ? (
@@ -318,7 +320,8 @@ export default function LaboratoryPage() {
                             }`}
                           >
                             {EMBRYO_STATUSES.map((s) => (
-                              <option key={s} value={s}>
+                              // Thawed is set only by the thaw record (FR3.20), never chosen here.
+                              <option key={s} value={s} disabled={s === "Thawed" && r.status !== "Thawed"}>
                                 {s}
                               </option>
                             ))}

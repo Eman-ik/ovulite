@@ -14,6 +14,7 @@ from app.models.client_order import ClientOrder, ClientOrderLine
 from app.models.insemination import InseminationCheck, InseminationCycle, InseminationTreatment
 from app.models.ivm_batch import IVMBatch
 from app.models.embryo_observation import EmbryoObservation
+from app.models.embryo_bank import EmbryoMove, EmbryoThaw, StorageLocation
 from app.models.opu_session import OPUSession
 from app.models.opu_session_donor import OPUSessionDonor
 from app.models.organization import Organization, OrganizationInvitation, OrganizationMembership
@@ -55,6 +56,9 @@ __all__ = [
     "InseminationCheck",
     "IVMBatch",
     "EmbryoObservation",
+    "EmbryoMove",
+    "EmbryoThaw",
+    "StorageLocation",
     "OPUSession",
     "OPUSessionDonor",
     "Organization",

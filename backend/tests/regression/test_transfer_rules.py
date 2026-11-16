@@ -76,16 +76,20 @@ def test_moving_a_transfer_to_another_embryo_frees_the_first(client, auth_header
 
 
 def test_voiding_a_transfer_frees_its_embryo_as_it_was(client, auth_headers, db_session):
-    """A fresh embryo goes back to Transferable, a frozen one to Frozen: the transfer was undone (voided, FR2.47)."""
+    """A fresh embryo goes back to Transferable, a thawed one to Thawed, never Frozen again: the transfer was undone
+    (voided, FR2.47). A frozen embryo is transferred only after its thaw (BR3.20, migration 029)."""
     fresh = _embryo(client, auth_headers)
     frozen = client.post("/embryos/", headers=auth_headers,
                          json={"stage": 7, "grade": 1, "fresh_or_frozen": "Frozen", "status": "Transferable"}).json()["embryo_id"]
+    thawed = client.post(f"/embryos/{frozen}/thaw", headers=auth_headers,
+                         json={"thawed_at": (TODAY - timedelta(days=1)).isoformat() + "T08:00:00+00:00", "survived": True})
+    assert thawed.status_code == 201, thawed.text
     for embryo in (fresh, frozen):
         tr = _transfer(client, auth_headers, _recipient(client, auth_headers), embryo_id=embryo)
         assert client.delete(f"/transfers/{tr['transfer_id']}", headers=auth_headers,
                              params={"reason": "entered in error"}).status_code == 204
     db_session.expire_all()
-    assert (db_session.get(Embryo, fresh).status, db_session.get(Embryo, frozen).status) == ("Transferable", "Frozen")
+    assert (db_session.get(Embryo, fresh).status, db_session.get(Embryo, frozen).status) == ("Transferable", "Thawed")
 
 
 # ── FR4.15, DEC-87 ───────────────────────────────────────────────────────

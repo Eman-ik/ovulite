@@ -12,10 +12,13 @@ EMBRYO_STATUSES = (
     "In Culture",
     "Transferable",
     "Frozen",
+    # Set only by its thaw record (migration 029, FR3.20); never frozen again.
+    "Thawed",
     "Assigned",
     "Transferred",
     "Discarded",
 )
+FREEZING_METHODS = ("Slow freezing", "Vitrification", "Direct transfer", "Other")
 
 
 class EmbryoBase(BaseModel):
@@ -32,6 +35,13 @@ class EmbryoBase(BaseModel):
     status: Optional[str] = None
     discarded_reason: Optional[str] = None
     notes: Optional[str] = None
+    # The frozen embryo bank (migration 029, FR3.17, FR3.18). The place is set by a placement or move, not here.
+    freezing_method: Optional[str] = None
+    frozen_by_technician_id: Optional[int] = None
+    straw_label: Optional[str] = None
+    owner_client_id: Optional[int] = None
+    order_line_id: Optional[int] = None
+    storage_end_date: Optional[date] = None
 
     @field_validator("stage")
     @classmethod
@@ -61,6 +71,13 @@ class EmbryoBase(BaseModel):
             raise ValueError("Must be 'Fresh' or 'Frozen'")
         return v
 
+    @field_validator("freezing_method")
+    @classmethod
+    def validate_freezing_method(cls, v: str | None) -> str | None:
+        if v is not None and v not in FREEZING_METHODS:
+            raise ValueError(f"Freezing method must be one of: {', '.join(FREEZING_METHODS)}")
+        return v
+
 
 class EmbryoCreate(EmbryoBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
@@ -81,11 +98,21 @@ class EmbryoUpdate(BaseModel):
     status: Optional[str] = None
     discarded_reason: Optional[str] = None
     notes: Optional[str] = None
+    # The frozen embryo bank (migration 029, FR3.17, FR3.18). The place is set by a placement or move, not here.
+    freezing_method: Optional[str] = None
+    frozen_by_technician_id: Optional[int] = None
+    straw_label: Optional[str] = None
+    owner_client_id: Optional[int] = None
+    order_line_id: Optional[int] = None
+    storage_end_date: Optional[date] = None
 
 
 class EmbryoResponse(EmbryoBase):
     version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     embryo_id: int
+    # Where it is in the bank now, or null: "location not recorded" for a frozen embryo (FR3.23).
+    storage_location_id: Optional[int] = None
+    storage_location_label: Optional[str] = None
     ai_grade: Optional[int] = None
     ai_viability: Optional[Decimal] = None
     created_at: datetime

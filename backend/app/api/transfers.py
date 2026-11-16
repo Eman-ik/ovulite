@@ -33,6 +33,7 @@ from app.schemas.et_transfer import (
     ETTransferUpdate,
 )
 from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
+from app.services.embryo_bank import check_transferable, link_thaw, released_status
 from app.services.versions import EXPECTED_VERSION, check_version
 from app.services.pregnancy_results import normalize_pregnancy_result
 from app.services.voiding import INCLUDE_VOIDED, VOID_REASON, refuse_while_used, void, voided_view
@@ -238,7 +239,7 @@ def get_transfer(
 def _check_embryo_available(db: Session, embryo_id, organization_id: int, exclude_transfer_id=None) -> None:
     """SRS BR4.2: an embryo already marked Transferred, or already in a transfer record, cannot be transferred again.
 
-    Reserved, Discarded and the thaw rule for frozen embryos are PLAN step 2.2.
+    A frozen embryo needs its thaw recorded first, and a Discarded one is refused (BR3.20, migration 029).
     """
     if embryo_id is None:
         return
@@ -247,6 +248,8 @@ def _check_embryo_available(db: Session, embryo_id, organization_id: int, exclud
     ).first()
     if embryo is not None and embryo.status == "Transferred":
         raise HTTPException(409, "This embryo is already marked Transferred and cannot be transferred again.")
+    # BR3.20 (migration 029): a frozen embryo only after its thaw is recorded; a Discarded one never.
+    check_transferable(db, embryo)
     existing = db.query(ETTransfer).filter(
         ETTransfer.embryo_id == embryo_id, ETTransfer.organization_id == organization_id
     )
@@ -254,6 +257,17 @@ def _check_embryo_available(db: Session, embryo_id, organization_id: int, exclud
         existing = existing.filter(ETTransfer.transfer_id != exclude_transfer_id)
     if existing.first() is not None:
         raise HTTPException(409, "This embryo already has an embryo-transfer record.")
+
+
+def _check_freezing_before(db: Session, embryo_id, et_date, organization_id: int) -> None:
+    """DR-5, FR3.17: a frozen embryo's freezing precedes its transfer."""
+    if embryo_id is None or et_date is None:
+        return
+    frozen_on = db.query(Embryo.freezing_date).filter(Embryo.embryo_id == embryo_id,
+                                                      Embryo.organization_id == organization_id).scalar()
+    if frozen_on is not None and et_date < frozen_on:
+        raise HTTPException(422, f"The transfer is dated before its embryo's freezing ({frozen_on}); freezing comes "
+                                 "first (DR-5).")
 
 
 def _check_recipient_available(db: Session, recipient_id, organization_id: int, on_date,
@@ -266,19 +280,21 @@ def _check_recipient_available(db: Session, recipient_id, organization_id: int, 
     return notice
 
 
-def _mark_embryo_transferred(db: Session, embryo_id, organization_id: int) -> None:
-    """SRS FR4.6: saving a transfer sets its embryo's status to Transferred."""
+def _mark_embryo_transferred(db: Session, embryo_id, organization_id: int, transfer) -> None:
+    """SRS FR4.6: saving a transfer sets its embryo's status to Transferred; its thaw names the transfer (FR3.20)."""
     if embryo_id is None:
         return
     embryo = db.query(Embryo).filter(Embryo.embryo_id == embryo_id, Embryo.organization_id == organization_id).first()
     if embryo is not None and embryo.status != "Transferred":
         embryo.status = "Transferred"
+    link_thaw(db, embryo_id, transfer)
 
 
 def _release_embryo(db: Session, embryo_id, organization_id: int, transfer_id: int) -> None:
     """A transfer moved to another embryo, or deleted, frees the one it named unless another transfer still uses it.
 
-    A frozen embryo goes back to Frozen, a fresh one to Transferable: the transfer that used it was undone.
+    A thawed embryo goes back to Thawed (it is never frozen again), a frozen one with no thaw recorded to Frozen, a fresh
+    one to Transferable: the transfer that used it was undone.
     """
     if embryo_id is None:
         return
@@ -288,7 +304,7 @@ def _release_embryo(db: Session, embryo_id, organization_id: int, transfer_id: i
     ).first()
     embryo = db.query(Embryo).filter(Embryo.embryo_id == embryo_id, Embryo.organization_id == organization_id).first()
     if embryo is not None and still_used is None and embryo.status == "Transferred":
-        embryo.status = "Frozen" if embryo.fresh_or_frozen == "Frozen" else "Transferable"
+        embryo.status = released_status(db, embryo)
 
 
 @router.post("/", response_model=ETTransferResponse, status_code=status.HTTP_201_CREATED)
@@ -300,13 +316,14 @@ def create_transfer(
     """Create a new ET transfer record."""
     _validate_links(db, payload.model_dump(), current_user.organization_id)
     _check_embryo_available(db, payload.embryo_id, current_user.organization_id)
+    _check_freezing_before(db, payload.embryo_id, payload.et_date, current_user.organization_id)
     notice = _check_recipient_available(db, payload.recipient_id, current_user.organization_id, payload.et_date)
     transfer = ETTransfer(
         **payload.model_dump(), organization_id=current_user.organization_id
     )
     db.add(transfer)
     db.flush()
-    _mark_embryo_transferred(db, transfer.embryo_id, current_user.organization_id)
+    _mark_embryo_transferred(db, transfer.embryo_id, current_user.organization_id, transfer)
     _audit_snapshot(db, transfer, current_user, "create")
     db.commit()
     db.refresh(transfer)
@@ -351,6 +368,7 @@ def update_transfer(
     old_embryo = t.embryo_id
     if new_embryo != old_embryo:
         _check_embryo_available(db, new_embryo, current_user.organization_id, transfer_id)
+    _check_freezing_before(db, new_embryo, combined.get("et_date"), current_user.organization_id)
     # Likewise only a change of recipient is checked for availability (FR4.15).
     notice = None
     new_recipient = payload.model_dump(exclude_unset=True).get("recipient_id", t.recipient_id)
@@ -365,7 +383,7 @@ def update_transfer(
     db.flush()
     if new_embryo != old_embryo:
         _release_embryo(db, old_embryo, current_user.organization_id, transfer_id)
-        _mark_embryo_transferred(db, new_embryo, current_user.organization_id)
+        _mark_embryo_transferred(db, new_embryo, current_user.organization_id, t)
     follow_outcome(db, t, before_pc1, reason, current_user)
     db.expire(t, ["recipient", "embryo", "protocol", "technician"])
     _audit_snapshot(db, t, current_user, "correction" if corrections else "update",

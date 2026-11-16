@@ -827,6 +827,8 @@ export type EmbryoStatus =
   | "In Culture"
   | "Transferable"
   | "Frozen"
+  /** Set only by the thaw record (SRS FR3.20, migration 029); never frozen again. */
+  | "Thawed"
   | "Assigned"
   | "Transferred"
   | "Discarded";
@@ -835,6 +837,7 @@ export const EMBRYO_STATUSES: EmbryoStatus[] = [
   "In Culture",
   "Transferable",
   "Frozen",
+  "Thawed",
   "Assigned",
   "Transferred",
   "Discarded",
@@ -875,6 +878,11 @@ export interface InventoryRow {
   status: string | null;
   transfer_id: number | null;
   observation_count: number;
+  /** The bank (migration 029): where it is, "location not recorded" for a frozen embryo without a place (FR3.23). */
+  storage_location?: string | null;
+  /** A client, or "the programme"; null for a fresh embryo. */
+  owner?: string | null;
+  storage_end_date?: string | null;
 }
 
 export interface InventoryResponse {

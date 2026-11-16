@@ -70,7 +70,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 028 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 029 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -210,6 +210,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
+- **Frozen embryo bank (migration 029, DEC-101).** `app/services/embryo_bank.py` holds the rules: a place is set
+  only by `move()` (one embryo per straw, also a partial unique index), a thaw only by `thaw()` (once; Thawed, or
+  Discarded "failed thaw"; never frozen again). Every status change calls `check_status_change()`, and a transfer
+  calls `check_transferable()` (BR3.20) and `_check_freezing_before()`. Thawed is never set by hand. Veterinarians
+  thaw (DEC-82); placing and moving are the lab's.
 - **Record versions (migration 028, DEC-100).** Records people edit have `VersionedMixin` (`version`, also the
   mapper's `version_id_col`). Every update route takes `version: int | None = EXPECTED_VERSION` and calls
   `check_version(db, record, version)` (`app/services/versions.py`) right after loading the record, before anything

@@ -6,7 +6,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_role
+from types import SimpleNamespace
+
+from app.auth.dependencies import ET_WRITE_ROLES, LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
@@ -15,12 +17,18 @@ from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.embryo import EmbryoCreate, EmbryoResponse, EmbryoUpdate
+from app.schemas.embryo_bank import EmbryoBankRecord, EmbryoMoveCreate, EmbryoThawCreate
+from app.services.embryo_bank import (bank_record, check_freezing_date, check_owner, check_status_change,
+                                      leave_bank_if_out, move, thaw)
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
 from app.services.voiding import VOID_REASON, refuse_while_used, void
 
 router = APIRouter()
+
+# Thaws are recorded by the laboratory and by the veterinarians, who thaw at the transfer (DEC-82, SRS §3.3).
+THAW_ROLES = tuple(dict.fromkeys((*LAB_WRITE_ROLES, *ET_WRITE_ROLES)))
 
 
 def _resolve_lab_links(
@@ -92,7 +100,10 @@ def create_embryo(
     values["opu_id"], values["ivf_batch_id"] = _resolve_lab_links(
         db, current_user.organization_id, values["opu_id"], values["ivf_batch_id"]
     )
+    check_status_change(SimpleNamespace(status=None), values.get("status"))
     e = Embryo(**values, organization_id=current_user.organization_id)
+    check_freezing_date(db, e)
+    check_owner(db, e)
     db.add(e)
     db.commit()
     db.refresh(e)
@@ -118,12 +129,61 @@ def update_embryo(
             db, current_user.organization_id,
             values.get("opu_id", e.opu_id), values.get("ivf_batch_id", e.ivf_batch_id),
         )
+    if "status" in values:
+        check_status_change(e, values["status"])
     note_corrections(db, e, values, reason, current_user)
     for key, value in values.items():
         setattr(e, key, value)
+    check_freezing_date(db, e)
+    check_owner(db, e)
+    leave_bank_if_out(e)
     db.commit()
     db.refresh(e)
     return e
+
+
+# ── The frozen embryo bank (migration 029, FR3.16 to FR3.20, FR3.23) ──────────────
+
+def _owned(db: Session, embryo_id: int, user: User) -> Embryo:
+    embryo = db.query(Embryo).filter(Embryo.embryo_id == embryo_id,
+                                     Embryo.organization_id == user.organization_id).first()
+    if embryo is None:
+        raise HTTPException(status_code=404, detail="Embryo not found")
+    return embryo
+
+
+@router.get("/{embryo_id}/bank", response_model=EmbryoBankRecord)
+def embryo_bank_record(embryo_id: int, db: Session = Depends(get_db),
+                       current_user: User = Depends(get_current_user)) -> dict:
+    """Where the embryo is, how and when it was frozen, whose it is, its moves and its thaw. What was never recorded
+    is said so: "location not recorded", "freezing date not recorded" (FR3.23)."""
+    return bank_record(db, _owned(db, embryo_id, current_user))
+
+
+@router.post("/{embryo_id}/moves", response_model=EmbryoBankRecord, status_code=status.HTTP_201_CREATED)
+def move_embryo(embryo_id: int, payload: EmbryoMoveCreate, version: int | None = EXPECTED_VERSION,
+                db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES))) -> dict:
+    """Place a frozen embryo in the bank, or move it to another straw (FR3.16, FR3.19); audited."""
+    embryo = _owned(db, embryo_id, current_user)
+    check_version(db, embryo, version)
+    move(db, embryo, payload.to_location_id, payload.moved_on, payload.technician_id, payload.notes, current_user)
+    db.commit()
+    db.refresh(embryo)
+    return bank_record(db, embryo)
+
+
+@router.post("/{embryo_id}/thaw", response_model=EmbryoBankRecord, status_code=status.HTTP_201_CREATED)
+def thaw_embryo(embryo_id: int, payload: EmbryoThawCreate, version: int | None = EXPECTED_VERSION,
+                db: Session = Depends(get_db), current_user: User = Depends(require_role(*THAW_ROLES))) -> dict:
+    """Record the thaw (FR3.20): the embryo leaves the bank, Thawed if it survived, otherwise Discarded ("failed
+    thaw"). The laboratory and the veterinarians record thaws (DEC-82)."""
+    embryo = _owned(db, embryo_id, current_user)
+    check_version(db, embryo, version)
+    thaw(db, embryo, payload.thawed_at, payload.survived, payload.technician_id, payload.stage, payload.grade,
+         payload.notes, current_user)
+    db.commit()
+    db.refresh(embryo)
+    return bank_record(db, embryo)
 
 
 @router.delete("/{embryo_id}", status_code=status.HTTP_204_NO_CONTENT)

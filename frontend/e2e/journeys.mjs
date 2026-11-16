@@ -292,6 +292,29 @@ check("a save over someone else's newer save is refused, saying who changed it a
 check("the other person's change stands",
   Number((await api("GET", `/transfers/${saved?.transfer_id}`)).data?.cl_measure_mm) === 17);
 
+// The frozen embryo bank (SRS FR3.16 to FR3.20, migration 029): the lab keeps a frozen embryo in a straw (set-up, API);
+// the veterinarian records its thaw on the transfer form, and only then can choose it.
+const straw = await api("POST", "/storage-locations/", { tank: `JOURNEY-${uniqueEt()}`, canister: "C1", cane: "K1", position: "1" });
+const frozenEmbryo = await api("POST", "/embryos/", { stage: 7, grade: 1, fresh_or_frozen: "Frozen", status: "Frozen",
+  freezing_date: iso(-20) }, lab);
+const stored = await api("POST", `/embryos/${frozenEmbryo.data?.embryo_id}/moves`,
+  { to_location_id: straw.data?.location_id, moved_on: iso(-20) }, lab);
+await open("/transfers/new", /New ET Transfer/);
+const frozenId = String(frozenEmbryo.data?.embryo_id);
+await until(async () => await evaluate(`[...(${byId("thaw_embryo_id")}?.options ?? [])].some(o => o.value === '${frozenId}')`));
+check("the transfer form offers the frozen embryo for its thaw, not for the transfer (BR3.20)",
+  stored.status === 201 && !(await evaluate(`[...${byId("embryo_id")}.options].some(o => o.value === '${frozenId}')`)),
+  `${straw.status} ${frozenEmbryo.status} ${stored.status}`);
+await setValue(byId("thaw_embryo_id"), frozenId);
+await evaluate(`${byId("thawBtn")}.click(); true`);
+check("records the thaw, and the thawed embryo is chosen for the transfer (FR3.20)",
+  await waitText(/thaw is recorded; it is chosen above/, 10000)
+  && (await evaluate(`${byId("embryo_id")}.value`)) === frozenId);
+const bank = (await api("GET", `/embryos/${frozenId}/bank`)).data;
+check("the embryo left its straw, which is free again; the thaw names where it came from (FR3.16)",
+  bank?.status === "Thawed" && bank?.thaw?.from_location === straw.data?.label && bank?.location === "out of the bank (Thawed)",
+  JSON.stringify(bank?.thaw ?? bank));
+
 await open("/transfers/new", /New ET Transfer/);
 await until(async () => await evaluate(`[...${byId("recipient_id")}.options].some(o => o.value === '${recipient.data.recipient_id}')`));
 await setValue(byId("et_date"), iso(0));

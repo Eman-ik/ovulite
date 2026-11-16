@@ -58,6 +58,14 @@ ACCESS = {
     "POST /auth/seed": "public",
     "GET /case-timeline/{transfer_id}/timeline": "AEVR",
     "GET /corrections/": "AEVR",  # corrections with their reasons; lab records only for lab readers (FR2.46, 027)
+    # The frozen embryo bank (migration 029): the lab keeps it; veterinarians thaw at the transfer (DEC-82).
+    "GET /storage-locations/": "AER",
+    "POST /storage-locations/": "AE",
+    "PUT /storage-locations/{location_id}": "AE",
+    "DELETE /storage-locations/{location_id}": "AE",
+    "GET /embryos/{embryo_id}/bank": "AEVR",
+    "POST /embryos/{embryo_id}/moves": "AE",
+    "POST /embryos/{embryo_id}/thaw": "AEV",
     "GET /cases/": "AEVR",
     "GET /cases/{transfer_id}": "AEVR",
     "GET /dashboard/ai-summary": "AR",
@@ -282,11 +290,14 @@ def test_viewers_reach_nothing_inside_the_programme():
     assert {op for op, roles in ACCESS.items() if "W" in roles} == VIEWER_MAY
 
 
-VET_IN_LAB = {"GET /embryos/", "GET /embryos/{embryo_id}", "GET /grade/embryo/{embryo_id}/assessments", "GET /grade/model-info"}
+VET_IN_LAB = {"GET /embryos/", "GET /embryos/{embryo_id}", "GET /grade/embryo/{embryo_id}/assessments", "GET /grade/model-info",
+              # The thaw at the transfer, and the frozen embryo's bank record it reads (SRS §3.3, migration 029).
+              "POST /embryos/{embryo_id}/thaw", "GET /embryos/{embryo_id}/bank"}
 
 
 def test_veterinarians_do_no_lab_work():
-    """DEC-82: a veterinarian chooses an embryo and sees its grade for a transfer, and nothing else of the lab."""
+    """DEC-82: a veterinarian chooses an embryo, sees its grade and thaws a frozen one for a transfer, and nothing else
+    of the lab."""
     lab = ("/opu-sessions", "/ivf-batches", "/lab/", "/qc/", "/grade/", "/embryos/")
     reached = {op for op, roles in ACCESS.items() if "V" in roles and op.split(" ", 1)[1].startswith(lab)}
     assert reached == VET_IN_LAB

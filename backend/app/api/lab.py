@@ -51,6 +51,8 @@ from app.schemas.lab import (
 from app.services.update_rules import checked_changes
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.versions import EXPECTED_VERSION, check_version
+from app.services.embryo_bank import OUT_OF_BANK, check_status_change, is_frozen, leave_bank_if_out
+from app.models.client import Client
 
 router = APIRouter()
 
@@ -306,6 +308,7 @@ def inventory(
         )
     } if embryo_ids else {}
 
+    owners = _owners(db, rows)
     return InventoryResponse(
         rows=[
             InventoryRow(
@@ -321,6 +324,7 @@ def inventory(
                 status=e.status,
                 transfer_id=transfers.get(e.embryo_id),
                 observation_count=obs_counts.get(e.embryo_id, 0),
+                **_bank_fields(e, owners),
             )
             for e in rows
         ],
@@ -337,6 +341,25 @@ def inventory(
     )
 
 
+def _owners(db: Session, embryos) -> dict:
+    ids = {e.owner_client_id for e in embryos if e.owner_client_id is not None}
+    return dict(db.query(Client.client_id, Client.name).filter(Client.client_id.in_(ids)).all()) if ids else {}
+
+
+def _bank_fields(embryo, owners: dict) -> dict:
+    """Where a frozen embryo is and whose it is; "location not recorded" when it never got a place (FR3.23)."""
+    frozen = is_frozen(embryo)
+    if embryo.storage_location is not None:
+        place = embryo.storage_location.label
+    elif frozen and embryo.status not in OUT_OF_BANK:
+        place = "location not recorded"
+    else:
+        place = None
+    owner = (owners.get(embryo.owner_client_id, "a client") if embryo.owner_client_id is not None
+             else "the programme" if frozen else None)
+    return {"storage_location": place, "owner": owner, "storage_end_date": embryo.storage_end_date}
+
+
 @router.patch("/embryos/{embryo_id}/status", response_model=InventoryRow)
 def set_status(
     embryo_id: int,
@@ -350,6 +373,7 @@ def set_status(
     is unauditable, and this is the row a later review would need.
     """
     embryo = _owned_embryo(db, embryo_id, current_user.organization_id)
+    check_status_change(embryo, payload.status)
 
     if payload.status == "Discarded" and not (payload.discarded_reason or embryo.discarded_reason):
         raise HTTPException(422, "discarded_reason is required when discarding an embryo")
@@ -365,6 +389,7 @@ def set_status(
         )
 
     embryo.status = payload.status
+    leave_bank_if_out(embryo)
     if payload.discarded_reason is not None:
         embryo.discarded_reason = payload.discarded_reason
     db.commit()
@@ -385,6 +410,7 @@ def set_status(
         observation_count=db.query(EmbryoObservation)
         .filter(EmbryoObservation.embryo_id == embryo_id)
         .count(),
+        **_bank_fields(embryo, _owners(db, [embryo])),
     )
 
 
