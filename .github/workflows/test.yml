@@ -81,6 +81,15 @@ jobs:
       - name: Build
         run: npx vite build
 
+      # The built screens, kept for a week: the browser checks (frontend/e2e/) can run against them on a machine
+      # that cannot build the frontend itself (Windows has blocked the build tool's native file, TEST_PLAN §3).
+      - name: Keep the built frontend
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7
+
   live-api:
     name: Live API checks on PostgreSQL
     runs-on: ubuntu-latest
