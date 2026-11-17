@@ -206,6 +206,53 @@ check("the voided session is kept, with the reason, for administrators only (FR2
   && (await api("GET", "/admin/voided", undefined, lab)).status === 403
   && (voidedList.data?.items ?? []).some((i) => i.kind === "opu_session" && i.id === mistaken.data?.opu_id && i.reason === VOID_REASON));
 
+// The frozen embryo bank (SRS FR3.16–FR3.21, DEC-107 step 9): straw positions added, a client's frozen embryo recorded,
+// placed and moved, and its storage end brought forward so it is listed among those ending soon.
+const bankTank = `QA${uniqueEt()}`;
+const bankDay = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const bankLabel = (straw) => `Tank ${bankTank} · Canister 1 · Cane 1 · Straw ${straw}`;
+await open("/embryos/bank", /Embryo Bank/);
+await clickButton("/Add storage places/");
+await until(async () => await evaluate(`!!${byId("place_tank")}`), 5000);
+await setValue(byId("place_tank"), bankTank);
+await setValue(byId("place_canister"), "1");
+await setValue(byId("place_cane"), "1");
+await setValue(byId("place_positions"), "1-3");
+await clickButton("/^Add the places$/");
+check("adds three straw positions to the bank's list (FR3.16)", await waitText(/3 places added\./, 15000));
+await clickButton("/Record a frozen embryo/");
+await until(async () => await evaluate(`[...(${byId("frz_owner")}?.options ?? [])].length > 1`));
+await setValue(byId("frz_method"), "Vitrification");
+await setValue(byId("frz_straw"), `S-${bankTank}`);
+await setValue(byId("frz_owner"), await evaluate(`[...${byId("frz_owner")}.options].find((o) => o.value)?.value ?? ''`));
+await clickButton("/^Record the frozen embryo$/");
+const bankEmbryoId = (await until(async () => /embryo=\d+/.test(await evaluate("location.search")), 15000))
+  ? Number((await evaluate("location.search")).match(/embryo=(\d+)/)[1]) : null;
+const twoYears = `${Number(bankDay.slice(0, 4)) + 2}${bankDay.slice(4)}`;
+check("records a client's frozen embryo, kept 2 years from its freezing unless set otherwise (FR3.17, FR3.18)",
+  bankEmbryoId != null && (await api("GET", `/embryos/${bankEmbryoId}`, undefined, lab)).data?.storage_end_date === twoYears, bankEmbryoId);
+await until(async () => await evaluate(`[...(${byId("bank_place")}?.options ?? [])].some((o) => o.text === ${JSON.stringify(bankLabel(1))})`));
+await setValue(byId("bank_place"), await evaluate(`[...${byId("bank_place")}.options].find((o) => o.text === ${JSON.stringify(bankLabel(1))})?.value ?? ''`));
+await clickButton("/^Place it$/");
+const mapCell = (straw) => evaluate(`document.querySelector('[data-place=${JSON.stringify(JSON.stringify(bankLabel(straw))).slice(1, -1)}]')?.textContent ?? ''`);
+check("places it in a straw: the move is recorded and the map shows it there (FR3.16, FR3.19)",
+  await until(async () => (await mapCell(1)).includes(`#${bankEmbryoId}`) && /placed at Tank/.test(await text()), 15000), await mapCell(1));
+await until(async () => await evaluate(`[...(${byId("bank_place")}?.options ?? [])].some((o) => o.text === ${JSON.stringify(bankLabel(2))})`));
+await setValue(byId("bank_place"), await evaluate(`[...${byId("bank_place")}.options].find((o) => o.text === ${JSON.stringify(bankLabel(2))})?.value ?? ''`));
+await clickButton("/^Record the move$/");
+check("moves it to another straw, kept as from and to; the first straw is free again (FR3.19)",
+  await until(async () => (await mapCell(2)).includes(`#${bankEmbryoId}`) && /free/.test(await mapCell(1))
+    && new RegExp(`from ${bankLabel(1)} to ${bankLabel(2)}`).test(await text()), 15000), await mapCell(2));
+// Bringing the storage end forward changes a recorded date: the page asks why (a correction, FR2.46).
+const soon = new Date(Date.parse(bankDay) + 10 * DAY).toISOString().slice(0, 10);
+await evaluate(`window.prompt = () => "the client asked to collect it sooner"; true`);
+await setValue(byId("bank_end"), soon);
+await clickButton("/^Save owner and storage$/");
+const endingList = () => evaluate(`document.querySelector('[aria-label="Storage ending"]')?.textContent ?? ''`);
+check("brings its storage end forward (asked why) and it is listed among those ending within 60 days (FR3.21)",
+  await until(async () => new RegExp(`#${bankEmbryoId}[\\s\\S]*in 10 days`).test(await endingList()), 15000), await endingList());
+await shot("1b_embryologist_bank");
+
 // ── 2. The veterinarian ───────────────────────────────────────────────────
 journey = "Veterinarian";
 refused.length = 0;

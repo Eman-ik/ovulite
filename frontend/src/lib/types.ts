@@ -157,6 +157,17 @@ export interface Embryo {
   freezing_date: string | null;
   /** In Culture, Transferable, Assigned, Transferred or Discarded. Saving a transfer sets Transferred (FR4.6). */
   status?: string | null;
+  /** Sent back as ?version= when saving (SRS REL-8, migration 028). */
+  version?: number;
+  // The frozen embryo bank (migration 029, FR3.16–FR3.18). The place is set only by placing or moving the embryo.
+  freezing_method?: string | null;
+  frozen_by_technician_id?: number | null;
+  straw_label?: string | null;
+  owner_client_id?: number | null;
+  order_line_id?: number | null;
+  storage_end_date?: string | null;
+  storage_location_id?: number | null;
+  storage_location_label?: string | null;
   ai_grade: number | null;
   ai_viability: number | null;
   notes: string | null;

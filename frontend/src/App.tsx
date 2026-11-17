@@ -58,6 +58,7 @@ const IvfBatchesPage = lazy(() => import("@/features/lab/IvfBatchPages").then((m
 const IvfBatchDetailPage = lazy(() => import("@/features/lab/IvfBatchPages").then((m) => ({ default: m.IvfBatchDetailPage })));
 const EmbryosPage = lazy(() => import("@/features/embryos/EmbryoPages").then((m) => ({ default: m.EmbryosPage })));
 const EmbryoDetailPage = lazy(() => import("@/features/embryos/EmbryoPages").then((m) => ({ default: m.EmbryoDetailPage })));
+const EmbryoBankPage = lazy(() => import("@/features/embryos/EmbryoBankPage").then((m) => ({ default: m.EmbryoBankPage })));
 const PregnancyWorklistPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyWorklistPage })));
 const PregnancyCalendarPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyCalendarPage })));
 const PregnancyDetailPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyDetailPage })));
@@ -157,6 +158,7 @@ function App() {
                       <Route path="/lab/oocytes" element={gate(<OocyteProcessingPage />, "canEnterLabData", "oocyte assessment")} />
                       <Route path="/lab/manage" element={gate(<OPUIVFPage />, "canEnterLabData", "editing OPU and IVF records")} />
                       <Route path="/embryos" element={<EmbryosPage />} />
+                      <Route path="/embryos/bank" element={<EmbryoBankPage />} />
                       <Route path="/embryos/:embryoId" element={<EmbryoDetailPage />} />
                       <Route path="/quality" element={<RouteByPermission permission="canEnterLabData" otherwise="/quality/issues"><QualityControlPage /></RouteByPermission>} />
                       <Route path="/quality/issues" element={<QualityIssuesPage />} />

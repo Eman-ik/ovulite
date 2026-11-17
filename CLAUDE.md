@@ -244,7 +244,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   only by `move()` (one embryo per straw, also a partial unique index), a thaw only by `thaw()` (once; Thawed, or
   Discarded "failed thaw"; never frozen again). Every status change calls `check_status_change()`, and a transfer
   calls `check_transferable()` (BR3.20) and `_check_freezing_before()`. Thawed is never set by hand. Veterinarians
-  thaw (DEC-82); placing and moving are the lab's.
+  thaw (DEC-82); placing and moving are the lab's. Screens (DEC-107 step 9): **Embryos › Embryo bank**
+  (`features/embryos/EmbryoBankPage.tsx`, `/embryos/bank`, `?embryo=` opens one) and the bank panel on an embryo's
+  page. Say "no thaw recorded", never "not thawed": the 468 imported frozen embryos were thawed with no record.
 - **Record versions (migration 028, DEC-100).** Records people edit have `VersionedMixin` (`version`, also the
   mapper's `version_id_col`). Every update route takes `version: int | None = EXPECTED_VERSION` and calls
   `check_version(db, record, version)` (`app/services/versions.py`) right after loading the record, before anything

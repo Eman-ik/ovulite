@@ -1,0 +1,610 @@
+import { useMemo, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { AlertTriangle, Archive, CalendarClock, MapPin, Plus, Snowflake } from "lucide-react";
+import api, { fetchAllPages } from "@/lib/api";
+import { useAuth } from "@/contexts/auth";
+import { getPermissions } from "@/lib/roleRoutes";
+import { invalidateQueries, useApiQuery } from "@/lib/useApiQuery";
+import { useAllClients, useAllDonors, useAllIvfBatches, useAllSires, useAllTechnicians } from "@/lib/resources";
+import { paths } from "@/lib/entityPaths";
+import { fmtDate } from "@/lib/format";
+import type { Embryo } from "@/lib/types";
+import { DataTable, type Column } from "@/components/common/DataTable";
+import { EntityLink } from "@/components/common/EntityLink";
+import { Field } from "@/components/common/FormField";
+import { MetricCard } from "@/components/common/MetricCard";
+import { PageHeader } from "@/components/common/PageHeader";
+import { DetailList, Panel } from "@/components/common/Panel";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/states";
+
+/**
+ * The frozen embryo bank (SRS FR3.16–FR3.21; migration 029, DEC-101; DEC-107 step 9). Where each frozen embryo is, how
+ * it was frozen, whose it is and until when it is kept. The server holds every rule (`app/services/embryo_bank.py`):
+ * a place is set only by placing or moving the embryo, one embryo per straw; an embryo leaves the bank only by its
+ * thaw, recorded on the transfer form; a client's embryo keeps its order line and storage end date; nothing is
+ * discarded automatically (BR3.21). The laboratory writes; administrators and researchers read with it.
+ */
+
+interface Place {
+  location_id: number;
+  tank: string;
+  canister: string;
+  cane: string;
+  position: string;
+  label: string;
+  active: boolean;
+  version?: number;
+  embryo_id: number | null;
+}
+interface BankRecord {
+  embryo_id: number;
+  status: string | null;
+  location: string;
+  freezing: string;
+  straw_label: string | null;
+  owner: string;
+  owner_client_id: number | null;
+  order_line_id: number | null;
+  storage_end_date: string | null;
+  moves: { move_id: number; from_location: string | null; to_location: string; moved_on: string; recorded_by: string | null; notes: string | null }[];
+  thaw: { thawed_at: string; survived: boolean; stage: number | null; grade: number | null; recorded_by?: string | null; notes: string | null } | null;
+}
+interface LineChoice { line_id: number; order_id: number; label: string }
+
+const FREEZING_METHODS = ["Slow freezing", "Vitrification", "Direct transfer", "Other"] as const;
+const control = "h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]";
+const button = "inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03] disabled:opacity-50";
+const small = "rounded-lg px-2.5 py-1 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]";
+
+function localToday(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+const daysUntil = (day: string) => Math.round((Date.parse(day) - Date.parse(localToday())) / 86_400_000);
+
+function errorText(err: unknown): string {
+  const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    const first = detail[0] as { msg?: string };
+    if (first?.msg) return first.msg.replace(/^Value error, /, "");
+  }
+  return err instanceof Error ? err.message : "The request failed";
+}
+
+/** The storage end date with what it means today: a past date or one inside the window is marked. */
+function StorageEnd({ day, windowDays = 60 }: { day: string | null | undefined; windowDays?: number }) {
+  if (!day) return <span className="text-[#3F4758]">Not set</span>;
+  const left = daysUntil(day);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      {fmtDate(day)}
+      {left < 0 ? <StatusBadge tone="danger">{-left} days past</StatusBadge>
+        : left <= windowDays ? <StatusBadge tone="warning">in {left} days</StatusBadge> : null}
+    </span>
+  );
+}
+
+/** A client's order lines, for choosing which one a client-owned embryo belongs to (FR2.55, FR3.18). */
+function useClientLines(clientId: number | null) {
+  return useApiQuery<LineChoice[]>(clientId ? `bank:lines:${clientId}` : null, async (signal) => {
+    const orders = await fetchAllPages<{ order_id: number; code: string | null }>("/orders/", { client_id: clientId }, 100, 10, signal);
+    const details = await Promise.all(orders.map((o) => api.get<{ lines: { line_id: number; line_number: number | null; line_type_recorded: string | null }[] }>(
+      `/orders/${o.order_id}`, { signal }).then((r) => ({ order: o, lines: r.data.lines }))));
+    return details.flatMap(({ order, lines }) => lines.map((l) => ({
+      line_id: l.line_id, order_id: order.order_id,
+      label: `${order.code ?? `Order ${order.order_id}`} · ${l.line_number != null ? `line ${l.line_number}` : `line record ${l.line_id}`}${l.line_type_recorded ? ` (${l.line_type_recorded})` : ""}`,
+    })));
+  });
+}
+
+export function EmbryoBankPage() {
+  const { user } = useAuth();
+  const canWrite = getPermissions(user?.role).canEnterLabData;
+  const [search, setSearch] = useSearchParams();
+  const selected = Number(search.get("embryo")) || null;
+  const embryos = useApiQuery<Embryo[]>("bank:frozen", (signal) => fetchAllPages<Embryo>("/embryos/", { status: "Frozen" }, 100, 50, signal));
+  const places = useApiQuery<Place[]>("bank:places", (signal) => api.get<Place[]>("/storage-locations/", { signal }).then((r) => r.data));
+  const donors = useAllDonors();
+  const sires = useAllSires();
+  const clients = useAllClients();
+  const [form, setForm] = useState<"record" | "places" | null>(null);
+  const [windowDays, setWindowDays] = useState(60);
+
+  const donorTag = useMemo(() => new Map((donors.data ?? []).map((d) => [d.donor_id, d.tag_id])), [donors.data]);
+  const sireName = useMemo(() => new Map((sires.data ?? []).map((s) => [s.sire_id, s.name])), [sires.data]);
+  const clientName = useMemo(() => new Map((clients.data ?? []).map((c) => [c.client_id, c.name])), [clients.data]);
+  const frozen = embryos.data;
+  const loading = embryos.loading && !frozen;
+  const active = (places.data ?? []).filter((p) => p.active);
+  const ending = (frozen ?? []).filter((e) => e.storage_end_date && daysUntil(e.storage_end_date) <= windowDays)
+    .sort((a, b) => (a.storage_end_date! < b.storage_end_date! ? -1 : 1));
+  const refresh = () => { invalidateQueries("bank:"); invalidateQueries("list:embryos"); embryos.reload(); places.reload(); };
+  const open = (id: number | null) => setSearch(id ? { embryo: String(id) } : {});
+
+  const owner = (e: Embryo) => (e.owner_client_id
+    ? <EntityLink to={paths.client(e.owner_client_id)}>{clientName.get(e.owner_client_id) ?? `Client ${e.owner_client_id}`}</EntityLink>
+    : "The programme");
+  const columns: Column<Embryo>[] = [
+    { key: "embryo", header: "Embryo", value: (e) => e.embryo_id, cell: (e) => <Link className="font-medium underline-offset-4 hover:underline" to={`/embryos/bank?embryo=${e.embryo_id}`}>#{e.embryo_id}</Link> },
+    { key: "pairing", header: "Donor × sire", value: (e) => [e.donor_id && donorTag.get(e.donor_id), e.sire_id && sireName.get(e.sire_id)].filter(Boolean).join(" × ") || null },
+    { key: "grade", header: "Stage / grade", value: (e) => `${e.stage ?? "—"} / ${e.grade ?? "—"}` },
+    { key: "frozen", header: "Frozen on", value: (e) => e.freezing_date, cell: (e) => fmtDate(e.freezing_date) },
+    { key: "method", header: "Method", value: (e) => e.freezing_method },
+    { key: "straw", header: "Straw label", value: (e) => e.straw_label },
+    { key: "place", header: "Place", value: (e) => e.storage_location_label ?? "Not placed",
+      cell: (e) => (e.storage_location_label ?? <StatusBadge tone="warning">Not placed</StatusBadge>) },
+    { key: "owner", header: "Owner", value: (e) => (e.owner_client_id ? clientName.get(e.owner_client_id) ?? `Client ${e.owner_client_id}` : "The programme"), cell: owner },
+    { key: "ends", header: "Storage ends", value: (e) => e.storage_end_date, cell: (e) => <StorageEnd day={e.storage_end_date} windowDays={windowDays} /> },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Clinical & laboratory"
+        title="Embryo Bank"
+        description="Frozen embryos: where each one is, how it was frozen, whose it is and until when it is kept. A place is set only by placing or moving the embryo, one embryo per straw; an embryo leaves the bank only by its thaw, recorded on the transfer form. No embryo is discarded automatically."
+        actions={canWrite ? <>
+          <button type="button" className={button} onClick={() => setForm(form === "record" ? null : "record")}><Snowflake className="h-3.5 w-3.5" aria-hidden /> Record a frozen embryo</button>
+          <button type="button" className={button} onClick={() => setForm(form === "places" ? null : "places")}><Plus className="h-3.5 w-3.5" aria-hidden /> Add storage places</button>
+        </> : undefined}
+      />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Bank figures">
+        <MetricCard label="Frozen embryos in the bank" value={frozen?.length} loading={loading} icon={Snowflake} />
+        <MetricCard label="Not placed yet" value={frozen?.filter((e) => !e.storage_location_id).length} loading={loading} icon={AlertTriangle} detail="Frozen with no straw position recorded" />
+        <MetricCard label="Free places" value={places.data ? active.filter((p) => !p.embryo_id).length : undefined} loading={places.loading && !places.data} icon={MapPin} detail={places.data ? `of ${active.length} on the list` : undefined} />
+        <MetricCard label={`Storage ends within ${windowDays} days`} value={frozen?.filter((e) => e.storage_end_date && daysUntil(e.storage_end_date) >= 0 && daysUntil(e.storage_end_date) <= windowDays).length} loading={loading} icon={CalendarClock} />
+        <MetricCard label="Past their storage end" value={frozen?.filter((e) => e.storage_end_date && daysUntil(e.storage_end_date) < 0).length} loading={loading} icon={Archive} />
+      </div>
+
+      {form === "record" && <RecordFrozenEmbryo onDone={(id) => { setForm(null); refresh(); open(id); }} onCancel={() => setForm(null)} />}
+      {form === "places" && <AddPlaces onDone={() => { refresh(); }} onCancel={() => setForm(null)} />}
+
+      {selected && (
+        <EmbryoBankPanel key={selected} embryoId={selected} places={active} canWrite={canWrite} clients={clients.data ?? []}
+          onChanged={refresh} onClose={() => open(null)} />
+      )}
+
+      <Panel
+        title="Storage ending"
+        description="Embryos whose storage ends soon or has ended, for an administrator to contact the owner (FR3.21). No embryo is discarded automatically."
+        actions={
+          <label className="flex items-center gap-2 text-xs text-[#3F4758]">Within
+            <select aria-label="Days ahead" className={`${control} w-24`} value={windowDays} onChange={(e) => setWindowDays(Number(e.target.value))}>
+              {[30, 60, 90, 180].map((d) => <option key={d} value={d}>{d} days</option>)}
+            </select>
+          </label>
+        }
+      >
+        {ending.length === 0 ? (
+          <p className="text-sm text-[#3F4758]">{loading ? "Loading…" : `No frozen embryo's storage ends within ${windowDays} days, and none has passed its end.`}</p>
+        ) : (
+          <ul className="space-y-1.5 text-sm" aria-label="Storage ending">
+            {ending.map((e) => (
+              <li key={e.embryo_id} className="flex flex-wrap items-center gap-2">
+                <Link className="font-medium underline-offset-4 hover:underline" to={`/embryos/bank?embryo=${e.embryo_id}`}>#{e.embryo_id}</Link>
+                <span>{owner(e)}</span>
+                <StorageEnd day={e.storage_end_date} windowDays={windowDays} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel title="Frozen embryos" description="Every embryo now in the bank. Open one to place or move it, or to record its owner.">
+        <DataTable
+          caption="Frozen embryos"
+          rows={loading ? undefined : frozen}
+          columns={columns}
+          rowKey={(e) => e.embryo_id}
+          rowHref={(e) => `/embryos/bank?embryo=${e.embryo_id}`}
+          loading={loading}
+          error={embryos.error}
+          onRetry={embryos.reload}
+          exportName="ovulite-embryo-bank"
+          initialSort={{ key: "ends", dir: "asc" }}
+          emptyTitle="No frozen embryo is in the bank"
+          emptyDescription={canWrite ? "Record a frozen embryo to start." : undefined}
+        />
+      </Panel>
+
+      <StorageMap places={active} canWrite={canWrite} onChanged={refresh} loading={places.loading && !places.data} error={places.error} />
+    </div>
+  );
+}
+
+// ── One embryo: its record, placing or moving, owner and storage end ────────────────────────────────────────────────
+
+function EmbryoBankPanel({ embryoId, places, canWrite, clients, onChanged, onClose }: {
+  embryoId: number; places: Place[]; canWrite: boolean; clients: { client_id: number; name: string }[];
+  onChanged: () => void; onClose: () => void;
+}) {
+  const record = useApiQuery<BankRecord>(`bank:record:${embryoId}`, (signal) => api.get<BankRecord>(`/embryos/${embryoId}/bank`, { signal }).then((r) => r.data));
+  const embryo = useApiQuery<Embryo>(`bank:embryo:${embryoId}`, (signal) => api.get<Embryo>(`/embryos/${embryoId}`, { signal }).then((r) => r.data));
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const r = record.data;
+  const e = embryo.data;
+  const lines = useClientLines(r?.owner_client_id ?? null);
+  const line = lines.data?.find((l) => l.line_id === r?.order_line_id);
+  const reload = () => { invalidateQueries("bank:lines:"); record.reload(); embryo.reload(); onChanged(); };
+  const inBank = r?.status === "Frozen";
+
+  return (
+    <Panel
+      title={`Embryo #${embryoId}`}
+      description={r ? `${r.status ?? "Status not recorded"} · ${r.location}` : undefined}
+      actions={<>
+        <EntityLink to={paths.embryo(embryoId)}>Embryo record</EntityLink>
+        <button type="button" className={small} onClick={onClose}>Close</button>
+      </>}
+    >
+      <div aria-label="Embryo in the bank" className="space-y-4">
+        {record.error && <p role="alert" className="text-sm text-[#9d3730]">{record.error}</p>}
+        {!r ? <LoadingSkeleton rows={4} label="Loading the embryo's bank record" /> : (
+          <>
+            <DetailList
+              columns={3}
+              items={[
+                { label: "Place", value: r.location },
+                { label: "Freezing", value: r.freezing },
+                { label: "Straw label", value: r.straw_label },
+                { label: "Owner", value: r.owner },
+                { label: "Order line", value: r.order_line_id
+                  ? (line ? <EntityLink to={paths.order(line.order_id)}>{line.label}</EntityLink> : `Line record ${r.order_line_id}`)
+                  : null },
+                { label: "Storage ends", value: <StorageEnd day={r.storage_end_date} /> },
+              ]}
+            />
+            <div>
+              <h3 className="text-sm font-semibold">Moves ({r.moves.length})</h3>
+              {r.moves.length === 0 ? <p className="text-sm text-[#3F4758]">Never placed in the bank.</p> : (
+                <ul className="mt-1 space-y-1 text-sm" aria-label="Moves">
+                  {r.moves.map((m) => (
+                    <li key={m.move_id}>
+                      {fmtDate(m.moved_on)}: {m.from_location ? `from ${m.from_location} to ${m.to_location}` : `placed at ${m.to_location}`}
+                      {m.recorded_by ? <span className="text-[#3F4758]"> · recorded by {m.recorded_by}</span> : null}
+                      {m.notes ? <span className="text-[#3F4758]"> · {m.notes}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {r.thaw && (
+              <p className="text-sm">
+                Thawed {fmtDate(r.thaw.thawed_at)}: {r.thaw.survived ? "survived" : "did not survive (discarded)"}
+                {r.thaw.stage != null ? `, stage ${r.thaw.stage}` : ""}{r.thaw.grade != null ? `, grade ${r.thaw.grade}` : ""}
+              </p>
+            )}
+          </>
+        )}
+        {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+        {note && <p role="status" className="text-sm text-[#3F4758]">{note}</p>}
+        {canWrite && inBank && e && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <PlaceOrMove embryo={e} places={places} onDone={(text) => { setError(""); setNote(text); reload(); }} onError={setError} />
+            <OwnerForm embryo={e} clients={clients} onDone={(text) => { setError(""); setNote(text); reload(); }} onError={setError} />
+          </div>
+        )}
+        {inBank && <p className="text-xs text-[#3F4758]">The thaw is recorded on the transfer form, when the embryo is chosen for a transfer (FR3.20).</p>}
+      </div>
+    </Panel>
+  );
+}
+
+function PlaceOrMove({ embryo, places, onDone, onError }: { embryo: Embryo; places: Place[]; onDone: (t: string) => void; onError: (m: string) => void }) {
+  const free = places.filter((p) => !p.embryo_id);
+  const [to, setTo] = useState("");
+  const [on, setOn] = useState(localToday());
+  const [notes, setNotes] = useState("");
+  const placed = Boolean(embryo.storage_location_id);
+  const save = async (ev: FormEvent) => {
+    ev.preventDefault();
+    try {
+      await api.post(`/embryos/${embryo.embryo_id}/moves`, { to_location_id: Number(to), moved_on: on, notes: notes.trim() || null },
+        { params: { version: embryo.version } });
+      const label = free.find((p) => String(p.location_id) === to)?.label ?? "the new place";
+      onDone(placed ? `Moved to ${label}.` : `Placed at ${label}.`);
+      setTo("");
+      setNotes("");
+    } catch (err) {
+      onError(errorText(err));
+    }
+  };
+  return (
+    <form onSubmit={save} className="space-y-2 rounded-xl border border-[var(--border)] p-3" aria-label={placed ? "Move the embryo" : "Place the embryo"}>
+      <h3 className="text-sm font-semibold">{placed ? "Move to another straw" : "Place in the bank"}</h3>
+      <Field label="Free place" required hint={free.length === 0 ? "No free place on the list: add storage places first." : undefined}>
+        <select id="bank_place" className={control} value={to} onChange={(ev) => setTo(ev.target.value)} required>
+          <option value="">Choose a free place</option>
+          {free.map((p) => <option key={p.location_id} value={p.location_id}>{p.label}</option>)}
+        </select>
+      </Field>
+      <Field label={placed ? "Moved on" : "Placed on"} required>
+        <input id="bank_moved_on" type="date" className={control} value={on} max={localToday()} onChange={(ev) => setOn(ev.target.value)} required />
+      </Field>
+      <Field label="Notes"><input className={control} value={notes} onChange={(ev) => setNotes(ev.target.value)} /></Field>
+      <button type="submit" className={button} disabled={!to}>{placed ? "Record the move" : "Place it"}</button>
+    </form>
+  );
+}
+
+function OwnerForm({ embryo, clients, onDone, onError }: {
+  embryo: Embryo; clients: { client_id: number; name: string }[]; onDone: (t: string) => void; onError: (m: string) => void;
+}) {
+  const [ownerId, setOwnerId] = useState(embryo.owner_client_id ? String(embryo.owner_client_id) : "");
+  const [lineId, setLineId] = useState(embryo.order_line_id ? String(embryo.order_line_id) : "");
+  const [end, setEnd] = useState(embryo.storage_end_date ?? "");
+  const lines = useClientLines(ownerId ? Number(ownerId) : null);
+  const save = async (ev: FormEvent) => {
+    ev.preventDefault();
+    try {
+      await api.put(`/embryos/${embryo.embryo_id}`, {
+        owner_client_id: ownerId ? Number(ownerId) : null,
+        order_line_id: ownerId && lineId ? Number(lineId) : null,
+        storage_end_date: ownerId ? (end || null) : null,
+      }, { params: { version: embryo.version } });
+      onDone("Owner and storage saved.");
+    } catch (err) {
+      onError(errorText(err));
+    }
+  };
+  return (
+    <form onSubmit={save} className="space-y-2 rounded-xl border border-[var(--border)] p-3" aria-label="Owner and storage">
+      <h3 className="text-sm font-semibold">Owner and storage end</h3>
+      <Field label="Owner">
+        <select id="bank_owner" className={control} value={ownerId} onChange={(ev) => { setOwnerId(ev.target.value); setLineId(""); }}>
+          <option value="">The programme</option>
+          {clients.map((c) => <option key={c.client_id} value={c.client_id}>{c.name}</option>)}
+        </select>
+      </Field>
+      {ownerId && (
+        <>
+          <Field label="Order line" hint={lines.data && lines.data.length === 0 ? "This client has no order on record." : "The order this embryo belongs to (FR2.55)."}>
+            <select id="bank_line" className={control} value={lineId} onChange={(ev) => setLineId(ev.target.value)}>
+              <option value="">Not linked to an order</option>
+              {(lines.data ?? []).map((l) => <option key={l.line_id} value={l.line_id}>{l.label}</option>)}
+            </select>
+          </Field>
+          <Field label="Storage ends" hint="Left empty, it is set 2 years after the freezing (FR3.18).">
+            <input id="bank_end" type="date" className={control} value={end} onChange={(ev) => setEnd(ev.target.value)} />
+          </Field>
+        </>
+      )}
+      <button type="submit" className={button}>Save owner and storage</button>
+    </form>
+  );
+}
+
+// ── Recording a frozen embryo, adding places, the map ────────────────────────────────────────────────────────────────
+
+function RecordFrozenEmbryo({ onDone, onCancel }: { onDone: (id: number) => void; onCancel: () => void }) {
+  const donors = useAllDonors();
+  const sires = useAllSires();
+  const technicians = useAllTechnicians();
+  const batches = useAllIvfBatches();
+  const clients = useAllClients();
+  const [v, setV] = useState({ donor_id: "", sire_id: "", ivf_batch_id: "", stage: "", grade: "", freezing_date: localToday(),
+    freezing_method: "", frozen_by_technician_id: "", straw_label: "", owner_client_id: "", notes: "" });
+  const [error, setError] = useState("");
+  const set = (k: keyof typeof v) => (ev: { target: { value: string } }) => setV((s) => ({ ...s, [k]: ev.target.value }));
+  const id = (s: string) => (s ? Number(s) : null);
+  const save = async (ev: FormEvent) => {
+    ev.preventDefault();
+    try {
+      const { data } = await api.post<Embryo>("/embryos/", {
+        fresh_or_frozen: "Frozen", status: "Frozen", donor_id: id(v.donor_id), sire_id: id(v.sire_id), ivf_batch_id: id(v.ivf_batch_id),
+        stage: id(v.stage), grade: id(v.grade), freezing_date: v.freezing_date, freezing_method: v.freezing_method || null,
+        frozen_by_technician_id: id(v.frozen_by_technician_id), straw_label: v.straw_label.trim() || null,
+        owner_client_id: id(v.owner_client_id), notes: v.notes.trim() || null,
+      });
+      onDone(data.embryo_id);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+  return (
+    <Panel title="Record a frozen embryo" description="Then place it in a free straw. The freezing date follows the IVF batch's date and is not in the future (DR-5).">
+      <form onSubmit={save} className="space-y-3" aria-label="Record a frozen embryo">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Donor">
+            <select id="frz_donor" className={control} value={v.donor_id} onChange={set("donor_id")}>
+              <option value="">Not recorded</option>
+              {(donors.data ?? []).map((d) => <option key={d.donor_id} value={d.donor_id}>{d.tag_id}</option>)}
+            </select>
+          </Field>
+          <Field label="Sire">
+            <select id="frz_sire" className={control} value={v.sire_id} onChange={set("sire_id")}>
+              <option value="">Not recorded</option>
+              {(sires.data ?? []).map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
+            </select>
+          </Field>
+          <Field label="IVF batch">
+            <select className={control} value={v.ivf_batch_id} onChange={set("ivf_batch_id")}>
+              <option value="">Not recorded</option>
+              {(batches.data ?? []).map((b) => (
+                <option key={b.ivf_batch_id} value={b.ivf_batch_id}>
+                  #{b.ivf_batch_id} · {b.ivf_date ? fmtDate(b.ivf_date) : "date not recorded"}{b.opu_donor_tag ? ` · ${b.opu_donor_tag}` : ""}{b.sire_name ? ` × ${b.sire_name}` : ""}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Stage / grade">
+            <div className="flex gap-2">
+              <input id="frz_stage" aria-label="Stage" type="number" min={1} max={9} placeholder="Stage" className={control} value={v.stage} onChange={set("stage")} />
+              <input id="frz_grade" aria-label="Grade" type="number" min={1} max={4} placeholder="Grade" className={control} value={v.grade} onChange={set("grade")} />
+            </div>
+          </Field>
+          <Field label="Frozen on" required>
+            <input id="frz_date" type="date" className={control} value={v.freezing_date} max={localToday()} onChange={set("freezing_date")} required />
+          </Field>
+          <Field label="Method">
+            <select id="frz_method" className={control} value={v.freezing_method} onChange={set("freezing_method")}>
+              <option value="">Not recorded</option>
+              {FREEZING_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </Field>
+          <Field label="Frozen by">
+            <select className={control} value={v.frozen_by_technician_id} onChange={set("frozen_by_technician_id")}>
+              <option value="">Not recorded</option>
+              {(technicians.data ?? []).filter((t) => t.active).map((t) => <option key={t.technician_id} value={t.technician_id}>{t.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Straw label"><input id="frz_straw" className={control} value={v.straw_label} onChange={set("straw_label")} maxLength={60} /></Field>
+          <Field label="Owner" hint="A client's embryo is kept 2 years from its freezing unless set otherwise.">
+            <select id="frz_owner" className={control} value={v.owner_client_id} onChange={set("owner_client_id")}>
+              <option value="">The programme</option>
+              {(clients.data ?? []).map((c) => <option key={c.client_id} value={c.client_id}>{c.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Notes"><input className={control} value={v.notes} onChange={set("notes")} /></Field>
+        </div>
+        {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+        <div className="flex gap-2">
+          <button type="submit" className={button}>Record the frozen embryo</button>
+          <button type="button" className={button} onClick={onCancel}>Cancel</button>
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+/** "1-10", "1, 2, 5" or "A3": the positions to add, at most 50 at once. */
+function positionsOf(text: string): string[] {
+  const out: string[] = [];
+  for (const part of text.split(",").map((p) => p.trim()).filter(Boolean)) {
+    const range = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (range) {
+      for (let n = Number(range[1]); n <= Number(range[2]) && out.length < 50; n += 1) out.push(String(n));
+    } else if (out.length < 50) {
+      out.push(part);
+    }
+  }
+  return out;
+}
+
+function AddPlaces({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+  const [v, setV] = useState({ tank: "", canister: "", cane: "", positions: "" });
+  const [note, setNote] = useState("");
+  const set = (k: keyof typeof v) => (ev: { target: { value: string } }) => setV((s) => ({ ...s, [k]: ev.target.value }));
+  const save = async (ev: FormEvent) => {
+    ev.preventDefault();
+    const wanted = positionsOf(v.positions);
+    let added = 0;
+    const refused: string[] = [];
+    for (const position of wanted) {
+      try {
+        await api.post("/storage-locations/", { tank: v.tank.trim(), canister: v.canister.trim(), cane: v.cane.trim(), position });
+        added += 1;
+      } catch (err) {
+        refused.push(`${position}: ${errorText(err)}`);
+      }
+    }
+    setNote(`${added} place${added === 1 ? "" : "s"} added.${refused.length ? ` Not added: ${refused.join("; ")}` : ""}`);
+    onDone();
+  };
+  return (
+    <Panel title="Add storage places" description="The bank's controlled list: tank, canister, cane (or goblet) and straw position (FR3.16). A place that holds an embryo cannot be removed.">
+      <form onSubmit={save} className="space-y-3" aria-label="Add storage places">
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Field label="Tank" required><input id="place_tank" className={control} value={v.tank} onChange={set("tank")} required maxLength={40} /></Field>
+          <Field label="Canister" required><input id="place_canister" className={control} value={v.canister} onChange={set("canister")} required maxLength={40} /></Field>
+          <Field label="Cane or goblet" required><input id="place_cane" className={control} value={v.cane} onChange={set("cane")} required maxLength={40} /></Field>
+          <Field label="Positions" required hint={'For example "1-10" or "1, 2, 5"; at most 50'}>
+            <input id="place_positions" className={control} value={v.positions} onChange={set("positions")} required />
+          </Field>
+        </div>
+        {note && <p role="status" className="text-sm text-[#3F4758]">{note}</p>}
+        <div className="flex gap-2">
+          <button type="submit" className={button}>Add the places</button>
+          <button type="button" className={button} onClick={onCancel}>Close</button>
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+function StorageMap({ places, canWrite, onChanged, loading, error }: {
+  places: Place[]; canWrite: boolean; onChanged: () => void; loading: boolean; error: string | null;
+}) {
+  const [problem, setProblem] = useState("");
+  const tanks = useMemo(() => {
+    const out = new Map<string, Map<string, Place[]>>();
+    for (const p of places) {
+      const tank = out.get(p.tank) ?? new Map<string, Place[]>();
+      const key = `Canister ${p.canister} · Cane ${p.cane}`;
+      tank.set(key, [...(tank.get(key) ?? []), p]);
+      out.set(p.tank, tank);
+    }
+    return [...out.entries()];
+  }, [places]);
+  const remove = async (p: Place) => {
+    try {
+      await api.delete(`/storage-locations/${p.location_id}`);
+      setProblem("");
+      onChanged();
+    } catch (err) {
+      setProblem(errorText(err));
+    }
+  };
+  return (
+    <Panel title={`Storage places (${places.length})`} description="Each straw position on the list, with the embryo it holds. A free place can be removed from the list; one that holds an embryo cannot.">
+      {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+      {problem && <p role="alert" className="text-sm text-[#9d3730]">{problem}</p>}
+      {loading ? <LoadingSkeleton rows={3} label="Loading storage places" /> : tanks.length === 0 ? (
+        <p className="text-sm text-[#3F4758]">No storage place is on the list yet.{canWrite ? " Add the tank's places to start." : ""}</p>
+      ) : (
+        <div className="space-y-4" aria-label="Storage map">
+          {tanks.map(([tank, canes]) => (
+            <div key={tank}>
+              <h3 className="text-sm font-semibold">Tank {tank}</h3>
+              <div className="mt-1 space-y-1.5">
+                {[...canes.entries()].map(([cane, list]) => (
+                  <div key={cane} className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="w-44 shrink-0 text-[#3F4758]">{cane}</span>
+                    {list.map((p) => (
+                      <span key={p.location_id} data-place={p.label}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 ${p.embryo_id ? "border-[#35748a] bg-[#e6f0f3]" : "border-[var(--border)] bg-white"}`}>
+                        Straw {p.position}:
+                        {p.embryo_id ? <Link className="font-semibold underline-offset-4 hover:underline" to={`/embryos/bank?embryo=${p.embryo_id}`}>#{p.embryo_id}</Link> : <span className="text-[#3F4758]">free</span>}
+                        {canWrite && !p.embryo_id && (
+                          <button type="button" className="ml-0.5 text-[#3F4758] hover:text-[#9d3730]" aria-label={`Remove ${p.label} from the list`} onClick={() => void remove(p)}>×</button>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** The embryo's bank record on its own page (FR3.16–FR3.20), for any role that reads embryos. */
+export function EmbryoBankSummary({ embryoId, canOpenBank }: { embryoId: number; canOpenBank: boolean }) {
+  const record = useApiQuery<BankRecord>(`bank:record:${embryoId}`, (signal) => api.get<BankRecord>(`/embryos/${embryoId}/bank`, { signal }).then((r) => r.data));
+  const r = record.data;
+  return (
+    <Panel title="Embryo bank" description="Where the embryo is kept, how it was frozen, whose it is, its moves and its thaw."
+      actions={canOpenBank && r?.status === "Frozen" ? <Link to={`/embryos/bank?embryo=${embryoId}`} className="text-sm font-medium underline underline-offset-4">Open in the embryo bank</Link> : undefined}>
+      {record.error ? <p role="alert" className="text-sm text-[#9d3730]">{record.error}</p> : !r ? <LoadingSkeleton rows={3} label="Loading the bank record" /> : (
+        <DetailList
+          columns={3}
+          items={[
+            { label: "Place", value: r.location },
+            { label: "Freezing", value: r.freezing },
+            { label: "Owner", value: r.owner },
+            { label: "Storage ends", value: <StorageEnd day={r.storage_end_date} /> },
+            { label: "Moves", value: r.moves.length ? r.moves.map((m) => `${fmtDate(m.moved_on)}: ${m.to_location}`).join("; ") : "None recorded" },
+            // An imported frozen embryo was thawed for its transfer with no thaw record: say "none recorded", not "not thawed".
+            { label: "Thaw", value: r.thaw ? `${fmtDate(r.thaw.thawed_at)}: ${r.thaw.survived ? "survived" : "did not survive"}` : "No thaw recorded" },
+          ]}
+        />
+      )}
+    </Panel>
+  );
+}

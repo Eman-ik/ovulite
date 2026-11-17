@@ -14,6 +14,7 @@ import { useAllDonors, useAllEmbryos, useAllSires, useAllTransfers, useRecord } 
 import type { Embryo, EmbryoTimeline, ETTransferDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { embryoColumns } from "./embryoColumns";
+import { EmbryoBankSummary } from "./EmbryoBankPage";
 import { etLabel } from "@/lib/etNumber";
 
 /**
@@ -165,6 +166,7 @@ export function EmbryoDetailPage() {
           />
         </Panel>
       </div>
+      {(e.fresh_or_frozen === "Frozen" || e.storage_location_id) && <EmbryoBankSummary embryoId={e.embryo_id} canOpenBank />}
       <Panel title="Transfer" description="The transfer that used this embryo, when one is linked.">
         {t ? (
           <DetailList

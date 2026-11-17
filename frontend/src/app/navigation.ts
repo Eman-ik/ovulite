@@ -183,9 +183,14 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Embryos",
         icon: Beaker,
         availability: "connected",
-        summary: "Individually recorded embryos: origin, stage, grade, freezing and transfer.",
+        summary: "Individually recorded embryos: origin, stage, grade, freezing and transfer, and the frozen embryo bank.",
         permission: "canViewLab",
-        keywords: ["embryo", "inventory", "frozen", "cane"],
+        tabs: [
+          { path: "/embryos", label: "Embryos", end: true },
+          // The frozen embryo bank (FR3.16–FR3.21, DEC-107 step 9): places, moves, owners, storage ending.
+          { path: "/embryos/bank", label: "Embryo bank" },
+        ],
+        keywords: ["embryo", "inventory", "frozen", "cane", "bank", "straw", "tank", "storage", "thaw"],
       },
       {
         path: "/recipients",

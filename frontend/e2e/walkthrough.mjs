@@ -28,7 +28,7 @@ const ROLES = [["admin", "admin", process.env.OVULITE_E2E_ADMIN_PASSWORD ?? "ovu
 // Every screen; detail screens use records that exist in the development database.
 const ROUTES = ["/dashboard", "/activity", "/farms", "/farms/site-1", "/clients", "/clients/DZF", "/animals", "/animals/new",
   "/animals/donor-1", "/animals/sire-1", "/orders", "/orders/1", "/insemination", "/insemination/1", "/opu", "/opu/new",
-  "/opu/1", "/lab", "/lab/batches", "/lab/batches/1", "/lab/oocytes", "/lab/manage", "/embryos", "/embryos/1",
+  "/opu/1", "/lab", "/lab/batches", "/lab/batches/1", "/lab/oocytes", "/lab/manage", "/embryos", "/embryos/1", "/embryos/bank",
   "/recipients", "/recipients/1", "/treatments", "/treatments/protocols", "/transfers", "/transfers/manage",
   "/transfers/new", "/transfers/by-et/1", "/transfers/1", "/transfers/1/edit", "/pregnancy", "/pregnancy/calendar",
   "/pregnancy/diagnosis", "/pregnancy/1", "/ai/pregnancy-prediction", "/ai/model-performance", "/ai/embryo-grading",
