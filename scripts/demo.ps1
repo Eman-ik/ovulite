@@ -34,6 +34,29 @@ function Invoke-Compose {
     if ($LASTEXITCODE -ne 0) { throw "docker compose $($args -join ' ') failed (exit $LASTEXITCODE)" }
 }
 
+function Test-DockerEngine {
+    # docker writes "cannot connect" to stderr; under "Stop" Windows PowerShell 5.1 would make that fatal.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try { & docker info --format "{{.ServerVersion}}" *> $null } finally { $ErrorActionPreference = $previous }
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Assert-Docker {
+    # After a restart Docker Desktop is closed; start it and wait for its engine rather than fail.
+    if (Test-DockerEngine) { return }
+    $desktop = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
+    if (-not (Test-Path $desktop)) { throw "Docker is not running and Docker Desktop was not found at $desktop." }
+    Write-Host "Starting Docker Desktop..."
+    Start-Process $desktop
+    $deadline = (Get-Date).AddMinutes(4)
+    while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 5
+        if (Test-DockerEngine) { Write-Host "Docker is running."; return }
+    }
+    throw "Docker Desktop did not start within 4 minutes; start it by hand and run this again."
+}
+
 function Assert-PortsFree {
     foreach ($port in 8000, 5174) {
         $owner = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -81,6 +104,7 @@ if (-not (Test-Path $EnvFile)) {
 
 switch ($Action) {
     "up" {
+        Assert-Docker
         Assert-PortsFree
         Invoke-Compose up -d --build
         Wait-Backend
@@ -90,6 +114,7 @@ switch ($Action) {
         Write-Host "Logins: admin, demo_lab, demo_vet, demo_research, demo_viewer (passwords in .env.demo)."
     }
     "reset" {
+        Assert-Docker
         Invoke-Compose down
         foreach ($volume in "ovulite-demo_demo_pgdata", "ovulite-demo_demo_uploads", "ovulite-demo_demo_runtime") {
             & docker volume rm $volume 2>$null | Out-Null
@@ -97,6 +122,6 @@ switch ($Action) {
         Write-Host "Demo database and uploads wiped."
         & $PSCommandPath up
     }
-    "down" { Invoke-Compose down }
-    "status" { Invoke-Compose ps }
+    "down" { Assert-Docker; Invoke-Compose down }
+    "status" { Assert-Docker; Invoke-Compose ps }
 }
