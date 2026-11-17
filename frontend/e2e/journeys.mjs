@@ -510,9 +510,33 @@ check("no request was refused", refused.length === 0, refused.join(", "));
 // ── 5. The viewer ─────────────────────────────────────────────────────────
 journey = "Viewer";
 refused.length = 0;
+// The public results (SRS FR7.30, DEC-107 step 4): anyone opens /results and sees the computed totals with their counts.
+const tileText = (id) => evaluate(`document.querySelector('[data-figure="${id}"]')?.textContent ?? ''`);
+const published = (await api("GET", "/public/results")).data;
+await open("/results", /First-check pregnancy rate/);
+check("anyone sees the programme's first-check rate with the counts behind it, on the results page (FR7.30)",
+  (await tileText("first-check")).includes(`${published?.first_check?.rate_pct?.toFixed(1)}%`)
+  && (await tileText("first-check")).includes(`of ${published?.first_check?.with_result?.toLocaleString("en-US")} checked`),
+  await tileText("first-check"));
 check("signs in and lands on the welcome page, not the staff screens (SEC-17)", (await signIn("qa_viewer", PASSWORD)) === "/welcome");
 await open("/transfers", null);
 check("is sent back from the transfer records", (await path()) === "/welcome", await path());
+// The viewer's results (SRS FR7.31, DEC-107 step 4): the retained rate too, and a breed filter.
+const viewerData = (await api("GET", "/viewer/results")).data;
+await open("/welcome", /Still pregnant at the second check/);
+check("sees the programme's results, the retained rate included, with their counts (FR7.31)",
+  (await tileText("first-check")).includes(`${viewerData?.first_check?.rate_pct?.toFixed(1)}%`)
+  && /cows pregnant at the first check|fewer than/.test(await tileText("retained")), await tileText("retained"));
+const firstBreed = viewerData?.breeds?.[0] ?? "";
+const breedData = (await api("GET", `/viewer/results?breed=${encodeURIComponent(firstBreed)}`)).data;
+await setValue(byId("vr_breed"), firstBreed);
+check("narrows them to one breed; a group too small to show says so instead of a number (FR7.31, FR7.32)",
+  // Wait for the filtered figures themselves: the unfiltered page can contain the same digits.
+  Boolean(firstBreed) && await until(async () => (breedData?.first_check?.hidden
+    ? /Not shown/.test(await tileText("first-check"))
+    : (await tileText("first-check")).includes(`${breedData?.first_check?.rate_pct?.toFixed(1)}%`))
+    && (await tileText("transfers")).startsWith(`Transfers performed${breedData?.transfers_total?.toLocaleString("en-US")}`), 10000),
+  `${firstBreed}: ${await tileText("first-check")}`);
 // A consultation request (SRS FR1.25, migration 030): the viewer asks; an administrator sees it and marks it handled.
 await open("/welcome", /Request a consultation/);
 const CONSULT = `QA journey: we would like to discuss ${uniqueEt() % 1000} transfers`;

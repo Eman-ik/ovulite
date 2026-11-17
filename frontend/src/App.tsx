@@ -12,6 +12,7 @@ import type { Permission } from "@/lib/roleRoutes";
 
 // Every screen is its own chunk, so the first visit loads only the page it opens.
 const OvuliteLandingPage = lazy(() => import("@/features/landing/OvuliteLandingPage"));
+const PublicResultsPage = lazy(() => import("@/features/landing/PublicResultsPage"));
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
 const SignupPage = lazy(() => import("@/features/auth/SignupPage"));
 const AcceptInvitationPage = lazy(() => import("@/features/auth/AcceptInvitationPage"));
@@ -100,6 +101,8 @@ function App() {
               <Routes>
                 <Route path="/" element={<OvuliteLandingPage />} />
                 <Route path="/landing" element={<OvuliteLandingPage />} />
+                {/* The programme's results for anyone, without signing in (SRS FR7.30, DEC-107 step 4). */}
+                <Route path="/results" element={<PublicResultsPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
                 <Route path="/invite/:token" element={<AcceptInvitationPage />} />

@@ -6,6 +6,7 @@ import { getPermissions } from "@/lib/roleRoutes";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import api from "@/lib/api";
 import { apiErrorDetail } from "@/lib/useApiQuery";
+import { ResultsPanel, type OutsiderResults } from "@/features/landing/ResultsPanel";
 
 interface Consultation {
   request_id: number;
@@ -74,11 +75,52 @@ function ConsultationRequests() {
   );
 }
 
+const field = "mt-1 h-10 w-full rounded-xl border border-white/70 bg-white/80 px-3 text-sm text-[#2E3645]";
+
+/** The viewer's results: the public figures plus retained rate, losses and breeds, by period (SRS FR7.31). */
+function ViewerResults() {
+  const [filters, setFilters] = useState({ from_month: "", to_month: "", breed: "", fresh_or_frozen: "" });
+  const [data, setData] = useState<OutsiderResults | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let stale = false;
+    const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
+    api.get<OutsiderResults>("/viewer/results", { params })
+      .then(({ data: body }) => { if (!stale) { setData(body); setError(""); } })
+      .catch((err: unknown) => { if (!stale) setError(apiErrorDetail(err) ?? "The results could not be loaded."); });
+    return () => { stale = true; };
+  }, [filters]);
+  const set = (key: keyof typeof filters) => (e: { target: { value: string } }) => setFilters({ ...filters, [key]: e.target.value });
+
+  return (
+    <section className="mt-8 space-y-4" aria-label="Your results">
+      <h2 className="text-lg font-medium text-[#2E3645]">The programme's results</h2>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <label className="text-xs text-[#3F4758]">From month<input id="vr_from" type="month" value={filters.from_month} onChange={set("from_month")} className={field} /></label>
+        <label className="text-xs text-[#3F4758]">To month<input id="vr_to" type="month" value={filters.to_month} onChange={set("to_month")} className={field} /></label>
+        <label className="text-xs text-[#3F4758]">Recipient breed
+          <select id="vr_breed" value={filters.breed} onChange={set("breed")} className={field}>
+            <option value="">All breeds</option>
+            {(data?.breeds ?? []).map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
+        </label>
+        <label className="text-xs text-[#3F4758]">Embryo
+          <select id="vr_fresh" value={filters.fresh_or_frozen} onChange={set("fresh_or_frozen")} className={field}>
+            <option value="">Fresh and frozen</option><option>Fresh</option><option>Frozen</option>
+          </select>
+        </label>
+      </div>
+      {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+      {data && <ResultsPanel data={data} viewer />}
+    </section>
+  );
+}
+
 /**
  * Where a viewer lands after signing in. A viewer is an outside prospect (DEC-21): the API refuses them every
  * programme record (PLAN step 2.1), so this page reads none and promises nothing that does not exist. It reads only
- * the viewer's own consultation requests, which they wrote (SRS FR1.25, migration 030). The public results page a
- * viewer will read is PLAN step 5.1.
+ * the viewer's own consultation requests, which they wrote (SRS FR1.25, migration 030), and the programme's results,
+ * which are totals only (/viewer/results, SRS FR7.31, DEC-107 step 4).
  */
 export default function ViewerWelcomePage() {
   const { user, logout } = useAuth();
@@ -88,7 +130,7 @@ export default function ViewerWelcomePage() {
     <div className="relative isolate flex min-h-screen w-full items-center justify-center overflow-hidden px-4 py-10">
       <SilkBackdrop />
       <main
-        className="relative z-10 w-full max-w-[560px] rounded-[36px] p-8 sm:p-10"
+        className="relative z-10 w-full max-w-[1100px] rounded-[36px] p-8 sm:p-10"
         style={{
           background: "rgba(255, 255, 255, 0.74)",
           backdropFilter: "blur(22px) saturate(140%)",
@@ -102,13 +144,13 @@ export default function ViewerWelcomePage() {
           <p>Your account has been approved as a viewer.</p>
           <p>
             Ovulite's transfer, laboratory and animal records are for the programme's own team, so a viewer account does
-            not open them. A page of the programme's published results, for visitors and viewers, is being built; it
-            is not ready yet.
+            not open them. The programme's results below are totals only, counted from its records.
           </p>
           <p className="text-[#3F4758]">
             If you work on the programme, ask an administrator to give your account the role you need.
           </p>
         </div>
+        <ViewerResults />
         <ConsultationRequests />
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <button

@@ -6,6 +6,7 @@
 // Exit code 0: no unexpected failure and no known gap closed. Screenshots and the report go to e2e/out/.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { get } from "node:http";
 import { join } from "node:path";
 
 const OUT = join(import.meta.dirname, "out");
@@ -150,7 +151,7 @@ for (const [role, username, password] of ROLES) {
 await send("Network.clearBrowserCookies");
 await evaluate("localStorage.clear(); sessionStorage.clear(); true");
 const signedOut = [];
-for (const route of ["/", "/login", "/signup", "/dashboard", "/transfers", "/settings/users"]) signedOut.push(await visit("signed-out", route));
+for (const route of ["/", "/results", "/login", "/signup", "/dashboard", "/transfers", "/settings/users"]) signedOut.push(await visit("signed-out", route));
 socket.close();
 chrome.kill();
 await sleep(1000);
@@ -163,7 +164,7 @@ for (const row of visits) {
   // USE-13: a floating assistant was missed once because its position was set in the page's own stylesheet.
   if (row.floating.length) failures.push(`${row.role} ${row.route}: floating button ${row.floating[0]}`);
 }
-for (const row of signedOut.filter((r) => !["/", "/login", "/signup"].includes(r.route))) {
+for (const row of signedOut.filter((r) => !["/", "/results", "/login", "/signup"].includes(r.route))) {
   if (row.path !== "/login") failures.push(`SEC-1 signed-out visit to ${row.route} was not sent to sign-in`);
 }
 for (const row of signedOut) {
@@ -177,6 +178,22 @@ const signedOutText = (route) => signedOut.find((r) => r.route === route).text ?
 // FR7.33: no percentage on the public page, and none of the claims it used to make up.
 const invented = signedOutText("/").match(/\d\s?%|4,400|Grade A|\bconf\b|Hayat|Testimonial|Request Demo|2-min Demo|Learn more|Recipient Matching|Continuous Learning|TabPFN|ResNet18/);
 if (invented) failures.push(`FR7.33 landing page shows "${invented[0]}"`);
+// FR7.30, FR7.33 (DEC-107 step 4): the public results page shows only rates the server computed, with their counts.
+// A plain request with no kept-alive connection: a fetch() socket left open at process.exit() crashes Node on Windows
+// ("UV_HANDLE_CLOSING" assertion), which turned a clean run into exit code 127.
+const getJson = (url) => new Promise((resolve, reject) => get(url, { agent: false }, (res) => {
+  let body = "";
+  res.on("data", (chunk) => (body += chunk));
+  res.on("end", () => { try { resolve(JSON.parse(body)); } catch (error) { reject(error); } });
+}).on("error", reject));
+const published = await getJson(`http://127.0.0.1:${API_PORT}/public/results`);
+const computed = new Set([published.first_check, ...published.monthly.map((m) => m.first_check),
+  ...published.fresh_or_frozen.map((g) => g.first_check)].filter((f) => f.rate_pct != null).map((f) => f.rate_pct.toFixed(1)));
+const shownRates = [...signedOutText("/results").matchAll(/(\d+(?:\.\d+)?)%/g)].map((m) => Number(m[1]).toFixed(1));
+// The chart's rate axis prints 0%, 25%, 50%, 75% and 100% as ticks: those are scale, not figures.
+const notComputed = shownRates.filter((r) => Number(r) % 25 !== 0 && !computed.has(r));
+if (notComputed.length) failures.push(`FR7.33 results page shows rates the server did not compute: ${notComputed.join(", ")}`);
+if (!shownRates.includes(published.first_check.rate_pct?.toFixed(1))) failures.push("FR7.30 results page does not show the first-check rate");
 if (/Forgot password/i.test(signedOutText("/login"))) failures.push("USE-13 dead Forgot password control");
 if (/Terms and Conditions/i.test(signedOutText("/signup"))) failures.push("USE-13 dead Terms and Conditions link");
 const planned = (visits.find((v) => v.role === "admin" && v.route === "/dashboard")?.text ?? "").match(/Client Orders|Decision Support/);  // Artificial Insemination is built (DEC-107 item 2)

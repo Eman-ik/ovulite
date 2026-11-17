@@ -770,6 +770,13 @@ function Header({
 
         <div className="hidden items-center gap-2 sm:flex">
           <button
+            onClick={() => navigate("/results")}
+            className="rounded-full px-4 py-2 text-[13px] font-medium ov-link"
+            style={{ color: "#000000" }}
+          >
+            Our results
+          </button>
+          <button
             onClick={() => navigate("/login")}
             className="rounded-full px-4 py-2 text-[13px] font-medium ov-link"
             style={{ color: "#000000" }}
@@ -823,6 +830,12 @@ function Header({
               </a>
             ))}
             <div className="mt-2 flex gap-2">
+              <button
+                onClick={() => navigate("/results")}
+                className="ov-btn-ghost flex-1 rounded-full py-2.5 text-sm font-semibold"
+              >
+                Our results
+              </button>
               <button
                 onClick={() => navigate("/login")}
                 className="ov-btn-ghost flex-1 rounded-full py-2.5 text-sm font-semibold"

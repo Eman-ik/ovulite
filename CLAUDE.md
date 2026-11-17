@@ -393,6 +393,9 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
 - **Scoping:** `.dash-blue` (dashboard) is now redundant with the global tokens but harmless.
 - **Landing page** keeps its black-text rule and its own scroll character and background story. It shows no figure the
   system did not compute, and claims only what exists (FR7.33); the walkthrough fails on any percentage there.
+  The programme's results are on `/results` (`PublicResultsPage`, linked as "Our results"); there the
+  walkthrough accepts only rates `/public/results` computed (axis ticks aside). The viewer's welcome page uses the
+  same `ResultsPanel` with `/viewer/results`.
 - **Companion character:** removed (below).
 - **Login and signup** share the same light frosted-glass design over the site background. Signup shows the Google button only when `VITE_GOOGLE_CLIENT_ID` is set; login has none.
 - Verified: login, signup, dashboard, cases, laboratory and landing had zero AA failures on the
