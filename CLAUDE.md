@@ -211,6 +211,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
+- **The worklist (DEC-107 step 10, FR4.12, FR4.21).** What is due is decided once, on the server:
+  `app/services/worklist.py` (`GET /vet/worklist`), drawn on Activity & Tasks. Appendix F: a first check due 25 to
+  60 days after the transfer, a recheck overdue after 21 days, a second check listed with no deadline (none is set),
+  lost to follow-up left out. The dashboard's "pregnancy checks due" and `pregnancyDue.ts` use the same window;
+  change them together.
 - **Outsider results (DEC-107 step 3).** `/public/results` (no sign-in) and `/viewer/results` return only
   totals from `app/services/outsider_results.py`, through response models that name every field: add a figure
   there and in the model, never a record or a name. Group figures go through `hide_small()` (FR7.32). The

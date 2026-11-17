@@ -229,6 +229,8 @@ ACCESS = {
     "POST /vet/recipients/{recipient_id}/evaluations": "AV",
     "GET /vet/retention": "AEVR",
     "GET /vet/schedule": "AEVR",
+    # The veterinarian's worklist (FR4.12, FR4.21, DEC-107 step 10); inseminations in it only for their readers.
+    "GET /vet/worklist": "AEVR",
     "POST /vet/transfers/{transfer_id}/calving": "AV",
     "GET /vet/transfers/{transfer_id}/outcome-chain": "AEVR",
     "GET /vet/transfers/{transfer_id}/pregnancy-checks": "AEVR",

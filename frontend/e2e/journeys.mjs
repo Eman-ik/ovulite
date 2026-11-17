@@ -252,6 +252,16 @@ const endingList = () => evaluate(`document.querySelector('[aria-label="Storage 
 check("brings its storage end forward (asked why) and it is listed among those ending within 60 days (FR3.21)",
   await until(async () => new RegExp(`#${bankEmbryoId}[\\s\\S]*in 10 days`).test(await endingList()), 15000), await endingList());
 await shot("1b_embryologist_bank");
+// The worklist for the laboratory: the transfer checks, but no inseminations, which the embryologist does not read.
+await open("/activity", /Pregnancy checks/);
+// The footer names the server's date once the worklist has arrived; read the page only then.
+await waitText(/relative to today's date on the server \(\d/, 15000);
+const labWorklist = await text();
+// The bank's storage-end change above was refused once on purpose (422: the reason is asked for); nothing else may be.
+const labRefusals = refused.filter((r) => !/^(409|422) /.test(r));
+check("reads the worklist without the inseminations part, which this role does not read (FR4.12)",
+  /Pregnancy checks/.test(labWorklist) && !/Inseminations awaiting a check/.test(labWorklist) && labRefusals.length === 0,
+  labRefusals.join(", "));
 
 // ── 2. The veterinarian ───────────────────────────────────────────────────
 journey = "Veterinarian";
@@ -352,6 +362,15 @@ await clickButton("/^Record$/");
 const checks = await until(async () => ((await api("GET", `/vet/transfers/${saved?.transfer_id}/pregnancy-checks`)).data ?? []).length === 1, 10000);
 check("records the check, dated today, as Pregnant", checks);
 await shot("4_vet_check");
+// The worklist (SRS FR4.12, FR4.21; DEC-107 step 10): every check due, from the server, by Appendix F's windows.
+await open("/activity", /Pregnancy checks/);
+await until(async () => await evaluate(`!![...document.querySelectorAll('input')].find((i) => i.placeholder === 'Search')`), 10000);
+await setValue(`[...document.querySelectorAll('input')].find((i) => i.placeholder === 'Search')`, String(etNumber));
+const worklistRow = () => evaluate(`[...document.querySelectorAll('tr')].find((r) => r.textContent.includes(${JSON.stringify(`ET ${etNumber}`)}))?.textContent ?? ''`);
+check("the worklist lists the transfer just found pregnant for its second check, with no invented deadline (FR4.12)",
+  await until(async () => /Second check/.test(await worklistRow()) && /To schedule/.test(await worklistRow()), 15000), await worklistRow());
+check("and the inseminations awaiting a check, kept apart from the transfers (FR4.12)",
+  await waitText(/Inseminations awaiting a check/, 10000));
 
 // Correction with a reason (SRS FR2.46, migration 027): moving the recorded ET date asks why; the case shows the answer.
 const CORRECTION = "the date was copied from the next row";

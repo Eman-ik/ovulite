@@ -18,6 +18,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
+from app.services.worklist import FIRST_CHECK_FROM, FIRST_CHECK_UNTIL
 from app.services.trend_periods import LAB_RESULTS_ARRIVE_WITHIN_DAYS, PC1_RESULTS_ARRIVE_WITHIN_DAYS, still_arriving
 from pathlib import Path
 from typing import Optional
@@ -550,11 +551,13 @@ def _compute_operations(db: Session, org_id: int, f: DashboardFilterValues) -> d
     if f.technician_id:
         transfers_today_q = transfers_today_q.filter(ETTransfer.technician_id == f.technician_id)
 
-    pc_due_start = today - timedelta(days=60)
-    pc_due_end = today - timedelta(days=30)
+    # Appendix F's first-check window, the same as the worklist's (app/services/worklist.py, DEC-107 step 10).
+    pc_due_start = today - timedelta(days=FIRST_CHECK_UNTIL)
+    pc_due_end = today - timedelta(days=FIRST_CHECK_FROM)
     pc_due_q = db.query(ETTransfer).filter(
         ETTransfer.organization_id == org_id,
         ETTransfer.pc1_result.is_(None),
+        ETTransfer.follow_up_lost_on.is_(None),  # takes no check (FR4.20)
         ETTransfer.et_date >= pc_due_start,
         ETTransfer.et_date <= pc_due_end,
     )
@@ -1194,10 +1197,12 @@ def get_pipeline(
             date=t.et_date, detail="Scheduled today",
         ))
 
-    pc_due_start = today - timedelta(days=60)
-    pc_due_end = today - timedelta(days=30)
+    # Appendix F's first-check window, the same as the worklist's (app/services/worklist.py, DEC-107 step 10).
+    pc_due_start = today - timedelta(days=FIRST_CHECK_UNTIL)
+    pc_due_end = today - timedelta(days=FIRST_CHECK_FROM)
     pc_due_q = db.query(ETTransfer).filter(
         ETTransfer.organization_id == org_id, ETTransfer.pc1_result.is_(None),
+        ETTransfer.follow_up_lost_on.is_(None),  # takes no check (FR4.20)
         ETTransfer.et_date >= pc_due_start, ETTransfer.et_date <= pc_due_end,
     )
     if filters.technician_id:

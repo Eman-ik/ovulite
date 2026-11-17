@@ -1,6 +1,5 @@
-import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Beaker, CalendarClock, Dna, FlaskConical, HeartPulse, Microscope, Stethoscope } from "lucide-react";
+import { Beaker, CalendarClock, Dna, FlaskConical, HeartPulse, Microscope, Stethoscope, Syringe } from "lucide-react";
 import api from "@/lib/api";
 import { DataTable } from "@/components/common/DataTable";
 import { EntityLink } from "@/components/common/EntityLink";
@@ -12,20 +11,33 @@ import { useAuth } from "@/contexts/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, fmtDateTime } from "@/lib/format";
-import { checkDue, PC_DUE_WINDOW } from "@/lib/pregnancyDue";
 import { getPermissions, normalizeRole } from "@/lib/roleRoutes";
-import { useAllTransfers, useEnrollments } from "@/lib/resources";
 import { hasOperations, showsTile, type OperationsTile } from "@/features/dashboard/roleScope";
-import type { DashboardOperationsResponse, ScheduledStep, StepState } from "@/lib/types";
+import type { DashboardOperationsResponse } from "@/lib/types";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { etLabel } from "@/lib/etNumber";
 
-interface StepRow extends ScheduledStep {
-  enrollment_id: number;
-  recipient_id: number;
-  recipient_tag: string | null;
-  protocol_name: string | null;
+/**
+ * Activity & Tasks: the veterinarian's worklist (SRS FR4.12, FR4.21; DEC-107 step 10) and today's counts. Every list
+ * comes from `GET /vet/worklist`, computed on the server by Appendix F's windows (`app/services/worklist.py`): the
+ * screen does not decide what is due.
+ */
+
+interface Worklist {
+  today: string;
+  windows: { first_check_from: number; first_check_until: number; recheck_overdue_after: number; insemination_check_due: number;
+    insemination_check_overdue: number; treatment_days_ahead: number };
+  treatments: { enrollment_id: number; recipient_id: number; recipient_tag: string | null; protocol_name: string | null; step_name: string;
+    due_date: string; days_from_today: number; state: string; treatment: string | null; is_transfer_day: boolean }[];
+  transfer_days: { enrollment_id: number; recipient_id: number; recipient_tag: string | null; protocol_name: string | null;
+    transfer_due_date: string; state: "today" | "overdue"; eligibility: string | null }[];
+  checks: { transfer_id: number; et_number: number | null; et_date: string; recipient_id: number | null; recipient_tag: string | null;
+    farm: string | null; days_since_transfer: number; last_check_date: string | null; last_result: string | null;
+    kind: "first" | "recheck" | "second"; state: "due" | "overdue" | "to schedule"; detail: string }[];
+  inseminations: { cycle_id: number; code: string | null; animal_tag: string; client: string | null; insemination_date: string | null;
+    sire: string | null; status: string; days_since: number | null; overdue: boolean }[] | null;
 }
+type Check = Worklist["checks"][number];
 
 interface AuditEvent {
   audit_id: number;
@@ -37,7 +49,10 @@ interface AuditEvent {
   target_id: string | null;
 }
 
-const STATE_TONE: Record<StepState, Tone> = { Overdue: "danger", "Due today": "warning", Upcoming: "info", Done: "neutral" };
+const STEP_TONE: Record<string, Tone> = { Overdue: "danger", "Due today": "warning", Upcoming: "info", Done: "neutral" };
+const CHECK_TONE: Record<Check["state"], Tone> = { overdue: "danger", due: "warning", "to schedule": "info" };
+const CHECK_STATE: Record<Check["state"], string> = { overdue: "Overdue", due: "Due", "to schedule": "To schedule" };
+const CHECK_KIND: Record<Check["kind"], string> = { first: "First check", recheck: "Recheck", second: "Second check" };
 
 export default function ActivityPage() {
   const { user } = useAuth();
@@ -51,43 +66,44 @@ export default function ActivityPage() {
     hasOperations(role) ? `dashboard/operations:${farm ?? ""}` : null,
     (signal) => api.get<DashboardOperationsResponse>("/dashboard/operations", { params: { farm_location: farm }, signal }).then((r) => r.data)
   );
-  const enrolments = useEnrollments("Active");
-  const transfers = useAllTransfers();
+  const work = useApiQuery<Worklist>("vet:worklist", (signal) => api.get<Worklist>("/vet/worklist", { signal }).then((r) => r.data));
   const audit = useApiQuery<{ items: AuditEvent[]; note: string }>(
     permissions.canManageUsers ? "audit:recent" : null,
     (signal) => api.get("/audit/events", { params: { since_days: 7, page_size: 50 }, signal }).then((r) => r.data)
   );
 
-  const steps = useMemo<StepRow[]>(
-    () =>
-      (enrolments.data ?? []).flatMap((e) =>
-        e.steps
-          .filter((s) => s.state !== "Done" && s.days_from_today <= 7)
-          .map((s) => ({ ...s, enrollment_id: e.enrollment_id, recipient_id: e.recipient_id, recipient_tag: e.recipient_tag, protocol_name: e.protocol_name }))
-      ),
-    [enrolments.data]
-  );
-
-  const due = useMemo(
-    () =>
-      (transfers.data ?? [])
-        .filter((t) => !farm || t.farm_location === farm)
-        .map((t) => ({ t, due: checkDue(t) }))
-        .filter((x) => x.due.state === "due" || x.due.state === "overdue"),
-    [transfers.data, farm]
-  );
-
+  const w = work.data;
+  const loading = work.loading && !w;
+  // The topbar's farm narrows the transfer checks, the only list whose records carry a farm.
+  const checks = (w?.checks ?? []).filter((c) => !farm || c.farm === farm);
+  const dueChecks = checks.filter((c) => c.state !== "to schedule");
   const opsData = ops.data;
   const estimated = (k: keyof DashboardOperationsResponse) => (opsData?.estimated_fields.includes(k) ? "Estimated from record dates" : undefined);
+  const recordCheck = (c: Check) => `/pregnancy/diagnosis?transfer=${c.transfer_id}`;
 
   return (
     <div className="space-y-5">
       <PageHeader
         eyebrow="Overview"
         title="Activity & Tasks"
-        description="What needs doing: treatment steps due in the next week, pregnancy checks that are due or overdue, and what is happening today."
+        description="The worklist: treatment steps due this week, transfer days, pregnancy checks due or overdue, second checks to schedule and inseminations awaiting their check. Computed from the records on the server; nothing here is estimated."
         scope={{ farm: true, dates: "Tasks are always relative to today, so the date range does not apply." }}
       />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Today">
+        <MetricCard label="Pregnancy checks due or overdue" value={loading ? undefined : dueChecks.length} loading={loading} icon={Stethoscope}
+          detail={w ? `${dueChecks.filter((c) => c.state === "overdue").length} overdue · ${checks.length - dueChecks.length} second checks to schedule` : undefined} />
+        <MetricCard label="Transfer days due" value={w?.transfer_days.length} loading={loading} icon={HeartPulse}
+          detail={w ? `${w.transfer_days.filter((d) => d.state === "overdue").length} past their day` : undefined} />
+        <MetricCard label="Treatment steps this week" value={w?.treatments.length} loading={loading} icon={CalendarClock}
+          detail={w ? `${w.treatments.filter((s) => s.state === "Overdue").length} overdue` : undefined} />
+        {/* Only once the worklist says this role reads inseminations: while it loads, nothing is shown for them. */}
+        {w?.inseminations && (
+          <MetricCard label="Inseminations awaiting a check" value={w.inseminations.length} icon={Syringe}
+            detail={`${w.inseminations.filter((c) => c.overdue).length} overdue`} />
+        )}
+      </div>
+      {work.error && <p role="alert" className="text-sm text-[#9d3730]">The worklist could not be loaded: {work.error}</p>}
 
       {hasOperations(role) && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -95,65 +111,116 @@ export default function ActivityPage() {
           {tile("ivf_batches_in_culture") && <MetricCard label="IVF batches in culture" value={opsData?.ivf_batches_in_culture} loading={ops.loading} icon={FlaskConical} detail={estimated("ivf_batches_in_culture")} to="/lab/batches" />}
           {tile("embryos_pending_grading") && <MetricCard label="Embryos awaiting grading" value={opsData?.embryos_pending_grading} loading={ops.loading} icon={Beaker} detail={estimated("embryos_pending_grading")} to="/embryos" />}
           {tile("transfers_scheduled_today") && <MetricCard label="Transfers scheduled today" value={opsData?.transfers_scheduled_today} loading={ops.loading} icon={HeartPulse} to="/transfers" />}
-          {tile("pregnancy_checks_due") && <MetricCard label="Pregnancy checks due" value={opsData?.pregnancy_checks_due} loading={ops.loading} icon={Stethoscope} detail={estimated("pregnancy_checks_due")} to="/pregnancy" />}
           {tile("predictions_pending_outcome") && <MetricCard label="Predictions awaiting outcome" value={opsData?.predictions_pending_outcome} loading={ops.loading} icon={Microscope} to={permissions.canViewPredictions ? "/ai/pregnancy-prediction" : undefined} />}
         </div>
       )}
       {ops.error && <p className="text-sm text-[#9d3730]">Today's counts could not be loaded: {ops.error}</p>}
 
       <Panel
+        title="Pregnancy checks"
+        description={w
+          ? `A first check is due ${w.windows.first_check_from} to ${w.windows.first_check_until} days after the transfer and overdue after that; a recheck is overdue ${w.windows.recheck_overdue_after} days after it was recorded (Appendix F). A cow pregnant at the first check is listed for her second check, which has no set day. A transfer lost to follow-up takes no check and is not listed.`
+          : undefined}
+        actions={<Link to="/pregnancy" className="text-xs font-medium underline underline-offset-4">Pregnancy monitoring</Link>}
+      >
+        <DataTable
+          caption="Pregnancy checks"
+          rows={loading ? undefined : checks}
+          loading={loading}
+          error={work.error}
+          onRetry={work.reload}
+          rowKey={(c) => c.transfer_id}
+          rowHref={(c) => paths.transfer(c.transfer_id)}
+          pageSize={10}
+          emptyTitle="No pregnancy check is due"
+          columns={[
+            { key: "state", header: "State", value: (c) => CHECK_STATE[c.state], cell: (c) => <StatusBadge tone={CHECK_TONE[c.state]}>{CHECK_STATE[c.state]}</StatusBadge> },
+            { key: "kind", header: "Check", value: (c) => CHECK_KIND[c.kind] },
+            { key: "transfer", header: "Transfer", value: (c) => c.et_number, cell: (c) => <EntityLink to={paths.transfer(c.transfer_id)}>{etLabel(c)}</EntityLink> },
+            { key: "date", header: "ET date", value: (c) => c.et_date, cell: (c) => fmtDate(c.et_date) },
+            { key: "days", header: "Days since ET", align: "right", value: (c) => c.days_since_transfer },
+            { key: "recipient", header: "Recipient", value: (c) => c.recipient_tag, cell: (c) => <EntityLink mono to={c.recipient_id ? paths.recipient(c.recipient_id) : null}>{c.recipient_tag}</EntityLink> },
+            { key: "farm", header: "Farm", value: (c) => c.farm },
+            { key: "detail", header: "Why", value: (c) => c.detail },
+            ...(permissions.canEnterETData ? [{
+              key: "record", header: "", inert: true,
+              cell: (c: Check) => <Link to={recordCheck(c)} className="text-xs font-semibold underline underline-offset-4">Record a check</Link>,
+            }] : []),
+          ]}
+        />
+      </Panel>
+
+      <Panel
+        title="Transfer days"
+        description="Recipients in synchronisation whose transfer day is today, or has passed with no transfer recorded, with their latest evaluation."
+        actions={permissions.canEnterETData ? <Link to="/transfers/new" className="text-xs font-medium underline underline-offset-4">New transfer</Link> : undefined}
+      >
+        <DataTable
+          caption="Transfer days"
+          rows={loading ? undefined : w?.transfer_days}
+          loading={loading}
+          rowKey={(d) => d.enrollment_id}
+          searchable={false}
+          emptyTitle="No transfer day is due"
+          columns={[
+            { key: "state", header: "State", value: (d) => d.state, cell: (d) => <StatusBadge tone={d.state === "overdue" ? "danger" : "warning"}>{d.state === "overdue" ? "Past its day" : "Today"}</StatusBadge> },
+            { key: "day", header: "Transfer day", value: (d) => d.transfer_due_date, cell: (d) => fmtDate(d.transfer_due_date) },
+            { key: "recipient", header: "Recipient", value: (d) => d.recipient_tag, cell: (d) => <EntityLink mono to={paths.recipient(d.recipient_id)}>{d.recipient_tag}</EntityLink> },
+            { key: "protocol", header: "Protocol", value: (d) => d.protocol_name },
+            { key: "eligibility", header: "Latest evaluation", value: (d) => d.eligibility ?? "Not evaluated" },
+          ]}
+        />
+      </Panel>
+
+      <Panel
         title="Treatment steps"
-        description="Overdue, due today, or due within 7 days, from active synchronisation enrolments."
+        description={`Overdue, due today, or due within ${w?.windows.treatment_days_ahead ?? 7} days, from active synchronisation enrolments.`}
         actions={permissions.canEnterETData ? <Link to="/treatments" className="text-xs font-medium underline underline-offset-4">Open synchronisation</Link> : undefined}
       >
         <DataTable
           caption="Treatment steps due"
-          rows={enrolments.data ? steps : undefined}
-          loading={enrolments.loading}
-          error={enrolments.error}
-          onRetry={enrolments.reload}
-          rowKey={(s) => `${s.enrollment_id}-${s.step_id}`}
+          rows={loading ? undefined : w?.treatments}
+          loading={loading}
+          rowKey={(s) => `${s.enrollment_id}-${s.step_name}-${s.due_date}`}
           initialSort={{ key: "due", dir: "asc" }}
           emptyTitle="Nothing due in the next 7 days"
           columns={[
-            { key: "state", header: "State", value: (s) => s.state, cell: (s) => <StatusBadge tone={STATE_TONE[s.state]}>{s.state}</StatusBadge> },
+            { key: "state", header: "State", value: (s) => s.state, cell: (s) => <StatusBadge tone={STEP_TONE[s.state] ?? "neutral"}>{s.state}</StatusBadge> },
             { key: "due", header: "Due", value: (s) => s.due_date, cell: (s) => fmtDate(s.due_date) },
             { key: "recipient", header: "Recipient", value: (s) => s.recipient_tag, cell: (s) => <EntityLink mono to={paths.recipient(s.recipient_id)}>{s.recipient_tag}</EntityLink> },
             { key: "step", header: "Step", value: (s) => s.step_name },
-            { key: "drug", header: "Treatment", value: (s) => [s.drug_name, s.dosage, s.route].filter(Boolean).join(" · ") || null },
+            { key: "drug", header: "Treatment", value: (s) => s.treatment },
             { key: "protocol", header: "Protocol", value: (s) => s.protocol_name },
             { key: "et", header: "Transfer day", value: (s) => (s.is_transfer_day ? "Yes" : null) },
           ]}
         />
       </Panel>
 
-      <Panel
-        title="Pregnancy checks due or overdue"
-        description={`Transfers with no first-check result, ${PC_DUE_WINDOW.due}–${PC_DUE_WINDOW.overdue} days after transfer (due) or later (overdue). This matches the dashboard's window.`}
-        actions={<Link to="/pregnancy" className="text-xs font-medium underline underline-offset-4">Open worklist</Link>}
-      >
-        <DataTable
-          caption="Pregnancy checks due or overdue"
-          rows={transfers.data ? due : undefined}
-          loading={transfers.loading}
-          error={transfers.error}
-          onRetry={transfers.reload}
-          rowKey={(x) => x.t.transfer_id}
-          rowHref={(x) => paths.pregnancy(x.t.transfer_id)}
-          initialSort={{ key: "days", dir: "desc" }}
-          pageSize={10}
-          emptyTitle="No checks due"
-          columns={[
-            { key: "state", header: "State", value: (x) => x.due.label, cell: (x) => <StatusBadge tone={x.due.state === "overdue" ? "danger" : "warning"}>{x.due.label}</StatusBadge> },
-            { key: "transfer", header: "Transfer", value: (x) => x.t.et_number, cell: (x) => <EntityLink to={paths.transfer(x.t.transfer_id)}>{etLabel(x.t)}</EntityLink> },
-            { key: "date", header: "ET date", value: (x) => x.t.et_date, cell: (x) => fmtDate(x.t.et_date) },
-            { key: "days", header: "Days since ET", align: "right", value: (x) => x.due.days },
-            { key: "recipient", header: "Recipient", value: (x) => x.t.recipient_tag, cell: (x) => <EntityLink mono to={x.t.recipient_id ? paths.recipient(x.t.recipient_id) : null}>{x.t.recipient_tag}</EntityLink> },
-            { key: "farm", header: "Farm", value: (x) => x.t.farm_location },
-            { key: "tech", header: "ET technician", value: (x) => x.t.technician_name },
-          ]}
-        />
-      </Panel>
+      {w?.inseminations && (
+        <Panel
+          title="Inseminations awaiting a check"
+          description={`A check is due ${w.windows.insemination_check_due} days after the insemination and overdue after ${w.windows.insemination_check_overdue}; a recheck is overdue after ${w.windows.recheck_overdue_after} days. Kept apart from embryo transfer.`}
+          actions={<Link to="/insemination" className="text-xs font-medium underline underline-offset-4">Artificial insemination</Link>}
+        >
+          <DataTable
+            caption="Inseminations awaiting a check"
+            rows={w.inseminations}
+            rowKey={(c) => c.cycle_id}
+            rowHref={(c) => `/insemination/${c.cycle_id}`}
+            searchable={false}
+            emptyTitle="No insemination is waiting for its check"
+            columns={[
+              { key: "state", header: "State", value: (c) => (c.overdue ? "Overdue" : c.status), cell: (c) => <StatusBadge tone={c.overdue ? "danger" : "warning"}>{c.overdue ? "Overdue" : c.status === "Recheck" ? "Recheck" : "Due"}</StatusBadge> },
+              { key: "cow", header: "Cow", value: (c) => c.animal_tag },
+              { key: "code", header: "Insemination", value: (c) => c.code ?? `#${c.cycle_id}` },
+              { key: "date", header: "Inseminated", value: (c) => c.insemination_date, cell: (c) => fmtDate(c.insemination_date) },
+              { key: "days", header: "Days since", align: "right", value: (c) => c.days_since },
+              { key: "sire", header: "Sire", value: (c) => c.sire },
+              { key: "client", header: "Client", value: (c) => c.client },
+            ]}
+          />
+        </Panel>
+      )}
 
       {permissions.canManageUsers && (
         <Panel title="Recent record changes" description="The last 7 days of the audit trail." actions={<Link to="/audit" className="text-xs font-medium underline underline-offset-4">Full audit log</Link>}>
@@ -180,7 +247,7 @@ export default function ActivityPage() {
         </Panel>
       )}
       <p className="flex items-center gap-1.5 text-xs text-[#3F4758]">
-        <CalendarClock className="h-3.5 w-3.5" aria-hidden /> Everything on this page is relative to today's date on the server.
+        <CalendarClock className="h-3.5 w-3.5" aria-hidden /> Everything on this page is relative to today's date on the server ({w ? fmtDate(w.today) : "…"}).
       </p>
     </div>
   );

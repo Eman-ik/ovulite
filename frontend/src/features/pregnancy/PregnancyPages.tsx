@@ -36,7 +36,7 @@ const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: "lost", label: "Pregnancy lost" },
 ];
 
-const DUE_TONE: Record<DueState, Tone> = { overdue: "danger", due: "warning", not_yet: "info", has_result: "neutral", undated: "neutral" };
+const DUE_TONE: Record<DueState, Tone> = { overdue: "danger", due: "warning", not_yet: "info", has_result: "neutral", undated: "neutral", lost_to_follow_up: "neutral" };
 
 function matches(t: ETTransferDetail, f: Filter): boolean {
   if (f === "all") return true;

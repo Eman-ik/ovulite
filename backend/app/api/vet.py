@@ -38,6 +38,8 @@ from app.models.synchronization_enrollment import SynchronizationEnrollment
 from app.models.technician import Technician
 from app.models.user import User
 from app.services.synchronization import build_schedule
+from app.services import worklist
+from app.schemas.worklist import WorklistResponse
 from app.schemas.vet import (
     BoardCount,
     CalvingRecordCreate,
@@ -1226,3 +1228,35 @@ def log_treatment(
     db.commit()
     db.refresh(enrollment)
     return _schedule_response(db, enrollment, current_user.organization_id)
+
+
+# ── The veterinarian's worklist (FR4.12, FR4.21; demo critical path step 10, DEC-107) ──────────────
+
+@router.get("/worklist", response_model=WorklistResponse)
+def vet_worklist(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
+    """What is due, from the records: treatment steps, transfer days, pregnancy checks (first, recheck, second) and,
+    for the roles that read them, inseminations awaiting a check. The rules are in app/services/worklist.py."""
+    from app.api import inseminations as ai
+    from app.models.insemination import InseminationCycle
+    from sqlalchemy.orm import selectinload
+
+    org_id, today = current_user.organization_id, date.today()
+    treatments, transfer_days = worklist.schedules(db, org_id, today)
+    cycles_due = None
+    if current_user.role in ai.READ_ROLES:
+        cycles = (db.query(InseminationCycle).options(selectinload(InseminationCycle.checks))
+                  .filter(InseminationCycle.organization_id == org_id, InseminationCycle.decision == "Inseminated").all())
+        names = ai._names(db, cycles)
+        outs = [ai._out(c, names, today) for c in cycles]
+        cycles_due = sorted((o.model_dump() for o in outs if o.status in ("Awaiting check", "Recheck") and o.due),
+                            key=lambda o: (not o["overdue"], -(o["days_since"] or 0)))
+    return {
+        "today": today,
+        "windows": {"first_check_from": worklist.FIRST_CHECK_FROM, "first_check_until": worklist.FIRST_CHECK_UNTIL,
+                    "recheck_overdue_after": worklist.RECHECK_OVERDUE, "insemination_check_due": ai.CHECK_DUE_DAYS,
+                    "insemination_check_overdue": ai.CHECK_OVERDUE_DAYS, "treatment_days_ahead": worklist.TREATMENT_AHEAD},
+        "treatments": treatments,
+        "transfer_days": transfer_days,
+        "checks": worklist.transfer_checks(db, org_id, today),
+        "inseminations": cycles_due,
+    }
