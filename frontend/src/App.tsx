@@ -69,7 +69,7 @@ const LabAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSectio
 const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 const AuditLogPage = lazy(() => import("@/features/settings/AuditLogPage"));
 const ClientOrdersPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.ClientOrdersPage })));
-const InseminationPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.InseminationPage })));
+const InseminationPage = lazy(() => import("@/features/insemination/InseminationPage"));
 const DecisionSupportPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.DecisionSupportPage })));
 
 function gate(node: ReactNode, permission: Permission, what: string) {
@@ -138,8 +138,8 @@ function App() {
                     <Route path="/animals/:animalId" element={<AnimalDetailPage />} />
                     <Route path="/orders" element={<ClientOrdersPage />} />
                     <Route path="/orders/:orderId" element={<ClientOrdersPage />} />
-                    <Route path="/insemination" element={<InseminationPage />} />
-                    <Route path="/insemination/:inseminationId" element={<InseminationPage />} />
+                    <Route path="/insemination" element={<RequirePermission any={["canEnterETData", "canViewAnalytics"]} what="insemination"><InseminationPage /></RequirePermission>} />
+                    <Route path="/insemination/:inseminationId" element={<RequirePermission any={["canEnterETData", "canViewAnalytics"]} what="insemination"><InseminationPage /></RequirePermission>} />
 
                     {/* Clinical & laboratory. The laboratory is for admins, embryologists and researchers;
                         veterinarians do no lab work (DEC-82). */}

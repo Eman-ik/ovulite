@@ -25,7 +25,8 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
   `app.auth.security` (`scripts/seed_dev_accounts.py`) need it too.
 
 - Frontend dev server: **port 5174** (`npm run dev` in `frontend/`).
-- Postgres runs on the host, not in Docker. Docker Desktop does not start in this environment.
+- Postgres runs on the host, not in Docker. Docker Desktop runs here since 17 November; only the demo stack uses it
+  (DEC-107).
 - PostgreSQL **17** is installed (`C:/Program Files/PostgreSQL/17/bin/`, including `pg_dump.exe`); there is no 18
   directory. Its service on 5432 is not the project's database and rejects the documented `ovulite_dev_password`.
 - **The development database is the PostgreSQL cluster in `.devdb/`** inside this folder: port **15460**, 127.0.0.1
@@ -261,7 +262,9 @@ entry to `.claude/launch.json` and use the preview tooling.
 - **Inseminations (migration 024, DEC-96).** `insemination_cycles` (decision Inseminated only with its date; Not
   recorded where the sheet has none), `insemination_treatments`, `insemination_checks` (Open = not pregnant, no
   estimated date). Never counted in transfer rates. The importer holds back the 19 cycles the owner removed
-  (`OWNER_REMOVED_AI`). No API or screen until PLAN 5.4.
+  (`OWNER_REMOVED_AI`). Since DEC-107 item 2: `/inseminations/` and the Artificial Insemination page; a cow that
+  may be pregnant from an insemination is held by `recipient_availability()` too (FR4.35), matched by her record
+  or, for imported cycles, her tag.
 - **Clients (migration 023, DEC-94).** `clients` holds the register's clients; `et_transfers.client_id` and
   `laboratories.client_id` link to them. `customer_id` is the register's *customer* column, a different field:
   never use it as the client. Names are not unique (clients that may be another client stay separate rows until the
@@ -308,7 +311,7 @@ route map and feature matrix.
   StatusBadge/PregnancyBadge, EntityLink, Timeline, states). Record URLs come from `src/lib/entityPaths.ts`.
 - **Reads** use `useApiQuery()` (`src/lib/useApiQuery.ts`); the topbar's farm and date range are
   `useWorkspace()`. A screen that cannot honour them says so through PageHeader `scope`.
-- **Planned modules** (client orders, artificial insemination, decision support) have no backend and render
+- **Planned modules** (client orders, decision support) have no backend and render
   `PlannedFeature`: no sample rows, no buttons that pretend to save. They are hidden from the sidebar and search until
   built (`availability: "planned"`); their URLs still open the notice, and Settings still lists them.
 - **Group rates** (analytics, technicians, farms) go through `GroupRateTable`: rate, 95% Wilson interval, the

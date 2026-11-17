@@ -233,6 +233,11 @@ ACCESS = {
     "POST /vet/transfers/{transfer_id}/pregnancy-checks": "AV",
     "POST /vet/transfers/{transfer_id}/lost-to-follow-up": "AV",  # migration 033, FR4.20
     "DELETE /vet/transfers/{transfer_id}/lost-to-follow-up": "A",  # a correction (FR2.46)
+    "GET /inseminations/": "AVR",  # artificial insemination (FR4.30–FR4.36, DEC-106)
+    "GET /inseminations/rate": "AVR",
+    "GET /inseminations/{cycle_id}": "AVR",
+    "POST /inseminations/": "AV",
+    "POST /inseminations/{cycle_id}/checks": "AV",
     "GET /review-flags/": "AV",  # the review queue (migration 032, FR2.48)
     "POST /review-flags/{flag_id}/answer": "AV",
     "POST /review-flags/{flag_id}/close": "A",

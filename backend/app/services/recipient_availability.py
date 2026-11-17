@@ -8,6 +8,11 @@ used again; the transfer is accepted with a notice asking for the calving or los
 team is asked to confirm the period (docs/review/VET_QUESTIONS.md).
 
 "Latest" is the recipient's latest transfer on or before the date of the new event, so back-dated entry still works.
+
+Inseminations count too (FR4.35): a cow inseminated within INSEMINATION_HOLD_DAYS without a later Open result, or
+recorded pregnant from an insemination, cannot receive an embryo, start a protocol or be inseminated again. Imported
+cycles name the cow by tag only, so a cycle is hers by her record or by her tag. A transfer whose recipient was lost to
+follow-up (sold, died, moved; migration 033) holds her no longer.
 """
 from datetime import date
 from typing import Optional
@@ -15,10 +20,12 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.models.et_transfer import ETTransfer
+from app.models.insemination import InseminationCheck, InseminationCycle
 from app.models.recipient import Recipient
 from app.services.pregnancy_results import normalize_pregnancy_result
 
 GESTATION_HOLD_DAYS = 300  # bovine gestation is about 283 days (DEC-87)
+INSEMINATION_HOLD_DAYS = 60  # SRS FR4.35's default; the vet team may change it
 
 
 def _label(t: ETTransfer) -> str:
@@ -45,6 +52,47 @@ def recipient_availability(
     """
     if recipient_id is None or on_date is None:
         return None, None
+    refusal, notice = _transfer_hold(db, recipient_id, organization_id, on_date, exclude_transfer_id)
+    if refusal:
+        return refusal, notice
+    return _insemination_hold(db, recipient_id, organization_id, on_date), notice
+
+
+def _insemination_hold(db: Session, recipient_id: int, organization_id: int, on_date: date) -> Optional[str]:
+    """The refusal for a cow inseminated recently without a later Open result, or pregnant from an insemination."""
+    recipient = db.get(Recipient, recipient_id)
+    if recipient is None:
+        return None
+    cycle = (db.query(InseminationCycle)
+             .filter(InseminationCycle.organization_id == organization_id,
+                     InseminationCycle.decision == "Inseminated",
+                     InseminationCycle.insemination_date.isnot(None),
+                     InseminationCycle.insemination_date <= on_date,
+                     (InseminationCycle.recipient_id == recipient_id) | (InseminationCycle.animal_tag == recipient.tag_id))
+             .order_by(InseminationCycle.insemination_date.desc(), InseminationCycle.cycle_id.desc()).first())
+    if cycle is None:
+        return None
+    last = (db.query(InseminationCheck.result)
+            .filter(InseminationCheck.cycle_id == cycle.cycle_id, InseminationCheck.check_date.isnot(None))
+            .order_by(InseminationCheck.check_date.desc()).first())
+    result = last[0] if last else None
+    where = f"insemination {cycle.code or cycle.cycle_id} ({cycle.insemination_date.isoformat()})"
+    days = (on_date - cycle.insemination_date).days
+    if result in ("Open", "Lost"):
+        return None
+    if result == "Pregnant":
+        if days <= GESTATION_HOLD_DAYS:
+            return (f"Cow {recipient.tag_id} is recorded pregnant from {where}. She cannot receive an embryo, start a "
+                    "protocol or be inseminated until a calving or a loss is recorded.")
+        return None
+    if days <= INSEMINATION_HOLD_DAYS:
+        return (f"Cow {recipient.tag_id} was inseminated on {cycle.insemination_date.isoformat()} ({where}) with no "
+                f"Open result since; she may be pregnant. Record that insemination's check first (FR4.35).")
+    return None
+
+
+def _transfer_hold(db: Session, recipient_id: int, organization_id: int, on_date: date,
+                   exclude_transfer_id: Optional[int]) -> tuple[Optional[str], Optional[str]]:
     query = db.query(ETTransfer).filter(
         ETTransfer.recipient_id == recipient_id,
         ETTransfer.organization_id == organization_id,
@@ -54,7 +102,7 @@ def recipient_availability(
     if exclude_transfer_id is not None:
         query = query.filter(ETTransfer.transfer_id != exclude_transfer_id)
     latest = query.order_by(ETTransfer.et_date.desc(), ETTransfer.transfer_id.desc()).first()
-    if latest is None or latest.calving_record is not None:
+    if latest is None or latest.calving_record is not None or latest.follow_up_lost_on is not None:
         return None, None
 
     recipient = db.get(Recipient, recipient_id)

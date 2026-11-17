@@ -1,0 +1,404 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { Syringe } from "lucide-react";
+import api from "@/lib/api";
+import { useAuth } from "@/contexts/auth";
+import { getPermissions } from "@/lib/roleRoutes";
+import { useAllClients, useAllRecipients, useAllSires, useAllTechnicians } from "@/lib/resources";
+
+/**
+ * Artificial insemination (SRS FR4.30–FR4.36, FR7.29; DEC-106): the worklist of checks due, every cycle with its
+ * treatment steps, follicle check and decision, the record of an insemination and its pregnancy checks, and the
+ * insemination rate, kept apart from every embryo-transfer figure.
+ */
+
+interface Cycle {
+  cycle_id: number;
+  code: string | null;
+  animal_tag: string;
+  client: string | null;
+  decision: string;
+  decision_reason: string | null;
+  insemination_date: string | null;
+  insemination_time: string | null;
+  sire: string | null;
+  semen_type: string | null;
+  straw_batch: string | null;
+  technician: string | null;
+  status: string;
+  days_since: number | null;
+  due: boolean;
+  overdue: boolean;
+}
+
+interface CycleDetail extends Cycle {
+  protocol_start_date: string | null;
+  follicle_check_date: string | null;
+  follicle_side: string | null;
+  follicle_size_mm: number | null;
+  follicle_finding: string | null;
+  notes: string | null;
+  source_reference: string | null;
+  treatments: { step: number; treatment_date: string; treatment_time: string | null; treatment: string }[];
+  checks: { check_id: number; check_date: string | null; result: string; notes: string | null }[];
+}
+
+interface CycleList { items: Cycle[]; total: number; awaiting: number; overdue: number }
+interface Rate { inseminations: number; with_result: number; pregnant: number; awaiting: number; rate_pct: number | null; statement: string }
+
+type Tab = "worklist" | "all" | "new";
+const DECISIONS = ["Inseminated", "Not inseminated", "Protocol stopped", "Natural breeding observed"] as const;
+const RESULTS = ["Pregnant", "Open", "Recheck", "Lost"] as const;
+const input = "mt-1 h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]";
+
+function errorText(err: unknown): string {
+  const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    const first = detail[0] as { msg?: string };
+    if (first?.msg) return first.msg.replace(/^Value error, /, "");
+  }
+  return err instanceof Error ? err.message : "Request failed";
+}
+
+function localToday(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function statusTone(c: Cycle): string {
+  if (c.overdue) return "bg-[#f7e3e1] text-[#9d3730]";
+  if (c.status === "Pregnant") return "bg-[#e3f1e6] text-[#2f6b3c]";
+  if (c.status === "Awaiting check" || c.status === "Recheck") return "bg-[#fbf1dc] text-[#8a6116]";
+  return "bg-black/[0.05] dash-muted-strong";
+}
+
+export default function InseminationPage() {
+  const { user } = useAuth();
+  const canWrite = getPermissions(user?.role).canEnterETData;
+  // /insemination/12 opens the page on that cycle.
+  const { inseminationId } = useParams<{ inseminationId: string }>();
+  const linked = inseminationId && /^\d+$/.test(inseminationId) ? Number(inseminationId) : null;
+  const [tab, setTab] = useState<Tab>(linked != null ? "all" : "worklist");
+  const [list, setList] = useState<CycleList | null>(null);
+  const [rate, setRate] = useState<Rate | null>(null);
+  const [selected, setSelected] = useState<number | null>(linked);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (tab === "new") return;
+    let stale = false;
+    Promise.all([
+      api.get<CycleList>("/inseminations/", { params: { view: tab === "worklist" ? "awaiting" : undefined } }),
+      api.get<Rate>("/inseminations/rate"),
+    ]).then(([l, r]) => { if (!stale) { setList(l.data); setRate(r.data); setError(""); } })
+      .catch((err: unknown) => { if (!stale) setError(errorText(err)); });
+    return () => { stale = true; };
+  }, [tab, reloadKey]);
+  const reload = () => setReloadKey((k) => k + 1);
+
+  const tabs: [Tab, string][] = [
+    ["worklist", `Worklist (${list?.awaiting ?? "…"} awaiting, ${list?.overdue ?? "…"} overdue)`],
+    ["all", "All cycles"],
+    ...(canWrite ? ([["new", "Record a cycle"]] as [Tab, string][]) : []),
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-semibold dash-heading"><Syringe className="h-6 w-6" />Artificial Insemination</h1>
+        <p className="mt-1 text-sm dash-muted">
+          Insemination cycles, their checks, and the insemination pregnancy rate. Kept apart from embryo transfer: no
+          figure here enters an ET count or rate.
+        </p>
+      </div>
+
+      {rate && (
+        <div className="dash-card p-4" aria-label="Insemination rate">
+          <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Insemination pregnancy rate</p>
+          <p className="mt-1 text-3xl font-semibold dash-heading">{rate.rate_pct != null ? `${rate.rate_pct}%` : "—"}</p>
+          <p className="mt-1 text-sm dash-muted">{rate.statement}</p>
+        </div>
+      )}
+
+      <div className="flex gap-1 rounded-xl bg-black/[0.04] p-1" role="tablist">
+        {tabs.map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${tab === key ? "bg-[var(--card)] dash-heading shadow-sm" : "dash-muted-strong"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+
+      {tab === "new" ? (
+        <NewCycleForm onCreated={(id) => { setSelected(id); setTab("all"); reload(); }} />
+      ) : (
+        <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+          <div className="dash-card overflow-x-auto p-0">
+            {list && list.items.length === 0 && (
+              <p className="p-4 text-sm dash-muted">{tab === "worklist" ? "No insemination is awaiting a check." : "No cycles recorded."}</p>
+            )}
+            {list && list.items.length > 0 && (
+              <table className="w-full min-w-[640px] text-sm" aria-label="Insemination cycles">
+                <thead>
+                  <tr className="text-left text-xs dash-muted">
+                    {["Cow", "Client", "Inseminated", "Sire / semen", "Status", "Days"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.items.map((c) => (
+                    <tr key={c.cycle_id} data-cycle-id={c.cycle_id} onClick={() => setSelected(c.cycle_id)}
+                      className={`cursor-pointer border-t border-[var(--border)] hover:bg-black/[0.03] ${selected === c.cycle_id ? "bg-black/[0.04]" : ""}`}>
+                      <td className="px-3 py-2 font-medium dash-heading">{c.animal_tag}{c.code ? <span className="ml-1 text-xs dash-muted">{c.code}</span> : null}</td>
+                      <td className="px-3 py-2 dash-muted-strong">{c.client ?? "—"}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{c.insemination_date ?? <span className="dash-muted">{c.decision}</span>}</td>
+                      <td className="px-3 py-2 dash-muted-strong">{[c.sire, c.semen_type].filter(Boolean).join(" · ") || "—"}</td>
+                      <td className="whitespace-nowrap px-3 py-2">
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusTone(c)}`}>
+                          {c.overdue ? `${c.status}, overdue` : c.due ? `${c.status}, due` : c.status}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 dash-muted">{c.days_since ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+          <div>
+            {selected != null ? (
+              <CyclePanel cycleId={selected} canWrite={canWrite} onChanged={reload} />
+            ) : (
+              <p className="dash-card p-4 text-sm dash-muted">Choose a cycle to see its treatment, follicle check and pregnancy checks.</p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrite: boolean; onChanged: () => void }) {
+  const [cycle, setCycle] = useState<CycleDetail | null>(null);
+  const [form, setForm] = useState({ check_date: localToday(), result: "", notes: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let stale = false;
+    api.get<CycleDetail>(`/inseminations/${cycleId}`)
+      .then(({ data }) => { if (!stale) { setCycle(data); setError(""); } })
+      .catch((err: unknown) => { if (!stale) setError(errorText(err)); });
+    return () => { stale = true; };
+  }, [cycleId]);
+
+  const record = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await api.post<CycleDetail>(`/inseminations/${cycleId}/checks`,
+        { check_date: form.check_date, result: form.result, notes: form.notes.trim() || null });
+      setCycle(data);
+      setForm({ ...form, result: "", notes: "" });
+      onChanged();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!cycle) return <p className="dash-card p-4 text-sm dash-muted">{error || "Loading…"}</p>;
+  const facts: [string, string | number | null][] = [
+    ["Decision", cycle.decision + (cycle.decision_reason ? `: ${cycle.decision_reason}` : "")],
+    ["Inseminated", cycle.insemination_date ? `${cycle.insemination_date}${cycle.insemination_time ? ` ${cycle.insemination_time}` : ""}` : null],
+    ["Sire", cycle.sire], ["Semen", cycle.semen_type], ["Straw batch", cycle.straw_batch], ["Technician", cycle.technician],
+    ["Client", cycle.client],
+    ["Follicle check", cycle.follicle_check_date ? [cycle.follicle_check_date, cycle.follicle_side, cycle.follicle_size_mm != null ? `${cycle.follicle_size_mm} mm` : null, cycle.follicle_finding].filter(Boolean).join(" · ") : null],
+    ["Notes", cycle.notes], ["Source", cycle.source_reference],
+  ];
+  return (
+    <div className="dash-card space-y-3 p-4 text-sm" aria-label="Insemination cycle">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-semibold dash-heading">{cycle.animal_tag}{cycle.code ? ` · ${cycle.code}` : ""}</h2>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusTone(cycle)}`}>{cycle.status}</span>
+      </div>
+      <dl className="grid grid-cols-[110px_1fr] gap-x-2 gap-y-1">
+        {facts.filter(([, v]) => v != null && v !== "").map(([k, v]) => (
+          <div key={k} className="contents"><dt className="dash-muted">{k}</dt><dd className="dash-heading">{v}</dd></div>
+        ))}
+      </dl>
+      {cycle.treatments.length > 0 && (
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Treatment steps</p>
+          <ol className="mt-1 space-y-0.5">
+            {cycle.treatments.map((t) => <li key={t.step}>{t.step}. {t.treatment_date}{t.treatment_time ? ` ${t.treatment_time}` : ""}: {t.treatment}</li>)}
+          </ol>
+        </div>
+      )}
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Pregnancy checks</p>
+        {cycle.checks.length === 0 ? <p className="mt-1 dash-muted">None recorded.</p> : (
+          <ul className="mt-1 space-y-0.5" aria-label="Checks">
+            {cycle.checks.map((c) => <li key={c.check_id}>{c.check_date ?? "date not recorded"}: <span className="font-semibold">{c.result}</span>{c.notes ? ` (${c.notes})` : ""}</li>)}
+          </ul>
+        )}
+      </div>
+      {canWrite && cycle.decision === "Inseminated" && (
+        <div className="rounded-xl bg-[#f6faf7] p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Record a check</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <label className="text-[11px] dash-muted">Date<input id="chk_date" type="date" value={form.check_date} onChange={(e) => setForm({ ...form, check_date: e.target.value })} className={input} /></label>
+            <label className="text-[11px] dash-muted">Result
+              <select id="chk_result" value={form.result} onChange={(e) => setForm({ ...form, result: e.target.value })} className={input}>
+                <option value="" disabled>Choose the result</option>
+                {RESULTS.map((r) => <option key={r} value={r}>{r === "Open" ? "Open (not pregnant)" : r}</option>)}
+              </select>
+            </label>
+          </div>
+          <input aria-label="Check notes" placeholder="Notes (optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={input} />
+          <button id="chkSaveBtn" type="button" disabled={busy || !form.result} onClick={() => void record()}
+            className="mt-2 h-9 w-full rounded-xl bg-[var(--primary)] text-xs font-semibold text-[var(--primary-foreground)] disabled:opacity-40">
+            {busy ? "Saving…" : "Record check"}
+          </button>
+        </div>
+      )}
+      {error && <p role="alert" className="text-xs text-[#9d3730]">{error}</p>}
+    </div>
+  );
+}
+
+function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
+  const recipients = useAllRecipients();
+  const clients = useAllClients();
+  const sires = useAllSires();
+  const technicians = useAllTechnicians();
+  const [form, setForm] = useState({
+    recipient_id: "", client_id: "", decision: "Inseminated", decision_reason: "", insemination_date: localToday(),
+    insemination_time: "", sire_id: "", semen_type: "", straw_batch: "", technician_id: "", follicle_check_date: "",
+    follicle_side: "", follicle_size_mm: "", follicle_finding: "", notes: "",
+  });
+  const [steps, setSteps] = useState<{ treatment_date: string; treatment: string }[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
+  const inseminated = form.decision === "Inseminated";
+
+  const save = async () => {
+    setBusy(true);
+    setError("");
+    const num = (v: string) => (v ? Number(v) : null);
+    try {
+      const { data } = await api.post<{ cycle_id: number }>("/inseminations/", {
+        recipient_id: Number(form.recipient_id), client_id: num(form.client_id), decision: form.decision,
+        decision_reason: form.decision_reason.trim() || null,
+        insemination_date: inseminated ? form.insemination_date : null,
+        insemination_time: inseminated && form.insemination_time ? form.insemination_time : null,
+        sire_id: inseminated ? num(form.sire_id) : null, semen_type: inseminated && form.semen_type ? form.semen_type : null,
+        straw_batch: inseminated ? form.straw_batch.trim() || null : null, technician_id: num(form.technician_id),
+        follicle_check_date: form.follicle_check_date || null, follicle_side: form.follicle_side || null,
+        follicle_size_mm: form.follicle_size_mm ? Number(form.follicle_size_mm) : null,
+        follicle_finding: form.follicle_finding.trim() || null, notes: form.notes.trim() || null,
+        treatments: steps.filter((s) => s.treatment_date && s.treatment.trim()),
+      });
+      onCreated(data.cycle_id);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="dash-card space-y-4 p-4 text-sm" aria-label="Record an insemination cycle">
+      <div className="grid gap-3 md:grid-cols-3">
+        <label className="text-[11px] dash-muted">Cow
+          <select id="ins_recipient" value={form.recipient_id} onChange={set("recipient_id")} className={input}>
+            <option value="" disabled>Choose the cow</option>
+            {(recipients.data ?? []).map((r) => <option key={r.recipient_id} value={r.recipient_id}>{r.tag_id}</option>)}
+          </select>
+        </label>
+        <label className="text-[11px] dash-muted">Client (optional)
+          <select id="ins_client" value={form.client_id} onChange={set("client_id")} className={input}>
+            <option value="">Not known</option>
+            {(clients.data ?? []).map((c) => <option key={c.client_id} value={c.client_id}>{c.name}</option>)}
+          </select>
+        </label>
+        <label className="text-[11px] dash-muted">Technician
+          <select id="ins_technician" value={form.technician_id} onChange={set("technician_id")} className={input}>
+            <option value="">Not recorded</option>
+            {(technicians.data ?? []).map((t) => <option key={t.technician_id} value={t.technician_id}>{t.name}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Treatment steps</p>
+        {steps.map((s, i) => (
+          <div key={i} className="mt-1 grid grid-cols-[160px_1fr_auto] gap-2">
+            <input type="date" aria-label={`Step ${i + 1} date`} value={s.treatment_date} className={input}
+              onChange={(e) => setSteps(steps.map((x, j) => (j === i ? { ...x, treatment_date: e.target.value } : x)))} />
+            <input aria-label={`Step ${i + 1} treatment`} placeholder="Treatment (for example GnRH, CIDR in)" value={s.treatment} className={input}
+              onChange={(e) => setSteps(steps.map((x, j) => (j === i ? { ...x, treatment: e.target.value } : x)))} />
+            <button type="button" className="mt-1 px-2 text-xs dash-muted" onClick={() => setSteps(steps.filter((_, j) => j !== i))}>Remove</button>
+          </div>
+        ))}
+        <button type="button" className="mt-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]"
+          onClick={() => setSteps([...steps, { treatment_date: "", treatment: "" }])}>Add a treatment step</button>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-4">
+        <label className="text-[11px] dash-muted">Follicle check<input type="date" value={form.follicle_check_date} onChange={set("follicle_check_date")} className={input} /></label>
+        <label className="text-[11px] dash-muted">Side
+          <select value={form.follicle_side} onChange={set("follicle_side")} className={input}><option value="">—</option><option>Left</option><option>Right</option></select>
+        </label>
+        <label className="text-[11px] dash-muted">Size (mm)<input type="number" step="0.1" min="0" value={form.follicle_size_mm} onChange={set("follicle_size_mm")} className={input} /></label>
+        <label className="text-[11px] dash-muted">Finding<input value={form.follicle_finding} onChange={set("follicle_finding")} className={input} /></label>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        <label className="text-[11px] dash-muted">Decision
+          <select id="ins_decision" value={form.decision} onChange={set("decision")} className={input}>
+            {DECISIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </label>
+        {form.decision !== "Inseminated" && (
+          <label className="text-[11px] dash-muted md:col-span-2">Reason{form.decision === "Not inseminated" ? " (required)" : ""}
+            <input id="ins_reason" value={form.decision_reason} onChange={set("decision_reason")} placeholder="For example, follicle too small" className={input} />
+          </label>
+        )}
+      </div>
+
+      {inseminated && (
+        <div className="grid gap-3 md:grid-cols-5">
+          <label className="text-[11px] dash-muted">Date<input id="ins_date" type="date" value={form.insemination_date} onChange={set("insemination_date")} className={input} /></label>
+          <label className="text-[11px] dash-muted">Time<input id="ins_time" type="time" value={form.insemination_time} onChange={set("insemination_time")} className={input} /></label>
+          <label className="text-[11px] dash-muted">Sire
+            <select id="ins_sire" value={form.sire_id} onChange={set("sire_id")} className={input}>
+              <option value="">Not recorded</option>
+              {(sires.data ?? []).map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
+            </select>
+          </label>
+          <label className="text-[11px] dash-muted">Semen
+            <select id="ins_semen" value={form.semen_type} onChange={set("semen_type")} className={input}>
+              <option value="">Not recorded</option><option>Conventional</option><option>Sexed</option>
+            </select>
+          </label>
+          <label className="text-[11px] dash-muted">Straw batch<input id="ins_straw" value={form.straw_batch} onChange={set("straw_batch")} className={input} /></label>
+        </div>
+      )}
+      <label className="block text-[11px] dash-muted">Notes<input value={form.notes} onChange={set("notes")} className={input} /></label>
+      {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+      <button id="insSaveBtn" type="button" disabled={busy || !form.recipient_id} onClick={() => void save()}
+        className="h-9 rounded-xl bg-[var(--primary)] px-5 text-xs font-semibold text-[var(--primary-foreground)] disabled:opacity-40">
+        {busy ? "Saving…" : "Save the cycle"}
+      </button>
+      <p className="text-[11px] dash-muted">
+        A cow that may be pregnant, from a transfer or an earlier insemination, is not inseminated: the server says which
+        record holds her.
+      </p>
+    </div>
+  );
+}

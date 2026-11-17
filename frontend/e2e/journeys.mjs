@@ -365,6 +365,31 @@ await evaluate(`${byId("saveBtn")}.click(); true`);
 check("cannot give the pregnant recipient another embryo, and is told which transfer holds her (FR4.15)",
   await waitText(new RegExp(`recorded pregnant from ET ${etNumber}`), 8000));
 await shot("5_vet_refused");
+
+// Artificial insemination (SRS FR4.30–FR4.35, FR7.29; DEC-107 item 2): the vet records a cycle, then its check.
+const aiCow = await api("POST", "/recipients/", { tag_id: `JOURNEY-AI-${uniqueEt()}` });
+const aiDate = new Date(Date.now() - 35 * DAY - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+await open("/insemination", /Record a cycle/);  // the tab, not the menu entry, which shows first
+await evaluate(`[...document.querySelectorAll('[role="tab"]')].find((t) => /Record a cycle/.test(t.textContent))?.click(); true`);
+await until(async () => await evaluate(`[...(${byId("ins_recipient")}?.options ?? [])].some(o => o.value === '${aiCow.data?.recipient_id}')`), 15000);
+await setValue(byId("ins_recipient"), aiCow.data?.recipient_id);
+await setValue(byId("ins_date"), aiDate);
+await setValue(byId("ins_semen"), "Sexed");
+await setValue(byId("ins_straw"), "JOURNEY-STRAW");
+await evaluate(`${byId("insSaveBtn")}.click(); true`);
+const aiPanel = `document.querySelector('[aria-label="Insemination cycle"]')`;
+const aiPanelText = () => evaluate(`${aiPanel}?.textContent ?? ''`);
+check("records an insemination, which then waits for its check (FR4.30, FR4.34)",
+  await until(async () => /Awaiting check/.test(await aiPanelText()) && (await aiPanelText()).includes(aiCow.data?.tag_id ?? "?"), 15000),
+  await aiPanelText());
+await setValue(byId("chk_result"), "Open");
+await until(async () => await evaluate(`!${byId("chkSaveBtn")}.disabled`), 5000);
+await evaluate(`${byId("chkSaveBtn")}.click(); true`);
+check("records its check; the insemination rate stands apart, with its counts (FR4.32, FR7.29)",
+  await until(async () => /Open/.test(await evaluate(`${aiPanel}?.querySelector('[aria-label="Checks"]')?.textContent ?? ''`)), 10000)
+  && /have a result|% pregnant/.test(await evaluate(`document.querySelector('[aria-label="Insemination rate"]')?.textContent ?? ''`)),
+  await aiPanelText());
+await shot("5b_vet_insemination");
 const expectedRefusals = refused.filter((r) => !/^(409|422) /.test(r));
 check("no other request was refused", expectedRefusals.length === 0, expectedRefusals.join(", "));
 
