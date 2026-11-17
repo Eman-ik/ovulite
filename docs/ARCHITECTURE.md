@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.21, 17 November 2026 |
+| **Version** | 1.22, 17 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -89,7 +89,7 @@ result, and on to analytics, quality control and reports. Ovulite has eleven mod
 | 7 Dashboard, analytics, public results | `/dashboard`, `/analytics`, `/research` | Reads the others | Partly. No public results page |
 | 8 Lab quality control | `/qc` | `anomalies` | Partly |
 | 9 Literature assistant | `/literature` | `literature_documents`, `literature_chunks` | Partly. The collection is not loaded |
-| 10 Reports, audit, export | `/reports`, `/audit` | `audit_events`, `case_audit` | Partly. CSV only, no PDF |
+| 10 Reports, audit, export | `/reports`, `/audit` | `audit_events`, `case_audit` | Partly. The datasets as CSV; the client report as PDF or CSV (FR10.14, `app/services/client_report.py`, ReportLab) |
 | 11 Embryo–recipient matching | None | None | Not built (DEC-07) |
 | Service | `/health`, `/metrics` | — | Built |
 

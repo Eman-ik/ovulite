@@ -37,6 +37,20 @@ def test_fr2_58_terms_for_administrators_only_and_nothing_for_outsiders(client, 
     assert client.post("/orders/", headers=headers["veterinarian"], json={"client_id": 1}).status_code == 403
 
 
+def test_fr10_14_a_client_report_from_the_imported_records(client, headers):
+    hamza = next(o for o in _all_orders(client, headers["admin"])["items"] if o["code"] == "ORD-HAMZA")
+    report = client.get(f"/reports/client/{hamza['client_id']}", headers=headers["admin"], params={"format": "csv"})
+    assert report.status_code == 200, report.text
+    lines = report.text.splitlines()
+    rows = [line for line in lines if not line.startswith("#")][1:]
+    stated = next(line for line in lines if line.startswith("# Rows: "))
+    assert stated.startswith(f"# Rows: {len(rows)} ") and len(rows) >= hamza["progress"]["linked"]
+    assert any(line.startswith("# Progress: ORD-HAMZA (Completed): ordered 4; delivered not counted") for line in lines)
+    pdf = client.get(f"/reports/order/{hamza['order_id']}", headers=headers["admin"])
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    assert client.get(f"/reports/client/{hamza['client_id']}", headers=headers["veterinarian"]).status_code == 403
+
+
 def test_fr2_53_to_2_55_an_order_is_recorded_a_transfer_linked_and_progress_follows(client, headers):
     admin = headers["admin"]
     farm = client.post("/clients/", headers=admin, json={"name": unique("QA Order Farm")})

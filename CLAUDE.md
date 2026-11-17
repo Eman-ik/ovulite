@@ -273,6 +273,18 @@ entry to `.claude/launch.json` and use the preview tooling.
   is null, never guessed from the terms. A CHECK passes on NULL: write a conditional rule as a CASE. Screens
   (step 7): `features/orders/OrdersPages.tsx`, `/orders` and `/orders/:id` (`?line=` opens a line); each client's
   page lists its orders. The sheets repeat a line number: show the sheet's line type beside it.
+- **Client report (DEC-107 step 8, FR10.14).** `app/services/client_report.py` builds it once; `as_csv` and
+  `as_pdf` (ReportLab, in `requirements.txt` and `requirements-demo.txt`) render it. `/reports/client/{id}` and
+  `/reports/order/{id}`, administrators only. It holds that client's records only: a new section must filter by the
+  client or its order lines. The CSV's `#` lines turn commas into spaces (`reports._plain`): word them without one.
+  Which report was produced, when and by whom is not kept yet (FR10.15).
+- **Internet Download Manager is installed on this laptop** (the demo laptop), and its Chrome extension loads in every
+  Chrome profile, the headless test browser's too. It takes a PDF answer away from the page that asked for it: the
+  page gets an empty 204, which the browser reports as a CORS "Network Error", while the server logs 200 and curl
+  gets the file. So the app's report button asks for `delivery=json` (the file base64-encoded) and saves it itself.
+  A new download of a PDF, ZIP, image or other file type IDM handles must do the same.
+- Run the browser journeys on a quiet machine: started while the backend suite ran, six timing-sensitive steps
+  failed that pass alone.
 - **Inseminations (migration 024, DEC-96).** `insemination_cycles` (decision Inseminated only with its date; Not
   recorded where the sheet has none), `insemination_treatments`, `insemination_checks` (Open = not pregnant, no
   estimated date). Never counted in transfer rates. The importer holds back the 19 cycles the owner removed

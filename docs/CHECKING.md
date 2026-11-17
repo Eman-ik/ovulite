@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.17, 17 November 2026 |
+| **Version** | 1.18, 17 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -73,6 +73,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **DEC-107 steps 3 and 4** The programme's results for outsiders | Totals only, small groups hidden | Signed out, the landing page's **Our results**: transfers performed, the first-check pregnancy rate with the counts behind it, the monthly trend; no farm, client or animal is named. As `qa_viewer`, the welcome page shows more, with filters: a breed with fewer than 20 checked transfers reads "Not shown" |
 | **DEC-107 step 5** The case history | A transfer's whole history in order, an undated outcome last | As `admin`, type `278` in the search box and open **ET 278**: **Case history** runs from the ovum pickup (Donor 609) through freezing, the transfer and two checks to "Date not recorded", the abortion, last; its two open questions show their state. As `qa_vet`, the same steps show, the ovum pickup as text rather than a link |
 | **DEC-107 steps 6 and 7** Client orders | Orders recorded, linked and followed; a pregnancy counts as delivered only under the order's own definition | As `admin`, **Client Orders**: the 20 imported orders, each "Not counted" under Delivered (none records what counts as delivered). Open **ORD-HAMZA**: the warning saying why, "4 pregnant, not counted", the sheet's figures beside the records' (5 against 4 at the first check), the terms marked administrators only. **New order** for a client, counted as delivered at a check 83 days after; **Add a line**, open **Line 1**, link a transfer by its ET number: it awaits the check that delivers it. **Mark completed** is refused ("0 delivered of 1"). As `qa_vet`, the same order shows no terms and no edit control |
+| **DEC-107 step 8** The client report | A report for a client or an order, as PDF or CSV, from the records | As `admin`, **Client Orders** › **ORD-HAMZA** › **Client report (PDF)**: the order's progress ("Not counted" without a definition), its transfers with both checks, the client's embryos in storage, the definitions, "As of" on every page. On the client's page (**Clients** › **AQ Cattle**) the same buttons give every record of the client: 95 transfers. **(CSV)** gives the same content, its opening lines beginning `#`. Signed in as `qa_vet`, there are no report buttons |
 
 ## 4. Let the computer check it
 

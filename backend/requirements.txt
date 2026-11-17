@@ -18,6 +18,8 @@ python-dotenv>=1.0.0
 google-auth>=2.35.0
 requests>=2.32.0
 PyYAML>=6.0.2
+# The client report's PDF (SRS FR10.14, DEC-107 step 8); pure Python, already pinned for the demo image.
+reportlab>=4.2
 
 # ML inference dependencies (Temporarily disabled for fast rebuild)
 # pandas>=2.1.0

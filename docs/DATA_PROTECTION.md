@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.11, 17 November 2026 |
+| **Version** | 1.12, 17 November 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -27,7 +27,7 @@
 | Audit trail: who did what, their role, **IP address and browser**, request id | `audit_events` | Yes |
 | Laboratory and farm sites: address, **contact name, phone and email** | `laboratories` | Yes |
 | Technician names | `technicians` | Yes |
-| Clients: 35 names, 20 orders, 189 client-report lines | The 35 names in the database (`clients`, since migration 023, with room for a contact name, phone and email that only administrators read); the 20 orders and their lines too (`client_orders`, since migration 025; their terms, with any prices, are for administrators only, FR2.58: since 17 November `/orders` blanks them in every answer to anyone else, and viewers reach no order); client-report lines in `OVULITE_DATASETS/` and the workbook | Business-confidential, and names people |
+| Clients: 35 names, 20 orders, 189 client-report lines | The 35 names in the database (`clients`, since migration 023, with room for a contact name, phone and email that only administrators read); the 20 orders and their lines too (`client_orders`, since migration 025; their terms, with any prices, are for administrators only, FR2.58: since 17 November `/orders` blanks them in every answer to anyone else, and viewers reach no order); client-report lines in `OVULITE_DATASETS/` and the workbook. Since 17 November an administrator can produce a client report (PDF or CSV) holding that client's records only, with cow tags and farm names; it leaves the system as a file, and which report was produced, when and by whom is not kept yet (FR10.15) | Business-confidential, and names people |
 | Animal, lab, transfer and pregnancy records; the frozen embryo bank (places, owners, moves, thaws; migration 029) | The database, the datasets, the workbook | Business-confidential |
 | Corrections: a corrected field's old and new value, the reason as written, who and when | `record_corrections` (migration 027), read only by those who may read the record | Business-confidential; a reason may name people |
 | QC alerts acted on: who acknowledged, assigned and resolved each, when, and the note and resolution as written; who marked an estimate as the one that counts | `anomalies` and `predictions` (migration 031), read by those who read QC and predictions | Business-confidential; names staff |

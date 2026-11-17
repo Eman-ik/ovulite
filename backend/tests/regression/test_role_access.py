@@ -189,6 +189,8 @@ ACCESS = {
     "DELETE /recipients/{recipient_id}": "AV",
     "GET /recipients/{recipient_id}": "AEVR",
     "PUT /recipients/{recipient_id}": "AV",
+    "GET /reports/client/{client_id}": "A",  # the client report, PDF or CSV (FR10.14, DEC-107 step 8)
+    "GET /reports/order/{order_id}": "A",
     "GET /reports/datasets": "AEVR",
     "GET /reports/export/{dataset}": "AEVR",
     "GET /research/attribution": "AR",

@@ -16,7 +16,9 @@ import { tallyPregnancy, type PregnancyTally } from "@/lib/pregnancy";
 import { useAllClients, useAllDonors, useAllSires, useAllTransfers } from "@/lib/resources";
 import type { ETTransferDetail } from "@/lib/types";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
-import { ClientOrdersPanel } from "@/features/orders/OrdersPages";
+import { ClientOrdersPanel, ClientReportButtons } from "@/features/orders/OrdersPages";
+import { useAuth } from "@/contexts/auth";
+import { normalizeRole } from "@/lib/roleRoutes";
 
 /**
  * A client is a client record (migration 023) that a transfer links to. It is
@@ -135,6 +137,8 @@ export function ClientsPage() {
 
 export function ClientDetailPage() {
   const { clientId } = useParams();
+  const { user } = useAuth();
+  const admin = normalizeRole(user?.role) === "admin";  // the client report is for administrators (FR10.14)
   const id = clientId ? decodeURIComponent(clientId) : "";
   const q = useClientTransfers();
   const records = useAllClients();
@@ -157,6 +161,7 @@ export function ClientDetailPage() {
         title={client.name}
         description={[client.note, client.customers.length ? `Customer as recorded: ${client.customers.join(", ")}.` : null].filter(Boolean).join(" ") || undefined}
         scope={{ farm: true, dates: true }}
+        actions={admin && record ? <ClientReportButtons path={`/reports/client/${record.client_id}`} /> : undefined}
       />
       {/* The client's orders are not limited by the topbar's farm or dates: an order is the client's as a whole. */}
       {record && <ClientOrdersPanel clientId={record.client_id} />}

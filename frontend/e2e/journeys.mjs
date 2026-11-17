@@ -548,6 +548,20 @@ await clickButton("/^Mark completed$/");
 check("refuses to complete the order with nothing delivered, and says so (§3.12.9)",
   await waitText(/cannot be completed: 0 delivered of 1/, 10000));
 await shot("6b_admin_order");
+// The client report (SRS FR10.14, DEC-107 step 8): the order's report as CSV and as PDF, saved in the run's own folder.
+const reportFile = (extension) => readdirSync(DOWNLOADS).find((name) =>
+  name.startsWith(`ovulite-client-report-${orderCode.toLowerCase()}-`) && name.endsWith(`.${extension}`));
+await clickButton("/Client report \\(CSV\\)/");
+const reportCsv = (await until(async () => Boolean(reportFile("csv")), 15000)) ? readFileSync(join(DOWNLOADS, reportFile("csv")), "utf8") : "";
+check("downloads the order's client report as CSV: as of when, its progress, the linked transfer (FR10.14)",
+  new RegExp(`^# Ovulite client report: Order ${orderCode} of `).test(reportCsv) && /^# As of /m.test(reportCsv)
+    && new RegExp(`^# Progress: ${orderCode} \\(In progress\\): ordered 1; delivered 0;`, "m").test(reportCsv)
+    && new RegExp(`^Embryo transfer,ET ${etNumber},`, "m").test(reportCsv), reportFile("csv") ?? "no file");
+// On this laptop Internet Download Manager's Chrome extension took a PDF answer away from the page; the button asks for
+// the report as JSON and saves it itself (DEC-107 step 8), so this passes with a download manager installed too.
+await clickButton("/Client report \\(PDF\\)/");
+const reportPdf = (await until(async () => Boolean(reportFile("pdf")), 15000)) ? readFileSync(join(DOWNLOADS, reportFile("pdf"))) : null;
+check("and as a PDF (FR10.14)", reportPdf != null && reportPdf.subarray(0, 4).toString() === "%PDF", reportFile("pdf") ?? "no file");
 
 // ── 4. The researcher ─────────────────────────────────────────────────────
 journey = "Researcher";

@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, ClipboardList, Hourglass, Pencil, Plus } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Hourglass, Pencil, Plus } from "lucide-react";
 import api, { fetchAllPages } from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions, normalizeRole } from "@/lib/roleRoutes";
@@ -437,6 +437,7 @@ export function OrderDetailPage() {
             <button type="button" className={button} disabled={busy} title="A correction: you are asked why" onClick={() => void setStatus("In progress")}>Reopen</button>
           )}
           {admin && open && <button type="button" className={button} disabled={busy} onClick={cancel}>Cancel order</button>}
+          {admin && <ClientReportButtons path={`/reports/order/${o.order_id}`} />}
         </>}
       />
       {error && <p role="alert" className="dash-card border-l-4 border-[#9d3730] text-sm text-[#9d3730]">{error}</p>}
@@ -828,6 +829,54 @@ function LinkInsemination({ lineId, onLinked, onError }: { lineId: number; onLin
         </ul>
       ))}
     </div>
+  );
+}
+
+/**
+ * The client report (SRS FR10.14, DEC-107 step 8): the server builds it from the records, as PDF or CSV, for a client
+ * (`/reports/client/:id`) or an order (`/reports/order/:id`). Administrators only. The file's name is the server's.
+ */
+export function ClientReportButtons({ path }: { path: string }) {
+  const [busy, setBusy] = useState<"pdf" | "csv" | null>(null);
+  const [note, setNote] = useState("");
+  const get = async (format: "pdf" | "csv") => {
+    setBusy(format);
+    setNote("");
+    try {
+      // Asked for as JSON, not as the file: a download manager (Internet Download Manager on the demo laptop) takes a
+      // PDF answer away from the page and leaves it a "Network Error". JSON reaches the page; the page saves the file.
+      const { data } = await api.get<{ filename: string; media_type: string; content_base64: string }>(path, {
+        params: { format, delivery: "json" },
+      });
+      const bytes = Uint8Array.from(atob(data.content_base64), (c) => c.charCodeAt(0));
+      const name = data.filename;
+      const url = URL.createObjectURL(new Blob([bytes], { type: data.media_type }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = name;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      // Released later, not at once: the browser reads the file after the click, and a PDF released at once was saved
+      // as an empty "downloads.htm" in Chrome.
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setNote(`Downloaded ${name}`);
+    } catch (err) {
+      setNote(errorText(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2" aria-label="Client report">
+      <button type="button" className={button} disabled={busy != null} onClick={() => void get("pdf")}>
+        <FileText className="h-3.5 w-3.5" aria-hidden /> {busy === "pdf" ? "Preparing…" : "Client report (PDF)"}
+      </button>
+      <button type="button" className={button} disabled={busy != null} onClick={() => void get("csv")}>
+        {busy === "csv" ? "Preparing…" : "Client report (CSV)"}
+      </button>
+      {note && <span role="status" className="text-xs text-[#3F4758]">{note}</span>}
+    </span>
   );
 }
 
