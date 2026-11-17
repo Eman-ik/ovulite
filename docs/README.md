@@ -16,11 +16,11 @@ in every document it affects, at the same time, and recorded in the [change log]
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 49 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.20, 17 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.1, 9 November 2026): part 1, the roles. Part 2 after the per-role prototype |
 | [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.34, 17 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.37, 17 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.37, 17 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.38, 17 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.38, 17 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
 | [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.26, 17 November 2026) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.7, 17 November 2026) |
-| [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.9, 17 November 2026) |
+| [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.10, 17 November 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (9 November 2026) |
 | [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.10, 17 November 2026) |
 | [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.15, 17 November 2026) |
@@ -156,6 +156,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-17 | Demo critical path step 3: the public and viewer results' backend, totals only, small groups hidden, rate-limited. FR7.32, SEC-12, SEC-17 Built; FR7.30, FR7.31, PER-9, USE-14 Partly | DEC-107 | STATUS 1.38, PLAN 1.38, DATA_PROTECTION 1.10, `CLAUDE.md` | — |
 | 2026-11-17 | Demo critical path item 2: artificial insemination recorded, checked and counted on its own page; the safety rule covers inseminations both ways. FR4.15, FR4.34, FR4.35, FR4.36, FR7.29 Built | DEC-107 | STATUS 1.37, PLAN 1.37 | — |
 | 2026-11-17 | The demo critical path recorded (12 items, DEC-107) and its first item built: the demo stack in Docker with one command, a login per role and a reset. Core screens are built in the existing frontend (DEC-106) | The owner approved the draft and its choices | STATUS 1.36, DECISIONS 1.34, PLAN 1.36, RUNNING 1.10, DEPLOYMENT 1.7, `CLAUDE.md` | — |
 | 2026-11-17 | PLAN: step 3.2 marked Done in its own row (it still read "In progress"); "Where things stand" brought up to date (it read 13 November) and Next set to step 3.3 | The plan contradicted itself after 3.2 finished | PLAN 1.35 | — |

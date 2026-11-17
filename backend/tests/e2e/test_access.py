@@ -5,8 +5,8 @@ from tests.e2e.helpers import PASSWORD, login, unique
 
 pytestmark = pytest.mark.e2e
 
-# Read endpoints that answer without signing in, on purpose.
-PUBLIC_READS = {"/", "/health"}
+# Read endpoints that answer without signing in, on purpose; the public results carry totals only (FR7.30).
+PUBLIC_READS = {"/", "/health", "/public/results"}
 
 # Staff data an outsider must never read (SEC-17). Today every one of them answers a viewer.
 STAFF_READS = ["/transfers/", "/cases/", "/donors/", "/recipients/", "/sires/", "/embryos/", "/opu-sessions/",
@@ -146,3 +146,25 @@ def test_fr1_12_fr1_25_a_prospect_gives_a_reason_and_can_ask_for_a_consultation(
                         json={"status": "Handled"}).status_code == 200
     mine = {c["request_id"]: c["status"] for c in client.get("/consultations/mine", headers=headers["viewer"]).json()}
     assert mine[listed["request_id"]] == "Handled"
+
+
+def test_fr7_30_fr7_32_outsiders_see_totals_only(client, headers, admin):
+    """Demo critical path item 3 (DEC-107), on PostgreSQL: the public results need no sign-in and carry no animal,
+    farm or other identity from the records; the viewer page is for viewers (and administrators), not staff."""
+    public = client.get("/public/results")
+    assert public.status_code == 200, public.text
+    body = public.json()
+    assert body["transfers_total"] > 0 and body["first_check"]["with_result"] > 0 and body["as_of"]
+    transfers = client.get("/transfers/", headers=admin, params={"page_size": 50}).json()["items"]
+    identities = {t.get("recipient_tag") for t in transfers} | {t.get("farm_location") for t in transfers}
+    text = public.text.lower()
+    # Tags that are plain numbers ("2025") could match a month or a count by chance; compare the ones with letters.
+    leaked = sorted(i for i in identities if i and len(str(i)) > 3 and any(c.isalpha() for c in str(i))
+                    and str(i).lower() in text)
+    assert not leaked, leaked
+    for group in body["monthly"] + body["fresh_or_frozen"]:
+        if group["first_check"]["with_result"] < body["min_group"]:
+            assert group["first_check"]["hidden"] and group["first_check"]["rate_pct"] is None
+    viewer = client.get("/viewer/results", headers=headers["viewer"])
+    assert viewer.status_code == 200 and "retained" in viewer.json(), viewer.text
+    assert client.get("/viewer/results", headers=headers["veterinarian"]).status_code == 403

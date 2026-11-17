@@ -211,6 +211,10 @@ entry to `.claude/launch.json` and use the preview tooling.
   not pregnant, stays in `*_result_recorded`, which is what the importer reads (DEC-80). `docs/review/` lists the vet team's questions
   and the inseminations with no result; its CSVs may hold people's answers, so `_audit/write_review_lists.py` keeps them
   unless given `--force`.
+- **Outsider results (DEC-107 step 3).** `/public/results` (no sign-in) and `/viewer/results` return only
+  totals from `app/services/outsider_results.py`, through response models that name every field: add a figure
+  there and in the model, never a record or a name. Group figures go through `hide_small()` (FR7.32). The
+  public read is in `PUBLIC_READS` (live checks) and the role-access test's no-account list.
 - **The demo (DEC-106, DEC-107).** Work follows the critical path in PLAN §3, one tested commit per item. The
   demo runs in Docker (`scripts/demo.ps1`, `docker-compose.demo.yml`), production mode, its own volumes; its
   secrets are in the git-ignored `.env.demo`. Stop the development servers before `up` (ports 8000, 5174).

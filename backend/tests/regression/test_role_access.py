@@ -233,6 +233,8 @@ ACCESS = {
     "POST /vet/transfers/{transfer_id}/pregnancy-checks": "AV",
     "POST /vet/transfers/{transfer_id}/lost-to-follow-up": "AV",  # migration 033, FR4.20
     "DELETE /vet/transfers/{transfer_id}/lost-to-follow-up": "A",  # a correction (FR2.46)
+    "GET /public/results": "public",  # outsiders, totals only (FR7.30, SEC-17)
+    "GET /viewer/results": "AW",  # approved viewers; administrators preview it (FR7.31)
     "GET /inseminations/": "AVR",  # artificial insemination (FR4.30–FR4.36, DEC-106)
     "GET /inseminations/rate": "AVR",
     "GET /inseminations/{cycle_id}": "AVR",
@@ -301,7 +303,8 @@ def test_the_two_names_of_a_role_reach_the_same_operations():
 # Their own account only: see it, sign out, change its password (FR1.21); and their own consultation requests, which
 # hold only what they wrote (FR1.25, migration 030).
 VIEWER_MAY = {"POST /auth/logout", "GET /auth/me", "GET /organizations/me", "POST /auth/change-password",
-              "POST /consultations/", "GET /consultations/mine"}
+              "POST /consultations/", "GET /consultations/mine",
+              "GET /viewer/results"}
 
 
 def test_viewers_reach_nothing_inside_the_programme():
@@ -351,9 +354,10 @@ def test_researchers_change_no_record():
 
 
 def test_only_sign_in_and_the_health_check_need_no_account():
-    # An invitation link is opened by someone who has no account yet (FR1.19, PLAN step 2.5).
+    # An invitation link is opened by someone who has no account yet (FR1.19, PLAN step 2.5); the public results page
+    # shows totals only (FR7.30, SEC-17; demo critical path item 3).
     assert {op for op, roles in ACCESS.items() if roles == "public"} == {
-        "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
+        "GET /public/results", "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
         "POST /auth/seed", "POST /auth/google", "POST /auth/google/mock", "GET /health",
         "GET /auth/invitations/{token}", "POST /auth/invitations/{token}/accept",
     }

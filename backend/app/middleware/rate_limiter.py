@@ -13,7 +13,8 @@ _WINDOW_SECONDS = 60
 _BUCKETS: dict[str, deque[float]] = defaultdict(deque)
 
 
-_PROTECTED_PREFIXES = ("/predict", "/grade", "/analytics", "/qc")
+# The outsider pages too (SRS SEC-12): the public one needs no sign-in.
+_PROTECTED_PREFIXES = ("/predict", "/grade", "/analytics", "/qc", "/public", "/viewer")
 _EXEMPT_PREFIXES = ("/health", "/docs", "/openapi.json", "/redoc")
 
 
