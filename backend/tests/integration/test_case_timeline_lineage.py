@@ -72,5 +72,5 @@ def test_case_timeline_shows_opu_ivm_ivf_and_transfer_in_order(client, lab_heade
     assert kinds == ["opu", "ivm", "ivf", "transfer"], events
     by_kind = {e["kind"]: e for e in events}
     assert by_kind["ivm"]["record_id"] == ivm["ivm_batch_id"]
-    assert by_kind["ivm"]["label"] == "IVM batch"
+    assert by_kind["ivm"]["label"] == "Oocyte maturation (IVM)"  # plain words since DEC-107 step 5
     assert by_kind["ivf"]["record_id"] == ivf["ivf_batch_id"]

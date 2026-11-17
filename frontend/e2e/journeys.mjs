@@ -320,6 +320,24 @@ await open(`/transfers/${saved?.transfer_id}`, new RegExp(`ET ${etNumber}`));
 const listed = await evaluate(`document.querySelector('[aria-label="Corrections"]')?.textContent ?? ''`);
 check("the transfer's page lists the correction, old and new date, and why (FR2.46)",
   listed.includes(CORRECTION) && listed.includes(transferDate) && listed.includes(iso(-29)), listed);
+// The case history (SRS FR2.5, DEC-107 step 5): every recorded step in date order, an undated one last.
+const historyItems = async (least) => {
+  const read = () => evaluate(`[...document.querySelectorAll('[aria-label="Case history"] li')].map(li => li.textContent)`);
+  await until(async () => ((await read()) ?? []).length >= least, 15000);
+  return (await read()) ?? [];
+};
+const vetHistory = await historyItems(2);
+const at = (items, pattern) => items.findIndex((t) => pattern.test(t));
+check("the case history lists the transfer, then the check just recorded (FR2.5)",
+  at(vetHistory, new RegExp(`Embryo transfer \\(ET ${etNumber}\\)`)) === 0 && at(vetHistory, /Pregnancy check: Pregnant/) === 1,
+  vetHistory.join(" | "));
+// Veterinarians do no lab work (DEC-82): the history shows the OPU, but not as a link into the laboratory.
+const et405 = (await api("GET", "/transfers/?et_number=405")).data?.items?.[0];
+await open(`/transfers/${et405?.transfer_id}`, /ET 405/);
+const vetOpu = await historyItems(5);
+check("a veterinarian sees the case's OPU in its history with no link into the lab (FR2.5, DEC-82)",
+  at(vetOpu, /Ovum pickup \(OPU\)/) === 0
+    && (await evaluate(`document.querySelectorAll('[aria-label="Case history"] a').length`)) === 0, vetOpu.join(" | "));
 
 // Two people at once (SRS REL-8, AT-38, migration 028): while the form is open, the administrator saves the same transfer.
 await open(`/transfers/${saved?.transfer_id}/edit`, /Edit Transfer/);
@@ -407,10 +425,15 @@ check("the gallery shows 'No result yet' apart from 'Not pregnant' (FR7.22)", /N
 // Migration 022: most calvings are never recorded, so the funnel's live births say how many outcomes are recorded.
 check("the funnel says live births are recorded outcomes only, with no percentage (FR4.9)",
   await waitText(/Recorded outcomes only: \d+ of \d+ pregnancies/, 15000));
-const et405 = (await api("GET", "/transfers/?et_number=405")).data?.items?.[0];
 await open(`/transfers/${et405?.transfer_id}`, /ET 405/);
 check("an undated loss reads 'date not recorded' with the register's words (FR4.9, DR-31)",
   await waitText(/date not recorded \(written "Abort 152 days"\)/i, 15000), et405?.transfer_id);
+const adminHistory = await historyItems(5);
+const lastStep = adminHistory.at(-1) ?? "";
+check("the case history runs from the OPU, linked to its session, to the undated loss listed last (FR2.5, BR2.5)",
+  at(adminHistory, /Ovum pickup \(OPU\)/) === 0 && /^Date not recorded/.test(lastStep) && /Pregnancy lost \(abortion\)/.test(lastStep)
+    && (await evaluate(`!!document.querySelector('[aria-label="Case history"] a[href^="/opu/"]')`)) === true,
+  adminHistory.join(" | "));
 await shot("6_admin_dashboard");
 await open("/analytics", /Transfer Funnel[\s\S]*Pregnant/);
 const analytics = await text();

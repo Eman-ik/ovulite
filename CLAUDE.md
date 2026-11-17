@@ -215,6 +215,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   totals from `app/services/outsider_results.py`, through response models that name every field: add a figure
   there and in the model, never a record or a name. Group figures go through `hide_small()` (FR7.32). The
   public read is in `PUBLIC_READS` (live checks) and the role-access test's no-account list.
+- **Case history (DEC-107 step 5, FR2.5).** The transfer page's "Case history" is `events()` in
+  `app/services/case_history.py`, built from the records (laboratory, bank moves, thaw, transfer, `pregnancy_checks`
+  rows or else the older pc1/pc2 fields, lost to follow-up, calvings). An undated event has `date` null and comes
+  last, never estimated. A new record type on a case belongs there too. Laboratory steps link to their records only
+  for roles that read the laboratory.
 - **The demo (DEC-106, DEC-107).** Work follows the critical path in PLAN §3, one tested commit per item. The
   demo runs in Docker (`scripts/demo.ps1`, `docker-compose.demo.yml`), production mode, its own volumes; its
   secrets are in the git-ignored `.env.demo`. Stop the development servers before `up` (ports 8000, 5174).

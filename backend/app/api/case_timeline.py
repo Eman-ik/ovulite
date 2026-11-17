@@ -11,6 +11,7 @@ from app.models.user import User
 from app.models.case_metadata import CaseMetadata, CaseAudit
 from app.models.record_correction import RecordCorrection
 from app.api.corrections import correction_rows
+from app.services import case_history
 
 router = APIRouter()
 
@@ -23,39 +24,11 @@ def timeline(transfer_id: int, db: Session = Depends(get_db), user: User = Depen
     transfer = db.query(ETTransfer).filter_by(transfer_id=transfer_id, organization_id=org_id).first()
     if transfer is None:
         raise HTTPException(404, "Case not found")
-    events = []
-
-    def add(kind, when, label, identifier):
-        if when:
-            events.append({"kind": kind, "date": when.isoformat(), "label": label, "record_id": identifier})
-
-    embryo = transfer.embryo
-    if embryo and embryo.organization_id != org_id:
-        embryo = None
-    donor_id = embryo.donor_id if embryo else None
-    if embryo:
-        opu = embryo.opu_session
-        batch = embryo.ivf_batch
-        if opu and opu.organization_id == org_id:
-            add("opu", opu.opu_date, "Ovum pickup", opu.opu_id)
-        elif embryo.opu_date:
-            add("opu", embryo.opu_date, "OPU date recorded on embryo", embryo.embryo_id)
-        if batch and batch.organization_id == org_id:
-            ivm = batch.ivm_batch
-            if ivm and ivm.organization_id == org_id:
-                add("ivm", ivm.ivm_date, "IVM batch", ivm.ivm_batch_id)
-            add("ivf", batch.ivf_date, "IVF batch", batch.ivf_batch_id)
-        add("cryopreservation", embryo.freezing_date, "Embryo freezing", embryo.embryo_id)
-    add("transfer", transfer.et_date, "Embryo transfer", transfer.transfer_id)
-    add("pregnancy_check", transfer.pc1_date, f"First pregnancy check: {transfer.pc1_result or 'result not recorded'}", transfer.transfer_id)
-    add("pregnancy_check", transfer.pc2_date, f"Second pregnancy check: {transfer.pc2_result or 'result not recorded'}", transfer.transfer_id)
+    # The case's history from its records (SRS FR2.5, DEC-107 step 5): app/services/case_history.py.
     metadata = db.query(CaseMetadata).filter_by(transfer_id=transfer_id, organization_id=org_id).first()
-    if metadata:
-        from datetime import date
-        for field, label in (("pregnancy_loss_date", "Recorded pregnancy loss"), ("calving_date", "Recorded calving")):
-            if metadata.data.get(field):
-                add(field, date.fromisoformat(metadata.data[field]), label, transfer_id)
-    events.sort(key=lambda event: event["date"])
+    events = case_history.events(db, transfer, org_id, metadata)
+    embryo = transfer.embryo if transfer.embryo and transfer.embryo.organization_id == org_id else None
+    donor_id = embryo.donor_id if embryo else None
 
     prior = db.query(ETTransfer).filter(ETTransfer.organization_id == org_id,
         ETTransfer.et_date < transfer.et_date, ETTransfer.transfer_id != transfer_id)
@@ -77,7 +50,7 @@ def timeline(transfer_id: int, db: Session = Depends(get_db), user: User = Depen
         source = {"source_type": metadata.source_type, "reference": metadata.source_reference,
                   "imported_by": metadata.updated_by, "filename": "Manual record", "source_row": None, "checksum": None}
     audit = db.query(CaseAudit).filter_by(transfer_id=transfer_id, organization_id=org_id).order_by(CaseAudit.created_at.desc(), CaseAudit.audit_id.desc()).limit(100).all()
-    return {"events": events, "provenance": source,
+    return {"events": events, "review_flags": case_history.flags(db, transfer_id, org_id), "provenance": source,
             "canonical_record": metadata.data if metadata else None, "record_version": metadata.version if metadata else None,
             "audit": [{"action": row.action, "actor": row.actor, "timestamp": row.created_at, "details": row.details} for row in audit],
             # Corrections of the transfer, its checks, calving, treatments and predictions (FR2.46). Laboratory records

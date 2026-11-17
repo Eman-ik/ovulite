@@ -6,10 +6,10 @@ import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
-import { PregnancyBadge, StatusBadge } from "@/components/common/StatusBadge";
+import { PregnancyBadge, StatusBadge, type Tone } from "@/components/common/StatusBadge";
+import { Timeline, type TimelineItem } from "@/components/common/Timeline";
 import { useAuth } from "@/contexts/auth";
 import { paths } from "@/lib/entityPaths";
-import { flagLabel, reviewFlags } from "@/lib/caseRecord";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { readPregnancy } from "@/lib/pregnancy";
 import { getPermissions } from "@/lib/roleRoutes";
@@ -49,7 +49,16 @@ interface CaseDetail {
 }
 
 type History = { total: number; items: { transfer_id: number; et_number?: number | null; date: string; outcome: string | null; checkpoint_date: string | null }[] };
+/** One event of the case's history (SRS FR2.5): from the records, an undated one last with no date given to it. */
+interface CaseEvent { kind: string; date: string | null; label: string; detail: string | null; record_id: number; tone: Tone }
+/** A review flag on this case with its state (migration 032). */
+interface CaseFlag {
+  flag_id: number; kind: string; kind_text: string; detail: string | null; status: "Open" | "Answered" | "Closed";
+  answer: string | null; action_taken: string | null; not_an_issue: boolean;
+}
 interface CaseTimelineResponse {
+  events?: CaseEvent[];
+  review_flags?: CaseFlag[];
   recipient_history: History;
   donor_history: History;
   provenance: { source_type: string | null; filename: string | null; source_row: number | null; reference: string | null; imported_by: string | null } | null;
@@ -99,7 +108,19 @@ export default function TransferDetailPage() {
   const pc1 = t ? t.pc1_result : c.actual_result;
   const lost = checks.some((r) => readPregnancy(r.result).status === "lost");
   const everPositive = checks.some((r) => readPregnancy(r.result).status === "pregnant");
-  const flags = reviewFlags(timeline.data?.canonical_record);
+  // Review flags from their records (migration 032): open and answered ones still need the vet team or an administrator.
+  const flags = timeline.data?.review_flags ?? [];
+  const openFlags = flags.filter((f) => f.status !== "Closed");
+  const canViewLab = getPermissions(user?.role).canViewLab;
+  const history: TimelineItem[] = (timeline.data?.events ?? []).map((e, i) => ({
+    id: `${e.kind}-${e.record_id}-${i}`,
+    date: e.date,
+    title: e.label,
+    detail: e.detail ?? undefined,
+    tone: e.tone,
+    // Laboratory records open only for roles that read the laboratory (veterinarians do no lab work, DEC-82).
+    href: !canViewLab ? undefined : e.kind === "opu" ? paths.opu(e.record_id) : e.kind === "ivf" ? paths.ivfBatch(e.record_id) : undefined,
+  }));
   const dataIssues = t?.data_issues ?? [];
 
   return (
@@ -112,7 +133,7 @@ export default function TransferDetailPage() {
           <>
             <PregnancyBadge value={pc1} />
             {lost && everPositive && <StatusBadge tone="danger">Later loss recorded</StatusBadge>}
-            {flags.length > 0 && <StatusBadge tone="warning">{flags.length === 1 ? "1 open question" : `${flags.length} open questions`}</StatusBadge>}
+            {openFlags.length > 0 && <StatusBadge tone="warning">{openFlags.length === 1 ? "1 open question" : `${openFlags.length} open questions`}</StatusBadge>}
             {canWrite && !full.error && (
               <Link to={paths.transferEdit(c.transfer_id)} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03]">
                 <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
@@ -156,21 +177,25 @@ export default function TransferDetailPage() {
 
       {flags.length > 0 && (
         <Panel
-          title={`Open questions (${flags.length})`}
-          description="The source records disagree or are unclear here. The record keeps the values as written; none of these has been resolved."
+          title={`Open questions (${openFlags.length} open of ${flags.length})`}
+          description="The source records disagree or are unclear here. The record keeps the values as written; each question is answered by the vet team and closed by an administrator, never automatically."
         >
           <ul className="space-y-3">
-            {flags.map((flag, i) => (
-              <li key={i} className="flex gap-2 text-sm text-[var(--foreground)]">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#7a5a12]" aria-hidden />
+            {flags.map((flag) => (
+              <li key={flag.flag_id} className="flex gap-2 text-sm text-[var(--foreground)]" data-flag-status={flag.status}>
+                <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${flag.status === "Closed" ? "text-[#94A9BE]" : "text-[#7a5a12]"}`} aria-hidden />
                 <div>
-                  <p className="font-medium">{flagLabel(flag.kind)}</p>
-                  <p>{flag.detail}</p>
-                  <p className="text-xs text-[#3F4758]">{flag.status}</p>
+                  <p className="font-medium">{flag.kind_text} <StatusBadge tone={flag.status === "Closed" ? "neutral" : "warning"}>{flag.status}</StatusBadge></p>
+                  {flag.detail && <p>{flag.detail}</p>}
+                  {flag.answer && <p className="text-xs text-[#3F4758]">Vet team's answer: {flag.answer}</p>}
+                  {flag.action_taken && <p className="text-xs text-[#3F4758]">{flag.not_an_issue ? "Closed as not an issue: " : "Action taken: "}{flag.action_taken}</p>}
                 </div>
               </li>
             ))}
           </ul>
+          {canWrite && openFlags.length > 0 && (
+            <Link to="/data/review-flags" className="mt-3 inline-block text-sm font-semibold text-[var(--foreground)] underline underline-offset-4">Answer or close them in the review queue</Link>
+          )}
         </Panel>
       )}
 
@@ -264,6 +289,12 @@ export default function TransferDetailPage() {
           )}
         </Panel>
       </div>
+
+      {history.length > 0 && (
+        <Panel title="Case history" description="Every recorded step of this case, in order: the laboratory, the embryo bank, the transfer, each check and the outcome. A step with no date recorded is listed last; nothing is estimated.">
+          <div aria-label="Case history"><Timeline items={history} /></div>
+        </Panel>
+      )}
 
       {timeline.data && (
         <div className="grid gap-5 xl:grid-cols-2">
