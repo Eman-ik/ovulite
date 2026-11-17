@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 033 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 034 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -266,8 +266,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   Donors, sires, recipients and protocols have `DeactivatableMixin` (`active`); a delete deactivates them.
 - **Client orders (migration 025, DEC-97).** `client_orders` and `client_order_lines`; `et_transfers` and
   `insemination_cycles` carry `order_line_id` (one line each, FR2.55). The `reported_*` columns are what the sheets
-  wrote: never add them to computed progress (FR2.57). Order terms are for administrators only (FR2.58). No API or
-  screen until PLAN 5.2.
+  wrote: never add them to computed progress (FR2.57). Order terms are for administrators only (FR2.58). Since DEC-107
+  step 6 (migration 034, DEC-108): `/orders` (staff read, administrators write; terms blanked for others), and
+  progress is `app/services/order_progress.py`, from the linked transfers and inseminations only. "Delivered" counts
+  only under the order's `delivered_basis` (first check, second check, or `delivered_min_days` after); with none it
+  is null, never guessed from the terms. A CHECK passes on NULL: write a conditional rule as a CASE.
 - **Inseminations (migration 024, DEC-96).** `insemination_cycles` (decision Inseminated only with its date; Not
   recorded where the sheet has none), `insemination_treatments`, `insemination_checks` (Open = not pregnant, no
   estimated date). Never counted in transfer rates. The importer holds back the 19 cycles the owner removed

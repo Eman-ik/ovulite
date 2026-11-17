@@ -18,16 +18,19 @@ from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, SmallInteger,
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import OrganizationScopedMixin
+from app.models.mixins import OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
     from app.models.client import Client
 
 ORDER_STATES = ("New", "In progress", "Completed", "Cancelled")
 SUPPLIERS = ("Client", "Programme")
+# What counts as a delivered pregnancy (migration 034, DEC-108): pregnant at the first check, at the second check, or at
+# a check at least ``delivered_min_days`` after the transfer or insemination. None: delivered is not computed.
+DELIVERED_BASES = ("First check", "Second check", "Days after")
 
 
-class ClientOrder(OrganizationScopedMixin, Base):
+class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "client_orders"
     __table_args__ = (
         UniqueConstraint("organization_id", "code", name="uq_client_orders_org_code"),
@@ -36,6 +39,13 @@ class ClientOrder(OrganizationScopedMixin, Base):
         CheckConstraint("pregnancies_ordered IS NULL OR pregnancies_ordered >= 0", name="ck_client_orders_ordered"),
         *(CheckConstraint(f"{column} IS NULL OR {column} IN ('Client', 'Programme')", name=f"ck_client_orders_{column}")
           for column in ("donor_supplied_by", "semen_supplied_by", "recipients_supplied_by")),
+        CheckConstraint("delivered_basis IS NULL OR delivered_basis IN ('First check', 'Second check', 'Days after')",
+                        name="ck_client_orders_delivered_basis"),
+        # A CASE: a CHECK passes on NULL, and the AND/OR form let "Days after" stand with no days (migration 034).
+        CheckConstraint("CASE WHEN delivered_basis = 'Days after' "
+                        "THEN delivered_min_days IS NOT NULL AND delivered_min_days BETWEEN 1 AND 300 "
+                        "ELSE delivered_min_days IS NULL END",
+                        name="ck_client_orders_delivered_min_days"),
     )
 
     order_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -46,6 +56,9 @@ class ClientOrder(OrganizationScopedMixin, Base):
     pregnancies_ordered: Mapped[Optional[int]] = mapped_column(Integer)
     # What counts as a delivered pregnancy, e.g. "confirmed at the second check" or "3 months of gestation".
     delivered_definition: Mapped[Optional[str]] = mapped_column(Text)
+    # The same, in a form the records can be checked against (migration 034): see DELIVERED_BASES.
+    delivered_basis: Mapped[Optional[str]] = mapped_column(String(20))
+    delivered_min_days: Mapped[Optional[int]] = mapped_column(Integer)
     donor_supplied_by: Mapped[Optional[str]] = mapped_column(String(20))
     semen_supplied_by: Mapped[Optional[str]] = mapped_column(String(20))
     recipients_supplied_by: Mapped[Optional[str]] = mapped_column(String(20))
@@ -69,7 +82,7 @@ class ClientOrder(OrganizationScopedMixin, Base):
         back_populates="order", cascade="all, delete-orphan", passive_deletes=True)
 
 
-class ClientOrderLine(OrganizationScopedMixin, Base):
+class ClientOrderLine(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "client_order_lines"
     __table_args__ = (
         UniqueConstraint("organization_id", "code", name="uq_client_order_lines_org_code"),

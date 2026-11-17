@@ -36,6 +36,7 @@ from app.api.storage_locations import router as storage_locations_router
 from app.api.consultations import router as consultations_router
 from app.api.review_flags import router as review_flags_router
 from app.api.inseminations import router as inseminations_router
+from app.api.client_orders import router as client_orders_router
 from app.api.outsider import public_router, viewer_router
 from app.api.ivf_batches import router as ivf_batches_router
 from app.api.opu_sessions import router as opu_sessions_router
@@ -177,6 +178,8 @@ app.include_router(storage_locations_router, prefix="/storage-locations", tags=[
 app.include_router(consultations_router, prefix="/consultations", tags=["consultations"])
 app.include_router(review_flags_router, prefix="/review-flags", tags=["review flags"])
 app.include_router(inseminations_router, prefix="/inseminations", tags=["inseminations"], dependencies=STAFF_ONLY)
+# Client orders (FR2.53–FR2.58, DEC-107 step 6): staff read progress and pairings; administrators write and read terms.
+app.include_router(client_orders_router, prefix="/orders", tags=["orders"], dependencies=STAFF_ONLY)
 # Outsiders (SEC-17): totals only, separate from every staff endpoint; the public one needs no sign-in.
 app.include_router(public_router, prefix="/public", tags=["public"])
 app.include_router(viewer_router, prefix="/viewer", tags=["viewer"])

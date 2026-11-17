@@ -240,6 +240,18 @@ ACCESS = {
     "GET /inseminations/{cycle_id}": "AVR",
     "POST /inseminations/": "AV",
     "POST /inseminations/{cycle_id}/checks": "AV",
+    # Client orders (FR2.53–FR2.58, DEC-107 step 6): progress and pairings for staff, writes and terms for admins.
+    "GET /orders/": "AEVR",
+    "GET /orders/{order_id}": "AEVR",
+    "POST /orders/": "A",
+    "PUT /orders/{order_id}": "A",
+    "POST /orders/{order_id}/lines": "A",
+    "PUT /orders/lines/{line_id}": "A",
+    "DELETE /orders/lines/{line_id}": "A",
+    "POST /orders/lines/{line_id}/transfers": "A",
+    "DELETE /orders/lines/{line_id}/transfers/{transfer_id}": "A",
+    "POST /orders/lines/{line_id}/inseminations": "A",
+    "DELETE /orders/lines/{line_id}/inseminations/{cycle_id}": "A",
     "GET /review-flags/": "AV",  # the review queue (migration 032, FR2.48)
     "POST /review-flags/{flag_id}/answer": "AV",
     "POST /review-flags/{flag_id}/close": "A",

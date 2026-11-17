@@ -13,17 +13,17 @@ in every document it affects, at the same time, and recorded in the [change log]
 |---|---|---|
 | [idea.md](idea.md) | What Ovulite is, the problem it solves, who it is for, its scope and principles | Current (v2.5, 9 November 2026) |
 | [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.11, 15 November 2026). Its open issues are in Appendix G. |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 49 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.20, 17 November 2026). Updated at PLAN 3.2 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 49 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.21, 17 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.1, 9 November 2026): part 1, the roles. Part 2 after the per-role prototype |
-| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.34, 17 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.40, 17 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.40, 17 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
-| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.26, 17 November 2026) |
+| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.35, 17 November 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.41, 17 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.41, 17 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
+| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.27, 17 November 2026) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.7, 17 November 2026) |
-| [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.10, 17 November 2026) |
+| [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.11, 17 November 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (9 November 2026) |
 | [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.10, 17 November 2026) |
-| [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.15, 17 November 2026) |
+| [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.16, 17 November 2026) |
 | [CANONICAL_ET_DICTIONARY.md](CANONICAL_ET_DICTIONARY.md) | The standard 58-field embryo-transfer record | Current. Generated from the code by `backend/scripts/export_canonical_dictionary.py`; do not edit by hand. |
 
 ## Proposals and working records
@@ -156,6 +156,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-17 | Demo critical path step 6: the orders backend (`/orders`, migration 034): orders, lines and links recorded by administrators, progress computed from the linked records under the order's definition (DEC-108). FR2.56 and FR2.58 Partly | DEC-107 | STATUS 1.41, PLAN 1.41, DECISIONS 1.35, ARCHITECTURE 1.21, DATA_PROTECTION 1.11, TEST_PLAN 1.27, CHECKING 1.16, `CLAUDE.md` | The screens (step 7) |
 | 2026-11-17 | Demo critical path step 5: the case history on the transfer page, from the laboratory to the outcome, undated events last, with the review flags' state. FR2.5 Built | DEC-107 | STATUS 1.40, PLAN 1.40, `CLAUDE.md` | — |
 | 2026-11-17 | Demo critical path step 4: the public results page (`/results`) and the viewer's results on the welcome page. FR7.30, FR7.31, FR7.33, USE-14 Built | DEC-107 | STATUS 1.39, PLAN 1.39, `CLAUDE.md` | — |
 | 2026-11-17 | Demo critical path step 3: the public and viewer results' backend, totals only, small groups hidden, rate-limited. FR7.32, SEC-12, SEC-17 Built; FR7.30, FR7.31, PER-9, USE-14 Partly | DEC-107 | STATUS 1.38, PLAN 1.38, DATA_PROTECTION 1.10, `CLAUDE.md` | — |

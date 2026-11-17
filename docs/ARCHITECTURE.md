@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.20, 17 November 2026 |
+| **Version** | 1.21, 17 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -150,8 +150,8 @@ The report had five outside parties. The SRS has six roles; the owner described 
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **49**, created by 33 migrations; Alembic's head is
-`033_follow_up_and_check_method`. Every table except `revoked_tokens` carries `organization_id` (§8).
+The report shows 20 tables (§3.4). The code has **49**, created by 34 migrations; Alembic's head is
+`034_order_progress`. Every table except `revoked_tokens` carries `organization_id` (§8).
 
 The diagram is generated from the code's table definitions. Links to `organizations` are left out, because every table
 has one.
@@ -238,7 +238,7 @@ erDiagram
 ### 6.2 What the schema cannot hold yet
 
 Every kind of record the workbook holds now has a table, apart from client reports. Orders have two since migration
-025 (`client_orders`, `client_order_lines`, linked from the transfers they serve); insemination cycles three since
+025 (`client_orders`, `client_order_lines`, linked from the transfers they serve; since 034 versioned, with what counts as a delivered pregnancy, and served by `/orders`, whose progress `app/services/order_progress.py` computes from the linked records); insemination cycles three since
 migration 024
 (`insemination_cycles`, `insemination_treatments`, `insemination_checks`), and clients one since migration 023
 (`clients`, linked from transfers and from the farms they own). Pooled OPU sessions (several
