@@ -408,6 +408,14 @@ check("records its check; the insemination rate stands apart, with its counts (F
   && /have a result|% pregnant/.test(await evaluate(`document.querySelector('[aria-label="Insemination rate"]')?.textContent ?? ''`)),
   await aiPanelText());
 await shot("5b_vet_insemination");
+// Client orders (SRS FR2.56, FR2.58; DEC-107 step 7): staff read an order's progress; the terms are for administrators.
+const importedOrder = ((await api("GET", "/orders/?page_size=100")).data?.items ?? [])
+  .find((o) => o.source_reference && o.progress.linked > 0);
+await open(`/orders/${importedOrder?.order_id}`, /not recorded for this order|Counts as delivered/);
+const vetOrder = await text();
+check("reads an imported order's progress: no delivered count without its definition, no terms, no edit (FR2.56, FR2.58)",
+  /Not counted/.test(vetOrder) && /not recorded for this order/.test(vetOrder) && !/Terms as written/.test(vetOrder)
+    && !/Edit order/.test(vetOrder), importedOrder?.code);
 const expectedRefusals = refused.filter((r) => !/^(409|422) /.test(r));
 check("no other request was refused", expectedRefusals.length === 0, expectedRefusals.join(", "));
 
@@ -510,6 +518,36 @@ const exported = file ? readFileSync(join(DOWNLOADS, file), "utf8") : "";
 check("the file, saved in the run's own folder, says what it holds and how many rows (FR10.7)",
   /^# Ovulite export: transfers/.test(exported) && new RegExp(`^# Rows: ${transferTotal}$`, "m").test(exported), file ?? "no file");
 check("no request was refused", refused.length === 0, refused.join(", "));
+
+// Client orders (SRS FR2.53–FR2.56, §3.12.9; DEC-107 step 7, DEC-108), after the check above: completing the order is
+// refused on purpose. An order recorded on screen, a line added, the veterinarian's transfer linked by its ET number.
+const orderCode = `JRN-${uniqueEt()}`;
+await open("/orders", /Client Orders/);
+await clickButton("/New order/");
+await until(async () => await evaluate(`[...(${byId("order_client")}?.options ?? [])].length > 1`));
+await setValue(byId("order_client"), await evaluate(`[...${byId("order_client")}.options].find((o) => o.value)?.value ?? ''`));
+await setValue(byId("order_code"), orderCode);
+await setValue(byId("order_ordered"), 1);
+await setValue(byId("order_basis"), "Days after");
+await until(async () => await evaluate(`!!${byId("order_min_days")}`), 5000);
+await setValue(byId("order_min_days"), 83);
+await clickButton("/^Record the order$/");
+check("records an order on screen, with what counts as delivered (FR2.53, DEC-108)",
+  await waitText(new RegExp(`${orderCode}[\\s\\S]*Counts as delivered:[\\s\\S]*at least 83 days after`), 15000), await path());
+await clickButton("/Add a line/");
+await waitText(/Line 1/, 10000);
+await clickButton("/^Line 1$/");
+await waitText(/Records serving this line/, 10000);
+await setValue(byId("link_et"), etNumber);
+await clickButton("/^Link$/");
+const served = () => evaluate(`document.querySelector('[aria-label="Records serving this line"]')?.textContent ?? ''`);
+check("links the veterinarian's transfer by ET number; pregnant before day 83, it awaits the check that delivers it (FR2.55, FR2.56)",
+  await until(async () => new RegExp(`ET ${etNumber}[\\s\\S]*Awaiting a check[\\s\\S]*still to come`).test(await served()), 15000),
+  await served());
+await clickButton("/^Mark completed$/");
+check("refuses to complete the order with nothing delivered, and says so (§3.12.9)",
+  await waitText(/cannot be completed: 0 delivered of 1/, 10000));
+await shot("6b_admin_order");
 
 // ── 4. The researcher ─────────────────────────────────────────────────────
 journey = "Researcher";

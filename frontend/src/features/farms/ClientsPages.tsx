@@ -16,12 +16,14 @@ import { tallyPregnancy, type PregnancyTally } from "@/lib/pregnancy";
 import { useAllClients, useAllDonors, useAllSires, useAllTransfers } from "@/lib/resources";
 import type { ETTransferDetail } from "@/lib/types";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
+import { ClientOrdersPanel } from "@/features/orders/OrdersPages";
 
 /**
  * A client is a client record (migration 023) that a transfer links to. It is
  * not the register's customer column (customer_id), which is shown as recorded.
- * It is not an order and carries no requested quantities: these pages count
- * individual transfers and their recorded results only. Clients that may be
+ * These pages count individual transfers and their recorded results; what a
+ * client ordered is on its orders (/orders, DEC-107 step 7), whose panel the
+ * client's page shows. Clients that may be
  * another client are separate records until the review answers merge them.
  */
 
@@ -153,9 +155,11 @@ export function ClientDetailPage() {
       <PageHeader
         eyebrow="Client"
         title={client.name}
-        description={[client.note, client.customers.length ? `Customer as recorded: ${client.customers.join(", ")}.` : null, "Orders and requested quantities are not recorded in the system."].filter(Boolean).join(" ")}
+        description={[client.note, client.customers.length ? `Customer as recorded: ${client.customers.join(", ")}.` : null].filter(Boolean).join(" ") || undefined}
         scope={{ farm: true, dates: true }}
       />
+      {/* The client's orders are not limited by the topbar's farm or dates: an order is the client's as a whole. */}
+      {record && <ClientOrdersPanel clientId={record.client_id} />}
       {client.transfers.length === 0 ? (
         <div className="dash-card">
           <EmptyState

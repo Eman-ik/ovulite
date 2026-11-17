@@ -69,7 +69,8 @@ const TechnicianAnalyticsPage = lazy(() => import("@/features/analytics/Analytic
 const LabAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.LabAnalyticsPage })));
 const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 const AuditLogPage = lazy(() => import("@/features/settings/AuditLogPage"));
-const ClientOrdersPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.ClientOrdersPage })));
+const OrdersPage = lazy(() => import("@/features/orders/OrdersPages").then((m) => ({ default: m.OrdersPage })));
+const OrderDetailPage = lazy(() => import("@/features/orders/OrdersPages").then((m) => ({ default: m.OrderDetailPage })));
 const InseminationPage = lazy(() => import("@/features/insemination/InseminationPage"));
 const DecisionSupportPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.DecisionSupportPage })));
 
@@ -139,8 +140,8 @@ function App() {
                       }
                     />
                     <Route path="/animals/:animalId" element={<AnimalDetailPage />} />
-                    <Route path="/orders" element={<ClientOrdersPage />} />
-                    <Route path="/orders/:orderId" element={<ClientOrdersPage />} />
+                    <Route path="/orders" element={<OrdersPage />} />
+                    <Route path="/orders/:orderId" element={<OrderDetailPage />} />
                     <Route path="/insemination" element={<RequirePermission any={["canEnterETData", "canViewAnalytics"]} what="insemination"><InseminationPage /></RequirePermission>} />
                     <Route path="/insemination/:inseminationId" element={<RequirePermission any={["canEnterETData", "canViewAnalytics"]} what="insemination"><InseminationPage /></RequirePermission>} />
 

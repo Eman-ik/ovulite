@@ -32,6 +32,8 @@ export const paths = {
   /** A farm known only from the free-text farm_location on records. */
   farmLocation: (name: string) => `/farms/loc-${encodeURIComponent(name)}`,
   client: (clientId: string | number) => `/clients/${encodeURIComponent(String(clientId))}`,
+  /** A client order (FR2.53, DEC-107 step 7). */
+  order: (orderId: number | string) => `/orders/${orderId}`,
 };
 
 export function parseFarmId(param: string | undefined): { kind: "site"; id: number } | { kind: "location"; name: string } | null {

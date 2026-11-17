@@ -131,10 +131,10 @@ export const NAV_SECTIONS: NavSection[] = [
         path: "/orders",
         label: "Client Orders",
         icon: ClipboardList,
-        availability: "planned",
-        summary: "Client orders and their progress. No orders backend exists yet.",
+        availability: "connected",
+        summary: "What each client ordered and how far each order has got, counted from the linked transfers and inseminations.",
         permission: "canViewStaffData",
-        keywords: ["order", "request"],
+        keywords: ["order", "request", "pairing", "progress", "delivered"],
       },
       {
         path: "/insemination",

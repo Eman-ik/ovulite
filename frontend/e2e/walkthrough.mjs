@@ -196,7 +196,7 @@ if (notComputed.length) failures.push(`FR7.33 results page shows rates the serve
 if (!shownRates.includes(published.first_check.rate_pct?.toFixed(1))) failures.push("FR7.30 results page does not show the first-check rate");
 if (/Forgot password/i.test(signedOutText("/login"))) failures.push("USE-13 dead Forgot password control");
 if (/Terms and Conditions/i.test(signedOutText("/signup"))) failures.push("USE-13 dead Terms and Conditions link");
-const planned = (visits.find((v) => v.role === "admin" && v.route === "/dashboard")?.text ?? "").match(/Client Orders|Decision Support/);  // Artificial Insemination is built (DEC-107 item 2)
+const planned = (visits.find((v) => v.role === "admin" && v.route === "/dashboard")?.text ?? "").match(/Decision Support/);  // Artificial Insemination (DEC-107 item 2) and Client Orders (step 7) are built
 if (planned) failures.push(`USE-13 planned module "${planned[0]}" is offered in the sidebar`);
 
 // SEC-17, DEC-21: a viewer is an outside prospect. They land on /welcome, and every staff screen sends them back.

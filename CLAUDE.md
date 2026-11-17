@@ -270,7 +270,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   step 6 (migration 034, DEC-108): `/orders` (staff read, administrators write; terms blanked for others), and
   progress is `app/services/order_progress.py`, from the linked transfers and inseminations only. "Delivered" counts
   only under the order's `delivered_basis` (first check, second check, or `delivered_min_days` after); with none it
-  is null, never guessed from the terms. A CHECK passes on NULL: write a conditional rule as a CASE.
+  is null, never guessed from the terms. A CHECK passes on NULL: write a conditional rule as a CASE. Screens
+  (step 7): `features/orders/OrdersPages.tsx`, `/orders` and `/orders/:id` (`?line=` opens a line); each client's
+  page lists its orders. The sheets repeat a line number: show the sheet's line type beside it.
 - **Inseminations (migration 024, DEC-96).** `insemination_cycles` (decision Inseminated only with its date; Not
   recorded where the sheet has none), `insemination_treatments`, `insemination_checks` (Open = not pregnant, no
   estimated date). Never counted in transfer rates. The importer holds back the 19 cycles the owner removed
@@ -323,7 +325,7 @@ route map and feature matrix.
   StatusBadge/PregnancyBadge, EntityLink, Timeline, states). Record URLs come from `src/lib/entityPaths.ts`.
 - **Reads** use `useApiQuery()` (`src/lib/useApiQuery.ts`); the topbar's farm and date range are
   `useWorkspace()`. A screen that cannot honour them says so through PageHeader `scope`.
-- **Planned modules** (client orders, decision support) have no backend and render
+- **Planned modules** (decision support; client orders and insemination are built, DEC-107) have no backend and render
   `PlannedFeature`: no sample rows, no buttons that pretend to save. They are hidden from the sidebar and search until
   built (`availability: "planned"`); their URLs still open the notice, and Settings still lists them.
 - **Group rates** (analytics, technicians, farms) go through `GroupRateTable`: rate, 95% Wilson interval, the
