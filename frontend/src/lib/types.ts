@@ -496,6 +496,29 @@ export interface DashboardTrendResponse {
   points: DashboardTrendPoint[];
 }
 
+/** One figure on a role's home (GET /dashboard/home; backend app/services/role_home.py, FR7.11). `value` null means
+ * it could not be computed, never zero. A rate carries its counts, and its 95% interval only when one is valid. */
+export interface HomeItem {
+  key: string;
+  label: string;
+  value: number | null;
+  detail: string | null;
+  link: string;
+  tone: "neutral" | "attention";
+  numerator?: number | null;
+  denominator?: number | null;
+  ci_lower?: number | null;
+  ci_upper?: number | null;
+}
+
+export interface RoleHomeResponse {
+  role: string;
+  title: string;
+  subtitle: string;
+  today: string;
+  items: HomeItem[];
+}
+
 /** A tile outside the caller's role is null, never zero (features/dashboard/roleScope.ts). */
 export interface DashboardOperationsResponse {
   opu_sessions_today: number | null;

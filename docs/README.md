@@ -13,17 +13,17 @@ in every document it affects, at the same time, and recorded in the [change log]
 |---|---|---|
 | [idea.md](idea.md) | What Ovulite is, the problem it solves, who it is for, its scope and principles | Current (v2.5, 9 November 2026) |
 | [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.11, 15 November 2026). Its open issues are in Appendix G. |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 50 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.23, 18 November 2026). Updated at PLAN 3.2 |
-| [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.1, 9 November 2026): part 1, the roles. Part 2 after the per-role prototype |
-| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.36, 18 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.46, 18 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.46, 18 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
-| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.30, 18 November 2026) |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 50 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.24, 18 November 2026). Updated at PLAN 3.2 |
+| [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.2, 18 November 2026): part 1, the roles; the homes and menus in use for the demo (DEC-110). Part 2 after the per-role prototype |
+| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.37, 18 November 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.47, 18 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.47, 18 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
+| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.31, 18 November 2026) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.7, 17 November 2026) |
 | [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.12, 17 November 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (9 November 2026) |
 | [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.10, 17 November 2026) |
-| [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.21, 18 November 2026) |
+| [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.22, 18 November 2026) |
 | [CANONICAL_ET_DICTIONARY.md](CANONICAL_ET_DICTIONARY.md) | The standard 58-field embryo-transfer record | Current. Generated from the code by `backend/scripts/export_canonical_dictionary.py`; do not edit by hand. |
 
 ## Proposals and working records
@@ -156,6 +156,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-18 | Demo critical path step 12: each staff role's own home, computed on the server, and its own menu, from FRONTEND_SPEC §3 on today's pages. FR1.17 and FR7.11 Built; the differences from the spec are DEC-110 | DEC-107 | STATUS 1.47, PLAN 1.47, DECISIONS 1.37, FRONTEND_SPEC 0.2, ARCHITECTURE 1.24, TEST_PLAN 1.31, CHECKING 1.22, `CLAUDE.md` | — |
 | 2026-11-18 | Demo critical path step 11: field rules (migration 035): eligibility overrides with their reason, planned and cancelled transfers with the embryo's fate, treatment cycle outcomes. FR4.18, FR4.19 and FR4.29 Built; how the SRS was read is DEC-109 | DEC-107 | STATUS 1.46, PLAN 1.46, DECISIONS 1.36, ARCHITECTURE 1.23 (50 tables), TEST_PLAN 1.30, CHECKING 1.21, `CLAUDE.md` | — |
 | 2026-11-18 | Demo critical path step 10: the veterinarian's worklist, computed on the server by Appendix F's windows; the dashboard and the browser's check-due rule use the same window. FR4.12 and FR4.21 Built | DEC-107 | STATUS 1.45, PLAN 1.45, TEST_PLAN 1.29, CHECKING 1.20, `CLAUDE.md` | — |
 | 2026-11-18 | Demo critical path step 9: the embryo bank's screens (places, frozen embryos, moves, owners, order lines, storage ending). FR3.21 and FR2.55 Built | DEC-107 | STATUS 1.44, PLAN 1.44, CHECKING 1.19, `CLAUDE.md` | — |

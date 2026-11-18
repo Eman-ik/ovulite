@@ -18,13 +18,14 @@ import {
   PawPrint,
   Settings,
   ShieldCheck,
+  Snowflake,
   Syringe,
   Tractor,
   Upload,
   Users,
   type LucideIcon,
 } from "lucide-react";
-import type { Permission, PermissionSet } from "@/lib/roleRoutes";
+import type { CanonicalRole, Permission, PermissionSet } from "@/lib/roleRoutes";
 
 /**
  * The sidebar, the module tabs above a page, global search and the feature
@@ -415,4 +416,180 @@ export function isTabActive(pathname: string, tab: NavTab, siblings: NavTab[]): 
   if (!matches(pathname, tab.path)) return false;
   // A longer sibling that also matches (e.g. /lab/batches under /lab) wins.
   return !siblings.some((s) => s !== tab && s.path.length > tab.path.length && matches(pathname, s.path, s.end));
+}
+
+// ── Each role's menu (SRS FR1.17, FR7.11; FRONTEND_SPEC §3; DEC-107 step 12) ────────────────────────────────────
+
+export interface MenuEntry {
+  /** A page in NAV_SECTIONS, as an item or one of its tabs: its permission and availability come from there. */
+  path: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+export interface MenuSection {
+  label: string;
+  entries: MenuEntry[];
+}
+
+type MenuRole = "admin" | "embryologist" | "veterinarian" | "researcher";
+
+/**
+ * The sidebar of each staff role, from FRONTEND_SPEC §3 (proposed; confirmed or changed at PLAN step 4.1), built from
+ * the existing pages: the role's own words and order, and only its work. A page left out of a role's menu is still
+ * reached from links and global search when the role may read it; one the role may not read is never listed
+ * (menuFor() checks every entry against NAV_SECTIONS). Viewers have no menu: they are sent to /welcome.
+ */
+export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
+  admin: [
+    { label: "Today", entries: [
+      { path: "/dashboard", label: "The programme today", icon: LayoutDashboard },
+      { path: "/activity", label: "Worklist", icon: Activity },
+    ] },
+    { label: "Animals", entries: [
+      { path: "/animals", label: "Animal registry", icon: PawPrint },
+      { path: "/recipients", label: "Recipients", icon: CalendarHeart },
+    ] },
+    { label: "Laboratory", entries: [
+      { path: "/opu", label: "OPU sessions", icon: Dna },
+      { path: "/lab", label: "IVF laboratory", icon: FlaskConical },
+      { path: "/embryos", label: "Embryos", icon: Beaker },
+      { path: "/embryos/bank", label: "Frozen bank", icon: Snowflake },
+      { path: "/ai/embryo-grading", label: "Embryo grading", icon: Microscope },
+      { path: "/quality", label: "Quality control", icon: ShieldCheck },
+    ] },
+    { label: "Transfers and pregnancy", entries: [
+      { path: "/treatments", label: "Synchronization", icon: Activity },
+      { path: "/transfers", label: "Embryo transfers", icon: HeartPulse },
+      { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope },
+      { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain },
+      { path: "/insemination", label: "Insemination", icon: Syringe },
+    ] },
+    { label: "Clients and orders", entries: [
+      { path: "/farms", label: "Farms & clients", icon: Tractor },
+      { path: "/orders", label: "Client orders", icon: ClipboardList },
+      { path: "/reports", label: "Reports", icon: FileText },
+    ] },
+    { label: "Results", entries: [
+      { path: "/analytics", label: "Analytics", icon: BarChart3 },
+      { path: "/assistant", label: "Literature", icon: BookOpen },
+    ] },
+    { label: "Data", entries: [
+      { path: "/data/import", label: "Imports", icon: Upload },
+      { path: "/data/review-flags", label: "Review flags", icon: ClipboardCheck },
+    ] },
+    { label: "Administration", entries: [
+      { path: "/settings/users", label: "Users & approvals", icon: Users },
+      { path: "/audit", label: "Audit trail", icon: History },
+      { path: "/settings", label: "Settings", icon: Settings },
+    ] },
+  ],
+  embryologist: [
+    { label: "Today", entries: [
+      { path: "/dashboard", label: "Today in the lab", icon: LayoutDashboard },
+      { path: "/activity", label: "Worklist", icon: Activity },
+    ] },
+    { label: "Laboratory", entries: [
+      { path: "/animals", label: "Donors and sires", icon: PawPrint },
+      { path: "/opu", label: "OPU sessions", icon: Dna },
+      { path: "/lab", label: "IVF laboratory", icon: FlaskConical },
+    ] },
+    { label: "Embryos", entries: [
+      { path: "/embryos", label: "Embryos", icon: Beaker },
+      { path: "/ai/embryo-grading", label: "Grading", icon: Microscope },
+      { path: "/embryos/bank", label: "Frozen bank", icon: Snowflake },
+    ] },
+    { label: "Decisions and quality", entries: [
+      { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain },
+      { path: "/quality", label: "Lab quality", icon: ShieldCheck },
+    ] },
+    { label: "More", entries: [
+      { path: "/assistant", label: "Literature", icon: BookOpen },
+      { path: "/reports", label: "Reports", icon: FileText },
+      { path: "/data/import", label: "Imports", icon: Upload },
+      { path: "/settings", label: "Settings", icon: Settings },
+    ] },
+  ],
+  veterinarian: [
+    { label: "Today", entries: [
+      { path: "/dashboard", label: "Today in the field", icon: LayoutDashboard },
+      { path: "/activity", label: "Worklist", icon: Activity },
+    ] },
+    { label: "Recipients", entries: [
+      { path: "/recipients", label: "Recipients", icon: CalendarHeart },
+      { path: "/treatments", label: "Synchronization", icon: Activity },
+      { path: "/animals", label: "Animal registry", icon: PawPrint },
+    ] },
+    { label: "Transfers", entries: [
+      { path: "/transfers", label: "Embryo transfers", icon: HeartPulse },
+      { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope },
+      { path: "/insemination", label: "Insemination", icon: Syringe },
+      { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain },
+    ] },
+    { label: "More", entries: [
+      { path: "/reports", label: "Transfer reports", icon: FileText },
+      { path: "/data/review-flags", label: "Review flags", icon: ClipboardCheck },
+      { path: "/assistant", label: "Literature", icon: BookOpen },
+      { path: "/settings", label: "Settings", icon: Settings },
+    ] },
+  ],
+  researcher: [
+    { label: "Results", entries: [
+      { path: "/dashboard", label: "Results", icon: LayoutDashboard },
+      { path: "/analytics", label: "Comparisons", icon: BarChart3 },
+      { path: "/ai/model-performance", label: "Model performance", icon: Brain },
+      { path: "/quality/issues", label: "Data issues", icon: ShieldCheck },
+    ] },
+    { label: "Records (read-only)", entries: [
+      { path: "/transfers", label: "Embryo transfers", icon: HeartPulse },
+      { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope },
+      { path: "/insemination", label: "Insemination", icon: Syringe },
+      { path: "/embryos", label: "Embryos", icon: Beaker },
+      { path: "/lab/batches", label: "IVF batches", icon: FlaskConical },
+      { path: "/animals", label: "Animals", icon: PawPrint },
+    ] },
+    { label: "More", entries: [
+      { path: "/reports", label: "Exports", icon: FileText },
+      { path: "/assistant", label: "Literature", icon: BookOpen },
+      { path: "/settings", label: "Settings", icon: Settings },
+    ] },
+  ],
+};
+
+function navTarget(path: string): { item: NavItem; tab?: NavTab } | undefined {
+  for (const section of NAV_SECTIONS) {
+    for (const item of section.items) {
+      if (item.path === path) return { item };
+      const tab = item.tabs?.find((t) => t.path === path);
+      if (tab) return { item, tab };
+    }
+  }
+  return undefined;
+}
+
+/** Whether a menu entry may be listed for these permissions: a built page the role may open (FR1.17, USE-13). */
+export function entryAllowed(permissions: PermissionSet, path: string): boolean {
+  const target = navTarget(path);
+  if (!target || target.item.availability === "planned") return false;
+  return canSee(permissions, target.item) && (!target.tab || canSee(permissions, target.tab));
+}
+
+/** The role's menu with every entry it may not open left out. Viewers get none. */
+export function menuFor(role: CanonicalRole, permissions: PermissionSet): MenuSection[] {
+  const key: MenuRole | undefined = role === "organization_admin" ? "admin" : role === "viewer" ? undefined : role;
+  return (key ? ROLE_MENUS[key] : [])
+    .map((s) => ({ ...s, entries: s.entries.filter((e) => entryAllowed(permissions, e.path)) }))
+    .filter((s) => s.entries.length > 0);
+}
+
+/** The menu entry a URL belongs to: the longest entry it falls under, else the entry for its page's sidebar item. */
+export function activeEntry(sections: MenuSection[], pathname: string): string | undefined {
+  const entries = sections.flatMap((s) => s.entries);
+  let best: string | undefined;
+  for (const e of entries) if (matches(pathname, e.path) && (!best || e.path.length > best.length)) best = e.path;
+  if (best) return best;
+  const item = findActiveItem(pathname);
+  if (!item) return undefined;
+  const own = [item.path, ...(item.tabs ?? []).map((t) => t.path)];
+  return entries.find((e) => own.includes(e.path))?.path;
 }

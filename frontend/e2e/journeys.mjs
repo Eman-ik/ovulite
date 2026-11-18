@@ -164,9 +164,24 @@ const awaiting = await api("POST", "/transfers/", { et_number: uniqueEt(), et_da
 const modelInfo = await api("GET", "/predict/model-info");
 const modelInstalled = modelInfo.status === 200;
 
+
+// Each role's home and menu (SRS FR7.11, FR1.17; DEC-107 step 12): the sidebar's entries, and one figure's card.
+const menuLabels = () => evaluate(`[...document.querySelectorAll('nav[aria-label="Main"] a')].map((a) => a.textContent.trim())`);
+const homeCard = (key) => evaluate(`document.querySelector('[data-home="${key}"]')?.closest('a')?.innerText ?? ''`);
+const homeOf = async (username, password) => {
+  const token = await login(username, password);
+  return (await api("GET", "/dashboard/home", undefined, { Authorization: `Bearer ${token}` })).data;
+};
+const figure = (home, key) => home?.items?.find((i) => i.key === key);
+
 // ── 1. The embryologist ───────────────────────────────────────────────────
 journey = "Embryologist";
 check("signs in and lands on the dashboard", (await signIn("qa_lab", PASSWORD)) === "/dashboard");
+await open("/dashboard", /Today in the laboratory/);
+const labMenu = await menuLabels();
+check("the home is today in the laboratory, with the lab's own menu and nothing of the field's or the administrator's (FR7.11, FR1.17)",
+  /Today in the laboratory/.test(await text()) && ["Frozen bank", "Grading", "Lab quality"].every((l) => labMenu.includes(l))
+  && !labMenu.some((l) => /Synchronization|Users|Audit|Client orders/.test(l)), labMenu.join(" | "));
 check("records the embryo the veterinarian will choose (through the API, set-up)", embryo.status === 201, embryo.status);
 await open("/lab", /Laboratory|IVF|OPU/);
 check("opens the laboratory with no request refused", refused.length === 0, refused.join(", "));
@@ -267,6 +282,19 @@ check("reads the worklist without the inseminations part, which this role does n
 journey = "Veterinarian";
 refused.length = 0;
 check("signs in and lands on the dashboard", (await signIn("qa_vet", PASSWORD)) === "/dashboard");
+await open("/dashboard", /Today in the field/);
+const vetMenu = await menuLabels();
+const fieldHome = await homeOf("qa_vet", PASSWORD);
+const overdueChecks = figure(fieldHome, "checks_overdue")?.value;
+await until(async () => (await homeCard("checks_overdue")) !== "", 10000);
+const overdueCard = await homeCard("checks_overdue");
+check("the home is today in the field, with no laboratory in the menu (FR7.11, DEC-82)",
+  vetMenu.includes("Synchronization") && vetMenu.includes("Pregnancy checks")
+  && !vetMenu.some((l) => /OPU|IVF|Frozen bank|Lab quality|Quality control|^Embryos$/.test(l)), vetMenu.join(" | "));
+check("the home shows the overdue checks as the server counts them, and opens them (FR7.11, FR4.21)",
+  Number(overdueCard.match(/checks overdue\s+(\d+)/i)?.[1]) === overdueChecks
+  && await evaluate(`document.querySelector('[data-home="checks_overdue"]').closest('a').click(); true`)
+  && await until(async () => (await path()) === "/activity", 8000), `${overdueChecks}: ${overdueCard}`);
 await open("/transfers/new", /New ET Transfer/);
 await until(async () => (await evaluate(`[...${byId("embryo_id")}?.options ?? []].length`)) > 1);
 await setValue(byId("et_date"), transferDate);
@@ -591,6 +619,11 @@ check("no other request was refused", expectedRefusals.length === 0, expectedRef
 journey = "Administrator";
 refused.length = 0;
 check("signs in and lands on the dashboard", (await signIn("admin", ADMIN_PASSWORD)) === "/dashboard");
+await open("/dashboard", /The programme today/);
+const adminMenu = await menuLabels();
+check("the home is the programme today, and the menu holds every team's work and the administration (FR7.11, FR1.17)",
+  ["Users & approvals", "Audit trail", "Frozen bank", "Synchronization", "Client orders", "Review flags"].every((l) => adminMenu.includes(l)),
+  adminMenu.join(" | "));
 await waitText(/PREGNANCY RATE|Pregnancy Rate/, 20000);
 await until(async () => /with a result|No data for this selection/.test(await text()), 20000);
 await waitText(/Incomplete: some transfers from the last 60 days/, 20000);
@@ -735,6 +768,17 @@ check("and as a PDF (FR10.14)", reportPdf != null && reportPdf.subarray(0, 4).to
 journey = "Researcher";
 refused.length = 0;
 check("signs in and lands on the dashboard", (await signIn("qa_research", PASSWORD)) === "/dashboard");
+await open("/dashboard", /The programme's results/);
+const researchMenu = await menuLabels();
+const firstCheck = figure(await homeOf("qa_research", PASSWORD), "pregnancy_first_check");
+await until(async () => (await homeCard("pregnancy_first_check")) !== "", 10000);
+const rateCard = await homeCard("pregnancy_first_check");
+check("the home gives the first-check rate with its counts and 95% interval, as the server computed it (FR7.11, FR7.7)",
+  rateCard.includes(`${(100 * firstCheck?.numerator / firstCheck?.denominator).toFixed(1)}%`)
+  && rateCard.includes(`${firstCheck?.numerator} of ${firstCheck?.denominator}; 95% interval`), rateCard);
+check("the menu reads records and offers no writing screen (FR1.17)",
+  ["Comparisons", "Model performance", "Exports"].every((l) => researchMenu.includes(l))
+  && !researchMenu.some((l) => /Imports|Review flags|Users|Synchronization/.test(l)), researchMenu.join(" | "));
 await open("/analytics", /Transfer Funnel/);
 check("reads the analytics", /Transfer Funnel/.test(await text()));
 await open("/analytics/lab", /Donor production/);

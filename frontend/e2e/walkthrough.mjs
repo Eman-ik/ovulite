@@ -34,13 +34,16 @@ const ROUTES = ["/dashboard", "/activity", "/farms", "/farms/site-1", "/clients"
   "/pregnancy/diagnosis", "/pregnancy/1", "/ai/pregnancy-prediction", "/ai/model-performance", "/ai/embryo-grading",
   "/quality", "/quality/issues", "/assistant", "/intelligence", "/analytics", "/analytics/research", "/analytics/lab",
   "/analytics/et", "/analytics/pregnancy", "/analytics/farms", "/analytics/technicians", "/reports", "/data/import",
-  "/settings", "/settings/users", "/audit"];
+  "/data/review-flags", "/settings", "/settings/users", "/audit"];
 const FIELD_SCREENS = ["/transfers/new", "/pregnancy/diagnosis", "/recipients", "/treatments", "/dashboard"];
 const STAFF_SCREENS_WITH_DATA = ["/transfers", "/transfers/1", "/animals", "/recipients", "/embryos", "/opu", "/lab/batches",
   "/pregnancy", "/farms", "/clients", "/quality/issues", "/dashboard"];
 const DENIED = /does not have access|do not have access|don't have access|access denied|not authori[sz]ed/i;
 // DEC-82: the laboratory is not the veterinarian's.
 const LAB_SCREENS = ROUTES.filter((route) => /^\/(opu|lab|embryos|quality)(\/|$)/.test(route));
+// FR7.11, FR1.17 (DEC-107 step 12): each staff role's home, titled by the server (app/services/role_home.py).
+const HOMES = { admin: "The programme today", embryologist: "Today in the laboratory",
+  veterinarian: "Today in the field", researcher: "The programme's results" };
 
 // Known gaps: SRS requirements the code does not meet yet, with the PLAN step that fixes each. A known gap is
 // reported, not failed; one that starts passing is flagged so the list is kept honest (like a strict xfail).
@@ -132,11 +135,23 @@ async function signIn(username, password) {
 const visits = [];
 const failures = [];
 const landings = {};
+const homes = {};
 for (const [role, username, password] of ROLES) {
   const landing = await signIn(username, password);
   if (landing === "/login") { failures.push(`${role}: could not sign in as ${username} (run backend/tests/e2e first)`); continue; }
   landings[role] = landing;
   for (const route of ROUTES) visits.push(await visit(role, route));
+  if (HOMES[role]) {
+    await send("Page.navigate", { url: `${APP}/dashboard` });
+    let home = { heading: null, links: [] };
+    for (let waited = 0; waited < 15000; waited += 500) {
+      await sleep(500);
+      home = await evaluate(`({ heading: document.querySelector('h1')?.innerText.trim() ?? null,
+        links: [...document.querySelectorAll('nav[aria-label="Main"] a')].map((a) => a.getAttribute('href')) })`);
+      if (home.heading && home.heading !== "Your home") break;
+    }
+    homes[role] = home;
+  }
   if (role === "veterinarian") {
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     for (const route of FIELD_SCREENS) {
@@ -210,6 +225,27 @@ for (const route of LAB_SCREENS) {
 }
 
 const page = (role, route) => visits.find((v) => v.role === role && v.route === route) ?? {};
+// FR7.11, FR1.17 (DEC-107 step 12): each staff role has its own home and its own menu, and every entry in the menu
+// opens for that role, where it points, with nothing refused (refusals are failed below for every visit).
+for (const [role, title] of Object.entries(HOMES)) {
+  const home = homes[role];
+  if (!home) continue;  // the sign-in failure is reported above
+  if (home.heading !== title) failures.push(`FR7.11 ${role}'s home is headed "${home.heading}", not "${title}"`);
+  if (!home.links.length) failures.push(`FR1.17 ${role} has no menu`);
+  for (const link of home.links) {
+    const row = page(role, link);
+    if (!row.route) failures.push(`FR1.17 ${role}'s menu links to ${link}, which the walkthrough does not visit`);
+    else if (row.denied) failures.push(`FR1.17 ${role}'s menu offers ${link}, which refuses them`);
+    else if (row.path !== link) failures.push(`FR1.17 ${role}'s menu offers ${link}, which sends them to ${row.path}`);
+  }
+}
+const menuOf = (role) => JSON.stringify(homes[role]?.links ?? []);
+const roles = Object.keys(HOMES).filter((role) => homes[role]);
+for (const [i, a] of roles.entries()) for (const b of roles.slice(i + 1)) {
+  if (menuOf(a) === menuOf(b)) failures.push(`FR7.11 ${a} and ${b} have the same menu`);
+}
+const vetLab = (homes.veterinarian?.links ?? []).filter((link) => /^\/(opu|lab|embryos|quality)(\/|$)/.test(link));
+if (vetLab.length) failures.push(`DEC-82 the veterinarian's menu offers lab screens: ${vetLab.join(", ")}`);
 const facts = {
   viewerStaffWithData: STAFF_SCREENS_WITH_DATA.filter((route) => {
     const row = page("viewer", route);
@@ -235,6 +271,6 @@ const lines = [
   ...(refusals.length ? refusals.map((r) => `- ${r}`) : ["- none"]), "",
 ];
 writeFileSync(join(OUT, "report.md"), lines.join("\n"));
-writeFileSync(join(OUT, "report.json"), JSON.stringify({ visits, signedOut, failures, gaps, facts }, null, 1));
+writeFileSync(join(OUT, "report.json"), JSON.stringify({ visits, signedOut, failures, gaps, facts, homes }, null, 1));
 console.log(lines.join("\n"));
 process.exit(failures.length || closed.length ? 1 : 0);

@@ -104,7 +104,7 @@ export function AccessDenied({ what = "this page" }: { what?: string }) {
         description="Ask an administrator if you need it. The server enforces the same rule, so hiding the link is not the only protection."
         action={
           <Link to="/dashboard" className="text-sm font-medium text-[var(--foreground)] underline underline-offset-4">
-            Back to the dashboard
+            Back to your home
           </Link>
         }
       />

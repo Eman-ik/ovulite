@@ -1,7 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { canSee, findActiveItem, NAV_SECTIONS } from "@/app/navigation";
-import type { PermissionSet } from "@/lib/roleRoutes";
+import { activeEntry, menuFor } from "@/app/navigation";
+import { useAuth } from "@/contexts/auth";
+import { normalizeRole, type PermissionSet } from "@/lib/roleRoutes";
 import { cn } from "@/lib/utils";
 import ovuliteMark from "@/assets/ovulite-mark.png";
 
@@ -18,10 +19,10 @@ export function Sidebar({
   onNavigate?: () => void;
 }) {
   const { pathname } = useLocation();
-  const active = findActiveItem(pathname);
-  const sections = NAV_SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => i.availability !== "planned" && canSee(permissions, i)) })).filter(
-    (s) => s.items.length > 0
-  );
+  const { user } = useAuth();
+  // Each role's own menu (FR1.17, FR7.11; FRONTEND_SPEC §3): only its work, in its words, never a page it cannot open.
+  const sections = menuFor(normalizeRole(user?.role), permissions);
+  const active = activeEntry(sections, pathname);
 
   return (
     <div className="flex h-full flex-col">
@@ -29,7 +30,7 @@ export function Sidebar({
         to="/dashboard"
         onClick={onNavigate}
         className={cn("flex items-center gap-3 py-5", collapsed ? "justify-center px-2" : "px-5")}
-        aria-label="OVULITE dashboard"
+        aria-label="OVULITE home"
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#EAF1F1]">
           <img src={ovuliteMark} alt="" className="h-full w-full object-cover" />
@@ -52,8 +53,8 @@ export function Sidebar({
             ) : (
               <p className="nav-section-label mb-1.5">{section.label}</p>
             )}
-            {section.items.map((item) => {
-              const isActive = active?.path === item.path;
+            {section.entries.map((item) => {
+              const isActive = active === item.path;
               return (
                 <Link
                   key={item.path}

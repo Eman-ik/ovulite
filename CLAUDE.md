@@ -73,7 +73,9 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
     `.devdb` database is at 035 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
-    is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
+    is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
+    of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
+    is None with its reason, never 0, and every figure links to the records it counts.
 
 **Do not kill or restart a server the user is running** without asking first. Ask, or add an
 entry to `.claude/launch.json` and use the preview tooling.
@@ -334,7 +336,10 @@ route map and feature matrix.
 - **Routes are top-level** (`/dashboard`, `/transfers/:id`, `/lab/batches`, …). Every old `/app/*` URL redirects
   through `src/app/LegacyRedirect.tsx`. Screens live in `src/features/<module>/`; `src/pages/` is gone.
 - **`src/app/navigation.ts` is the single source** for the sidebar, the module tabs above a page, global search and
-  each screen's availability (`connected` / `partial` / `planned`). Add a screen there and in `App.tsx`.
+  each screen's availability (`connected` / `partial` / `planned`). Add a screen there and in `App.tsx`. The
+  sidebar is each role's own menu, `ROLE_MENUS` there (DEC-107 step 12, DEC-110): add a new screen to the menus of
+  the roles that use it. An entry must be a page or tab of `NAV_SECTIONS`; `menuFor()` drops what the role cannot
+  open, and the walkthrough fails an entry that refuses or redirects its role.
 - **Route permissions** use `RequirePermission` with a permission key, resolved through `normalizeRole()` like the
   sidebar. `ProtectedRoute` only checks that someone is signed in. Staff screens need `canViewStaffData` (viewers are
   sent to `/welcome` before the shell loads), lab screens `canViewLab`; write screens are limited to the roles the API

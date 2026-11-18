@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.21, 18 November 2026 |
+| **Version** | 1.22, 18 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -77,6 +77,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **DEC-107 step 9** The embryo bank | Places, frozen embryos, moves, owners and storage ending, on screen | As `qa_lab`, **Embryos › Embryo bank** › **Add storage places**: tank T1, canister 1, cane 1, positions `1-3` ("3 places added"). **Record a frozen embryo** with an owner: its panel opens, storage ending 2 years after the freezing. **Place it** in straw 1: the map shows it there; move it to straw 2: the moves list from and to, and straw 1 is free. Set its storage end 10 days ahead (you are asked why): it appears under **Storage ending**. As `qa_research`, the same page shows everything and offers no button |
 | **DEC-107 step 10** The veterinarian's worklist | What is due, from the records, by Appendix F's windows | As `qa_vet`, **Activity & Tasks**: the pregnancy checks first (overdue, then due, then second checks to schedule, each saying why), the transfer days, the treatment steps, and the inseminations awaiting a check, with **Record a check** beside each transfer. Record a check of Pregnant on a transfer about 30 days old: it moves to "Second check, to schedule". As `qa_lab`, the same page has no inseminations part |
 | **DEC-107 step 11** Field rules | Overrides, planned and cancelled transfers, how a treatment cycle ended | As `qa_vet`, **Activity & Tasks › Planned transfers › Plan a transfer**: choose a recipient, a Transferable embryo and today; the embryo is reserved. **New ET Transfer** for that recipient names the plan and chooses the embryo; save, and the plan leaves the list. Plan another and **Cancel plan**: give a reason and the embryo's fate (a thawed embryo can only be discarded). On **Synchronization**, open an enrolment and **End this cycle** as Not transferred with No CL: it leaves the list. Record an evaluation of Not Recommended for a recipient, then a transfer to her: the form warns, saving asks why, and the transfer's page shows the answer |
+| **DEC-107 step 12** Each role's home and menu | Every staff role opens on its own home, with its own menu | Sign in as each role in turn. `admin`: **The programme today** (sign-ups waiting, review flags, QC alerts, overdue checks, this week's transfers, plans for action, open orders) and a menu from Today to Administration. `qa_lab`: **Today in the laboratory** and a menu with OPU, IVF, embryos, grading, the frozen bank and lab quality, and nothing of the field's. `qa_vet`: **Today in the field**, no laboratory in the menu; click *Pregnancy checks overdue*: the worklist opens. `qa_research`: **The programme's results**, the first-check rate with "263 of 919" (on the imported data) and its interval, and a menu of comparisons, records and exports. Each card opens the records it counts |
 
 ## 4. Let the computer check it
 

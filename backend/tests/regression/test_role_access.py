@@ -78,6 +78,7 @@ ACCESS = {
     "GET /dashboard/charts": "AR",
     "GET /dashboard/data-quality": "AR",
     "GET /dashboard/filters": "AEVR",
+    "GET /dashboard/home": "AEVR",  # each role's home (FR7.11, DEC-107 step 12)
     "GET /dashboard/funnel": "AEVR",
     "GET /dashboard/kpis": "AEVR",
     "GET /dashboard/operations": "AEVR",

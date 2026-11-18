@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft. **Part 1 (roles)** follows the owner's description of 9 November 2026 (DEC-82). **Part 2 (screens and look)** is written after the per-role prototype in PLAN step 4.1, and only with the owner's approval. |
-| **Version** | 0.1, 9 November 2026 |
+| **Version** | 0.2, 18 November 2026 |
 | **Replaces** | When complete, [FRONTEND_RESTRUCTURE.md](FRONTEND_RESTRUCTURE.md), which then moves to the archive. The owner's earlier reference images are withdrawn (DEC-83). |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The server enforces what each role may do ([SRS.md](SRS.md) §2.3.1); this document must never let a screen show more than the server allows. |
 
@@ -31,6 +31,8 @@ transfer list, which shows staff data (SEC-17). That is what this specification 
 ## 3. Menus, proposed
 
 Proposed from the roles above and the SRS access matrix. Confirmed or changed in PLAN step 4.1.
+
+**For the demo (18 November, DEC-107 step 12, DEC-110)** the existing frontend uses these homes and menus, mapped onto today's pages: each home is computed on the server (`app/services/role_home.py`), each menu is `ROLE_MENUS` in `frontend/src/app/navigation.ts`. Where today's pages differ from the table: the administrator's quality control sits under Laboratory and reports under Clients and orders; every role also has its worklist and Settings; the veterinarian has the animal registry and review flags; the researcher's "Data completeness" is the data-issue queue; the administrator's "orders behind schedule" is open orders, since no order records a due date. The look is today's.
 
 | Role | Home | Menu |
 |---|---|---|

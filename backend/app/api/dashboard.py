@@ -66,6 +66,7 @@ from app.schemas.dashboard import (
     LabeledOption,
     OmittedFunnelStage,
     OperationsResponse,
+    RoleHomeResponse,
     PerformanceResponse,
     PerformanceRow,
     PipelineRow,
@@ -1108,6 +1109,17 @@ def _wilson(k: int, n: int, z: float = 1.96) -> tuple[Optional[float], Optional[
     return round(max(0.0, centre - half), 4), round(min(1.0, centre + half), 4)
 
 
+@router.get("/home", response_model=RoleHomeResponse)
+def get_home(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """The signed-in role's home: the few things that role looks at first (SRS FR7.11, FRONTEND_SPEC §3; DEC-107 step
+    12). Computed in app/services/role_home.py from the records, with no filters: it is about today."""
+    from app.services import role_home
+    result = role_home.home(db, current_user)
+    if result is None:
+        raise HTTPException(status_code=403, detail="Your role has no staff home.")
+    return result
+
+
 @router.get("/operations", response_model=OperationsResponse)
 def get_operations(
     filters: DashboardFilterValues = Depends(get_dashboard_filters),
@@ -1194,7 +1206,7 @@ def get_pipeline(
     for t in transfers_today_q.all():
         rows.append(PipelineRow(
             stage="transfer_scheduled", entity_id=t.transfer_id, label=et_label(t),
-            date=t.et_date, detail="Scheduled today",
+            date=t.et_date, detail="Recorded today",  # a plan is a planned transfer (FR4.19)
         ))
 
     # Appendix F's first-check window, the same as the worklist's (app/services/worklist.py, DEC-107 step 10).

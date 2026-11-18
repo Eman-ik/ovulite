@@ -112,7 +112,7 @@ export default function ActivityPage() {
           {tile("opu_sessions_today") && <MetricCard label="OPU sessions today" value={opsData?.opu_sessions_today} loading={ops.loading} icon={Dna} to="/opu" />}
           {tile("ivf_batches_in_culture") && <MetricCard label="IVF batches in culture" value={opsData?.ivf_batches_in_culture} loading={ops.loading} icon={FlaskConical} detail={estimated("ivf_batches_in_culture")} to="/lab/batches" />}
           {tile("embryos_pending_grading") && <MetricCard label="Embryos awaiting grading" value={opsData?.embryos_pending_grading} loading={ops.loading} icon={Beaker} detail={estimated("embryos_pending_grading")} to="/embryos" />}
-          {tile("transfers_scheduled_today") && <MetricCard label="Transfers scheduled today" value={opsData?.transfers_scheduled_today} loading={ops.loading} icon={HeartPulse} to="/transfers" />}
+          {tile("transfers_scheduled_today") && <MetricCard label="Transfers recorded today" value={opsData?.transfers_scheduled_today} loading={ops.loading} icon={HeartPulse} to="/transfers" />}
           {tile("predictions_pending_outcome") && <MetricCard label="Predictions awaiting outcome" value={opsData?.predictions_pending_outcome} loading={ops.loading} icon={Microscope} to={permissions.canViewPredictions ? "/ai/pregnancy-prediction" : undefined} />}
         </div>
       )}

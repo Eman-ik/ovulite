@@ -2,7 +2,7 @@
 
 from datetime import date
 from datetime import date as Date
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel
 
@@ -85,6 +85,29 @@ class OperationsResponse(BaseModel):
     pregnancy_checks_due: Optional[int] = None
     predictions_pending_outcome: Optional[int] = None
     estimated_fields: list[str]
+
+
+class HomeItem(BaseModel):
+    """One figure on a role's home (SRS FR7.11, DEC-107 step 12; app/services/role_home.py). ``value`` is None when it
+    could not be computed, never a zero; a rate carries its counts, and its 95% interval when one is valid."""
+    key: str
+    label: str
+    value: Optional[int] = None
+    detail: Optional[str] = None
+    link: str
+    tone: Literal["neutral", "attention"] = "neutral"
+    numerator: Optional[int] = None
+    denominator: Optional[int] = None
+    ci_lower: Optional[float] = None
+    ci_upper: Optional[float] = None
+
+
+class RoleHomeResponse(BaseModel):
+    role: str
+    title: str
+    subtitle: str
+    today: date
+    items: list[HomeItem]
 
 
 class PipelineRow(BaseModel):
