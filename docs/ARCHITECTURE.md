@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.27, 18 November 2026 |
+| **Version** | 1.28, 19 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -152,8 +152,8 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **50**, created by 36 migrations; Alembic's head is
-`036_grader_answer`. Every table except `revoked_tokens` carries `organization_id` (§8).
+The report shows 20 tables (§3.4). The code has **50**, created by 37 migrations; Alembic's head is
+`037_no_synthetic_records`. Every table except `revoked_tokens` carries `organization_id` (§8).
 
 The diagram is generated from the code's table definitions. Links to `organizations` are left out, because every table
 has one.

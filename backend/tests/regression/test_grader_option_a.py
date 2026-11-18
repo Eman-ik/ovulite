@@ -126,11 +126,16 @@ def test_fr6_5_fr6_8_an_answer_is_recorded_beside_the_embryologists_grade(instal
     monkeypatch.setattr(option_a, "extract_features_from_bytes", _measured(3.0))  # poor
     for grade, embryo in embryos.items():
         saved = client.post(f"/grade/embryo/{embryo.embryo_id}", headers=auth_headers, files=_jpeg())
+        if grade == 4:  # degenerate: outside what the grader can assess, nothing kept (FR6.16, test_grader_scope.py)
+            assert saved.status_code == 422 and saved.json()["detail"]["code"] == "outside_model"
+            assert client.get(f"/grade/embryo/{embryo.embryo_id}/assessments",
+                              headers=auth_headers).json()["ai_assessments"] == []
+            continue
         assert saved.status_code == 200, saved.text
         assert saved.json()["answer"] == "poor" and saved.json()["predicted_grade"] is None
         compared = client.get(f"/grade/embryo/{embryo.embryo_id}/assessments", headers=auth_headers).json()
         assert compared["latest_ai_answer"] == "poor" and compared["manual_grade"] == grade
-        assert compared["agrees"] is {1: False, 3: True, 4: None}[grade]  # grade 4 is outside both answers
+        assert compared["agrees"] is {1: False, 3: True}[grade]
     db_session.expire_all()
     assert [db_session.get(Embryo, e.embryo_id).grade for e in embryos.values()] == [1, 3, 4]  # never written
 

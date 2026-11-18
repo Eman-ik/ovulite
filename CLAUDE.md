@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 035 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 037 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -273,6 +273,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   test or script that signs up must send one (the e2e conftest, the journeys, `scripts/start-qa-app.ps1`).
   `/consultations/` is the one router a viewer reaches beyond their own account (`VIEWER_MAY` in the role-access
   test): their own requests only.
+- **The grader's scope (FR6.16) and synthetic data (FR7.26, migration 037; the Must gaps, DEC-114).**
+  `app/services/grader_scope.py`: an embryo recorded as grade 4 or at IETS stage 1 to 4 gets 422 `outside_model`
+  from `/grade/embryo` (with `embryo_id`) and `/grade/embryo/{id}`, before the image is measured; the page shows
+  its sentence (`data-grader="outside"`). `transfer_provenance` and `case_metadata` refuse `synthetic_demo`: a
+  synthetic import stays in staging, and the import page says so (`data-synthetic`).
 - **Fresh embryos and lineage (DEC-107 step 16, FR3.4, BR3.4).** `app/services/embryo_lineage.py`: an embryo
   with an IVF batch takes its OPU session, donor, sire and OPU date from it; a value that disagrees is a 422, and
   a pooled session's embryo has no single donor (`lineage_of()` uses `OPUSession.pooled`, not `donor_id`).

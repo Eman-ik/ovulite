@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What is built, partly built or missing, requirement by requirement, against [SRS.md](SRS.md) 2.6. |
-| **Version** | 1.52, 19 November 2026 (the rehearsal, a tested backup and restore of the demo, and release v0.6.0, DEC-107 step 17; polish: no dead controls, laptop and projector sizes, contrast, old rows, and fresh embryos by hand, DEC-107 step 16; the pregnancy model in the demo and every AI screen's honesty, step 15; the embryo grader, option A, and migration 036, step 14; the literature assistant usable, step 13; each role's home and menu, step 12; field rules and migration 035, step 11; the veterinarian's worklist, step 10; the embryo bank's screens, step 9; the client report, step 8; the orders screens, step 7; the orders backend and migration 034, step 6; the case history on the transfer page, step 5; the outsider results pages, step 4; their backend, step 3; insemination, DEC-107 item 2; the demo stack, DEC-107; migrations 032 and 033, review flags, lost to follow-up and the check's method; 031, QC-alert and prediction states; 030, sign-up reasons and consultation requests; 029, the frozen embryo bank; the browser checks for 027 and 028; migration 028, record versions, 027, corrections with a reason, 026, void and deactivate instead of delete, 025, client orders, 024, inseminations, and the schema proposal's four migrations of PLAN step 3.2: 023 clients, 022 undated losses and calvings, 021 pooled OPU sessions, 020 CL to 0.01 mm; the repository clean-up of 14 November; 1.1 plus PLAN steps 0.2 to 0.6, 2.1, 1.1, 1.2 and 2.2 to 2.6, the analytics funnel fix, the token library and the owner's Heat rule, and the documentation of 5 and 9 November; §7 has the latest test results) |
+| **Version** | 1.53, 19 November 2026 (the grader's scope and no synthetic data in the records, migration 037, the Must gaps step 18; the rehearsal, a tested backup and restore of the demo, and release v0.6.0, DEC-107 step 17; polish: no dead controls, laptop and projector sizes, contrast, old rows, and fresh embryos by hand, DEC-107 step 16; the pregnancy model in the demo and every AI screen's honesty, step 15; the embryo grader, option A, and migration 036, step 14; the literature assistant usable, step 13; each role's home and menu, step 12; field rules and migration 035, step 11; the veterinarian's worklist, step 10; the embryo bank's screens, step 9; the client report, step 8; the orders screens, step 7; the orders backend and migration 034, step 6; the case history on the transfer page, step 5; the outsider results pages, step 4; their backend, step 3; insemination, DEC-107 item 2; the demo stack, DEC-107; migrations 032 and 033, review flags, lost to follow-up and the check's method; 031, QC-alert and prediction states; 030, sign-up reasons and consultation requests; 029, the frozen embryo bank; the browser checks for 027 and 028; migration 028, record versions, 027, corrections with a reason, 026, void and deactivate instead of delete, 025, client orders, 024, inseminations, and the schema proposal's four migrations of PLAN step 3.2: 023 clients, 022 undated losses and calvings, 021 pooled OPU sessions, 020 CL to 0.01 mm; the repository clean-up of 14 November; 1.1 plus PLAN steps 0.2 to 0.6, 2.1, 1.1, 1.2 and 2.2 to 2.6, the analytics funnel fix, the token library and the owner's Heat rule, and the documentation of 5 and 9 November; §7 has the latest test results) |
 | **Checked against** | Branch `integration/ovulite-complete` the development branch (DEC-60), at `3b714d7` (PLAN step 2.1, pushed 10 November 2026) plus the first part of PLAN step 1.1. File paths below are on that branch. |
 | **Scope** | This repository only (DEC-55): its local branches and the branches on `origin` (`Eman-ik/ovulite`). |
 | **Method** | Reading the code, migrations and routes on the development branch, the archived audit of 31 October 2026, and the import reports in `OVULITE_DATASETS/_audit/import_runs/`. Version 1.1 adds a **QA session on 1 November 2026**: the backend and frontend run against a copy of the development database; accounts for every role created through the real sign-up and approval flow; every parameter-free read endpoint called as each role; about 30 journeys exercised through the API; and every one of the 57 screens opened in a browser as each of the five roles, plus phone width and signed out. Rows marked "QA 1 November" were observed live. |
@@ -38,14 +38,14 @@ this repository has work towards the requirement which the development branch la
 | 3 Laboratory and embryo bank | 13 | 5 | 4 | 0 | 1 | 23 |
 | 4 Veterinary: transfer and insemination | 20 | 9 | 6 | 1 | 0 | 36 |
 | 5 Pregnancy prediction | 15 | 5 | 4 | 1 | 1 | 26 |
-| 6 Embryo grading | 7 | 3 | 5 | 3 | 2 | 20 |
-| 7 Dashboard, analytics and public results | 22 | 6 | 4 | 2 | 0 | 34 |
+| 6 Embryo grading | 8 | 3 | 4 | 3 | 2 | 20 |
+| 7 Dashboard, analytics and public results | 23 | 6 | 3 | 2 | 0 | 34 |
 | 8 Quality control | 7 | 3 | 7 | 0 | 0 | 17 |
 | 9 Literature assistant | 15 | 0 | 1 | 1 | 0 | 17 |
 | 10 Reports, audit and export | 5 | 3 | 6 | 1 | 1 | 16 |
 | 11 Matching | 1 | 0 | 9 | 0 | 3 | 13 |
 | Non-functional | 32 | 21 | 4 | 23 | 1 | 81 |
-| **All requirements** | **178** | **81** | **66** | **33** | **10** | **368** |
+| **All requirements** | **180** | **81** | **64** | **33** | **10** | **368** |
 
 **The five gaps that matter most now**
 
@@ -336,7 +336,7 @@ worktree was removed on 2 November (§8).
 | FR6.13 | Removed | Code removed 5 November (PLAN 0.4): `/grade/similar-cases`, `ml/grading/similarity.py`, `ml/grading/build_index.py` and the screen's tab. "Similar cases" on a case page and in a prediction are a different feature and stay |
 | FR6.14 | Built | "No blastocyst could be located in this image" refusal (`api/grading.py`) |
 | FR6.15 | Not built | — |
-| FR6.16 | Not built | — |
+| FR6.16 | Built | 19 November (the Must gaps, step 18): an embryo recorded as degenerate (IETS grade 4) or not a blastocyst (IETS stages 1 to 4) is outside what the grader can assess (`app/services/grader_scope.py`): named on the grading page, `POST /grade/embryo` and `POST /grade/embryo/{id}` answer 422 `outside_model` ("Outside what the model can assess: embryo #n is recorded as grade 4 (degenerate)…") before the image is measured, nothing is recorded, and the page shows that sentence instead of an answer. Stages 5 to 9 are the blastocyst stages (DEC-115, proposed); an embryo with no stage or grade recorded, or an image with no embryo, goes to the model. Tests: `tests/regression/test_grader_scope.py` (13) and `test_no_synthetic_records.py` (2); the embryologist's journey grades a degenerate embryo and sees the sentence, with nothing kept |
 | FR6.17 | Not built | — |
 | FR6.18 | Not built | — |
 | FR6.19 | Built | Since 18 November the screen says why the grader cannot be used (no model, a model file that does not match its recorded test, or software that cannot run on the server). The grading screen says the classifier is not trained when the API answers 503. 5 November (PLAN 0.3): model-info says the grader is unavailable and why, with no server path |
@@ -371,7 +371,7 @@ worktree was removed on 2 November (§8).
 | FR7.23 | Partly | PC1 rate named; retained rate in the retention view; no lost-to-follow-up |
 | FR7.24 | Not checked | — |
 | FR7.25 | Partly | `/dashboard/data-quality` exists; its panel was removed from the homepage |
-| FR7.26 | Not built | — |
+| FR7.26 | Built | 19 November (the Must gaps, step 18): synthetic data never reaches the records: committing a `synthetic_demo` import inserted nothing already, and migration 037 makes it a rule of the database (`transfer_provenance` and `case_metadata` refuse `synthetic_demo`; refused, with the count, on a database that holds such rows), so no screen that reads the records can show it. The import page, the one place synthetic rows appear, says on the batch and when the source is chosen that the rows are invented and reach no record, dashboard, results page or model, and marks the batch Synthetic in the history. The development database held none (931 `real_internal`). Tests: `test_no_synthetic_records.py`; the administrator's journey previews a synthetic import and reads the notice |
 | FR7.27 | Not built | — |
 | FR7.28 | Built | PLAN 2.2, DEC-87: the default dashboard window ends at the latest transfer dated on or before today, so a record dated in the future never moves it. QA on 1 November: one transfer dated 2031-01-01 had moved the window to 2030-10-04 – 2031-01-01, hiding every real record (audit F-03). Regression and live checks pass |
 | FR7.29 | Built | 17 November: the Artificial Insemination page's rate is pregnant ÷ inseminations with a result (the first Pregnant or Open check), with the number without one; under 20 results it says there are too few to state a rate. It never enters an ET count or rate |

@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import ForeignKey, JSON, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, ForeignKey, JSON, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 from app.models.mixins import OrganizationScopedMixin
@@ -28,3 +28,5 @@ class TransferProvenance(OrganizationScopedMixin, Base):
     batch_id: Mapped[str] = mapped_column(String(36), ForeignKey("intake_batches.batch_id"), index=True)
     source_row: Mapped[int] = mapped_column()
     source_type: Mapped[str] = mapped_column(String(40))
+    # Synthetic data stays in the import's staging, never in the records (SRS FR7.26, migration 037).
+    __table_args__ = (CheckConstraint("source_type <> 'synthetic_demo'", name="ck_transfer_provenance_not_synthetic"),)

@@ -211,6 +211,20 @@ if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
     && (await api("GET", `/embryos/${gradedEmbryo.data?.embryo_id}`, undefined, lab)).data?.grade === 2,
     `screen ${await shown()}, server ${direct.answer}`);
   await shot("1b_embryologist_grading");
+  // Outside what the grader can assess (SRS FR6.16): a degenerate embryo gets the server's sentence, never an answer.
+  const deadEmbryo = await api("POST", "/embryos/", { stage: 7, grade: 4, fresh_or_frozen: "Fresh", status: "In Culture" }, lab);
+  await setValue(byId("embryo-id"), deadEmbryo.data?.embryo_id);
+  await until(async () => await evaluate(`!${byId("gradeBtn")}.disabled`), 10000);
+  await evaluate(`${byId("gradeBtn")}.click(); true`);
+  const outsideNote = () => evaluate(`document.querySelector('[data-grader="outside"]')?.innerText ?? ''`);
+  await until(async () => (await outsideNote()) !== "", 15000);
+  const deadAssessments = (await api("GET", `/grade/embryo/${deadEmbryo.data?.embryo_id}/assessments`, undefined, lab)).data;
+  check("a degenerate embryo is outside what the model can assess: no answer shown, none kept (FR6.16)",
+    /Outside what the model can assess/.test(await outsideNote()) && /grade 4 \(degenerate\)/.test(await outsideNote())
+    && !(await evaluate(`!!document.querySelector('[data-grader="answer"]')`))
+    && (deadAssessments?.ai_assessments ?? [null]).length === 0, (await outsideNote()).slice(0, 200));
+  // That refusal was asked for; every other request of the laboratory's screens must still pass.
+  for (let i = refused.length - 1; i >= 0; i--) if (/^422 \/grade\/embryo$/.test(refused[i])) refused.splice(i, 1);
 } else {
   notRun.push(`Embryo grading: ${existsSync(GRADE_IMAGE) ? "no grader installed" : "the Rocha images are not unpacked"} here`);
 }
@@ -861,6 +875,24 @@ check("downloads the order's client report as CSV: as of when, its progress, the
 await clickButton("/Client report \\(PDF\\)/");
 const reportPdf = (await until(async () => Boolean(reportFile("pdf")), 15000)) ? readFileSync(join(DOWNLOADS, reportFile("pdf"))) : null;
 check("and as a PDF (FR10.14)", reportPdf != null && reportPdf.subarray(0, 4).toString() === "%PDF", reportFile("pdf") ?? "no file");
+
+// Synthetic data says so (SRS FR7.26, migration 037): a batch declared synthetic stays in the import's staging, and the
+// page says, on the batch, that its rows are invented and reach no record, dashboard or model.
+const syntheticFields = ["et_number", "et_date", "recipient_tag", "farm_location", "embryo_stage", "embryo_grade"];
+const syntheticCsv = `${syntheticFields.join(",")}\n${uniqueEt()},${iso(-40)},SYNTH-${uniqueEt()},Invented Farm,6,1\n`;
+const syntheticBatch = await api("POST", "/intake/preview", { filename: `journey-synthetic-${uniqueEt()}.csv`, csv_text: syntheticCsv,
+  mapping: Object.fromEntries(syntheticFields.map((f) => [f, f])), source_type: "synthetic_demo",
+  source_reference: "Journey fixture: invented rows" });
+await open("/data/import", /Import history/);
+const syntheticEntry = `[...document.querySelectorAll('li')].find((li) => li.textContent.includes(${JSON.stringify(syntheticBatch.data?.batch_id ? "journey-synthetic-" : "none")}))`;
+await until(async () => await evaluate(`!!${syntheticEntry}`), 15000);
+const labelled = await evaluate(`/Synthetic/.test(${syntheticEntry}?.textContent ?? '')`);
+await evaluate(`${syntheticEntry}?.querySelector('button')?.click(); true`);
+const syntheticNote = () => evaluate(`document.querySelector('[data-synthetic]')?.innerText ?? ''`);
+check("a synthetic import says so on its batch and in the history, and its rows stay in staging (FR7.26)",
+  syntheticBatch.status === 201 && labelled && await until(async () => /rows are invented/.test(await syntheticNote()), 10000)
+    && (await api("GET", `/transfers/?et_number=${syntheticCsv.split("\n")[1].split(",")[0]}`)).data?.total === 0,
+  `${syntheticBatch.status} ${JSON.stringify(syntheticBatch.data).slice(0, 160)}`);
 
 // ── 4. The researcher ─────────────────────────────────────────────────────
 journey = "Researcher";

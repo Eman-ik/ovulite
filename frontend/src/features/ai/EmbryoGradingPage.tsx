@@ -135,9 +135,12 @@ export default function GradingPage() {
   const [embryoId, setEmbryoId] = useState("");
   const [comparison, setComparison] = useState<GradeComparison | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  // SRS FR6.16: an embryo recorded as degenerate or not a blastocyst gets no answer, only the server's sentence.
+  const [outside, setOutside] = useState<string | null>(null);
 
   const handleFile = useCallback((file: File) => {
     setResult(null);
+    setOutside(null);
     setError(null);
     setUnavailable(null);
     setComparison(null);
@@ -166,8 +169,14 @@ export default function GradingPage() {
     setLoading(true);
     setError(null);
     setUnavailable(null);
+    setOutside(null);
+    setResult(null);
+    setComparison(null);
+    setSavedNotice(null);
     const form = new FormData();
     form.append("image", imageFile);
+    // Named first, so an embryo outside what the grader can assess is refused before the image is measured.
+    if (embryoId.trim()) form.append("embryo_id", embryoId.trim());
     try {
       const { data } = await api.post<GradeAnswer>("/grade/embryo", form, { headers: { "Content-Type": "multipart/form-data" } });
       setResult(data);
@@ -182,7 +191,9 @@ export default function GradingPage() {
         setSavedNotice(`Kept as assessment #${saved.data.assessment_id} on embryo ${id}.`);
       }
     } catch (err: unknown) {
-      if (apiErrorStatus(err) === 503) setUnavailable(apiErrorDetail(err) || "The grader is not available here.");
+      const detail = (err as { response?: { data?: { detail?: { code?: string; message?: string } } } })?.response?.data?.detail;
+      if (detail && typeof detail === "object" && detail.code === "outside_model") setOutside(detail.message ?? "Outside what the model can assess.");
+      else if (apiErrorStatus(err) === 503) setUnavailable(apiErrorDetail(err) || "The grader is not available here.");
       else setError(apiErrorDetail(err) || "Grading failed. Please try again.");
     } finally {
       setLoading(false);
@@ -197,6 +208,7 @@ export default function GradingPage() {
     setUnavailable(null);
     setComparison(null);
     setSavedNotice(null);
+    setOutside(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -280,6 +292,12 @@ export default function GradingPage() {
         </div>
 
         <div className="space-y-4">
+          {outside && (
+            <div role="status" data-grader="outside" className="rounded-lg border-2 border-[#7a5a12]/50 bg-[#f8f1e3] p-4 text-[#7a5a12]">
+              <p className="text-lg font-semibold">Outside what the model can assess</p>
+              <p className="mt-1 text-sm">{outside}</p>
+            </div>
+          )}
           {result ? (
             <Card>
               <CardHeader>

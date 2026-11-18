@@ -32,6 +32,7 @@ from app.database import get_db
 from app.models.embryo import Embryo
 from app.models.embryo_ai_assessment import EmbryoAIAssessment
 from app.models.user import User
+from app.services.grader_scope import refuse_if_outside
 from app.schemas.grading import (
     EmbryoAIAssessmentResponse,
     EmbryoGradeComparison,
@@ -151,10 +152,16 @@ def _get_grade_classifier():
 @router.post("/embryo", response_model=PoorUsableResponse)
 async def grade_embryo(
     image: UploadFile = File(..., description="Embryo image (JPEG or PNG, at most 10 MB)"),
-    _current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),  # grading is lab work (DEC-82)
+    embryo_id: int | None = Form(None, description="The embryo the image shows: one outside what the grader can "
+                                                    "assess is refused before the image is measured (FR6.16)"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),  # grading is lab work (DEC-82)
 ):
     """Poor or usable for an uploaded blastocyst image (option A, DEC-107 step 14), with the installed model's own
-    test figures. Decision support: it never writes the embryo's grade."""
+    test figures. Decision support: it never writes the embryo's grade. Named, an embryo recorded as degenerate or
+    not a blastocyst gets 422 ``outside_model`` instead of an answer (FR6.16)."""
+    if embryo_id is not None:
+        refuse_if_outside(_embryo_of(db, current_user, embryo_id))
     raw_image_bytes = await image.read()
     # Validate (size, decodability) but measure the original pixels. The sanitised re-encode is for storage;
     # putting it before the measurement flipped the grade on 3 of 39 test images.
@@ -166,6 +173,14 @@ async def grade_embryo(
         probabilities=result["probabilities"], low_confidence=result["low_confidence"],
         model_version=classifier.version, evaluation=evaluation, caveats=_caveats(evaluation),
     )
+
+
+def _embryo_of(db: Session, user: User, embryo_id: int) -> Embryo:
+    embryo = db.query(Embryo).filter(Embryo.embryo_id == embryo_id,
+                                     Embryo.organization_id == user.organization_id).first()
+    if embryo is None:
+        raise HTTPException(404, "Embryo not found")
+    return embryo
 
 
 def _answer(image_bytes: bytes):
@@ -347,6 +362,7 @@ async def grade_and_record(
     )
     if embryo is None:
         raise HTTPException(404, "Embryo not found")
+    refuse_if_outside(embryo)  # FR6.16: nothing is measured or recorded for an embryo outside the grader's scope
 
     raw_image_bytes = await image.read()
     _validate_and_normalize_image(raw_image_bytes)
