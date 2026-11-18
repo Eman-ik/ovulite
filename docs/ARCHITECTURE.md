@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.22, 17 November 2026 |
+| **Version** | 1.23, 18 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -59,7 +59,7 @@ The report's five layers (Table 3.1), with what exists today.
 | **1 Presentation** | React 19, TypeScript, Vite, Tailwind | Same. See [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | Redesign per role (PLAN Phase 4) |
 | **2 Application** | FastAPI, Pydantic v2, Uvicorn, JWT, role-based access | FastAPI with 139 paths and 183 operations in 31 groups; Pydantic v2; signed tokens (HS256, PyJWT since 12 November, DEC-89): 30-minute access, 7-day refresh, both revocable | The report gives an 8-hour session; the code uses short access tokens with refresh |
 | **3 Machine learning** | PyTorch, torchvision, TabPFN, XGBoost, scikit-learn, SHAP | scikit-learn and XGBoost trained; TabPFN not installed, so a calibrated logistic regression stands in; no grading model installed (DEC-78); quality control with Isolation Forest, EWMA and CUSUM | §9 |
-| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL (17 in development, 15 in Docker); SQLAlchemy 2.0 with synchronous sessions; 33 Alembic migrations; 49 tables | Not async. 36 tables, not the report's 20 (§6) |
+| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL (17 in development, 15 in Docker); SQLAlchemy 2.0 with synchronous sessions; 35 Alembic migrations; 50 tables | Not async. 36 tables, not the report's 20 (§6) |
 | **5 Infrastructure** | Docker Compose, volumes, internal network | Three compose files and Caddy for TLS | Production runs the development servers and has no backups ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 ## 3. Architectural choices
@@ -83,7 +83,7 @@ result, and on to analytics, quality control and reports. Ovulite has eleven mod
 | 1 Accounts and access | `/auth`, `/admin`, `/organizations` | `users`, `organization_memberships`, `organization_invitations`, `revoked_tokens` | Mostly |
 | 2 Animals, cases and clients | `/donors`, `/recipients`, `/sires`, `/cases`, `/case-timeline`, `/laboratories`, `/technicians`, `/protocols`, `/import`, `/intake` | `donors`, `recipients`, `sires`, `laboratories`, `technicians`, `protocols`, `intake_batches`, `intake_revisions`, `case_metadata`, `transfer_provenance` | Partly. No tables for clients or orders yet |
 | 3 Laboratory and embryo bank | `/opu-sessions`, `/ivf-batches`, `/embryos`, `/lab` | `opu_sessions`, `opu_session_donors`, `ivm_batches`, `ivf_batches`, `embryos`, `embryo_observations`, `embryo_identifiers`, `embryo_images` | Partly. The frozen bank keeps only cane and freezing date |
-| 4 Transfer and insemination | `/transfers`, `/vet`, `/protocol-logs` | `et_transfers`, `pregnancy_checks`, `recipient_evaluations`, `synchronization_enrollments`, `protocol_steps`, `protocol_logs`, `calving_records` | Partly. No insemination table |
+| 4 Transfer and insemination | `/transfers`, `/vet`, `/protocol-logs` | `et_transfers`, `pregnancy_checks`, `recipient_evaluations`, `synchronization_enrollments`, `planned_transfers`, `protocol_steps`, `protocol_logs`, `calving_records`; `insemination_cycles` and its checks since 024 | Partly |
 | 5 Pregnancy estimate | `/predict` | `predictions` | Partly. The model is at chance (§9) |
 | 6 Embryo grading | `/grade` | `embryo_ai_assessments`, `embryo_images` | Partly. No model installed |
 | 7 Dashboard, analytics, public results | `/dashboard`, `/analytics`, `/research` | Reads the others | Partly. No public results page |
@@ -150,8 +150,8 @@ The report had five outside parties. The SRS has six roles; the owner described 
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **49**, created by 34 migrations; Alembic's head is
-`034_order_progress`. Every table except `revoked_tokens` carries `organization_id` (§8).
+The report shows 20 tables (§3.4). The code has **50**, created by 35 migrations; Alembic's head is
+`035_field_rules`. Every table except `revoked_tokens` carries `organization_id` (§8).
 
 The diagram is generated from the code's table definitions. Links to `organizations` are left out, because every table
 has one.
@@ -207,6 +207,10 @@ erDiagram
     recipients ||--o{ et_transfers : ""
     recipients ||--o{ recipient_evaluations : ""
     recipients ||--o{ synchronization_enrollments : ""
+    recipients ||--o{ planned_transfers : ""
+    embryos ||--o{ planned_transfers : ""
+    synchronization_enrollments ||--o{ planned_transfers : ""
+    et_transfers ||--o| planned_transfers : ""
     sires ||--o{ embryos : ""
     sires ||--o{ ivf_batches : ""
     synchronization_enrollments ||--o{ protocol_logs : ""

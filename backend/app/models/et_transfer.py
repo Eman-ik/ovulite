@@ -95,6 +95,8 @@ class ETTransfer(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     follow_up_lost_reason: Mapped[Optional[str]] = mapped_column(String(10))
     follow_up_lost_note: Mapped[Optional[str]] = mapped_column(Text)
     follow_up_lost_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id"))
+    # Why the transfer went ahead to a recipient whose latest evaluation said Not Recommended (FR4.18, migration 035).
+    eligibility_override_reason: Mapped[Optional[str]] = mapped_column(Text)
 
     # Metadata
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

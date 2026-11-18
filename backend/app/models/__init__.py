@@ -25,6 +25,7 @@ from app.models.protocol import Protocol
 from app.models.protocol_log import ProtocolLog
 from app.models.protocol_step import ProtocolStep
 from app.models.synchronization_enrollment import SynchronizationEnrollment
+from app.models.planned_transfer import PlannedTransfer
 from app.models.recipient import Recipient
 from app.models.recipient_evaluation import RecipientEvaluation
 from app.models.record_correction import RecordCorrection
@@ -51,6 +52,7 @@ __all__ = [
     "IVFBatch",
     "Laboratory",
     "Client",
+    "PlannedTransfer",
     "ClientOrder",
     "ClientOrderLine",
     "ConsultationRequest",

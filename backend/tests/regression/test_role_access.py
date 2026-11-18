@@ -231,6 +231,11 @@ ACCESS = {
     "GET /vet/schedule": "AEVR",
     # The veterinarian's worklist (FR4.12, FR4.21, DEC-107 step 10); inseminations in it only for their readers.
     "GET /vet/worklist": "AEVR",
+    # Planned transfers and the cycle's outcome (FR4.19, FR4.29, DEC-107 step 11).
+    "GET /vet/planned-transfers": "AEVR",
+    "POST /vet/planned-transfers": "AV",
+    "POST /vet/planned-transfers/{planned_id}/cancel": "AV",
+    "POST /vet/enrollments/{enrollment_id}/end": "AV",
     "POST /vet/transfers/{transfer_id}/calving": "AV",
     "GET /vet/transfers/{transfer_id}/outcome-chain": "AEVR",
     "GET /vet/transfers/{transfer_id}/pregnancy-checks": "AEVR",

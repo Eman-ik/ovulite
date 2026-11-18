@@ -64,6 +64,7 @@ export default function SynchronizationPage() {
   const [expanded, setExpanded] = useState<number | null>(null);
   const [busyStep, setBusyStep] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ended, setEnded] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [showNew, setShowNew] = useState(false);
@@ -182,6 +183,10 @@ export default function SynchronizationPage() {
           )}
         </div>
       </div>
+
+      {ended && (
+        <p role="status" className="rounded-2xl border border-[var(--border)] bg-white/70 p-4 text-sm dash-heading">{ended}</p>
+      )}
 
       {error && (
         <div className="rounded-2xl border border-[rgba(179,69,63,0.28)] bg-[rgba(185,142,168,0.16)] p-4 text-sm text-[#9d3730]">
@@ -376,6 +381,7 @@ export default function SynchronizationPage() {
                         busyStepId={busyStep}
                         onLog={canWrite ? (step) => void logTreatment(s.enrollment_id, step) : undefined}
                       />
+                      {canWrite && <EndCycle enrollment={s} onDone={(text) => { setEnded(text); setExpanded(null); void load(); }} onError={setError} />}
                     </div>
                   )}
                 </div>
@@ -391,6 +397,64 @@ export default function SynchronizationPage() {
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** FR4.29's examples of why a recipient was not transferred, offered as suggestions; any other reason may be typed. */
+const NOT_TRANSFERRED_REASONS = ["No CL", "CL too small", "Sick", "Not presented"];
+
+/**
+ * End a treatment cycle with its outcome (SRS FR4.29, §3.12.5; migration 035). Transferred is not offered: a cycle ends
+ * Transferred when the recipient's transfer is saved. Not transferred and Cancelled need a reason. A finished cycle is
+ * not reopened.
+ */
+function EndCycle({ enrollment, onDone, onError }: { enrollment: EnrollmentSchedule; onDone: (text: string) => void; onError: (m: string) => void }) {
+  const [outcome, setOutcome] = useState("");
+  const [reason, setReason] = useState("");
+  const [endedOn, setEndedOn] = useState(todayISO());
+  const [busy, setBusy] = useState(false);
+  const needsReason = outcome === "Not transferred" || outcome === "Cancelled";
+  const save = async () => {
+    setBusy(true);
+    try {
+      await api.post(`/vet/enrollments/${enrollment.enrollment_id}/end`,
+        { outcome, reason: reason.trim() || null, ended_on: endedOn },
+        { params: { version: enrollment.version ?? undefined } });
+      const why = reason.trim() ? ` (${reason.trim()})` : "";
+      onDone(`The cycle of ${enrollment.recipient_tag ?? `recipient #${enrollment.recipient_id}`} ended on ${endedOn}: ${outcome}${why}. It is no longer listed here.`);
+    } catch (err) {
+      onError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const control = "h-9 rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm";
+  return (
+    <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-[var(--border)] p-3" aria-label="End this cycle">
+      <span className="w-full text-xs font-semibold dash-heading">End this cycle</span>
+      <label className="text-xs dash-muted">Outcome
+        <select id={`end_outcome_${enrollment.enrollment_id}`} className={`${control} mt-1 block`} value={outcome} onChange={(e) => setOutcome(e.target.value)}>
+          <option value="">Choose</option>
+          <option value="Inseminated">Inseminated instead</option>
+          <option value="Not transferred">Not transferred</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </label>
+      <label className="text-xs dash-muted">Reason{needsReason ? " *" : ""}
+        <input id={`end_reason_${enrollment.enrollment_id}`} list="not-transferred-reasons" className={`${control} mt-1 block w-56`}
+          value={reason} onChange={(e) => setReason(e.target.value)} placeholder={needsReason ? "for example No CL" : "optional"} />
+      </label>
+      <datalist id="not-transferred-reasons">{NOT_TRANSFERRED_REASONS.map((r) => <option key={r} value={r} />)}</datalist>
+      <label className="text-xs dash-muted">Ended on
+        <input id={`end_date_${enrollment.enrollment_id}`} type="date" className={`${control} mt-1 block`} value={endedOn} max={todayISO()} onChange={(e) => setEndedOn(e.target.value)} />
+      </label>
+      <button type="button" id={`end_btn_${enrollment.enrollment_id}`} disabled={busy || !outcome || (needsReason && reason.trim().length < 3)}
+        onClick={() => void save()}
+        className="h-9 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03] disabled:opacity-50">
+        End the cycle
+      </button>
+      <span className="w-full text-[11px] dash-muted">A cycle ends Transferred by itself when her transfer is saved. A finished cycle is not reopened.</span>
     </div>
   );
 }

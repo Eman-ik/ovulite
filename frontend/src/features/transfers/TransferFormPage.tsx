@@ -75,6 +75,9 @@ async function loadEmbryos(): Promise<[Embryo[], Embryo[]]> {
   return [[...transferable, ...thawed], frozen];
 }
 
+/** An open planned transfer (FR4.19): the embryo reserved for a recipient on a date. */
+interface PlanRow { planned_id: number; recipient_id: number; embryo_id: number; planned_date: string }
+
 /** Now, as a datetime-local input wants it (the browser's own time zone). */
 function nowForInput(): string {
   const now = new Date();
@@ -106,6 +109,10 @@ export default function TransferFormPage() {
   const [savedId, setSavedId] = useState<number | null>(null);
   // An ET number, once recorded, cannot be removed (SRS FR2.3); only records saved without one may stay without one.
   const [hadEtNumber, setHadEtNumber] = useState(false);
+  // Open planned transfers and the embryos they reserve (FR4.19); the chosen recipient's latest evaluation (FR4.18).
+  const [plans, setPlans] = useState<PlanRow[]>([]);
+  const [reserved, setReserved] = useState<Embryo[]>([]);
+  const [evaluation, setEvaluation] = useState<{ date: string; eligibility: string | null } | null>(null);
 
   // Reference data
   const [donors, setDonors] = useState<Donor[]>([]);
@@ -147,6 +154,14 @@ export default function TransferFormPage() {
     loadEmbryos()
       .then(([ready, frozen]) => { if (!cancelled) { setEmbryos(ready); setFrozenEmbryos(frozen); } })
       .catch((err: unknown) => { if (!cancelled) setEmbryoLoadError(apiErrorDetail(err) ?? "Embryos could not be loaded"); });
+
+    // Planned transfers (FR4.19): a reserved embryo is offered only for its own recipient.
+    Promise.all([
+      api.get<PlanRow[]>("/vet/planned-transfers"),
+      fetchAllPages<Embryo>("/embryos/", { status: "Assigned" }),
+    ])
+      .then(([planRows, assigned]) => { if (!cancelled) { setPlans(planRows.data); setReserved(assigned); } })
+      .catch(() => { /* without the plans the server still refuses another recipient's reserved embryo */ });
 
     return () => {
       cancelled = true;
@@ -213,10 +228,30 @@ export default function TransferFormPage() {
   }, [id, isEdit]);
 
   const embryoOptions = useMemo(() => {
-    const list = [...embryos];
+    // An embryo reserved for a planned transfer is offered only for that plan's recipient (FR4.19).
+    const planOf = (embryoId: number) => plans.find((p) => p.embryo_id === embryoId);
+    const list = [...embryos, ...reserved].filter((e) => {
+      const plan = planOf(e.embryo_id);
+      return !plan || String(plan.recipient_id) === form.recipient_id;
+    });
     if (currentEmbryo && !list.some((e) => e.embryo_id === currentEmbryo.embryo_id)) list.unshift(currentEmbryo);
     return list;
-  }, [embryos, currentEmbryo]);
+  }, [embryos, reserved, plans, currentEmbryo, form.recipient_id]);
+  const recipientPlan = plans.find((p) => String(p.recipient_id) === form.recipient_id) ?? null;
+
+  /** Choosing the recipient: her planned embryo is chosen if none is yet, and her latest evaluation is read (FR4.18). */
+  const chooseRecipient = (value: string) => {
+    const plan = plans.find((p) => String(p.recipient_id) === value);
+    setForm((f) => ({ ...f, recipient_id: value, embryo_id: plan && !f.embryo_id ? String(plan.embryo_id) : f.embryo_id }));
+    setEvaluation(null);
+    if (!value) return;
+    api.get<{ evaluation_date: string; eligibility: string | null }[]>(`/vet/recipients/${value}/evaluations`)
+      .then((r) => {
+        const latest = [...r.data].sort((a, b) => (a.evaluation_date < b.evaluation_date ? 1 : -1))[0];
+        setEvaluation(latest ? { date: latest.evaluation_date, eligibility: latest.eligibility } : null);
+      })
+      .catch(() => setEvaluation(null));
+  };
   const chosenEmbryo = embryoOptions.find((e) => String(e.embryo_id) === form.embryo_id) ?? null;
   const donorTag = (donorId: number | null) => donors.find((d) => d.donor_id === donorId)?.tag_id ?? null;
   const sireName = (sireId: number | null) => sires.find((s) => s.sire_id === sireId)?.name ?? null;
@@ -414,7 +449,7 @@ export default function TransferFormPage() {
               <Select
                 id="recipient_id"
                 value={form.recipient_id}
-                onChange={set("recipient_id")}
+                onChange={(e) => chooseRecipient(e.target.value)}
               >
                 <option value="">Select...</option>
                 {recipients.map((r) => (
@@ -424,6 +459,16 @@ export default function TransferFormPage() {
                   </option>
                 ))}
               </Select>
+              {recipientPlan && (
+                <p className="text-xs text-[#3F4758]" data-note="planned">
+                  Planned transfer on {recipientPlan.planned_date} with embryo #{recipientPlan.embryo_id}, reserved for her (FR4.19).
+                </p>
+              )}
+              {evaluation?.eligibility === "Not Recommended" && (
+                <p className="text-xs font-medium text-[#7a5a12]" role="note" data-note="not-recommended">
+                  Evaluated Not Recommended on {evaluation.date}. Saving asks for the reason the transfer goes ahead (FR4.18).
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="bc_score">BC Score</Label>

@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 034 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 035 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together.
 
@@ -216,6 +216,15 @@ entry to `.claude/launch.json` and use the preview tooling.
   60 days after the transfer, a recheck overdue after 21 days, a second check listed with no deadline (none is set),
   lost to follow-up left out. The dashboard's "pregnancy checks due" and `pregnancyDue.ts` use the same window;
   change them together.
+- **Field rules (migration 035, DEC-107 step 11, DEC-109).** `app/services/field_rules.py`. FR4.18: a transfer to a
+  recipient whose latest evaluation on or before its date says Not Recommended needs `?override_reason=` (422
+  `eligibility_override_required`; the API client asks), kept in `et_transfers.eligibility_override_reason`. FR4.19:
+  `planned_transfers` reserve an embryo (one open plan per embryo and per recipient, partial unique indexes);
+  `check_plans()` runs on every transfer save that sets an embryo or recipient, `carry_out()` marks the plan Done;
+  a cancellation names the embryo's fate (thawed: Discarded only; frozen, never thawed: Returned to stock only). A
+  plan more than 2 days past its day is listed on the worklist. FR4.29: an enrolment ends with `outcome` through
+  `POST /vet/enrollments/{id}/end` or by its transfer (Transferred); PATCH no longer sets `status`, and a finished
+  cycle is not reopened. The importer's `_check_rules` skips CASE constraints (it cannot evaluate them).
 - **Outsider results (DEC-107 step 3).** `/public/results` (no sign-in) and `/viewer/results` return only
   totals from `app/services/outsider_results.py`, through response models that name every field: add a figure
   there and in the model, never a record or a name. Group figures go through `hide_small()` (FR7.32). The

@@ -60,14 +60,14 @@ def test_fr4_2_used_embryo_is_refused(client, headers, sample):
     assert response.status_code in (409, 422)
 
 
-def _at_once(bodies, headers):
-    """Send the transfers at the same moment, each from its own connection, and return the status codes."""
+def _at_once(bodies, headers, path="/transfers/"):
+    """Send the records at the same moment, each from its own connection, and return the status codes."""
     start = threading.Barrier(len(bodies))
 
     def send(body):
         with httpx.Client(base_url=BASE, timeout=120) as own:
             start.wait()
-            return own.post("/transfers/", headers=headers, json=body).status_code
+            return own.post(path, headers=headers, json=body).status_code
 
     with ThreadPoolExecutor(len(bodies)) as pool:
         return sorted(pool.map(send, bodies))
@@ -84,6 +84,25 @@ def test_fr4_2_simultaneous_saves_take_an_embryo_and_a_recipient_once(client, he
     recipient = fresh_recipient(client, headers)
     one_recipient = [{"et_date": str(TODAY), "et_number": next_et_number(), "recipient_id": recipient} for _ in range(6)]
     assert _at_once(one_recipient, headers["veterinarian"]) == [201, 409, 409, 409, 409, 409]
+
+
+def test_fr4_19_simultaneous_plans_reserve_an_embryo_once(client, headers, admin):
+    """SRS FR4.19 (migration 035): six people planning one embryo at once make one plan; the others are refused, and the
+    plan that stands is the one the embryo is held for. The partial unique index does it, so it is checked on PostgreSQL."""
+    embryo = client.post("/embryos/", headers=admin, json={"stage": 7, "grade": 1, "status": "Transferable"})
+    assert embryo.status_code == 201, embryo.text
+    embryo_id = embryo.json()["embryo_id"]
+    plans = [{"recipient_id": fresh_recipient(client, headers), "embryo_id": embryo_id, "planned_date": str(TODAY)}
+             for _ in range(6)]
+    assert _at_once(plans, headers["veterinarian"], "/vet/planned-transfers") == [201, 409, 409, 409, 409, 409]
+    open_plans = [p for p in client.get("/vet/planned-transfers", headers=headers["veterinarian"]).json()
+                  if p["embryo_id"] == embryo_id]
+    assert len(open_plans) == 1
+    assert client.get(f"/embryos/{embryo_id}", headers=admin).json()["status"] == "Assigned"
+    # Another recipient's transfer cannot take the reserved embryo.
+    taken = new_transfer(client, headers, embryo_id=embryo_id, recipient_id=fresh_recipient(client, headers))
+    assert taken.status_code == 409, taken.text
+    assert "reserved for recipient" in taken.text
 
 
 def test_fr4_7_exact_duplicate_is_refused(client, headers, sample):

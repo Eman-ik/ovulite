@@ -47,6 +47,8 @@ api.interceptors.request.use(
  */
 const REASON_REQUIRED = "correction_reason_required";
 const CHANGED_SINCE_READ = "changed_since_read";
+// SRS FR4.18 (migration 035): a recipient evaluated Not Recommended takes a transfer only with the reason it goes ahead.
+const OVERRIDE_REQUIRED = "eligibility_override_required";
 type CorrectionDetail = { code?: string; message?: string };
 
 // Response interceptor: on 401 (other than from the sign-in endpoints themselves), let the auth provider try to
@@ -69,6 +71,17 @@ api.interceptors.response.use(
         }
       }
       error.response.data.detail = detail.message ?? "A reason is needed to change what is recorded.";
+    }
+    if (error.response?.status === 422 && detail && typeof detail === "object" && detail.code === OVERRIDE_REQUIRED) {
+      const config = error.config;
+      // Asked once, like a correction's reason; the reason travels as ?override_reason= and is kept on the transfer.
+      if (config && !config.params?.override_reason) {
+        const why = window.prompt(`${detail.message ?? "This recipient was evaluated Not Recommended."}\n\nWhy does the transfer go ahead?`);
+        if (why && why.trim().length >= 3) {
+          return api.request({ ...config, params: { ...(config.params ?? {}), override_reason: why.trim() } });
+        }
+      }
+      error.response.data.detail = detail.message ?? "A reason is needed to transfer to a recipient evaluated Not Recommended.";
     }
     // SRS REL-8 (migration 028): someone saved the record after this page read it. The server's sentence says who and
     // when; each page shows it like any other refusal, and the person opens the record again.

@@ -37,7 +37,8 @@ def test_the_funnel_holds_only_stages_inside_each_other(client, auth_headers, re
     assert [(s["stage"], s["count"]) for s in stages] == [("Transferred", 4), ("Outcome Recorded", 3), ("Pregnant", 1)]
     assert all(s["rate_from_previous"] <= 1 for s in stages[1:])
     coverage = {c["label"]: (c["count"], c["total"]) for c in response.json()["coverage"]}
-    assert coverage == {"Embryo linked": (3, 4), "CL measure recorded": (3, 4)}
+    assert coverage == {"Embryo linked": (3, 4), "CL measure recorded": (3, 4),
+                        "Eligibility override recorded": (0, 4)}  # FR4.18, migration 035
 
 
 def test_embryo_utilization_is_embryos_transferred_over_embryos_available(client, auth_headers, records):

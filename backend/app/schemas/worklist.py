@@ -4,6 +4,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel
 
+from app.schemas.field_rules import PlannedTransferResponse
+
 
 class WorklistTreatment(BaseModel):
     enrollment_id: int
@@ -74,3 +76,5 @@ class WorklistResponse(BaseModel):
     checks: list[WorklistCheck]
     # Null for a role that does not read inseminations: the part is left out, never shown as empty.
     inseminations: Optional[list[WorklistInsemination]]
+    # Open planned transfers (FR4.19), soonest first; a stale one (2 days past its day) is listed for action.
+    planned_transfers: list[PlannedTransferResponse]

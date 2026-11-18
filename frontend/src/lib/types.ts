@@ -184,6 +184,8 @@ export interface ETTransfer {
   follow_up_lost_on?: string | null;
   follow_up_lost_reason?: string | null;
   follow_up_lost_note?: string | null;
+  /** Why the transfer went ahead to a recipient evaluated Not Recommended (SRS FR4.18, migration 035). */
+  eligibility_override_reason?: string | null;
   lab: string | null;
   satellite: string | null;
   /** The register's customer column, as recorded. Not the client. */
@@ -819,6 +821,12 @@ export interface EnrollmentSchedule {
   total_steps: number;
   transfer_due_date: string | null;
   current_stage: string;
+  /** Sent back as ?version= when saving (SRS REL-8). */
+  version?: number | null;
+  /** How the cycle ended (FR4.29, migration 035): Transferred, Inseminated, Not transferred or Cancelled; null while Active. */
+  outcome?: string | null;
+  outcome_reason?: string | null;
+  ended_on?: string | null;
 }
 
 export interface BoardCount {

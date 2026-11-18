@@ -166,6 +166,8 @@ class ETTransferResponse(ETTransferFields):
     follow_up_lost_on: Optional[date] = None
     follow_up_lost_reason: Optional[str] = None
     follow_up_lost_note: Optional[str] = None
+    # Why the transfer went ahead to a recipient evaluated Not Recommended (SRS FR4.18, migration 035).
+    eligibility_override_reason: Optional[str] = None
     # Reminders that do not block the save, for example a recipient whose pregnancy has no recorded outcome
     # (FR4.15, DEC-87). Set on the response to a create or an update only.
     notices: list[str] = []

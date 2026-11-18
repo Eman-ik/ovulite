@@ -213,6 +213,10 @@ export default function TransferDetailPage() {
               { label: "Body condition score", value: t?.bc_score != null ? Number(t.bc_score) : null },
               { label: "Client", value: t?.client_id != null ? <EntityLink to={paths.client(t.client_id)}>{t.client_name ?? `Client #${t.client_id}`}</EntityLink> : null },
               { label: "Customer (as recorded)", value: t?.customer_id ?? null },
+              // FR4.18: only shown when the recipient had been evaluated Not Recommended and the transfer went ahead.
+              ...(t?.eligibility_override_reason
+                ? [{ label: "Eligibility override", value: <span data-note="override">Evaluated Not Recommended; went ahead because: {t.eligibility_override_reason}</span> }]
+                : []),
             ]}
           />
         </Panel>

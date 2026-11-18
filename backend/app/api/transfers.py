@@ -32,6 +32,7 @@ from app.schemas.et_transfer import (
     ETTransferResponse,
     ETTransferUpdate,
 )
+from app.services import field_rules
 from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
 from app.services.embryo_bank import check_transferable, link_thaw, released_status
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -306,6 +307,7 @@ def _release_embryo(db: Session, embryo_id, organization_id: int, transfer_id: i
 @router.post("/", response_model=ETTransferResponse, status_code=status.HTTP_201_CREATED)
 def create_transfer(
     payload: ETTransferNew,
+    override_reason: Optional[str] = field_rules.OVERRIDE_REASON,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
@@ -314,12 +316,19 @@ def create_transfer(
     _check_embryo_available(db, payload.embryo_id, current_user.organization_id)
     _check_freezing_before(db, payload.embryo_id, payload.et_date, current_user.organization_id)
     notice = _check_recipient_available(db, payload.recipient_id, current_user.organization_id, payload.et_date)
+    # FR4.18: a recipient evaluated Not Recommended takes the transfer only with the reason; FR4.19: a reserved
+    # embryo goes to its own recipient only, and the plan this transfer carries out is closed with it.
+    override = field_rules.check_override(db, payload.recipient_id, current_user.organization_id, payload.et_date,
+                                          override_reason)
+    plan = field_rules.check_plans(db, payload.embryo_id, payload.recipient_id, current_user.organization_id)
     transfer = ETTransfer(
-        **payload.model_dump(), organization_id=current_user.organization_id
+        **payload.model_dump(), organization_id=current_user.organization_id,
+        eligibility_override_reason=override,
     )
     db.add(transfer)
     db.flush()
     _mark_embryo_transferred(db, transfer.embryo_id, current_user.organization_id, transfer)
+    field_rules.carry_out(db, plan, transfer, current_user)  # the plan is Done; an active cycle ends Transferred
     _audit_snapshot(db, transfer, current_user, "create")
     db.commit()
     db.refresh(transfer)
@@ -332,6 +341,7 @@ def update_transfer(
     transfer_id: int,
     payload: ETTransferUpdate,
     reason: Optional[str] = CORRECTION_REASON,
+    override_reason: Optional[str] = field_rules.OVERRIDE_REASON,
     version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
@@ -371,15 +381,27 @@ def update_transfer(
     if new_recipient != t.recipient_id:
         notice = _check_recipient_available(db, new_recipient, current_user.organization_id,
                                             combined.get("et_date"), transfer_id)
+    # FR4.18 when the recipient or the date changes; FR4.19 when the embryo or the recipient does.
+    override = None
+    if new_recipient != t.recipient_id or combined.get("et_date") != t.et_date:
+        override = field_rules.check_override(db, new_recipient, current_user.organization_id, combined.get("et_date"),
+                                              override_reason)
+    plan = None
+    if new_embryo != old_embryo or new_recipient != t.recipient_id:
+        plan = field_rules.check_plans(db, new_embryo, new_recipient, current_user.organization_id)
     # Asked last, once the edit is otherwise acceptable: a reason for each recorded key field it changes.
     before_pc1 = t.pc1_result
     corrections = note_corrections(db, t, payload.model_dump(exclude_unset=True), reason, current_user)
     for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(t, key, value)
     db.flush()
+    if override:
+        t.eligibility_override_reason = override
     if new_embryo != old_embryo:
         _release_embryo(db, old_embryo, current_user.organization_id, transfer_id)
         _mark_embryo_transferred(db, new_embryo, current_user.organization_id, t)
+    if plan is not None:
+        field_rules.carry_out(db, plan, t, current_user)
     follow_outcome(db, t, before_pc1, reason, current_user)
     db.expire(t, ["recipient", "embryo", "protocol", "technician"])
     _audit_snapshot(db, t, current_user, "correction" if corrections else "update",

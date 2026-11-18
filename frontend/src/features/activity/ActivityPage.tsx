@@ -16,6 +16,7 @@ import { hasOperations, showsTile, type OperationsTile } from "@/features/dashbo
 import type { DashboardOperationsResponse } from "@/lib/types";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { etLabel } from "@/lib/etNumber";
+import { PlannedTransfers, type Plan } from "./PlannedTransfers";
 
 /**
  * Activity & Tasks: the veterinarian's worklist (SRS FR4.12, FR4.21; DEC-107 step 10) and today's counts. Every list
@@ -36,6 +37,7 @@ interface Worklist {
     kind: "first" | "recheck" | "second"; state: "due" | "overdue" | "to schedule"; detail: string }[];
   inseminations: { cycle_id: number; code: string | null; animal_tag: string; client: string | null; insemination_date: string | null;
     sire: string | null; status: string; days_since: number | null; overdue: boolean }[] | null;
+  planned_transfers: Plan[];
 }
 type Check = Worklist["checks"][number];
 
@@ -149,6 +151,8 @@ export default function ActivityPage() {
           ]}
         />
       </Panel>
+
+      {w && <PlannedTransfers plans={w.planned_transfers} canWrite={permissions.canEnterETData} onChanged={work.reload} />}
 
       <Panel
         title="Transfer days"

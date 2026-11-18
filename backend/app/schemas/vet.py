@@ -324,6 +324,10 @@ class EnrollmentScheduleResponse(BaseModel):
     total_steps: int
     transfer_due_date: Optional[date]
     current_stage: str
+    # How the cycle ended (FR4.29, migration 035): null while Active.
+    outcome: Optional[str] = None
+    outcome_reason: Optional[str] = None
+    ended_on: Optional[date] = None
 
 
 class BoardCount(BaseModel):

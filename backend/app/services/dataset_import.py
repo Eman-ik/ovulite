@@ -738,7 +738,8 @@ def _plan_cycles(plan: ImportPlan, load, where) -> None:
             enrolled[cid] = (tid, protocol)
             plan.add("synchronization_enrollments", cid, {
                 "recipient_id": recipient, "protocol_id": protocol, "start_date": start, "status": "Completed",
-                "transfer_id": Ref("et_transfers", tid),
+                # The cycle ended in its transfer (FR4.29, migration 035): a completed cycle records its outcome.
+                "outcome": "Transferred", "transfer_id": Ref("et_transfers", tid),
                 "notes": _sentence(f"Synchronisation group {c['synchronisation_group']}."
                                    if c["synchronisation_group"] else None,
                                    "Protocol taken from the linked transfer.",
@@ -939,6 +940,12 @@ def _check_rules(table) -> tuple[dict[str, list], list[str]]:
         if not isinstance(constraint, CheckConstraint):
             continue
         text = str(constraint.sqltext)
+        # A CASE rule is conditional ("a reason when the outcome is Not transferred"): its IN lists are conditions, not
+        # a column's allowed values. Read as such, migration 035's rule refused every imported cycle's "Transferred".
+        # The database enforces it; offline it is reported as not checked.
+        if "CASE" in text.upper():
+            unparsed.append(text)
+            continue
         found = False
         for column, items in _IN.findall(text):
             rules[column].append(("in", {item.strip().strip("'") for item in items.split(",")}))

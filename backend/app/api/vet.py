@@ -39,6 +39,9 @@ from app.models.technician import Technician
 from app.models.user import User
 from app.services.synchronization import build_schedule
 from app.services import worklist
+from app.services import field_rules
+from app.models.planned_transfer import PlannedTransfer
+from app.schemas.field_rules import CycleEnd, PlannedTransferCancel, PlannedTransferCreate, PlannedTransferResponse
 from app.schemas.worklist import WorklistResponse
 from app.schemas.vet import (
     BoardCount,
@@ -169,7 +172,13 @@ def _schedule_response(
         )
         .all()
     )
-    return EnrollmentScheduleResponse(**asdict(build_schedule(enrollment, steps)), version=enrollment.version)
+    return EnrollmentScheduleResponse(**asdict(build_schedule(enrollment, steps)), version=enrollment.version,
+                                      **_outcome(enrollment))
+
+
+def _outcome(enrollment: SynchronizationEnrollment) -> dict:
+    """How the cycle ended (FR4.29, migration 035); all null while it is Active."""
+    return {"outcome": enrollment.outcome, "outcome_reason": enrollment.outcome_reason, "ended_on": enrollment.ended_on}
 
 
 def _check_response(check: PregnancyCheck) -> PregnancyCheckResponse:
@@ -949,6 +958,9 @@ def update_enrollment(
     enrollment = _owned_enrollment(db, enrollment_id, current_user.organization_id)
     check_version(db, enrollment, version)
     values = checked_changes(enrollment, payload, EnrollmentCreate)
+    if "status" in values or "withdrawn_reason" in values:
+        raise HTTPException(422, "A cycle ends with its outcome (POST /vet/enrollments/{id}/end, FR4.29), "
+                                 "not by setting its status.")
     if values.get("transfer_id") is not None:
         _owned_transfer(db, values["transfer_id"], current_user.organization_id)
     if values.get("status") == "Withdrawn" and not (
@@ -998,7 +1010,9 @@ def schedule_board(
     )
 
     steps_by_protocol = _steps_by_protocol(db, current_user.organization_id)
-    schedules = [build_schedule(e, steps_by_protocol.get(e.protocol_id, [])) for e in query.all()]
+    rows = query.all()
+    by_id = {e.enrollment_id: e for e in rows}
+    schedules = [build_schedule(e, steps_by_protocol.get(e.protocol_id, [])) for e in rows]
 
     if overdue_only:
         schedules = [s for s in schedules if s.overdue_count > 0]
@@ -1016,7 +1030,8 @@ def schedule_board(
             s.next_step.days_from_today if s.next_step else 10**6,
         )
     )
-    return [EnrollmentScheduleResponse(**asdict(s)) for s in schedules]
+    return [EnrollmentScheduleResponse(**asdict(s), version=by_id[s.enrollment_id].version,
+                                       **_outcome(by_id[s.enrollment_id])) for s in schedules]
 
 
 @router.get("/board", response_model=VetBoardResponse)
@@ -1259,4 +1274,84 @@ def vet_worklist(db: Session = Depends(get_db), current_user: User = Depends(get
         "transfer_days": transfer_days,
         "checks": worklist.transfer_checks(db, org_id, today),
         "inseminations": cycles_due,
+        "planned_transfers": [_plan_response(db, p, today) for p in (
+            db.query(PlannedTransfer).options(joinedload(PlannedTransfer.embryo), joinedload(PlannedTransfer.recipient))
+            .filter(PlannedTransfer.organization_id == org_id, PlannedTransfer.status == "Planned")
+            .order_by(PlannedTransfer.planned_date, PlannedTransfer.planned_id).all())],
     }
+
+
+# ── Planned transfers and the cycle's outcome (FR4.19, FR4.29; migration 035; DEC-107 step 11) ─────────────
+
+def _plan_response(db: Session, plan, today: date) -> dict:
+    embryo, recipient = plan.embryo, plan.recipient
+    described = " · ".join(p for p in (
+        f"stage {embryo.stage}" if embryo and embryo.stage else None, f"grade {embryo.grade}" if embryo and embryo.grade else None,
+        embryo.fresh_or_frozen if embryo else None) if p) or "stage and grade not recorded"
+    return {
+        "planned_id": plan.planned_id, "recipient_id": plan.recipient_id,
+        "recipient_tag": recipient.tag_id if recipient else None, "embryo_id": plan.embryo_id,
+        "embryo": described, "embryo_status": embryo.status if embryo else None, "planned_date": plan.planned_date,
+        "enrollment_id": plan.enrollment_id, "status": plan.status,
+        "state": field_rules.plan_state(plan, today) if plan.status == "Planned" else None,
+        "cancel_reason": plan.cancel_reason, "embryo_fate": plan.embryo_fate, "transfer_id": plan.transfer_id,
+        "notes": plan.notes, "created_at": plan.created_at, "ended_at": plan.ended_at, "version": plan.version,
+    }
+
+
+def _owned_plan(db: Session, planned_id: int, org_id: int):
+    plan = db.query(PlannedTransfer).filter(PlannedTransfer.planned_id == planned_id,
+                                            PlannedTransfer.organization_id == org_id).first()
+    if plan is None:
+        raise HTTPException(404, "Planned transfer not found")
+    return plan
+
+
+@router.get("/planned-transfers", response_model=list[PlannedTransferResponse])
+def list_planned_transfers(plan_status: Optional[Literal["Planned", "Done", "Cancelled"]] = Query("Planned", alias="status"),
+                           db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> list[dict]:
+    """Planned transfers, open ones by default, soonest first (FR4.19)."""
+    plans = (db.query(PlannedTransfer)
+             .options(joinedload(PlannedTransfer.embryo), joinedload(PlannedTransfer.recipient))
+             .filter(PlannedTransfer.organization_id == current_user.organization_id,
+                     PlannedTransfer.status == plan_status)
+             .order_by(PlannedTransfer.planned_date, PlannedTransfer.planned_id).all())
+    today = date.today()
+    return [_plan_response(db, p, today) for p in plans]
+
+
+@router.post("/planned-transfers", response_model=PlannedTransferResponse, status_code=status.HTTP_201_CREATED)
+def create_planned_transfer(payload: PlannedTransferCreate, db: Session = Depends(get_db),
+                            current_user: User = Depends(require_role(*ET_WRITE_ROLES))) -> dict:
+    """Reserve an embryo for a recipient's transfer on a date (FR4.19): one plan per embryo and per recipient."""
+    plan = field_rules.plan_transfer(db, current_user, payload.recipient_id, payload.embryo_id, payload.planned_date,
+                                     payload.enrollment_id, payload.notes)
+    db.commit()
+    db.refresh(plan)
+    return _plan_response(db, plan, date.today())
+
+
+@router.post("/planned-transfers/{planned_id}/cancel", response_model=PlannedTransferResponse)
+def cancel_planned_transfer(planned_id: int, payload: PlannedTransferCancel, version: int | None = EXPECTED_VERSION,
+                            db: Session = Depends(get_db),
+                            current_user: User = Depends(require_role(*ET_WRITE_ROLES))) -> dict:
+    """Cancel a plan with the reason and the embryo's fate: returned to stock or discarded (FR4.19, §3.12.3)."""
+    plan = _owned_plan(db, planned_id, current_user.organization_id)
+    check_version(db, plan, version)
+    field_rules.cancel_plan(db, current_user, plan, payload.reason.strip(), payload.embryo_fate)
+    db.commit()
+    db.refresh(plan)
+    return _plan_response(db, plan, date.today())
+
+
+@router.post("/enrollments/{enrollment_id}/end", response_model=EnrollmentScheduleResponse)
+def end_enrollment(enrollment_id: int, payload: CycleEnd, version: int | None = EXPECTED_VERSION,
+                   db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES))):
+    """End a treatment cycle Inseminated, Not transferred or Cancelled, with the reason (FR4.29). Transferred is set
+    when the recipient's transfer is saved. A finished cycle is not reopened."""
+    enrollment = _owned_enrollment(db, enrollment_id, current_user.organization_id)
+    check_version(db, enrollment, version)
+    field_rules.end_cycle(db, current_user, enrollment, payload.outcome, payload.reason, payload.ended_on)
+    db.commit()
+    db.refresh(enrollment)
+    return _schedule_response(db, enrollment, current_user.organization_id)

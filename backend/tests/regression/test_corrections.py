@@ -61,7 +61,8 @@ def test_the_key_fields_are_dates_outcomes_animal_links_and_the_et_number():
     assert key_fields(IVFBatch) == {"ivf_date", "opu_id", "ivm_batch_id", "sire_id"}
     assert key_fields(IVMBatch) == {"ivm_date", "opu_id"}
     assert key_fields(ProtocolLog) == {"step_date", "transfer_id", "enrollment_id"}
-    assert key_fields(SynchronizationEnrollment) == {"start_date", "recipient_id", "transfer_id"}
+    assert key_fields(SynchronizationEnrollment) == {"start_date", "recipient_id", "transfer_id",
+                                                     "outcome", "ended_on"}  # how the cycle ended, migration 035
     assert key_fields(RecipientEvaluation) == {"evaluation_date", "recipient_id", "transfer_id"}
     assert key_fields(EmbryoObservation) == {"observation_date", "embryo_id"}
 

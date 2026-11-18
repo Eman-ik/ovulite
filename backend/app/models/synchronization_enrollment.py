@@ -75,4 +75,18 @@ class SynchronizationEnrollment(OrganizationScopedMixin, VersionedMixin, Base):
             "status IN ('Active', 'Completed', 'Withdrawn')",
             name="ck_synchronization_enrollments_status",
         ),
+        # The cycle's outcome (FR4.29, migration 035): the status follows it; a reason for Not transferred and Cancelled.
+        CheckConstraint("outcome IS NULL OR outcome IN ('Transferred', 'Inseminated', 'Not transferred', 'Cancelled')",
+                        name="ck_sync_enrollments_outcome"),
+        CheckConstraint("CASE WHEN outcome IS NULL THEN status = 'Active' WHEN outcome = 'Cancelled' "
+                        "THEN status = 'Withdrawn' ELSE status = 'Completed' END",
+                        name="ck_sync_enrollments_outcome_state"),
+        CheckConstraint("CASE WHEN outcome IN ('Not transferred', 'Cancelled') THEN outcome_reason IS NOT NULL "
+                        "ELSE 1 = 1 END", name="ck_sync_enrollments_outcome_reason"),
     )
+
+    # How the cycle ended (FR4.29, migration 035): Transferred, Inseminated, Not transferred or Cancelled. Null while
+    # Active. A finished cycle is not reopened.
+    outcome: Mapped[Optional[str]] = mapped_column(String(20))
+    outcome_reason: Mapped[Optional[str]] = mapped_column(Text)
+    ended_on: Mapped[Optional[date]] = mapped_column(Date)

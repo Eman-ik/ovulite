@@ -221,6 +221,8 @@ AUDITED_TABLES = {
     "anomalies": "qc_alert",
     # Review flags answered and closed (FR2.48, migration 032).
     "review_flags": "review_flag",
+    # Planned transfers: a reserved embryo, and a cancellation with its reason and the embryo's fate (FR4.19, 035).
+    "planned_transfers": "planned_transfer",
     "calving_records": "calving_record",
     "recipient_evaluations": "recipient_evaluation",
     "synchronization_enrollments": "synchronization_enrollment",

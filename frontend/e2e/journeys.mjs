@@ -474,6 +474,108 @@ check("records its check; the insemination rate stands apart, with its counts (F
   && /have a result|% pregnant/.test(await evaluate(`document.querySelector('[aria-label="Insemination rate"]')?.textContent ?? ''`)),
   await aiPanelText());
 await shot("5b_vet_insemination");
+
+// Field rules (SRS FR4.18, FR4.19, FR4.29; migration 035; DEC-107 step 11). The day as the server counts it (local).
+const fieldDay = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const freshEmbryo = () => api("POST", "/embryos/", { stage: 7, grade: 1, fresh_or_frozen: "Fresh", status: "Transferable" }, lab);
+// A planned transfer (FR4.19): the veterinarian reserves the lab's embryo for a recipient on Activity & Tasks.
+const planCow = await api("POST", "/recipients/", { tag_id: `JOURNEY-PLAN-${uniqueEt()}` });
+const planEmbryo = await freshEmbryo();
+const planEmbryoId = String(planEmbryo.data?.embryo_id);
+await open("/activity", /Planned transfers/);
+await clickButton("/^Plan a transfer$/");
+await until(async () => await evaluate(`[...(${byId("plan_recipient")}?.options ?? [])].some(o => o.value === '${planCow.data?.recipient_id}')`), 15000);
+await until(async () => await evaluate(`[...(${byId("plan_embryo")}?.options ?? [])].some(o => o.value === '${planEmbryoId}')`), 15000);
+await setValue(byId("plan_recipient"), planCow.data?.recipient_id);
+await setValue(byId("plan_embryo"), planEmbryoId);
+await setValue(byId("plan_date"), fieldDay);
+await clickButton("/^Reserve the embryo$/");
+check("reserves the lab's embryo for a recipient's planned transfer; the embryo is held for her (FR4.19)",
+  await waitText(new RegExp(`Embryo #${planEmbryoId} is reserved for ${planCow.data?.tag_id}`), 10000)
+  && (await api("GET", `/embryos/${planEmbryoId}`)).data?.status === "Assigned",
+  `${planCow.status} ${planEmbryo.status}; ${(await text()).match(/[^\n]*(reserved|planned|refused)[^\n]*/i)?.[0] ?? ""}`);
+await shot("5c_vet_planned_transfer");
+// Her transfer form names the plan and chooses the reserved embryo; saving carries the plan out.
+await open("/transfers/new", /New ET Transfer/);
+await until(async () => await evaluate(`[...${byId("recipient_id")}.options].some(o => o.value === '${planCow.data?.recipient_id}')`));
+await setValue(byId("recipient_id"), planCow.data?.recipient_id);
+check("the transfer form names her plan and chooses its embryo (FR4.19)",
+  await until(async () => (await evaluate(`${byId("embryo_id")}.value`)) === planEmbryoId
+    && await evaluate(`!!document.querySelector('[data-note="planned"]')`), 10000),
+  `chosen ${await evaluate(`${byId("embryo_id")}?.value`)}`);
+await setValue(byId("et_number"), uniqueEt());
+await setValue(byId("et_date"), fieldDay);
+await evaluate(`${byId("saveBtn")}.click(); true`);
+const planSaved = await until(async () => (await path()) === "/transfers/manage", 10000);
+const donePlan = ((await api("GET", "/vet/planned-transfers?status=Done")).data ?? []).find((p) => String(p.embryo_id) === planEmbryoId);
+check("saving her transfer carries the plan out, with the transfer it became (FR4.19)",
+  planSaved && Boolean(donePlan?.transfer_id) && (await api("GET", `/embryos/${planEmbryoId}`)).data?.status === "Transferred",
+  JSON.stringify(donePlan ?? null));
+// A cancelled plan keeps its reason and the embryo's fate: a fresh embryo returns to stock (§3.12.3).
+const cancelCow = await api("POST", "/recipients/", { tag_id: `JOURNEY-PLAN-${uniqueEt()}` });
+const cancelEmbryo = await freshEmbryo();
+const cancelPlan = await api("POST", "/vet/planned-transfers",
+  { recipient_id: cancelCow.data?.recipient_id, embryo_id: cancelEmbryo.data?.embryo_id, planned_date: fieldDay });
+await open("/activity", /Planned transfers/);
+const planRow = `[...document.querySelectorAll('[aria-label="Planned transfers"] tr')].find((r) => r.textContent.includes(${JSON.stringify(cancelCow.data?.tag_id ?? "?")}))`;
+await until(async () => await evaluate(`!!${planRow}`), 15000);
+await evaluate(`[...(${planRow}?.querySelectorAll('button') ?? [])].find((b) => /Cancel plan/.test(b.textContent))?.click(); true`);
+await until(async () => await evaluate(`!!${byId("plan_cancel_reason")}`), 5000);
+await setValue(byId("plan_cancel_reason"), "Recipient rejected on the day");
+await setValue(byId("plan_cancel_fate"), "Returned to stock");
+await clickButton("/^Cancel the plan$/");
+const cancelled = ((await api("GET", "/vet/planned-transfers?status=Cancelled")).data ?? [])
+  .find((p) => p.planned_id === cancelPlan.data?.planned_id);
+check("cancels a plan with its reason; the fresh embryo returns to stock (FR4.19)",
+  cancelPlan.status === 201 && await waitText(new RegExp(`The plan for ${cancelCow.data?.tag_id} was cancelled`), 10000)
+  && (await api("GET", `/embryos/${cancelEmbryo.data?.embryo_id}`)).data?.status === "Transferable",
+  `${cancelPlan.status} ${JSON.stringify(cancelled ?? null)}`);
+// A treatment cycle ends with its outcome (FR4.29): this recipient had no CL, so no transfer.
+const syncCow = await api("POST", "/recipients/", { tag_id: `JOURNEY-SYNC-${uniqueEt()}` });
+const syncProtocol = ((await api("GET", "/protocols/?page_size=100")).data?.items ?? [])[0];
+const enrolled = await api("POST", "/vet/enrollments",
+  { recipient_id: syncCow.data?.recipient_id, protocol_id: syncProtocol?.protocol_id, start_date: iso(-9) });
+const enrolmentId = enrolled.data?.enrollment_id;
+await open("/treatments", /Synchronization|Enroll/);
+const syncRow = `[...document.querySelectorAll('button')].find((b) => b.textContent.includes(${JSON.stringify(syncCow.data?.tag_id ?? "?")}))`;
+await until(async () => await evaluate(`!!${syncRow}`), 15000);
+await evaluate(`${syncRow}?.click(); true`);
+await until(async () => await evaluate(`!!${byId(`end_outcome_${enrolmentId}`)}`), 5000);
+await setValue(byId(`end_outcome_${enrolmentId}`), "Not transferred");
+await setValue(byId(`end_reason_${enrolmentId}`), "No CL");
+await until(async () => await evaluate(`!${byId(`end_btn_${enrolmentId}`)}.disabled`), 5000);
+await evaluate(`${byId(`end_btn_${enrolmentId}`)}.click(); true`);
+const endedCycle = async () => (await api("GET", `/vet/enrollments/${enrolmentId}`)).data;
+check("ends a treatment cycle as not transferred, with the reason; it is not left open (FR4.29)",
+  enrolled.status === 201 && await waitText(/ended on \d{4}-\d{2}-\d{2}: Not transferred \(No CL\)/, 10000)
+  && (await endedCycle())?.outcome === "Not transferred" && (await endedCycle())?.outcome_reason === "No CL",
+  `${enrolled.status} ${JSON.stringify(await endedCycle())}`);
+await shot("5d_vet_cycle_ended");
+// A recipient evaluated Not Recommended (FR4.18): the form warns; saving asks why, and the case keeps the answer.
+const OVERRIDE = "owner asked to go ahead; CL rechecked on the day";
+const weakCow = await api("POST", "/recipients/", { tag_id: `JOURNEY-NR-${uniqueEt()}` });
+const weakEvaluation = await api("POST", `/vet/recipients/${weakCow.data?.recipient_id}/evaluations`,
+  { evaluation_date: iso(-1), cl_present: false, eligibility: "Not Recommended" });
+await open("/transfers/new", /New ET Transfer/);
+await until(async () => await evaluate(`[...${byId("recipient_id")}.options].some(o => o.value === '${weakCow.data?.recipient_id}')`));
+await setValue(byId("recipient_id"), weakCow.data?.recipient_id);
+check("the transfer form warns that the recipient was evaluated Not Recommended (FR4.18)",
+  weakEvaluation.status === 201 && await until(async () => await evaluate(`!!document.querySelector('[data-note="not-recommended"]')`), 10000),
+  weakEvaluation.status);
+await evaluate(`window.__asked = ''; window.prompt = (message) => { window.__asked = message; return ${JSON.stringify(OVERRIDE)}; }; true`);
+const weakEt = uniqueEt();
+await setValue(byId("et_number"), weakEt);
+await setValue(byId("et_date"), fieldDay);
+await evaluate(`${byId("saveBtn")}.click(); true`);
+const weakSaved = await until(async () => (await path()) === "/transfers/manage", 10000);
+const weakTransfer = (await api("GET", `/transfers/?et_number=${weakEt}`)).data?.items?.[0];
+check("saving asks why the transfer goes ahead, and keeps the reason with the transfer (FR4.18)",
+  weakSaved && /Why does the transfer go ahead/.test(await evaluate("window.__asked"))
+  && weakTransfer?.eligibility_override_reason === OVERRIDE, await evaluate("window.__asked"));
+await open(`/transfers/${weakTransfer?.transfer_id}`, new RegExp(`ET ${weakEt}`));
+check("the transfer's page shows the override and its reason (FR4.18)",
+  await until(async () => (await evaluate(`document.querySelector('[data-note="override"]')?.textContent ?? ''`)).includes(OVERRIDE), 10000));
+
 // Client orders (SRS FR2.56, FR2.58; DEC-107 step 7): staff read an order's progress; the terms are for administrators.
 const importedOrder = ((await api("GET", "/orders/?page_size=100")).data?.items ?? [])
   .find((o) => o.source_reference && o.progress.linked > 0);
