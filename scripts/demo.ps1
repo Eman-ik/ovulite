@@ -89,6 +89,8 @@ function Invoke-Seed {
         Write-Host "The demo database already holds $count transfers; nothing imported."
     }
     Invoke-Compose exec -T backend python scripts/seed_demo_accounts.py
+    # The literature assistant's 60 licensed papers (SRS FR9.10, DEC-107 step 13); adds only what is missing.
+    Invoke-Compose exec -T backend python scripts/seed_literature.py
 }
 
 if (-not (Test-Path $EnvFile)) {

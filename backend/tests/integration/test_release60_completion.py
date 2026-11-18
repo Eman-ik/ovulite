@@ -103,7 +103,7 @@ def test_generative_rag_uses_retrieved_citations_and_persisted_index(harness, mo
     client.post("/literature/documents", json=DOCUMENT)
     monkeypatch.setenv("LITERATURE_RAG_ENABLED", "true")
     response = Mock()
-    response.json.return_value = {"response": json.dumps({"claims": [{"text": "The supplied fixture discusses progesterone.", "citations": [1]}], "insufficient_evidence": False})}
+    response.json.return_value = {"response": json.dumps({"claims": [{"text": "Progesterone evidence appears in this artificial test passage.", "citations": [1]}], "insufficient_evidence": False})}
     post = Mock(return_value=response)
     monkeypatch.setattr("app.services.literature_rag.requests.post", post)
     result = client.post("/literature/query", json={"question": "progesterone evidence"}).json()
@@ -131,14 +131,16 @@ def test_bad_generation_falls_back_to_real_passages(harness, monkeypatch, respon
     assert result["fallback_reason"]
 
 
-def test_generation_outage_is_honest(harness, monkeypatch):
+@pytest.mark.parametrize("failure, says", [(requests.ConnectionError, "unavailable"),
+                                           (requests.Timeout, "120-second limit")])  # FR9.17 (DEC-107 step 13)
+def test_generation_outage_is_honest(harness, monkeypatch, failure, says):
     client, _, _ = harness
     client.post("/literature/documents", json=DOCUMENT)
     monkeypatch.setenv("LITERATURE_RAG_ENABLED", "true")
-    monkeypatch.setattr("app.services.literature_rag.requests.post", Mock(side_effect=requests.Timeout))
+    monkeypatch.setattr("app.services.literature_rag.requests.post", Mock(side_effect=failure))
     result = client.post("/literature/query", json={"question": "progesterone evidence"}).json()
     assert result["mode"] == "extractive_retrieval"
-    assert "unavailable" in result["fallback_reason"]
+    assert says in result["fallback_reason"]
 
 
 def test_llama_cpp_provider(harness, monkeypatch):

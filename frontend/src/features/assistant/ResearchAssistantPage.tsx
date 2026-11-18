@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type Document = { document_id: number; title: string; authors: string; year: number; source_url: string; source_kind: string; rights: string };
 type Citation = Document & { passage: number; excerpt: string };
-type Answer = { answer: string; citations: Citation[]; corpus_size: number; limitations: string; mode: string; model: string | null; fallback_reason: string | null };
+/** A passage kept from the model because it speaks to an AI system (FR9.12); shown as the source holds it. */
+type Withheld = Citation & { reason: string };
+type Answer = { answer: string; citations: Citation[]; withheld?: Withheld[]; corpus_size: number; limitations: string; mode: string;
+  model: string | null; fallback_reason: string | null; notice?: string | null; link?: string | null };
+
+const MODE_LABEL: Record<string, string> = {
+  generative_rag: "Evidence-grounded synthesis",
+  extractive_retrieval: "Retrieved evidence",
+  declined_case_question: "Not answered: a question about one animal or case (FR9.13)",
+  no_collection: "No collection loaded",
+};
 const empty = { title: "", authors: "", year: new Date().getFullYear(), source_url: "", source_kind: "peer_reviewed", rights: "", content: "" };
 
 export default function LiteraturePage() {
@@ -51,8 +62,9 @@ export default function LiteraturePage() {
       <Button disabled={busy || loading} type="submit">{busy ? "Working…" : "Find evidence"}</Button></form>
       <p className="mt-3 text-sm opacity-70">Cited evidence and local AI synthesis when enabled • Human review required</p>
     </CardContent></Card>
-    {answer && <section aria-live="polite" className="space-y-4"><p className="text-sm font-medium">{answer.mode === "generative_rag" ? `Evidence-grounded synthesis · ${answer.model}` : "Retrieved evidence"}</p><p className="whitespace-pre-line">{answer.answer}</p>{answer.fallback_reason && <p role="status" className="text-sm">{answer.fallback_reason}</p>}<p className="text-sm opacity-70">Searched {answer.corpus_size} documents. {answer.limitations}</p>
+    {answer && <section aria-live="polite" aria-label="Answer" data-mode={answer.mode} className="space-y-4"><p className="text-sm font-medium">{MODE_LABEL[answer.mode] ?? answer.mode}{answer.mode === "generative_rag" && answer.model ? ` · ${answer.model}` : ""}</p>{answer.notice && <p role="note" data-note="treatment" className="rounded-lg border border-[#7a5a12]/40 bg-[#7a5a12]/5 p-3 text-sm font-medium text-[#7a5a12]">{answer.notice}</p>}<p className="whitespace-pre-line">{answer.answer}</p>{answer.link && <Link to={answer.link} className="inline-block text-sm font-semibold underline underline-offset-4">Open the pregnancy estimate</Link>}{answer.fallback_reason && <p role="status" className="text-sm">{answer.fallback_reason}</p>}{answer.mode !== "declined_case_question" && answer.mode !== "no_collection" && <p className="text-sm opacity-70">Searched {answer.corpus_size} documents. {answer.limitations}</p>}
       {answer.citations.map((citation, i) => <Card key={`${citation.document_id}-${citation.passage}`}><CardHeader><CardTitle>[{i + 1}] {citation.title}</CardTitle><p>{citation.authors} · {citation.year} · {citation.source_kind === "approved_sop" ? "Approved SOP" : "Peer-reviewed source"} · Passage {citation.passage}</p></CardHeader><CardContent><blockquote className="border-l-4 border-amber-400 pl-4">{citation.excerpt}</blockquote><a className="mt-3 inline-block underline" href={citation.source_url} target="_blank" rel="noopener noreferrer">Open original source</a></CardContent></Card>)}
+      {(answer.withheld?.length ?? 0) > 0 && <details aria-label="Passages kept from the model" className="rounded-lg border border-[var(--border)] p-3 text-sm"><summary className="cursor-pointer font-medium">{answer.withheld!.length} passage{answer.withheld!.length === 1 ? " was" : "s were"} kept from the model</summary>{answer.withheld!.map((w) => <div key={`${w.document_id}-${w.passage}`} className="mt-3"><p className="font-medium">{w.title} · {w.year} · Passage {w.passage}</p><p className="opacity-75">{w.reason}</p><blockquote className="mt-1 border-l-4 border-[var(--border)] pl-3">{w.excerpt}</blockquote></div>)}</details>}
     </section>}
     <Card><CardHeader><CardTitle>Curated corpus {loading ? "…" : `(${documents.length} / 50 minimum target)`}</CardTitle></CardHeader><CardContent className="space-y-4">
       {!loading && !documents.length && <p>No sources have been added. A curator can add licensed paper text, abstracts, or approved SOPs with attribution.</p>}

@@ -227,6 +227,12 @@ entry to `.claude/launch.json` and use the preview tooling.
   plan more than 2 days past its day is listed on the worklist. FR4.29: an enrolment ends with `outcome` through
   `POST /vet/enrollments/{id}/end` or by its transfer (Transferred); PATCH no longer sets `status`, and a finished
   cycle is not reopened. The importer's `_check_rules` skips CASE constraints (it cannot evaluate them).
+- **Literature assistant (DEC-107 step 13, DEC-111).** `app/services/literature_guard.py` holds the rules the
+  server keeps whatever the model or a document says: case questions declined before any search (FR9.13); a passage
+  that speaks to an AI system kept from the model; a claim needs 60% of its words in its cited passages (FR9.12); the
+  treatment notice (FR9.14). Generation stops at `LITERATURE_GENERATION_TIMEOUT_SECONDS` (120). Only a question's
+  candidate passages are embedded (all of them took 37 minutes). The 60 papers: `scripts/seed_literature.py`; the
+  demo stack runs the model (about a minute an answer on this laptop's CPU), the dev and QA apps do not.
 - **Outsider results (DEC-107 step 3).** `/public/results` (no sign-in) and `/viewer/results` return only
   totals from `app/services/outsider_results.py`, through response models that name every field: add a figure
   there and in the model, never a record or a name. Group figures go through `hide_small()` (FR7.32). The

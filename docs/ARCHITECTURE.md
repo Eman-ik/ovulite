@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.24, 18 November 2026 |
+| **Version** | 1.25, 18 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -88,7 +88,7 @@ result, and on to analytics, quality control and reports. Ovulite has eleven mod
 | 6 Embryo grading | `/grade` | `embryo_ai_assessments`, `embryo_images` | Partly. No model installed |
 | 7 Dashboard, analytics, public results | `/dashboard` (each role's home: `/dashboard/home`), `/analytics`, `/research`, `/public`, `/viewer` | Reads the others | Partly |
 | 8 Lab quality control | `/qc` | `anomalies` | Partly |
-| 9 Literature assistant | `/literature` | `literature_documents`, `literature_chunks` | Partly. The collection is not loaded |
+| 9 Literature assistant | `/literature` | `literature_documents`, `literature_chunks` | Built but FR9.15 (sources that disagree, not checked) and FR9.16 (retracted papers) |
 | 10 Reports, audit, export | `/reports`, `/audit` | `audit_events`, `case_audit` | Partly. The datasets as CSV; the client report as PDF or CSV (FR10.14, `app/services/client_report.py`, ReportLab) |
 | 11 Embryo–recipient matching | None | None | Not built (DEC-07) |
 | Service | `/health`, `/metrics` | — | Built |
@@ -296,7 +296,7 @@ More in [SECURITY_REVIEW.md](SECURITY_REVIEW.md) and [DATA_PROTECTION.md](DATA_P
 | Embryo grading | `ml/grading/` measures 36 features of a blastocyst image | No model installed; the work is on hold (DEC-78). [Dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) |
 | Lab quality control | `ml/qc/` detectors (Isolation Forest, EWMA, CUSUM) on each organization's transfers, cached until the records change | Built |
 | Analytics | Rates with 95% Wilson intervals, computed from the database | Built |
-| Literature assistant | Passages from openly licensed papers, worded by a local model (Ollama) when one runs | The collection is not loaded |
+| Literature assistant | Passages from 60 openly licensed papers, worded by a local model (Ollama) when one runs; the server's own rules (`literature_guard.py`) decline case questions, keep text addressed to the model from it, refuse a claim its passages do not carry, and add the treatment notice | The model is small (1.5B, CPU): about a minute an answer, and short claims |
 
 Model files are ignored by git, so a clean copy, the Docker image and CI have no model (PORT-1, PLAN 6.1). Nothing is
 retrained without the owner's approval (DEC-40).

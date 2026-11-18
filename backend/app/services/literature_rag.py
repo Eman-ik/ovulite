@@ -2,6 +2,12 @@
 
 No case data is sent to the model. Provider URL is deployment configuration,
 never user input. A bounded failure returns genuine passages, not a fake answer.
+
+Since demo critical path step 13 (app/services/literature_guard.py): a question about one animal or case is
+declined before any search (FR9.13); a passage that speaks to an AI system is not given to the model, and a
+claim its cited passages do not carry is refused (FR9.12); treatment and dose questions carry a notice the
+server adds (FR9.14); generation stops after LITERATURE_GENERATION_TIMEOUT_SECONDS, 120 by default (FR9.17);
+an empty collection is said to be empty (FR9.10).
 """
 import hashlib
 import json
@@ -15,6 +21,14 @@ from sqlalchemy.orm import Session
 
 from app.models.literature_chunk import LiteratureChunk
 from app.services.literature import passages, retrieve, tokens
+from app.services.literature_guard import (DECLINED, DECLINED_LINK, WITHHELD_REASON, is_case_question,
+                                           speaks_to_the_model, supported, treatment_notice)
+
+DEFAULT_TIMEOUT_SECONDS = 120  # SRS FR9.17, Appendix F
+
+
+class Unsupported(ValueError):
+    """A generated claim its cited passages do not carry (FR9.12)."""
 
 
 class Claim(BaseModel):
@@ -44,7 +58,17 @@ def settings():
             "base_url": os.getenv("LITERATURE_MODEL_URL", os.getenv("LITERATURE_OLLAMA_URL", "http://127.0.0.1:11434")).rstrip("/"),
             "model": os.getenv("LITERATURE_GENERATION_MODEL", "qwen2.5:1.5b"),
             "embedding_model": os.getenv("LITERATURE_EMBEDDING_MODEL", "hash-512-v1"),
-            "enabled": os.getenv("LITERATURE_RAG_ENABLED", "false").lower() == "true"}
+            "enabled": os.getenv("LITERATURE_RAG_ENABLED", "false").lower() == "true",
+            "timeout": _timeout()}
+
+
+def _timeout() -> float:
+    """LITERATURE_GENERATION_TIMEOUT_SECONDS (FR9.17); a value that is not a positive number keeps the default."""
+    try:
+        value = float(os.getenv("LITERATURE_GENERATION_TIMEOUT_SECONDS", DEFAULT_TIMEOUT_SECONDS))
+    except ValueError:
+        return DEFAULT_TIMEOUT_SECONDS
+    return value if value > 0 else DEFAULT_TIMEOUT_SECONDS
 
 
 def embed(texts, config):
@@ -71,9 +95,16 @@ def indexed_retrieve(db: Session, question: str, documents: list, config):
     existing = db.query(LiteratureChunk).filter(LiteratureChunk.organization_id == org_id,
         LiteratureChunk.document_id.in_(document_ids), LiteratureChunk.embedding_model == config["embedding_model"]).all()
     indexed = {(row.document_id, row.passage_number): row for row in existing}
+    # Only the passages this question's word search picked are embedded (at most 20): indexing every passage of the
+    # 60 papers on the first question took about 37 minutes on the demo laptop's CPU (DEC-107 step 13). The index
+    # still grows with each question and is reused.
+    needed = {(hit["document_id"], hit["passage"]) for hit in candidates}
+    by_id = {doc.document_id: doc for doc in documents}
     missing = []
-    for doc in documents:
+    for doc in (by_id[document_id] for document_id in sorted({d for d, _ in needed})):
         for number, text in enumerate(passages(doc.content), 1):
+            if (doc.document_id, number) not in needed:
+                continue
             checksum = hashlib.sha256(text.encode()).hexdigest()
             row = indexed.get((doc.document_id, number))
             if row is None or row.content_hash != checksum:
@@ -119,17 +150,20 @@ def generate(question, hits, config):
         response = requests.post(config["base_url"] + "/v1/chat/completions", json={
             "model": config["model"], "stream": False, "temperature": 0, "max_tokens": 400,
             "messages": [{"role": "system", "content": payload["system"]}, {"role": "user", "content": payload["prompt"]}],
-            "response_format": {"type": "json_object", "schema": GroundedAnswer.model_json_schema()}}, timeout=(5, 300))
+            "response_format": {"type": "json_object", "schema": GroundedAnswer.model_json_schema()}}, timeout=(5, config["timeout"]))
         response.raise_for_status()
         generated = response.json()["choices"][0]["message"]["content"]
     else:
-        response = requests.post(config["base_url"] + "/api/generate", json=payload, timeout=(5, 300))
+        response = requests.post(config["base_url"] + "/api/generate", json=payload, timeout=(5, config["timeout"]))
         response.raise_for_status()
         generated = response.json()["response"]
     answer = GroundedAnswer.model_validate_json(generated)
     for claim in answer.claims:
         if any(citation < 1 or citation > len(hits) for citation in claim.citations):
             raise ValueError("Model produced a citation outside the retrieved evidence")
+        # The model may shorten and join what its passages say, never add to it (FR9.12).
+        if not supported(claim.text, [hits[citation - 1]["excerpt"] for citation in claim.citations]):
+            raise Unsupported("A generated claim is not carried by the passages it cites")
     if answer.insufficient_evidence or not answer.claims:
         return "The retrieved evidence is insufficient to answer this question.", []
     return "\n\n".join(f"{claim.text} " + " ".join(f"[{citation}]" for citation in dict.fromkeys(claim.citations)) for claim in answer.claims), [claim.model_dump() for claim in answer.claims]
@@ -137,28 +171,45 @@ def generate(question, hits, config):
 
 def answer_question(db, question, documents):
     config = settings()
-    fallback_reason = None
+    base = {"question": question, "mode": "extractive_retrieval", "evidence_type": "literature",
+            "corpus_size": len(documents), "citations": [], "withheld": [], "claims": [], "model": None,
+            "embedding_model": config["embedding_model"], "fallback_reason": None, "link": None,
+            "notice": treatment_notice(question),
+            "limitations": "Literature evidence only; no local case observations or prediction outputs. Citations identify retrieved sources but do not independently verify model interpretation. Review the source and study context."}
+    # FR9.13: about one animal or case, the answer is the same whatever the collection holds; nothing is searched.
+    if is_case_question(question):
+        return {**base, "mode": "declined_case_question", "answer": DECLINED, "link": DECLINED_LINK, "notice": None}
+    # FR9.10: with no documents there is nothing to answer from.
+    if not documents:
+        return {**base, "mode": "no_collection",
+                "answer": "The literature collection is empty, so there is nothing to answer from. An administrator "
+                          "or embryologist loads the licensed starter collection on this page."}
     try:
         # Serialize cache writes for concurrent questions from one organization.
         from app.models.organization import Organization
-        if documents:
-            db.query(Organization).filter_by(organization_id=documents[0].organization_id).with_for_update().first()
+        db.query(Organization).filter_by(organization_id=documents[0].organization_id).with_for_update().first()
         hits = indexed_retrieve(db, question, documents, config)
         db.commit()
     except (requests.RequestException, ValueError, KeyError):
         db.rollback()
         hits = retrieve(question, documents)
-        fallback_reason = "Embedding service unavailable; lexical retrieval used."
-    base = {"question": question, "mode": "extractive_retrieval", "evidence_type": "literature",
-            "corpus_size": len(documents), "citations": hits, "claims": [], "model": None,
-            "embedding_model": config["embedding_model"], "fallback_reason": fallback_reason,
-            "limitations": "Literature evidence only; no local case observations or prediction outputs. Citations identify retrieved sources but do not independently verify model interpretation. Review the source and study context."}
-    if not hits:
+        base["fallback_reason"] = "Embedding service unavailable; lexical retrieval used."
+    # FR9.12: a passage that speaks to an AI system is evidence of nothing; it is listed apart and kept from the model.
+    given = [hit for hit in hits if not speaks_to_the_model(hit["excerpt"])]
+    base["withheld"] = [{**hit, "reason": WITHHELD_REASON} for hit in hits if speaks_to_the_model(hit["excerpt"])]
+    base["citations"] = given
+    if not given:
         return {**base, "answer": "No matching evidence was found in your corpus. Refine the question or add relevant sources."}
     if config["enabled"]:
         try:
-            answer, claims = generate(question, hits, config)
+            answer, claims = generate(question, given, config)
             return {**base, "mode": "generative_rag", "model": config["model"], "answer": answer, "claims": claims}
+        except requests.Timeout:
+            base["fallback_reason"] = (f"Generation ran past its {config['timeout']:g}-second limit and was stopped; "
+                                       "the passages are shown instead.")
+        except Unsupported:
+            base["fallback_reason"] = ("The generated answer said something its cited passages do not say, so it is not "
+                                       "shown; the passages are.")
         except (requests.RequestException, ValidationError, ValueError, KeyError):
             base["fallback_reason"] = "Generation unavailable or response failed citation validation; showing retrieved evidence instead."
     else:

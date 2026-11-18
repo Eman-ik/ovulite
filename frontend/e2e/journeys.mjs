@@ -779,6 +779,27 @@ check("the home gives the first-check rate with its counts and 95% interval, as 
 check("the menu reads records and offers no writing screen (FR1.17)",
   ["Comparisons", "Model performance", "Exports"].every((l) => researchMenu.includes(l))
   && !researchMenu.some((l) => /Imports|Review flags|Users|Synchronization/.test(l)), researchMenu.join(" | "));
+// The literature assistant (SRS FR9.10, FR9.13, FR9.14; DEC-107 step 13). The QA app runs without the local model, so
+// it shows passages; the demo stack's model was checked live (docs/STATUS.md).
+const askLiterature = async (question) => {
+  await open("/assistant", /Ask the evidence/);
+  // The button waits for the collection's list to load; a click before then does nothing.
+  await until(async () => await evaluate(`[...document.querySelectorAll('button')].some((b) => /Find evidence/.test(b.textContent) && !b.disabled)`), 20000);
+  await setValue("document.querySelector('textarea')", question);
+  await clickButton("/Find evidence/");
+  await until(async () => await evaluate(`!!document.querySelector('[aria-label="Answer"]')`), 30000);
+  return evaluate(`(() => { const a = document.querySelector('[aria-label="Answer"]');
+    return { mode: a?.dataset.mode ?? null, text: a?.innerText ?? '', notice: !!a?.querySelector('[data-note="treatment"]'),
+      link: [...(a?.querySelectorAll('a') ?? [])].some((l) => /Open the pregnancy estimate/.test(l.textContent)) }; })()`);
+};
+const caseQuestion = await askLiterature("Will cow 57 get pregnant?");
+check("the literature assistant declines a question about one animal and points to the pregnancy estimate (FR9.13)",
+  caseQuestion.mode === "declined_case_question" && caseQuestion.link && /never looks at the programme's records/.test(caseQuestion.text),
+  JSON.stringify(caseQuestion).slice(0, 300));
+const doseQuestion = await askLiterature("What dose of GnRH is used in synchronization protocols before embryo transfer?");
+check("a dose question is answered from the 60 papers' passages, with the notice that it is not a prescription (FR9.10, FR9.14)",
+  doseQuestion.mode === "extractive_retrieval" && doseQuestion.notice && /Searched 60 documents/.test(doseQuestion.text)
+  && /\[1\]/.test(doseQuestion.text), JSON.stringify(doseQuestion).slice(0, 300));
 await open("/analytics", /Transfer Funnel/);
 check("reads the analytics", /Transfer Funnel/.test(await text()));
 await open("/analytics/lab", /Donor production/);

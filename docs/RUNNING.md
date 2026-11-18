@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.10, 17 November 2026 |
+| **Version** | 1.11, 18 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -187,8 +187,8 @@ The app is at http://localhost:5174. The logins are `admin`, `demo_lab`, `demo_v
 
 ## 7. Optional: literature assistant
 
-The assistant answers from openly licensed papers; 61 are in `backend/resources/`, and none is loaded until an
-administrator calls `POST /literature/seed`. Answers are generated only when a local model runtime is available
+The assistant answers from openly licensed papers; 60 are in `backend/resources/literature_seed/`. `backend/scripts/seed_literature.py` loads them (only what is missing; `scripts/demo.ps1` runs it, and the `.devdb`
+database holds them since 18 November), as does **Load 60-paper licensed starter corpus** on the page. Answers are generated only when a local model runtime is available
 (Ollama with `qwen2.5:1.5b`; `docker-compose.literature.yml` runs one). Without it the assistant returns the retrieved
 passages.
 

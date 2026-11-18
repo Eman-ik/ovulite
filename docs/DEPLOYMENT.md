@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.7, 17 November 2026 |
+| **Version** | 1.8, 18 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. Docker does not start on the development computer, so none of this has been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -50,7 +50,7 @@ Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.examp
 | `RATE_LIMIT_PER_MINUTE` | Requests per minute on `/predict`, `/grade`, `/analytics`, `/qc` | — |
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_RECYCLE`, `SQLALCHEMY_ECHO` | Database connections | — |
 | `LOG_LEVEL` | Logging detail; logs are JSON with a request id | — |
-| `LITERATURE_*` | The literature assistant's model service and models | Optional |
+| `LITERATURE_*` | The literature assistant's model service and models; `LITERATURE_GENERATION_TIMEOUT_SECONDS` (120) stops generation and shows the passages (FR9.17). Run `scripts/seed_literature.py` once in every deployment that offers the assistant (FR9.10) | Optional |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST_PORT` | The Docker database | Change the passwords |
 | `API_DOMAIN`, `APP_DOMAIN` | Caddy's domains | Defaults are for local testing |
 
