@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.8, 18 November 2026 |
-| **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. Docker does not start on the development computer, so none of this has been run here. |
+| **Version** | 1.9, 19 November 2026 |
+| **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. The demo stack (`docker-compose.demo.yml`) has run on this laptop since 17 November, and its backup and restore were tested on 19 November; the development and production compose files have not been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
 **In one line: Ovulite is not ready for a production deployment.** The Docker setup runs the development servers, has
@@ -37,6 +37,7 @@ Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.examp
 |---|---|---|
 | `DATABASE_URL` | The PostgreSQL address | Required; the backend refuses to start without it (REL-11) |
 | `ENVIRONMENT` | `development`, `test` or `production` | Required |
+| `TZ` | The server's clock: the backend's "today" for every date rule (no transfer, check or calving in the future) | Set it to the organization's zone. A container left in UTC refused a transfer dated today between midnight and 5 a.m. in Pakistan; the demo stack passes the laptop's offset (`scripts/demo.ps1`) |
 | `SECRET_KEY` | Signs the tokens | Production refuses a missing, published or short (under 32 characters) key |
 | `OVULITE_INITIAL_ADMIN_PASSWORD` | The first administrator's password in production | 12 characters or more; without it no administrator is created |
 | `OVULITE_ENABLE_DEMO_GOOGLE` | The password-less demonstration sign-in | Never in production; off unless `true` |
@@ -72,7 +73,7 @@ Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is insta
 | **The servers are the development servers.** Uvicorn runs with `--reload`; the frontend is Vite's dev server | Slow, and reloads on file changes; not built for real traffic | Uvicorn without reload, with workers; build the frontend once and serve the files from Caddy |
 | **Source code is mounted into the containers** (`./backend`, `./ml`, `./docs`, `./frontend`) | The running system is whatever is on the server's disk, not a fixed image | Copy everything the image needs, including `ml/`, into it |
 | **No model ships.** `ml/artifacts/` is not in git and not in the image | Predictions answer 503 | Decide how model files reach a deployment (PLAN 6.1) |
-| **No backups.** Nothing dumps the database or the uploaded images | One disk failure loses everything | Daily `pg_dump` kept off the server; a restore test each term (REL-13) |
+| **No backups.** Nothing dumps the database or the uploaded images. The demo stack has `scripts/demo.ps1 backup` and `restore` (19 November: a dump with a manifest, checked on restore), run by hand | One disk failure loses everything | Daily `pg_dump` kept off the server, as the demo's backup does by hand; a restore test each term (REL-13) |
 | **Uploaded images miss their volume.** The grading code puts uploads in `uploads/embryo_images/` under the project root, which in the container is `/`, while the `uploads` volume is mounted at `/app/uploads` | Images are lost when the container is recreated | Make the upload folder a setting and point it at the volume |
 | **Migrations are manual** | A new version can start against an old schema | Run `alembic upgrade head` as a deploy step |
 | **Plain ports stay open** next to Caddy | Bypasses HTTPS | Remove the `ports:` entries, as the overlay's comment says |

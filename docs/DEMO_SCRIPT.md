@@ -1,0 +1,133 @@
+# The demo, role by role
+
+| | |
+|---|---|
+| **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
+| **Version** | 1.0, 19 November 2026 |
+| **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release `v0.6.0`. Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
+| **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
+
+---
+
+## 1. Before the day
+
+1. **Close the development servers** (ports 8000 and 5174) and start Docker Desktop. `scripts\demo.ps1 up` refuses to
+   start while another program holds either port.
+2. **Start from a clean demo:** `scripts\demo.ps1 reset` wipes the demo database and its uploads, imports the 931
+   transfers again, adds one login per role and loads the 60 papers. It takes about ten minutes; the literature model
+   (1.3 GB) is kept.
+3. **Take a backup:** `scripts\demo.ps1 backup`. It writes `backups\demo\<time>\`: the database dump, the uploads
+   folder (empty: the screens store no image file) and a manifest (when, which commit, the migration, the dump's
+   SHA-256, the rows in 18 tables).
+4. **Rehearse:** `backend\venv\Scripts\python.exe scripts\demo_rehearsal.py` does, as each role, what sections 3 to 8
+   show and says pass or FAIL for each step. It writes records (a session, a batch, two embryos, a recipient, a
+   transfer, an estimate, a check), so then:
+5. **Restore:** `scripts\demo.ps1 restore -From backups\demo\<time>`. It refuses a dump whose SHA-256 differs from its
+   manifest and fails if any counted table differs afterwards. The demo then holds exactly what the backup held.
+6. **Passwords** are in `.env.demo` (git-ignored): `DEMO_ADMIN_PASSWORD` for `admin`, `DEMO_STAFF_PASSWORD` for the
+   others. Type them; never show the file on the projector.
+7. **On the laptop:** the projector at 1280 × 720 or more (every page was checked at that size); Internet Download
+   Manager may stay installed (the report button does not depend on it); open `http://localhost:5174`, not
+   127.0.0.1.
+
+## 2. Order and timing
+
+About 25 minutes. Each role signs in from the same browser window: sign out, then sign in as the next one.
+
+| # | Who | Login | Shows | Minutes |
+|---|---|---|---|---|
+| 1 | Anyone, signed out | — | The programme's results, computed from the records | 2 |
+| 2 | An outsider who signed up | `demo_viewer` | Results only; no staff records | 1 |
+| 3 | The administrator | `admin` | The programme today, approvals, orders and a client's report, the audit trail | 4 |
+| 4 | The embryologist | `demo_lab` | OPU to IVF to fresh embryos with their lineage; the grader; the frozen bank | 6 |
+| 5 | The veterinarian | `demo_vet` | The worklist, a transfer, the estimate that says what it is worth, a check, the safety rule | 7 |
+| 6 | The researcher | `demo_research` | Rates with their intervals; the literature assistant | 4 |
+| 7 | Close | — | What is not built, and what comes next | 1 |
+
+## 3. Signed out: our results
+
+Open `http://localhost:5174`, then **Our results**.
+
+- Show: transfers, farms and the first-check pregnancy rate, each with its count; fresh against frozen; the months.
+- Say: every figure on this page is computed by the server from the 931 transfer records at the moment it is opened.
+  A group with fewer than 20 results is hidden, and the page says so.
+- Do not say: that the rate is good or bad compared with anyone else; nothing here compares with other programmes.
+
+## 4. The viewer (`demo_viewer`)
+
+- Sign in: the viewer lands on **Welcome**, with the same results and a filter by breed.
+- Say: a person who signs up waits for an administrator's approval and then sees only these totals. Show that the
+  menu has no records: a viewer's request for staff data is refused by the server, not only hidden on the screen.
+
+## 5. The administrator (`admin`)
+
+1. **The programme today:** what waits for an administrator across every team (sign-ups, review flags, quality alerts,
+   overdue checks, this week's transfers, plans to act on, open orders). Each figure links to the records it counts;
+   a figure that cannot be computed says why instead of showing 0.
+2. **Users & approvals:** a pending sign-up is approved as a viewer; a staff role is a separate, audited change.
+3. **Client orders:** open one order. Its progress is counted from the linked transfers and inseminations, never from
+   the totals the sheets wrote. **Client report** saves a PDF of that client's records only.
+4. **Audit trail:** each change with who and when (field names, never values).
+- Do not say: that "delivered" is settled for the imported orders. It is counted only under a definition the order
+  records, and none is assumed for them (DEC-108, awaiting the owner).
+
+## 6. The embryologist (`demo_lab`)
+
+1. **Today in the lab:** sessions, batches in culture, embryos to grade, freeze or send to transfer.
+2. **OPU sessions:** a pooled session lists each donor, and its embryos have mixed lineage.
+3. **IVF laboratory › IVF batches**, open a recent batch: **Record fresh embryos** names the donor, sire and OPU date
+   the embryos will take. Enter two rows; choose grade 4 for one and show that Transferable is greyed out (DEC-113,
+   proposed); mark it Discarded with a reason; **Record 2 embryos**. Open one: it carries the batch's lineage.
+4. **Grading:** "About this grader" first: it answers poor or usable, never a grade; trained on public *Bos indicus*
+   images (Rocha 2017), 61 of 72 right on images it had never seen (85%, 95% range 74.7 to 91.2%), against 59.7% for
+   always answering "usable". Upload an image; the answer sits beside the embryologist's own grade, which it never
+   changes.
+5. **Frozen bank:** tanks, canisters and straws; one embryo per straw; a thaw is recorded once.
+- Do not say: that the grader grades embryos 1 to 3, or that it was tested on Ovulite's own images. Whether grades 1
+  and 2 are both "usable" is still the vet team's question (OI-19).
+
+## 7. The veterinarian (`demo_vet`)
+
+1. **Today in the field** and **Worklist:** checks due and overdue (first check 25 to 60 days after the transfer),
+   transfers planned, recipients in synchronization; each item says why it is listed.
+2. **Embryo transfers › New ET transfer:** a recipient, a Transferable embryo, today. Saved, the embryo becomes
+   Transferred; the transfer page shows its case history from OPU to transfer.
+3. **Estimate pregnancy chance** from the transfer page: before anything is entered, the screen says the model does
+   not tell pregnancies apart better than chance (ROC-AUC 0.49 on 165 later transfers). The estimate is marked
+   experimental, with its band's thresholds said to be proposed. Inputs outside the training cases are named in words.
+4. **Pregnancy checks:** record the first check. The follow-up table lists it once.
+5. **The safety rule:** try another transfer to the same recipient: refused, because she is recorded pregnant.
+- Do not say: that the estimate helps decide a transfer. It does not, and every screen that shows it says so.
+
+## 8. The researcher (`demo_research`)
+
+1. **The programme's results:** each rate with its count and 95% interval; a group is coloured only when its whole
+   interval sits above or below the programme's rate, and groups under 20 results are flagged.
+2. **Model performance:** the recorded test, and the statement that the model is experimental.
+3. **Literature:** ask "What evidence links progesterone to pregnancy after bovine embryo transfer?". The local model
+   answers in about a minute on this laptop, each claim citing the papers' passages. The server, not the model, checks
+   that each claim's words come from the passages it cites (FR9.12): when they do not, it shows the passages and says
+   why, which is what "What factors affect pregnancy rates after bovine embryo transfer?" gets from this small model.
+   Then ask "Will cow 57 get pregnant?": declined before any search, with a link to the pregnancy estimate.
+- Do not say: that the assistant gives treatment advice. A dose answer carries the notice that it is not a
+  prescription.
+
+## 9. Close: what is not built
+
+Say plainly: the screens keep today's look (the redesign waits for the owner, DEC-83); embryo–recipient matching, the
+decision-support module and self-service password reset are not built; the pregnancy model needs new data before it
+can help; a client report's own history is not kept yet (FR10.15). [STATUS.md](STATUS.md) lists every requirement.
+
+## 10. If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `demo.ps1 up` says a port is in use | Close the development servers (port 8000 or 5174), then run it again |
+| "Network Error" on every page | The backend is starting or stopped: `scripts\demo.ps1 status`, then `up` |
+| A literature answer takes long | The local model needs about a minute on this laptop; it stops at 120 seconds and says so |
+| A record from the rehearsal is still there (ET 900000 or above, `REHEARSAL-…`) | `scripts\demo.ps1 restore -From backups\demo\<time>` |
+| Anything else | `scripts\demo.ps1 restore` from the morning's backup, or `reset` (about ten minutes) |
+
+## 11. After the demo
+
+`scripts\demo.ps1 down` stops it and keeps the data. A backup taken after the demo keeps what was entered during it.

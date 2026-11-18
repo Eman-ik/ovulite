@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.26, 18 November 2026 |
+| **Version** | 1.27, 19 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -82,6 +82,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **DEC-107 step 14** The embryo grader, option A | An image in, poor or usable out, with its tested figures | As `qa_lab` (or `demo_lab` in the demo stack), **Embryos › Grading**: "About this grader" says what it answers, the *Bos indicus* images it was trained on, and "61 right (85%, 95% range 75% to 91%)" against 60% for always answering usable. Choose `docs/Blastocystimages/Blastocyst images/blq3.jpg`, give an embryo's ID, **Grade the image**: the answer, the two probabilities, and beside it the embryologist's grade, unchanged. A PNG or JPEG over 10 MB, or another file, is refused before sending |
 | **DEC-107 step 15** The pregnancy model's honesty | Every estimate says what the model's test showed | As `qa_vet` (or `demo_vet`), open a transfer and **Estimate pregnancy chance**: before anything is entered, a red line says the model does not tell pregnancies apart better than chance (ROC-AUC 0.49). **Generate Prediction**: "Experimental estimate" above the number, the band's thresholds said to be proposed (OI-7), and the same sentence at the start of the summary and above Recent Pregnancy Predictions. Back on the transfer's page, the stored estimate reads "Predicted probability (experimental)" with the sentence under it. The landing page's cards say the same |
 | **DEC-107 step 16** Polish, and fresh embryos by hand | Embryos entered on their batch take its lineage; each check listed once; readable text | As `qa_lab`, **Laboratory › IVF batches**, open a batch: **Record fresh embryos** names its donor, sire and OPU date (for a pooled session, "mixed lineage, no single donor"). Enter two rows (Add another embryo), choose grade 4 for one: Transferable is greyed out; choose Discarded, give the reason, **Record 2 embryos**: both appear under the batch, and each embryo's page shows the batch's donor and sire. As `qa_vet`, open a transfer whose first check is recorded: the follow-up table lists it once. An estimate with an unusual input says so in words ("No body condition score entered…"), never a column name. On a laptop or the projector no page scrolls sideways |
+| **DEC-107 step 17** Rehearsal, backup and release | The demo can be put back exactly as it was | With the development servers closed: `scripts\demo.ps1 backup` names its folder; sign in as `demo_vet` and record a transfer; `scripts\demo.ps1 restore -From backups\demo\<time>`: it says every counted table matches, and the transfer is gone. Change one byte of a copy of the dump: restore refuses it. `/health` says version 0.6.0. [DEMO_SCRIPT.md](DEMO_SCRIPT.md) is the demo itself |
 
 ## 4. Let the computer check it
 
@@ -94,6 +95,7 @@ With the app running (section 1), each of these takes the same steps a person wo
 | Live API checks | `cd backend; $env:OVULITE_E2E_URL = "http://127.0.0.1:8000"; .\venv\Scripts\python.exe -m pytest -p no:langsmith_plugin tests/e2e` | Every rule through the API as each role, on PostgreSQL | under a minute |
 | Contrast | `cd frontend; node e2e/contrast.mjs known` and `python e2e/contrast_check.py e2e/out/contrast` (the known answers first), then the same without `known` | Every piece of text on every page as drawn, against WCAG AA (ACC-3) | About 10 minutes |
 | No dead controls | `cd frontend; npm run check:controls` | No button, link or text on any screen that does nothing or promises what is not built (USE-13) | Seconds |
+| Demo rehearsal | `scripts\demo.ps1 backup`, then `backend\venv\Scripts\python.exe scripts\demo_rehearsal.py`, then `scripts\demo.ps1 restore -From backups\demo\<time>` | The whole demo, as each role, on the demo stack | About 3 minutes |
 | Backend tests | `cd backend; .\venv\Scripts\python.exe -m pytest -p no:langsmith_plugin` | About 800 tests, each naming the rule it checks | 5 to 10 minutes |
 | CI on GitHub | `gh run list --branch integration/ovulite-complete` (or the repository's **Actions** tab) | The same tests on a clean machine after every push | — |
 

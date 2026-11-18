@@ -5,18 +5,35 @@ The demo stack in Docker on this laptop (docker-compose.demo.yml; DEC-107).
     scripts\demo.ps1 reset    # back to a clean demo: wipe the demo database and uploads, then up
     scripts\demo.ps1 down     # stop it (the data stays)
     scripts\demo.ps1 status
+    scripts\demo.ps1 backup   # the database and the uploads folder, into backups\demo\<time>\ (git-ignored)
+    scripts\demo.ps1 restore -From backups\demo\<time>   # put that backup back, replacing what the demo holds
 
 The first `up` writes .env.demo (git-ignored) with generated passwords and the secret key. The logins are admin,
 demo_lab, demo_vet, demo_research and demo_viewer: the administrator's password is DEMO_ADMIN_PASSWORD there, the
 others' DEMO_STAFF_PASSWORD. The app is at http://localhost:5174. The development servers (ports 8000 and 5174) must
 be stopped first. The literature model (about 1.3 GB) downloads on the first `up` and survives a reset.
+
+A backup (SRS REL-6; DEC-107 step 17) is a pg_dump of the demo database, a copy of its uploads folder and a manifest:
+when, which commit, the migration, the dump's SHA-256 and the number of rows in the main tables. A restore refuses a dump
+whose SHA-256 differs from its manifest, and fails if the restored tables do not hold the manifest's counts. The
+rehearsal (docs/DEMO_SCRIPT.md) is: backup, scripts/demo_rehearsal.py, restore. The screens store no image file (a
+grader's answer is a database row), so the uploads folder is empty in the demo; POST /grade/upload, which no screen
+calls, writes outside it (docs/DEPLOYMENT.md §4).
 #>
-param([ValidateSet("up", "reset", "down", "status")][string]$Action = "up")
+param(
+    [ValidateSet("up", "reset", "down", "status", "backup", "restore")][string]$Action = "up",
+    [string]$From
+)
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 $EnvFile = Join-Path $Root ".env.demo"
 $Compose = @("compose", "--env-file", $EnvFile, "-f", (Join-Path $Root "docker-compose.demo.yml"))
+# Containers keep UTC unless told otherwise; the backend takes this laptop's offset so that its "today" is the
+# browser's (in UTC, a transfer dated today was refused as future between midnight and 5 a.m. here). A fixed offset in
+# POSIX form, which needs no time-zone files in the image; a change of clocks needs a restart of the stack.
+$Offset = [TimeZoneInfo]::Local.GetUtcOffset([DateTime]::Now)
+$env:DEMO_TZ = "HOST{0}{1}" -f $(if ($Offset -lt [TimeSpan]::Zero) { "+" } else { "-" }), $Offset.Duration().ToString("hh\:mm")
 
 function New-Secret([int]$Length) {
     $alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
@@ -93,6 +110,96 @@ function Invoke-Seed {
     Invoke-Compose exec -T backend python scripts/seed_literature.py
 }
 
+# The tables a backup's manifest counts, and a restore checks.
+$CountedTables = @("organizations", "users", "clients", "donors", "sires", "recipients", "opu_sessions", "ivf_batches",
+    "embryos", "et_transfers", "pregnancy_checks", "insemination_cycles", "client_orders", "predictions",
+    "embryo_ai_assessments", "review_flags", "literature_documents", "literature_chunks")
+
+function Invoke-Sql([string]$Sql, [string]$Database = "ovulite") {
+    Invoke-Compose exec -T db psql -U ovulite -d $Database -v ON_ERROR_STOP=1 -At -F "=" -c $Sql
+}
+
+function Get-Counts {
+    $sql = ($CountedTables | ForEach-Object { "select '$_', count(*) from $_" }) -join " union all "
+    $counts = [ordered]@{}
+    foreach ($row in (Invoke-Sql $sql)) {
+        if ("$row" -match '^([a-z_]+)=(\d+)$') { $counts[$Matches[1]] = [int64]$Matches[2] }
+    }
+    return $counts
+}
+
+function Wait-Database {
+    $deadline = (Get-Date).AddMinutes(2)
+    while ((Get-Date) -lt $deadline) {
+        $previous = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try { & docker @Compose exec -T db pg_isready -U ovulite -d postgres *> $null } finally { $ErrorActionPreference = $previous }
+        if ($LASTEXITCODE -eq 0) { return }
+        Start-Sleep -Seconds 2
+    }
+    throw "The demo database did not start within 2 minutes."
+}
+
+function Invoke-Backup {
+    $stamp = Get-Date -Format "yyyy-MM-dd_HHmmss"
+    $dir = Join-Path $Root "backups\demo\$stamp"
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $dump = Join-Path $dir "ovulite-demo.dump"
+    Invoke-Compose exec -T db pg_dump -U ovulite -d ovulite -Fc -f /tmp/ovulite-demo.dump | Out-Null
+    Invoke-Compose cp db:/tmp/ovulite-demo.dump $dump | Out-Null
+    Invoke-Compose exec -T db rm -f /tmp/ovulite-demo.dump | Out-Null
+    Invoke-Compose cp backend:/app/uploads (Join-Path $dir "uploads") | Out-Null
+    $migration = (Invoke-Sql "select version_num from alembic_version") | Where-Object { "$_" -match '^\d{3}_' } | Select-Object -First 1
+    $manifest = [ordered]@{
+        taken_at        = (Get-Date).ToString("o")
+        commit          = "$(& git -C $Root rev-parse HEAD)".Trim()
+        migration       = "$migration".Trim()
+        dump_sha256     = (Get-FileHash $dump -Algorithm SHA256).Hash.ToLower()
+        dump_bytes      = (Get-Item $dump).Length
+        uploaded_files  = @(Get-ChildItem (Join-Path $dir "uploads") -Recurse -File -ErrorAction SilentlyContinue).Count
+        counts          = Get-Counts
+    }
+    $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $dir "manifest.json") -Encoding utf8
+    Write-Host "Backup written to backups\demo\$stamp ($([math]::Round($manifest.dump_bytes / 1MB, 1)) MB dump, $($manifest.uploaded_files) uploaded file(s), migration $($manifest.migration))."
+    Write-Host "Restore it with: scripts\demo.ps1 restore -From backups\demo\$stamp"
+}
+
+function Invoke-Restore {
+    if (-not $From) { throw "Name the backup: scripts\demo.ps1 restore -From backups\demo\<time>" }
+    $dir = (Resolve-Path $From).Path
+    $dump = Join-Path $dir "ovulite-demo.dump"
+    $manifestFile = Join-Path $dir "manifest.json"
+    if (-not (Test-Path $dump) -or -not (Test-Path $manifestFile)) { throw "$dir holds no ovulite-demo.dump and manifest.json." }
+    $manifest = Get-Content $manifestFile -Raw | ConvertFrom-Json
+    if ((Get-FileHash $dump -Algorithm SHA256).Hash.ToLower() -ne $manifest.dump_sha256) {
+        throw "The dump's SHA-256 differs from its manifest: it is not the file that was backed up. Nothing restored."
+    }
+    $started = Get-Date
+    Invoke-Compose up -d db | Out-Null
+    Wait-Database
+    # Nothing may hold the database while it is replaced.
+    Invoke-Compose stop frontend backend | Out-Null
+    Invoke-Compose cp $dump db:/tmp/restore.dump | Out-Null
+    Invoke-Sql "drop database if exists ovulite with (force)" "postgres" | Out-Null
+    Invoke-Sql "create database ovulite owner ovulite" "postgres" | Out-Null
+    Invoke-Compose exec -T db pg_restore -U ovulite -d ovulite --exit-on-error /tmp/restore.dump | Out-Null
+    Invoke-Compose exec -T db rm -f /tmp/restore.dump | Out-Null
+    Invoke-Compose start backend | Out-Null
+    Wait-Backend
+    Invoke-Compose exec -T backend sh -c "rm -rf /app/uploads/* /app/uploads/.[!.]*" | Out-Null
+    $uploads = Join-Path $dir "uploads"
+    if (Test-Path $uploads) { Invoke-Compose cp "$uploads\." backend:/app/uploads | Out-Null }
+    Invoke-Compose start frontend | Out-Null
+    $counts = Get-Counts
+    $differ = @()
+    foreach ($table in $manifest.counts.PSObject.Properties) {
+        if ($counts[$table.Name] -ne [int64]$table.Value) { $differ += "$($table.Name): $($counts[$table.Name]) restored, $($table.Value) backed up" }
+    }
+    if ($differ.Count) { throw "The restored database differs from the backup:`n$($differ -join "`n")" }
+    $minutes = [math]::Round(((Get-Date) - $started).TotalMinutes, 1)
+    Write-Host "Restored backups\demo\$(Split-Path $dir -Leaf) in $minutes minute(s): every counted table matches its manifest ($($CountedTables.Count) tables)."
+}
+
 if (-not (Test-Path $EnvFile)) {
     @(
         "# The demo stack's secrets (scripts/demo.ps1). Git-ignored; keep it off chat and screenshots.",
@@ -126,4 +233,6 @@ switch ($Action) {
     }
     "down" { Assert-Docker; Invoke-Compose down }
     "status" { Assert-Docker; Invoke-Compose ps }
+    "backup" { Assert-Docker; Invoke-Backup }
+    "restore" { Assert-Docker; Invoke-Restore }
 }

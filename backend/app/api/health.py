@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import ADMIN_ROLES, require_role
 from app.database import get_db
 from app.models.user import User
+from app.version import VERSION
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -22,7 +23,7 @@ async def health_check():
     return {
         "status": "healthy",
         "service": "ovulite-api",
-        "version": "0.5.0",
+        "version": VERSION,
         "timestamp": time.time(),
     }
 

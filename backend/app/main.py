@@ -11,6 +11,7 @@ from sqlalchemy import create_engine, inspect
 from app.models import user
 from app.models.organization import Organization
 from app.models.user import User
+from app.version import VERSION
 from sqlalchemy.orm import sessionmaker
 from app.api.auth import router as auth_router
 from app.api.auth import ensure_default_admin, ensure_default_organization
@@ -129,7 +130,7 @@ async def lifespan(_: FastAPI):
     logger.info("Ovulite API shutdown")
 
 
-app = FastAPI(title="Ovulite API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Ovulite API", version=VERSION, lifespan=lifespan)
 
 register_exception_handlers(app)
 

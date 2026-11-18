@@ -252,6 +252,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   demo runs in Docker (`scripts/demo.ps1`, `docker-compose.demo.yml`), production mode, its own volumes; its
   secrets are in the git-ignored `.env.demo`. Stop the development servers before `up` (ports 8000, 5174).
   Pin a new Python package in `backend/requirements-demo.txt` too, or the demo image will not have it.
+  Rehearse with `scripts\demo.ps1 backup`, `scripts/demo_rehearsal.py` (it writes records), then `restore -From
+  backups\demo\<time>` (DEC-107 step 17); the demo itself is `docs/DEMO_SCRIPT.md`. The backend takes the
+  laptop's UTC offset as `TZ` from `demo.ps1`: in UTC it refused today's transfers before 5 a.m. here. A raw
+  `docker compose` call without `$env:DEMO_TZ` recreates it in UTC. The release is `backend/app/version.py` (also
+  `frontend/package.json` and its lock; `test_version.py`), tagged `v<version>`.
 - **Review flags (migration 032, DEC-104).** The import's questions on transfers are `review_flags` records;
   `case_metadata.data.review_flags` is the import's own copy and is not read for counts any more. The importer
   adds new questions through `review_flags.sync_from_cases()`, keyed by `source_key()`, which migration 032

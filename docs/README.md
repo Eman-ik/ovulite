@@ -16,14 +16,15 @@ in every document it affects, at the same time, and recorded in the [change log]
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 50 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.27, 18 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.2, 18 November 2026): part 1, the roles; the homes and menus in use for the demo (DEC-110). Part 2 after the per-role prototype |
 | [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.40, 18 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.51, 18 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.51, 18 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
-| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.35, 18 November 2026) |
-| [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.8, 18 November 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.52, 19 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.52, 19 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
+| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.36, 19 November 2026) |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.9, 19 November 2026) |
 | [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.12, 17 November 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (9 November 2026) |
-| [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.12, 18 November 2026) |
-| [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.26, 18 November 2026) |
+| [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.13, 19 November 2026) |
+| [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | The final demo, role by role: what to show, in what order, what to say and what not to claim; preparing, rehearsing and restoring it | Current (v1.0, 19 November 2026) |
+| [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.27, 19 November 2026) |
 | [CANONICAL_ET_DICTIONARY.md](CANONICAL_ET_DICTIONARY.md) | The standard 58-field embryo-transfer record | Current. Generated from the code by `backend/scripts/export_canonical_dictionary.py`; do not edit by hand. |
 
 ## Proposals and working records
@@ -134,7 +135,8 @@ Where each topic is written down. When one of these changes, check every place i
 | How the system is built | — | §2, §5 | `ARCHITECTURE.md` (updated at PLAN 3.2), `CLAUDE.md` |
 | Roles: what each one does and sees | §6 | §2.3, §2.3.1, FR1.26, FR7.34 | `FRONTEND_SPEC.md` §2, `DECISIONS.md` DEC-82, `ARCHITECTURE.md` §5.1, `DATA_PROTECTION.md` §3 |
 | Testing and what "passing" means | — | §8 | `TEST_PLAN.md`, `RUNNING.md` §5, `STATUS.md` §7, `CONTRIBUTING.md` |
-| Deployment, settings, backups | — | REL-13, PER-8, PORT-1 | `DEPLOYMENT.md`, `RUNNING.md` §6, `ARCHITECTURE.md` §10 |
+| Deployment, settings, backups | — | REL-13, PER-8, PORT-1 | `DEPLOYMENT.md`, `RUNNING.md` §6, `ARCHITECTURE.md` §10, `DEMO_SCRIPT.md` §1, `scripts/demo.ps1` |
+| The demo and its rehearsal | — | — | `DEMO_SCRIPT.md`, `CHECKING.md`, `scripts/demo_rehearsal.py`, `PLAN.md` §3 |
 | Personal data and privacy | §9 (principle 7) | FR7.32, FR7.34, FR10.13 | `DATA_PROTECTION.md`, `DECISIONS.md` DEC-16, `SECURITY_REVIEW.md` |
 | Model performance | §12 | Module 5, Module 6 | `models/PREGNANCY_MODEL_CARD.md`, the grading dataset card, `ARCHITECTURE.md` §9 |
 | Repository front page and working rules | — | — | Root `README.md`, `CONTRIBUTING.md` |
@@ -156,6 +158,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-19 | Demo critical path step 17: the demo script (new), the rehearsal script, a tested backup and restore of the demo stack (REL-6 Partly), the demo's server on the laptop's clock, one version and release v0.6.0. The critical path is complete | DEC-107 | DEMO_SCRIPT 1.0 (new), STATUS 1.52, PLAN 1.52, TEST_PLAN 1.36, CHECKING 1.27, RUNNING 1.13, DEPLOYMENT 1.9, `CLAUDE.md` | Deployment waits for the owner's choice of server |
 | 2026-11-18 | Demo critical path step 16: polish. No dead controls checked in CI (USE-13 Built); contrast measured on every rendered page and the 21 failures fixed (ACC-3); every route at 1280 × 720 (PORT-3); old OPU sessions and batches still read (REL-10); fresh embryos recorded by hand on their batch with its lineage (FR3.4 Built); each check listed once; plain words for unusual inputs. DEC-113 proposed | DEC-107 | STATUS 1.51, PLAN 1.51, DECISIONS 1.40, TEST_PLAN 1.35, CHECKING 1.26, `CLAUDE.md` | DEC-113 awaits the owner |
 | 2026-11-18 | Demo critical path step 15: the pregnancy model in the demo, every estimate carrying the model's own verdict (experimental, not better than chance), and every AI screen checked; the landing page corrected. AIG-3, AIG-7 and AIG-8 Built | DEC-107 | STATUS 1.50, PLAN 1.50, ARCHITECTURE 1.27, TEST_PLAN 1.34, CHECKING 1.25, `CLAUDE.md` | — |
 | 2026-11-18 | Demo critical path step 14: the embryo grader, option A, trained once and installed: poor or usable with its tested figures (61 of 72, 74.7 to 91.2%); answers kept on the embryo (migration 036). FR6.10 Built, FR6.4 Partly; the dataset card and the "ceiling" wording corrected | DEC-107, DEC-112 | STATUS 1.49, PLAN 1.49, DECISIONS 1.39, ARCHITECTURE 1.26, RUNNING 1.12, TEST_PLAN 1.33, CHECKING 1.24, dataset card, `CLAUDE.md` | — |

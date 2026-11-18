@@ -24,6 +24,9 @@ services:
       dockerfile: Dockerfile.demo
     environment:
       ENVIRONMENT: production
+      # The laptop's UTC offset (scripts/demo.ps1 sets DEMO_TZ), so the server's "today" is the browser's. In UTC it
+      # refused a transfer dated today as "in the future" between midnight and 5 a.m. here (DEC-107 step 17).
+      TZ: ${DEMO_TZ:-UTC}
       DATABASE_URL: postgresql://ovulite:${DEMO_DB_PASSWORD}@db:5432/ovulite
       SECRET_KEY: ${DEMO_SECRET_KEY:?run scripts/demo.ps1}
       OVULITE_INITIAL_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?run scripts/demo.ps1}
