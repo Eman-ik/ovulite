@@ -5,8 +5,9 @@ embryologist's grade and never over it. Everything else here guards the edges of
 an endpoint that takes an uploaded file, which is the part most likely to be fed
 something unexpected.
 
-None of these assert the model is accurate. It scores 0.587 cross-validated
-against a human-agreement ceiling of 0.587 — there is nothing left to claim.
+None of these assert the model is accurate: its figures are its own recorded test
+(ml/artifacts/grading/option_a_v1/metadata.json), returned with every answer. Since
+DEC-107 step 14 the grader answers poor (grade 3) or usable (grade 1 or 2), option A.
 """
 
 import hashlib
@@ -101,20 +102,21 @@ class TestGradeOutput:
         assert response.status_code == 200, response.text
         return response.json()
 
-    def test_grade_is_in_range(self, graded):
-        assert graded["predicted_grade"] in (1, 2, 3)
+    def test_answer_is_poor_or_usable(self, graded):
+        assert graded["answer"] in ("poor", "usable") and graded["answer_label"]
+        assert {p["answer"] for p in graded["probabilities"]} == {"poor", "usable"}
 
     def test_probabilities_sum_to_one(self, graded):
         total = sum(p["probability"] for p in graded["probabilities"])
         assert total == pytest.approx(1.0, abs=1e-6)
 
     def test_confidence_is_the_largest_probability(self, graded):
-        assert graded["confidence"] == pytest.approx(
+        assert graded["probability"] == pytest.approx(
             max(p["probability"] for p in graded["probabilities"]), abs=1e-6
         )
 
     def test_names_the_model_that_produced_it(self, graded):
-        assert graded["model_type"] == "morphometric_tabular_grade_classifier"
+        assert graded["model_type"] == "option_a_poor_vs_usable"
         assert graded["model_version"]
 
     def test_does_not_promise_a_heatmap_it_cannot_produce(self, graded):
@@ -125,9 +127,9 @@ class TestGradeOutput:
         joined = " ".join(graded["caveats"]).lower()
         assert "decision support" in joined
         assert "not a diagnosis" in joined or "not ground truth" in joined
-        # The ceiling has to travel with the accuracy, or the number reads as a
-        # shortfall rather than the limit of the label.
-        assert "0.587" in joined
+        # The recorded test travels with every answer, and says what the images were (FR6.10, AIG-2).
+        assert f"{graded['evaluation']['tested_correct']} right" in joined
+        assert "bos indicus" in joined and "always answering usable" in joined
 
 
 class TestHeatmapEndpoint:
@@ -237,7 +239,8 @@ class TestAccessControl:
 
     def test_model_info_describes_the_served_grader(self, client: TestClient, auth_headers):
         body = client.get("/grade/model-info", headers=auth_headers).json()
-        assert "morphometric" in body["model_type"]
+        # The poor-or-usable grader (option A, DEC-107 step 14), installed or not: never another model.
+        assert "poor" in body["model_type"]
         assert "simclr" not in body["model_type"].lower(), (
             "model-info is describing the similarity index, not the grader"
         )

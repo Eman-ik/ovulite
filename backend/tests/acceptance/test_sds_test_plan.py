@@ -395,11 +395,12 @@ def test_F5_1_upload_valid_image(client, db_session, admin_org_id):
 
 
 def test_F5_2_grade_valid_image(client, db_session, admin_org_id):
-    """SDS F5-2 · SRS FR6.4: a valid image gets a grade and class probabilities."""
+    """SDS F5-2 · SRS FR6.4: a valid image gets an answer and its probabilities (option A: poor or usable,
+    DEC-107 step 14)."""
     h = _h(client, db_session, admin_org_id, "embryologist")
     chain = _full_chain(client, h)
     body = _ok(_grade_or_skip(client, h, chain["embryo"]["embryo_id"], "blq1.jpg", _image_or_skip(), "image/jpeg"), 200)
-    assert body["predicted_grade"] in (1, 2, 3) and body["probabilities"]
+    assert body["answer"] in ("poor", "usable") and body["predicted_grade"] is None and body["probabilities"]
 
 
 def test_F5_3_unsupported_file_rejected(client, db_session, admin_org_id):

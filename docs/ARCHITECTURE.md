@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.25, 18 November 2026 |
+| **Version** | 1.26, 18 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -59,7 +59,7 @@ The report's five layers (Table 3.1), with what exists today.
 | **1 Presentation** | React 19, TypeScript, Vite, Tailwind | Same. See [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | Redesign per role (PLAN Phase 4) |
 | **2 Application** | FastAPI, Pydantic v2, Uvicorn, JWT, role-based access | FastAPI with 139 paths and 183 operations in 31 groups; Pydantic v2; signed tokens (HS256, PyJWT since 12 November, DEC-89): 30-minute access, 7-day refresh, both revocable | The report gives an 8-hour session; the code uses short access tokens with refresh |
 | **3 Machine learning** | PyTorch, torchvision, TabPFN, XGBoost, scikit-learn, SHAP | scikit-learn and XGBoost trained; TabPFN not installed, so a calibrated logistic regression stands in; no grading model installed (DEC-78); quality control with Isolation Forest, EWMA and CUSUM | §9 |
-| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL (17 in development, 15 in Docker); SQLAlchemy 2.0 with synchronous sessions; 35 Alembic migrations; 50 tables | Not async. 36 tables, not the report's 20 (§6) |
+| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL (17 in development, 15 in Docker); SQLAlchemy 2.0 with synchronous sessions; 36 Alembic migrations; 50 tables | Not async. 36 tables, not the report's 20 (§6) |
 | **5 Infrastructure** | Docker Compose, volumes, internal network | Three compose files and Caddy for TLS | Production runs the development servers and has no backups ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 ## 3. Architectural choices
@@ -85,7 +85,7 @@ result, and on to analytics, quality control and reports. Ovulite has eleven mod
 | 3 Laboratory and embryo bank | `/opu-sessions`, `/ivf-batches`, `/embryos`, `/lab` | `opu_sessions`, `opu_session_donors`, `ivm_batches`, `ivf_batches`, `embryos`, `embryo_observations`, `embryo_identifiers`, `embryo_images` | Partly. The frozen bank keeps only cane and freezing date |
 | 4 Transfer and insemination | `/transfers`, `/vet`, `/protocol-logs` | `et_transfers`, `pregnancy_checks`, `recipient_evaluations`, `synchronization_enrollments`, `planned_transfers`, `protocol_steps`, `protocol_logs`, `calving_records`; `insemination_cycles` and its checks since 024 | Partly |
 | 5 Pregnancy estimate | `/predict` | `predictions` | Partly. The model is at chance (§9) |
-| 6 Embryo grading | `/grade` | `embryo_ai_assessments`, `embryo_images` | Partly. No model installed |
+| 6 Embryo grading | `/grade` | `embryo_ai_assessments`, `embryo_images` | Partly. Option A installed: poor or usable, not three grades |
 | 7 Dashboard, analytics, public results | `/dashboard` (each role's home: `/dashboard/home`), `/analytics`, `/research`, `/public`, `/viewer` | Reads the others | Partly |
 | 8 Lab quality control | `/qc` | `anomalies` | Partly |
 | 9 Literature assistant | `/literature` | `literature_documents`, `literature_chunks` | Built but FR9.15 (sources that disagree, not checked) and FR9.16 (retracted papers) |
@@ -152,8 +152,8 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **50**, created by 35 migrations; Alembic's head is
-`035_field_rules`. Every table except `revoked_tokens` carries `organization_id` (§8).
+The report shows 20 tables (§3.4). The code has **50**, created by 36 migrations; Alembic's head is
+`036_grader_answer`. Every table except `revoked_tokens` carries `organization_id` (§8).
 
 The diagram is generated from the code's table definitions. Links to `organizations` are left out, because every table
 has one.
@@ -293,7 +293,7 @@ More in [SECURITY_REVIEW.md](SECURITY_REVIEW.md) and [DATA_PROTECTION.md](DATA_P
 | Part | How it works | Honest state |
 |---|---|---|
 | Pregnancy estimate | Trained by `ml/run_training.py` from `docs/dataset/ovulite_cleaned_et_data.csv`. Each run writes a versioned folder in `ml/artifacts/`; the backend loads the newest | Trained on 476 transfers, before the workbook's 931 existed. Holdout ROC-AUC 0.49, which is chance. [Model card](models/PREGNANCY_MODEL_CARD.md) |
-| Embryo grading | `ml/grading/` measures 36 features of a blastocyst image | No model installed; the work is on hold (DEC-78). [Dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) |
+| Embryo grading | `ml/grading/` measures 36 features of a blastocyst image; option A (`option_a.py`) answers poor or usable, refused if its file differs from the one its figures describe | Trained and tested on another study's *Bos indicus* images only (DEC-112). [Dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) |
 | Lab quality control | `ml/qc/` detectors (Isolation Forest, EWMA, CUSUM) on each organization's transfers, cached until the records change | Built |
 | Analytics | Rates with 95% Wilson intervals, computed from the database | Built |
 | Literature assistant | Passages from 60 openly licensed papers, worded by a local model (Ollama) when one runs; the server's own rules (`literature_guard.py`) decline case questions, keep text addressed to the model from it, refuse a claim its passages do not carry, and add the treatment notice | The model is small (1.5B, CPU): about a minute an answer, and short claims |

@@ -7,7 +7,6 @@ import { AvailabilityBadge, PregnancyBadge, StatusBadge } from "@/components/com
 import { canSee, NAV_SECTIONS } from "@/app/navigation";
 import { useAuth } from "@/contexts/auth";
 import { useTheme } from "@/contexts/theme";
-import { fmtDateTime } from "@/lib/format";
 import { readPregnancy } from "@/lib/pregnancy";
 import { getPermissions, getRoleDisplayName } from "@/lib/roleRoutes";
 import { useApiQuery } from "@/lib/useApiQuery";
@@ -95,7 +94,8 @@ export default function SettingsPage() {
               { label: "Artifact integrity", value: pred.data?.artifact_integrity_verified == null ? null : pred.data.artifact_integrity_verified ? "Verified" : "Not verified" },
               {
                 label: "Embryo image grading",
-                value: grade.data ? (grade.data.trained ? `${grade.data.model_type} · ${fmtDateTime(grade.data.timestamp)}` : <StatusBadge tone="warning">Not trained: no grading model is available</StatusBadge>) : grade.error ? "Not available" : undefined,
+                // The version names the model file's content (option A, DEC-107 step 14); it is not a date to format.
+                value: grade.data ? (grade.data.trained ? `${grade.data.model_type} · ${grade.data.timestamp ?? ""}` : <StatusBadge tone="warning">{grade.data.model_type ?? "No grading model is available"}</StatusBadge>) : grade.error ? "Not available" : undefined,
               },
             ]}
           />

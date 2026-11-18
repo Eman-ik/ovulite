@@ -467,11 +467,14 @@ separate piece of code. Login and signup use the shared `components/backdrop/Sil
   reference images are withdrawn. No frontend work until the owner restarts it; then each role's home is prototyped in
   the real app and approved before the rest. The rules above (blue-grey palette, landing page character) describe
   today's code and change at PLAN 4.1.
-- **Embryo grader** (DEC-78): nothing is installed; do not install, train or change it until the owner gives details.
-  The owner's target is 75 to 80%. Measured on 72 locked images: 63.9% on three grades (range 52.4 to 74.0%), 83.3% on
-  poor against usable. Everything is in `docs/dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md`.
-- The grading code calls 58.7% a "human-agreement ceiling". That figure is how often all three graders agree. The label
-  needs only two, so it is no ceiling. Fix the wording when the grader resumes; do not repeat it.
+- **Embryo grader: option A since 18 November** (DEC-107 step 14, DEC-112, migration 036). It answers poor (grade 3) or
+  usable (grades 1 and 2), never a grade, until the vet team answers OI-19. `ml/grading/option_a.py` serves the model
+  in `ml/artifacts/grading/option_a_v1/` (git-ignored) and refuses it if its SHA-256 differs from its metadata; every
+  figure the screen shows comes from that metadata. Tested once: 61 of 72 (74.7 to 91.2%), always usable 59.7%.
+  `train_option_a.py` refuses a second run (it would re-read the locked images); do not retrain without the owner.
+  An answer goes in `embryo_ai_assessments.answer`, never in `embryos.grade`. The measurements need scikit-image,
+  which Smart App Control blocks here now and then: train or check in the demo's Linux image. The dataset card
+  holds every figure. 58.7% is how often all three graders agree, not a ceiling; the wording is fixed.
 - `docs/Blastocystimages/` is unpacked from the tracked `docs/dataset/Blastocystimages.zip` (`docs/RUNNING.md` §9).
   `frontend/public/images/` holds licensed photos that the app does not use yet (`CREDITS.md` there). A photo from a
   Google search has no known licence and does not go on the site.

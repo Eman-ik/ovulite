@@ -14,8 +14,8 @@ import pytest
 REQUIRES_POSTGRES = os.getenv("TEST_DATABASE_URL") is None
 
 
-TABULAR_GRADER = (Path(__file__).resolve().parents[3] / "ml" / "artifacts" / "grading" / "tabular_extracted_v1"
-                  / "model.joblib")
+# The grader POST /grade/embryo serves since DEC-107 step 14: poor against usable (option A).
+OPTION_A = Path(__file__).resolve().parents[3] / "ml" / "artifacts" / "grading" / "option_a_v1" / "model.joblib"
 
 
 @pytest.mark.integration
@@ -33,11 +33,11 @@ def test_grading_model_info(client, auth_headers):
     assert "model_type" in body
     assert "backbone" in body
     assert "trained" in body
-    if TABULAR_GRADER.exists():
-        # /grade/embryo is served by the morphometric grader, not the CNN; the
-        # EfficientNet backbone now only backs /grade/embryo-with-heatmap.
+    if OPTION_A.exists():
+        # /grade/embryo is served by option A, on the image's measurements; the recorded test comes with it.
         assert "morphometrics" in body["backbone"]
         assert body["trained"] is True
+        assert body["evaluation"]["tested_n"] == 72 and body["question"]
     else:
         assert body["trained"] is False
         assert body["backbone"] == "none"
@@ -71,9 +71,9 @@ def test_grade_embryo_with_real_image(client, auth_headers):
 
     if response.status_code == 200:
         body = response.json()
-        assert body["predicted_grade"] in (1, 2, 3)
-        assert 0.0 <= body["confidence"] <= 1.0
-        assert len(body["probabilities"]) == 3
+        assert body["answer"] in ("poor", "usable")
+        assert 0.0 <= body["probability"] <= 1.0
+        assert len(body["probabilities"]) == 2
         assert abs(sum(p["probability"] for p in body["probabilities"]) - 1.0) < 1e-3
         # False by design: Grad-CAM belongs to the CNN. Advertising a heatmap
         # this endpoint cannot produce would be a claim it cannot honour.

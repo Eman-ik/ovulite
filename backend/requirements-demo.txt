@@ -1,6 +1,6 @@
 # The demo image's packages (docker-compose.demo.yml), pinned to the versions the development venv runs, so the
 # saved prediction model loads exactly as it does locally. torch is left out: the grader for the demo (option A)
-# needs scikit-learn and OpenCV only. After upgrading the venv, update these pins to its `pip freeze`.
+# needs scikit-learn, OpenCV and scikit-image (its measurements' watershed; DEC-107 step 14). After upgrading the venv, update these pins to its `pip freeze`.
 fastapi==0.139.0
 uvicorn[standard]==0.49.0
 SQLAlchemy[asyncio]==2.0.51
@@ -32,3 +32,9 @@ joblib==1.5.3
 pillow==12.3.0
 reportlab==5.0.0
 opencv-python-headless==5.0.0.93
+# The grader's measurements (ml/grading/morphometrics.py) segment the inner cell mass with scikit-image.
+scikit-image==0.26.0
+lazy-loader==0.6
+imageio==2.38.1
+tifffile==2026.10.15
+networkx==3.6.1

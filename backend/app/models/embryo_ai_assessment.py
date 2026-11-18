@@ -37,7 +37,10 @@ class EmbryoAIAssessment(OrganizationScopedMixin, Base):
     model_name: Mapped[str] = mapped_column(String(100), nullable=False)
     model_version: Mapped[str] = mapped_column(String(100), nullable=False)
 
-    predicted_grade: Mapped[int] = mapped_column(Integer, nullable=False)
+    # A grade 1 to 4, or, for the poor-or-usable grader (option A, migration 036, DEC-107 step 14), empty with
+    # ``answer`` set instead: exactly one of the two.
+    predicted_grade: Mapped[Optional[int]] = mapped_column(Integer)
+    answer: Mapped[Optional[str]] = mapped_column(String(10))
     confidence: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
     probabilities: Mapped[Optional[dict]] = mapped_column(JSON)
 
@@ -56,4 +59,7 @@ class EmbryoAIAssessment(OrganizationScopedMixin, Base):
     __table_args__ = (
         CheckConstraint("predicted_grade BETWEEN 1 AND 4", name="ck_embryo_ai_grade_range"),
         CheckConstraint("confidence >= 0 AND confidence <= 1", name="ck_embryo_ai_confidence"),
+        CheckConstraint("answer IN ('poor', 'usable')", name="ck_embryo_ai_answer"),
+        CheckConstraint("CASE WHEN answer IS NULL THEN predicted_grade IS NOT NULL ELSE predicted_grade IS NULL END",
+                        name="ck_embryo_ai_grade_or_answer"),
     )

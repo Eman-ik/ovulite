@@ -27,11 +27,11 @@ inference then measure identically. It scores 0.587 +/- 0.041 cross-validated,
 statistically indistinguishable from the published-feature model and ahead of
 every CNN arm.
 
-Honest ceiling
---------------
-The label is the modal grade of three embryologists who agree unanimously on
-only 58.7% of these images (pairwise Cohen's kappa 0.411-0.727). Anything near
-0.75 is at the label's noise floor, not headroom.
+Label noise
+-----------
+The label is the modal grade of three embryologists. All three agree on 58.7% of
+these images (pairwise Cohen's kappa 0.411-0.727); the label needs only two of
+them, so 58.7% is not an upper limit on accuracy.
 
 Run:  python -m ml.grading.train_tabular_grading
 """
@@ -236,8 +236,7 @@ def main() -> None:
             "Consumes 36 derived morphometrics, not an image. Ovulite cannot yet compute "
             "them for a newly uploaded photo — the ICM geometry needs a segmentation step "
             "that does not exist. Not servable from POST /grade/embryo until it does.",
-            "The label is the modal grade of three embryologists who agree unanimously on "
-            "58.7% of these images (kappa 0.411-0.727). That agreement is the ceiling.",
+            "The label is the modal grade of three embryologists; the three graders agree unanimously on 58.7% of these images (pairs agree 61 to 82%, kappa 0.411-0.727); the label needs only two of them, so 58.7% is not an upper limit on accuracy, only a sign of how noisy the label is.",
             "Test split is 72 images; the 95% interval on accuracy is roughly +/-0.11.",
             "Predicts IETS grade only, never pregnancy. Do not feed its output into the "
             "pregnancy model — that would manufacture circular leakage.",
@@ -256,7 +255,7 @@ def main() -> None:
     print(f"{'adjacent accuracy':<26}{metrics['adjacent_accuracy']:>12.3f}{'-':>12}{'-':>12}")
     print("=" * 74)
     print(f"95% CI on accuracy: {metrics['accuracy_95ci']}  (n=72)")
-    print("Human ceiling: unanimous on 58.7%; pairwise kappa 0.411-0.727.")
+    print("Label noise: " + "the three graders agree unanimously on 58.7% of these images (pairs agree 61 to 82%, kappa 0.411-0.727); the label needs only two of them, so 58.7% is not an upper limit on accuracy, only a sign of how noisy the label is" + ".")
     if importance:
         print("\ntop morphometrics:")
         for name, w in importance[:8]:

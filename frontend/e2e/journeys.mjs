@@ -182,6 +182,38 @@ const labMenu = await menuLabels();
 check("the home is today in the laboratory, with the lab's own menu and nothing of the field's or the administrator's (FR7.11, FR1.17)",
   /Today in the laboratory/.test(await text()) && ["Frozen bank", "Grading", "Lab quality"].every((l) => labMenu.includes(l))
   && !labMenu.some((l) => /Synchronization|Users|Audit|Client orders/.test(l)), labMenu.join(" | "));
+// The embryo grader, option A (SRS FR6.4, FR6.5, FR6.10; DEC-107 step 14): poor or usable, with its own recorded test.
+const GRADE_IMAGE = join(import.meta.dirname, "..", "..", "docs", "Blastocystimages", "Blastocyst images", "blq3.jpg");
+const graderInfo = (await api("GET", "/grade/model-info", undefined, lab)).data;
+if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
+  const gradedEmbryo = await api("POST", "/embryos/", { stage: 7, grade: 2, fresh_or_frozen: "Fresh", status: "In Culture" }, lab);
+  await open("/ai/embryo-grading", /About this grader/);
+  const e = graderInfo.evaluation;
+  const about = () => evaluate(`document.querySelector('[data-grader="about"]')?.innerText ?? ''`);
+  await until(async () => (await about()) !== "", 10000);
+  check("before grading, the page says what the grader was trained and tested on, from its own record (FR6.10, AIG-2)",
+    (await about()).includes(`${e.tested_correct} right`) && /Bos indicus/.test(await about())
+    && /still for the vet team to confirm/.test(await about()), (await about()).slice(0, 300));
+  const { root } = (await send("DOM.getDocument")).result;
+  const input = (await send("DOM.querySelector", { nodeId: root.nodeId, selector: "#grade-image" })).result;
+  await send("DOM.setFileInputFiles", { nodeId: input.nodeId, files: [GRADE_IMAGE] });
+  await setValue(byId("embryo-id"), gradedEmbryo.data?.embryo_id);
+  await until(async () => await evaluate(`!${byId("gradeBtn")}.disabled`), 10000);
+  await evaluate(`${byId("gradeBtn")}.click(); true`);
+  const shown = async () => evaluate(`document.querySelector('[data-grader="answer"]')?.dataset.answer ?? ''`);
+  await until(async () => (await shown()) !== "" && await evaluate(`!!document.querySelector('[data-grader="comparison"]')`), 30000);
+  const form = new FormData();
+  form.append("image", new Blob([readFileSync(GRADE_IMAGE)], { type: "image/jpeg" }), "blq3.jpg");
+  const direct = await (await fetch(`${API}/grade/embryo`, { method: "POST", headers: { Authorization: lab.Authorization }, body: form })).json();
+  check("grades the image poor or usable as the server does, and keeps it beside the embryo's own grade (FR6.4, FR6.5)",
+    (await shown()) === direct.answer
+    && /Embryologist's grade\s*2/i.test(await evaluate(`document.querySelector('[data-grader="comparison"]')?.innerText ?? ''`))
+    && (await api("GET", `/embryos/${gradedEmbryo.data?.embryo_id}`, undefined, lab)).data?.grade === 2,
+    `screen ${await shown()}, server ${direct.answer}`);
+  await shot("1b_embryologist_grading");
+} else {
+  notRun.push(`Embryo grading: ${existsSync(GRADE_IMAGE) ? "no grader installed" : "the Rocha images are not unpacked"} here`);
+}
 check("records the embryo the veterinarian will choose (through the API, set-up)", embryo.status === 201, embryo.status);
 await open("/lab", /Laboratory|IVF|OPU/);
 check("opens the laboratory with no request refused", refused.length === 0, refused.join(", "));

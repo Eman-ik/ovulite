@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | Current. What this image set is, how to get it, and what a grader built on it can honestly do. |
-| **Updated** | 5 November 2026 |
-| **State of the grader** | **No grading model is installed, and the work is on hold until the owner gives further details ([DEC-78](../../../DECISIONS.md#4-ai-and-models)).** |
+| **Updated** | 18 November 2026 |
+| **State of the grader** | **Option A is installed (18 November 2026, DEC-107 step 14): the grader answers poor (grade 3) or usable (grades 1 and 2), not one of three grades. Whether grades 1 and 2 are both usable is still for the vet team to confirm ([OI-19](../../../SRS.md#appendix-g-open-issues)).** |
 
 ## What this is
 
@@ -121,7 +121,7 @@ Also on the 407 selection images.
 The published study reports 76.4% on a 15% holdout ([PMC5550425](https://pmc.ncbi.nlm.nih.gov/articles/PMC5550425)). It
 was not reproduced here. Its test was also about 72 images, so it carries a similarly wide range.
 
-### Options recorded, none decided
+### Options recorded; the owner chose A for the demo (17 November, DEC-107)
 
 | Option | What changes | Cost |
 |---|---|---|
@@ -146,24 +146,42 @@ backend/venv/Scripts/python.exe $EV/search.py "$OUT" .
 backend/venv/Scripts/python.exe $EV/what_helps.py .
 ```
 
+## Option A, 18 November 2026
+
+`ml/grading/train_option_a.py` states its rules before its first run, and refuses a second one. It ran once, in the demo stack's Linux image: Windows Smart App Control blocked scikit-image's native file on this laptop at that moment (Code Integrity events 3077 and 3033), and the image has the same versions as the venv. Results in [`evaluation_2026-11-18_option_a/`](evaluation_2026-11-18_option_a/).
+
+| Step | Result |
+|---|---|
+| Stored measurements against a fresh measurement of 20 images | The same |
+| Four candidates on the 407, poor against usable (5 folds, 4 repeats) | Three-grade SVM read as poor against usable 77.6% ± 3.3; **SVM C=1 trained for the question 77.8% ± 3.8 (chosen)**; SVM C=3 76.2%; logistic regression 76.3% |
+| Shuffled labels | 59.2%, the rate of always answering usable (59.5%): nothing leaks |
+| Out of fold on the 407 | 77.9%; 58 answers below 0.60, 37 of them right |
+| **Locked 72, read once for this model** | **61 right, 84.7% (95% range 74.7 to 91.2%)**; always usable 59.7%; poor found 23 of 29, usable 38 of 43; 15 answers below 0.60, 8 right; the other 57, 53 right |
+| The installed model through the serving path (raw image bytes), on the same 72 | Identical, in the venv and in Docker: about 0.16 seconds an image |
+
+The 72 were read once on 5 November, for the three-grade model, and once more here, for this model only, after it was chosen on the other 407: nothing was chosen from them. The installed model is the one tested, fitted on the 407; `ml/artifacts/grading/option_a_v1/` holds it with its metadata, and it is refused if its SHA-256 differs from the one recorded there. The grading screen shows these figures from that metadata. The 83.3% of 5 November read the three-grade model by its likeliest grade; this run reads every candidate by the probability of poor.
+
 ## What the code has today
 
-- `ml/grading/` holds the feature extraction and training scripts, and Grad-CAM support in `models.py`.
+- `ml/grading/` holds the feature extraction and training scripts, and Grad-CAM support in `models.py`. Since 18
+  November `option_a.py` serves option A and `train_option_a.py` trains it.
 - `backend/app/api/grading.py` holds `POST /grade/embryo`, `POST /grade/embryo-with-heatmap`, `GET /grade/model-info`,
   `POST /grade/upload`, `POST /grade/embryo/{embryo_id}` and `GET /grade/embryo/{embryo_id}/assessments`. With no model
-  installed, the grading screen says so (FR6.19).
+  installed, the grading screen says so (FR6.19). Since 18 November `POST /grade/embryo` answers poor or usable, and an
+  answer is kept on the embryo in `embryo_ai_assessments.answer` (migration 036). The heatmap needs the CNN, which is
+  not installed.
 - The screen is `frontend/src/features/ai/EmbryoGradingPage.tsx`. The similar-image search this card used to mention
   was removed on 5 November (FR6.13).
 - Earlier runs are recorded only as figures: EfficientNet-B0 at 54.2% (macro F1 0.475) on 4 September 2026, and a
   measurement-based model at 58.7% ± 4.1 cross-validated. Their model files (`ml/artifacts/grading/real_labels_v1`,
   `simclr_backbone.pt`) are not on disk and `ml/artifacts/` is ignored by git, so they cannot be checked again.
 
-### Wording to fix when the grader resumes
+### Wording fixed on 18 November
 
-The code calls 58.7% a "human-agreement ceiling". The figure is right, but the conclusion is not. It is how often all
+The code called 58.7% a "human-agreement ceiling". The figure is right, but the conclusion is not. It is how often all
 three graders agree. The label needs only two of them, and pairs agree up to 82%, so 58.7% is not an upper limit on
 accuracy against that label. The old model's accuracy happening to be the same number made the sentence look meaningful.
 
-It appears in `backend/app/api/grading.py`, `backend/app/schemas/grading.py`, `ml/grading/tabular_predict.py`,
-`ml/grading/train_tabular_grading.py`, `ml/grading/train_ordinal_fusion.py` and `ml/grading/run_ablation.py`. PLAN step
-6.3 includes the fix.
+It appeared in `backend/app/api/grading.py`, `backend/app/schemas/grading.py`, `ml/grading/train_tabular_grading.py`,
+`ml/grading/train_ordinal_fusion.py` and `ml/grading/run_ablation.py`; each now says what 58.7% is, and that it is not
+an upper limit (DEC-107 step 14).

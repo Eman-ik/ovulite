@@ -1,520 +1,374 @@
-import { useState, useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import api from "@/lib/api";
-import { apiErrorDetail, apiErrorStatus } from "@/lib/useApiQuery";
+import { apiErrorDetail, apiErrorStatus, useApiQuery } from "@/lib/useApiQuery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Upload, Microscope, Loader2, Sparkles, Flame } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Loader2, Microscope, Sparkles, Upload } from "lucide-react";
 
-/* ─── Types ─────────────────────────────────────────────── */
+/**
+ * Embryo grading, option A (DEC-107 step 14): a blastocyst image in, "poor" (grade 3) or "usable" (grade 1 or 2) out.
+ * Every figure on this page is the installed model's own recorded test, read from the server (AIG-2); nothing here is
+ * typed by hand. Before grading the page says what the model was trained and tested on (FR6.10); an answer the model
+ * is unsure of says so, with how often such answers were right (FR6.4). The answer is kept beside the embryologist's
+ * grade and never changes it (FR6.5, FR6.8).
+ */
 
-interface GradeProbability {
-  grade: number;
+interface Evaluation {
+  question: string;
+  tested_correct: number;
+  tested_n: number;
+  tested_accuracy: number;
+  tested_interval: [number, number];
+  always_usable: number;
+  beats_always_usable: boolean;
+  poor_found: number;
+  poor_n: number;
+  usable_found: number;
+  usable_n: number;
+  low_confidence_below: number;
+  low_confidence_correct: number;
+  low_confidence_n: number;
+  three_grade_correct: number;
+  three_grade_n: number;
+  three_grade_interval: [number, number];
+  species: string;
+  label_source: string;
+  images: number;
+  fitted_on: number;
+  trained_at: string;
+}
+
+interface ModelInfo {
+  model_type: string;
+  trained: boolean;
+  timestamp: string | null;
+  question: string | null;
+  evaluation: Evaluation | null;
+}
+
+interface AnswerProbability {
+  answer: "usable" | "poor";
   label: string;
   probability: number;
 }
 
-interface GradePredictionResult {
-  predicted_grade: number;
-  predicted_label: string;
-  confidence: number;
-  probabilities: GradeProbability[];
-  model_type: string;
+interface GradeAnswer {
+  answer: "usable" | "poor";
+  answer_label: string;
+  probability: number;
+  probabilities: AnswerProbability[];
+  low_confidence: boolean;
   model_version: string;
-  heatmap_available: boolean;
+  evaluation: Evaluation;
   caveats: string[];
 }
 
-interface GradePredictionWithHeatmapResult extends GradePredictionResult {
-  heatmap_image_base64: string;
-}
-
-/* ─── Page Component ────────────────────────────────────── */
-
 interface AIAssessment {
   assessment_id: number;
-  embryo_id: number | null;
-  model_name: string;
   model_version: string;
-  predicted_grade: number;
+  predicted_grade: number | null;
+  answer: string | null;
   confidence: number;
-  image_sha256: string | null;
   assessed_at: string | null;
 }
 
 interface GradeComparison {
   embryo_id: number;
-  /** embryos.grade — the embryologist's own assessment. Never written by AI. */
+  /** embryos.grade, the embryologist's own assessment. Never written by AI. */
   manual_grade: number | null;
   ai_assessments: AIAssessment[];
   latest_ai_grade: number | null;
-  /** null when either grade is missing. Surfaced, not resolved. */
+  latest_ai_answer: string | null;
+  /** null when either is missing, or the grade is outside both answers. Surfaced, not resolved. */
   agrees: boolean | null;
 }
 
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+const ANSWER_WORD: Record<string, string> = { usable: "Usable (grade 1 or 2)", poor: "Poor (grade 3)" };
+const ACCEPTED = "image/jpeg,image/png";
+
+function About({ info }: { info: ModelInfo | undefined }) {
+  if (!info) return null;
+  const e = info.evaluation;
+  if (!info.trained || !e) {
+    return (
+      <p role="status" data-grader="unavailable" className="text-sm text-[#7a5a12]">
+        No grading model can be used here: {info.model_type.replace(/^poor-or-usable grader \(unavailable: (.*)\)$/, "$1")}.
+      </p>
+    );
+  }
+  return (
+    <div data-grader="about" className="space-y-2 text-sm text-[#3F4758]">
+      <p>
+        <span className="font-semibold text-[var(--foreground)]">It answers one question: {e.question.toLowerCase()}.</span>{" "}
+        It does not give grades 1, 2 or 3, and whether grades 1 and 2 are both usable is still for the vet team to confirm.
+      </p>
+      <p>
+        Trained on {e.fitted_on} of {e.images} published, expert-graded <em>{e.species}</em> blastocyst images (Rocha et
+        al. 2017). The label is {e.label_source}. It has not been tested on this programme's embryos or microscope.
+      </p>
+      <p>
+        Tested once on {e.tested_n} images it had not seen: <strong>{e.tested_correct} right ({pct(e.tested_accuracy)}, 95%
+        range {pct(e.tested_interval[0])} to {pct(e.tested_interval[1])})</strong>; always answering usable would have been
+        right {pct(e.always_usable)}. It found {e.poor_found} of {e.poor_n} poor embryos and {e.usable_found} of {e.usable_n}{" "}
+        usable ones. On three grades the same measurements gave {e.three_grade_correct} of {e.three_grade_n} (
+        {pct(e.three_grade_interval[0])} to {pct(e.three_grade_interval[1])}), which is why it answers the simpler question.
+      </p>
+      <p>Decision support: it supports the embryologist's judgement and never changes the embryo's grade.</p>
+    </div>
+  );
+}
+
 export default function GradingPage() {
-  // Image state
+  const info = useApiQuery<ModelInfo>("grade/model-info", (signal) =>
+    api.get<ModelInfo>("/grade/model-info", { signal }).then((r) => r.data));
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Result state — AI grade prediction
-  const [gradeResult, setGradeResult] = useState<GradePredictionResult | null>(null);
-  const [gradeLoading, setGradeLoading] = useState(false);
-  const [gradeError, setGradeError] = useState<string | null>(null);
-  const [gradeUnavailable, setGradeUnavailable] = useState(false);
-  const [heatmapBase64, setHeatmapBase64] = useState<string | null>(null);
-  const [heatmapLoading, setHeatmapLoading] = useState(false);
-
-  /* Recording against an embryo. Optional: grading a loose image stays
-     possible, it just is not kept. */
+  const [result, setResult] = useState<GradeAnswer | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState<string | null>(null);
   const [embryoId, setEmbryoId] = useState("");
   const [comparison, setComparison] = useState<GradeComparison | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
-  /* ─── File handling ───────────────────────────────── */
-
   const handleFile = useCallback((file: File) => {
-    setImageFile(file);
-    setGradeResult(null);
-    setGradeError(null);
-    setGradeUnavailable(false);
-    setHeatmapBase64(null);
+    setResult(null);
+    setError(null);
+    setUnavailable(null);
     setComparison(null);
     setSavedNotice(null);
-
+    // SRS FR6.1: JPEG or PNG, at most 10 MB, refused before anything is sent.
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+      setImageFile(null);
+      setImagePreview(null);
+      setError("Choose a JPEG or PNG image of one blastocyst.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setImageFile(null);
+      setImagePreview(null);
+      setError("The image is larger than 10 MB.");
+      return;
+    }
+    setImageFile(file);
     const reader = new FileReader();
     reader.onload = (e) => setImagePreview(e.target?.result as string);
     reader.readAsDataURL(file);
   }, []);
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setIsDragging(false);
-      const file = e.dataTransfer.files[0];
-      if (file) handleFile(file);
-    },
-    [handleFile]
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback(() => {
-    setIsDragging(false);
-  }, []);
-
-  /* ─── Submit ──────────────────────────────────────── */
-
-  const handlePredictGrade = async () => {
-    if (!imageFile) {
-      setGradeError("Please upload an image first");
-      return;
-    }
-
-    setGradeLoading(true);
-    setGradeError(null);
-    setGradeUnavailable(false);
-    setHeatmapBase64(null);
-
-    const formData = new FormData();
-    formData.append("image", imageFile);
-
+  const grade = async () => {
+    if (!imageFile) return;
+    setLoading(true);
+    setError(null);
+    setUnavailable(null);
+    const form = new FormData();
+    form.append("image", imageFile);
     try {
-      const { data } = await api.post<GradePredictionResult>(
-        "/grade/embryo",
-        formData,
-        { headers: { "Content-Type": "multipart/form-data" } }
-      );
-      setGradeResult(data);
-
-      // With an embryo named, record the assessment and show it beside the
-      // embryologist's grade. The manual grade is never written.
+      const { data } = await api.post<GradeAnswer>("/grade/embryo", form, { headers: { "Content-Type": "multipart/form-data" } });
+      setResult(data);
+      // With an embryo named, keep the answer beside the embryologist's grade. The grade is never written.
       const id = embryoId.trim();
       if (id) {
         const record = new FormData();
         record.append("image", imageFile);
-        const saved = await api.post<AIAssessment>(`/grade/embryo/${id}`, record, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
+        const saved = await api.post<AIAssessment>(`/grade/embryo/${id}`, record, { headers: { "Content-Type": "multipart/form-data" } });
         const { data: cmp } = await api.get<GradeComparison>(`/grade/embryo/${id}/assessments`);
         setComparison(cmp);
-        setSavedNotice(`Recorded as assessment #${saved.data.assessment_id} on embryo ${id}.`);
+        setSavedNotice(`Kept as assessment #${saved.data.assessment_id} on embryo ${id}.`);
       }
     } catch (err: unknown) {
-      if (apiErrorStatus(err) === 503) {
-        setGradeUnavailable(true);
-      } else {
-        setGradeError(apiErrorDetail(err) || "Grade prediction failed. Please try again.");
-      }
+      if (apiErrorStatus(err) === 503) setUnavailable(apiErrorDetail(err) || "The grader is not available here.");
+      else setError(apiErrorDetail(err) || "Grading failed. Please try again.");
     } finally {
-      setGradeLoading(false);
+      setLoading(false);
     }
   };
 
-  const handleShowHeatmap = async () => {
-    if (!imageFile) return;
-
-    setHeatmapLoading(true);
-    setGradeError(null);
-
-    const formData = new FormData();
-    formData.append("image", imageFile);
-
-    try {
-      const { data } = await api.post<GradePredictionWithHeatmapResult>(
-        "/grade/embryo-with-heatmap",
-        formData,
-        { headers: { "Content-Type": "multipart/form-data" } }
-      );
-      setGradeResult(data);
-      setHeatmapBase64(data.heatmap_image_base64);
-    } catch (err: unknown) {
-      setGradeError(apiErrorDetail(err) || "Heatmap generation failed. Please try again.");
-    } finally {
-      setHeatmapLoading(false);
-    }
-  };
-
-  /* ─── Reset ───────────────────────────────────────── */
-
-  const handleReset = () => {
+  const reset = () => {
     setImageFile(null);
     setImagePreview(null);
+    setResult(null);
+    setError(null);
+    setUnavailable(null);
     setComparison(null);
     setSavedNotice(null);
-    setGradeResult(null);
-    setGradeError(null);
-    setGradeUnavailable(false);
-    setHeatmapBase64(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  /* ─── Render ──────────────────────────────────────── */
-
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      {/* Header */}
+    <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex items-center gap-3">
         <div className="rounded-lg bg-primary/15 p-2">
           <Microscope className="h-6 w-6 text-primary" />
         </div>
         <div>
           <h1 className="text-2xl font-bold">Embryo Grading</h1>
-          <p className="dash-muted-strong">
-            Upload a blastocyst image for an AI grade prediction
-          </p>
+          <p className="dash-muted-strong">Poor or usable, from a blastocyst image: decision support for the embryologist</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* ─── Left: Upload & Metadata ─── */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">About this grader</CardTitle>
+          <CardDescription>What it was trained and tested on, from its own recorded test.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {info.loading ? <p className="text-sm text-muted-foreground">Loading…</p> : <About info={info.data} />}
+          {info.error && <p role="alert" className="text-sm text-[#9d3730]">The grader's description could not be loaded: {info.error}</p>}
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-4">
-          {/* Drop zone */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Upload Image</CardTitle>
-              <CardDescription>
-                Drag & drop or click to upload any image format
-              </CardDescription>
+              <CardTitle className="text-lg">The image</CardTitle>
+              <CardDescription>One blastocyst, roughly centred; JPEG or PNG, at most 10 MB</CardDescription>
             </CardHeader>
             <CardContent>
               <div
-                className={`
-                  border-2 border-dashed rounded-lg p-8 text-center cursor-pointer
-                  transition-colors duration-200
-                  ${isDragging ? "border-primary bg-primary/10" : "border-black/15 hover:border-primary/60"}
-                  ${imagePreview ? "border-primary bg-primary/10" : ""}
-                `}
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
+                className={`cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors duration-200 ${
+                  isDragging || imagePreview ? "border-primary bg-primary/10" : "border-black/15 hover:border-primary/60"}`}
+                onDrop={(e) => { e.preventDefault(); setIsDragging(false); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                onDragLeave={() => setIsDragging(false)}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleFile(f);
-                  }}
-                />
-
+                <input ref={fileInputRef} id="grade-image" type="file" accept={ACCEPTED} className="hidden"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
                 {imagePreview ? (
                   <div className="space-y-3">
-                    <img
-                      src={imagePreview}
-                      alt="Embryo"
-                      className="max-h-64 mx-auto rounded-lg shadow-md"
-                    />
-                    <p className="text-sm text-muted-foreground">
-                      {imageFile?.name} ({((imageFile?.size ?? 0) / 1024).toFixed(1)} KB)
-                    </p>
+                    <img src={imagePreview} alt="Embryo" className="mx-auto max-h-64 rounded-lg shadow-md" />
+                    <p className="text-sm text-muted-foreground">{imageFile?.name} ({((imageFile?.size ?? 0) / 1024).toFixed(1)} KB)</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     <Upload className="mx-auto h-12 w-12 text-muted-foreground" />
-                    <p className="font-medium">Drop image here or click to browse</p>
-                    <p className="text-sm text-muted-foreground">
-                      Any image format, max 10MB
-                    </p>
+                    <p className="font-medium">Drop the image here or click to choose it</p>
                   </div>
                 )}
               </div>
             </CardContent>
           </Card>
 
-          {/* Only this field does anything: the embryologist's own grade lives on the embryo's record. */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Keep It on the Record</CardTitle>
+              <CardTitle className="text-lg">Keep it on the record</CardTitle>
               <CardDescription>
-                The AI grade is decision support from a model trained on a published
-                external dataset, not a replacement for your judgment. It never changes
-                the embryologist's grade on the embryo's record.
+                Give an embryo's ID to keep the answer beside that embryo's own grade. Without one, the answer is shown
+                but not kept. It never changes the embryologist's grade.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               <Label htmlFor="embryo-id">Embryo ID</Label>
-              <Input
-                id="embryo-id"
-                inputMode="numeric"
-                placeholder="Optional"
-                value={embryoId}
-                onChange={(e) => setEmbryoId(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">
-                Give an ID to keep the AI assessment on the record, shown beside that
-                embryo's manual grade. Without one the grade is shown but not saved.
-              </p>
+              <Input id="embryo-id" inputMode="numeric" placeholder="Optional" value={embryoId} onChange={(e) => setEmbryoId(e.target.value)} />
             </CardContent>
           </Card>
 
-          {/* Actions */}
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button
-              className="flex-1"
-              onClick={handlePredictGrade}
-              disabled={!imageFile || gradeLoading}
-            >
-              {gradeLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Predicting...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  Predict Grade
-                </>
-              )}
+            <Button id="gradeBtn" className="flex-1" onClick={() => void grade()} disabled={!imageFile || loading || !info.data?.trained}>
+              {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Grading…</> : <><Sparkles className="mr-2 h-4 w-4" />Grade the image</>}
             </Button>
-            <Button variant="outline" onClick={handleReset}>
-              Reset
-            </Button>
+            <Button variant="outline" onClick={reset}>Reset</Button>
           </div>
-
-          {gradeError && (
-            <div role="alert" className="rounded-md border border-[#9d3730]/30 bg-[#9d3730]/10 p-3 text-sm text-[#9d3730]">
-              {gradeError}
-            </div>
-          )}
-
+          {error && <div role="alert" className="rounded-md border border-[#9d3730]/30 bg-[#9d3730]/10 p-3 text-sm text-[#9d3730]">{error}</div>}
         </div>
 
-        {/* ─── Right: Results ─── */}
         <div className="space-y-4">
-              {gradeResult ? (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">AI Grade Prediction</CardTitle>
-                    <CardDescription>
-                      Decision support only — trained on a published external dataset
-                      (Rocha et al. 2017), not on this organization's own embryo images.
-                      Review alongside your own assessment before drawing conclusions.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-5">
-                    <div className="flex items-center justify-between rounded-lg border border-[var(--border)] p-4">
+          {result ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">The grader's answer</CardTitle>
+                <CardDescription>Decision support, not a diagnosis. Review it with your own assessment.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5" data-grader="answer" data-answer={result.answer}>
+                <div className="rounded-lg border border-[var(--border)] p-4">
+                  <p className="text-sm text-muted-foreground">Answer</p>
+                  <p className="text-2xl font-bold">{result.answer_label}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">The model's own probability for it: {pct(result.probability)}</p>
+                </div>
+                {result.low_confidence && (
+                  <p role="note" data-grader="low-confidence" className="rounded-lg border border-[#7a5a12]/40 bg-[#7a5a12]/5 p-3 text-sm font-medium text-[#7a5a12]">
+                    Low confidence: below {pct(result.evaluation.low_confidence_below)}. In the test, answers this unsure were right{" "}
+                    {result.evaluation.low_confidence_correct} of {result.evaluation.low_confidence_n} times, close to a guess.
+                  </p>
+                )}
+                <div className="space-y-2">
+                  {result.probabilities.map((p) => (
+                    <div key={p.answer} className="space-y-1">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">{p.label}</span>
+                        <span className="font-mono font-semibold">{pct(p.probability)}</span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-black/[0.07]">
+                        <div className={`h-full rounded-full ${p.answer === result.answer ? "bg-primary" : "bg-black/20"}`}
+                          style={{ width: `${Math.max(0, Math.min(1, p.probability)) * 100}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {savedNotice && <p className="rounded-lg bg-[rgba(148,169,190,0.16)] px-3 py-2 text-xs text-[#3F4758]">{savedNotice}</p>}
+
+                {comparison && (
+                  <div className="space-y-3 rounded-lg border border-[var(--border)] p-4" data-grader="comparison">
+                    <p className="text-sm font-semibold">Embryo {comparison.embryo_id}</p>
+                    <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <p className="text-sm text-muted-foreground">Predicted Grade</p>
-                        <p className="text-2xl font-bold">{gradeResult.predicted_label}</p>
+                        <p className="text-xs uppercase tracking-wide text-muted-foreground">Embryologist's grade</p>
+                        <p className="text-xl font-bold">{comparison.manual_grade ?? "Not graded"}</p>
                       </div>
-                      <Badge className="bg-primary text-white text-base px-3 py-1">
-                        {(gradeResult.confidence * 100).toFixed(1)}% confidence
-                      </Badge>
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-muted-foreground">Grader's answer</p>
+                        <p className="text-xl font-bold">{comparison.latest_ai_answer ? ANSWER_WORD[comparison.latest_ai_answer] : comparison.latest_ai_grade ?? "—"}</p>
+                      </div>
                     </div>
-
-                    <div className="space-y-2">
-                      {gradeResult.probabilities
-                        .slice()
-                        .sort((a, b) => a.grade - b.grade)
-                        .map((p) => (
-                          <div key={p.grade} className="space-y-1">
-                            <div className="flex justify-between text-sm">
-                              <span className="text-muted-foreground">{p.label}</span>
-                              <span className="font-mono font-semibold">
-                                {(p.probability * 100).toFixed(1)}%
-                              </span>
-                            </div>
-                            <div className="h-2 overflow-hidden rounded-full bg-black/[0.07]">
-                              <div
-                                className={`h-full rounded-full transition-all duration-700 ${
-                                  p.grade === gradeResult.predicted_grade ? "bg-primary" : "bg-black/20"
-                                }`}
-                                style={{ width: `${Math.max(0, Math.min(1, p.probability)) * 100}%` }}
-                              />
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-
-                    {gradeResult.heatmap_available && (
-                      <div className="space-y-3">
-                        {heatmapBase64 ? (
-                          <div className="space-y-2">
-                            <p className="text-sm font-medium flex items-center gap-1.5">
-                              <Flame className="w-4 h-4 text-primary" />
-                              Grad-CAM explanation
-                            </p>
-                            <img
-                              src={`data:image/jpeg;base64,${heatmapBase64}`}
-                              alt="Grad-CAM heatmap overlay"
-                              className="max-h-64 mx-auto rounded-lg shadow-md"
-                            />
-                            <p className="text-xs text-muted-foreground text-center">
-                              Warmer colors show the regions that most influenced the prediction.
-                            </p>
-                          </div>
-                        ) : (
-                          <Button
-                            variant="outline"
-                            className="w-full"
-                            onClick={handleShowHeatmap}
-                            disabled={heatmapLoading}
-                          >
-                            {heatmapLoading ? (
-                              <>
-                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                Generating heatmap...
-                              </>
-                            ) : (
-                              <>
-                                <Flame className="w-4 h-4 mr-2" />
-                                Show Grad-CAM Explanation
-                              </>
-                            )}
-                          </Button>
-                        )}
-                      </div>
+                    {comparison.agrees === false && <p className="text-xs text-[#7a5a12]">The two differ. Both are kept; neither replaces the other.</p>}
+                    {comparison.agrees === null && comparison.manual_grade === 4 && <p className="text-xs text-muted-foreground">Grade 4 (degenerate) is outside both answers, so they are not compared.</p>}
+                    {comparison.ai_assessments.length > 1 && (
+                      <details className="text-xs">
+                        <summary className="cursor-pointer text-muted-foreground">{comparison.ai_assessments.length} assessments on record</summary>
+                        <ul className="mt-2 space-y-1">
+                          {comparison.ai_assessments.map((a) => (
+                            <li key={a.assessment_id} className="text-muted-foreground">
+                              {a.answer ? ANSWER_WORD[a.answer] : `Grade ${a.predicted_grade}`} · {pct(a.confidence)} · {a.model_version.slice(0, 40)}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
                     )}
+                  </div>
+                )}
 
-                    {savedNotice && (
-                      <p className="rounded-lg bg-[rgba(148, 169, 190,0.16)] px-3 py-2 text-xs text-[#3F4758]">
-                        {savedNotice}
-                      </p>
-                    )}
-
-                    {comparison && (
-                      <div className="rounded-lg border border-[var(--border)] p-4 space-y-3">
-                        <p className="text-sm font-semibold">
-                          Embryo E-{comparison.embryo_id}
-                        </p>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                              Manual Grade
-                            </p>
-                            <p className="text-xl font-bold">
-                              {comparison.manual_grade ?? "Not graded"}
-                            </p>
-                            <p className="text-xs text-muted-foreground">Embryologist</p>
-                          </div>
-                          <div>
-                            <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                              AI Assessment
-                            </p>
-                            <p className="text-xl font-bold">
-                              {comparison.latest_ai_grade ?? "—"}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {comparison.ai_assessments[0]?.model_name ?? ""}
-                            </p>
-                          </div>
-                        </div>
-
-                        {comparison.agrees === false && (
-                          <p className="text-xs text-[#7a5a12]">
-                            The two assessments differ. Both are kept; neither replaces the
-                            other.
-                          </p>
-                        )}
-
-                        {comparison.ai_assessments.length > 1 && (
-                          <details className="text-xs">
-                            <summary className="cursor-pointer text-muted-foreground">
-                              {comparison.ai_assessments.length} assessments on record
-                            </summary>
-                            <ul className="mt-2 space-y-1">
-                              {comparison.ai_assessments.map((a) => (
-                                <li key={a.assessment_id} className="text-muted-foreground">
-                                  Grade {a.predicted_grade} · {(a.confidence * 100).toFixed(0)}% ·{" "}
-                                  {a.model_version.slice(0, 19)}
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="space-y-1 border-t border-[var(--border)] pt-3">
-                      {gradeResult.caveats.map((c, i) => (
-                        <p key={i} className="text-xs text-muted-foreground italic">
-                          {c}
-                        </p>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              ) : (
-                <Card className="h-full flex items-center justify-center min-h-[300px]">
-                  <CardContent className="text-center text-muted-foreground py-16">
-                    <Sparkles className="w-16 h-16 mx-auto mb-4 opacity-20" />
-                    {gradeUnavailable ? (
-                      <div role="status" className="text-[#7a5a12]">
-                        <p className="text-lg font-medium">Grading is not available here yet</p>
-                        <p className="text-sm mt-1">
-                          The grade classifier isn't trained in this environment. An administrator
-                          needs to run `python -m ml.grading.train_real_grading` before this tool can
-                          return predictions.
-                        </p>
-                      </div>
-                    ) : (
-                      <>
-                        <p className="text-lg font-medium">No prediction yet</p>
-                        <p className="text-sm mt-1">
-                          Upload an embryo image and click "Predict Grade" for an AI grade estimate
-                        </p>
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
+                <ul className="space-y-1 border-t border-[var(--border)] pt-3">
+                  {result.caveats.map((c, i) => <li key={i} className="text-xs text-muted-foreground">{c}</li>)}
+                </ul>
+                <p className="text-[11px] text-muted-foreground">Model {result.model_version}</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card className="flex h-full min-h-[300px] items-center justify-center">
+              <CardContent className="py-16 text-center text-muted-foreground">
+                <Sparkles className="mx-auto mb-4 h-16 w-16 opacity-20" />
+                {unavailable ? (
+                  <div role="status" className="text-[#7a5a12]">
+                    <p className="text-lg font-medium">Grading is not available here</p>
+                    <p className="mt-1 text-sm">{unavailable}</p>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-lg font-medium">No result yet</p>
+                    <p className="mt-1 text-sm">Choose an image and press "Grade the image".</p>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>

@@ -13,6 +13,7 @@ are the restored classifier endpoints, now backed by a real trained model
 """
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -46,9 +47,9 @@ class GradePredictionResponse(BaseModel):
             "Experimental decision support, not a diagnosis. Trained on a small "
             "published dataset (Rocha et al. 2017, 479 images), not on Ovulite's "
             "own farm images.",
-            "Cross-validated accuracy 0.587. The three embryologists who produced "
-            "the labels agree unanimously on only 58.7% of these images "
-            "(pairwise kappa 0.411-0.727), so that is the ceiling, not a shortfall.",
+            "The three embryologists who produced the labels agree unanimously on "
+            "58.7% of these images (pairs agree 61 to 82%, kappa 0.411-0.727). The "
+            "label needs only two of them, so this is not an upper limit on accuracy.",
             "Does not replace the embryologist's grade. Both are recorded; a "
             "disagreement between them is information, not an error.",
         ]
@@ -79,6 +80,61 @@ class ImageUploadResponse(BaseModel):
     height_px: int | None = None
 
 
+# ── Option A: poor against usable (DEC-107 step 14; ml/grading/option_a.py) ──────────────────────────────────────────
+
+class AnswerProbability(BaseModel):
+    """The model's probability for one of the two answers."""
+    answer: Literal["usable", "poor"]
+    label: str
+    probability: float = Field(..., ge=0, le=1)
+
+
+class GraderEvaluation(BaseModel):
+    """What the recorded test of the installed model showed (AIG-2: never written by hand, read from its metadata)."""
+    question: str
+    tested_correct: int
+    tested_n: int
+    tested_accuracy: float
+    tested_interval: list[float]
+    always_usable: float
+    beats_always_usable: bool
+    poor_found: int
+    poor_n: int
+    usable_found: int
+    usable_n: int
+    low_confidence_below: float
+    low_confidence_correct: int
+    low_confidence_n: int
+    three_grade_correct: int
+    three_grade_n: int
+    three_grade_interval: list[float]
+    trained_on: str
+    species: str
+    label_source: str
+    images: int
+    fitted_on: int
+    chosen: str
+    locked_history: str
+    trained_at: str
+
+
+class PoorUsableResponse(BaseModel):
+    """Option A's answer for one image, with the figures its own test gave (FR6.4, FR6.10, AIG-1, AIG-8)."""
+    model_config = ConfigDict(protected_namespaces=())
+
+    question: Literal["poor_vs_usable"] = "poor_vs_usable"
+    answer: Literal["usable", "poor"]
+    answer_label: str
+    probability: float = Field(..., ge=0, le=1, description="The model's probability for its own answer")
+    probabilities: list[AnswerProbability]
+    low_confidence: bool
+    model_type: str = "option_a_poor_vs_usable"
+    model_version: str
+    heatmap_available: bool = False
+    evaluation: GraderEvaluation
+    caveats: list[str]
+
+
 class GradingModelInfo(BaseModel):
     """Info about the grader that POST /grade/embryo serves."""
     model_type: str
@@ -86,6 +142,9 @@ class GradingModelInfo(BaseModel):
     trained: bool
     n_test_cases: int | None = None
     timestamp: str | None = None
+    # What it answers and its recorded test, so the screen can say so before grading (FR6.10).
+    question: str | None = None
+    evaluation: "GraderEvaluation | None" = None
 
 
 class EmbryoAIAssessmentResponse(BaseModel):
@@ -97,9 +156,11 @@ class EmbryoAIAssessmentResponse(BaseModel):
     embryo_id: int | None = None
     model_name: str
     model_version: str
-    predicted_grade: int
+    # A grade, or for option A an answer, poor or usable (migration 036): exactly one of the two.
+    predicted_grade: int | None = None
+    answer: str | None = None
     confidence: float
-    probabilities: list[GradeProbability] | None = None
+    probabilities: list[GradeProbability] | list[AnswerProbability] | None = None
     image_sha256: str | None = None
     assessed_at: datetime | None = None
 
@@ -115,6 +176,7 @@ class EmbryoGradeComparison(BaseModel):
     manual_grade: int | None = Field(None, description="embryos.grade — the embryologist's")
     ai_assessments: list[EmbryoAIAssessmentResponse]
     latest_ai_grade: int | None = None
+    latest_ai_answer: str | None = Field(None, description="poor or usable, from option A")
     agrees: bool | None = Field(
         None, description="null when either grade is missing"
     )

@@ -1,7 +1,8 @@
 """Embryo grading API endpoints.
 
 Provides:
-- POST /grade/embryo — upload image → Grade 1/2/3 prediction (real trained classifier)
+- POST /grade/embryo — upload image → poor or usable (option A, DEC-107 step 14: ml/grading/option_a.py), with the
+  figures of the installed model's own recorded test
 - POST /grade/embryo-with-heatmap — same, plus a Grad-CAM visual explanation
 - GET  /grade/model-info — metadata of the grader that POST /grade/embryo serves
 - POST /grade/upload — upload and store an embryo image
@@ -38,6 +39,7 @@ from app.schemas.grading import (
     GradePredictionWithHeatmapResponse,
     GradingModelInfo,
     ImageUploadResponse,
+    PoorUsableResponse,
 )
 
 from ml.grading.morphometrics import BlastocystNotFound
@@ -55,7 +57,13 @@ _MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10MB
 
 def _unavailable_reason(error: Exception) -> str:
     """Why a model cannot be used, in fixed words: the exception itself names server paths (SEC-18)."""
-    return "its software dependencies are not installed" if isinstance(error, ImportError) else "no trained model is installed"
+    from ml.grading.option_a import ModelMismatch
+
+    if isinstance(error, ImportError):
+        return "its software cannot run on this server"
+    if isinstance(error, ModelMismatch):
+        return "the installed model does not match its recorded evaluation"
+    return "no trained model is installed"
 
 
 def _model_unavailable(model: str, error: Exception) -> HTTPException:
@@ -109,6 +117,30 @@ def _get_tabular_classifier():
     return get_tabular_classifier()
 
 
+def _get_option_a():
+    """The poor-or-usable grader (option A), with its recorded evaluation. Raises when it cannot be used."""
+    from ml.grading.option_a import get_option_a_classifier
+
+    return get_option_a_classifier()
+
+
+def _caveats(evaluation: dict) -> list[str]:
+    """What the answer is and is not, from the installed model's own figures (AIG-1, AIG-2, AIG-8, FR6.10)."""
+    lo, hi = evaluation["tested_interval"]
+    lo3, hi3 = evaluation["three_grade_interval"]
+    return [
+        "Decision support, not a diagnosis. It answers poor (grade 3) or usable (grade 1 or 2), not a grade; "
+        "whether grades 1 and 2 are both usable is still for the vet team to confirm.",
+        f"Trained and tested on a published set of expert-graded {evaluation['species']} blastocyst images "
+        "(Rocha et al. 2017), not on this programme's embryos or microscope: how it does on them is not known yet.",
+        f"Tested once on {evaluation['tested_n']} images it had not seen: {evaluation['tested_correct']} right "
+        f"({evaluation['tested_accuracy']:.0%}, 95% range {lo:.0%} to {hi:.0%}); always answering usable would "
+        f"have been right {evaluation['always_usable']:.0%}. On three grades the same measurements gave "
+        f"{evaluation['three_grade_correct']} of {evaluation['three_grade_n']} ({lo3:.0%} to {hi3:.0%}).",
+        "It never changes the embryologist's grade; both are kept.",
+    ]
+
+
 def _get_grade_classifier():
     """Lazy-load the singleton grade classifier. Raises on failure (no fake fallback)."""
     from ml.grading.grade_classifier import get_grade_classifier
@@ -116,26 +148,33 @@ def _get_grade_classifier():
     return get_grade_classifier()
 
 
-@router.post("/embryo", response_model=GradePredictionResponse)
+@router.post("/embryo", response_model=PoorUsableResponse)
 async def grade_embryo(
-    image: UploadFile = File(..., description="Embryo image (any file format)"),
+    image: UploadFile = File(..., description="Embryo image (JPEG or PNG, at most 10 MB)"),
     _current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),  # grading is lab work (DEC-82)
 ):
-    """Predict embryo grade (1/2/3) for an uploaded image.
-
-    Backed by a real trained classifier (ml/grading/train_real_grading.py)
-    using the verified Rocha et al. 2017 grade labels — see
-    GradePredictionResponse.caveats for scope and limitations.
-    """
+    """Poor or usable for an uploaded blastocyst image (option A, DEC-107 step 14), with the installed model's own
+    test figures. Decision support: it never writes the embryo's grade."""
     raw_image_bytes = await image.read()
-    # Validate (size, decodability) but measure the original pixels. The
-    # sanitised re-encode is for storage; putting it before the measurement
-    # flipped the grade on 3 of 39 test images.
+    # Validate (size, decodability) but measure the original pixels. The sanitised re-encode is for storage;
+    # putting it before the measurement flipped the grade on 3 of 39 test images.
     _validate_and_normalize_image(raw_image_bytes)
+    classifier, result = _answer(raw_image_bytes)
+    evaluation = classifier.evaluation()
+    return PoorUsableResponse(
+        answer=result["answer"], answer_label=result["answer_label"], probability=result["probability"],
+        probabilities=result["probabilities"], low_confidence=result["low_confidence"],
+        model_version=classifier.version, evaluation=evaluation, caveats=_caveats(evaluation),
+    )
+
+
+def _answer(image_bytes: bytes):
+    """The installed option A grader and its answer for these bytes, or the fixed refusal."""
+    from ml.grading.option_a import ModelMismatch
 
     try:
-        classifier = _get_tabular_classifier()
-        result = classifier.predict(raw_image_bytes)
+        classifier = _get_option_a()
+        return classifier, classifier.predict(image_bytes)
     except BlastocystNotFound as e:
         # A specific, actionable failure: the framing is wrong, not the model.
         raise HTTPException(
@@ -143,23 +182,11 @@ async def grade_embryo(
             f"No blastocyst could be located in this image ({e}). It should show a "
             "single, roughly centred embryo filling a good part of the frame.",
         )
-    except (FileNotFoundError, ImportError) as e:
-        raise _model_unavailable("Embryo grade classifier", e)
+    except (FileNotFoundError, ImportError, ModelMismatch) as e:
+        raise _model_unavailable("Embryo grader", e)
     except Exception:
-        logger.exception("Grade prediction failed")
-        raise HTTPException(500, "Grade prediction failed; the details are in the server log")
-
-    return GradePredictionResponse(
-        predicted_grade=result["predicted_grade"],
-        predicted_label=result["predicted_label"],
-        confidence=result["confidence"],
-        probabilities=result["probabilities"],
-        model_type="morphometric_tabular_grade_classifier",
-        model_version=classifier.version,
-        # Grad-CAM belongs to the CNN. This model explains itself through named
-        # morphometrics instead, so promising a heatmap here would be a lie.
-        heatmap_available=False,
-    )
+        logger.exception("Grading failed")
+        raise HTTPException(500, "Grading failed; the details are in the server log")
 
 
 @router.post("/embryo-with-heatmap", response_model=GradePredictionWithHeatmapResponse)
@@ -195,17 +222,19 @@ async def grade_embryo_with_heatmap(
 
 @router.get("/model-info", response_model=GradingModelInfo)
 async def grading_model_info(_current_user: User = Depends(get_current_user)):
-    """Describe the model that POST /grade/embryo actually serves.
+    """Describe the model that POST /grade/embryo actually serves, with its recorded test (FR6.10, AIG-2).
 
-    This once reported a similarity index that graded nothing. Naming the wrong
-    model here is how one model's metrics end up attributed to another.
-    """
+    This once reported a similarity index that graded nothing. Naming the wrong model here is how one model's
+    metrics end up attributed to another; the figures come from the installed model's own metadata, whose
+    checksum must match the model file."""
+    from ml.grading.option_a import ModelMismatch
+
     try:
-        classifier = _get_tabular_classifier()
-    except (FileNotFoundError, ImportError) as exc:
+        classifier = _get_option_a()
+    except (FileNotFoundError, ImportError, ModelMismatch) as exc:
         logger.warning("Grading model info: %s", exc)
         return GradingModelInfo(
-            model_type=f"morphometric tabular grader (unavailable: {_unavailable_reason(exc)})",
+            model_type=f"poor-or-usable grader (unavailable: {_unavailable_reason(exc)})",
             backbone="none",
             trained=False,
             n_test_cases=None,
@@ -215,19 +244,16 @@ async def grading_model_info(_current_user: User = Depends(get_current_user)):
         logger.exception("Failed to get grading model info")
         raise HTTPException(500, "Grading model information could not be read; the details are in the server log")
 
-    summary = classifier.accuracy_summary()
-    cv = summary.get("cv_accuracy")
+    evaluation = classifier.evaluation()
+    chosen = evaluation["chosen"].split(". ", 1)[-1]
     return GradingModelInfo(
-        model_type=(
-            f"morphometric tabular grader ({classifier.selected_model}); "
-            f"cross-validated accuracy {cv:.3f} against a human-agreement "
-            "ceiling of 0.587" if cv is not None
-            else f"morphometric tabular grader ({classifier.selected_model})"
-        ),
-        backbone="ml/grading/morphometrics.py — Hough + watershed + GLCM, 36 features",
+        model_type=f"poor against usable (option A): {chosen}",
+        backbone="36 measurements of the image (ml/grading/morphometrics.py)",
         trained=True,
-        n_test_cases=summary.get("n_test"),
+        n_test_cases=evaluation["tested_n"],
         timestamp=classifier.version,
+        question=evaluation["question"],
+        evaluation=evaluation,
     )
 
 
@@ -324,29 +350,16 @@ async def grade_and_record(
 
     raw_image_bytes = await image.read()
     _validate_and_normalize_image(raw_image_bytes)
-
-    try:
-        classifier = _get_tabular_classifier()
-        result = classifier.predict(raw_image_bytes)
-    except BlastocystNotFound as e:
-        raise HTTPException(
-            422,
-            f"No blastocyst could be located in this image ({e}). It should show a "
-            "single, roughly centred embryo filling a good part of the frame.",
-        )
-    except (FileNotFoundError, ImportError) as e:
-        raise _model_unavailable("Embryo grade classifier", e)
-    except Exception:
-        logger.exception("Grade prediction failed")
-        raise HTTPException(500, "Grade prediction failed; the details are in the server log")
+    classifier, result = _answer(raw_image_bytes)
 
     assessment = EmbryoAIAssessment(
         organization_id=current_user.organization_id,
         embryo_id=embryo_id,
-        model_name="morphometric_tabular_grade_classifier",
+        model_name="option_a_poor_vs_usable",
         model_version=classifier.version,
-        predicted_grade=result["predicted_grade"],
-        confidence=result["confidence"],
+        predicted_grade=None,  # option A answers poor or usable, not a grade (migration 036)
+        answer=result["answer"],
+        confidence=result["probability"],
         probabilities=result["probabilities"],
         features=result["features"],
         image_sha256=hashlib.sha256(raw_image_bytes).hexdigest(),
@@ -389,11 +402,19 @@ async def embryo_grade_comparison(
         .order_by(EmbryoAIAssessment.assessed_at.desc())
         .all()
     )
-    latest = assessments[0].predicted_grade if assessments else None
+    latest = assessments[0] if assessments else None
+    agrees = None
+    if latest is not None and latest.answer is not None:
+        # Poor is grade 3, usable grade 1 or 2; a degenerate grade 4 or no grade is no comparison.
+        manual = {1: "usable", 2: "usable", 3: "poor"}.get(embryo.grade)
+        agrees = None if manual is None else manual == latest.answer
+    elif latest is not None and latest.predicted_grade is not None and embryo.grade is not None:
+        agrees = latest.predicted_grade == embryo.grade
     return EmbryoGradeComparison(
         embryo_id=embryo_id,
         manual_grade=embryo.grade,
         ai_assessments=assessments,
-        latest_ai_grade=latest,
-        agrees=None if (latest is None or embryo.grade is None) else latest == embryo.grade,
+        latest_ai_grade=latest.predicted_grade if latest else None,
+        latest_ai_answer=latest.answer if latest else None,
+        agrees=agrees,
     )

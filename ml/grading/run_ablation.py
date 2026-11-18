@@ -103,7 +103,7 @@ def main() -> None:
         )
     print("=" * 96)
     print("Majority-class baseline accuracy = 0.403 (Grade 3 is 29/72 of the test split).")
-    print("Human ceiling: three raters agree unanimously on 58.7%; pairwise kappa 0.411-0.727.")
+    print("Label noise: " + "the three graders agree unanimously on 58.7% of these images (pairs agree 61 to 82%, kappa 0.411-0.727); the label needs only two of them, so 58.7% is not an upper limit on accuracy, only a sign of how noisy the label is" + ".")
     print(f"\nwritten: {out}")
 
 

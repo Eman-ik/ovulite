@@ -35,10 +35,10 @@ def assert_clean(text: str) -> None:
 
 @pytest.mark.parametrize("error,reason", [
     (FileNotFoundError(SECRET), "no trained model is installed"),
-    (ImportError(SECRET), "its software dependencies are not installed"),
+    (ImportError(SECRET), "its software cannot run on this server"),
 ])
 def test_grading_model_info_says_why_without_the_path(client, auth_headers, monkeypatch, error, reason):
-    monkeypatch.setattr(grading, "_get_tabular_classifier", raises(error))
+    monkeypatch.setattr(grading, "_get_option_a", raises(error))
     response = client.get("/grade/model-info", headers=auth_headers)
     assert response.status_code == 200
     assert response.json()["trained"] is False
@@ -47,7 +47,7 @@ def test_grading_model_info_says_why_without_the_path(client, auth_headers, monk
 
 
 @pytest.mark.parametrize("path,loader", [
-    ("/grade/embryo", "_get_tabular_classifier"),
+    ("/grade/embryo", "_get_option_a"),
     ("/grade/embryo-with-heatmap", "_get_grade_classifier"),
 ])
 @pytest.mark.parametrize("error,status", [

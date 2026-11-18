@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.11, 18 November 2026 |
+| **Version** | 1.12, 18 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -221,8 +221,11 @@ Then start the backend with `LITERATURE_RAG_ENABLED=true` and `LITERATURE_GENERA
 
 ## 9. Optional: grading images and measurements
 
-Nothing here is needed to run the application: **no grading model is installed, and that work is on hold** (DEC-78).
-The grading screen says so. This is only for repeating the evaluation in the
+Since 18 November the grader answers poor or usable (option A, DEC-107 step 14). Its model lives in
+`ml/artifacts/grading/option_a_v1/`, which git ignores: it was trained once by `python -m ml.grading.train_option_a`
+(which refuses a second run) in the demo stack's Linux image, with this folder mounted, because Smart App Control
+blocked scikit-image here at the time. Grading an image needs the images only to test; serving needs scikit-image.
+The commands below are for repeating the evaluation in the
 [dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md).
 
 ```bash

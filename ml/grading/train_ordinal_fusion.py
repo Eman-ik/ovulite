@@ -9,13 +9,12 @@ freezing policy — so any difference is attributable:
 1. CORAL ordinal loss instead of cross-entropy (see ``ml/grading/ordinal.py``).
 2. Late fusion of the 36 published morphometric variables.
 
-Honest ceiling
---------------
-The label is the modal grade of three embryologists who agree unanimously on
-only 58.7% of these images, with pairwise Cohen's kappa 0.411-0.727 (raw
-agreement 61.2-82.0%). A classifier cannot reliably exceed the agreement of the
-people defining its target. Treat anything approaching ~75% as at the ceiling,
-not as headroom, and report the kappa alongside the accuracy.
+Label noise
+-----------
+The label is the modal grade of three embryologists. All three agree on 58.7% of
+these images, pairs on 61.2-82.0% (Cohen's kappa 0.411-0.727). The label needs
+only two of them, so 58.7% is not an upper limit on accuracy (an earlier note
+here called it a ceiling); report the kappa alongside the accuracy.
 
 Leakage
 -------
@@ -275,9 +274,7 @@ def train(
             "license": "CC0 (data), CC-BY 4.0 (article)",
         },
         "caveats": [
-            "The label is the modal grade of three embryologists who agree unanimously on "
-            "only 58.7% of these images (pairwise Cohen's kappa 0.411-0.727). That agreement "
-            "is the ceiling; quote it whenever quoting accuracy.",
+            "The label is the modal grade of three embryologists; the three graders agree unanimously on 58.7% of these images (pairs agree 61 to 82%, kappa 0.411-0.727); the label needs only two of them, so 58.7% is not an upper limit on accuracy, only a sign of how noisy the label is.",
             "482 images is small. Treat these metrics as indicative, not as a substitute for "
             "prospective validation on Ovulite's own embryo images.",
             "No ET-record linkage exists for this external image set, so no donor, technician "
@@ -318,7 +315,7 @@ def main() -> None:
     print(f"{'adjacent accuracy':<22}{m['adjacent_accuracy']:>16.3f}{'n/a':>16}")
     print(f"{'off-by-two errors':<22}{m['off_by_two']:>16d}{'n/a':>16}")
     print("=" * 62)
-    print("Human ceiling: raters agree unanimously on 58.7%; pairwise kappa 0.411-0.727.")
+    print("Label noise: " + "the three graders agree unanimously on 58.7% of these images (pairs agree 61 to 82%, kappa 0.411-0.727); the label needs only two of them, so 58.7% is not an upper limit on accuracy, only a sign of how noisy the label is" + ".")
 
 
 if __name__ == "__main__":

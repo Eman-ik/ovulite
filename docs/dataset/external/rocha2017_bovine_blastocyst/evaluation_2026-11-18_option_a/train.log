@@ -1,0 +1,11 @@
+20 images measured again: the stored measurements match
+choosing on 407 images (0.405 poor); 72 locked
+  0.776 +/- 0.033  a. three-grade SVM C=1, read as poor against usable
+  0.778 +/- 0.038  b. SVM C=1 trained for poor against usable
+  0.762 +/- 0.038  c. SVM C=3 trained for poor against usable
+  0.763 +/- 0.037  d. logistic regression C=1 trained for poor against usable
+CHOSEN: b. SVM C=1 trained for poor against usable
+shuffled labels: 0.592 (always 'usable' on the 407: 0.595)
+out of fold on the 407: {'accuracy': 0.7788697788697788, 'low_confidence_share': 0.14250614250614252, 'low_confidence_correct': 37, 'low_confidence_n': 58, 'confident_correct': 280, 'confident_n': 349}
+LOCKED TEST: 61/72 = 0.847, 95% range 0.747-0.912; always 'usable' 0.597; poor found 23/29, usable found 38/43
+installed /work/ml/artifacts/grading/option_a_v1/model.joblib (sha256 6efd27bc03c5d470); results in /work/docs/dataset/external/rocha2017_bovine_blastocyst/evaluation_2026-11-18_option_a
