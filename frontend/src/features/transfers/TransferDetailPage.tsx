@@ -92,10 +92,12 @@ export default function TransferDetailPage() {
   const checks = useMemo<CheckRow[]>(() => {
     if (t) return buildCheckRows(t, chain.data?.checks);
     if (!c) return [];
-    // Without the full record, PC1 comes from the case view.
+    // Without the full record, PC1 comes from the case view, unless the check log already holds it (DEC-107 step 16).
+    const logged = chain.data?.checks ?? [];
+    const inLog = Boolean(c.ultrasound_date) && logged.some((k) => k.check_date === c.ultrasound_date && k.result === c.actual_result);
     return [
-      { key: `${tid}-pc1`, transferId: tid, etNumber: c.et_number ?? null, etDate: c.case_date, label: "PC1", date: c.ultrasound_date, daysAfterEt: daysBetween(c.case_date, c.ultrasound_date), result: c.actual_result, method: null, technician: null, notes: c.follow_up_notes, source: "Case record" },
-      ...buildCheckRows({ transfer_id: tid, et_number: c.et_number ?? null, et_date: c.case_date, pc1_result: null } as ETTransferDetail, chain.data?.checks).filter((r) => r.label !== "PC1"),
+      ...(inLog ? [] : [{ key: `${tid}-pc1`, transferId: tid, etNumber: c.et_number ?? null, etDate: c.case_date, label: "PC1", date: c.ultrasound_date, daysAfterEt: daysBetween(c.case_date, c.ultrasound_date), result: c.actual_result, method: null, technician: null, notes: c.follow_up_notes, source: "Case record" }]),
+      ...buildCheckRows({ transfer_id: tid, et_number: c.et_number ?? null, et_date: c.case_date, pc1_result: null } as ETTransferDetail, logged).filter((r) => r.label !== "PC1"),
     ];
   }, [t, c, chain.data, tid]);
 

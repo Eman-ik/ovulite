@@ -121,7 +121,7 @@ export default function IntelligencePanel() {
               These are model outputs, not results.
             </p>
             {summary.high_risk_total === 0 ? (
-              <p className="text-sm dash-muted opacity-70">No transfer banded High is waiting for a first check.</p>
+              <p className="text-sm dash-muted">No transfer banded High is waiting for a first check.</p>
             ) : (
               <>
                 <ul className="space-y-1.5">

@@ -45,12 +45,10 @@ export default function ActivePipelineTable({
             <tr key={`${r.stage}-${r.entity_id}`} className="border-b border-[var(--border)] last:border-0">
               <td className="py-2.5 pr-3">
                 <span
-                  className="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium"
-                  style={{
-                    background: `${STAGE_COLOR[r.stage]}22`,
-                    color: STAGE_COLOR[r.stage],
-                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-[#2E3645]"
+                  style={{ background: `${STAGE_COLOR[r.stage]}33` }}
                 >
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: STAGE_COLOR[r.stage] }} />
                   {STAGE_LABEL[r.stage]}
                 </span>
               </td>

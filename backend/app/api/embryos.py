@@ -100,6 +100,10 @@ def create_embryo(
     values["opu_id"], values["ivf_batch_id"] = _resolve_lab_links(
         db, current_user.organization_id, values["opu_id"], values["ivf_batch_id"]
     )
+    # BR3.4 (DEC-107 step 16): the donor, sire and OPU date come from the IVF batch; one that disagrees is refused.
+    from app.services import embryo_lineage
+
+    embryo_lineage.check(db, values, fill=True)
     check_status_change(SimpleNamespace(status=None), values.get("status"))
     e = Embryo(**values, organization_id=current_user.organization_id)
     check_freezing_date(db, e)
@@ -129,6 +133,12 @@ def update_embryo(
             db, current_user.organization_id,
             values.get("opu_id", e.opu_id), values.get("ivf_batch_id", e.ivf_batch_id),
         )
+    from app.services import embryo_lineage
+
+    if any(field in values for field in ("ivf_batch_id", *embryo_lineage.LINEAGE_FIELDS)):
+        # The lineage as the record would stand after this update (BR3.4); nothing unasked is filled in.
+        standing = {field: getattr(e, field) for field in ("ivf_batch_id", *embryo_lineage.LINEAGE_FIELDS)}
+        embryo_lineage.check(db, {**standing, **values}, fill=False)
     if "status" in values:
         check_status_change(e, values["status"])
     note_corrections(db, e, values, reason, current_user)

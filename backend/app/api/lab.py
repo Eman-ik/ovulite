@@ -13,7 +13,10 @@ than presenting such a rate as if it covered everything.
 
 from datetime import date, timedelta
 
+from typing import Literal, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
@@ -30,6 +33,7 @@ from app.models.opu_session import OPUSession
 from app.models.opu_session_donor import OPUSessionDonor
 from app.models.technician import Technician
 from app.models.user import User
+from app.schemas.embryo import EmbryoResponse
 from app.schemas.lab import (
     EmbryoObservationCreate,
     EmbryoObservationResponse,
@@ -742,3 +746,57 @@ def set_oocyte_grades(
     db.commit()
     db.refresh(session)
     return processing(opu_id, db, current_user)
+
+
+# ── Fresh embryos recorded from their IVF batch (SRS FR3.4, BR3.4; DEC-107 step 16) ─────────────────────────────
+
+class FreshEmbryo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    stage: int = Field(..., ge=1, le=9, description="IETS stage, 1 to 9")
+    grade: Optional[int] = Field(None, ge=1, le=4, description="IETS grade, 1 to 4")
+    status: Literal["In Culture", "Transferable", "Discarded"] = "In Culture"
+    discarded_reason: Optional[str] = Field(None, max_length=500)
+    notes: Optional[str] = Field(None, max_length=500)
+
+
+class FreshEmbryos(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    embryos: list[FreshEmbryo] = Field(..., min_length=1, max_length=50)
+
+
+@router.post("/ivf-batches/{ivf_batch_id}/embryos", response_model=list[EmbryoResponse],
+             status_code=status.HTTP_201_CREATED)
+def record_fresh_embryos(
+    ivf_batch_id: int,
+    payload: FreshEmbryos,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
+):
+    """Record the fresh embryos of one IVF batch, each with its stage, grade and status, by hand (FR3.4; the owner's
+    choice of 18 November: no camera). Each inherits the batch's OPU session, donor, sire and OPU date (BR3.4); an
+    embryo of a pooled session has mixed lineage and no single donor. A degenerate grade 4 embryo is not
+    Transferable; a discarded one needs its reason."""
+    from app.services.embryo_lineage import lineage_of
+
+    batch = db.query(IVFBatch).filter(IVFBatch.ivf_batch_id == ivf_batch_id,
+                                      IVFBatch.organization_id == current_user.organization_id).first()
+    if batch is None:
+        raise HTTPException(404, "IVF batch not found")
+    lineage = lineage_of(db, batch)
+    recorded = []
+    for number, item in enumerate(payload.embryos, 1):
+        if item.grade == 4 and item.status == "Transferable":
+            raise HTTPException(422, f"Embryo {number}: a grade 4 embryo is degenerate (IETS) and not transferable.")
+        if item.status == "Discarded" and not (item.discarded_reason or "").strip():
+            raise HTTPException(422, f"Embryo {number}: give the reason it was discarded.")
+        recorded.append(Embryo(
+            organization_id=current_user.organization_id, ivf_batch_id=ivf_batch_id, opu_id=lineage["opu_id"],
+            donor_id=lineage["donor_id"], sire_id=lineage["sire_id"], opu_date=lineage["opu_date"],
+            stage=item.stage, grade=item.grade, fresh_or_frozen="Fresh", status=item.status,
+            discarded_reason=(item.discarded_reason or "").strip() or None, notes=item.notes,
+        ))
+    db.add_all(recorded)
+    db.commit()
+    for embryo in recorded:
+        db.refresh(embryo)
+    return recorded

@@ -8,10 +8,11 @@ import type { ETTransferDetail, PregnancyCheck } from "@/lib/types";
 import { etLabel } from "@/lib/etNumber";
 
 /**
- * Every pregnancy check for a transfer, one row each: PC1 and PC2 as recorded
- * on the transfer row, then any checks in the pregnancy-check log. Rows are
- * never merged or overwritten, so a later loss sits beside, not over, an
- * earlier positive result.
+ * Every pregnancy check for a transfer, one row each: the checks in the pregnancy-check log, and PC1 and PC2 as
+ * recorded on the transfer row when the log does not already hold them. The import copied each transfer's PC1 and PC2
+ * into the log, so 742 imported transfers showed their PC1 twice (DEC-107 step 16); a field row now shows only when
+ * no logged check has its date and result, as the case history reads them (backend app/services/case_history.py).
+ * Rows are never merged or overwritten, so a later loss sits beside, not over, an earlier positive result.
  */
 export interface CheckRow {
   key: string;
@@ -35,25 +36,31 @@ export function daysBetween(a: string | null | undefined, b: string | null | und
 }
 
 export function buildCheckRows(t: ETTransferDetail, logged: PregnancyCheck[] = []): CheckRow[] {
-  const rows: CheckRow[] = [
-    {
+  // A field already in the log: the same day and the same result, as readPregnancy() reads both.
+  const inLog = (date: string | null | undefined, result: string | null | undefined) =>
+    Boolean(date) && logged.some((c) => c.check_date === date && readPregnancy(c.result).label === readPregnancy(result).label);
+  const rows: CheckRow[] = [];
+  if (!logged.length || ((t.pc1_date || t.pc1_result) && !inLog(t.pc1_date, t.pc1_result))) {
+    rows.push({
       key: `${t.transfer_id}-pc1`, transferId: t.transfer_id, etNumber: t.et_number ?? null, etDate: t.et_date, label: "PC1", date: t.pc1_date ?? null,
       daysAfterEt: daysBetween(t.et_date, t.pc1_date), result: t.pc1_result, method: null, technician: null, notes: null, source: "Transfer record",
-    },
-  ];
-  if (t.pc2_result || t.pc2_date) {
+    });
+  }
+  if ((t.pc2_result || t.pc2_date) && !inLog(t.pc2_date, t.pc2_result)) {
     rows.push({
       key: `${t.transfer_id}-pc2`, transferId: t.transfer_id, etNumber: t.et_number ?? null, etDate: t.et_date, label: "PC2", date: t.pc2_date ?? null,
       daysAfterEt: daysBetween(t.et_date, t.pc2_date), result: t.pc2_result ?? null, method: null, technician: null, notes: null, source: "Transfer record",
     });
   }
-  for (const c of logged) {
+  const ordered = [...logged].sort((a, b) => (a.check_date < b.check_date ? -1 : a.check_date > b.check_date ? 1 : a.check_id - b.check_id));
+  ordered.forEach((c, i) => {
     rows.push({
-      key: `${t.transfer_id}-chk-${c.check_id}`, transferId: t.transfer_id, etNumber: t.et_number ?? null, etDate: t.et_date, label: "Follow-up check", date: c.check_date,
+      key: `${t.transfer_id}-chk-${c.check_id}`, transferId: t.transfer_id, etNumber: t.et_number ?? null, etDate: t.et_date,
+      label: `Check ${i + 1}`, date: c.check_date,
       daysAfterEt: c.days_post_transfer, result: c.result, method: c.method, technician: c.technician_name,
       notes: c.implausible_offset ? `Date looks implausible for this transfer.${c.notes ? ` ${c.notes}` : ""}` : c.notes, source: "Pregnancy check log",
     });
-  }
+  });
   return rows;
 }
 

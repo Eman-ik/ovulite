@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- The contrast check's known answers (e2e/contrast.mjs known): each line's ratio is stated in its data-ratio and its
+     expected verdict in data-expect. contrast_check.py must agree with every one before its page results count. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contrast: known answers</title>
+<style>
+  body { margin: 0; padding: 24px; font: 16px/1.4 Arial, sans-serif; background: #ffffff; }
+  p { margin: 0 0 14px; padding: 10px 14px; width: 560px; }
+  .grad { background: linear-gradient(90deg, #ffffff, #dcdcdc); }
+  .photo { background: repeating-linear-gradient(45deg, #2e3645 0 6px, #262d3a 6px 12px); }
+</style>
+</head>
+<body>
+  <p data-expect="pass" data-ratio="21.0" style="color:#000000">Black on white</p>
+  <p data-expect="pass" data-ratio="4.54" style="color:#767676">Grey 767676 on white, just passes</p>
+  <p data-expect="fail" data-ratio="4.48" style="color:#777777">Grey 777777 on white, just fails</p>
+  <p data-expect="fail" data-ratio="3.95" style="color:rgba(0,0,0,0.5)">Half-transparent black on white is 808080</p>
+  <p data-expect="pass" data-ratio="6.95" style="color:#ffffff;background:#9d3730">White on the danger red</p>
+  <p data-expect="fail" data-ratio="2.42" style="color:#ffffff;background:#94a9be">White on Substantia Grisea</p>
+  <p data-expect="pass" data-ratio="10.79" style="color:#333333" class="grad">Dark grey on a light gradient</p>
+  <p data-expect="fail" data-ratio="1.64" style="color:#bbbbbb" class="grad">Light grey on a light gradient</p>
+  <p data-expect="pass" data-ratio="11.39" style="color:#eaf1f1" class="photo">Light text on the dark sidebar's stripes</p>
+  <p data-expect="pass" data-ratio="3.03" style="color:#949494;font-size:24px">Large grey text passes at 3:1</p>
+  <p data-expect="fail" data-ratio="3.03" style="color:#949494;font-size:14px">Small grey text fails at 3:1</p>
+</body>
+</html>

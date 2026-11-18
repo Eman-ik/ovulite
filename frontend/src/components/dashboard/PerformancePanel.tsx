@@ -188,7 +188,7 @@ export default function PerformancePanel({
                       <td className="py-2.5 pr-3 dash-muted">{r.n_transfers}</td>
                       <td className="py-2.5 pr-3">
                         {r.insufficient_data ? (
-                          <span className="italic dash-muted opacity-70">insufficient data (n&lt;5)</span>
+                          <span className="italic dash-muted">insufficient data (n&lt;5)</span>
                         ) : (
                           <span className="font-semibold text-[var(--primary)]">{r.pregnancy_rate}%</span>
                         )}

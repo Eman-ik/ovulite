@@ -299,6 +299,47 @@ const endingList = () => evaluate(`document.querySelector('[aria-label="Storage 
 check("brings its storage end forward (asked why) and it is listed among those ending within 60 days (FR3.21)",
   await until(async () => new RegExp(`#${bankEmbryoId}[\\s\\S]*in 10 days`).test(await endingList()), 15000), await endingList());
 await shot("1b_embryologist_bank");
+// Fresh embryos by hand (SRS FR3.4, BR3.4; DEC-107 step 16): the lab enters each embryo's stage, grade and status on
+// its IVF batch; the server gives every one the batch's OPU session, donor, sire and OPU date. The session and batch
+// are made through the API (set-up); donor 1 and the first sire are imported records.
+const freshSire = (await api("GET", "/sires/?page_size=1", undefined, lab)).data?.items?.[0];
+const freshOpu = await api("POST", "/opu-sessions/", { donor_id: 1, opu_date: iso(-9) }, lab);
+// An IVF batch follows its IVM batch (the server refuses one without it).
+const freshIvm = await api("POST", `/lab/opu-sessions/${freshOpu.data?.opu_id}/ivm-batches`, { ivm_date: iso(-9) }, lab);
+const freshBatch = await api("POST", "/ivf-batches/", { opu_id: freshOpu.data?.opu_id, ivm_batch_id: freshIvm.data?.ivm_batch_id,
+  sire_id: freshSire?.sire_id, ivf_date: iso(-8) }, lab);
+check("sets up an OPU session, its IVM batch and an IVF batch (through the API)",
+  freshOpu.status === 201 && freshIvm.status === 201 && freshBatch.status === 201, `${freshOpu.status} ${freshIvm.status} ${freshBatch.status}`);
+await open(`/lab/batches/${freshBatch.data?.ivf_batch_id}`, /Record fresh embryos/);
+const lineageLine = () => evaluate(`document.querySelector('[data-lineage]')?.textContent ?? ''`);
+check("the batch's page shows the lineage its embryos will take, not a field to type it (FR3.4)",
+  Boolean(freshBatch.data?.opu_donor_tag && freshBatch.data?.sire_name) && await until(async () =>
+    (await lineageLine()).includes(`donor ${freshBatch.data.opu_donor_tag}`) && (await lineageLine()).includes(`sire ${freshBatch.data.sire_name}`), 10000),
+  await lineageLine());
+const rowField = (n, field) => `document.querySelectorAll('[data-field="${field}"]')[${n}]`;
+await setValue(rowField(0, "stage"), 7);
+await setValue(rowField(0, "grade"), 1);
+await setValue(rowField(0, "status"), "Transferable");
+await clickButton("/^Add another embryo$/");
+await until(async () => await evaluate(`document.querySelectorAll('[data-field="stage"]').length === 2`), 5000);
+await setValue(rowField(1, "grade"), 4);
+check("a degenerate embryo cannot be chosen as transferable on the form (DEC-113 proposed)",
+  await evaluate(`[...${rowField(1, "status")}.options].find((o) => o.value === 'Transferable')?.disabled === true`));
+await setValue(rowField(1, "status"), "Discarded");
+await until(async () => await evaluate(`!!${rowField(0, "reason")}`), 5000);
+await setValue(rowField(0, "reason"), "degenerate on day 7");
+await evaluate(`${byId("recordEmbryosBtn")}.click(); true`);
+check("records the two embryos from the form (FR3.4)", await waitText(/2 embryos recorded: #\d+, #\d+/, 10000));
+const freshIds = [...((await text()).match(/2 embryos recorded: (#\d+), (#\d+)/) ?? [])].slice(1).map((s) => Number(s.slice(1)));
+const freshRecords = await Promise.all(freshIds.map(async (id) => (await api("GET", `/embryos/${id}`, undefined, lab)).data));
+check("each embryo carries the batch's OPU session, donor, sire and OPU date, fresh, as entered (FR3.4, BR3.4)",
+  freshRecords.length === 2 && freshRecords.every((e) => e?.ivf_batch_id === freshBatch.data?.ivf_batch_id
+    && e?.opu_id === freshOpu.data?.opu_id && e?.donor_id === 1 && e?.sire_id === freshSire?.sire_id
+    && e?.opu_date === iso(-9) && e?.fresh_or_frozen === "Fresh")
+    && freshRecords[0]?.status === "Transferable" && freshRecords[1]?.status === "Discarded"
+    && freshRecords[1]?.discarded_reason === "degenerate on day 7",
+  JSON.stringify(freshRecords.map((e) => [e?.embryo_id, e?.donor_id, e?.sire_id, e?.opu_date, e?.status])));
+await shot("1b_embryologist_fresh_embryos");
 // The worklist for the laboratory: the transfer checks, but no inseminations, which the embryologist does not read.
 await open("/activity", /Pregnancy checks/);
 // The footer names the server's date once the worklist has arrived; read the page only then.
@@ -433,6 +474,14 @@ await clickButton("/^Record$/");
 const checks = await until(async () => ((await api("GET", `/vet/transfers/${saved?.transfer_id}/pregnancy-checks`)).data ?? []).length === 1, 10000);
 check("records the check, dated today, as Pregnant", checks);
 await shot("4_vet_check");
+// Each check once (DEC-107 step 16): recording the first check also writes the transfer's PC1 field, and the follow-up
+// table listed it twice, from the field and from the log (742 imported transfers showed PC1 twice).
+await open(`/transfers/${saved?.transfer_id}`, new RegExp(`ET ${etNumber}`));
+const checkRows = () => evaluate(`[...document.querySelectorAll('table')].find((t) => t.querySelector('caption')?.textContent === 'Pregnancy checks')?.querySelectorAll('tbody tr').length ?? -1`);
+await until(async () => (await checkRows()) > 0, 10000);
+const pc1Field = (await api("GET", `/transfers/${saved?.transfer_id}`)).data?.pc1_result;
+check("the follow-up lists the check once, though the transfer's PC1 field holds it too",
+  pc1Field === "Pregnant" && (await checkRows()) === 1, `PC1 field ${pc1Field}, rows ${await checkRows()}`);
 // The worklist (SRS FR4.12, FR4.21; DEC-107 step 10): every check due, from the server, by Appendix F's windows.
 await open("/activity", /Pregnancy checks/);
 await until(async () => await evaluate(`!![...document.querySelectorAll('input')].find((i) => i.placeholder === 'Search')`), 10000);

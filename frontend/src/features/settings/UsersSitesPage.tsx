@@ -1281,9 +1281,9 @@ function Banner({
   body?: string;
 }) {
   const styles = {
-    ok: "border-[rgba(148, 169, 190,0.34)] bg-[rgba(148, 169, 190,0.16)] text-[#3F4758]",
-    warn: "border-[rgba(122,90,18,0.28)] bg-[rgba(208,164,94,0.14)] text-[#7a5a12]",
-    error: "border-[rgba(157,55,48,0.28)] bg-[rgba(157,55,48,0.10)] text-[#9d3730]",
+    ok: "border-[rgba(148, 169, 190,0.34)] bg-[#eef2f6] text-[#3F4758]",
+    warn: "border-[rgba(122,90,18,0.28)] bg-[#f8f1e3] text-[#7a5a12]",
+    error: "border-[rgba(157,55,48,0.28)] bg-[#f7eceb] text-[#9d3730]",
   }[tone];
   return (
     <div className={`rounded-2xl border p-4 text-sm ${styles}`}>

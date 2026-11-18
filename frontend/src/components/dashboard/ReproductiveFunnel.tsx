@@ -58,13 +58,13 @@ export default function ReproductiveFunnel({
               <span className="text-[13px] font-medium dash-muted">{stage.name}</span>
               <span className="text-xs dash-muted sm:hidden">
                 {i === 0 ? null : stage.cohort_break ? (
-                  <span className="italic opacity-70">new cohort</span>
+                  <span className="italic">new cohort</span>
                 ) : stage.conversion_pct_from_previous !== null ? (
                   `${stage.conversion_pct_from_previous}%`
                 ) : stage.cohort_note ? (
-                  <span className="italic opacity-70">recorded only</span>
+                  <span className="italic">recorded only</span>
                 ) : (
-                  <span className="italic opacity-60">no data</span>
+                  <span className="italic">no data</span>
                 )}
               </span>
             </div>
@@ -89,15 +89,15 @@ export default function ReproductiveFunnel({
               {i === 0 ? (
                 <span>&nbsp;</span>
               ) : stage.cohort_break ? (
-                <span className="italic opacity-70" title={stage.cohort_note ?? undefined}>
+                <span className="italic" title={stage.cohort_note ?? undefined}>
                   new cohort
                 </span>
               ) : stage.conversion_pct_from_previous !== null ? (
                 <span>{stage.conversion_pct_from_previous}% of prior</span>
               ) : stage.cohort_note ? (
-                <span className="italic opacity-70" title={stage.cohort_note}>recorded only</span>
+                <span className="italic" title={stage.cohort_note}>recorded only</span>
               ) : (
-                <span className="italic opacity-60">no data</span>
+                <span className="italic">no data</span>
               )}
             </div>
           </div>
@@ -111,7 +111,7 @@ export default function ReproductiveFunnel({
       ))}
 
       {omitted.map((stage) => (
-        <div key={stage.name} className="flex flex-col gap-1.5 opacity-60 sm:flex-row sm:items-center sm:gap-4">
+        <div key={stage.name} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
           <div className="text-[13px] font-medium dash-muted sm:w-40 sm:shrink-0">{stage.name}</div>
           <div className="flex-1 rounded-xl border border-dashed border-[var(--border)] px-3 py-2 text-xs italic dash-muted">
             {stage.reason}

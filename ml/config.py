@@ -91,6 +91,27 @@ RISK_BANDS = {"low_max": 0.35, "high_min": 0.65}
 FEATURE_SCHEMA_VERSION = "pregnancy_features_v1.0"
 
 
+# The people's names for the model's inputs: the estimate's summary, its missing inputs and its out-of-range
+# reasons all use them (backend app/services/prediction_inputs.py imports this table; DEC-107 step 16).
+INPUT_LABELS = {
+    "cl_measure_mm": "CL size",
+    "embryo_stage": "embryo stage",
+    "fresh_or_frozen": "fresh or frozen",
+    "protocol_name": "protocol",
+    "heat_day": "heat day",
+    "embryo_grade": "embryo grade",
+    "cl_side": "CL side",
+    "bc_score": "body condition score",
+    "technician_name": "technician",
+    "donor_breed": "donor breed",
+    "semen_type": "semen type",
+    "donor_bw_epd": "donor birth-weight EPD",
+    "sire_bw_epd": "sire birth-weight EPD",
+    "days_opu_to_et": "days from OPU to transfer",
+    "customer_id": "client",
+}
+
+
 def get_risk_band(probability: float, thresholds: dict | None = None) -> str:
     """Return the risk band for a probability.
 

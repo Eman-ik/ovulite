@@ -1421,7 +1421,7 @@ const predictionPageStyles = `
     --pp-background: #EAF1F1;
     --pp-foreground: #2E3645;
     --pp-card: rgba(255,255,255,0.9);
-    --pp-muted: #5c7268;
+    --pp-muted: #3F4758;
     --pp-muted-bg: #EAF1F1;
     --pp-border: rgba(46, 54, 69, 0.1);
     --pp-primary: #2E3645;

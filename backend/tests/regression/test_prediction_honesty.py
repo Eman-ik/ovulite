@@ -69,7 +69,8 @@ def test_an_input_not_entered_is_not_an_unseen_category(client, auth_headers):
     assert result.status_code == 200, result.text
     assert not any("cl_side" in reason for reason in result.json()["ood_reasons"]), result.json()["ood_reasons"]
     unseen = _predict(client, auth_headers, {**body, "cl_side": "Middle"}).json()["ood_reasons"]
-    assert "Unseen cl_side category: Middle" in unseen
+    assert "CL side Middle does not appear in the training cases" in unseen  # in words (DEC-107 step 16)
+    assert not any("_" in reason for reason in unseen), unseen  # no internal names such as cl_side
 
 
 @pytest.fixture

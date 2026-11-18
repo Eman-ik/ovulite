@@ -54,7 +54,7 @@ export function PregnancyBadge({
       title={reading.recorded ? `Recorded as "${reading.recorded}"` : "No result recorded"}
     >
       {reading.label}
-      {showRecorded && differs && <span className="font-normal opacity-80">· recorded {reading.recorded}</span>}
+      {showRecorded && differs && <span className="font-normal">· recorded {reading.recorded}</span>}
     </StatusBadge>
   );
 }

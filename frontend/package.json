@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "e2e:walkthrough": "node e2e/walkthrough.mjs",
-    "e2e:journeys": "node e2e/journeys.mjs"
+    "e2e:journeys": "node e2e/journeys.mjs",
+    "check:controls": "node e2e/dead-controls.mjs"
   },
   "dependencies": {
     "@react-oauth/google": "^0.13.5",

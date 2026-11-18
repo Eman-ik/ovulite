@@ -92,7 +92,7 @@ function Diff({ value, bold, strike }: { value: number | null; bold?: boolean; s
   return (
     <span
       className={`${value > 0 ? "text-[#3F4758]" : "text-[#9d3730]"} ${bold ? "font-semibold" : ""} ${
-        strike ? "line-through decoration-[#9d3730]/50" : ""
+        strike ? "line-through decoration-[#9d3730] decoration-2" : ""
       }`}
     >
       {value > 0 ? "+" : ""}
@@ -313,10 +313,10 @@ export default function ResearchPage() {
                       </td>
 
                       {/* Pooled — struck through when the adjustment contradicts it. */}
-                      <td className={`py-3 pr-3 whitespace-nowrap ${r.confounded ? "opacity-45" : ""}`}>
+                      <td className="py-3 pr-3 whitespace-nowrap">
                         <Diff value={r.diff_vs_baseline_pp} strike={r.confounded} />
                       </td>
-                      <td className={`py-3 pr-4 ${r.confounded ? "opacity-45" : ""}`}>
+                      <td className="py-3 pr-4">
                         <PValue value={r.p_value} significant={r.significant_at_05} strike={r.confounded} />
                       </td>
 

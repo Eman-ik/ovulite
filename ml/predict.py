@@ -8,7 +8,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 
-from ml.config import ARTIFACTS_DIR, get_risk_band
+from ml.config import ARTIFACTS_DIR, INPUT_LABELS, get_risk_band
 
 logger = logging.getLogger(__name__)
 
@@ -203,12 +203,14 @@ class PregnancyPredictor:
         return sorted(rows, key=lambda row: abs(row["value"]), reverse=True)
 
     def _ood_reasons(self, X: np.ndarray, features: dict) -> list[str]:
+        """Why this case is unlike the training cases, in people's words (SRS FR5.7, AIG-6)."""
         reasons = []
         if self.reference_cases is not None:
             ref = np.asarray(self.reference_cases["X"], dtype=float)
             lower, upper = np.percentile(ref, [1, 99], axis=0)
             unusual = np.flatnonzero((X[0] < lower) | (X[0] > upper))
-            reasons.extend(f"{self.feature_names[i]} is outside the training reference range" for i in unusual[:5])
+            # In people's words (DEC-107 step 16): it read "bc_missing is outside the training reference range".
+            reasons.extend(_unusual_reason(self.feature_names[i], features) for i in unusual[:5])
         for name in ("cl_side", "fresh_or_frozen", "semen_type", "protocol_name", "technician_name", "donor_breed"):
             raw = features.get(name)
             if raw is None or str(raw).strip() in ("", "Unknown"):
@@ -216,7 +218,7 @@ class PregnancyPredictor:
             value = str(raw)
             known = self.encoder_map.get(f"{name}_categories", [])
             if value not in known:
-                reasons.append(f"Unseen {name} category: {value}")
+                reasons.append(f"{_label(name)} {value} does not appear in the training cases")
         return reasons
 
     def _similar_cases(self, X: np.ndarray, limit: int = 5) -> list[dict]:
@@ -313,6 +315,29 @@ class PregnancyPredictor:
 
 # Module-level singleton (lazy loaded)
 _predictor: PregnancyPredictor | None = None
+
+
+def _label(name: str) -> str:
+    """An input's name as people say it, with a capital: "CL size", "Body condition score"."""
+    label = INPUT_LABELS.get(name, name.replace("_", " "))
+    return label[:1].upper() + label[1:]
+
+
+def _unusual_reason(feature: str, features: dict) -> str:
+    """One model input outside the middle 98% of the training cases, said in words."""
+    if feature == "bc_missing":  # whether a body condition score was given: the unusual side is this case's side
+        given = features.get("bc_score")
+        if given is None or (isinstance(given, str) and given.strip() in ("", "Unknown")):
+            return "No body condition score entered, which was rare among the training cases"
+        return "A body condition score was entered, which was rare among the training cases"
+    if "__" in feature:  # one category of an input, such as donor_breed__Angus
+        base, category = feature.split("__", 1)
+        return f"{_label(base)} {category} was rare among the training cases"
+    raw = features.get(feature)
+    if raw is None or (isinstance(raw, str) and raw.strip() in ("", "Unknown")):
+        return f"{_label(feature)} not entered: the value used in its place is outside the range of the training cases"
+    shown = str(int(raw)) if isinstance(raw, float) and raw.is_integer() else str(raw)
+    return f"{_label(feature)} {shown} is outside the range of the training cases"
 
 
 def get_predictor(version: str | None = None) -> PregnancyPredictor:

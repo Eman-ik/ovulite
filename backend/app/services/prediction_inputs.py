@@ -14,23 +14,8 @@ from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
 
 # Every model input, in the order the screen shows them, with the words used for it.
-INPUT_LABELS = {
-    "cl_measure_mm": "CL size",
-    "embryo_stage": "embryo stage",
-    "fresh_or_frozen": "fresh or frozen",
-    "protocol_name": "protocol",
-    "heat_day": "heat day",
-    "embryo_grade": "embryo grade",
-    "cl_side": "CL side",
-    "bc_score": "body condition score",
-    "technician_name": "technician",
-    "donor_breed": "donor breed",
-    "semen_type": "semen type",
-    "donor_bw_epd": "donor birth-weight EPD",
-    "sire_bw_epd": "sire birth-weight EPD",
-    "days_opu_to_et": "days from OPU to transfer",
-    "customer_id": "client",
-}
+# The people's names for the model's inputs, shared with the model's own messages (ml/config.py, DEC-107 step 16).
+from ml.config import INPUT_LABELS  # noqa: E402
 KEY_INPUTS = ("cl_measure_mm", "embryo_stage", "fresh_or_frozen", "protocol_name", "heat_day")
 MAX_MISSING_KEY_INPUTS = 2
 

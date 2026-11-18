@@ -136,6 +136,7 @@ const visits = [];
 const failures = [];
 const landings = {};
 const homes = {};
+const projector = [];  // every screen at 1280 x 720, as the administrator
 for (const [role, username, password] of ROLES) {
   const landing = await signIn(username, password);
   if (landing === "/login") { failures.push(`${role}: could not sign in as ${username} (run backend/tests/e2e first)`); continue; }
@@ -151,6 +152,17 @@ for (const [role, username, password] of ROLES) {
       if (home.heading && home.heading !== "Your home") break;
     }
     homes[role] = home;
+  }
+  if (role === "admin") {
+    // PORT-3, USE-13 (DEC-107 step 16): every screen at a projector's 1280 x 720 (a laptop's 1366 is wider), as the
+    // administrator, who opens every screen. A screen that scrolls sideways there fails.
+    await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+    for (const route of ROUTES) {
+      const row = await visit(role, route, "_1280");
+      projector.push(row);
+      if (row.overflowX) failures.push(`PORT-3 ${route} scrolls sideways at 1280 px (projector)`);
+    }
+    await send("Emulation.clearDeviceMetricsOverride");
   }
   if (role === "veterinarian") {
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -172,7 +184,7 @@ chrome.kill();
 await sleep(1000);
 rmSync(PROFILE, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 
-for (const row of visits) {
+for (const row of [...visits, ...projector]) {
   if (row.exceptions.length) failures.push(`${row.role} ${row.route}: JavaScript exception ${row.exceptions[0]}`);
   for (const error of row.apiErrors) failures.push(`${row.role} ${row.route}: ${error}`);
   if (row.blank) failures.push(`${row.role} ${row.route}: blank page`);
@@ -261,7 +273,7 @@ const closed = gaps.filter((g) => g.closed);
 
 const lines = [
   `# Screen walkthrough — ${new Date().toISOString().slice(0, 16).replace("T", " ")}`, "",
-  `${visits.length} screen visits as ${ROLES.length} roles, plus ${signedOut.length} signed out. Screenshots: e2e/out/screens/.`, "",
+  `${visits.length} screen visits as ${ROLES.length} roles, plus ${projector.length} at a projector's 1280 x 720 and ${signedOut.length} signed out. Screenshots: e2e/out/screens/.`, "",
   `## Unexpected failures (${failures.length})`, "", ...(failures.length ? failures.map((f) => `- ${f}`) : ["- none"]), "",
   "## Known gaps", "", "| Gap | PLAN step | State |", "|---|---|---|",
   ...gaps.map((g) => `| ${g.name} | ${g.plan} | ${g.closed ? "**closed: remove it from KNOWN_GAPS and update STATUS**" : "still open"} |`),

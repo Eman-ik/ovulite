@@ -101,6 +101,9 @@ entry to `.claude/launch.json` and use the preview tooling.
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
 
+- **No dead controls (USE-13):** `npm run check:controls` (CI runs it after the lint) fails on a button with no
+  handler, submit or form, an empty handler, a link to `#`, or "coming soon" text. A planned module is hidden,
+  never shown with a button that does nothing.
 - **Type checking:** the root `frontend/tsconfig.json` only holds `references`, so `npx tsc --noEmit` checks
   nothing and always exits 0. Use `npx tsc -p tsconfig.app.json --noEmit`. Until this was caught, every earlier
   "tsc clean" in this repo had checked no files. `vite build` does not type-check either, so run both.
@@ -265,6 +268,13 @@ entry to `.claude/launch.json` and use the preview tooling.
   test or script that signs up must send one (the e2e conftest, the journeys, `scripts/start-qa-app.ps1`).
   `/consultations/` is the one router a viewer reaches beyond their own account (`VIEWER_MAY` in the role-access
   test): their own requests only.
+- **Fresh embryos and lineage (DEC-107 step 16, FR3.4, BR3.4).** `app/services/embryo_lineage.py`: an embryo
+  with an IVF batch takes its OPU session, donor, sire and OPU date from it; a value that disagrees is a 422, and
+  a pooled session's embryo has no single donor (`lineage_of()` uses `OPUSession.pooled`, not `donor_id`).
+  `POST /embryos/` fills and checks; an update checks when it sets the batch or a lineage field.
+  `POST /lab/ivf-batches/{id}/embryos` records fresh embryos by hand (`RecordFreshEmbryos.tsx` on the batch's
+  page): a grade 4 embryo is not Transferable there (DEC-113, proposed). A transfer's follow-up table
+  (`buildCheckRows()`) shows a PC1/PC2 field only when no logged check has the same day and result.
 - **Frozen embryo bank (migration 029, DEC-101).** `app/services/embryo_bank.py` holds the rules: a place is set
   only by `move()` (one embryo per straw, also a partial unique index), a thaw only by `thaw()` (once; Thawed, or
   Discarded "failed thaw"; never frozen again). Every status change calls `check_status_change()`, and a transfer
@@ -450,8 +460,12 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
   same `ResultsPanel` with `/viewer/results`.
 - **Companion character:** removed (below).
 - **Login and signup** share the same light frosted-glass design over the site background. Signup shows the Google button only when `VITE_GOOGLE_CLIENT_ID` is set; login has none.
-- Verified: login, signup, dashboard, cases, laboratory and landing had zero AA failures on the
-  gradient-aware check. Run the same check after any colour change.
+- **Contrast (ACC-3, DEC-107 step 16):** `node e2e/contrast.mjs known` and `python e2e/contrast_check.py
+  e2e/out/contrast` first (11 known ratios must all match), then without `known`: every page, each role's home,
+  0 below AA on 18 November. It captures with the window as tall as the page (a full-page capture paints the
+  fixed sidebar only at the top: 475 false failures) and waits for fades to stop. Never fade text with
+  `opacity-*` (muted text at 70% fails); never write a palette swatch lighter than Sebum as text; give a banner a
+  solid ground. Run it after any colour change. Chart text in SVG and placeholders are not measured.
 
 ## Companion character: removed
 

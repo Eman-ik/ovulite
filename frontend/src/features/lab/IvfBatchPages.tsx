@@ -13,6 +13,9 @@ import { useAllDonors, useAllEmbryos, useAllIvfBatches, useRecord } from "@/lib/
 import type { IVFBatch } from "@/lib/types";
 import { embryoColumns } from "@/features/embryos/embryoColumns";
 import { ivfColumns } from "./labColumns";
+import { RecordFreshEmbryos } from "./RecordFreshEmbryos";
+import { useAuth } from "@/contexts/auth";
+import { getPermissions } from "@/lib/roleRoutes";
 
 type CountKey = "oocytes_used" | "mature_oocytes" | "cleaved_embryos" | "blastocysts";
 
@@ -105,6 +108,9 @@ export function IvfBatchDetailPage() {
   const batch = useRecord<IVFBatch>(valid ? `ivf:${id}` : null, valid ? `/ivf-batches/${id}` : null);
   const embryos = useAllEmbryos();
   const donors = useAllDonors();
+  const { user } = useAuth();
+  // Recording embryos is lab work (DEC-82): the roles the API lets write lab records (LAB_WRITE_ROLES).
+  const canRecord = getPermissions(user?.role).canEnterLabData;
   const fromBatch = useMemo(() => (embryos.data ?? []).filter((e) => e.ivf_batch_id === id), [embryos.data, id]);
   const donorTag = useMemo(() => {
     const m = new Map((donors.data ?? []).map((d) => [d.donor_id, d.tag_id]));
@@ -144,6 +150,7 @@ export function IvfBatchDetailPage() {
           <LabFunnel batches={[b]} />
         </Panel>
       </div>
+      {canRecord && <RecordFreshEmbryos batch={b} onSaved={embryos.reload} />}
       <Panel title="Embryos from this batch" description="Only embryos recorded individually with this batch id. The batch's blastocyst count is a total and is not turned into rows.">
         <DataTable caption="Embryos from this batch" rows={embryos.data ? fromBatch : undefined} loading={embryos.loading} error={embryos.error} columns={embryoColumns({ donorTag }, ["batch"])} rowKey={(e) => e.embryo_id} rowHref={(e) => paths.embryo(e.embryo_id)} emptyTitle="No individually recorded embryos link to this batch" />
       </Panel>

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.39, 18 November 2026 |
+| **Version** | 1.40, 18 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -140,6 +140,7 @@ requirement by requirement.
 | DEC-110 | 2026-11-18 | **Each role's home and menu for the demo follow FRONTEND_SPEC §3 on today's pages** (demo critical path step 12; proposed, awaiting the owner's confirmation, §8). The homes are computed on the server and show only figures the records give: "orders behind schedule" becomes open orders, as no order records a due date; "sessions to record" becomes sessions recorded today, as nothing records the planned ones; the researcher's blastocyst rate has its counts and no interval, as embryos of a batch are not independent. The menus keep each role's words and order, with the worklist and Settings for every role, the animal registry and review flags for veterinarians, and the data-issue queue as the researcher's "Data completeness". A page left out of a menu is still reached by links and search when the role may read it. The redesign (Phase 4) replaces this | FRONTEND_SPEC §3; PLAN §3; `CLAUDE.md` | Done |
 | DEC-111 | 2026-11-18 | **The literature assistant's rules are the server's, not the model's** (demo critical path step 13). A question naming one animal, embryo, transfer or case is declined from its words alone, before any search (a false decline, such as "this transfer technique", is preferred to sending a case to the model). A passage that speaks to an AI system is kept from the model. A generated claim stands only when 60% of its words are in the passages it cites; otherwise the passages are shown. The treatment notice is added by the server. Only the passages a question's word search picks are embedded, so the first question takes about a minute, not 37 | SRS FR9.10, FR9.12 to FR9.14, FR9.17; `CLAUDE.md` | Done |
 | DEC-112 | 2026-11-18 | **The grader installed for the demo is option A as tested** (demo critical path step 14; proposed, awaiting the owner's confirmation, §8). Of four candidates fixed beforehand, the SVM trained for poor against usable was chosen on the 407 images; the 72 locked images, read once on 5 November for the three-grade model, were read once more for it and nothing was chosen from them; tested once on the 72 locked images: 61 right (84.7%, 95% range 74.7 to 91.2%), against 59.7% for always answering usable; it found 23 of 29 poor embryos and 38 of 43 usable ones; chosen on the other 407 by cross-validation among four candidates fixed beforehand (77.8% ± 3.8; shuffled labels 59.2%). The installed model is that one, fitted on the 407, not refitted on all 479, so the figures shown are its own. An answer below 0.60 is shown as low confidence; Appendix F's 0.45 is for three grades. Grades 1, 2 and 3 are not offered until the vet team answers OI-19 | dataset card; SRS FR6.3, FR6.4, OI-19; `CLAUDE.md` | Done |
+| DEC-113 | 2026-11-18 | **A grade 4 embryo is not Transferable** (demo critical path step 16; proposed, awaiting the owner's confirmation, §8). IETS grade 4 is degenerate. The fresh-embryo form does not offer Transferable for it, and its route refuses it (422). `POST /embryos/`, the embryo bank and the importer do not check it yet, and stored embryos are not re-checked | SRS FR3.4; STATUS FR3.4 | Done on the fresh-embryo form and its route only |
 
 ## 7. User interface and design
 
@@ -173,6 +174,7 @@ Confirm or change each one; a confirmed item moves to the tables above.
 | A planned transfer is listed for action 2 days after its own day, not 2 days after it was made; ineligible means evaluated Not Recommended until FR4.17 is built (DEC-109) | SRS FR4.18, FR4.19; DECISIONS DEC-109 |
 | Each role's home and menu for the demo, from FRONTEND_SPEC §3 on today's pages, with the differences DEC-110 lists | FRONTEND_SPEC §3; DECISIONS DEC-110 |
 | The grader installed as tested (fitted on 407 images, not 479), and its low-confidence line at 0.60 for two answers (DEC-112) | SRS FR6.3, FR6.4; DECISIONS DEC-112 |
+| A grade 4 (degenerate) embryo is not Transferable, refused when fresh embryos are recorded (DEC-113) | SRS FR3.4; DECISIONS DEC-113 |
 
 ## 9. Waiting for a decision
 

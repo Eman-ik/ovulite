@@ -14,10 +14,10 @@ import {
 import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
 
 const STATUS_STYLE: Record<string, string> = {
-  "In Culture": "bg-[rgba(106,165,184,0.22)] text-[#3f7c91]",
+  "In Culture": "bg-[rgba(106,165,184,0.22)] text-[#2b5e6f]",
   Transferable: "bg-[rgba(148, 169, 190,0.22)] text-[#3F4758]",
-  Frozen: "bg-[rgba(79,143,125,0.22)] text-[#2f6b5c]",
-  Assigned: "bg-[rgba(141,151,196,0.24)] text-[#5f6ba0]",
+  Frozen: "bg-[rgba(79,143,125,0.22)] text-[#24574a]",
+  Assigned: "bg-[rgba(141,151,196,0.24)] text-[#465082]",
   Transferred: "bg-black/[0.05] dash-muted",
   Discarded: "bg-[rgba(185,142,168,0.24)] text-[#9d3730]",
 };

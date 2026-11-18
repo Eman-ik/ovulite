@@ -137,6 +137,7 @@ ACCESS = {
     "PATCH /lab/ivm-batches/{ivm_batch_id}": "AE",
     "PATCH /lab/observations/{observation_id}": "AE",
     "POST /lab/opu-sessions/{opu_id}/ivm-batches": "AE",
+    "POST /lab/ivf-batches/{ivf_batch_id}/embryos": "AE",  # fresh embryos by hand (FR3.4, DEC-107 step 16)
     "PATCH /lab/opu-sessions/{opu_id}/oocyte-grades": "AE",
     "GET /lab/opu-sessions/{opu_id}/processing": "AER",
     "GET /laboratories/": "AEVR",

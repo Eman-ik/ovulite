@@ -77,6 +77,10 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # SRS USE-13 (DEC-107 step 16): fails on a control that cannot do anything.
+      - name: No dead controls
+        run: npm run check:controls
+
       # Catches JSX structure errors the type check misses.
       - name: Build
         run: npx vite build
