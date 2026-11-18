@@ -361,6 +361,12 @@ await shot("2_vet_transfer_page");
 await clickButton("/Estimate pregnancy chance/");
 if (modelInstalled) {
   check("the estimate opens filled from the transfer (FR5.6)", await waitText(new RegExp(`Estimate for ET ${etNumber}`), 15000));
+  // SRS AIG-8 (DEC-107 step 15): before any estimate, the page says what the model's own test showed.
+  const verdictText = () => evaluate(`document.querySelector('[data-ai="verdict"]')?.innerText ?? ''`);
+  const recorded = (await api("GET", "/predict/performance")).data;
+  await until(async () => (await verdictText()) !== "", 10000);
+  check("before any estimate, the page states the model's own verdict from its record (AIG-8, AIG-2)",
+    recorded?.statement && (await verdictText()) === recorded.statement, `${await verdictText()} | ${recorded?.statement}`);
   await clickButton("/Generate Prediction/");
   check("the estimate is stored against the transfer (FR5.5)", await waitText(new RegExp(`Stored against ET ${etNumber}`), 20000));
   const result = await evaluate(`(() => { const h = [...document.querySelectorAll('h3')].find(x => /Prediction Result/.test(x.textContent));
@@ -370,6 +376,11 @@ if (modelInstalled) {
   check("the factors name this case's inputs with its values (FR5.9)",
     /(CL size: 18|Embryo stage: 7|Fresh or frozen: Fresh|Heat day: 7)/.test(result) && !/__/.test(result));
   check("the model's limits are stated beside the number", /not distinguishable from chance|Method: /.test(result));
+  check("the estimate itself is marked experimental, and its band's thresholds are said to be proposed (AIG-8, OI-7)",
+    recorded?.experimental === false
+      || (await evaluate(`!!document.querySelector('[data-ai="experimental"]')`)
+        && /proposed and not yet agreed/.test(await evaluate(`document.querySelector('[data-ai="band-note"]')?.innerText ?? ''`))),
+    await evaluate(`document.querySelector('[data-ai="experimental"]')?.innerText ?? 'no banner'`));
 
   // The estimate that counts (SRS FR5.21, migration 031) is chosen before the transfer: not for this one, 30 days ago.
   const recentRows = "[...([...document.querySelectorAll('section')].find((s) => /Recent Pregnancy Predictions/.test(s.querySelector('h2')?.textContent ?? ''))?.querySelectorAll('tbody tr') ?? [])]";
@@ -446,6 +457,12 @@ await open(`/transfers/${saved?.transfer_id}`, new RegExp(`ET ${etNumber}`));
 const listed = await evaluate(`document.querySelector('[aria-label="Corrections"]')?.textContent ?? ''`);
 check("the transfer's page lists the correction, old and new date, and why (FR2.46)",
   listed.includes(CORRECTION) && listed.includes(transferDate) && listed.includes(iso(-29)), listed);
+if (modelInstalled) {
+  // SRS AIG-8: the estimate stored against this transfer is shown with what the model's test showed.
+  const caseVerdict = await evaluate(`document.querySelector('[data-ai="case-verdict"]')?.innerText ?? ''`);
+  check("the transfer's page shows its stored estimate with the model's verdict (AIG-8)",
+    /^Experimental: |better than chance/.test(caseVerdict), caseVerdict || "no verdict shown");
+}
 // The case history (SRS FR2.5, DEC-107 step 5): every recorded step in date order, an undated one last.
 const historyItems = async (least) => {
   const read = () => evaluate(`[...document.querySelectorAll('[aria-label="Case history"] li')].map(li => li.textContent)`);

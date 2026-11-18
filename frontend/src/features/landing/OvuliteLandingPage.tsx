@@ -1400,7 +1400,6 @@ function ProblemSection() {
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
   const blur = useTransform(scrollYProgress, [0.05, 0.45], [12, 0]);
   const blurFilter = useTransform(blur, (v) => `blur(${v}px)`);
-  const heatOpacity = useTransform(scrollYProgress, [0.4, 0.6], [0, 1]);
 
   return (
     <section ref={sectionRef} id="platform" className="relative px-4 py-16 sm:px-6 lg:py-24">
@@ -1447,9 +1446,6 @@ function ProblemSection() {
                 </div>
                 <div className="relative aspect-square w-full overflow-hidden rounded-xl">
                   <EmbryoMicroscope />
-                  <motion.div style={{ opacity: heatOpacity }} className="pointer-events-none absolute inset-0">
-                    <GradCamOverlay />
-                  </motion.div>
                 </div>
                 <div className="mt-2 text-xs" style={{ color: "#000000" }}>
                   Grade? <span style={{ color: "#000000" }}>Measured the same way every time</span>
@@ -1492,19 +1488,6 @@ function EmbryoMicroscope() {
   );
 }
 
-function GradCamOverlay() {
-  return (
-    <div
-      className="absolute inset-0"
-      style={{
-        background:
-          "radial-gradient(circle at 45% 48%, rgba(89, 96, 112, 0.55) 0%, transparent 30%), radial-gradient(circle at 60% 55%, rgba(178, 205, 223, 0.45) 0%, transparent 28%), radial-gradient(circle at 35% 60%, rgba(178, 205, 223, 0.4) 0%, transparent 35%)",
-        mixBlendMode: "screen",
-      }}
-    />
-  );
-}
-
 /* -----------------------------------------------------------
    PILLARS
    ----------------------------------------------------------- */
@@ -1514,16 +1497,16 @@ function PillarsSection() {
       tag: "Prediction",
       title: "Pregnancy Predictor",
       sub: "An estimate, not a promise",
-      body: "Estimates the chance of pregnancy for a transfer from the records a program already keeps, and shows which recorded factors moved the estimate.",
+      body: "Estimates the chance of pregnancy for a transfer from the records a program already keeps, and shows which recorded factors moved the estimate. Experimental for now: the current model's recorded test does not yet tell pregnancies apart better than chance, and every estimate says so.",
       icon: Brain,
-      points: ["A likelihood band in plain words", "The factors behind each estimate", "Support for the veterinarian's decision"],
+      points: ["Experimental until its test beats chance", "The factors behind each estimate", "Never on its own a reason to transfer"],
       accent: PALETTE.bio,
     },
     {
       tag: "Grading",
       title: "AI Embryo Grader",
       sub: "A second opinion for the embryologist",
-      body: "Measures an embryo image and suggests a grade of 1, 2 or 3. It is trained on a published bovine blastocyst image set (Rocha et al., 2017), and says so wherever it shows a grade.",
+      body: "Measures an embryo image and answers poor (grade 3) or usable (grade 1 or 2). It is trained and tested on another study's published blastocyst images (Rocha et al., 2017), not yet on this program's embryos, and shows its tested figures beside every answer.",
       icon: ScanLine,
       points: ["Measured from the image", "Kept beside the manual grade", "Never overwrites the embryologist's grade"],
       accent: PALETTE.emeraldGlow,

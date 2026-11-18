@@ -1032,6 +1032,10 @@ export interface ModelPerformanceResponse {
   is_better_than_chance: boolean | null;
   interpretation: string;
   unavailable_reason: string | null;
+  /** The sentence every estimate of this model carries (backend app/services/model_verdict.py, SRS AIG-8). */
+  experimental?: boolean | null;
+  statement?: string | null;
+  band_note?: string | null;
 }
 
 export interface ExportDataset {

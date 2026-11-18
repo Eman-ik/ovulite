@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.26, 18 November 2026 |
+| **Version** | 1.27, 18 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -123,7 +123,7 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 | P3 | Data entry and import | Manual entry and CSV import, validated, in one transaction | Built: the dataset importer and the intake screens |
 | P4 | Laboratory workflow | OPU, maturation, fertilization; checks counts and order; creates embryos with their lineage | Partly |
 | P5 | Transfer workflow | Assessments, transfers, checks; refuses invalid or duplicate transfers | Partly. Since PLAN 2.2 a transfer refuses a used embryo, an unavailable recipient (FR4.15, `app/services/recipient_availability.py`) and impossible dates (`app/services/record_dates.py`), and marks its embryo Transferred (FR4.6). Not built: Reserved and Discarded embryos and the thaw rule (FR4.2), and insemination (FR4.30 to FR4.36) |
-| P6 | Pregnancy estimate | Feature vector, out-of-range check, model, interval, explanation, stored | Partly. The interval is fixed noise and the estimate is not linked to the transfer (PLAN 2.4) |
+| P6 | Pregnancy estimate | Feature vector, out-of-range check, model, explanation, the model's verdict (`model_verdict.py`), stored | Partly. No interval, as none can be computed for one case (FR5.8); linked to its transfer since PLAN 2.4; every estimate says the model is experimental (DEC-107 step 15) |
 | P7 | Embryo grading | Image, model, grade and heatmap, linked to the embryo | Code ready, no model (DEC-78) |
 | P8 | Matching and decision support | Ranks recipients for an embryo | Not built. The general agent was removed (DEC-07) |
 | P9 | Literature | Passages with their sources | Built; the collection is not loaded |

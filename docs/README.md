@@ -13,17 +13,17 @@ in every document it affects, at the same time, and recorded in the [change log]
 |---|---|---|
 | [idea.md](idea.md) | What Ovulite is, the problem it solves, who it is for, its scope and principles | Current (v2.5, 9 November 2026) |
 | [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.11, 15 November 2026). Its open issues are in Appendix G. |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 50 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.26, 18 November 2026). Updated at PLAN 3.2 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 50 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.27, 18 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.2, 18 November 2026): part 1, the roles; the homes and menus in use for the demo (DEC-110). Part 2 after the per-role prototype |
 | [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.39, 18 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.49, 18 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.49, 18 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
-| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.33, 18 November 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.50, 18 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.50, 18 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
+| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.34, 18 November 2026) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.8, 18 November 2026) |
 | [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.12, 17 November 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (9 November 2026) |
 | [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.12, 18 November 2026) |
-| [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.24, 18 November 2026) |
+| [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.25, 18 November 2026) |
 | [CANONICAL_ET_DICTIONARY.md](CANONICAL_ET_DICTIONARY.md) | The standard 58-field embryo-transfer record | Current. Generated from the code by `backend/scripts/export_canonical_dictionary.py`; do not edit by hand. |
 
 ## Proposals and working records
@@ -156,6 +156,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-18 | Demo critical path step 15: the pregnancy model in the demo, every estimate carrying the model's own verdict (experimental, not better than chance), and every AI screen checked; the landing page corrected. AIG-3, AIG-7 and AIG-8 Built | DEC-107 | STATUS 1.50, PLAN 1.50, ARCHITECTURE 1.27, TEST_PLAN 1.34, CHECKING 1.25, `CLAUDE.md` | — |
 | 2026-11-18 | Demo critical path step 14: the embryo grader, option A, trained once and installed: poor or usable with its tested figures (61 of 72, 74.7 to 91.2%); answers kept on the embryo (migration 036). FR6.10 Built, FR6.4 Partly; the dataset card and the "ceiling" wording corrected | DEC-107, DEC-112 | STATUS 1.49, PLAN 1.49, DECISIONS 1.39, ARCHITECTURE 1.26, RUNNING 1.12, TEST_PLAN 1.33, CHECKING 1.24, dataset card, `CLAUDE.md` | — |
 | 2026-11-18 | Demo critical path step 13: the literature assistant usable: case questions declined, text addressed to the model kept from it, unsupported claims refused, the treatment notice, the 120-second limit, the 60 papers loaded; checked live with the model. FR9.10, FR9.12, FR9.13, FR9.14 and FR9.17 Built | DEC-107, DEC-111 | STATUS 1.48, PLAN 1.48, DECISIONS 1.38, ARCHITECTURE 1.25, RUNNING 1.11, DEPLOYMENT 1.8, TEST_PLAN 1.32, CHECKING 1.23, `CLAUDE.md` | — |
 | 2026-11-18 | Demo critical path step 12: each staff role's own home, computed on the server, and its own menu, from FRONTEND_SPEC §3 on today's pages. FR1.17 and FR7.11 Built; the differences from the spec are DEC-110 | DEC-107 | STATUS 1.47, PLAN 1.47, DECISIONS 1.37, FRONTEND_SPEC 0.2, ARCHITECTURE 1.24, TEST_PLAN 1.31, CHECKING 1.22, `CLAUDE.md` | — |

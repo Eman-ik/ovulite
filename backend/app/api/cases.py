@@ -89,6 +89,14 @@ def _to_case_record(t: ETTransfer, prediction: Optional[Prediction]) -> CaseReco
     )
 
 
+
+def _judged(model_version):
+    """experimental and evaluation_note for a stored estimate (app/services/model_verdict.py)."""
+    from app.services.model_verdict import for_version
+
+    judged = for_version(model_version)
+    return {"experimental": judged["experimental"], "evaluation_note": judged["statement"]}
+
 @router.get("/", response_model=PaginatedResponse[CaseRecordResponse])
 def list_cases(
     page: int = Query(1, ge=1),
@@ -177,6 +185,8 @@ def get_case_detail(transfer_id: int, db: Session = Depends(get_db), current_use
             confidence_upper=float(prediction.confidence_upper) if prediction.confidence_upper is not None else None,
             risk_band=prediction.risk_band,
             model_version=prediction.model_version,
+            # SRS AIG-8 (DEC-107 step 15): the model's recorded test beside the stored estimate.
+            **_judged(prediction.model_version),
         )
 
     # Simple, honest per-case QC flags — real conditions checked directly

@@ -152,7 +152,7 @@ RESULTS = ("Pregnant", "Open")
 # Upper edge of the shuffled-label null for this dataset's size, measured by
 # permutation in ml/diagnose_split.py (null 0.501 ± 0.040, 95% range to 0.568).
 # An AUC below this is not evidence of any learned signal.
-AUC_CHANCE_CEILING = 0.57
+from app.services.model_verdict import AUC_CHANCE_CEILING  # noqa: E402  one value, with the estimates' verdict
 DEFAULT_RANGE_DAYS = 90
 
 

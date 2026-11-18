@@ -172,6 +172,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   2 of the 5 key inputs missing is a 422 (`app/services/prediction_inputs.py`); the result lists `missing_inputs`.
   `GET /predict/transfer-inputs/{id}` fills an estimate from a transfer, and the screen's `?transfer=` link sends
   `transfer_id`. The screen pre-chooses nothing: a value the user did not enter must not reach the model.
+  Every estimate carries the model's own verdict (`app/services/model_verdict.py`, DEC-107 step 15, AIG-8): in the
+  answer (`experimental`, `evaluation_note`, `band_note`), at the start of the stored summary, in `/predict/performance`
+  and on the transfer page. `AUC_CHANCE_CEILING` lives there only. A new screen that shows an estimate shows it too.
 - Pregnancy results are read with `normalize_pregnancy_result()` in `app/services/pregnancy_results.py` (whole
   values; "Non Pregnant"/"Not pregnant" are Open). Never test for the substring "pregnant": the old loaders did,
   and saved "Non Pregnant" as Pregnant.

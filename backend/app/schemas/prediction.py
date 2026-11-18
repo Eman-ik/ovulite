@@ -104,6 +104,10 @@ class PredictionOutput(BaseModel):
     # Made after the transfer's outcome was recorded: it never counts in monitoring (FR5.20, migration 031).
     is_retrospective: bool = False
     state: str = "Exploratory"
+    # SRS AIG-8 (DEC-107 step 15): the model's own recorded test, with every estimate (app/services/model_verdict.py).
+    experimental: bool = True
+    evaluation_note: str = ""
+    band_note: str = ""
 
 
 class TransferPredictionInputs(BaseModel):
@@ -210,6 +214,10 @@ class ModelPerformanceResponse(BaseModel):
     n_features: Optional[int] = None
     split: Optional[dict] = None
     shap_top_features: Optional[list] = []
+    # The sentence every estimate of this model carries (app/services/model_verdict.py, SRS AIG-8, DEC-107 step 15).
+    experimental: Optional[bool] = None
+    statement: Optional[str] = None
+    band_note: Optional[str] = None
 
     # Honest interpretation, computed rather than asserted.
     discrimination_vs_chance_pct: Optional[float] = None

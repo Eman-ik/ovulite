@@ -151,6 +151,12 @@ def predict_pregnancy(
     key_missing = missing_key_inputs(features)
     if key_missing:
         summary += f" Not entered, so the model used its training default: {', '.join(key_missing)}."
+    # SRS AIG-8: the model's own recorded test goes first, in the answer and in what is stored (DEC-107 step 15).
+    from app.services.model_verdict import verdict
+
+    judged = verdict(getattr(predictor, "metadata", None))
+    if judged["experimental"]:
+        summary = f"{judged['statement']} {summary}"
 
     # Persist prediction to DB
     prediction_record = Prediction(
@@ -208,6 +214,9 @@ def predict_pregnancy(
         prediction_id=prediction_record.prediction_id,
         is_retrospective=prediction_record.is_retrospective,
         state=prediction_record.state,
+        experimental=judged["experimental"],
+        evaluation_note=judged["statement"],
+        band_note=judged["band_note"],
     )
 
 
@@ -395,10 +404,9 @@ def record_prediction_outcome(prediction_id: int, payload: PredictionOutcomeInpu
 
 
 
-# Upper edge of the shuffled-label null for this dataset's size, measured by
-# permutation in ml/permutation_test.py (null 0.501 +/- 0.040). An AUC below
-# this is not evidence of learned signal.
-AUC_CHANCE_CEILING = 0.57
+# Upper edge of the shuffled-label null for this dataset's size (ml/permutation_test.py); one value for the API and
+# the dashboard, kept with the verdict every estimate carries (app/services/model_verdict.py, DEC-107 step 15).
+from app.services.model_verdict import AUC_CHANCE_CEILING  # noqa: E402
 
 
 @router.get("/performance", response_model=ModelPerformanceResponse)
@@ -490,4 +498,11 @@ def model_performance(
         discrimination_vs_chance_pct=vs_chance,
         is_better_than_chance=better,
         interpretation=interpretation,
+        **{k: v for k, v in _verdict_of(metadata).items() if k in ("experimental", "statement", "band_note")},
     )
+
+
+def _verdict_of(metadata: dict) -> dict:
+    from app.services.model_verdict import verdict
+
+    return verdict(metadata)

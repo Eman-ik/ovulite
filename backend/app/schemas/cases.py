@@ -56,6 +56,9 @@ class CasePregnancyPrediction(BaseModel):
     confidence_upper: Optional[float] = None
     risk_band: Optional[str] = None
     model_version: Optional[str] = None
+    # SRS AIG-8: what the model's recorded test says, beside the stored estimate (None: not known on this server).
+    experimental: Optional[bool] = None
+    evaluation_note: Optional[str] = None
 
 
 class CaseSimilarCase(BaseModel):

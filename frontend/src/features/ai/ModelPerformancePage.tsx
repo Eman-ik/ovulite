@@ -199,6 +199,9 @@ export default function ModelPerformancePage() {
               <p className="mt-1 text-xs dash-muted">
                 Genuine Shapley values computed during training. The live prediction endpoint uses a
                 linear surrogate instead, and labels itself as such.
+                {/* SRS AIG-4 (DEC-107 step 15): a model at chance has attributions too; they describe the model only. */}
+                {data.is_better_than_chance === false &&
+                  " The model does not beat chance, so these show what it leans on, not what makes a recipient pregnant."}
               </p>
               <div className="mt-4 space-y-2">
                 {data.shap_top_features.map(([name, value]) => {

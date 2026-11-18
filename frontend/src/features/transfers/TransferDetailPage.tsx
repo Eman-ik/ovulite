@@ -41,7 +41,7 @@ interface CaseDetail {
   fresh_or_frozen: string | null;
   protocol_name: string | null;
   technician_name: string | null;
-  pregnancy_prediction: { probability: number; confidence_lower: number | null; confidence_upper: number | null; risk_band: string | null; model_version: string | null } | null;
+  pregnancy_prediction: { experimental?: boolean | null; evaluation_note?: string | null; probability: number; confidence_lower: number | null; confidence_upper: number | null; risk_band: string | null; model_version: string | null } | null;
   qc_flags: string[];
   actual_result: string | null;
   ultrasound_date: string | null;
@@ -263,19 +263,26 @@ export default function TransferDetailPage() {
           {c.pregnancy_prediction ? (
             <DetailList
               items={[
-                { label: "Predicted probability", value: `${(c.pregnancy_prediction.probability * 100).toFixed(0)}%` },
+                {
+                  label: c.pregnancy_prediction.experimental === false ? "Predicted probability" : "Predicted probability (experimental)",
+                  value: `${(c.pregnancy_prediction.probability * 100).toFixed(0)}%`,
+                },
                 {
                   label: "Interval",
                   value:
                     c.pregnancy_prediction.confidence_lower != null && c.pregnancy_prediction.confidence_upper != null
                       ? `${(c.pregnancy_prediction.confidence_lower * 100).toFixed(0)}–${(c.pregnancy_prediction.confidence_upper * 100).toFixed(0)}%`
-                      : null,
+                      : "Not quantified",
                 },
                 { label: "Band", value: c.pregnancy_prediction.risk_band },
                 { label: "Model version", value: c.pregnancy_prediction.model_version },
               ]}
             />
-          ) : (
+          ) : null}
+          {c.pregnancy_prediction?.evaluation_note ? (
+            <p data-ai="case-verdict" className={`mt-3 text-xs ${c.pregnancy_prediction.experimental === false ? "text-[#3F4758]" : "font-medium text-[#9d3730]"}`}>{c.pregnancy_prediction.evaluation_note}</p>
+          ) : null}
+          {!c.pregnancy_prediction && (
             <p className="text-sm text-[#3F4758]">No prediction was made for this transfer. None is generated after the fact.</p>
           )}
         </Panel>
