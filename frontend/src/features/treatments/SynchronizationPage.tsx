@@ -3,6 +3,7 @@ import { AlertTriangle, CalendarClock, Info, Plus, RefreshCw } from "lucide-reac
 import api, { fetchAllPages } from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import ScheduleTimeline from "@/components/vet/ScheduleTimeline";
 import { STATE_STYLE, relativeDay } from "@/components/vet/scheduleStyle";
 import type {
@@ -68,7 +69,11 @@ export default function SynchronizationPage() {
   const [loading, setLoading] = useState(true);
 
   const [showNew, setShowNew] = useState(false);
-  const [form, setForm] = useState({ recipient_id: "", protocol_id: "", start_date: todayISO() });
+  const blankEnrolment = () => ({ recipient_id: "", protocol_id: "", start_date: todayISO() });
+  const [form, setForm] = useState(blankEnrolment);
+  // SRS USE-12: an enrolment typed and not saved is asked about before leaving, and kept as a draft.
+  const unsavedWork = useUnsavedWork({ form: "enrolment-new", values: form, initial: blankEnrolment(),
+    onRestore: (v) => { setForm(v); setShowNew(true); } });
 
   const load = useCallback(async () => {
     setError(null);
@@ -139,8 +144,9 @@ export default function SynchronizationPage() {
         protocol_id: Number(form.protocol_id),
         start_date: form.start_date,
       });
+      unsavedWork.saved();
       setShowNew(false);
-      setForm({ recipient_id: "", protocol_id: "", start_date: todayISO() });
+      setForm(blankEnrolment());
       await load();
     } catch (err) {
       setError(errorText(err));
@@ -194,9 +200,11 @@ export default function SynchronizationPage() {
         </div>
       )}
 
+      {canWrite && !showNew && unsavedWork.banner}
       {showNew && canWrite && (
         <div className="dash-card">
           <h2 className="text-base font-semibold dash-heading">Enroll a recipient</h2>
+          {unsavedWork.banner && <div className="mt-3">{unsavedWork.banner}</div>}
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
             <label className="text-xs dash-muted">
               Recipient
@@ -415,12 +423,17 @@ function EndCycle({ enrollment, onDone, onError }: { enrollment: EnrollmentSched
   const [endedOn, setEndedOn] = useState(todayISO());
   const [busy, setBusy] = useState(false);
   const needsReason = outcome === "Not transferred" || outcome === "Cancelled";
+  // SRS USE-12: an ending typed and not saved is asked about before leaving, and kept for this enrolment.
+  const unsavedWork = useUnsavedWork({ form: `enrolment-end-${enrollment.enrollment_id}`, values: { outcome, reason, endedOn },
+    initial: { outcome: "", reason: "", endedOn: todayISO() },
+    onRestore: (v) => { setOutcome(v.outcome); setReason(v.reason); setEndedOn(v.endedOn); } });
   const save = async () => {
     setBusy(true);
     try {
       await api.post(`/vet/enrollments/${enrollment.enrollment_id}/end`,
         { outcome, reason: reason.trim() || null, ended_on: endedOn },
         { params: { version: enrollment.version ?? undefined } });
+      unsavedWork.saved();
       const why = reason.trim() ? ` (${reason.trim()})` : "";
       onDone(`The cycle of ${enrollment.recipient_tag ?? `recipient #${enrollment.recipient_id}`} ended on ${endedOn}: ${outcome}${why}. It is no longer listed here.`);
     } catch (err) {
@@ -433,6 +446,7 @@ function EndCycle({ enrollment, onDone, onError }: { enrollment: EnrollmentSched
   return (
     <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-[var(--border)] p-3" aria-label="End this cycle">
       <span className="w-full text-xs font-semibold dash-heading">End this cycle</span>
+      {unsavedWork.banner && <div className="w-full">{unsavedWork.banner}</div>}
       <label className="text-xs dash-muted">Outcome
         <select id={`end_outcome_${enrollment.enrollment_id}`} className={`${control} mt-1 block`} value={outcome} onChange={(e) => setOutcome(e.target.value)}>
           <option value="">Choose</option>

@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent } from "react";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import api from "@/lib/api";
 import SitePicker from "@/components/SitePicker";
 import type {
@@ -495,7 +496,7 @@ function OPUSessionModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [form, setForm] = useState({
+  const [opened] = useState({
     donor_id: (editing?.donors?.[0]?.donor_id ?? editing?.donor_id)?.toString() ?? "",
     // A pooled session (DEC-94): the second donor, so an edit keeps both.
     pooled_with: editing?.donors?.[1]?.donor_id?.toString() ?? "",
@@ -508,6 +509,11 @@ function OPUSessionModal({
     viable_oocytes: editing?.viable_oocytes?.toString() ?? "",
     notes: editing?.notes ?? "",
   });
+  const [form, setForm] = useState(opened);
+  // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
+  const unsavedWork = useUnsavedWork({ form: editing ? `opu-modal-edit-${editing.opu_id}` : "opu-modal-new", values: form,
+    initial: opened, onRestore: setForm });
+  const close = () => { if (unsavedWork.cancel()) onClose(); };
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -544,6 +550,7 @@ function OPUSessionModal({
       } else {
         await api.post("/opu-sessions/", payload);
       }
+      unsavedWork.saved();
       onSaved();
     } catch (err) {
       setError(getApiErrorMessage(err));
@@ -553,8 +560,9 @@ function OPUSessionModal({
   };
 
   return (
-    <ModalShell title={editing ? `Edit OPU Session #${editing.opu_id}` : "New OPU Session"} icon={FlaskConical} onClose={onClose}>
+    <ModalShell title={editing ? `Edit OPU Session #${editing.opu_id}` : "New OPU Session"} icon={FlaskConical} onClose={close}>
       <form onSubmit={handleSubmit} className="space-y-4">
+        {unsavedWork.banner}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="opu-donor">Donor *</Label>
@@ -611,7 +619,7 @@ function OPUSessionModal({
         {error && <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
 
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={close}>Cancel</Button>
           <Button type="submit" disabled={saving}>{saving ? "Saving..." : editing ? "Update" : "Create"}</Button>
         </div>
       </form>
@@ -631,7 +639,7 @@ function IVFBatchModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [form, setForm] = useState({
+  const [opened] = useState({
     opu_id: editing?.opu_id?.toString() ?? "",
     ivm_batch_id: editing?.ivm_batch_id?.toString() ?? "",
     sire_id: editing?.sire_id?.toString() ?? "",
@@ -645,6 +653,11 @@ function IVFBatchModal({
     embryologist_id: editing?.embryologist_id?.toString() ?? "",
     notes: editing?.notes ?? "",
   });
+  const [form, setForm] = useState(opened);
+  // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
+  const unsavedWork = useUnsavedWork({ form: editing ? `ivf-modal-edit-${editing.ivf_batch_id}` : "ivf-modal-new", values: form,
+    initial: opened, onRestore: setForm });
+  const close = () => { if (unsavedWork.cancel()) onClose(); };
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   // IVM batches for the chosen OPU session. The lab sequence is OPU -> IVM -> IVF,
@@ -706,6 +719,7 @@ function IVFBatchModal({
       } else {
         await api.post("/ivf-batches/", payload);
       }
+      unsavedWork.saved();
       onSaved();
     } catch (err) {
       setError(getApiErrorMessage(err));
@@ -717,8 +731,9 @@ function IVFBatchModal({
   const opuLabel = (s: OPUSession) => `${s.donor_tag ?? s.donor_id} · ${s.opu_date}`;
 
   return (
-    <ModalShell title={editing ? `Edit IVF Batch #${editing.ivf_batch_id}` : "New IVF Batch"} icon={TestTube} onClose={onClose}>
+    <ModalShell title={editing ? `Edit IVF Batch #${editing.ivf_batch_id}` : "New IVF Batch"} icon={TestTube} onClose={close}>
       <form onSubmit={handleSubmit} className="space-y-4">
+        {unsavedWork.banner}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="ivf-opu">OPU Session *</Label>
@@ -794,7 +809,7 @@ function IVFBatchModal({
         {error && <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
 
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={close}>Cancel</Button>
           <Button type="submit" disabled={saving}>{saving ? "Saving..." : editing ? "Update" : "Create"}</Button>
         </div>
       </form>

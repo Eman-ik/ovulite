@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import type { ETTransfer } from "@/lib/types";
 
 const REASONS = ["Sold", "Died", "Moved", "Other"] as const;
@@ -36,7 +37,11 @@ export function LostToFollowUp({ transferId, hasResult, canWrite, onChanged }: {
   const { user } = useAuth();
   const isAdmin = getPermissions(user?.role).canManageUsers;
   const [transfer, setTransfer] = useState<ETTransfer | null>(null);
-  const [form, setForm] = useState({ lost_on: localToday(), reason: "", note: "" });
+  const blank = () => ({ lost_on: localToday(), reason: "", note: "" });
+  const [form, setForm] = useState(blank);
+  // SRS USE-12: asked about before leaving, and kept as a draft for this transfer until recorded.
+  const unsavedWork = useUnsavedWork({ form: `lost-to-follow-up-${transferId}`, values: form, initial: blank(),
+    onRestore: setForm, ready: transfer !== null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -50,6 +55,8 @@ export function LostToFollowUp({ transferId, hasResult, canWrite, onChanged }: {
     setError("");
     try {
       await request();
+      unsavedWork.saved();
+      setForm(blank());
       load();
       onChanged();
     } catch (err) {
@@ -85,6 +92,7 @@ export function LostToFollowUp({ transferId, hasResult, canWrite, onChanged }: {
   return (
     <div className="mt-5 rounded-2xl bg-[#faf6ef] p-4" aria-label="Could not be checked">
       <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Could not be checked</p>
+      {unsavedWork.banner && <div className="mt-2">{unsavedWork.banner}</div>}
       <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
         <label className="text-[11px] dash-muted">
           Found on

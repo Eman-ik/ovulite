@@ -4,6 +4,7 @@ import { Panel } from "@/components/common/Panel";
 import { fmtDate } from "@/lib/format";
 import type { IVFBatch } from "@/lib/types";
 import { invalidateQueries } from "@/lib/useApiQuery";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 
 /**
  * Fresh embryos recorded by hand from their IVF batch (SRS FR3.4, BR3.4; DEC-107 step 16; the owner's choice of 18
@@ -30,6 +31,9 @@ function errorText(err: unknown): string {
 
 export function RecordFreshEmbryos({ batch, onSaved }: { batch: IVFBatch; onSaved: () => void }) {
   const [rows, setRows] = useState<Row[]>([{ ...EMPTY }]);
+  // SRS USE-12: rows typed and not recorded are asked about before leaving, and kept as a draft for this batch.
+  const unsavedWork = useUnsavedWork({ form: `fresh-embryos-${batch.ivf_batch_id}`, values: rows, initial: [EMPTY],
+    onRestore: setRows });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
@@ -48,6 +52,7 @@ export function RecordFreshEmbryos({ batch, onSaved }: { batch: IVFBatch; onSave
           discarded_reason: r.status === "Discarded" ? r.discarded_reason.trim() || null : null, notes: r.notes.trim() || null,
         })),
       });
+      unsavedWork.saved();
       setSaved(`${data.length} embryo${data.length === 1 ? "" : "s"} recorded: ${data.map((d) => `#${d.embryo_id}`).join(", ")}.`);
       setRows([{ ...EMPTY }]);
       invalidateQueries("list:embryos");
@@ -62,6 +67,7 @@ export function RecordFreshEmbryos({ batch, onSaved }: { batch: IVFBatch; onSave
   return (
     <Panel title="Record fresh embryos" description="One row per embryo, entered by hand. Each takes this batch's lineage; frozen embryos are recorded in the embryo bank.">
       <form onSubmit={save} className="space-y-3" aria-label="Record fresh embryos">
+        {unsavedWork.banner}
         <p className="text-sm text-[#3F4758]" data-lineage>
           Lineage: {pooled ? <>pooled OPU session ({batch.opu_donor_tag}): <strong>mixed lineage, no single donor</strong></> : <>donor {batch.opu_donor_tag ?? "not recorded"}</>}
           {" · "}sire {batch.sire_name ?? "not recorded"}{" · "}OPU {batch.opu_date ? fmtDate(batch.opu_date) : "date not recorded"}

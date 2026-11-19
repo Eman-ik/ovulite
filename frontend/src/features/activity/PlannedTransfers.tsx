@@ -9,6 +9,7 @@ import { fmtDate } from "@/lib/format";
 import { useAllRecipients } from "@/lib/resources";
 import { invalidateQueries, useApiQuery } from "@/lib/useApiQuery";
 import type { Embryo } from "@/lib/types";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 
 /**
  * Planned transfers (SRS FR4.19, §3.12.6; migration 035; DEC-107 step 11). A plan reserves an embryo for a recipient on
@@ -103,12 +104,16 @@ function CancelForm({ plan, onDone, onCancel }: { plan: Plan; onDone: (t: string
   const [reason, setReason] = useState("");
   const [fate, setFate] = useState(fates[0]);
   const [error, setError] = useState("");
+  // SRS USE-12: a cancellation typed and not saved is asked about before leaving or closing, and kept for this plan.
+  const unsavedWork = useUnsavedWork({ form: `planned-transfer-cancel-${plan.planned_id}`, values: { reason, fate },
+    initial: { reason: "", fate: fates[0] }, onRestore: (v) => { setReason(v.reason); setFate(v.fate); } });
   const save = async (e: FormEvent) => {
     e.preventDefault();
     try {
       await api.post(`/vet/planned-transfers/${plan.planned_id}/cancel`, { reason: reason.trim(), embryo_fate: fate },
         { params: { version: plan.version } });
       invalidateQueries("plan:embryos");  // the embryo may be offered again
+      unsavedWork.saved();
       onDone(`The plan for ${plan.recipient_tag} was cancelled; embryo #${plan.embryo_id}: ${fate.toLowerCase()}.`);
     } catch (err) {
       setError(errorText(err));
@@ -117,6 +122,7 @@ function CancelForm({ plan, onDone, onCancel }: { plan: Plan; onDone: (t: string
   return (
     <form onSubmit={save} className="grid gap-3 rounded-xl border border-[var(--border)] p-3 sm:grid-cols-3" aria-label="Cancel the planned transfer">
       <p className="text-sm font-semibold sm:col-span-3">Cancel the transfer planned for {plan.recipient_tag} on {fmtDate(plan.planned_date)}</p>
+      {unsavedWork.banner && <div className="sm:col-span-3">{unsavedWork.banner}</div>}
       <label className="text-sm">Why <span className="text-[#9d3730]">*</span>
         <input id="plan_cancel_reason" className={`${control} mt-1`} value={reason} onChange={(e) => setReason(e.target.value)}
           placeholder="for example recipient rejected on the day" required minLength={3} />
@@ -145,7 +151,10 @@ function PlanForm({ plans, onDone, onCancel }: { plans: Plan[]; onDone: (t: stri
       fetchAllPages<Embryo>("/embryos/", { status }, 100, 20, signal)));
     return lists.flat();
   });
-  const [v, setV] = useState({ recipient_id: "", embryo_id: "", planned_date: localToday() });
+  const blank = () => ({ recipient_id: "", embryo_id: "", planned_date: localToday() });
+  const [v, setV] = useState(blank);
+  // SRS USE-12: asked about before leaving, and kept as a draft until the plan is saved.
+  const unsavedWork = useUnsavedWork({ form: "planned-transfer-new", values: v, initial: blank(), onRestore: setV });
   const [error, setError] = useState("");
   // A recipient or an embryo with an open plan is not offered again: one plan each (FR4.19).
   const sorted = useMemo(() => {
@@ -162,6 +171,7 @@ function PlanForm({ plans, onDone, onCancel }: { plans: Plan[]; onDone: (t: stri
       const { data } = await api.post<Plan>("/vet/planned-transfers", {
         recipient_id: Number(v.recipient_id), embryo_id: Number(v.embryo_id), planned_date: v.planned_date });
       invalidateQueries("plan:embryos");  // it is no longer free to plan
+      unsavedWork.saved();
       onDone(`Embryo #${data.embryo_id} is reserved for ${data.recipient_tag} on ${fmtDate(data.planned_date)}.`);
     } catch (err) {
       setError(errorText(err));
@@ -169,6 +179,7 @@ function PlanForm({ plans, onDone, onCancel }: { plans: Plan[]; onDone: (t: stri
   };
   return (
     <form onSubmit={save} className="grid gap-3 rounded-xl border border-[var(--border)] p-3 sm:grid-cols-4" aria-label="Plan a transfer">
+      {unsavedWork.banner && <div className="sm:col-span-4">{unsavedWork.banner}</div>}
       <label className="text-sm">Recipient <span className="text-[#9d3730]">*</span>
         <select id="plan_recipient" className={`${control} mt-1`} value={v.recipient_id} onChange={(e) => setV((s) => ({ ...s, recipient_id: e.target.value }))} required>
           <option value="">Choose the recipient</option>

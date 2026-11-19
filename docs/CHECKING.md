@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.28, 19 November 2026 |
+| **Version** | 1.29, 20 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -84,6 +84,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **DEC-107 step 16** Polish, and fresh embryos by hand | Embryos entered on their batch take its lineage; each check listed once; readable text | As `qa_lab`, **Laboratory › IVF batches**, open a batch: **Record fresh embryos** names its donor, sire and OPU date (for a pooled session, "mixed lineage, no single donor"). Enter two rows (Add another embryo), choose grade 4 for one: Transferable is greyed out; choose Discarded, give the reason, **Record 2 embryos**: both appear under the batch, and each embryo's page shows the batch's donor and sire. As `qa_vet`, open a transfer whose first check is recorded: the follow-up table lists it once. An estimate with an unusual input says so in words ("No body condition score entered…"), never a column name. On a laptop or the projector no page scrolls sideways |
 | **DEC-107 step 17** Rehearsal, backup and release | The demo can be put back exactly as it was | With the development servers closed: `scripts\demo.ps1 backup` names its folder; sign in as `demo_vet` and record a transfer; `scripts\demo.ps1 restore -From backups\demo\<time>`: it says every counted table matches, and the transfer is gone. Change one byte of a copy of the dump: restore refuses it. `/health` says version 0.6.0. [DEMO_SCRIPT.md](DEMO_SCRIPT.md) is the demo itself |
 | **Must gaps step 18** The grader's scope; synthetic data | The grader never answers for an embryo it cannot assess; invented rows say so and stay out of the records | As `qa_lab`, **Embryos**: note an embryo of grade 4 (or record one on a batch). **Grading**: choose an image, give that embryo's ID, **Grade the image**: "Outside what the model can assess" with the reason, no answer, and nothing kept on the embryo. As `admin`, **Imports**: choose *Synthetic demonstration* as the source: the notice appears; save a preview: the batch says its rows are invented, and the history marks it Synthetic. **Keep demo in staging** adds no transfer |
+| **Must gaps step 19** Unsaved work | Nothing typed is lost by leaving, reloading or a dropped connection | As `qa_vet`, **New ET Transfer**: type an ET number, then click Dashboard in the menu: the app asks whether to leave; stay, and the number is still there. Reload the page: "A draft of this form … was never saved" with **Restore it** and **Discard it**; restore it. Log out: nothing asks, and signing in again offers no draft. Save a transfer: opening the form again offers none. The same holds for every data-entry form (29) |
 
 ## 4. Let the computer check it
 

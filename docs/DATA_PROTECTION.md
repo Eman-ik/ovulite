@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.12, 17 November 2026 |
+| **Version** | 1.13, 20 November 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -35,7 +35,8 @@
 | Lost to follow-up: when a recipient could not be checked, why (sold, died, moved, other) and a note | `et_transfers` (migration 033) | Business-confidential |
 | The vet team's questions, which name clients and disputes | `docs/review/` | Business-confidential |
 | Embryo images | `uploads/embryo_images/` | No |
-| Sign-in tokens | The browser's local storage | Yes, while signed in |
+| Sign-in | The access token in the page's memory; the refresh token in an HttpOnly cookie (PLAN 2.5) | Yes, while signed in |
+| Drafts of forms not yet saved (SRS USE-12, 20 November): what was typed, such as an ET number, a check's result, a cow's tag, a client's order | The browser's local storage on the computer used, per person and per form, at most 7 days; removed when the form is saved or the person signs out (an idle sign-out keeps them for the same person); none for sign-in, sign-up or password forms | Business-confidential; may name clients |
 
 No phone number or email was found in the client data of the workbook or the datasets (checked 5 November 2026).
 
@@ -56,13 +57,13 @@ The server enforces the access matrix in [SRS.md](SRS.md) §2.3.1; the screens f
 |---|---|---|
 | `.devdb/` on the development computer | The development database and its passwords | Ignored by git; listens on 127.0.0.1 only |
 | The git repository | The workbook, the datasets, the vet questions, the audit documents | The shared repository on GitHub is **private** (checked 10 November 2026; it was public before, with the workbook and client names on its default branch, and what was public then may have been copied). This branch was pushed after that, with the owner's permission |
+| `backups/demo/` on this laptop | Full dumps of the demo database (`scripts/demo.ps1 backup`, 19 November): accounts, clients, every record | Ignored by git; on this laptop only |
 | A deployment | Database and uploaded images | Not backed up yet ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 ## 5. What is not protected yet
 
 | Gap | Fix | PLAN |
 |---|---|---|
-| Tokens sit in local storage, readable by any script on the page | Refresh token in an HttpOnly cookie, access token in memory | 2.5 |
 | No backups | Daily backups with a tested restore | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | No anonymized export for research partners | FR10.13 | 5.9 |
 | No record of client consent for research use | A consent field per client, with its date | 3.2, 5.2 |

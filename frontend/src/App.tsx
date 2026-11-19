@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
@@ -9,6 +9,7 @@ import { RequirePermission } from "@/app/RequirePermission";
 import { LegacyRedirect } from "@/app/LegacyRedirect";
 import { RouteByPermission } from "@/app/RouteByPermission";
 import type { Permission } from "@/lib/roleRoutes";
+import { UnsavedWorkGuard } from "@/components/UnsavedWorkGuard";
 
 // Every screen is its own chunk, so the first visit loads only the page it opens.
 const OvuliteLandingPage = lazy(() => import("@/features/landing/OvuliteLandingPage"));
@@ -93,12 +94,12 @@ function FullPageFallback() {
   );
 }
 
-function App() {
+function AppRoutes() {
   return (
-    <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
           <WorkspaceProvider>
+            <UnsavedWorkGuard />
             <Suspense fallback={<FullPageFallback />}>
               <Routes>
                 <Route path="/" element={<OvuliteLandingPage />} />
@@ -218,8 +219,15 @@ function App() {
           </WorkspaceProvider>
         </AuthProvider>
       </ThemeProvider>
-    </BrowserRouter>
   );
+}
+
+// A data router, so a form can hold the page while it has unsaved changes (SRS USE-12, useBlocker). Every route is
+// still declared in AppRoutes above, as descendant routes of this one.
+const router = createBrowserRouter([{ path: "*", element: <AppRoutes /> }]);
+
+function App() {
+  return <RouterProvider router={router} />;
 }
 
 export default App;

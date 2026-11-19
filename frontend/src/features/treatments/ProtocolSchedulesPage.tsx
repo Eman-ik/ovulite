@@ -3,6 +3,7 @@ import { Info, ListOrdered, Plus, Trash2 } from "lucide-react";
 import api, { fetchAllPages } from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import type { ProtocolStep } from "@/lib/types";
 
 type Protocol = { protocol_id: number; name: string; description: string | null };
@@ -30,6 +31,9 @@ export default function ProtocolSchedulesPage() {
   const [selected, setSelected] = useState<number | null>(null);
   const [steps, setSteps] = useState<ProtocolStep[]>([]);
   const [draft, setDraft] = useState({ ...BLANK });
+  // SRS USE-12: a step typed and not added is asked about before leaving, and kept as a draft for its protocol.
+  const unsavedWork = useUnsavedWork({ form: `protocol-step-${selected}`, values: draft, initial: { ...BLANK },
+    onRestore: setDraft, ready: selected !== null });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -73,6 +77,7 @@ export default function ProtocolSchedulesPage() {
         route: draft.route || null,
         is_transfer_day: draft.is_transfer_day,
       });
+      unsavedWork.saved();
       setDraft({ ...BLANK });
       await loadSteps(selected);
     } catch (err) {
@@ -204,6 +209,7 @@ export default function ProtocolSchedulesPage() {
               {canWrite && (
                 <div className="mt-5 rounded-2xl bg-[#f6faf7] p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Add a step</p>
+                  {unsavedWork.banner && <div className="mt-2">{unsavedWork.banner}</div>}
                   <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-6">
                     <label className="text-[11px] dash-muted">
                       Day

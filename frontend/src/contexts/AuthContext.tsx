@@ -4,6 +4,7 @@ import api, { setAccessToken } from "@/lib/api";
 import { getRoleLandingPath } from "@/lib/roleRoutes";
 import { AuthContext, type User } from "./auth";
 import { IdleWarning } from "@/components/IdleWarning";
+import { clearAllDrafts } from "@/lib/unsavedWorkStore";
 
 export type { AuthContextType, User } from "./auth";
 
@@ -154,6 +155,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (reason?: "idle") => {
       // The access token names the session; if it has expired, the cookie does (with the app header).
       api.post("/auth/logout").catch(() => undefined);
+      // Drafts of unsaved forms hold clinical values (SRS USE-12): signing out removes them. An idle sign-out keeps
+      // them for the same person, who is offered them on signing in again.
+      if (reason !== "idle") clearAllDrafts();
       clearSession();
       channel.current?.postMessage({ type: "signed-out", reason });
       navigate(reason === "idle" ? "/login?signedOut=idle" : "/login");

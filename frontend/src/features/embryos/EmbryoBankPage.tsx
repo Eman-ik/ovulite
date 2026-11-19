@@ -5,6 +5,7 @@ import api, { fetchAllPages } from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
 import { invalidateQueries, useApiQuery } from "@/lib/useApiQuery";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import { useAllClients, useAllDonors, useAllIvfBatches, useAllSires, useAllTechnicians } from "@/lib/resources";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
@@ -299,14 +300,19 @@ function PlaceOrMove({ embryo, places, onDone, onError }: { embryo: Embryo; plac
   const [on, setOn] = useState(localToday());
   const [notes, setNotes] = useState("");
   const placed = Boolean(embryo.storage_location_id);
+  // SRS USE-12: asked about before leaving, and kept as a draft for this embryo until saved.
+  const unsavedWork = useUnsavedWork({ form: `bank-move-${embryo.embryo_id}`, values: { to, on, notes },
+    initial: { to: "", on: localToday(), notes: "" }, onRestore: (v) => { setTo(v.to); setOn(v.on); setNotes(v.notes); } });
   const save = async (ev: FormEvent) => {
     ev.preventDefault();
     try {
       await api.post(`/embryos/${embryo.embryo_id}/moves`, { to_location_id: Number(to), moved_on: on, notes: notes.trim() || null },
         { params: { version: embryo.version } });
       const label = free.find((p) => String(p.location_id) === to)?.label ?? "the new place";
+      unsavedWork.saved();
       onDone(placed ? `Moved to ${label}.` : `Placed at ${label}.`);
       setTo("");
+      setOn(localToday());
       setNotes("");
     } catch (err) {
       onError(errorText(err));
@@ -315,6 +321,7 @@ function PlaceOrMove({ embryo, places, onDone, onError }: { embryo: Embryo; plac
   return (
     <form onSubmit={save} className="space-y-2 rounded-xl border border-[var(--border)] p-3" aria-label={placed ? "Move the embryo" : "Place the embryo"}>
       <h3 className="text-sm font-semibold">{placed ? "Move to another straw" : "Place in the bank"}</h3>
+      {unsavedWork.banner}
       <Field label="Free place" required hint={free.length === 0 ? "No free place on the list: add storage places first." : undefined}>
         <select id="bank_place" className={control} value={to} onChange={(ev) => setTo(ev.target.value)} required>
           <option value="">Choose a free place</option>
@@ -337,6 +344,11 @@ function OwnerForm({ embryo, clients, onDone, onError }: {
   const [lineId, setLineId] = useState(embryo.order_line_id ? String(embryo.order_line_id) : "");
   const [end, setEnd] = useState(embryo.storage_end_date ?? "");
   const lines = useClientLines(ownerId ? Number(ownerId) : null);
+  // SRS USE-12: compared with the record as it stands; kept as a draft for this embryo until saved.
+  const unsavedWork = useUnsavedWork({ form: `bank-owner-${embryo.embryo_id}`, values: { ownerId, lineId, end },
+    initial: { ownerId: embryo.owner_client_id ? String(embryo.owner_client_id) : "",
+      lineId: embryo.order_line_id ? String(embryo.order_line_id) : "", end: embryo.storage_end_date ?? "" },
+    onRestore: (v) => { setOwnerId(v.ownerId); setLineId(v.lineId); setEnd(v.end); } });
   const save = async (ev: FormEvent) => {
     ev.preventDefault();
     try {
@@ -345,6 +357,7 @@ function OwnerForm({ embryo, clients, onDone, onError }: {
         order_line_id: ownerId && lineId ? Number(lineId) : null,
         storage_end_date: ownerId ? (end || null) : null,
       }, { params: { version: embryo.version } });
+      unsavedWork.saved();
       onDone("Owner and storage saved.");
     } catch (err) {
       onError(errorText(err));
@@ -353,6 +366,7 @@ function OwnerForm({ embryo, clients, onDone, onError }: {
   return (
     <form onSubmit={save} className="space-y-2 rounded-xl border border-[var(--border)] p-3" aria-label="Owner and storage">
       <h3 className="text-sm font-semibold">Owner and storage end</h3>
+      {unsavedWork.banner}
       <Field label="Owner">
         <select id="bank_owner" className={control} value={ownerId} onChange={(ev) => { setOwnerId(ev.target.value); setLineId(""); }}>
           <option value="">The programme</option>
@@ -385,8 +399,11 @@ function RecordFrozenEmbryo({ onDone, onCancel }: { onDone: (id: number) => void
   const technicians = useAllTechnicians();
   const batches = useAllIvfBatches();
   const clients = useAllClients();
-  const [v, setV] = useState({ donor_id: "", sire_id: "", ivf_batch_id: "", stage: "", grade: "", freezing_date: localToday(),
+  const blank = () => ({ donor_id: "", sire_id: "", ivf_batch_id: "", stage: "", grade: "", freezing_date: localToday(),
     freezing_method: "", frozen_by_technician_id: "", straw_label: "", owner_client_id: "", notes: "" });
+  const [v, setV] = useState(blank);
+  // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
+  const unsavedWork = useUnsavedWork({ form: "bank-frozen-new", values: v, initial: blank(), onRestore: setV });
   const [error, setError] = useState("");
   const set = (k: keyof typeof v) => (ev: { target: { value: string } }) => setV((s) => ({ ...s, [k]: ev.target.value }));
   const id = (s: string) => (s ? Number(s) : null);
@@ -399,6 +416,7 @@ function RecordFrozenEmbryo({ onDone, onCancel }: { onDone: (id: number) => void
         frozen_by_technician_id: id(v.frozen_by_technician_id), straw_label: v.straw_label.trim() || null,
         owner_client_id: id(v.owner_client_id), notes: v.notes.trim() || null,
       });
+      unsavedWork.saved();
       onDone(data.embryo_id);
     } catch (err) {
       setError(errorText(err));
@@ -407,6 +425,7 @@ function RecordFrozenEmbryo({ onDone, onCancel }: { onDone: (id: number) => void
   return (
     <Panel title="Record a frozen embryo" description="Then place it in a free straw. The freezing date follows the IVF batch's date and is not in the future (DR-5).">
       <form onSubmit={save} className="space-y-3" aria-label="Record a frozen embryo">
+        {unsavedWork.banner}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Donor">
             <select id="frz_donor" className={control} value={v.donor_id} onChange={set("donor_id")}>
@@ -463,7 +482,7 @@ function RecordFrozenEmbryo({ onDone, onCancel }: { onDone: (id: number) => void
         {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
         <div className="flex gap-2">
           <button type="submit" className={button}>Record the frozen embryo</button>
-          <button type="button" className={button} onClick={onCancel}>Cancel</button>
+          <button type="button" className={button} onClick={() => { if (unsavedWork.cancel()) onCancel(); }}>Cancel</button>
         </div>
       </form>
     </Panel>
@@ -487,6 +506,9 @@ function positionsOf(text: string): string[] {
 function AddPlaces({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [v, setV] = useState({ tank: "", canister: "", cane: "", positions: "" });
   const [note, setNote] = useState("");
+  // SRS USE-12: asked about before leaving or closing, and kept as a draft until the places are added.
+  const unsavedWork = useUnsavedWork({ form: "bank-places-new", values: v,
+    initial: { tank: "", canister: "", cane: "", positions: "" }, onRestore: setV });
   const set = (k: keyof typeof v) => (ev: { target: { value: string } }) => setV((s) => ({ ...s, [k]: ev.target.value }));
   const save = async (ev: FormEvent) => {
     ev.preventDefault();
@@ -502,11 +524,13 @@ function AddPlaces({ onDone, onCancel }: { onDone: () => void; onCancel: () => v
       }
     }
     setNote(`${added} place${added === 1 ? "" : "s"} added.${refused.length ? ` Not added: ${refused.join("; ")}` : ""}`);
+    if (added) unsavedWork.saved();
     onDone();
   };
   return (
     <Panel title="Add storage places" description="The bank's controlled list: tank, canister, cane (or goblet) and straw position (FR3.16). A place that holds an embryo cannot be removed.">
       <form onSubmit={save} className="space-y-3" aria-label="Add storage places">
+        {unsavedWork.banner}
         <div className="grid gap-3 sm:grid-cols-4">
           <Field label="Tank" required><input id="place_tank" className={control} value={v.tank} onChange={set("tank")} required maxLength={40} /></Field>
           <Field label="Canister" required><input id="place_canister" className={control} value={v.canister} onChange={set("canister")} required maxLength={40} /></Field>
@@ -518,7 +542,7 @@ function AddPlaces({ onDone, onCancel }: { onDone: () => void; onCancel: () => v
         {note && <p role="status" className="text-sm text-[#3F4758]">{note}</p>}
         <div className="flex gap-2">
           <button type="submit" className={button}>Add the places</button>
-          <button type="button" className={button} onClick={onCancel}>Close</button>
+          <button type="button" className={button} onClick={() => { if (unsavedWork.cancel()) onCancel(); }}>Close</button>
         </div>
       </form>
     </Panel>

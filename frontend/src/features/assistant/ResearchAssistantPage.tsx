@@ -3,6 +3,7 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -28,6 +29,9 @@ export default function LiteraturePage() {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [draft, setDraft] = useState(empty);
+  // SRS USE-12: a source typed and not saved (often a long text) is asked about before leaving, and kept as a draft.
+  const unsavedWork = useUnsavedWork({ form: "literature-source-new", values: draft, initial: empty,
+    onRestore: (v) => { setDraft(v); setAdding(true); } });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -45,7 +49,7 @@ export default function LiteraturePage() {
   }
   async function save(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
-    try { await api.post("/literature/documents", draft); setDraft(empty); setAdding(false); await refresh(); }
+    try { await api.post("/literature/documents", draft); unsavedWork.saved(); setDraft(empty); setAdding(false); await refresh(); }
     catch (e) { showError(e); } finally { setBusy(false); }
   }
   async function seed() {
@@ -70,6 +74,7 @@ export default function LiteraturePage() {
       {!loading && !documents.length && <p>No sources have been added. A curator can add licensed paper text, abstracts, or approved SOPs with attribution.</p>}
       {canCurate && <Button type="button" onClick={() => setAdding(!adding)}>{adding ? "Close form" : "Add evidence source"}</Button>}
       {canCurate && <Button type="button" disabled={busy} onClick={seed}>Load 60-paper licensed starter corpus</Button>}
+      {canCurate && unsavedWork.banner}
       {adding && <form onSubmit={save} className="space-y-3">
         <label className="block">Title<input required minLength={3} maxLength={500} className={inputClass} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
         <label className="block">Authors or SOP owner<input required minLength={2} maxLength={1000} className={inputClass} value={draft.authors} onChange={e => setDraft({ ...draft, authors: e.target.value })} /></label>

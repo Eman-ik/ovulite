@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import api, { fetchAllPages } from "@/lib/api";
 import { apiErrorDetail, invalidateQueries } from "@/lib/useApiQuery";
 import SitePicker from "@/components/SitePicker";
@@ -90,6 +91,10 @@ export default function TransferFormPage() {
   const isEdit = id && id !== "new";
 
   const [form, setForm] = useState<FormData>(emptyForm);
+  // What the form held when it opened: empty for a new transfer, the record once loaded for an edit (SRS USE-12).
+  const [loaded, setLoaded] = useState<FormData | null>(isEdit ? null : emptyForm);
+  const unsavedWork = useUnsavedWork({ form: isEdit ? `transfer-edit-${id}` : "transfer-new", values: form,
+    initial: loaded ?? emptyForm, onRestore: setForm, ready: loaded !== null });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [initialLoading, setInitialLoading] = useState(false);
@@ -184,7 +189,7 @@ export default function TransferFormPage() {
         setHadEtNumber(t.et_number != null);
         setReadVersion(t.version ?? null);
 
-        setForm({
+        const values: FormData = {
           et_number: t.et_number?.toString() ?? "",
           et_date: t.et_date ?? "",
           customer_id: t.customer_id ?? "",
@@ -203,7 +208,9 @@ export default function TransferFormPage() {
           assistant_name: t.assistant_name ?? "",
           pc1_date: t.pc1_date ?? "",
           pc1_result: t.pc1_result ?? "",
-        });
+        };
+        setForm(values);
+        setLoaded(values);
 
         if (t.embryo_id) {
           const embryoRes = await api.get<Embryo>(`/embryos/${t.embryo_id}`);
@@ -332,6 +339,7 @@ export default function TransferFormPage() {
         : await api.post<{ transfer_id: number; notices?: string[] }>("/transfers/", payload);
       // Lists cached earlier in the session (the ET numbers screens show) include it from now on, as other forms do.
       invalidateQueries("list:transfers");
+      unsavedWork.saved();
 
       // A reminder from the server is shown before leaving, so it is read rather than lost.
       if (saved.data.notices?.length) {
@@ -359,6 +367,8 @@ export default function TransferFormPage() {
           {isEdit ? "Edit Transfer" : "New ET Transfer"}
         </h2>
       </div>
+
+      {unsavedWork.banner}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {initialLoading && (

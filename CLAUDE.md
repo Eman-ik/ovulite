@@ -362,6 +362,12 @@ entry to `.claude/launch.json` and use the preview tooling.
 Restructured on `refactor/frontend-restructure` (2026-10-25); `docs/FRONTEND_RESTRUCTURE.md` has the decisions,
 route map and feature matrix.
 
+- **Unsaved work (USE-12, the Must gaps step 19).** The app runs on a data router (`createBrowserRouter` in
+  `App.tsx`, every route still in `AppRoutes`), so `components/UnsavedWorkGuard.tsx` can hold a page. A data-entry
+  form calls `useUnsavedWork({ form, values, initial, onRestore, ready })` (`lib/unsavedWork.tsx`), renders
+  its `banner`, calls `saved()` before navigating after a save and `cancel()` from a Cancel button. A new form
+  does the same; never for a password field. Drafts live in localStorage per person, cleared at sign-out
+  (`clearAllDrafts()` in `lib/unsavedWorkStore.ts`). The journeys accept and list any unexpected browser dialog.
 - **Routes are top-level** (`/dashboard`, `/transfers/:id`, `/lab/batches`, …). Every old `/app/*` URL redirects
   through `src/app/LegacyRedirect.tsx`. Screens live in `src/features/<module>/`; `src/pages/` is gone.
 - **`src/app/navigation.ts` is the single source** for the sidebar, the module tabs above a page, global search and

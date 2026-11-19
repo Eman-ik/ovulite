@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import { getPermissions } from "@/lib/roleRoutes";
 import { fmtDateTime } from "@/lib/format";
 
@@ -104,6 +105,11 @@ function FlagCard({ flag, canClose, onChanged }: { flag: Flag; canClose: boolean
   const [mode, setMode] = useState<"idle" | "answer" | "close" | "not_an_issue">("idle");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  // SRS USE-12: an answer typed and not sent is asked about before leaving, and kept for this flag.
+  // Opening the box is not a change; typed text is.
+  const unsavedWork = useUnsavedWork({ form: `review-flag-${flag.flag_id}`,
+    values: text.trim() ? { mode, text } : { mode: "idle" as typeof mode, text: "" },
+    initial: { mode: "idle" as typeof mode, text: "" }, onRestore: (v) => { setMode(v.mode); setText(v.text); } });
   const [error, setError] = useState("");
 
   const submit = async () => {
@@ -113,6 +119,7 @@ function FlagCard({ flag, canClose, onChanged }: { flag: Flag; canClose: boolean
       if (mode === "answer") await api.post(`/review-flags/${flag.flag_id}/answer`, { answer: text.trim() });
       else await api.post(`/review-flags/${flag.flag_id}/close`,
         { action_taken: text.trim(), not_an_issue: mode === "not_an_issue" });
+      unsavedWork.saved();
       setMode("idle");
       setText("");
       onChanged();
@@ -160,6 +167,7 @@ function FlagCard({ flag, canClose, onChanged }: { flag: Flag; canClose: boolean
           )}
         </div>
       )}
+      {unsavedWork.banner}
       {mode !== "idle" && (
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <input aria-label={label[mode]} placeholder={label[mode]} value={text} onChange={(e) => setText(e.target.value)}

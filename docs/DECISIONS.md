@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.41, 19 November 2026 |
+| **Version** | 1.42, 20 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -143,6 +143,7 @@ requirement by requirement.
 | DEC-112 | 2026-11-18 | **The grader installed for the demo is option A as tested** (demo critical path step 14; proposed, awaiting the owner's confirmation, §8). Of four candidates fixed beforehand, the SVM trained for poor against usable was chosen on the 407 images; the 72 locked images, read once on 5 November for the three-grade model, were read once more for it and nothing was chosen from them; tested once on the 72 locked images: 61 right (84.7%, 95% range 74.7 to 91.2%), against 59.7% for always answering usable; it found 23 of 29 poor embryos and 38 of 43 usable ones; chosen on the other 407 by cross-validation among four candidates fixed beforehand (77.8% ± 3.8; shuffled labels 59.2%). The installed model is that one, fitted on the 407, not refitted on all 479, so the figures shown are its own. An answer below 0.60 is shown as low confidence; Appendix F's 0.45 is for three grades. Grades 1, 2 and 3 are not offered until the vet team answers OI-19 | dataset card; SRS FR6.3, FR6.4, OI-19; `CLAUDE.md` | Done |
 | DEC-113 | 2026-11-18 | **A grade 4 embryo is not Transferable** (demo critical path step 16; proposed, awaiting the owner's confirmation, §8). IETS grade 4 is degenerate. The fresh-embryo form does not offer Transferable for it, and its route refuses it (422). `POST /embryos/`, the embryo bank and the importer do not check it yet, and stored embryos are not re-checked | SRS FR3.4; STATUS FR3.4 | Done on the fresh-embryo form and its route only |
 | DEC-114 | 2026-11-19 | **After the critical path, the Must gaps first; deployment stays on Docker** (Inshal Zafar). The 15 Must requirements not built are closed before anything else, smallest first (PLAN §3, steps 18 to 26); deployment stays the Docker demo stack on this laptop until a server is chosen. | PLAN §3; STATUS | Step 18 done 19 November |
+| DEC-116 | 2026-11-20 | **The phases after the critical path** (drafted at Inshal Zafar's request; proposed, §8): A the Must requirements not built (DEC-114, approved), B the Must ones partly built, C the Must ones not checked, D the Should and Could ones, E production once a server is chosen, F the owner's decisions, G the final embryo grader on the lab's own images. | PLAN §3 | A in progress |
 
 ## 7. User interface and design
 
@@ -178,6 +179,7 @@ Confirm or change each one; a confirmed item moves to the tables above.
 | The grader installed as tested (fitted on 407 images, not 479), and its low-confidence line at 0.60 for two answers (DEC-112) | SRS FR6.3, FR6.4; DECISIONS DEC-112 |
 | A grade 4 (degenerate) embryo is not Transferable, refused when fresh embryos are recorded (DEC-113) | SRS FR3.4; DECISIONS DEC-113 |
 | The grader assesses IETS stages 5 to 9 and never a grade 4 embryo (DEC-115) | SRS FR6.16; DECISIONS DEC-115 |
+| The phases after the critical path, B to G, and their order (DEC-116) | PLAN §3; DECISIONS DEC-116 |
 
 ## 9. Waiting for a decision
 

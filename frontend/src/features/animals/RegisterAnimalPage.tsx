@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Lock } from "lucide-react";
 import api from "@/lib/api";
@@ -12,6 +12,7 @@ import { getPermissions } from "@/lib/roleRoutes";
 import { useAllRecipients, useAllSites } from "@/lib/resources";
 import { apiErrorMessage, invalidateQueries } from "@/lib/useApiQuery";
 import { cn } from "@/lib/utils";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 
 /**
  * Register a donor, sire or recipient. The record exists only once the API
@@ -86,6 +87,10 @@ export default function RegisterAnimalPage() {
   const allowed = KINDS.filter((k) => permissions[k.permission]);
   const [kind, setKind] = useState<AnimalKind | null>(allowed.length === 1 ? allowed[0].kind : null);
   const [form, setForm] = useState<Form>({});
+  // SRS USE-12: asked about before leaving, and kept as a draft (with the role chosen) until saved.
+  const unsavedWork = useUnsavedWork({ form: "animal-new", values: { kind, form },
+    initial: { kind: allowed.length === 1 ? allowed[0].kind : null, form: {} as Form },
+    onRestore: (v) => { setKind(v.kind); setForm(v.form); } });
   const [step, setStep] = useState<"edit" | "review">("edit");
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -97,14 +102,6 @@ export default function RegisterAnimalPage() {
   const dirty = Object.values(form).some((v) => v.trim() !== "");
   const errors = kind ? validate(kind, form) : {};
   const hasErrors = Object.keys(errors).length > 0;
-
-  // Closing or reloading the tab with unsaved input asks first.
-  useEffect(() => {
-    if (!dirty || saving) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, saving]);
 
   if (allowed.length === 0) {
     return (
@@ -119,7 +116,7 @@ export default function RegisterAnimalPage() {
   const set = (k: string) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const err = (k: string) => (touched ? errors[k] : undefined);
   const leave = () => {
-    if (!dirty || window.confirm("Discard the details you have entered?")) navigate("/animals");
+    navigate("/animals"); // unsaved changes are asked about by the app's guard (useUnsavedWork)
   };
 
   const submit = async () => {
@@ -130,6 +127,7 @@ export default function RegisterAnimalPage() {
       const { data } = await api.post<Record<string, unknown>>(ENDPOINT[kind], payload(kind, form));
       invalidateQueries(`list:${kind}s`);
       const id = data[ID_KEY[kind]] as number;
+      unsavedWork.saved();
       navigate(animalPath(kind, id), { replace: true, state: { created: true } });
     } catch (e) {
       setSaveError(apiErrorMessage(e));
@@ -150,6 +148,7 @@ export default function RegisterAnimalPage() {
         <ArrowLeft className="h-4 w-4" aria-hidden /> Animal Registry
       </button>
       <PageHeader title="Register an animal" description="Fields marked * are required. Nothing is saved until you confirm on the review step and the server accepts it." />
+      {unsavedWork.banner}
 
       <ol className="flex gap-2 text-xs font-medium text-[#3F4758]" aria-label="Steps">
         {["Role", "Details", "Review"].map((s, i) => {

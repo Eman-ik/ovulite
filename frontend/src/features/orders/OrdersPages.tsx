@@ -5,6 +5,7 @@ import api, { fetchAllPages } from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions, normalizeRole } from "@/lib/roleRoutes";
 import { invalidateQueries, useApiQuery } from "@/lib/useApiQuery";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import { useAllClients, useAllDonors, useAllSires } from "@/lib/resources";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
@@ -249,7 +250,7 @@ export function OrdersPage() {
 
 function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved: (o: OrderFields) => void; onCancel: () => void }) {
   const clients = useAllClients();
-  const [v, setV] = useState({
+  const [opened] = useState({
     client_id: order ? String(order.client_id) : "",
     code: order?.code ?? "",
     order_date: order?.order_date ?? "",
@@ -263,6 +264,10 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
     terms_recorded: order?.terms_recorded ?? "",
     notes: order?.notes ?? "",
   });
+  const [v, setV] = useState(opened);
+  // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
+  const unsavedWork = useUnsavedWork({ form: order ? `order-edit-${order.order_id}` : "order-new", values: v, initial: opened,
+    onRestore: setV });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));
@@ -284,6 +289,7 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
       const saved = order
         ? await api.put<OrderFields>(`/orders/${order.order_id}`, body, { params: { version: order.version } })
         : await api.post<OrderFields>("/orders/", { ...body, client_id: Number(v.client_id) });
+      unsavedWork.saved();
       onSaved(saved.data);
     } catch (err) {
       setError(errorText(err));
@@ -303,6 +309,7 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
 
   return (
     <form onSubmit={submit} className="space-y-4" aria-label={order ? "Edit order" : "New order"}>
+      {unsavedWork.banner}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {!order && (
           <Field label="Client" required>
@@ -346,7 +353,7 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
       {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" className={button} disabled={saving}>{saving ? "Saving…" : order ? "Save the order" : "Record the order"}</button>
-        <button type="button" className={button} onClick={onCancel}>Cancel</button>
+        <button type="button" className={button} onClick={() => { if (unsavedWork.cancel()) onCancel(); }}>Cancel</button>
       </div>
     </form>
   );
@@ -706,11 +713,14 @@ function LinePanel({ line, order, admin, seesInseminations, onClose, onChanged, 
 function LineForm({ line, onSaved, onCancel, onError }: { line: OrderLine; onSaved: () => void; onCancel: () => void; onError: (m: string) => void }) {
   const donors = useAllDonors();
   const sires = useAllSires();
-  const [v, setV] = useState({
+  const [opened] = useState({
     purpose: line.purpose ?? "", donor_id: line.donor_id != null ? String(line.donor_id) : "",
     sire_id: line.sire_id != null ? String(line.sire_id) : "", semen_type: line.semen_type ?? "",
     quantity: line.quantity != null ? String(line.quantity) : "", notes: line.notes ?? "",
   });
+  const [v, setV] = useState(opened);
+  // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
+  const unsavedWork = useUnsavedWork({ form: `order-line-edit-${line.line_id}`, values: v, initial: opened, onRestore: setV });
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -719,6 +729,7 @@ function LineForm({ line, onSaved, onCancel, onError }: { line: OrderLine; onSav
         purpose: v.purpose || null, donor_id: v.donor_id ? Number(v.donor_id) : null, sire_id: v.sire_id ? Number(v.sire_id) : null,
         semen_type: v.semen_type || null, quantity: v.quantity ? Number(v.quantity) : null, notes: v.notes.trim() || null,
       }, { params: { version: line.version } });
+      unsavedWork.saved();
       onSaved();
     } catch (err) {
       onError(errorText(err));
@@ -726,6 +737,7 @@ function LineForm({ line, onSaved, onCancel, onError }: { line: OrderLine; onSav
   };
   return (
     <form onSubmit={save} className="grid gap-3 rounded-xl border border-[var(--border)] p-3 sm:grid-cols-3" aria-label="Edit line">
+      {unsavedWork.banner && <div className="sm:col-span-3">{unsavedWork.banner}</div>}
       <Field label="For">
         <select className={control} value={v.purpose} onChange={set("purpose")}>
           <option value="">Either</option><option value="Embryo transfer">Embryo transfer</option><option value="Insemination">Insemination</option>
@@ -752,7 +764,7 @@ function LineForm({ line, onSaved, onCancel, onError }: { line: OrderLine; onSav
       <Field label="Notes"><input className={control} value={v.notes} onChange={set("notes")} maxLength={5000} /></Field>
       <div className="flex gap-2 sm:col-span-3">
         <button type="submit" className={button}>Save the line</button>
-        <button type="button" className={button} onClick={onCancel}>Cancel</button>
+        <button type="button" className={button} onClick={() => { if (unsavedWork.cancel()) onCancel(); }}>Cancel</button>
       </div>
     </form>
   );

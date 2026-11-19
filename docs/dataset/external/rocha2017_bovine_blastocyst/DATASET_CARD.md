@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What this image set is, how to get it, and what a grader built on it can honestly do. |
-| **Updated** | 18 November 2026 |
+| **Updated** | 20 November 2026 |
 | **State of the grader** | **Option A is installed (18 November 2026, DEC-107 step 14): the grader answers poor (grade 3) or usable (grades 1 and 2), not one of three grades. Whether grades 1 and 2 are both usable is still for the vet team to confirm ([OI-19](../../../SRS.md#appendix-g-open-issues)).** |
 
 ## What this is
@@ -160,6 +160,25 @@ backend/venv/Scripts/python.exe $EV/what_helps.py .
 | The installed model through the serving path (raw image bytes), on the same 72 | Identical, in the venv and in Docker: about 0.16 seconds an image |
 
 The 72 were read once on 5 November, for the three-grade model, and once more here, for this model only, after it was chosen on the other 407: nothing was chosen from them. The installed model is the one tested, fitted on the 407; `ml/artifacts/grading/option_a_v1/` holds it with its metadata, and it is refused if its SHA-256 differs from the one recorded there. The grading screen shows these figures from that metadata. The 83.3% of 5 November read the three-grade model by its likeliest grade; this run reads every candidate by the probability of poor.
+
+## What a final grader needs (recommendation, 20 November 2026)
+
+No model choice reaches the owner's target on this set: the 5 November evaluation tried measurements, three kinds of pretrained image features, blends and a network like the study's, and the limit was the 407 training images and their labels, not the method. A final grader for Ovulite is option B (PLAN §3, Phase G). In order:
+
+1. **Images:** the lab's own blastocysts (mostly Holstein Friesian, *Bos taurus*), under its own microscope at one magnification and light, each linked to its embryo record and so, later, to its transfer.
+2. **Labels:** the IETS stage and grade by two or three embryologists, each blind to the others; their agreement (kappa) is measured, because a model is judged against it. Grade 4 and stages other than blastocyst are included, so that "outside what the model can assess" (FR6.16) can be learned, not only declared.
+3. **A locked test set** (about one image in five) chosen before any model is tried, and read once.
+4. **The models to compare**, each by cross-validation on the rest:
+   - the installed SVM on the 36 measurements, as the baseline, for poor against usable and for three grades;
+   - gradient boosting (LightGBM or XGBoost) on the same measurements;
+   - self-supervised image features (DINOv2, ViT-S/14), frozen, with logistic regression: not tried yet. Such features often carry over to small medical image sets better than the ImageNet-trained ResNet50, EfficientNet and ConvNeXt features tried on 5 November (51 to 55%);
+   - a fine-tuned network (EfficientNet-B0 or ConvNeXt-Tiny) trained end to end with rotations, flips and light changes: worth trying only from about 1,000 images (on the 482 it gave 54.2% on 4 September);
+   - segmentation first (a U-Net, or SAM with a few corrected outlines) of the inner cell mass and the trophectoderm, whose measurements then feed the first two: the IETS grade is judged on those structures;
+   - an ordinal loss (CORAL) for the image models, since grade 1 < 2 < 3 < 4, as `ml/grading/train_ordinal_fusion.py` began;
+   - the best measurement model and the best image model stacked and calibrated (Platt or isotonic), with a low-confidence band that answers "for the embryologist" instead of a grade.
+5. **The figure to beat:** the model's agreement with the embryologists' consensus, against their agreement with each other, on the locked set, with 95% intervals; once transfers are linked, whether its grade predicts pregnancy better than the embryologist's.
+
+Time-lapse models (such as iDAScore) need time-lapse images, which the programme does not record. No model is trained or installed without the owner (DEC-112).
 
 ## What the code has today
 

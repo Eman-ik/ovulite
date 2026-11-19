@@ -4,6 +4,7 @@ import { AlertTriangle, HeartPulse, Info, Search } from "lucide-react";
 import api from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import type {
   CheckMethod,
   CheckResult,
@@ -49,11 +50,12 @@ export default function PregnancyDiagnosisPage() {
   const [saving, setSaving] = useState(false);
   // No result is preselected: a default of "Pregnant" would record a positive
   // check for anyone who saved without looking at the field.
-  const [draft, setDraft] = useState<{ check_date: string; result: CheckResult | ""; method: CheckMethod }>({
-    check_date: todayISO(),
-    result: "",
-    method: "Ultrasound",
-  });
+  type CheckDraft = { check_date: string; result: CheckResult | ""; method: CheckMethod };
+  const blankCheck = (): CheckDraft => ({ check_date: todayISO(), result: "", method: "Ultrasound" });
+  const [draft, setDraft] = useState<CheckDraft>(blankCheck);
+  // SRS USE-12: a check typed and not saved is asked about before leaving, and kept as a draft for its transfer.
+  const unsavedWork = useUnsavedWork({ form: `pregnancy-check-${chain?.transfer_id ?? "none"}`, values: draft,
+    initial: blankCheck(), onRestore: setDraft, ready: chain !== null });
 
   useEffect(() => {
     api
@@ -105,8 +107,9 @@ export default function PregnancyDiagnosisPage() {
     setError(null);
     try {
       await api.post(`/vet/transfers/${chain.transfer_id}/pregnancy-checks`, draft);
+      unsavedWork.saved();
       // The next check starts blank, not with this one's result.
-      setDraft((d) => ({ ...d, result: "" }));
+      setDraft(blankCheck());
       await loadChain(String(chain.transfer_id));
       const r = await api.get<RetentionResponse>("/vet/retention");
       setRetention(r.data);
@@ -312,6 +315,7 @@ export default function PregnancyDiagnosisPage() {
                 <p className="text-xs font-semibold uppercase tracking-wide dash-muted">
                   Record a diagnosis
                 </p>
+                {unsavedWork.banner && <div className="mt-3">{unsavedWork.banner}</div>}
                 <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
                   <label className="text-[11px] dash-muted">
                     Date

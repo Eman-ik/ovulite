@@ -3,6 +3,7 @@ import { Boxes, FlaskConical, Info, Microscope, Plus } from "lucide-react";
 import api from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import {
   EMBRYO_STATUSES,
   type EmbryoStatus,
@@ -65,7 +66,11 @@ export default function LaboratoryPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [obs, setObs] = useState({ day_number: "7", observation_date: todayISO(), stage: "7", grade: "1" });
+  const blankObs = () => ({ day_number: "7", observation_date: todayISO(), stage: "7", grade: "1" });
+  const [obs, setObs] = useState(blankObs);
+  // SRS USE-12: an observation typed and not added is asked about before leaving, and kept for its embryo.
+  const obsUnsaved = useUnsavedWork({ form: `observation-${openEmbryo}`, values: obs, initial: blankObs(), onRestore: setObs,
+    ready: openEmbryo !== null });
 
   const loadInventory = useCallback(async () => {
     try {
@@ -116,6 +121,8 @@ export default function LaboratoryPage() {
         stage: obs.stage ? Number(obs.stage) : null,
         grade: obs.grade ? Number(obs.grade) : null,
       });
+      obsUnsaved.saved();
+      setObs(blankObs());
       const { data } = await api.get<EmbryoTimeline>(`/lab/embryos/${openEmbryo}/timeline`);
       setTimeline(data);
       void loadInventory();
@@ -400,6 +407,7 @@ export default function LaboratoryPage() {
                                 </div>
                               )}
 
+                              {canWrite && obsUnsaved.banner && <div className="mt-4">{obsUnsaved.banner}</div>}
                               {canWrite && (
                                 <div className="mt-4 flex flex-wrap items-end gap-2">
                                   <label className="text-[11px] dash-muted">

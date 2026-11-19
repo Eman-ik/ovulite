@@ -89,6 +89,7 @@ let seq = 0;
 const pending = new Map();
 const refused = [];
 const listeners = [];
+const dialogs = [];
 ws.addEventListener("message", (event) => {
   const message = JSON.parse(event.data);
   if (message.id && pending.has(message.id)) { pending.get(message.id)(message); pending.delete(message.id); }
@@ -97,6 +98,12 @@ ws.addEventListener("message", (event) => {
     if (url.startsWith(API.replace("127.0.0.1", "localhost")) || url.startsWith(API)) {
       if (status >= 400) refused.push(`${status} ${new URL(url).pathname}`);
     }
+  }
+  // A dialog the page did not expect would stall the run: it is accepted and listed in the report (SRS USE-12's
+  // question before leaving a form is answered by the page's own window.confirm in the step that checks it).
+  if (message.method === "Page.javascriptDialogOpening") {
+    dialogs.push(`${message.params.type}: ${message.params.message.slice(0, 80)}`);
+    ws.send(JSON.stringify({ id: ++seq, method: "Page.handleJavaScriptDialog", params: { accept: true } }));
   }
   for (const listener of listeners) listener(message);
 });
@@ -382,6 +389,40 @@ check("the home shows the overdue checks as the server counts them, and opens th
   Number(overdueCard.match(/checks overdue\s+(\d+)/i)?.[1]) === overdueChecks
   && await evaluate(`document.querySelector('[data-home="checks_overdue"]').closest('a').click(); true`)
   && await until(async () => (await path()) === "/activity", 8000), `${overdueChecks}: ${overdueCard}`);
+// Unsaved work (SRS USE-12, the Must gaps step 19): leaving a form with changes asks first; what was typed is kept on
+// this computer and offered back when the form opens again; signing out removes it.
+const draftKeys = (suffix) => evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('ovulite:draft:') && k.endsWith(${JSON.stringify(suffix)}))`);
+await evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('ovulite:draft:')).forEach((k) => localStorage.removeItem(k)); true`);
+await open("/transfers/new", /New ET Transfer/);
+const draftEt = String(uniqueEt());
+await setValue(byId("et_number"), draftEt);
+const draftHolds = async () => (await draftKeys(":transfer-new")).length === 1
+  && await evaluate(`localStorage.getItem(${JSON.stringify((await draftKeys(":transfer-new"))[0] ?? "")})?.includes(${JSON.stringify(draftEt)}) ?? false`);
+check("what is typed on a form is kept on this computer before it is saved (USE-12)", await until(draftHolds, 5000));
+await evaluate(`window.__asked = ''; window.confirm = (message) => { window.__asked = message; return false; }; true`);
+await evaluate(`document.querySelector('nav[aria-label="Main"] a[href="/dashboard"]')?.click(); true`);
+await sleep(800);
+check("leaving the form with changes not saved asks first, and staying keeps what was typed (USE-12)",
+  (await path()) === "/transfers/new" && /changes that are not saved/.test(await evaluate("window.__asked"))
+    && (await evaluate(`${byId("et_number")}.value`)) === draftEt, `${await path()} | ${await evaluate("window.__asked")}`);
+await send("Page.reload"); // as after a dropped connection or a closed tab
+await waitText(/New ET Transfer/);
+const draftOffered = () => evaluate(`!!document.querySelector('[data-draft="transfer-new"]')`);
+const offeredAgain = await until(draftOffered, 10000);
+await evaluate(`document.querySelector('[data-draft-action="restore"]')?.click(); true`);
+check("opened again, the form offers the draft and restores it when asked, never by itself (USE-12)",
+  offeredAgain && await until(async () => (await evaluate(`${byId("et_number")}.value`)) === draftEt, 5000)
+    && !(await draftOffered()));
+await evaluate(`document.querySelector('button[aria-label="Account menu"]')?.click(); true`);
+await until(async () => await evaluate(`[...document.querySelectorAll('button')].some((b) => /Log out/.test(b.textContent))`), 5000);
+const beforeSignOut = refused.length;
+await clickButton("/Log out/");
+check("signing out is not held up by the form, and removes every draft (USE-12)",
+  await until(async () => (await path()) === "/login", 10000)
+    && (await evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('ovulite:draft:')).length`)) === 0, await path());
+await signIn("qa_vet", PASSWORD);
+// A list still loading when the session ended answers 401: that is the sign-out, not a refusal.
+for (let i = refused.length - 1; i >= beforeSignOut; i--) if (/^401 /.test(refused[i])) refused.splice(i, 1);
 await open("/transfers/new", /New ET Transfer/);
 await until(async () => (await evaluate(`[...${byId("embryo_id")}?.options ?? []].length`)) > 1);
 await setValue(byId("et_date"), transferDate);
@@ -406,6 +447,8 @@ await setValue(byId("heat_day"), 7);
 await setValue(byId("protocol_id"), await evaluate(`[...${byId("protocol_id")}.options].find(o => o.value)?.value ?? ''`));
 await evaluate(`${byId("saveBtn")}.click(); true`);
 check("saves the transfer", await until(async () => (await path()) === "/transfers/manage", 10000), await path());
+check("a saved form leaves no draft behind and asks nothing on leaving (USE-12)",
+  (await draftKeys(":transfer-new")).length === 0);
 const saved = (await api("GET", `/transfers/?et_number=${etNumber}`)).data?.items?.[0];
 check("the embryo is now Transferred (FR4.6)", (await api("GET", `/embryos/${embryo.data.embryo_id}`)).data?.status === "Transferred");
 
@@ -1116,4 +1159,5 @@ const lines = [`# User journeys — ${new Date().toISOString().slice(0, 16).repl
 writeFileSync(join(OUT, "report.md"), lines.join("\n"));
 console.log(`\n${results.length - failed.length} of ${results.length} steps passed. Report: e2e/out/journeys/report.md`);
 for (const reason of notRun) console.log(`Not run: ${reason}`);
+if (dialogs.length) console.log(`Browser dialogs accepted: ${dialogs.join(" | ")}`);
 process.exit(failed.length ? 1 : 0);

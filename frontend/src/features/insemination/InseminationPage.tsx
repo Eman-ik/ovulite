@@ -4,6 +4,7 @@ import { Syringe } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import { useAllClients, useAllRecipients, useAllSires, useAllTechnicians } from "@/lib/resources";
 
 /**
@@ -182,7 +183,11 @@ export default function InseminationPage() {
 
 function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrite: boolean; onChanged: () => void }) {
   const [cycle, setCycle] = useState<CycleDetail | null>(null);
-  const [form, setForm] = useState({ check_date: localToday(), result: "", notes: "" });
+  const blankCheck = () => ({ check_date: localToday(), result: "", notes: "" });
+  const [form, setForm] = useState(blankCheck);
+  // SRS USE-12: a check typed and not saved is asked about before leaving, and kept as a draft for its cycle.
+  const unsavedWork = useUnsavedWork({ form: `insemination-check-${cycleId}`, values: form, initial: blankCheck(),
+    onRestore: setForm, ready: cycle !== null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -201,7 +206,8 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
       const { data } = await api.post<CycleDetail>(`/inseminations/${cycleId}/checks`,
         { check_date: form.check_date, result: form.result, notes: form.notes.trim() || null });
       setCycle(data);
-      setForm({ ...form, result: "", notes: "" });
+      unsavedWork.saved();
+      setForm(blankCheck());
       onChanged();
     } catch (err) {
       setError(errorText(err));
@@ -249,6 +255,7 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
       {canWrite && cycle.decision === "Inseminated" && (
         <div className="rounded-xl bg-[#f6faf7] p-3">
           <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Record a check</p>
+          {unsavedWork.banner && <div className="mt-2">{unsavedWork.banner}</div>}
           <div className="mt-2 grid grid-cols-2 gap-2">
             <label className="text-[11px] dash-muted">Date<input id="chk_date" type="date" value={form.check_date} onChange={(e) => setForm({ ...form, check_date: e.target.value })} className={input} /></label>
             <label className="text-[11px] dash-muted">Result
@@ -275,12 +282,16 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
   const clients = useAllClients();
   const sires = useAllSires();
   const technicians = useAllTechnicians();
-  const [form, setForm] = useState({
+  const blankCycle = () => ({
     recipient_id: "", client_id: "", decision: "Inseminated", decision_reason: "", insemination_date: localToday(),
     insemination_time: "", sire_id: "", semen_type: "", straw_batch: "", technician_id: "", follicle_check_date: "",
     follicle_side: "", follicle_size_mm: "", follicle_finding: "", notes: "",
   });
+  const [form, setForm] = useState(blankCycle);
   const [steps, setSteps] = useState<{ treatment_date: string; treatment: string }[]>([]);
+  // SRS USE-12: the cycle and its treatment steps are asked about before leaving, and kept as a draft until saved.
+  const unsavedWork = useUnsavedWork({ form: "insemination-new", values: { form, steps }, initial: { form: blankCycle(), steps: [] },
+    onRestore: (v) => { setForm(v.form); setSteps(v.steps); } });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
@@ -303,6 +314,7 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
         follicle_finding: form.follicle_finding.trim() || null, notes: form.notes.trim() || null,
         treatments: steps.filter((s) => s.treatment_date && s.treatment.trim()),
       });
+      unsavedWork.saved();
       onCreated(data.cycle_id);
     } catch (err) {
       setError(errorText(err));
@@ -313,6 +325,7 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
 
   return (
     <div className="dash-card space-y-4 p-4 text-sm" aria-label="Record an insemination cycle">
+      {unsavedWork.banner}
       <div className="grid gap-3 md:grid-cols-3">
         <label className="text-[11px] dash-muted">Cow
           <select id="ins_recipient" value={form.recipient_id} onChange={set("recipient_id")} className={input}>

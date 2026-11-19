@@ -4,6 +4,7 @@ import { Beaker, Info, Plus, Thermometer } from "lucide-react";
 import api, { fetchAllPages } from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import type { OocyteGradeSummary } from "@/lib/types";
 
 type OpuOption = { opu_id: number; opu_date: string; donor_id: number; donor_tag?: string | null };
@@ -31,7 +32,7 @@ export default function OocyteProcessingPage() {
   const [busy, setBusy] = useState(false);
 
   const [grades, setGrades] = useState({ a: "", b: "", c: "", degen: "" });
-  const [ivm, setIvm] = useState({
+  const blankIvm = () => ({
     ivm_date: todayISO(),
     medium: "",
     medium_lot: "",
@@ -41,6 +42,15 @@ export default function OocyteProcessingPage() {
     oocytes_in: "",
     mature_oocytes_out: "",
   });
+  const [ivm, setIvm] = useState(blankIvm);
+  // SRS USE-12: grading compared with the session as recorded, the IVM batch with a blank one; each asked about
+  // before leaving and kept as a draft for its session until saved.
+  const gradesUnsaved = useUnsavedWork({ form: `oocyte-grades-${selected}`, values: grades, onRestore: setGrades,
+    ready: summary !== null,
+    initial: { a: summary?.grade_a_oocytes?.toString() ?? "", b: summary?.grade_b_oocytes?.toString() ?? "",
+      c: summary?.grade_c_oocytes?.toString() ?? "", degen: summary?.degenerated_oocytes?.toString() ?? "" } });
+  const ivmUnsaved = useUnsavedWork({ form: `ivm-new-${selected}`, values: ivm, initial: blankIvm(), onRestore: setIvm,
+    ready: selected !== null });
 
   useEffect(() => {
     fetchAllPages<OpuOption>("/opu-sessions/")
@@ -91,6 +101,7 @@ export default function OocyteProcessingPage() {
           degenerated_oocytes: grades.degen === "" ? null : Number(grades.degen),
         }
       );
+      gradesUnsaved.saved();
       setSummary(data);
     } catch (err) {
       setError(errorText(err));
@@ -114,6 +125,8 @@ export default function OocyteProcessingPage() {
         oocytes_in: ivm.oocytes_in === "" ? null : Number(ivm.oocytes_in),
         mature_oocytes_out: ivm.mature_oocytes_out === "" ? null : Number(ivm.mature_oocytes_out),
       });
+      ivmUnsaved.saved();
+      setIvm(blankIvm());
       await load(selected);
     } catch (err) {
       setError(errorText(err));
@@ -204,6 +217,7 @@ export default function OocyteProcessingPage() {
                 <p className="text-xs font-semibold uppercase tracking-wide dash-muted">
                   Record grading
                 </p>
+                {gradesUnsaved.banner && <div className="mt-2">{gradesUnsaved.banner}</div>}
                 <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-5">
                   {(
                     [
@@ -308,6 +322,7 @@ export default function OocyteProcessingPage() {
                 <p className="text-xs font-semibold uppercase tracking-wide dash-muted">
                   Add an IVM batch
                 </p>
+                {ivmUnsaved.banner && <div className="mt-2">{ivmUnsaved.banner}</div>}
                 <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
                   {(
                     [

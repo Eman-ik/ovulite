@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import { getPermissions } from "@/lib/roleRoutes";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import api from "@/lib/api";
@@ -20,6 +21,8 @@ interface Consultation {
 function ConsultationRequests() {
   const [mine, setMine] = useState<Consultation[]>([]);
   const [message, setMessage] = useState("");
+  // SRS USE-12: a request typed and not sent is asked about before leaving, and kept as a draft.
+  const unsavedWork = useUnsavedWork({ form: "consultation-new", values: message, initial: "", onRestore: setMessage });
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [sending, setSending] = useState(false);
   const load = () => api.get<Consultation[]>("/consultations/mine").then(({ data }) => setMine(data)).catch(() => setMine([]));
@@ -28,6 +31,7 @@ function ConsultationRequests() {
   return (
     <section className="mt-8 space-y-3 text-[15px] text-[#2E3645]" aria-label="Consultation requests">
       <h2 className="text-lg font-medium">Request a consultation</h2>
+      {unsavedWork.banner}
       <p className="text-[#3F4758]">Tell the programme what you would like to discuss. An administrator will contact you.</p>
       <textarea
         id="consult_message"
@@ -46,6 +50,7 @@ function ConsultationRequests() {
           setNote(null);
           try {
             await api.post("/consultations/", { message: message.trim() });
+            unsavedWork.saved();
             setMessage("");
             setNote({ ok: true, text: "Request sent. Its status shows below." });
             await load();

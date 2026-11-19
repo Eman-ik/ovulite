@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import api from "@/lib/api";
@@ -12,6 +12,7 @@ import { useAllDonors, useAllOpuSessions, useAllSites, useAllTechnicians } from 
 import type { OPUSession } from "@/lib/types";
 import { apiErrorMessage, invalidateQueries } from "@/lib/useApiQuery";
 import { cn } from "@/lib/utils";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 
 /**
  * Record one OPU session. Counts are session totals and are checked the way
@@ -47,23 +48,17 @@ export default function NewOpuPage() {
   const sites = useAllSites();
   const sessions = useAllOpuSessions();
   const [form, setForm] = useState<Form>({ opu_date: todayIso() });
+  // SRS USE-12: asked about before leaving, and kept as a draft until saved.
+  const unsavedWork = useUnsavedWork({ form: "opu-new", values: form, initial: { opu_date: todayIso() }, onRestore: setForm });
   const [touched, setTouched] = useState(false);
   const [step, setStep] = useState<"edit" | "review">("edit");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const errors = validate(form);
-  const dirty = Object.entries(form).some(([k, v]) => v.trim() !== "" && !(k === "opu_date" && v === todayIso()));
   const farmNames = useMemo(() => [...new Set((sessions.data ?? []).map((s) => s.farm_location).filter(Boolean) as string[])].sort(), [sessions.data]);
   const tagOf = (id?: string) => donors.data?.find((d) => String(d.donor_id) === id)?.tag_id;
   const donorTag = form.pooled_with && tagOf(form.pooled_with)
     ? `${tagOf(form.donor_id)} + ${tagOf(form.pooled_with)} (pooled)` : tagOf(form.donor_id);
-
-  useEffect(() => {
-    if (!dirty || saving) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, saving]);
 
   const set = (k: string) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const err = (k: string) => (touched ? errors[k] : undefined);
@@ -84,7 +79,7 @@ export default function NewOpuPage() {
     notes: s("notes"),
   };
   const leave = () => {
-    if (!dirty || window.confirm("Discard this session?")) navigate("/opu");
+    navigate("/opu"); // unsaved changes are asked about by the app's guard (useUnsavedWork)
   };
 
   const submit = async () => {
@@ -94,6 +89,7 @@ export default function NewOpuPage() {
       const { data } = await api.post<OPUSession>("/opu-sessions/", body);
       invalidateQueries("list:opu");
       invalidateQueries("count:opu");
+      unsavedWork.saved();
       navigate(paths.opu(data.opu_id), { replace: true });
     } catch (e) {
       setSaveError(apiErrorMessage(e));
@@ -107,6 +103,7 @@ export default function NewOpuPage() {
         <ArrowLeft className="h-4 w-4" aria-hidden /> OPU sessions
       </button>
       <PageHeader title="New OPU session" description="Fields marked * are required. Nothing is saved until you confirm on the review step and the server accepts it." />
+      {unsavedWork.banner}
 
       {step === "edit" ? (
         <Panel title="Session">
