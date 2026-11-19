@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.13, 20 November 2026 |
+| **Version** | 1.14, 20 November 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -35,6 +35,7 @@
 | Lost to follow-up: when a recipient could not be checked, why (sold, died, moved, other) and a note | `et_transfers` (migration 033) | Business-confidential |
 | The vet team's questions, which name clients and disputes | `docs/review/` | Business-confidential |
 | Embryo images | `uploads/embryo_images/` | No |
+| A public human blastocyst set used for research (Kromp et al. 2023, 20 November): 2,344 images and, for 754 transfers, the patient's age, AMH, endometrial thickness and the outcome, anonymised by its publishers | `docs/dataset/external/kromp2023_human_blastocyst/data/`, ignored by git, and what was computed from it in the evaluation's `features/` (also ignored); never in the database or the application | Health data of unnamed patients (CC BY 4.0) |
 | Sign-in | The access token in the page's memory; the refresh token in an HttpOnly cookie (PLAN 2.5) | Yes, while signed in |
 | Drafts of forms not yet saved (SRS USE-12, 20 November): what was typed, such as an ET number, a check's result, a cow's tag, a client's order | The browser's local storage on the computer used, per person and per form, at most 7 days; removed when the form is saved or the person signs out (an idle sign-out keeps them for the same person); none for sign-in, sign-up or password forms | Business-confidential; may name clients |
 

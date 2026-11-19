@@ -83,6 +83,11 @@ backups/
 # would duplicate 29 MB of binaries into history.
 docs/Blastocystimages/
 
+# The human blastocyst set (Kromp et al. 2023, Figshare 10.6084/m9.figshare.20123153, CC BY 4.0) and what is
+# computed from it: 624 MB, downloaded on request; its card in that folder says how to get it again.
+docs/dataset/external/kromp2023_human_blastocyst/data/
+docs/dataset/external/rocha2017_bovine_blastocyst/evaluation_2026-11-20_pretraining/features/
+
 # Working documents and datasets dropped in the repo root. The CSV is a
 # byte-identical copy of the clinical dataset in docs/dataset/ — committing it
 # would reintroduce the exposure removed from frontend/public/.

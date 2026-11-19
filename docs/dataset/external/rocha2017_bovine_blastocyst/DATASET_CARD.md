@@ -161,6 +161,39 @@ backend/venv/Scripts/python.exe $EV/what_helps.py .
 
 The 72 were read once on 5 November, for the three-grade model, and once more here, for this model only, after it was chosen on the other 407: nothing was chosen from them. The installed model is the one tested, fitted on the 407; `ml/artifacts/grading/option_a_v1/` holds it with its metadata, and it is refused if its SHA-256 differs from the one recorded there. The grading screen shows these figures from that metadata. The 83.3% of 5 November read the three-grade model by its likeliest grade; this run reads every candidate by the probability of poor.
 
+## Learning from other images, 20 November 2026
+
+Asked by Inshal Zafar (DEC-117): would a network that has learned embryos elsewhere grade these better? Research
+only; **nothing was installed, and the 72 locked images were not read** (only the 407 selection images, by the same
+repeated cross-validation as on 5 and 18 November). Scripts, environment, log and figures:
+[evaluation_2026-11-20_pretraining/](evaluation_2026-11-20_pretraining/) (`results.json`; the Docker image is defined
+there because torch is blocked on the laptop).
+
+First, an EfficientNet-B0 was trained for 6 passes on 2,044 **human** day-5 blastocysts
+([Kromp et al. 2023](../kromp2023_human_blastocyst/DATASET_CARD.md), CC BY 4.0) to grade them by Gardner. On that
+set's 300 gold-standard test images it reached expansion 75.2% (224 of 298), inner cell mass 66.4% (158 of 238) and
+trophectoderm 59.4% (139 of 234); single human experts reach 78%, 74% and 70% against the same consensus. Then each
+kind of features graded the bovine images:
+
+| Features (best of logistic regression and SVM) | Three grades | Poor against usable |
+|---|---:|---:|
+| Always the commonest answer | 40.5% | 59.5% |
+| **The 36 measurements the installed grader uses** | **62.1% ± 4.5** | **76.8% ± 4.1** |
+| ImageNet EfficientNet-B0 (as on 5 November, 54.8%) | 54.0% ± 5.9 | 71.9% ± 5.2 |
+| DINOv2 ViT-S/14, self-supervised (not tried before) | 60.3% ± 5.4 | 75.2% ± 4.2 |
+| EfficientNet-B0 trained on the human blastocysts | 59.8% ± 4.1 | 75.0% ± 3.8 |
+| That network's human Gardner grades, as 11 numbers | 47.3% ± 4.3 | 64.8% ± 4.7 |
+| Measurements + DINOv2 | 61.9% ± 5.6 | 76.7% ± 5.1 |
+| Measurements + the human-trained network | 60.1% ± 4.3 | 75.4% ± 3.6 |
+
+**Reading.** Images learned elsewhere help an image model: DINOv2 and the human-trained network are 5 to 6 points
+better than ImageNet features on three grades. But none beats the 36 measurements, and adding them to the
+measurements changes nothing beyond the folds' spread (about ±4 to 6 points). The human grades themselves do not
+carry over (47% against 40.5% by always guessing): human and bovine blastocysts look different, and the images were
+taken differently (the contact sheets in the human set's `data/contact/`). The limit is still the number of graded
+bovine images, as on 5 November: the installed grader stays as it is, and the way forward is the lab's own graded
+images (Phase G).
+
 ## What a final grader needs (recommendation, 20 November 2026)
 
 No model choice reaches the owner's target on this set: the 5 November evaluation tried measurements, three kinds of pretrained image features, blends and a network like the study's, and the limit was the 407 training images and their labels, not the method. A final grader for Ovulite is option B (PLAN §3, Phase G). In order:
@@ -171,7 +204,7 @@ No model choice reaches the owner's target on this set: the 5 November evaluatio
 4. **The models to compare**, each by cross-validation on the rest:
    - the installed SVM on the 36 measurements, as the baseline, for poor against usable and for three grades;
    - gradient boosting (LightGBM or XGBoost) on the same measurements;
-   - self-supervised image features (DINOv2, ViT-S/14), frozen, with logistic regression: not tried yet. Such features often carry over to small medical image sets better than the ImageNet-trained ResNet50, EfficientNet and ConvNeXt features tried on 5 November (51 to 55%);
+   - self-supervised image features (DINOv2, ViT-S/14), frozen, with logistic regression: tried on 20 November (above), 60.3% on three grades, better than ImageNet features (54%) but not than the measurements; worth trying again on the lab's own images, as is a network first trained on human blastocysts;
    - a fine-tuned network (EfficientNet-B0 or ConvNeXt-Tiny) trained end to end with rotations, flips and light changes: worth trying only from about 1,000 images (on the 482 it gave 54.2% on 4 September);
    - segmentation first (a U-Net, or SAM with a few corrected outlines) of the inner cell mass and the trophectoderm, whose measurements then feed the first two: the IETS grade is judged on those structures;
    - an ordinal loss (CORAL) for the image models, since grade 1 < 2 < 3 < 4, as `ml/grading/train_ordinal_fusion.py` began;

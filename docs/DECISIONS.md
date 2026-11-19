@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.42, 20 November 2026 |
+| **Version** | 1.43, 20 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -88,6 +88,7 @@ requirement by requirement.
 | DEC-77 | 2026-11-05 | **Embryo description after model training; the floating assistant stays removed.** The removed "Ovulite Assistant" assembled canned text in the browser. After training, staff can instead ask for a description of one embryo by its ID, written only from its saved records and installed model results. Description only, no follow-up questions; a fixed format first, and a language model may later reword the same facts. It stays in Module 6, and the literature assistant still declines case questions. | SRS FR6.20, AT-57, UI-6; idea C11; PLAN 6.5 | Not yet |
 | DEC-78 | 2026-11-05 | **The embryo grader is on hold, with nothing installed.** The owner asked for grading from the 482 existing images with a target of 75 to 80% accuracy. Tested with a locked set: about 60 to 64% on three grades (46 of 72, range 52.4 to 74.0%) and 77 to 83% on poor against usable. The target is not met on three grades, and it is not to be met by flattering the test (DEC-41). The owner will give further details later; until then no model is installed and no grading code changes. | Dataset card; SRS OI-19; idea §11; PLAN 6.3; STATUS FR6.3 | Followed by DEC-107's option A for the demo: installed 18 November as tested (DEC-112), the "ceiling" wording fixed. Three grades still wait for more images (option B) |
 | DEC-115 | 2026-11-19 | **What the grader can assess** (the Must gaps step 18; proposed, awaiting the owner's confirmation, §8). SRS FR6.16 says "a stage other than blastocyst": IETS stages 5 to 9 (early blastocyst to hatched) are taken as within, 1 to 4 and grade 4 as outside, because the published images do not record their stage. An embryo with no stage or grade recorded is graded. | SRS FR6.16; `app/services/grader_scope.py` | Done |
+| DEC-117 | 2026-11-20 | **Public embryo data downloaded and one research experiment run** (Inshal Zafar, choosing "Download + experiment", whose stated condition was the owner's approval for training, DEC-112). The human blastocyst set of Kromp et al. 2023 (Figshare, CC BY 4.0, 624 MB) is kept in a git-ignored folder with its card; a network trained on it and DINOv2 features were compared with the installed grader on the 407 selection images. Nothing was installed, the locked 72 were not read, and the result changes nothing: the measurements stay best. | Rocha dataset card (20 November); Kromp dataset card; DATA_PROTECTION | Done; research only |
 
 ## 5. Documentation and process
 
