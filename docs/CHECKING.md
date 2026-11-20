@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.35, 20 November 2026 |
+| **Version** | 1.36, 20 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -91,6 +91,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **Phase 1 step 21** An animal's status | Sold, dead or culled animals are not scheduled; their history stays | As `qa_vet`, open a recipient: the **Status** panel offers Choose…; record **Sold or moved** with yesterday's date and a reason. The page shows it and lists the change. **New ET Transfer** no longer offers her for today; a transfer dated before yesterday still can be entered. As `qa_lab`, a culled donor gets no new OPU session from its date |
 | **Phase 1 step 22** Natural heat and insemination protocols | Natural heat needs the estrus date; an insemination runs a protocol | As `qa_vet`, **New ET Transfer**: choose the protocol **Natural heat**: the observed estrus date becomes required; save it 7 days before the transfer, and the heat day reads 7. **Protocol Schedules**: Natural heat offers no step form. **Artificial insemination**, new cycle: choose a protocol with steps and its start date, decision **Not yet: running the protocol**; its steps appear on **Activity & Tasks**; on the cycle, record a step (it shows done) and the decision (its steps leave the worklist) |
 | **Phase 1 step 23** A client's history | Every report kept as produced | As `admin`, open a client: produce the client report (PDF). **Client history and reports** lists it with its number, who produced it and when; **Mark sent** records to whom; change one of the client's transfers, then **This copy**: the file is the one produced before the change |
+| **Phase 1 step 24** Configurable values | Every value listed; every change recorded | As `admin`, open **Settings**: **Configuration** lists each value of SRS Appendix F with its value now, its default and who changes it, and the changes recorded (the first, when the app started). Restart the app with `OVULITE_LOCKOUT_MINUTES=20`: a new record names Lockout period 15 → 20 |
 
 ## 4. Let the computer check it
 

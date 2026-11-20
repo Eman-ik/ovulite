@@ -291,6 +291,10 @@ entry to `.claude/launch.json` and use the preview tooling.
   protocol, estrus or transfer date); an insemination cycle with a protocol and decision "Not recorded" runs it:
   `insemination_schedule()`, `POST /inseminations/{id}/treatments` and `/decision`, the worklist's
   `insemination_steps`.
+- **Configurable values (MAINT-8, Phase 1 step 24, migration 041, DEC-124).** `app/services/configuration.py`
+  lists every value of SRS Appendix F, each read from the constant or setting the code uses; a test holds it equal
+  to Appendix F. A new configurable value goes into both. The start of the app records any change
+  (`configuration_snapshots`); Settings shows the list to administrators. Nothing sets a value on screen.
 - **Implausible timing (FR3.14, the Must gaps step 20b, DEC-119).** `app/services/lab_timing.py`: a look whose
   day is not the days since the IVF date, a frozen embryo transferred under 10 days after OPU, an IVM outside 18
   to 30 hours. Flagged (`timing_flags` on transfers, looks and IVM batches; `issues=timing`), never refused, never

@@ -3,6 +3,7 @@
 from app.models.animal_status_change import AnimalStatusChange
 from app.models.anomaly import Anomaly
 from app.models.client_report import ClientReport
+from app.models.configuration_snapshot import ConfigurationSnapshot
 from app.models.audit_event import AuditEvent
 from app.models.donor import Donor
 from app.models.embryo import Embryo
@@ -68,6 +69,7 @@ __all__ = [
     "EmbryoThaw",
     "AnimalStatusChange",
     "ClientReport",
+    "ConfigurationSnapshot",
     "StorageLocation",
     "OPUSession",
     "OPUSessionDonor",

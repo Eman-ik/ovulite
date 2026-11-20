@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.12 |
+| **Version** | 2.13 |
 | **Date** | 20 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -32,6 +32,7 @@
 | **2.10** | **14 November 2026** | PLAN step 3.2 (DEC-94): OI-6 is decided by the owner: a pooled OPU session counts for each of its donors, flagged, and its totals are never split (FR3.9). DR-1's 0.01 mm is what the database stores since migration 020 (Appendix C). |
 | **2.11** | **15 November 2026** | OI-4 is decided by the owner (DEC-96): the 18 inseminations that name no sire, technician or result are removed, with the result that names no insemination; 4 results are still to be supplied. No requirement changes. |
 | **2.12** | **20 November 2026** | FR3.14 is built (DEC-119): Appendix F gains its three proposed thresholds (a look's day equal to the days since the IVF date; a frozen embryo transferred at least 10 days after OPU; IVM 18 to 30 hours), and Appendix G gains OI-22 (30 imported transfers of frozen embryos 9 days after OPU). No requirement changes. |
+| **2.13** | **20 November 2026** | MAINT-8 is built (DEC-124): Appendix F says who changes each value (a release, a deployment setting, or not used yet), and its opening no longer says an administrator changes values on screen, which nothing offers. No requirement changes. |
 
 ---
 
@@ -1754,52 +1755,51 @@ modules. The withdrawn IDs (FR12.x, FR13.x) will never be reused.
 
 ## Appendix F: Configuration parameters
 
-Every value below can be changed by an administrator unless stated otherwise, and every change is audited
-(MAINT-8). Values marked *proposed* need confirmation before release.
+Each value is changed by a release (a constant in the code) or a deployment setting (an environment variable), as the last column says; "Not used yet" means the requirement that would use it is not built. None is changed on a screen. The application lists every value, its default and its value in use (Settings; `GET /admin/configuration`) and records each change the first time it starts with it (MAINT-8, migration 041). Values marked *proposed* need confirmation before release.
 
-| Parameter | Default | Requirement |
-|---|---|---|
-| Failed sign-ins before lockout | 5 | FR1.6 |
-| Lockout period | 15 minutes | FR1.6 |
-| Inactivity timeout | 30 minutes, with a warning 2 minutes before (DEC-91) | FR1.7 |
-| Minimum password length | 10 characters (fixed; changed only by a release) | FR1.9 |
-| Password-reset link lifetime | 60 minutes | FR1.10 |
-| Invitation lifetime | 7 days | FR1.19 |
-| Sign-in throttle | 10 failed attempts a minute per address and per username; an address that reaches it again within 15 minutes waits twice as long, up to 15 minutes; a username waits at most a minute (DEC-91) | FR1.22 |
-| General request rate limit | 120 requests a minute per client | SEC-12 |
-| Low-evidence group size | 20 transfers with a result (owner only) | FR7.7 |
-| Outsider suppression threshold | 20 transfers with a result (owner only) | FR7.32 |
-| Public results refresh | Daily | FR7.30 |
-| Daily trend view, maximum range | 1 year | FR7.2 |
-| Technician comparison minimum | 20 transfers with a result | FR7.27 |
-| Likelihood-band thresholds | 30% and 60% (*proposed*, OI-7) | FR5.4 |
-| High-uncertainty interval width | 30 percentage points | FR5.8 |
-| Missing key inputs before refusing a prediction | 2 of CL size, embryo stage, fresh or frozen, protocol, heat day (*proposed*) | FR5.22 |
-| Monitoring window / baseline window | 30 days / 180 days | FR5.14 |
-| Minimum outcomes for monitoring figures | 20 | FR5.14 |
-| Drift thresholds | Brier score +0.05; ROC-AUC −0.05; input-shift test at the 5% level (*proposed*) | FR5.15 |
-| New outcomes before another retrain request | 20 | FR5.15 |
-| Grading low-confidence threshold | 0.45 | FR6.4 |
-| Synchrony margin | 1 day | FR4.16 |
-| Expected PC1 window | 25 to 60 days after transfer | FR4.22 |
-| Unresolved recheck overdue after | 21 days | FR4.21 |
-| Stale embryo reservation after | 2 days | FR4.19 |
-| Default storage period for client embryos | 2 years (*proposed*, from the order sheets) | FR3.18 |
-| Storage-end reminder | 60 days before the end | FR3.21 |
-| A look's day, flagged when it does not fit | The days since the IVF date (day 0), exactly (*proposed*) | FR3.14 |
-| A frozen embryo transferred too soon, flagged | Fewer than 10 days after its OPU (*proposed*; fresh embryos go 7 to 9 days after OPU) | FR3.14 |
-| Usual IVM duration; outside it is flagged | 18 to 30 hours (*proposed*) | FR3.14 |
-| Insemination block on embryo transfer | 60 days without a later Open result (*proposed*) | FR4.35 |
-| Trend period incomplete while its outcomes may still arrive | A transfer from the last 60 days with no result (the first-check window); an IVF batch from the last 7 days not counted yet (fixed; changed only by a release) | FR7.22 |
-| Hold on a recipient recorded pregnant with no calving or loss | 300 days after the transfer (fixed; changed only by a release until the vet team confirms it, OI-21) | FR4.15 |
-| QC minimum observations for a run | 12 operator-period observations | FR8.8 |
-| QC minimum cases per operator, batch or lot | 10 (*proposed*) | FR8.13 |
-| QC method settings (anomaly-detection contamination, EWMA weight, CUSUM limits, z-score threshold) | Documented with the QC configuration and recorded with each run | FR8.2 |
-| Literature generation time limit | 120 seconds | FR9.17 |
-| Image upload limit | 10 MB | FR6.1, SEC-8 |
-| Import file limits | 20 MB and 20,000 rows (*proposed*) | FR2.43 |
-| Time zone / first day of the week | Pakistan Standard Time / Monday | DR-30 |
-| Backup frequency, maximum data loss, restore time | Daily, 24 hours, 4 hours (*proposed*) | REL-13 |
+| Parameter | Default | Requirement | Changed by |
+|---|---|---|---|
+| Failed sign-ins before lockout | 5 | FR1.6 | A release |
+| Lockout period | 15 minutes | FR1.6 | A deployment setting |
+| Inactivity timeout | 30 minutes, with a warning 2 minutes before (DEC-91) | FR1.7 | A deployment setting |
+| Minimum password length | 10 characters (fixed; changed only by a release) | FR1.9 | A release |
+| Password-reset link lifetime | 60 minutes | FR1.10 | Not used yet |
+| Invitation lifetime | 7 days | FR1.19 | A release |
+| Sign-in throttle | 10 failed attempts a minute per address and per username; an address that reaches it again within 15 minutes waits twice as long, up to 15 minutes; a username waits at most a minute (DEC-91) | FR1.22 | A deployment setting |
+| General request rate limit | 120 requests a minute per client | SEC-12 | A deployment setting |
+| Low-evidence group size | 20 transfers with a result (owner only) | FR7.7 | A release |
+| Outsider suppression threshold | 20 transfers with a result (owner only) | FR7.32 | A release |
+| Public results refresh | Daily | FR7.30 | A release |
+| Daily trend view, maximum range | 1 year | FR7.2 | A release |
+| Technician comparison minimum | 20 transfers with a result | FR7.27 | A release |
+| Likelihood-band thresholds | 30% and 60% (*proposed*, OI-7) | FR5.4 | A release |
+| High-uncertainty interval width | 30 percentage points | FR5.8 | Not used yet |
+| Missing key inputs before refusing a prediction | 2 of CL size, embryo stage, fresh or frozen, protocol, heat day (*proposed*) | FR5.22 | A release |
+| Monitoring window / baseline window | 30 days / 180 days | FR5.14 | Not used yet |
+| Minimum outcomes for monitoring figures | 20 | FR5.14 | Not used yet |
+| Drift thresholds | Brier score +0.05; ROC-AUC −0.05; input-shift test at the 5% level (*proposed*) | FR5.15 | Not used yet |
+| New outcomes before another retrain request | 20 | FR5.15 | Not used yet |
+| Grading low-confidence threshold | 0.45 | FR6.4 | A release |
+| Synchrony margin | 1 day | FR4.16 | Not used yet |
+| Expected PC1 window | 25 to 60 days after transfer | FR4.22 | A release |
+| Unresolved recheck overdue after | 21 days | FR4.21 | A release |
+| Stale embryo reservation after | 2 days | FR4.19 | A release |
+| Default storage period for client embryos | 2 years (*proposed*, from the order sheets) | FR3.18 | A deployment setting |
+| Storage-end reminder | 60 days before the end | FR3.21 | A release |
+| A look's day, flagged when it does not fit | The days since the IVF date (day 0), exactly (*proposed*) | FR3.14 | A release |
+| A frozen embryo transferred too soon, flagged | Fewer than 10 days after its OPU (*proposed*; fresh embryos go 7 to 9 days after OPU) | FR3.14 | A release |
+| Usual IVM duration; outside it is flagged | 18 to 30 hours (*proposed*) | FR3.14 | A release |
+| Insemination block on embryo transfer | 60 days without a later Open result (*proposed*) | FR4.35 | A release |
+| Trend period incomplete while its outcomes may still arrive | A transfer from the last 60 days with no result (the first-check window); an IVF batch from the last 7 days not counted yet (fixed; changed only by a release) | FR7.22 | A release |
+| Hold on a recipient recorded pregnant with no calving or loss | 300 days after the transfer (fixed; changed only by a release until the vet team confirms it, OI-21) | FR4.15 | A release |
+| QC minimum observations for a run | 12 operator-period observations | FR8.8 | A release |
+| QC minimum cases per operator, batch or lot | 10 (*proposed*) | FR8.13 | A release |
+| QC method settings (anomaly-detection contamination, EWMA weight, CUSUM limits, z-score threshold) | Documented with the QC configuration and recorded with each run | FR8.2 | A release |
+| Literature generation time limit | 120 seconds | FR9.17 | A deployment setting |
+| Image upload limit | 10 MB | FR6.1, SEC-8 | A release |
+| Import file limits | 20 MB and 20,000 rows (*proposed*) | FR2.43 | Not used yet |
+| Time zone / first day of the week | Pakistan Standard Time / Monday | DR-30 | A deployment setting |
+| Backup frequency, maximum data loss, restore time | Daily, 24 hours, 4 hours (*proposed*) | REL-13 | Not used yet |
 
 ---
 

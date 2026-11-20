@@ -20,6 +20,7 @@ CODES = {"admin": "A", "embryologist": "E", "veterinarian": "V", "researcher": "
 SYNONYMS = {"organization_admin": "admin", "et team": "veterinarian"}
 
 ACCESS = {
+    "GET /admin/configuration": "A",  # every configurable value and its changes (MAINT-8)
     "GET /admin/roles": "A",
     "GET /admin/users": "A",
     "GET /admin/voided": "A",  # voided records, for administrators only (FR2.47, migration 026)

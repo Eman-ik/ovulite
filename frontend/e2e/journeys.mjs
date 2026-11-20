@@ -1057,6 +1057,12 @@ await evaluate(`document.querySelector('[aria-label="Record report ${lastReport}
 check("records that the report was sent, to whom (FR10.15)", await waitText(/to farm office \(by /, 10000));
 await evaluate(`document.querySelector('[data-report-copy="${lastReport}"]').click(); true`);
 check("downloads that report again exactly as produced (FR10.15)", await waitText(new RegExp(`Downloaded report ${lastReport} as produced`), 10000));
+// SRS MAINT-8 (Phase 1 step 24): every configurable value, its value now and who changes it; the start of the app was
+// recorded.
+await open("/settings", /Configuration/);
+check("Settings lists every configurable value with its value and who changes it, and the changes recorded (MAINT-8)",
+  await until(async () => /Failed sign-ins before lockout/.test(await text())
+    && await evaluate(`document.querySelectorAll('[data-configuration-changes] li').length > 0`), 15000));
 
 // Synthetic data says so (SRS FR7.26, migration 037): a batch declared synthetic stays in the import's staging, and the
 // page says, on the batch, that its rows are invented and reach no record, dashboard or model.

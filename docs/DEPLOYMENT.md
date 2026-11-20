@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.9, 19 November 2026 |
+| **Version** | 1.10, 20 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. The demo stack (`docker-compose.demo.yml`) has run on this laptop since 17 November, and its backup and restore were tested on 19 November; the development and production compose files have not been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -31,7 +31,7 @@ no backups and ships no model. Section 4 lists what has to change.
 ## 2. Settings
 
 Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.example`, `backend/.env.example` and
-`frontend/.env.example`. Never commit a real `.env`.
+`frontend/.env.example`. Never commit a real `.env`. The application lists every configurable value with its value in use (Settings, `GET /admin/configuration`) and records a change the first time it starts with it (SRS MAINT-8, Appendix F).
 
 | Setting | Meaning | Rule |
 |---|---|---|

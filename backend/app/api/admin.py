@@ -107,6 +107,15 @@ def _guard_self(target: User, actor: User, action: str) -> None:
         )
 
 
+@router.get("/configuration")
+def configuration_values(db: Session = Depends(get_db), _actor: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    """SRS MAINT-8: every configurable value of SRS Appendix F, its default, who changes it, where the code keeps it
+    and its value now; and every change recorded since (app/services/configuration.py). Nothing here sets a value."""
+    from app.services import configuration
+
+    return {"values": configuration.listing(), "changes": configuration.changes(db)}
+
+
 @router.get("/roles", response_model=list[RoleDescriptor])
 def list_roles(_actor: User = Depends(require_role(*ADMIN_ROLES))):
     """The assignable roles and what each one grants.

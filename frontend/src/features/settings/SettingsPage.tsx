@@ -10,6 +10,7 @@ import { useTheme } from "@/contexts/theme";
 import { readPregnancy } from "@/lib/pregnancy";
 import { getPermissions, getRoleDisplayName } from "@/lib/roleRoutes";
 import { useApiQuery } from "@/lib/useApiQuery";
+import { ConfigurationPanel } from "./ConfigurationPanel";
 
 interface Organization { name: string; organization_type: string | null; country: string | null; time_zone?: string | null; primary_species?: string | null }
 interface PredictionModelInfo { model_name: string | null; model_version: string | null; n_features: number | null; feature_schema_version: string | null; artifact_integrity_verified: boolean | null }
@@ -114,6 +115,8 @@ export default function SettingsPage() {
           </button>
         </div>
       </Panel>
+
+      {permissions.canManageUsers && <ConfigurationPanel />}
 
       <Panel title="What is live" description="Every module, whether it reads the live API, and whether your role can open it.">
         <DataTable

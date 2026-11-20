@@ -67,6 +67,7 @@ logger = logging.getLogger(__name__)
 
 
 from app.database import Base, engine, SessionLocal
+from app.services import configuration
 
 
 def init_db():
@@ -122,6 +123,15 @@ async def lifespan(_: FastAPI):
         if len(organizations) > 1:
             logger.warning("OVULITE runs as a single organization, but this database has %d: %s",
                            len(organizations), ", ".join(slug for (slug,) in organizations))
+        # SRS MAINT-8: a change to any configurable value is recorded the first time the application runs with it.
+        try:
+            recorded = configuration.record_at_start(db)
+            if recorded and recorded["changed"]:
+                logger.warning("Configuration changed with release %s: %s", recorded["release"],
+                               ", ".join(c["label"] for c in recorded["changed"]))
+        except Exception:  # noqa: BLE001 - never stop the start over the record; say so instead
+            db.rollback()
+            logger.exception("The configuration record could not be kept (migration 041 not applied?)")
     finally:
         db.close()
     
