@@ -5,7 +5,8 @@ from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, String, Text,
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import DeactivatableMixin, OrganizationScopedMixin, VersionedMixin
+from app.models.mixins import (AnimalStatusMixin, DeactivatableMixin, OrganizationScopedMixin, VersionedMixin,
+                               animal_status_checks)
 
 if TYPE_CHECKING:
     from app.models.laboratory import Laboratory
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
     from app.models.synchronization_enrollment import SynchronizationEnrollment
 
 
-class Recipient(OrganizationScopedMixin, DeactivatableMixin, VersionedMixin, Base):
+class Recipient(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, VersionedMixin, Base):
     __tablename__ = "recipients"
 
     recipient_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -84,4 +85,5 @@ class Recipient(OrganizationScopedMixin, DeactivatableMixin, VersionedMixin, Bas
         UniqueConstraint(
             "organization_id", "tag_id", "laboratory_id", name="uq_recipients_org_tag_lab"
         ),
+        *animal_status_checks("recipients"),
     )

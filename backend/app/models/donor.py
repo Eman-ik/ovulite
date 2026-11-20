@@ -6,14 +6,15 @@ from sqlalchemy import Date, Integer, CheckConstraint, Numeric, String, Text, Un
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import DeactivatableMixin, OrganizationScopedMixin, VersionedMixin
+from app.models.mixins import (AnimalStatusMixin, DeactivatableMixin, OrganizationScopedMixin, VersionedMixin,
+                               animal_status_checks)
 
 if TYPE_CHECKING:
     from app.models.embryo import Embryo
     from app.models.opu_session import OPUSession
 
 
-class Donor(OrganizationScopedMixin, DeactivatableMixin, VersionedMixin, Base):
+class Donor(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, VersionedMixin, Base):
     __tablename__ = "donors"
 
     donor_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -48,4 +49,5 @@ class Donor(OrganizationScopedMixin, DeactivatableMixin, VersionedMixin, Base):
         # tag_id is unique per organization, not globally — two organizations
         # may each have their own donor tagged e.g. "D1".
         UniqueConstraint("organization_id", "tag_id", name="uq_donors_org_tag_id"),
+        *animal_status_checks("donors"),
     )

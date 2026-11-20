@@ -16,6 +16,12 @@ export interface Donor {
   breed: string | null;
   birth_weight_epd: number | null;
   notes: string | null;
+  /** SRS FR2.27 (migration 038): Active, Sold or moved, Died or Culled; a date and reason for every one but Active. */
+  active?: boolean;
+  status?: string;
+  status_date?: string | null;
+  status_reason?: string | null;
+  version?: number;
   created_at: string;
   updated_at: string;
 }
@@ -27,6 +33,12 @@ export interface Sire {
   birth_weight_epd: number | null;
   semen_type: string | null;
   notes: string | null;
+  /** SRS FR2.27 (migration 038): Active, Sold or moved, Died or Culled; a date and reason for every one but Active. */
+  active?: boolean;
+  status?: string;
+  status_date?: string | null;
+  status_reason?: string | null;
+  version?: number;
   created_at: string;
   updated_at: string;
 }
@@ -49,6 +61,12 @@ export interface Recipient {
   /** Derived from birth_date by the API; null when the birth date is unknown. */
   age_years?: number | null;
   notes: string | null;
+  /** SRS FR2.27 (migration 038): Active, Sold or moved, Died or Culled; a date and reason for every one but Active. */
+  active?: boolean;
+  status?: string;
+  status_date?: string | null;
+  status_reason?: string | null;
+  version?: number;
   created_at: string;
   updated_at: string;
 }

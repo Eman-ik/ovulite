@@ -12,6 +12,8 @@ from app.models.recipient import Recipient
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.recipient import RecipientCreate, RecipientResponse, RecipientUpdate
+from app.schemas.animal_status import AnimalStatusChangeRequest, AnimalStatusChangeResponse
+from app.services import animal_status
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
 
@@ -100,3 +102,32 @@ def delete_recipient(recipient_id: int, db: Session = Depends(get_db), current_u
     # Deactivated, never deleted: history refers to it (SRS FR2.13, DR-12; migration 026).
     r.active = False
     db.commit()
+
+
+# ── Status: Active, Sold or moved, Died, Culled (SRS FR2.27, migration 038) ─────────────────────────────────────────
+
+def _owned_recipient(db: Session, recipient_id: int, organization_id: int) -> Recipient:
+    found = db.query(Recipient).filter(Recipient.recipient_id == recipient_id, Recipient.organization_id == organization_id).first()
+    if found is None:
+        raise HTTPException(status_code=404, detail="Recipient not found")
+    return found
+
+
+@router.post("/{recipient_id}/status", response_model=RecipientResponse)
+def change_recipient_status(
+    recipient_id: int, payload: AnimalStatusChangeRequest, version: int | None = EXPECTED_VERSION,
+    db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
+):
+    """Record that the recipient was sold or moved, died or was culled (with the date and reason), or is Active again. A recipient that is not Active gets no transfer, protocol, insemination or plan from its status date on."""
+    animal = _owned_recipient(db, recipient_id, current_user.organization_id)
+    check_version(db, animal, version)
+    animal_status.change(db, animal, payload.status, payload.status_date, payload.reason, current_user)
+    db.commit()
+    db.refresh(animal)
+    return animal
+
+
+@router.get("/{recipient_id}/status-history", response_model=list[AnimalStatusChangeResponse])
+def recipient_status_history(recipient_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Every status change of the recipient, newest first, with who recorded it."""
+    return animal_status.history(db, _owned_recipient(db, recipient_id, current_user.organization_id))

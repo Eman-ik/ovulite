@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Text, event
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, event
 from sqlalchemy.orm import Mapped, Session, declared_attr, mapped_column, with_loader_criteria
 
 
@@ -19,6 +19,35 @@ class DeactivatableMixin:
     """A record that history refers to (an animal, a protocol): deactivated, never deleted (SRS FR2.13, DR-12)."""
 
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+
+
+# SRS FR2.27 (the Must gaps, step 21): an animal's life status, apart from `active` (a record deactivated because it
+# was entered in error). The rules live in app/services/animal_status.py.
+ANIMAL_STATUSES = ("Active", "Sold or moved", "Died", "Culled")
+
+
+class AnimalStatusMixin:
+    """Active, Sold or moved, Died or Culled, with the date and the reason (SRS FR2.27, migration 038).
+
+    Set only through ``animal_status.change()``, which keeps every change in ``animal_status_changes``. An animal that
+    is not Active cannot be scheduled from its status date on; everything recorded before stays as it is.
+    """
+
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="Active", server_default="Active")
+    status_date: Mapped[Optional[date]] = mapped_column(Date)
+    status_reason: Mapped[Optional[str]] = mapped_column(Text)
+
+
+def animal_status_checks(table: str) -> tuple:
+    """The two CHECKs migration 038 adds to `table`: a known status, and a date and reason for every one but Active.
+
+    Written as a CASE: a CHECK passes on NULL, so `status_date IS NOT NULL` alone would not hold the rule."""
+    known = ", ".join(f"'{s}'" for s in ANIMAL_STATUSES)
+    return (
+        CheckConstraint(f"status IN ({known})", name=f"ck_{table}_status"),
+        CheckConstraint("(CASE WHEN status = 'Active' THEN 1 WHEN status_date IS NOT NULL AND status_reason IS NOT "
+                        "NULL THEN 1 ELSE 0 END) = 1", name=f"ck_{table}_status_dated"),
+    )
 
 
 class VersionedMixin:

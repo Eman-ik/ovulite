@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent } from "react";
+import { goneOn } from "@/lib/animalStatus";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import api from "@/lib/api";
 import SitePicker from "@/components/SitePicker";
@@ -568,14 +569,14 @@ function OPUSessionModal({
             <Label htmlFor="opu-donor">Donor *</Label>
             <Select id="opu-donor" value={form.donor_id} onChange={set("donor_id")} required>
               <option value="">Select...</option>
-              {donors.map((d) => <option key={d.donor_id} value={d.donor_id}>{d.tag_id}</option>)}
+              {donors.map((d) => { const gone = goneOn(d, form.opu_date); return <option key={d.donor_id} value={d.donor_id} disabled={gone !== null && String(d.donor_id) !== form.donor_id}>{d.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
             </Select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="opu-pooled-with">Pooled with (if the oocytes were collected together)</Label>
             <Select id="opu-pooled-with" value={form.pooled_with} onChange={set("pooled_with")}>
               <option value="">No: one donor</option>
-              {donors.map((d) => <option key={d.donor_id} value={d.donor_id}>{d.tag_id}</option>)}
+              {donors.map((d) => { const gone = goneOn(d, form.opu_date); return <option key={d.donor_id} value={d.donor_id} disabled={gone !== null && String(d.donor_id) !== form.pooled_with}>{d.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
             </Select>
           </div>
           <div className="space-y-2">

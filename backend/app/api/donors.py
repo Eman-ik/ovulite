@@ -12,6 +12,8 @@ from app.models.donor import Donor
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.donor import DonorCreate, DonorResponse, DonorUpdate
+from app.schemas.animal_status import AnimalStatusChangeRequest, AnimalStatusChangeResponse
+from app.services import animal_status
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
 
@@ -113,3 +115,32 @@ def delete_donor(
     # Deactivated, never deleted: history refers to it (SRS FR2.13, DR-12; migration 026).
     donor.active = False
     db.commit()
+
+
+# ── Status: Active, Sold or moved, Died, Culled (SRS FR2.27, migration 038) ─────────────────────────────────────────
+
+def _owned_donor(db: Session, donor_id: int, organization_id: int) -> Donor:
+    found = db.query(Donor).filter(Donor.donor_id == donor_id, Donor.organization_id == organization_id).first()
+    if found is None:
+        raise HTTPException(status_code=404, detail="Donor not found")
+    return found
+
+
+@router.post("/{donor_id}/status", response_model=DonorResponse)
+def change_donor_status(
+    donor_id: int, payload: AnimalStatusChangeRequest, version: int | None = EXPECTED_VERSION,
+    db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
+):
+    """Record that the donor was sold or moved, died or was culled (with the date and reason), or is Active again. A donor that is not Active gets no new OPU session from its status date on."""
+    animal = _owned_donor(db, donor_id, current_user.organization_id)
+    check_version(db, animal, version)
+    animal_status.change(db, animal, payload.status, payload.status_date, payload.reason, current_user)
+    db.commit()
+    db.refresh(animal)
+    return animal
+
+
+@router.get("/{donor_id}/status-history", response_model=list[AnimalStatusChangeResponse])
+def donor_status_history(donor_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Every status change of the donor, newest first, with who recorded it."""
+    return animal_status.history(db, _owned_donor(db, donor_id, current_user.organization_id))

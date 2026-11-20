@@ -1,5 +1,6 @@
 """ORM models for Ovulite database — import all models so Alembic picks them up."""
 
+from app.models.animal_status_change import AnimalStatusChange
 from app.models.anomaly import Anomaly
 from app.models.audit_event import AuditEvent
 from app.models.donor import Donor
@@ -64,6 +65,7 @@ __all__ = [
     "EmbryoObservation",
     "EmbryoMove",
     "EmbryoThaw",
+    "AnimalStatusChange",
     "StorageLocation",
     "OPUSession",
     "OPUSessionDonor",

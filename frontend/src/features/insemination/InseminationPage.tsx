@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { goneOn } from "@/lib/animalStatus";
 import { useParams } from "react-router-dom";
 import { Syringe } from "lucide-react";
 import api from "@/lib/api";
@@ -330,7 +331,7 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
         <label className="text-[11px] dash-muted">Cow
           <select id="ins_recipient" value={form.recipient_id} onChange={set("recipient_id")} className={input}>
             <option value="" disabled>Choose the cow</option>
-            {(recipients.data ?? []).map((r) => <option key={r.recipient_id} value={r.recipient_id}>{r.tag_id}</option>)}
+            {(recipients.data ?? []).map((r) => { const gone = goneOn(r, form.insemination_date); return <option key={r.recipient_id} value={r.recipient_id} disabled={gone !== null}>{r.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
           </select>
         </label>
         <label className="text-[11px] dash-muted">Client (optional)

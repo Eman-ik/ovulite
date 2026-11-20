@@ -21,6 +21,7 @@ import { embryoColumns } from "@/features/embryos/embryoColumns";
 import { ivfColumns, opuColumns } from "@/features/lab/labColumns";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
 import { etLabel } from "@/lib/etNumber";
+import { AnimalStatusBadge, AnimalStatusPanel } from "./AnimalStatusPanel";
 
 /** /animals/:animalId for donors and sires. A recipient's profile is /recipients/:id. */
 export default function AnimalDetailPage() {
@@ -52,9 +53,16 @@ function useCanViewLab() {
   return getPermissions(user?.role).canViewLab;
 }
 
+/** Donors and sires are the laboratory's records: the roles that enter lab data record their status (FR2.27). */
+function useCanEnterLab() {
+  const { user } = useAuth();
+  return getPermissions(user?.role).canEnterLabData;
+}
+
 function DonorProfile({ id }: { id: number }) {
   const donor = useRecord<Donor>(`donor:${id}`, `/donors/${id}`);
   const lab = useCanViewLab();
+  const labWrite = useCanEnterLab();
   const summary = useDonorSummary(lab ? id : null);
   const opu = useFilteredList<OPUSession>(lab ? `opu:donor:${id}` : null, "/opu-sessions/", { donor_id: id });
   const embryos = useFilteredList<Embryo>(lab ? `embryos:donor:${id}` : null, "/embryos/", { donor_id: id });
@@ -97,7 +105,7 @@ function DonorProfile({ id }: { id: number }) {
         eyebrow="Donor"
         title={<span className="font-mono">{d.tag_id}</span>}
         description={[d.breed, s?.age_years != null ? `${s.age_years.toFixed(1)} years` : null].filter(Boolean).join(" · ") || undefined}
-        actions={<StatusBadge tone="info">Donor</StatusBadge>}
+        actions={<><StatusBadge tone="info">Donor</StatusBadge>{d.status && d.status !== "Active" && <AnimalStatusBadge status={d.status} />}</>}
       />
       {lab && (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -145,6 +153,7 @@ function DonorProfile({ id }: { id: number }) {
                   <p className="whitespace-pre-wrap text-sm text-[var(--foreground)]">{d.notes || <span className="text-[#3F4758]">No notes recorded.</span>}</p>
                   {s?.note && <p className="mt-4 border-t border-[var(--border)] pt-3 text-xs text-[#3F4758]">{s.note}</p>}
                 </Panel>
+                <AnimalStatusPanel kind="donors" id={id} animal={d} canWrite={labWrite} onChanged={donor.reload} />
               </div>
             ),
           },
@@ -200,6 +209,7 @@ function DonorProfile({ id }: { id: number }) {
 
 function SireProfile({ id }: { id: number }) {
   const sire = useRecord<Sire>(`sire:${id}`, `/sires/${id}`);
+  const labWrite = useCanEnterLab();
   const lab = useCanViewLab();
   const embryos = useFilteredList<Embryo>(lab ? `embryos:sire:${id}` : null, "/embryos/", { sire_id: id });
   const batches = useFilteredList<IVFBatch>(lab ? `ivf:sire:${id}` : null, "/ivf-batches/", { sire_id: id });
@@ -214,7 +224,7 @@ function SireProfile({ id }: { id: number }) {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Sire" title={s.name} description={[s.breed, s.semen_type].filter(Boolean).join(" · ") || undefined} actions={<StatusBadge tone="neutral">Sire</StatusBadge>} />
+      <PageHeader eyebrow="Sire" title={s.name} description={[s.breed, s.semen_type].filter(Boolean).join(" · ") || undefined} actions={<><StatusBadge tone="neutral">Sire</StatusBadge>{s.status && s.status !== "Active" && <AnimalStatusBadge status={s.status} />}</>} />
       <div className="grid gap-4 sm:grid-cols-3">
         {lab && <MetricCard label="IVF batches" value={batches.data?.length} loading={batches.loading} icon={FlaskConical} />}
         {lab && <MetricCard label="Embryos" value={embryos.data?.length} loading={embryos.loading} icon={Beaker} />}
@@ -227,6 +237,7 @@ function SireProfile({ id }: { id: number }) {
             key: "profile",
             label: "Profile",
             content: () => (
+              <div className="grid gap-5 xl:grid-cols-2">
               <Panel title="Identity">
                 <DetailList
                   items={[
@@ -239,6 +250,8 @@ function SireProfile({ id }: { id: number }) {
                   ]}
                 />
               </Panel>
+              <AnimalStatusPanel kind="sires" id={id} animal={s} canWrite={labWrite} onChanged={sire.reload} />
+              </div>
             ),
           },
           {

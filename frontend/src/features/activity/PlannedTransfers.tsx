@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { goneOn } from "@/lib/animalStatus";
 import api, { fetchAllPages } from "@/lib/api";
 import { DataTable } from "@/components/common/DataTable";
 import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
@@ -183,7 +184,7 @@ function PlanForm({ plans, onDone, onCancel }: { plans: Plan[]; onDone: (t: stri
       <label className="text-sm">Recipient <span className="text-[#9d3730]">*</span>
         <select id="plan_recipient" className={`${control} mt-1`} value={v.recipient_id} onChange={(e) => setV((s) => ({ ...s, recipient_id: e.target.value }))} required>
           <option value="">Choose the recipient</option>
-          {sorted.map((r) => <option key={r.recipient_id} value={r.recipient_id}>{r.tag_id}</option>)}
+          {sorted.map((r) => { const gone = goneOn(r, v.planned_date); return <option key={r.recipient_id} value={r.recipient_id} disabled={gone !== null}>{r.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
         </select>
       </label>
       <label className="text-sm">Embryo <span className="text-[#9d3730]">*</span>

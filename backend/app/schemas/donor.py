@@ -4,6 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Optional
 
+from app.schemas.animal_status import AnimalStatusFields
 from pydantic import BaseModel, ConfigDict
 
 
@@ -28,7 +29,7 @@ class DonorUpdate(BaseModel):
     notes: Optional[str] = None
 
 
-class DonorResponse(DonorBase):
+class DonorResponse(DonorBase, AnimalStatusFields):  # + status, its date and reason (FR2.27)
     version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     # False once deactivated: kept for the records that name it (FR2.13).
     active: bool = True

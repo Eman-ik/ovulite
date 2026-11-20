@@ -511,6 +511,31 @@ const transferFlag = () => evaluate(`document.querySelector('[data-flag="transfe
 check("an imported frozen embryo transferred 9 days after its OPU is flagged on its page, not changed (FR3.14)",
   await until(async () => /recorded as frozen, but the transfer is 9 days after its OPU/.test(await transferFlag()), 10000)
     && flaggedEt?.fresh_or_frozen === "Frozen", await transferFlag());
+// SRS FR2.27 (step 21): a recipient sold yesterday. Her page records it with its date and reason and keeps the change;
+// the server refuses a transfer to her today, and the transfer form does not offer her.
+const soldCow = await api("POST", "/recipients/", { tag_id: `SOLD-${Date.now() % 1000000}` });
+await open(`/recipients/${soldCow.data?.recipient_id}`, /Record status|Status/);
+const statusField = (name) => `document.querySelector('[data-status-field="${name}"]')`;
+await until(async () => await evaluate(`!!${statusField("status")}`), 10000);
+check("the status form chooses nothing in advance (FR2.27)", await evaluate(`${statusField("status")}.value === ''`));
+await setValue(statusField("status"), "Sold or moved");
+await setValue(statusField("date"), iso(-1));
+await setValue(statusField("reason"), "sold to a neighbouring farm");
+await evaluate(`${byId("recordStatusBtn")}.click(); true`);
+const shownStatus = () => evaluate(`document.querySelector('[data-animal-status]')?.getAttribute('data-animal-status') ?? ''`);
+const statusChanges = () => evaluate(`document.querySelector('[data-status-history]')?.textContent ?? ''`);
+check("records her as sold or moved, with the date and reason, and keeps the change (FR2.27)",
+  await until(async () => (await shownStatus()) === "Sold or moved" && /sold to a neighbouring farm/.test(await statusChanges()), 10000),
+  `${await shownStatus()} | ${await statusChanges()}`);
+const soldTransfer = await api("POST", "/transfers/", { et_number: 990000 + (Date.now() % 9999), et_date: iso(0),
+  recipient_id: soldCow.data?.recipient_id });
+check("a transfer to her today is refused, naming her status (FR2.27)",
+  soldTransfer.status === 409 && /sold or moved/.test(JSON.stringify(soldTransfer.data)), soldTransfer.status);
+await open("/transfers/new", /New ET Transfer/);
+const soldOption = `[...${byId("recipient_id")}.options].find((o) => o.value === '${soldCow.data?.recipient_id}')`;
+await until(async () => await evaluate(`!!(${soldOption})`), 15000);
+check("the transfer form does not offer her (FR2.27)", await evaluate(`(${soldOption})?.disabled === true`),
+  await evaluate(`(${soldOption})?.textContent ?? 'not listed'`));
 await open("/transfers?issues=timing", /Embryo transfers|Transfers/);
 // Each row of the narrowed list carries the Timing mark in its Data column, the flag itself in its tooltip.
 const timingRows = () => evaluate(`(() => { const rows = document.querySelectorAll('tbody tr').length;

@@ -13,6 +13,7 @@ import { readPregnancy } from "@/lib/pregnancy";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAllRecipients, useAllTransfers, useEnrollments } from "@/lib/resources";
 import type { ETTransferDetail, Recipient } from "@/lib/types";
+import { AnimalStatusBadge } from "@/features/animals/AnimalStatusPanel";
 import { recipientColumns } from "./recipientColumns";
 
 interface Row {
@@ -51,6 +52,7 @@ export default function RecipientsPage() {
   const base = recipientColumns();
   const columns: Column<Row>[] = [
     ...base.map((c) => ({ ...c, value: c.value ? (x: Row) => c.value!(x.r) : undefined, cell: c.cell ? (x: Row) => c.cell!(x.r) : undefined })),
+    { key: "status", header: "Status", headerTitle: "Active, sold or moved, died or culled (SRS FR2.27)", value: (x) => x.r.status ?? "Active", cell: (x) => <AnimalStatusBadge status={x.r.status} /> },
     { key: "protocol", header: "Active protocol", value: (x) => x.activeProtocol },
     { key: "transfers", header: "Transfers", align: "right", value: (x) => x.transfers },
     { key: "last", header: "Last transfer", value: (x) => x.last?.et_date ?? null, cell: (x) => (x.last ? fmtDate(x.last.et_date) : null) },

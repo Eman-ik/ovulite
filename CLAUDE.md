@@ -279,6 +279,12 @@ entry to `.claude/launch.json` and use the preview tooling.
   observations, transfer). Called by the OPU, IVM, IVF and embryo create and edit routes; a rule runs only when its
   values are given. A corrected OPU date or donors, or IVF sire or session, is carried to the embryos with a
   correction each. `test_chain_propagation.py` proves every screen follows a new record: keep it passing.
+- **An animal's status (FR2.27, Phase 1 step 21, migration 038, DEC-120).** Donors, recipients and sires have
+  `status` (Active, Sold or moved, Died, Culled) with `status_date` and `status_reason`, set only by
+  `POST /{kind}/{id}/status` through `app/services/animal_status.py` (history in `animal_status_changes`).
+  `unavailable()` refuses scheduling from the status date on (OPU for donors; transfer, enrolment, insemination,
+  plan for recipients through `recipient_availability()`); a sire's status blocks nothing. Forms use
+  `goneOn()` (`src/lib/animalStatus.ts`), the same rule. A new way to schedule an animal must call it too.
 - **Implausible timing (FR3.14, the Must gaps step 20b, DEC-119).** `app/services/lab_timing.py`: a look whose
   day is not the days since the IVF date, a frozen embryo transferred under 10 days after OPU, an IVM outside 18
   to 30 hours. Flagged (`timing_flags` on transfers, looks and IVM batches; `issues=timing`), never refused, never

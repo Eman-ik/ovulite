@@ -3,6 +3,7 @@
 from datetime import date, datetime
 from typing import Optional
 
+from app.schemas.animal_status import AnimalStatusFields
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -46,7 +47,7 @@ class RecipientUpdate(BaseModel):
     notes: Optional[str] = None
 
 
-class RecipientResponse(RecipientBase):
+class RecipientResponse(RecipientBase, AnimalStatusFields):  # + status, its date and reason (FR2.27)
     version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     # False once deactivated: kept for the records that name it (FR2.13).
     active: bool = True

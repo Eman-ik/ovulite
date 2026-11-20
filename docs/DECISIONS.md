@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.46, 20 November 2026 |
+| **Version** | 1.47, 20 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -147,6 +147,8 @@ requirement by requirement.
 | DEC-116 | 2026-11-20 | **The phases after the critical path** (drafted at Inshal Zafar's request; proposed, §8): A the Must requirements not built (DEC-114, approved), B the Must ones partly built, C the Must ones not checked, D the Should and Could ones, E production once a server is chosen, F the owner's decisions, G the final embryo grader on the lab's own images. | PLAN §3 | A in progress |
 | DEC-118 | 2026-11-20 | **Everything follows a new record, and the data's own fixes come next** (Inshal Zafar: "if I add anything new, everything should update accordingly, oocytes, IVM", and "go ahead with the fixes"). Step 20 keeps the laboratory chain consistent (FR3.13) and proves every screen follows a new record; step 20a stops the lab's forms choosing a grade in advance and asks for BCS and heat day; after the Must gaps, quality control of the laboratory (FR8.1) and the pregnancy model's training data from the database, a retrained model staying a candidate until the owner installs it. | PLAN §3; STATUS FR3.13, FR8.1, FR3.4, FR2.16 | Steps 20 and 20a done |
 | DEC-119 | 2026-11-20 | **Implausible timing: what is flagged, and from when** (proposed by the developer at the Must gaps step 20b, for the laboratory and the vet team to confirm; the SRS gives no figures). A look's day must equal the days since the IVF date (day 0), the convention of `embryo_observations.day_number`; a frozen embryo transferred fewer than 10 days after its OPU is flagged, since fresh embryos go 7 to 9 days after OPU in the imported records; an IVM incubation outside 18 to 30 hours is flagged. A flag is worked out on every read, never stored, and never refuses a save. 30 imported transfers are flagged (ET 267 to 303, OI-22) and kept as recorded | SRS FR3.14, Appendix F, OI-22; STATUS FR3.14 | Built; thresholds proposed |
+| DEC-120 | 2026-11-20 | **How an animal's status is read** (Phase 1 step 21, migration 038; proposed, for the owner to confirm, §8). FR2.27 names the statuses and that an inactive animal is not scheduled; as built: the status date is the first day nothing can be scheduled, and an earlier event can still be entered; a deactivated animal is not scheduled either; a status date before a recorded transfer, insemination or OPU session is refused; a sire's status is kept but blocks nothing, because frozen semen is used after a bull is sold or dies; every change, also back to Active, is kept with its reason | SRS FR2.27; STATUS FR2.27 | Built; proposed |
+| DEC-121 | 2026-11-20 | **The phases around the demo of 25 November** (Inshal Zafar: the work in phases run one go-ahead each, "now go ahead"). Phase 1 the 10 Must requirements not built; 2 the 10 a machine can measure; 3 a demo freeze on 24 November; then 4a to 4f the 61 partly built, 5 those needing people or a server, 6 lab quality control and the pregnancy model from the database, 7 the Should and Could ones, 8 production, 9 the final grader. The full checks run once per phase, CI on every push | PLAN §3 | Phase 1 in progress |
 
 ## 7. User interface and design
 
@@ -183,6 +185,7 @@ Confirm or change each one; a confirmed item moves to the tables above.
 | A grade 4 (degenerate) embryo is not Transferable, refused when fresh embryos are recorded (DEC-113) | SRS FR3.4; DECISIONS DEC-113 |
 | The grader assesses IETS stages 5 to 9 and never a grade 4 embryo (DEC-115) | SRS FR6.16; DECISIONS DEC-115 |
 | The phases after the critical path, B to G, and their order (DEC-116) | PLAN §3; DECISIONS DEC-116 |
+| How an animal's status is read: from its date on, deactivated too, a sire's blocks nothing (DEC-120) | SRS FR2.27; DECISIONS DEC-120 |
 
 ## 9. Waiting for a decision
 

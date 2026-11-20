@@ -13,6 +13,7 @@ import { fmtDate } from "@/lib/format";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAllDonors, useAllRecipients, useAllSires, useAllTransfers } from "@/lib/resources";
 import { cn } from "@/lib/utils";
+import { AnimalStatusBadge } from "./AnimalStatusPanel";
 
 /**
  * Donors, sires and recipients are separate tables. A donor and a recipient
@@ -30,6 +31,7 @@ interface AnimalRow {
   detail: string | null;
   transfers: number;
   lastTransfer: string | null;
+  status: string;  // SRS FR2.27: Active, Sold or moved, Died or Culled
 }
 
 const KIND: Record<AnimalKind, { label: string; tone: Tone }> = {
@@ -53,6 +55,7 @@ const columns: Column<AnimalRow>[] = [
     cell: (r) => <EntityLink mono={r.kind !== "sire"} to={animalPath(r.kind, r.id)}>{r.label}</EntityLink>,
   },
   { key: "kind", header: "Role", value: (r) => KIND[r.kind].label, cell: (r) => <StatusBadge tone={KIND[r.kind].tone}>{KIND[r.kind].label}</StatusBadge> },
+  { key: "status", header: "Status", headerTitle: "Active, sold or moved, died or culled (SRS FR2.27)", value: (r) => r.status, cell: (r) => <AnimalStatusBadge status={r.status} /> },
   { key: "breed", header: "Breed", value: (r) => r.breed },
   { key: "farm", header: "Farm", headerTitle: "Recorded for recipients only; donors and sires carry no farm", value: (r) => r.farm },
   { key: "detail", header: "Status / type", headerTitle: "Recipient: reproductive status or cow/heifer. Sire: semen type.", value: (r) => r.detail },
@@ -96,17 +99,18 @@ export default function AnimalsPage() {
     return [
       ...(donors.data ?? []).map((d) => ({
         key: `donor-${d.donor_id}`, kind: "donor" as const, id: d.donor_id, label: d.tag_id, breed: d.breed, farm: null, detail: null,
-        transfers: byDonor.get(d.tag_id)?.length ?? 0, lastTransfer: last(byDonor.get(d.tag_id)),
+        transfers: byDonor.get(d.tag_id)?.length ?? 0, lastTransfer: last(byDonor.get(d.tag_id)), status: d.status ?? "Active",
       })),
       ...(sires.data ?? []).map((s) => ({
         key: `sire-${s.sire_id}`, kind: "sire" as const, id: s.sire_id, label: s.name, breed: s.breed, farm: null, detail: s.semen_type,
-        transfers: bySire.get(s.name)?.length ?? 0, lastTransfer: last(bySire.get(s.name)),
+        transfers: bySire.get(s.name)?.length ?? 0, lastTransfer: last(bySire.get(s.name)), status: s.status ?? "Active",
       })),
       ...(recipients.data ?? [])
         .filter((r) => !farm || r.farm_location === farm)
         .map((r) => ({
           key: `recipient-${r.recipient_id}`, kind: "recipient" as const, id: r.recipient_id, label: r.tag_id, breed: r.breed ?? null, farm: r.farm_location,
           detail: r.reproductive_status ?? r.cow_or_heifer, transfers: byRecipient.get(r.recipient_id)?.length ?? 0, lastTransfer: last(byRecipient.get(r.recipient_id)),
+          status: r.status ?? "Active",
         })),
     ];
   }, [donors.data, sires.data, recipients.data, transfers.data, farm]);

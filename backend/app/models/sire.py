@@ -6,13 +6,14 @@ from sqlalchemy import CheckConstraint, Numeric, String, Text, UniqueConstraint,
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.models.mixins import DeactivatableMixin, OrganizationScopedMixin, VersionedMixin
+from app.models.mixins import (AnimalStatusMixin, DeactivatableMixin, OrganizationScopedMixin, VersionedMixin,
+                               animal_status_checks)
 
 if TYPE_CHECKING:
     from app.models.embryo import Embryo
 
 
-class Sire(OrganizationScopedMixin, DeactivatableMixin, VersionedMixin, Base):
+class Sire(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, VersionedMixin, Base):
     __tablename__ = "sires"
 
     sire_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -37,4 +38,5 @@ class Sire(OrganizationScopedMixin, DeactivatableMixin, VersionedMixin, Base):
         # name is unique per organization, not globally — two organizations
         # may each own a sire with the same name.
         UniqueConstraint("organization_id", "name", name="uq_sires_org_name"),
+        *animal_status_checks("sires"),
     )

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
+from app.models.donor import Donor
 from app.models.embryo import Embryo
 from app.models.ivf_batch import IVFBatch
 from app.models.opu_session import OPUSession
@@ -15,7 +16,7 @@ from app.models.opu_session_donor import OPUSessionDonor
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.opu_session import OPUSessionCreate, OPUSessionResponse, OPUSessionUpdate
-from app.services import lab_chain
+from app.services import animal_status, lab_chain
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.tenancy import check_values
 from app.services.update_rules import checked_changes
@@ -54,6 +55,12 @@ def _donor_ids(payload) -> list[int] | None:
     if "donor_id" in sent and payload.donor_id is not None:
         return [payload.donor_id]
     return None
+
+
+def _check_donors_available(db: Session, donor_ids: list[int] | None, opu_date) -> None:
+    """SRS FR2.27: no OPU session for a donor sold or moved, dead, culled or deactivated on or before its date."""
+    for donor_id in donor_ids or []:
+        animal_status.refuse_if_unavailable(db.get(Donor, donor_id), opu_date)
 
 
 def _set_donors(db: Session, s: OPUSession, donor_ids: list[int]) -> None:
@@ -106,6 +113,7 @@ def create_opu_session(
     payload: OPUSessionCreate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
     donor_ids = _donor_ids(payload)
+    _check_donors_available(db, donor_ids, payload.opu_date)  # FR2.27
     s = OPUSession(**payload.model_dump(exclude={"donor_id", "donor_ids"}), organization_id=current_user.organization_id)
     db.add(s)
     _set_donors(db, s, donor_ids)
@@ -133,6 +141,9 @@ def update_opu_session(
     # refused as such before a reason is asked for.
     for donor in donor_ids or []:
         check_values(db, s, {"donor_id": donor})
+    if donor_ids is not None or "opu_date" in changes:  # FR2.27: the session's donors on its date, as it will stand
+        _check_donors_available(db, donor_ids if donor_ids is not None else list(s.donor_ids),
+                                changes.get("opu_date", s.opu_date))
     # FR3.13: the session's IVM and IVF batches must still fit; its embryos follow a corrected date or donors.
     lab_chain.check_opu(db, s, changes)
     before = {"opu_date": s.opu_date, **({"donor_ids": list(s.donor_ids)} if donor_ids is not None else {})}

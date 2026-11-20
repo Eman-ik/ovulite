@@ -12,6 +12,8 @@ from app.models.sire import Sire
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.sire import SireCreate, SireResponse, SireUpdate
+from app.schemas.animal_status import AnimalStatusChangeRequest, AnimalStatusChangeResponse
+from app.services import animal_status
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
 
@@ -90,3 +92,32 @@ def delete_sire(sire_id: int, db: Session = Depends(get_db), current_user: User 
     # Deactivated, never deleted: history refers to it (SRS FR2.13, DR-12; migration 026).
     sire.active = False
     db.commit()
+
+
+# ── Status: Active, Sold or moved, Died, Culled (SRS FR2.27, migration 038) ─────────────────────────────────────────
+
+def _owned_sire(db: Session, sire_id: int, organization_id: int) -> Sire:
+    found = db.query(Sire).filter(Sire.sire_id == sire_id, Sire.organization_id == organization_id).first()
+    if found is None:
+        raise HTTPException(status_code=404, detail="Sire not found")
+    return found
+
+
+@router.post("/{sire_id}/status", response_model=SireResponse)
+def change_sire_status(
+    sire_id: int, payload: AnimalStatusChangeRequest, version: int | None = EXPECTED_VERSION,
+    db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
+):
+    """Record that the sire was sold or moved, died or was culled (with the date and reason), or is Active again. A sire's status blocks nothing: its frozen semen stays usable (DEC-120)."""
+    animal = _owned_sire(db, sire_id, current_user.organization_id)
+    check_version(db, animal, version)
+    animal_status.change(db, animal, payload.status, payload.status_date, payload.reason, current_user)
+    db.commit()
+    db.refresh(animal)
+    return animal
+
+
+@router.get("/{sire_id}/status-history", response_model=list[AnimalStatusChangeResponse])
+def sire_status_history(sire_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Every status change of the sire, newest first, with who recorded it."""
+    return animal_status.history(db, _owned_sire(db, sire_id, current_user.organization_id))

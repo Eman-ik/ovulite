@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.models.et_transfer import ETTransfer
 from app.models.insemination import InseminationCheck, InseminationCycle
 from app.models.recipient import Recipient
+from app.services import animal_status
 from app.services.pregnancy_results import normalize_pregnancy_result
 
 GESTATION_HOLD_DAYS = 300  # bovine gestation is about 283 days (DEC-87)
@@ -52,6 +53,10 @@ def recipient_availability(
     """
     if recipient_id is None or on_date is None:
         return None, None
+    # FR2.27: sold or moved, died, culled or deactivated, from her status date on.
+    gone = animal_status.unavailable(db.get(Recipient, recipient_id), on_date)
+    if gone:
+        return gone, None
     refusal, notice = _transfer_hold(db, recipient_id, organization_id, on_date, exclude_transfer_id)
     if refusal:
         return refusal, notice

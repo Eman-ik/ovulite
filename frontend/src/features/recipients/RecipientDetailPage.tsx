@@ -22,6 +22,9 @@ import { linkMaps, transferColumns } from "@/features/transfers/transferColumns"
 import { buildCheckRows, checkColumns, type CheckRow } from "@/features/pregnancy/checks";
 import { etLabel } from "@/lib/etNumber";
 import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
+import { useAuth } from "@/contexts/auth";
+import { getPermissions } from "@/lib/roleRoutes";
+import { AnimalStatusBadge, AnimalStatusPanel } from "@/features/animals/AnimalStatusPanel";
 
 const ELIGIBILITY_TONE: Record<string, Tone> = { Excellent: "positive", Acceptable: "info", "Not Recommended": "warning" };
 
@@ -32,6 +35,8 @@ export default function RecipientDetailPage() {
   const id = Number(recipientId);
   const valid = Number.isInteger(id) && id > 0;
   const recipient = useRecord<Recipient>(valid ? `recipient:${id}` : null, valid ? `/recipients/${id}` : null);
+  const { user } = useAuth();
+  const canWrite = getPermissions(user?.role).canEnterETData;  // the roles that record transfers record her status
   const evaluations = useRecord<RecipientEvaluation[]>(valid ? `evaluations:${id}` : null, valid ? `/vet/recipients/${id}/evaluations` : null);
   const active = useEnrollments("Active");
   const completed = useEnrollments("Completed");
@@ -93,7 +98,7 @@ export default function RecipientDetailPage() {
         eyebrow={`Recipient${r.farm_location ? ` · ${r.farm_location}` : ""}`}
         title={<span className="font-mono">{r.tag_id}</span>}
         description={[r.cow_or_heifer, r.breed, r.age_years != null ? `${r.age_years.toFixed(1)} years` : null, r.parity != null ? `parity ${r.parity}` : null].filter(Boolean).join(" · ") || undefined}
-        actions={r.reproductive_status ? <StatusBadge tone="info">{r.reproductive_status}</StatusBadge> : undefined}
+        actions={(r.reproductive_status || (r.status && r.status !== "Active")) ? <>{r.reproductive_status && <StatusBadge tone="info">{r.reproductive_status}</StatusBadge>}{r.status && r.status !== "Active" && <AnimalStatusBadge status={r.status} />}</> : undefined}
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Transfers" value={all.data ? transfers.length : undefined} loading={all.loading} icon={HeartPulse} detail="Every attempt counts separately" />
@@ -129,6 +134,7 @@ export default function RecipientDetailPage() {
                 <Panel title="Clinical notes">
                   <p className="whitespace-pre-wrap text-sm text-[var(--foreground)]">{r.notes || <span className="text-[#3F4758]">No notes recorded.</span>}</p>
                 </Panel>
+                <AnimalStatusPanel kind="recipients" id={id} animal={r} canWrite={canWrite} onChanged={recipient.reload} />
               </div>
             ),
           },

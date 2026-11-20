@@ -4,6 +4,7 @@ import { useUnsavedWork } from "@/lib/unsavedWork";
 import api, { fetchAllPages } from "@/lib/api";
 import { apiErrorDetail, invalidateQueries } from "@/lib/useApiQuery";
 import SitePicker from "@/components/SitePicker";
+import { goneOn } from "@/lib/animalStatus";
 import type {
   Donor,
   Embryo,
@@ -466,12 +467,16 @@ export default function TransferFormPage() {
                 onChange={(e) => chooseRecipient(e.target.value)}
               >
                 <option value="">Select...</option>
-                {recipients.map((r) => (
-                  <option key={r.recipient_id} value={r.recipient_id}>
-                    {r.tag_id}
-                    {r.farm_location ? ` (${r.farm_location})` : ""}
-                  </option>
-                ))}
+                {recipients.map((r) => {
+                  const gone = goneOn(r, form.et_date);  // FR2.27: not offered on or after her status date
+                  return (
+                    <option key={r.recipient_id} value={r.recipient_id} disabled={gone !== null && String(r.recipient_id) !== form.recipient_id}>
+                      {r.tag_id}
+                      {r.farm_location ? ` (${r.farm_location})` : ""}
+                      {gone ? ` (${gone})` : ""}
+                    </option>
+                  );
+                })}
               </Select>
               {recipientPlan && (
                 <p className="text-xs text-[#3F4758]" data-note="planned">
