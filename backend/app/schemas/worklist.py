@@ -58,6 +58,19 @@ class WorklistInsemination(BaseModel):
     overdue: bool
 
 
+class WorklistInseminationStep(BaseModel):
+    """A step of an insemination protocol still to give (SRS FR4.33): overdue, due today or within the week."""
+    cycle_id: int
+    recipient_id: Optional[int]
+    animal_tag: str
+    protocol_name: Optional[str]
+    step_name: str
+    due_date: date
+    days_from_today: int
+    state: str
+    treatment: Optional[str]
+
+
 class WorklistWindows(BaseModel):
     """The days the lists follow (SRS Appendix F), so the screen can say them."""
     first_check_from: int
@@ -76,5 +89,7 @@ class WorklistResponse(BaseModel):
     checks: list[WorklistCheck]
     # Null for a role that does not read inseminations: the part is left out, never shown as empty.
     inseminations: Optional[list[WorklistInsemination]]
+    # FR4.33: the steps of cycles running an insemination protocol; null, like the above, for the other roles.
+    insemination_steps: Optional[list[WorklistInseminationStep]] = None
     # Open planned transfers (FR4.19), soonest first; a stale one (2 days past its day) is listed for action.
     planned_transfers: list[PlannedTransferResponse]

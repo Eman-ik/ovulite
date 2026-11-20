@@ -70,6 +70,8 @@ class ETTransfer(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     )
     heat_observed: Mapped[Optional[bool]] = mapped_column(Boolean)
     heat_day: Mapped[Optional[int]] = mapped_column(Integer)
+    # SRS FR4.27 (migration 039): the observed estrus date; required for a transfer on a natural-heat protocol.
+    estrus_date: Mapped[Optional[date]] = mapped_column(Date)
 
     # Embryo
     embryo_id: Mapped[Optional[int]] = mapped_column(

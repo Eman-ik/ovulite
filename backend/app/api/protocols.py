@@ -11,6 +11,7 @@ from app.models.protocol import Protocol
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.protocol import ProtocolCreate, ProtocolResponse, ProtocolUpdate
+from app.services import protocol_rules
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
 
@@ -69,7 +70,10 @@ def update_protocol(
     if not p:
         raise HTTPException(status_code=404, detail="Protocol not found")
     check_version(db, p, version)
-    for key, value in checked_changes(p, payload, ProtocolCreate).items():
+    changes = checked_changes(p, payload, ProtocolCreate)
+    if "protocol_type" in changes:
+        protocol_rules.check_type_change(db, p, changes["protocol_type"])  # FR4.10: natural heat has no steps
+    for key, value in changes.items():
         setattr(p, key, value)
     db.commit()
     db.refresh(p)

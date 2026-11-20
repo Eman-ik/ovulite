@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/auth";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import type { ProtocolStep } from "@/lib/types";
 
-type Protocol = { protocol_id: number; name: string; description: string | null };
+type Protocol = { protocol_id: number; name: string; description: string | null; protocol_type?: "Synchronization" | "Natural heat" };
 
 const BLANK = {
   day_number: "1",
@@ -98,6 +98,7 @@ export default function ProtocolSchedulesPage() {
   };
 
   const active = protocols.find((p) => p.protocol_id === selected);
+  const natural = active?.protocol_type === "Natural heat";  // FR4.10: no hormone steps
 
   return (
     <div className="space-y-5">
@@ -135,6 +136,7 @@ export default function ProtocolSchedulesPage() {
                 }`}
               >
                 {p.name}
+                {p.protocol_type === "Natural heat" && <span className="block text-[11px] font-normal text-[#3F4758]">natural heat</span>}
               </button>
             ))
           )}
@@ -148,7 +150,16 @@ export default function ProtocolSchedulesPage() {
 
           {selected !== null && (
             <>
-              {steps.length === 0 ? (
+              {natural ? (
+                <div data-protocol-type="natural-heat" className="mt-4 rounded-2xl border border-[var(--border)] bg-white px-4 py-3 text-sm text-[#2E3645]">
+                  <p className="font-semibold">Natural heat</p>
+                  <p className="mt-1 leading-relaxed">
+                    No hormone steps: the cow comes into heat by herself (SRS FR4.10). A transfer on this protocol
+                    records the observed estrus date, and its heat day follows from it (FR4.27). In comparisons by
+                    protocol it is its own group.
+                  </p>
+                </div>
+              ) : steps.length === 0 ? (
                 <div className="mt-4 rounded-2xl border border-[rgba(35,131,111,0.32)] bg-[rgba(208,164,94,0.14)] px-4 py-3 text-sm text-[#6b5a1c]">
                   <p className="font-semibold text-[#7a5a12]">No schedule defined</p>
                   <p className="mt-1 leading-relaxed">
@@ -206,7 +217,7 @@ export default function ProtocolSchedulesPage() {
                 </div>
               )}
 
-              {canWrite && (
+              {canWrite && !natural && (
                 <div className="mt-5 rounded-2xl bg-[#f6faf7] p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Add a step</p>
                   {unsavedWork.banner && <div className="mt-2">{unsavedWork.banner}</div>}

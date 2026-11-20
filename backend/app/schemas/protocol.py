@@ -1,7 +1,7 @@
 """Pydantic schemas for Protocol CRUD operations."""
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict
 
@@ -13,6 +13,8 @@ class ProtocolBase(BaseModel):
 
 class ProtocolCreate(ProtocolBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    # SRS FR4.10, FR4.27 (migration 039): natural heat is a protocol with no hormone steps.
+    protocol_type: Literal["Synchronization", "Natural heat"] = "Synchronization"
 
 
 class ProtocolUpdate(BaseModel):
@@ -21,6 +23,7 @@ class ProtocolUpdate(BaseModel):
     active: Optional[bool] = None
     name: Optional[str] = None
     description: Optional[str] = None
+    protocol_type: Optional[Literal["Synchronization", "Natural heat"]] = None
 
 
 class ProtocolResponse(ProtocolBase):
@@ -28,6 +31,7 @@ class ProtocolResponse(ProtocolBase):
     # False once deactivated: kept for the records that name it (FR2.13).
     active: bool = True
     protocol_id: int
+    protocol_type: str = "Synchronization"  # SRS FR4.10, FR4.27
     created_at: datetime
 
     model_config = {"from_attributes": True}

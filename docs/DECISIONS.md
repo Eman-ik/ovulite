@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.47, 20 November 2026 |
+| **Version** | 1.48, 20 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -149,6 +149,7 @@ requirement by requirement.
 | DEC-119 | 2026-11-20 | **Implausible timing: what is flagged, and from when** (proposed by the developer at the Must gaps step 20b, for the laboratory and the vet team to confirm; the SRS gives no figures). A look's day must equal the days since the IVF date (day 0), the convention of `embryo_observations.day_number`; a frozen embryo transferred fewer than 10 days after its OPU is flagged, since fresh embryos go 7 to 9 days after OPU in the imported records; an IVM incubation outside 18 to 30 hours is flagged. A flag is worked out on every read, never stored, and never refuses a save. 30 imported transfers are flagged (ET 267 to 303, OI-22) and kept as recorded | SRS FR3.14, Appendix F, OI-22; STATUS FR3.14 | Built; thresholds proposed |
 | DEC-120 | 2026-11-20 | **How an animal's status is read** (Phase 1 step 21, migration 038; proposed, for the owner to confirm, §8). FR2.27 names the statuses and that an inactive animal is not scheduled; as built: the status date is the first day nothing can be scheduled, and an earlier event can still be entered; a deactivated animal is not scheduled either; a status date before a recorded transfer, insemination or OPU session is refused; a sire's status is kept but blocks nothing, because frozen semen is used after a bull is sold or dies; every change, also back to Active, is kept with its reason | SRS FR2.27; STATUS FR2.27 | Built; proposed |
 | DEC-121 | 2026-11-20 | **The phases around the demo of 25 November** (Inshal Zafar: the work in phases run one go-ahead each, "now go ahead"). Phase 1 the 10 Must requirements not built; 2 the 10 a machine can measure; 3 a demo freeze on 24 November; then 4a to 4f the 61 partly built, 5 those needing people or a server, 6 lab quality control and the pregnancy model from the database, 7 the Should and Could ones, 8 production, 9 the final grader. The full checks run once per phase, CI on every push | PLAN §3 | Phase 1 in progress |
+| DEC-122 | 2026-11-20 | **Natural heat and insemination protocols, as built** (Phase 1 step 22, migration 039; proposed, §8). The imported protocol "Natural" (11 transfers, no steps) is read as natural heat, like "Natural heat" (16); the vet team to confirm. The estrus-date rule holds new transfers and edits that change the protocol, the estrus date or the transfer date, not the imported records otherwise. An insemination cycle whose decision is "Not recorded" and that names a protocol is one still running it: its steps are on the worklist until the decision | SRS FR4.10, FR4.27, FR4.33; STATUS | Built; proposed |
 
 ## 7. User interface and design
 
@@ -186,6 +187,7 @@ Confirm or change each one; a confirmed item moves to the tables above.
 | The grader assesses IETS stages 5 to 9 and never a grade 4 embryo (DEC-115) | SRS FR6.16; DECISIONS DEC-115 |
 | The phases after the critical path, B to G, and their order (DEC-116) | PLAN §3; DECISIONS DEC-116 |
 | How an animal's status is read: from its date on, deactivated too, a sire's blocks nothing (DEC-120) | SRS FR2.27; DECISIONS DEC-120 |
+| "Natural" read as natural heat; the estrus-date rule on new transfers and touching edits; a running insemination cycle (DEC-122) | SRS FR4.10, FR4.27, FR4.33; DECISIONS DEC-122 |
 
 ## 9. Waiting for a decision
 

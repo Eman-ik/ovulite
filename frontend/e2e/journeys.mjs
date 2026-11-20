@@ -536,6 +536,32 @@ const soldOption = `[...${byId("recipient_id")}.options].find((o) => o.value ===
 await until(async () => await evaluate(`!!(${soldOption})`), 15000);
 check("the transfer form does not offer her (FR2.27)", await evaluate(`(${soldOption})?.disabled === true`),
   await evaluate(`(${soldOption})?.textContent ?? 'not listed'`));
+// SRS FR4.27 (step 22): a transfer on natural heat asks for the observed estrus date.
+const naturalProtocol = ((await api("GET", "/protocols/?page_size=100")).data?.items ?? [])
+  .find((p) => p.protocol_type === "Natural heat");
+await setValue(byId("protocol_id"), naturalProtocol?.protocol_id ?? "");
+check("on natural heat the transfer form asks for the observed estrus date (FR4.27)",
+  await until(async () => await evaluate(`!!document.querySelector('[data-note="natural-heat"]') && ${byId("estrus_date")}.required`), 5000),
+  naturalProtocol?.name ?? "no natural-heat protocol");
+await setValue(byId("protocol_id"), "");
+// SRS FR4.33 (step 22): a cow running an insemination protocol; its step is on the worklist and recorded on her cycle.
+const protoTemplate = await api("POST", "/protocols/", { name: `AI-PROTOCOL-${Date.now() % 1000000}` });
+const protoStep = await api("POST", `/vet/protocols/${protoTemplate.data?.protocol_id}/steps`, { day_offset: 0, step_name: "GnRH day 0" });
+const protoCow = await api("POST", "/recipients/", { tag_id: `AI-COW-${Date.now() % 1000000}` });
+const protoCycle = await api("POST", "/inseminations/", { recipient_id: protoCow.data?.recipient_id, decision: "Not recorded",
+  protocol_id: protoTemplate.data?.protocol_id, protocol_start_date: iso(0) });
+await open("/activity", /Insemination protocol steps/);
+check("the cow's protocol step is on the worklist (FR4.33)",
+  protoCycle.status === 201 && await until(async () => (await text()).includes(protoCow.data?.tag_id ?? "?") && /GnRH day 0/.test(await text()), 10000),
+  protoCycle.status);
+await open(`/insemination/${protoCycle.data?.cycle_id}`, /Protocol schedule/);
+await until(async () => await evaluate(`!!${byId("step_id")}`), 10000);
+await setValue(byId("step_id"), protoStep.data?.step_id);
+await setValue(byId("step_date"), iso(0));
+await evaluate(`${byId("stepSaveBtn")}.click(); true`);
+const scheduleText = () => evaluate(`document.querySelector('[data-cycle-schedule]')?.textContent ?? ''`);
+check("the step is recorded on her cycle and shows as done (FR4.33)",
+  await until(async () => /done \d{4}-\d{2}-\d{2}/.test(await scheduleText()), 10000), await scheduleText());
 await open("/transfers?issues=timing", /Embryo transfers|Transfers/);
 // Each row of the narrowed list carries the Timing mark in its Data column, the flag itself in its tooltip.
 const timingRows = () => evaluate(`(() => { const rows = document.querySelectorAll('tbody tr').length;

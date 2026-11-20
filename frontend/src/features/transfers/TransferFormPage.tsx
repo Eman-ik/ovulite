@@ -40,6 +40,7 @@ interface FormData {
   protocol_id: string;
   heat_observed: string;
   heat_day: string;
+  estrus_date: string;
   embryo_id: string;
   technician_id: string;
   assistant_name: string;
@@ -60,6 +61,7 @@ const emptyForm: FormData = {
   protocol_id: "",
   heat_observed: "",
   heat_day: "",
+  estrus_date: "",
   embryo_id: "",
   technician_id: "",
   assistant_name: "",
@@ -204,6 +206,7 @@ export default function TransferFormPage() {
           heat_observed:
             t.heat_observed === null ? "" : t.heat_observed ? "true" : "false",
           heat_day: t.heat_day?.toString() ?? "",
+          estrus_date: t.estrus_date ?? "",
           embryo_id: t.embryo_id?.toString() ?? "",
           technician_id: t.technician_id?.toString() ?? "",
           assistant_name: t.assistant_name ?? "",
@@ -261,7 +264,9 @@ export default function TransferFormPage() {
       .catch(() => setEvaluation(null));
   };
   const chosenEmbryo = embryoOptions.find((e) => String(e.embryo_id) === form.embryo_id) ?? null;
-  const missingInputs = [!form.bc_score.trim() && "BCS", !form.heat_day.trim() && "heat day"].filter(
+  // FR4.27: on natural heat the observed estrus date is required, and the server fills the heat day from it.
+  const naturalHeat = protocols.find((p) => String(p.protocol_id) === form.protocol_id)?.protocol_type === "Natural heat";
+  const missingInputs = [!form.bc_score.trim() && "BCS", !form.heat_day.trim() && !form.estrus_date && "heat day"].filter(
     (name): name is string => Boolean(name));
   const donorTag = (donorId: number | null) => donors.find((d) => d.donor_id === donorId)?.tag_id ?? null;
   const sireName = (sireId: number | null) => sires.find((s) => s.sire_id === sireId)?.name ?? null;
@@ -328,6 +333,7 @@ export default function TransferFormPage() {
       if (form.heat_observed)
         payload.heat_observed = form.heat_observed === "true";
       if (form.heat_day) payload.heat_day = parseInt(form.heat_day);
+      if (form.estrus_date) payload.estrus_date = form.estrus_date;
       // The embryo is chosen, never written here: the lab owns embryo records (DEC-82).
       payload.embryo_id = form.embryo_id ? parseInt(form.embryo_id) : null;
       if (form.technician_id)
@@ -561,6 +567,21 @@ export default function TransferFormPage() {
                 value={form.heat_day}
                 onChange={set("heat_day")}
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="estrus_date">Observed estrus date{naturalHeat ? " *" : ""}</Label>
+              <Input
+                id="estrus_date"
+                type="date"
+                value={form.estrus_date}
+                onChange={set("estrus_date")}
+                required={naturalHeat}
+              />
+              {naturalHeat && (
+                <p className="text-xs text-[#3F4758]" data-note="natural-heat">
+                  Natural heat: the observed estrus date is required, and the heat day follows from it (FR4.27).
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>

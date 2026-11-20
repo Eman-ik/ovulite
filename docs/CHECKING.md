@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.33, 20 November 2026 |
+| **Version** | 1.34, 20 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -89,6 +89,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **Must gaps step 20a** The data's own fixes | No grade or stage is chosen for the lab; a blank BCS or heat day is named | As `qa_lab`, open an IVF batch's page: **Record fresh embryos** shows Choose… for stage and grade, and the button does not send the row until both are chosen; **Add another embryo** adds an empty row. On **Laboratory**, open an embryo's **Timeline**: day, stage and grade are empty, and **Record look** with no day says why it was not recorded. As `qa_vet`, **New ET Transfer**: the form says "Not recorded: BCS and heat day" until they are entered, and saves without them. Edit an imported transfer whose BCS is 3.25: it saves; **Estimate pregnancy chance** from it shows BCS 3.25 |
 | **Must gaps step 20b** Implausible timing | Saved as entered, and flagged | As `qa_vet`, open **ET 267**: a banner says the embryo is recorded as frozen but went 9 days after its OPU. **Transfers**, issue filter **Implausible timing**: the 30 imported cases (ET 267 to 303). As `qa_lab`, record a look at a fresh embryo with a day that does not match its IVF date: it is saved, and the timeline says which day it should be. Add an IVM batch of 12 hours: saved, with a flag beside the hours |
 | **Phase 1 step 21** An animal's status | Sold, dead or culled animals are not scheduled; their history stays | As `qa_vet`, open a recipient: the **Status** panel offers Choose…; record **Sold or moved** with yesterday's date and a reason. The page shows it and lists the change. **New ET Transfer** no longer offers her for today; a transfer dated before yesterday still can be entered. As `qa_lab`, a culled donor gets no new OPU session from its date |
+| **Phase 1 step 22** Natural heat and insemination protocols | Natural heat needs the estrus date; an insemination runs a protocol | As `qa_vet`, **New ET Transfer**: choose the protocol **Natural heat**: the observed estrus date becomes required; save it 7 days before the transfer, and the heat day reads 7. **Protocol Schedules**: Natural heat offers no step form. **Artificial insemination**, new cycle: choose a protocol with steps and its start date, decision **Not yet: running the protocol**; its steps appear on **Activity & Tasks**; on the cycle, record a step (it shows done) and the decision (its steps leave the worklist) |
 
 ## 4. Let the computer check it
 

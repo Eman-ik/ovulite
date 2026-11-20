@@ -257,6 +257,8 @@ ACCESS = {
     "GET /inseminations/{cycle_id}": "AVR",
     "POST /inseminations/": "AV",
     "POST /inseminations/{cycle_id}/checks": "AV",
+    "POST /inseminations/{cycle_id}/treatments": "AV",
+    "POST /inseminations/{cycle_id}/decision": "AV",
     # Client orders (FR2.53–FR2.58, DEC-107 step 6): progress and pairings for staff, writes and terms for admins.
     "GET /orders/": "AEVR",
     "GET /orders/{order_id}": "AEVR",

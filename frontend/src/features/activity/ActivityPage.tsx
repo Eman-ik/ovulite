@@ -37,6 +37,9 @@ interface Worklist {
     kind: "first" | "recheck" | "second"; state: "due" | "overdue" | "to schedule"; detail: string }[];
   inseminations: { cycle_id: number; code: string | null; animal_tag: string; client: string | null; insemination_date: string | null;
     sire: string | null; status: string; days_since: number | null; overdue: boolean }[] | null;
+  /** SRS FR4.33: steps of cycles running an insemination protocol; null for a role that does not read inseminations. */
+  insemination_steps?: { cycle_id: number; recipient_id: number | null; animal_tag: string; protocol_name: string | null;
+    step_name: string; due_date: string; days_from_today: number; state: string; treatment: string | null }[] | null;
   planned_transfers: Plan[];
 }
 type Check = Worklist["checks"][number];
@@ -221,6 +224,31 @@ export default function ActivityPage() {
               { key: "days", header: "Days since", align: "right", value: (c) => c.days_since },
               { key: "sire", header: "Sire", value: (c) => c.sire },
               { key: "client", header: "Client", value: (c) => c.client },
+            ]}
+          />
+        </Panel>
+      )}
+
+      {w?.insemination_steps && (
+        <Panel
+          title="Insemination protocol steps"
+          description={`Steps of the cows running an insemination protocol, overdue, due today or within ${w.windows.treatment_days_ahead} days, from the same templates as synchronization (FR4.33). Recorded on the cycle's page.`}
+          actions={<Link to="/insemination" className="text-xs font-medium underline underline-offset-4">Artificial insemination</Link>}
+        >
+          <DataTable
+            caption="Insemination protocol steps due"
+            rows={w.insemination_steps}
+            rowKey={(s) => `${s.cycle_id}-${s.step_name}-${s.due_date}`}
+            rowHref={(s) => `/insemination/${s.cycle_id}`}
+            searchable={false}
+            emptyTitle="No insemination protocol step is due this week"
+            columns={[
+              { key: "state", header: "State", value: (s) => s.state, cell: (s) => <StatusBadge tone={s.state === "Overdue" ? "danger" : s.state === "Due today" ? "warning" : "neutral"}>{s.state}</StatusBadge> },
+              { key: "due", header: "Due", value: (s) => s.due_date, cell: (s) => fmtDate(s.due_date) },
+              { key: "cow", header: "Cow", value: (s) => s.animal_tag },
+              { key: "step", header: "Step", value: (s) => s.step_name },
+              { key: "treatment", header: "Treatment", value: (s) => s.treatment },
+              { key: "protocol", header: "Protocol", value: (s) => s.protocol_name },
             ]}
           />
         </Panel>

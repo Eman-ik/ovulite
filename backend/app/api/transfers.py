@@ -32,7 +32,7 @@ from app.schemas.et_transfer import (
     ETTransferResponse,
     ETTransferUpdate,
 )
-from app.services import field_rules, lab_timing
+from app.services import field_rules, lab_timing, protocol_rules
 from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
 from app.services.embryo_bank import check_transferable, link_thaw, released_status
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -325,8 +325,11 @@ def create_transfer(
     override = field_rules.check_override(db, payload.recipient_id, current_user.organization_id, payload.et_date,
                                           override_reason)
     plan = field_rules.check_plans(db, payload.embryo_id, payload.recipient_id, current_user.organization_id)
+    # FR4.27: on natural heat, the observed estrus date; the heat day follows from it.
+    heat = protocol_rules.transfer_heat(db, payload.protocol_id, payload.et_date, payload.estrus_date,
+                                        payload.heat_day, payload.heat_observed)
     transfer = ETTransfer(
-        **payload.model_dump(), organization_id=current_user.organization_id,
+        **{**payload.model_dump(), **heat}, organization_id=current_user.organization_id,
         eligibility_override_reason=override,
     )
     db.add(transfer)
@@ -374,6 +377,10 @@ def update_transfer(
         # Where and what, never the stored or sent value (SEC-18).
         raise HTTPException(422, detail=public_errors(error.errors()))
     _validate_links(db, combined, current_user.organization_id, transfer_id)
+    sent = payload.model_dump(exclude_unset=True)
+    heat = protocol_rules.transfer_heat(  # FR4.27, when the edit touches what it is about
+        db, combined.get("protocol_id"), combined.get("et_date"), combined.get("estrus_date"), combined.get("heat_day"),
+        combined.get("heat_observed"), natural_heat_rule=bool({"protocol_id", "estrus_date", "et_date"} & sent.keys()))
     # Only a change of embryo is checked: the record's own embryo is Transferred, and editing must still work.
     new_embryo = payload.model_dump(exclude_unset=True).get("embryo_id", t.embryo_id)
     old_embryo = t.embryo_id
@@ -398,6 +405,8 @@ def update_transfer(
     before_pc1 = t.pc1_result
     corrections = note_corrections(db, t, payload.model_dump(exclude_unset=True), reason, current_user)
     for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(t, key, value)
+    for key, value in heat.items():  # FR4.27: the heat day from the estrus date; heat observed on natural heat
         setattr(t, key, value)
     db.flush()
     if override:

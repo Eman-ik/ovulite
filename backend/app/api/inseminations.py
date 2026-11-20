@@ -15,11 +15,14 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth.dependencies import ET_WRITE_ROLES, require_role
 from app.database import get_db
 from app.models.client import Client
+from app.models.protocol import Protocol
+from app.models.protocol_step import ProtocolStep
 from app.models.insemination import InseminationCheck, InseminationCycle, InseminationTreatment
 from app.models.recipient import Recipient
 from app.models.sire import Sire
 from app.models.technician import Technician
 from app.models.user import User
+from app.services import protocol_rules
 from app.services.record_dates import check_record_date
 from app.services.recipient_availability import recipient_availability
 
@@ -52,7 +55,8 @@ class CycleCreate(BaseModel):
     follicle_side: Optional[Literal["Left", "Right"]] = None
     follicle_size_mm: Optional[float] = Field(None, ge=0, le=60)
     follicle_finding: Optional[str] = Field(None, max_length=100)
-    decision: Decision
+    # "Not recorded" starts a cycle that runs its protocol: its steps go on the worklist until the decision (FR4.33).
+    decision: Decision | Literal["Not recorded"]
     decision_reason: Optional[str] = Field(None, max_length=2000)
     insemination_date: Optional[date] = None
     insemination_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
@@ -61,6 +65,14 @@ class CycleCreate(BaseModel):
     straw_batch: Optional[str] = Field(None, max_length=100)
     technician_id: Optional[int] = None
     notes: Optional[str] = Field(None, max_length=5000)
+
+    @model_validator(mode="after")
+    def _protocol(self):
+        if self.protocol_id is not None and self.protocol_start_date is None:
+            raise ValueError("A cycle on a protocol needs the protocol's start date (SRS FR4.33)")
+        if self.decision == "Not recorded" and self.protocol_id is None:
+            raise ValueError("A cycle without its decision is one still running its protocol: name the protocol")
+        return self
 
     @field_validator("protocol_start_date", "follicle_check_date", "insemination_date")
     @classmethod
@@ -102,6 +114,61 @@ class TreatmentOut(BaseModel):
     treatment_date: date
     treatment_time: Optional[str] = None
     treatment: str
+    protocol_step_id: Optional[int] = None  # the template step it carried out (FR4.33)
+
+
+class ScheduleStepOut(BaseModel):
+    """A template step of the cycle's protocol, from its start date (FR4.33; app/services/protocol_rules.py)."""
+    step_id: int
+    step_name: str
+    day_offset: int
+    due_date: date
+    days_from_today: int
+    state: str
+    done_on: Optional[date] = None
+    treatment: Optional[str] = None
+
+
+class StepRecord(BaseModel):
+    """A treatment given during the cycle: a step of its protocol, or one the protocol does not name."""
+    model_config = ConfigDict(extra="forbid")
+    protocol_step_id: Optional[int] = None
+    treatment_date: date
+    treatment_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+    treatment: Optional[str] = Field(None, max_length=100)
+
+    @field_validator("treatment_date")
+    @classmethod
+    def _date(cls, value):
+        return check_record_date(value, "The treatment date")
+
+
+class DecisionIn(BaseModel):
+    """The decision that ends a running cycle (FR4.33), by the same rules as a cycle recorded whole."""
+    model_config = ConfigDict(extra="forbid")
+    decision: Decision
+    decision_reason: Optional[str] = Field(None, max_length=2000)
+    insemination_date: Optional[date] = None
+    insemination_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+    sire_id: Optional[int] = None
+    semen_type: Optional[Literal["Conventional", "Sexed"]] = None
+    straw_batch: Optional[str] = Field(None, max_length=100)
+    technician_id: Optional[int] = None
+
+    @field_validator("insemination_date")
+    @classmethod
+    def _date(cls, value):
+        return check_record_date(value, "The insemination date")
+
+    @model_validator(mode="after")
+    def _decision(self):
+        if self.decision == "Inseminated" and self.insemination_date is None:
+            raise ValueError("An insemination needs its date")
+        if self.decision != "Inseminated" and self.insemination_date is not None:
+            raise ValueError("Only an inseminated cycle has an insemination date")
+        if self.decision == "Not inseminated" and not (self.decision_reason or "").strip():
+            raise ValueError("Say why the cow was not inseminated (for example, a small follicle)")
+        return self
 
 
 class CycleOut(BaseModel):
@@ -127,7 +194,9 @@ class CycleOut(BaseModel):
 
 class CycleDetail(CycleOut):
     protocol_id: Optional[int] = None
+    protocol_name: Optional[str] = None
     protocol_start_date: Optional[date] = None
+    schedule: list[ScheduleStepOut] = []  # FR4.33: the protocol's steps, done or still to give
     follicle_check_date: Optional[date] = None
     follicle_side: Optional[str] = None
     follicle_size_mm: Optional[float] = None
@@ -213,15 +282,27 @@ def _owned(db: Session, user: User, cycle_id: int) -> InseminationCycle:
     return cycle
 
 
+def _template(db: Session, cycle: InseminationCycle) -> list[ProtocolStep]:
+    if cycle.protocol_id is None:
+        return []
+    return db.query(ProtocolStep).filter(ProtocolStep.protocol_id == cycle.protocol_id,
+                                         ProtocolStep.organization_id == cycle.organization_id).all()
+
+
 def _detail(db: Session, cycle: InseminationCycle) -> CycleDetail:
+    protocol = db.get(Protocol, cycle.protocol_id) if cycle.protocol_id is not None else None
     return _out(cycle, _names(db, [cycle]), date.today(), CycleDetail,
-                protocol_id=cycle.protocol_id, protocol_start_date=cycle.protocol_start_date,
+                protocol_id=cycle.protocol_id, protocol_name=protocol.name if protocol else None,
+                schedule=[ScheduleStepOut(**s) for s in protocol_rules.insemination_schedule(
+                    cycle, _template(db, cycle), date.today())],
+                protocol_start_date=cycle.protocol_start_date,
                 follicle_check_date=cycle.follicle_check_date, follicle_side=cycle.follicle_side,
                 follicle_size_mm=float(cycle.follicle_size_mm) if cycle.follicle_size_mm is not None else None,
                 follicle_finding=cycle.follicle_finding_recorded, notes=cycle.notes,
                 source_reference=cycle.source_reference,
                 treatments=[TreatmentOut(step=t.step, treatment_date=t.treatment_date, treatment_time=t.treatment_time,
-                                         treatment=t.treatment_recorded) for t in cycle.treatments],
+                                         treatment=t.treatment_recorded, protocol_step_id=t.protocol_step_id)
+                            for t in cycle.treatments],
                 checks=[CheckOut(check_id=c.check_id, check_date=c.check_date, result=c.result, notes=c.notes)
                         for c in _sorted_checks(cycle)])
 
@@ -323,6 +404,64 @@ def record_check(cycle_id: int, payload: CheckCreate, db: Session = Depends(get_
         raise HTTPException(422, "\"Lost\" records a pregnancy confirmed earlier; no check recorded her pregnant.")
     db.add(InseminationCheck(organization_id=current_user.organization_id, cycle_id=cycle.cycle_id,
                              check_date=payload.check_date, result=payload.result, notes=payload.notes))
+    db.commit()
+    db.expire_all()
+    return _detail(db, _owned(db, current_user, cycle_id))
+
+
+# ── A cycle that runs its protocol (SRS FR4.33, Phase 1 step 22) ─────────────────────────────────────────────────
+
+@router.post("/{cycle_id}/treatments", response_model=CycleDetail, status_code=status.HTTP_201_CREATED)
+def record_treatment(cycle_id: int, payload: StepRecord, db: Session = Depends(get_db),
+                     current_user: User = Depends(require_role(*ET_WRITE_ROLES))) -> CycleDetail:
+    """A treatment given during the cycle: a step of its protocol (it then leaves the worklist), or one it does not
+    name, said in words."""
+    cycle = _owned(db, current_user, cycle_id)
+    text = (payload.treatment or "").strip()
+    if payload.protocol_step_id is not None:
+        step = next((s for s in _template(db, cycle) if s.step_id == payload.protocol_step_id), None)
+        if step is None:
+            raise HTTPException(422, "That step is not part of this cycle's protocol (SRS FR4.33).")
+        if any(t.protocol_step_id == step.step_id for t in cycle.treatments):
+            raise HTTPException(409, f"{step.step_name} is already recorded for this cycle.")
+        text = text or " · ".join(p for p in (step.step_name, step.drug_name, step.dosage, step.route) if p)
+    elif not text:
+        raise HTTPException(422, "Say which treatment was given, or choose the protocol's step.")
+    if cycle.protocol_start_date and payload.treatment_date < cycle.protocol_start_date:
+        raise HTTPException(422, "A treatment cannot come before the protocol's start date.")
+    db.add(InseminationTreatment(organization_id=current_user.organization_id, cycle_id=cycle.cycle_id,
+                                 step=max((t.step for t in cycle.treatments), default=0) + 1,
+                                 treatment_date=payload.treatment_date, treatment_time=payload.treatment_time,
+                                 treatment_recorded=text[:100], protocol_step_id=payload.protocol_step_id))
+    db.commit()
+    db.expire_all()
+    return _detail(db, _owned(db, current_user, cycle_id))
+
+
+@router.post("/{cycle_id}/decision", response_model=CycleDetail)
+def record_decision(cycle_id: int, payload: DecisionIn, db: Session = Depends(get_db),
+                    current_user: User = Depends(require_role(*ET_WRITE_ROLES))) -> CycleDetail:
+    """The decision that ends a cycle still running its protocol: its remaining steps leave the worklist."""
+    cycle = _owned(db, current_user, cycle_id)
+    if cycle.decision != protocol_rules.OPEN_DECISION:
+        raise HTTPException(409, f"This cycle's decision is already recorded: {cycle.decision}.")
+    if payload.decision == "Inseminated":
+        if cycle.protocol_start_date and payload.insemination_date < cycle.protocol_start_date:
+            raise HTTPException(422, "The insemination cannot come before the protocol's start date.")
+        refusal, _ = recipient_availability(db, cycle.recipient_id, current_user.organization_id,
+                                            payload.insemination_date)
+        if refusal:
+            raise HTTPException(409, refusal)
+    inseminated = payload.decision == "Inseminated"
+    cycle.decision = payload.decision
+    cycle.decision_reason = (payload.decision_reason or "").strip() or None
+    cycle.insemination_date = payload.insemination_date
+    cycle.insemination_time = payload.insemination_time if inseminated else None
+    cycle.sire_id = payload.sire_id if inseminated else None
+    cycle.semen_type = payload.semen_type if inseminated else None
+    cycle.straw_batch = payload.straw_batch if inseminated else None
+    if payload.technician_id is not None:
+        cycle.technician_id = payload.technician_id
     db.commit()
     db.expire_all()
     return _detail(db, _owned(db, current_user, cycle_id))

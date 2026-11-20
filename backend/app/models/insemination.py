@@ -105,6 +105,8 @@ class InseminationTreatment(OrganizationScopedMixin, Base):
     cycle_id: Mapped[int] = mapped_column(
         ForeignKey("insemination_cycles.cycle_id", ondelete="CASCADE"), nullable=False, index=True)
     step: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # SRS FR4.33 (migration 039): the protocol template's step this treatment carries out, when it follows one.
+    protocol_step_id: Mapped[Optional[int]] = mapped_column(ForeignKey("protocol_steps.step_id"))
     treatment_date: Mapped[date] = mapped_column(Date, nullable=False)
     treatment_time: Mapped[Optional[str]] = mapped_column(String(5))
     treatment_recorded: Mapped[str] = mapped_column(String(100), nullable=False)

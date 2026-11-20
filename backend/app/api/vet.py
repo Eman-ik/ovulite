@@ -38,7 +38,7 @@ from app.models.synchronization_enrollment import SynchronizationEnrollment
 from app.models.technician import Technician
 from app.models.user import User
 from app.services.synchronization import build_schedule
-from app.services import worklist
+from app.services import protocol_rules, worklist
 from app.services import field_rules
 from app.models.planned_transfer import PlannedTransfer
 from app.schemas.field_rules import CycleEnd, PlannedTransferCancel, PlannedTransferCreate, PlannedTransferResponse
@@ -831,7 +831,7 @@ def create_protocol_step(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
-    _owned_protocol(db, protocol_id, current_user.organization_id)
+    protocol_rules.check_step_allowed(_owned_protocol(db, protocol_id, current_user.organization_id))  # FR4.10
     duplicate = (
         db.query(ProtocolStep)
         .filter(
@@ -1265,8 +1265,10 @@ def vet_worklist(db: Session = Depends(get_db), current_user: User = Depends(get
         outs = [ai._out(c, names, today) for c in cycles]
         cycles_due = sorted((o.model_dump() for o in outs if o.status in ("Awaiting check", "Recheck") and o.due),
                             key=lambda o: (not o["overdue"], -(o["days_since"] or 0)))
+    steps_due = worklist.insemination_steps(db, org_id, today) if current_user.role in ai.READ_ROLES else None
     return {
         "today": today,
+        "insemination_steps": steps_due,
         "windows": {"first_check_from": worklist.FIRST_CHECK_FROM, "first_check_until": worklist.FIRST_CHECK_UNTIL,
                     "recheck_overdue_after": worklist.RECHECK_OVERDUE, "insemination_check_due": ai.CHECK_DUE_DAYS,
                     "insemination_check_overdue": ai.CHECK_OVERDUE_DAYS, "treatment_days_ahead": worklist.TREATMENT_AHEAD},

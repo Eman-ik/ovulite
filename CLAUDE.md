@@ -285,6 +285,12 @@ entry to `.claude/launch.json` and use the preview tooling.
   `unavailable()` refuses scheduling from the status date on (OPU for donors; transfer, enrolment, insemination,
   plan for recipients through `recipient_availability()`); a sire's status blocks nothing. Forms use
   `goneOn()` (`src/lib/animalStatus.ts`), the same rule. A new way to schedule an animal must call it too.
+- **Natural heat and insemination protocols (FR4.10, FR4.27, FR4.33; Phase 1 step 22, migration 039, DEC-122).**
+  `app/services/protocol_rules.py`: `protocols.protocol_type` (Synchronization, Natural heat: no steps); a
+  transfer on natural heat needs `estrus_date` and its heat day follows (checked on create and on edits touching
+  protocol, estrus or transfer date); an insemination cycle with a protocol and decision "Not recorded" runs it:
+  `insemination_schedule()`, `POST /inseminations/{id}/treatments` and `/decision`, the worklist's
+  `insemination_steps`.
 - **Implausible timing (FR3.14, the Must gaps step 20b, DEC-119).** `app/services/lab_timing.py`: a look whose
   day is not the days since the IVF date, a frozen embryo transferred under 10 days after OPU, an IVM outside 18
   to 30 hours. Flagged (`timing_flags` on transfers, looks and IVM batches; `issues=timing`), never refused, never

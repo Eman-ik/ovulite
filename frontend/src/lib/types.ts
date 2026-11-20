@@ -83,6 +83,8 @@ export interface Protocol {
   protocol_id: number;
   name: string;
   description: string | null;
+  /** SRS FR4.10, FR4.27 (migration 039): natural heat has no hormone steps; a transfer on it records the estrus date. */
+  protocol_type?: "Synchronization" | "Natural heat";
   created_at: string;
 }
 
@@ -264,6 +266,8 @@ export interface ETTransferDetail extends ETTransfer {
   embryo_id?: number | null;
   heat_observed?: boolean | null;
   heat_day?: number | null;
+  /** SRS FR4.27 (migration 039): the observed estrus date; required on a natural-heat protocol. */
+  estrus_date?: string | null;
   technician_id?: number | null;
   assistant_name?: string | null;
   pc1_date?: string | null;

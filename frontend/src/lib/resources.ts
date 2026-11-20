@@ -12,6 +12,7 @@ import type {
   Laboratory,
   OPUSession,
   PaginatedResponse,
+  Protocol,
   Recipient,
   Sire,
   Technician,
@@ -60,6 +61,7 @@ export const useAllEmbryos = () => useList<Embryo>("list:embryos", "/embryos/");
 export const useAllOpuSessions = (enabled = true) => useList<OPUSession>(enabled ? "list:opu" : null, "/opu-sessions/");
 export const useAllIvfBatches = (enabled = true) => useList<IVFBatch>(enabled ? "list:ivf" : null, "/ivf-batches/");
 export const useAllTechnicians = () => useList<Technician>("list:technicians", "/technicians/");
+export const useAllProtocols = () => useList<Protocol>("list:protocols", "/protocols/");
 /** Every registered site, deactivated ones included, so old records still resolve their site. */
 export const useAllSites = () => useList<Laboratory>("list:sites", "/laboratories/", { include_inactive: true });
 

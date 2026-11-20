@@ -50,6 +50,8 @@ class ETTransferFields(BaseModel):
     protocol_id: Optional[int] = None
     heat_observed: Optional[bool] = None
     heat_day: Optional[int] = None
+    # SRS FR4.27 (migration 039): the observed estrus date; required on a natural-heat protocol (protocol_rules).
+    estrus_date: Optional[date] = None
     embryo_id: Optional[int] = None
     technician_id: Optional[int] = None
     assistant_name: Optional[str] = None
@@ -66,12 +68,12 @@ class ETTransferBase(ETTransferFields):
 
     bc_score: Optional[Decimal] = Field(default=None, ge=1, le=5)
 
-    @field_validator("et_date", "pc1_date", "pc2_date")
+    @field_validator("et_date", "pc1_date", "pc2_date", "estrus_date")
     @classmethod
     def validate_dates(cls, v: date | None, info) -> date | None:
         # SRS FR4.28: not in the future, nor before 1 January 2000.
         names = {"et_date": "Transfer date", "pc1_date": "First pregnancy check date",
-                 "pc2_date": "Second pregnancy check date"}
+                 "pc2_date": "Second pregnancy check date", "estrus_date": "Observed estrus date"}
         return check_record_date(v, names[info.field_name])
 
     @field_validator("cl_side")
@@ -100,6 +102,8 @@ class ETTransferBase(ETTransferFields):
 
     @model_validator(mode="after")
     def check_dates(self):
+        if self.estrus_date and self.et_date and self.estrus_date > self.et_date:
+            raise ValueError("The observed estrus date cannot be after the transfer")
         if self.pc1_date and self.pc1_date < self.et_date:
             raise ValueError("First pregnancy check cannot precede transfer")
         if self.pc2_date and self.pc2_date < (self.pc1_date or self.et_date):
@@ -143,6 +147,7 @@ class ETTransferUpdate(BaseModel):
     protocol_id: Optional[int] = None
     heat_observed: Optional[bool] = None
     heat_day: Optional[int] = None
+    estrus_date: Optional[date] = None  # SRS FR4.27
     embryo_id: Optional[int] = None
     technician_id: Optional[int] = None
     assistant_name: Optional[str] = None

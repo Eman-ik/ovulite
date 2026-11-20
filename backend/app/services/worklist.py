@@ -12,7 +12,9 @@ One list of what is due, computed on the server from the records, so the screen 
     not invented here);
   - a transfer lost to follow-up is left out: it takes no check (FR4.20);
 * **inseminations** awaiting a check, by their own rules (`app/api/inseminations.py`), for the roles that read
-  them; for the others the part is left out, not shown as nothing.
+  them; for the others the part is left out, not shown as nothing;
+* **insemination steps**: the steps of cycles running an insemination protocol (FR4.33), overdue, due today or within
+  7 days, from the same templates as synchronization, for the same roles.
 """
 from __future__ import annotations
 
@@ -24,10 +26,13 @@ from sqlalchemy.orm import Session, joinedload
 from app.models.calving_record import CalvingRecord
 from app.models.et_transfer import ETTransfer
 from app.models.pregnancy_check import PregnancyCheck
+from app.models.insemination import InseminationCycle
+from app.models.protocol import Protocol
 from app.models.protocol_step import ProtocolStep
 from app.models.recipient_evaluation import RecipientEvaluation
 from app.models.synchronization_enrollment import SynchronizationEnrollment
 from app.services.pregnancy_results import normalize_pregnancy_result
+from app.services import protocol_rules
 from app.services.synchronization import build_schedule
 
 FIRST_CHECK_FROM = 25     # Appendix F: the expected first-check window, 25 to 60 days after the transfer
@@ -133,3 +138,29 @@ def schedules(db: Session, org_id: int, today: date) -> tuple[list[dict], list[d
     treatments.sort(key=lambda t: (t["days_from_today"], t["recipient_tag"] or ""))
     transfer_days.sort(key=lambda t: t["transfer_due_date"])
     return treatments, transfer_days
+
+
+def insemination_steps(db: Session, org_id: int, today: date) -> list[dict]:
+    """FR4.33: steps of the cycles still running an insemination protocol, overdue, due today or within the week."""
+    cycles = (db.query(InseminationCycle).options(joinedload(InseminationCycle.treatments))
+              .filter(InseminationCycle.organization_id == org_id,
+                      InseminationCycle.decision == protocol_rules.OPEN_DECISION,
+                      InseminationCycle.protocol_id.isnot(None), InseminationCycle.protocol_start_date.isnot(None))
+              .all())
+    if not cycles:
+        return []
+    ids = {c.protocol_id for c in cycles}
+    steps: dict[int, list[ProtocolStep]] = {}
+    for step in db.query(ProtocolStep).filter(ProtocolStep.organization_id == org_id, ProtocolStep.protocol_id.in_(ids)):
+        steps.setdefault(step.protocol_id, []).append(step)
+    names = dict(db.query(Protocol.protocol_id, Protocol.name).filter(Protocol.protocol_id.in_(ids)).all())
+    out = []
+    for c in cycles:
+        for s in protocol_rules.insemination_schedule(c, steps.get(c.protocol_id, []), today):
+            if s["state"] != "Done" and s["days_from_today"] <= TREATMENT_AHEAD:
+                out.append({"cycle_id": c.cycle_id, "recipient_id": c.recipient_id, "animal_tag": c.animal_tag,
+                            "protocol_name": names.get(c.protocol_id), "step_name": s["step_name"],
+                            "due_date": s["due_date"], "days_from_today": s["days_from_today"], "state": s["state"],
+                            "treatment": s["treatment"]})
+    out.sort(key=lambda s: (s["days_from_today"], s["animal_tag"]))
+    return out

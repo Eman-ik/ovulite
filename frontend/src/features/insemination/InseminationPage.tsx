@@ -6,7 +6,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useUnsavedWork } from "@/lib/unsavedWork";
-import { useAllClients, useAllRecipients, useAllSires, useAllTechnicians } from "@/lib/resources";
+import { useAllClients, useAllProtocols, useAllRecipients, useAllSires, useAllTechnicians } from "@/lib/resources";
 
 /**
  * Artificial insemination (SRS FR4.30–FR4.36, FR7.29; DEC-106): the worklist of checks due, every cycle with its
@@ -33,7 +33,16 @@ interface Cycle {
   overdue: boolean;
 }
 
+interface ScheduleStep {
+  step_id: number; step_name: string; day_offset: number; due_date: string; days_from_today: number;
+  state: string; done_on: string | null; treatment: string | null;
+}
+
 interface CycleDetail extends Cycle {
+  protocol_id: number | null;
+  protocol_name: string | null;
+  /** SRS FR4.33: the protocol template's steps from its start date, done or still to give. */
+  schedule: ScheduleStep[];
   protocol_start_date: string | null;
   follicle_check_date: string | null;
   follicle_side: string | null;
@@ -41,7 +50,7 @@ interface CycleDetail extends Cycle {
   follicle_finding: string | null;
   notes: string | null;
   source_reference: string | null;
-  treatments: { step: number; treatment_date: string; treatment_time: string | null; treatment: string }[];
+  treatments: { step: number; treatment_date: string; treatment_time: string | null; treatment: string; protocol_step_id: number | null }[];
   checks: { check_id: number; check_date: string | null; result: string; notes: string | null }[];
 }
 
@@ -191,6 +200,16 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
     onRestore: setForm, ready: cycle !== null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // SRS FR4.33: a step of the protocol given, and the decision that ends a running cycle. Nothing chosen in advance.
+  const blankStep = () => ({ protocol_step_id: "", treatment_date: "" });
+  const [stepForm, setStepForm] = useState(blankStep);
+  const stepUnsaved = useUnsavedWork({ form: `insemination-step-${cycleId}`, values: stepForm, initial: blankStep(),
+    onRestore: setStepForm, ready: cycle !== null });
+  const blankDecision = () => ({ decision: "", insemination_date: "", sire_id: "", semen_type: "", straw_batch: "", decision_reason: "" });
+  const [decision, setDecision] = useState(blankDecision);
+  const decisionUnsaved = useUnsavedWork({ form: `insemination-decision-${cycleId}`, values: decision, initial: blankDecision(),
+    onRestore: setDecision, ready: cycle !== null });
+  const sires = useAllSires();
 
   useEffect(() => {
     let stale = false;
@@ -217,12 +236,55 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
     }
   };
 
+  const recordStep = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await api.post<CycleDetail>(`/inseminations/${cycleId}/treatments`,
+        { protocol_step_id: Number(stepForm.protocol_step_id), treatment_date: stepForm.treatment_date });
+      setCycle(data);
+      stepUnsaved.saved();
+      setStepForm(blankStep());
+      onChanged();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const recordDecision = async () => {
+    setBusy(true);
+    setError("");
+    const inseminated = decision.decision === "Inseminated";
+    try {
+      const { data } = await api.post<CycleDetail>(`/inseminations/${cycleId}/decision`, {
+        decision: decision.decision, decision_reason: decision.decision_reason.trim() || null,
+        insemination_date: inseminated ? decision.insemination_date || null : null,
+        sire_id: inseminated && decision.sire_id ? Number(decision.sire_id) : null,
+        semen_type: inseminated && decision.semen_type ? decision.semen_type : null,
+        straw_batch: inseminated ? decision.straw_batch.trim() || null : null,
+      });
+      setCycle(data);
+      decisionUnsaved.saved();
+      setDecision(blankDecision());
+      onChanged();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (!cycle) return <p className="dash-card p-4 text-sm dash-muted">{error || "Loading…"}</p>;
+  const running = cycle.decision === "Not recorded" && cycle.protocol_id != null;
+  const toGive = cycle.schedule.filter((s) => s.state !== "Done");
   const facts: [string, string | number | null][] = [
     ["Decision", cycle.decision + (cycle.decision_reason ? `: ${cycle.decision_reason}` : "")],
     ["Inseminated", cycle.insemination_date ? `${cycle.insemination_date}${cycle.insemination_time ? ` ${cycle.insemination_time}` : ""}` : null],
     ["Sire", cycle.sire], ["Semen", cycle.semen_type], ["Straw batch", cycle.straw_batch], ["Technician", cycle.technician],
     ["Client", cycle.client],
+    ["Protocol", cycle.protocol_name ? `${cycle.protocol_name}${cycle.protocol_start_date ? `, from ${cycle.protocol_start_date}` : ""}` : null],
     ["Follicle check", cycle.follicle_check_date ? [cycle.follicle_check_date, cycle.follicle_side, cycle.follicle_size_mm != null ? `${cycle.follicle_size_mm} mm` : null, cycle.follicle_finding].filter(Boolean).join(" · ") : null],
     ["Notes", cycle.notes], ["Source", cycle.source_reference],
   ];
@@ -237,6 +299,76 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
           <div key={k} className="contents"><dt className="dash-muted">{k}</dt><dd className="dash-heading">{v}</dd></div>
         ))}
       </dl>
+      {cycle.schedule.length > 0 && (
+        <div data-cycle-schedule>
+          <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Protocol schedule</p>
+          <ul className="mt-1 space-y-0.5">
+            {cycle.schedule.map((s) => (
+              <li key={s.step_id}>
+                Day {s.day_offset} ({s.due_date}): {s.step_name}{s.treatment && s.treatment !== s.step_name ? ` · ${s.treatment}` : ""}{" "}
+                <span className="font-semibold">{s.state === "Done" ? `done ${s.done_on}` : s.state.toLowerCase()}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {canWrite && running && toGive.length > 0 && (
+        <div className="rounded-xl bg-[#f6faf7] p-3" aria-label="Record a protocol step">
+          <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Record a step given</p>
+          {stepUnsaved.banner && <div className="mt-2">{stepUnsaved.banner}</div>}
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <label className="text-[11px] dash-muted">Step
+              <select id="step_id" value={stepForm.protocol_step_id} onChange={(e) => setStepForm({ ...stepForm, protocol_step_id: e.target.value })} className={input}>
+                <option value="" disabled>Choose the step</option>
+                {toGive.map((s) => <option key={s.step_id} value={s.step_id}>Day {s.day_offset}: {s.step_name}</option>)}
+              </select>
+            </label>
+            <label className="text-[11px] dash-muted">Given on<input id="step_date" type="date" value={stepForm.treatment_date} onChange={(e) => setStepForm({ ...stepForm, treatment_date: e.target.value })} className={input} /></label>
+          </div>
+          <button id="stepSaveBtn" type="button" disabled={busy || !stepForm.protocol_step_id || !stepForm.treatment_date} onClick={() => void recordStep()}
+            className="mt-2 h-9 w-full rounded-xl bg-[var(--primary)] text-xs font-semibold text-[var(--primary-foreground)] disabled:opacity-40">
+            {busy ? "Saving…" : "Record step"}
+          </button>
+        </div>
+      )}
+      {canWrite && running && (
+        <div className="rounded-xl bg-[#f6faf7] p-3" aria-label="Record the decision">
+          <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Record the decision</p>
+          {decisionUnsaved.banner && <div className="mt-2">{decisionUnsaved.banner}</div>}
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <label className="text-[11px] dash-muted">Decision
+              <select id="dec_decision" value={decision.decision} onChange={(e) => setDecision({ ...decision, decision: e.target.value })} className={input}>
+                <option value="" disabled>Choose the decision</option>
+                {DECISIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </label>
+            {decision.decision === "Inseminated" ? (
+              <label className="text-[11px] dash-muted">Date<input id="dec_date" type="date" value={decision.insemination_date} onChange={(e) => setDecision({ ...decision, insemination_date: e.target.value })} className={input} /></label>
+            ) : (
+              <label className="text-[11px] dash-muted">Reason<input id="dec_reason" value={decision.decision_reason} onChange={(e) => setDecision({ ...decision, decision_reason: e.target.value })} className={input} /></label>
+            )}
+            {decision.decision === "Inseminated" && (
+              <>
+                <label className="text-[11px] dash-muted">Sire
+                  <select id="dec_sire" value={decision.sire_id} onChange={(e) => setDecision({ ...decision, sire_id: e.target.value })} className={input}>
+                    <option value="">Not recorded</option>
+                    {(sires.data ?? []).map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
+                  </select>
+                </label>
+                <label className="text-[11px] dash-muted">Semen
+                  <select id="dec_semen" value={decision.semen_type} onChange={(e) => setDecision({ ...decision, semen_type: e.target.value })} className={input}>
+                    <option value="">Not recorded</option><option>Conventional</option><option>Sexed</option>
+                  </select>
+                </label>
+              </>
+            )}
+          </div>
+          <button id="decSaveBtn" type="button" disabled={busy || !decision.decision} onClick={() => void recordDecision()}
+            className="mt-2 h-9 w-full rounded-xl bg-[var(--primary)] text-xs font-semibold text-[var(--primary-foreground)] disabled:opacity-40">
+            {busy ? "Saving…" : "Record decision"}
+          </button>
+        </div>
+      )}
       {cycle.treatments.length > 0 && (
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Treatment steps</p>
@@ -283,8 +415,10 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
   const clients = useAllClients();
   const sires = useAllSires();
   const technicians = useAllTechnicians();
+  const protocols = useAllProtocols();
   const blankCycle = () => ({
-    recipient_id: "", client_id: "", decision: "Inseminated", decision_reason: "", insemination_date: localToday(),
+    recipient_id: "", client_id: "", protocol_id: "", protocol_start_date: "",
+    decision: "Inseminated", decision_reason: "", insemination_date: localToday(),
     insemination_time: "", sire_id: "", semen_type: "", straw_batch: "", technician_id: "", follicle_check_date: "",
     follicle_side: "", follicle_size_mm: "", follicle_finding: "", notes: "",
   });
@@ -305,6 +439,7 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
     try {
       const { data } = await api.post<{ cycle_id: number }>("/inseminations/", {
         recipient_id: Number(form.recipient_id), client_id: num(form.client_id), decision: form.decision,
+        protocol_id: num(form.protocol_id), protocol_start_date: form.protocol_id ? form.protocol_start_date || null : null,
         decision_reason: form.decision_reason.trim() || null,
         insemination_date: inseminated ? form.insemination_date : null,
         insemination_time: inseminated && form.insemination_time ? form.insemination_time : null,
@@ -348,6 +483,25 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
         </label>
       </div>
 
+      <div className="grid gap-3 md:grid-cols-3">
+        <label className="text-[11px] dash-muted">Protocol (optional)
+          <select id="ins_protocol" value={form.protocol_id} onChange={set("protocol_id")} className={input}>
+            <option value="">None</option>
+            {(protocols.data ?? []).map((p) => <option key={p.protocol_id} value={p.protocol_id}>{p.name}</option>)}
+          </select>
+        </label>
+        {form.protocol_id && (
+          <label className="text-[11px] dash-muted">Protocol start date
+            <input id="ins_protocol_start" type="date" value={form.protocol_start_date} onChange={set("protocol_start_date")} className={input} />
+          </label>
+        )}
+        {form.protocol_id && (
+          <p className="text-[11px] dash-muted">
+            The protocol's steps are scheduled from its start date and listed on the worklist until the decision is recorded (FR4.33).
+          </p>
+        )}
+      </div>
+
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Treatment steps</p>
         {steps.map((s, i) => (
@@ -375,10 +529,11 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
       <div className="grid gap-3 md:grid-cols-3">
         <label className="text-[11px] dash-muted">Decision
           <select id="ins_decision" value={form.decision} onChange={set("decision")} className={input}>
+            {form.protocol_id && <option value="Not recorded">Not yet: running the protocol</option>}
             {DECISIONS.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
         </label>
-        {form.decision !== "Inseminated" && (
+        {form.decision !== "Inseminated" && form.decision !== "Not recorded" && (
           <label className="text-[11px] dash-muted md:col-span-2">Reason{form.decision === "Not inseminated" ? " (required)" : ""}
             <input id="ins_reason" value={form.decision_reason} onChange={set("decision_reason")} placeholder="For example, follicle too small" className={input} />
           </label>
