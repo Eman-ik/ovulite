@@ -26,6 +26,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response, StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.transfers import _clean_pregnancy_result
@@ -36,7 +37,7 @@ from app.models.et_transfer import ETTransfer
 from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.et_transfer import decimal_text
-from app.services import client_report
+from app.services import client_report, report_archive
 
 router = APIRouter()
 
@@ -104,16 +105,28 @@ DELIVERY = Query("file", description='"file" answers with the file itself; "json
                                      'content_base64}, for the app\'s own button (see _client_report)')
 
 
-def _client_report(report: dict, fmt: str, delivery: str):
-    content = client_report.as_csv(report).encode("utf-8") if fmt == "csv" else client_report.as_pdf(report)
-    media = "text/csv" if fmt == "csv" else "application/pdf"
-    name = client_report.filename(report, fmt)
+def _deliver(content: bytes, media: str, name: str, delivery: str, **extra):
     if delivery == "json":
         # A download manager can take a PDF answer away from the page that asked for it: Internet Download Manager,
         # running on the demo laptop, handed the page an empty 204 instead (seen as a CORS "Network Error"), so the
         # button could save nothing (DEC-107 step 8). No download manager touches a JSON answer.
-        return {"filename": name, "media_type": media, "content_base64": base64.b64encode(content).decode("ascii")}
-    return Response(content, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+        return {"filename": name, "media_type": media, "content_base64": base64.b64encode(content).decode("ascii"),
+                **extra}
+    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    if "report_id" in extra:
+        headers["X-Report-Id"] = str(extra["report_id"])
+    return Response(content, media_type=media, headers=headers)
+
+
+def _client_report(db: Session, user: User, report: dict, fmt: str, delivery: str):
+    content = client_report.as_csv(report).encode("utf-8") if fmt == "csv" else client_report.as_pdf(report)
+    media = "text/csv" if fmt == "csv" else "application/pdf"
+    name = client_report.filename(report, fmt)
+    # FR10.15: every report produced is kept as it was produced, so it can be produced again exactly.
+    kept = report_archive.keep(db, report, fmt, content, media, name, user)
+    db.commit()
+    return _deliver(content, media, name, delivery, report_id=kept.report_id, number=kept.number,
+                    sha256=kept.sha256)
 
 
 @router.get("/client/{client_id}")
@@ -122,7 +135,7 @@ def client_report_for_client(client_id: int, fmt: Literal["pdf", "csv"] = Query(
                              db: Session = Depends(get_db), current_user: User = Depends(require_role(*ADMIN_ROLES))):
     """A client's report (FR10.14): every transfer and insemination of the client or serving its orders, each order's
     progress, the client's frozen embryos and the definitions, as PDF or CSV. Administrators only."""
-    return _client_report(client_report.build(db, current_user, client_id=client_id), fmt, delivery)
+    return _client_report(db, current_user, client_report.build(db, current_user, client_id=client_id), fmt, delivery)
 
 
 @router.get("/order/{order_id}")
@@ -130,7 +143,40 @@ def client_report_for_order(order_id: int, fmt: Literal["pdf", "csv"] = Query("p
                             delivery: Literal["file", "json"] = DELIVERY,
                             db: Session = Depends(get_db), current_user: User = Depends(require_role(*ADMIN_ROLES))):
     """The report for one order (FR10.14): the records serving it, its progress, the client's embryos in storage."""
-    return _client_report(client_report.build(db, current_user, order_id=order_id), fmt, delivery)
+    return _client_report(db, current_user, client_report.build(db, current_user, order_id=order_id), fmt, delivery)
+
+
+# ── A client's history: orders, linked records, every report produced or sent (SRS FR10.15) ─────────────────────
+
+class ReportSent(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    sent_to: str = Field(..., min_length=1, max_length=300)
+
+
+@router.get("/client/{client_id}/history")
+def client_history(client_id: int, db: Session = Depends(get_db),
+                   current_user: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    """The client's orders, the records linked to it and every report produced for it or its orders, newest first,
+    with who produced each, when, the release that built it and whether it was sent. Administrators only."""
+    return report_archive.history(db, client_id, current_user, client_report.build(db, current_user, client_id=client_id))
+
+
+@router.get("/kept/{report_id}")
+def kept_report(report_id: int, delivery: Literal["file", "json"] = DELIVERY, db: Session = Depends(get_db),
+                current_user: User = Depends(require_role(*ADMIN_ROLES))):
+    """A report exactly as it was produced: its stored bytes, never a rebuild from today's records (FR10.15)."""
+    kept = report_archive.copy(db, report_id, current_user)
+    return _deliver(kept.content, kept.media_type, kept.filename, delivery, report_id=kept.report_id,
+                    number=kept.number, sha256=kept.sha256)
+
+
+@router.post("/kept/{report_id}/sent")
+def report_sent(report_id: int, payload: ReportSent, db: Session = Depends(get_db),
+                current_user: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    """Record that the report was sent, to whom; who recorded it and when are kept with it (FR10.15)."""
+    kept = report_archive.mark_sent(db, report_id, payload.sent_to, current_user)
+    db.commit()
+    return report_archive.describe(db, [kept])[0]
 
 
 @router.get("/datasets")

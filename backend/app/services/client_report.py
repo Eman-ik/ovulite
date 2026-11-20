@@ -193,6 +193,8 @@ def build(db: Session, user, client_id: Optional[int] = None, order_id: Optional
 
     now = datetime.now(timezone.utc)
     return {
+        "client_id": client.client_id,  # for the archive (FR10.15); not printed
+        "order_id": order.order_id if order else None,
         "client": client.name,
         "order": (order.code or f"Order {order.order_id}") if order else None,
         "scope": f"Order {order.code or order.order_id} of {client.name}" if order else f"All records of {client.name}",

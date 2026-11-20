@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.34, 20 November 2026 |
+| **Version** | 1.35, 20 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -90,6 +90,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **Must gaps step 20b** Implausible timing | Saved as entered, and flagged | As `qa_vet`, open **ET 267**: a banner says the embryo is recorded as frozen but went 9 days after its OPU. **Transfers**, issue filter **Implausible timing**: the 30 imported cases (ET 267 to 303). As `qa_lab`, record a look at a fresh embryo with a day that does not match its IVF date: it is saved, and the timeline says which day it should be. Add an IVM batch of 12 hours: saved, with a flag beside the hours |
 | **Phase 1 step 21** An animal's status | Sold, dead or culled animals are not scheduled; their history stays | As `qa_vet`, open a recipient: the **Status** panel offers Choose…; record **Sold or moved** with yesterday's date and a reason. The page shows it and lists the change. **New ET Transfer** no longer offers her for today; a transfer dated before yesterday still can be entered. As `qa_lab`, a culled donor gets no new OPU session from its date |
 | **Phase 1 step 22** Natural heat and insemination protocols | Natural heat needs the estrus date; an insemination runs a protocol | As `qa_vet`, **New ET Transfer**: choose the protocol **Natural heat**: the observed estrus date becomes required; save it 7 days before the transfer, and the heat day reads 7. **Protocol Schedules**: Natural heat offers no step form. **Artificial insemination**, new cycle: choose a protocol with steps and its start date, decision **Not yet: running the protocol**; its steps appear on **Activity & Tasks**; on the cycle, record a step (it shows done) and the decision (its steps leave the worklist) |
+| **Phase 1 step 23** A client's history | Every report kept as produced | As `admin`, open a client: produce the client report (PDF). **Client history and reports** lists it with its number, who produced it and when; **Mark sent** records to whom; change one of the client's transfers, then **This copy**: the file is the one produced before the change |
 
 ## 4. Let the computer check it
 

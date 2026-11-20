@@ -196,6 +196,9 @@ ACCESS = {
     "GET /recipients/{recipient_id}/status-history": "AEVR",
     "PUT /recipients/{recipient_id}": "AV",
     "GET /reports/client/{client_id}": "A",  # the client report, PDF or CSV (FR10.14, DEC-107 step 8)
+    "GET /reports/client/{client_id}/history": "A",  # orders, records, every report kept (FR10.15)
+    "GET /reports/kept/{report_id}": "A",
+    "POST /reports/kept/{report_id}/sent": "A",
     "GET /reports/order/{order_id}": "A",
     "GET /reports/datasets": "AEVR",
     "GET /reports/export/{dataset}": "AEVR",

@@ -17,6 +17,7 @@ import { useAllClients, useAllDonors, useAllSires, useAllTransfers } from "@/lib
 import type { ETTransferDetail } from "@/lib/types";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
 import { ClientOrdersPanel, ClientReportButtons } from "@/features/orders/OrdersPages";
+import { ClientHistoryPanel } from "./ClientHistoryPanel";
 import { useAuth } from "@/contexts/auth";
 import { normalizeRole } from "@/lib/roleRoutes";
 
@@ -165,6 +166,7 @@ export function ClientDetailPage() {
       />
       {/* The client's orders are not limited by the topbar's farm or dates: an order is the client's as a whole. */}
       {record && <ClientOrdersPanel clientId={record.client_id} />}
+      {admin && record && <ClientHistoryPanel clientId={record.client_id} />}
       {client.transfers.length === 0 ? (
         <div className="dash-card">
           <EmptyState

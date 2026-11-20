@@ -350,7 +350,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   `as_pdf` (ReportLab, in `requirements.txt` and `requirements-demo.txt`) render it. `/reports/client/{id}` and
   `/reports/order/{id}`, administrators only. It holds that client's records only: a new section must filter by the
   client or its order lines. The CSV's `#` lines turn commas into spaces (`reports._plain`): word them without one.
-  Which report was produced, when and by whom is not kept yet (FR10.15).
+  Every report produced is kept as its own bytes in `client_reports` (FR10.15, migration 040,
+  `app/services/report_archive.py`): `/reports/kept/{id}` serves the stored copy, never a rebuild; `.../sent`
+  records the sending once; the client's page lists them.
 - **Internet Download Manager is installed on this laptop** (the demo laptop), and its Chrome extension loads in every
   Chrome profile, the headless test browser's too. It takes a PDF answer away from the page that asked for it: the
   page gets an empty 204, which the browser reports as a CORS "Network Error", while the server logs 200 and curl

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.48, 20 November 2026 |
+| **Version** | 1.49, 20 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -150,6 +150,7 @@ requirement by requirement.
 | DEC-120 | 2026-11-20 | **How an animal's status is read** (Phase 1 step 21, migration 038; proposed, for the owner to confirm, §8). FR2.27 names the statuses and that an inactive animal is not scheduled; as built: the status date is the first day nothing can be scheduled, and an earlier event can still be entered; a deactivated animal is not scheduled either; a status date before a recorded transfer, insemination or OPU session is refused; a sire's status is kept but blocks nothing, because frozen semen is used after a bull is sold or dies; every change, also back to Active, is kept with its reason | SRS FR2.27; STATUS FR2.27 | Built; proposed |
 | DEC-121 | 2026-11-20 | **The phases around the demo of 25 November** (Inshal Zafar: the work in phases run one go-ahead each, "now go ahead"). Phase 1 the 10 Must requirements not built; 2 the 10 a machine can measure; 3 a demo freeze on 24 November; then 4a to 4f the 61 partly built, 5 those needing people or a server, 6 lab quality control and the pregnancy model from the database, 7 the Should and Could ones, 8 production, 9 the final grader. The full checks run once per phase, CI on every push | PLAN §3 | Phase 1 in progress |
 | DEC-122 | 2026-11-20 | **Natural heat and insemination protocols, as built** (Phase 1 step 22, migration 039; proposed, §8). The imported protocol "Natural" (11 transfers, no steps) is read as natural heat, like "Natural heat" (16); the vet team to confirm. The estrus-date rule holds new transfers and edits that change the protocol, the estrus date or the transfer date, not the imported records otherwise. An insemination cycle whose decision is "Not recorded" and that names a protocol is one still running it: its steps are on the worklist until the decision | SRS FR4.10, FR4.27, FR4.33; STATUS | Built; proposed |
+| DEC-123 | 2026-11-20 | **A report is kept as its own bytes** (Phase 1 step 23, migration 040). FR10.15 asks that a report can be produced again exactly as sent: rebuilding it from the records cannot, since the records change, so each report's file is stored in the database with its SHA-256 and served as stored. Sending is recorded once (to whom, by whom, when); a second sending is a new report. Client reports stay with administrators | SRS FR10.15; DATA_PROTECTION | Built |
 
 ## 7. User interface and design
 

@@ -1044,6 +1044,19 @@ check("downloads the order's client report as CSV: as of when, its progress, the
 await clickButton("/Client report \\(PDF\\)/");
 const reportPdf = (await until(async () => Boolean(reportFile("pdf")), 15000)) ? readFileSync(join(DOWNLOADS, reportFile("pdf"))) : null;
 check("and as a PDF (FR10.14)", reportPdf != null && reportPdf.subarray(0, 4).toString() === "%PDF", reportFile("pdf") ?? "no file");
+// SRS FR10.15 (Phase 1 step 23): both reports are kept on the client's page as produced; sending one is recorded.
+const reportOrder = ((await api("GET", "/orders/?page_size=100")).data?.items ?? []).find((o) => o.code === orderCode);
+await open(`/clients/${reportOrder?.client_id}`, /Client history and reports/);
+const keptRows = () => evaluate(`document.querySelectorAll('[data-report-copy]').length`);
+check("the client's page keeps both reports, as produced, with who and when (FR10.15)",
+  await until(async () => (await keptRows()) >= 2 && new RegExp(`Order ${orderCode} of`).test(await text()), 15000),
+  `${await keptRows()} kept`);
+const lastReport = await evaluate(`Math.max(...[...document.querySelectorAll('[data-report-copy]')].map((b) => Number(b.dataset.reportCopy)))`);
+await setValue(`document.querySelector('[data-sent-to="${lastReport}"]')`, "farm office");
+await evaluate(`document.querySelector('[aria-label="Record report ${lastReport} as sent"] button[type=submit]').click(); true`);
+check("records that the report was sent, to whom (FR10.15)", await waitText(/to farm office \(by /, 10000));
+await evaluate(`document.querySelector('[data-report-copy="${lastReport}"]').click(); true`);
+check("downloads that report again exactly as produced (FR10.15)", await waitText(new RegExp(`Downloaded report ${lastReport} as produced`), 10000));
 
 // Synthetic data says so (SRS FR7.26, migration 037): a batch declared synthetic stays in the import's staging, and the
 // page says, on the batch, that its rows are invented and reach no record, dashboard or model.

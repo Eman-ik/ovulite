@@ -9,6 +9,7 @@ import { useUnsavedWork } from "@/lib/unsavedWork";
 import { useAllClients, useAllDonors, useAllSires } from "@/lib/resources";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
+import { saveBase64File, type Base64File } from "@/lib/download";
 import { DataTable, type Column } from "@/components/common/DataTable";
 import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
 import { Field } from "@/components/common/FormField";
@@ -857,22 +858,11 @@ export function ClientReportButtons({ path }: { path: string }) {
     try {
       // Asked for as JSON, not as the file: a download manager (Internet Download Manager on the demo laptop) takes a
       // PDF answer away from the page and leaves it a "Network Error". JSON reaches the page; the page saves the file.
-      const { data } = await api.get<{ filename: string; media_type: string; content_base64: string }>(path, {
-        params: { format, delivery: "json" },
-      });
-      const bytes = Uint8Array.from(atob(data.content_base64), (c) => c.charCodeAt(0));
-      const name = data.filename;
-      const url = URL.createObjectURL(new Blob([bytes], { type: data.media_type }));
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = name;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      // Released later, not at once: the browser reads the file after the click, and a PDF released at once was saved
-      // as an empty "downloads.htm" in Chrome.
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setNote(`Downloaded ${name}`);
+      const { data } = await api.get<Base64File & { number: number }>(path, { params: { format, delivery: "json" } });
+      const name = saveBase64File(data);
+      // FR10.15: every report produced is kept; the client's page lists it.
+      invalidateQueries("client-history:");
+      setNote(`Downloaded ${name}; kept as report ${data.number}`);
     } catch (err) {
       setNote(errorText(err));
     } finally {
