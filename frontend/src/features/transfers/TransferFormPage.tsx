@@ -260,6 +260,8 @@ export default function TransferFormPage() {
       .catch(() => setEvaluation(null));
   };
   const chosenEmbryo = embryoOptions.find((e) => String(e.embryo_id) === form.embryo_id) ?? null;
+  const missingInputs = [!form.bc_score.trim() && "BCS", !form.heat_day.trim() && "heat day"].filter(
+    (name): name is string => Boolean(name));
   const donorTag = (donorId: number | null) => donors.find((d) => d.donor_id === donorId)?.tag_id ?? null;
   const sireName = (sireId: number | null) => sires.find((s) => s.sire_id === sireId)?.name ?? null;
   const embryoLabel = (e: Embryo) =>
@@ -485,7 +487,9 @@ export default function TransferFormPage() {
               <Input
                 id="bc_score"
                 type="number"
-                step="0.5"
+                step="0.25"
+                min="1"
+                max="5"
                 value={form.bc_score}
                 onChange={set("bc_score")}
               />
@@ -701,6 +705,21 @@ export default function TransferFormPage() {
               )}
               <Button type="button" size="sm" variant="outline" onClick={() => navigate("/transfers/manage")}>Back to records</Button>
             </div>
+          </div>
+        )}
+
+        {/* The Must gaps, step 20a: BCS and heat day are optional (FR2.16) but often left blank (41% and 27% of the
+            imported transfers), and the pregnancy estimate uses both. Said before saving; never a reason to refuse.
+            BCS is scored in quarter points (513 imported transfers: 2.75 to 3.75); a 0.5 step made the browser refuse
+            to save any of them. */}
+        {missingInputs.length > 0 && savedId === null && (
+          <div role="note" data-note="missing-inputs" className="rounded-md border border-[var(--border)] bg-white p-3 text-sm text-[#2E3645]">
+            <p>
+              <span className="font-medium">Not recorded: {missingInputs.join(" and ")}.</span> The transfer can be saved
+              without {missingInputs.length === 1 ? "it" : "them"}, and a blank stays blank, never a zero. The pregnancy
+              estimate uses BCS and heat day; heat day is one of its five key inputs, and an estimate missing more than
+              two of those is refused.
+            </p>
           </div>
         )}
 

@@ -338,11 +338,18 @@ check("the batch's page shows the lineage its embryos will take, not a field to 
     (await lineageLine()).includes(`donor ${freshBatch.data.opu_donor_tag}`) && (await lineageLine()).includes(`sire ${freshBatch.data.sire_name}`), 10000),
   await lineageLine());
 const rowField = (n, field) => `document.querySelectorAll('[data-field="${field}"]')[${n}]`;
+// The Must gaps, step 20a: nothing is chosen for the embryologist, and a row without its stage and grade is not sent.
+check("the fresh-embryo form starts with no stage and no grade, and is not sent without them (step 20a)",
+  await evaluate(`${rowField(0, "stage")}.value === '' && ${rowField(0, "grade")}.value === ''
+    && document.querySelector('form[aria-label="Record fresh embryos"]').checkValidity() === false`));
 await setValue(rowField(0, "stage"), 7);
 await setValue(rowField(0, "grade"), 1);
 await setValue(rowField(0, "status"), "Transferable");
 await clickButton("/^Add another embryo$/");
 await until(async () => await evaluate(`document.querySelectorAll('[data-field="stage"]').length === 2`), 5000);
+check("an added row starts empty too, not as a copy of the row above (step 20a)",
+  await evaluate(`${rowField(1, "stage")}.value === '' && ${rowField(1, "grade")}.value === ''`));
+await setValue(rowField(1, "stage"), 6);
 await setValue(rowField(1, "grade"), 4);
 check("a degenerate embryo cannot be chosen as transferable on the form (DEC-113 proposed)",
   await evaluate(`[...${rowField(1, "status")}.options].find((o) => o.value === 'Transferable')?.disabled === true`));
@@ -361,6 +368,27 @@ check("each embryo carries the batch's OPU session, donor, sire and OPU date, fr
     && freshRecords[1]?.discarded_reason === "degenerate on day 7",
   JSON.stringify(freshRecords.map((e) => [e?.embryo_id, e?.donor_id, e?.sire_id, e?.opu_date, e?.status])));
 await shot("1b_embryologist_fresh_embryos");
+// A look at an embryo (step 20a): the day, stage and grade start empty; a look without its day, or without anything
+// seen, is not recorded. The inventory lists the newest embryos first.
+await open("/lab", /Embryo|Laboratory/);
+const lookRow = `[...document.querySelectorAll('tr')].find((tr) => tr.querySelector('td')?.textContent === '#${freshIds[0]}')`;
+await until(async () => await evaluate(`!!(${lookRow})`), 15000);
+await evaluate(`[...(${lookRow}).querySelectorAll('button')].pop().click(); true`);
+const obsField = (name) => `document.querySelector('[data-obs="${name}"]')`;
+await until(async () => await evaluate(`!!${obsField("day")}`), 10000);
+check("a look at an embryo starts with no day, stage or grade chosen (step 20a)",
+  await evaluate(`['day', 'stage', 'grade'].every((n) => document.querySelector('[data-obs="' + n + '"]').value === '')`));
+const obsMessage = () => evaluate(`${obsField("error")}?.textContent ?? ''`);
+await clickButton("/^Record look$/");
+check("a look without its day is not recorded, and the form says why (step 20a)",
+  await until(async () => /day of culture/.test(await obsMessage()), 5000), await obsMessage());
+await setValue(obsField("day"), 7);
+await setValue(obsField("stage"), 7);
+await clickButton("/^Record look$/");
+const looks = async () => (await api("GET", `/lab/embryos/${freshIds[0]}/timeline`, undefined, lab)).data?.observations ?? [];
+check("a look with its day and stage is recorded, the grade left blank as entered (step 20a)",
+  await until(async () => (await looks()).some((o) => o.day_number === 7 && o.stage === 7 && o.grade === null), 10000),
+  JSON.stringify(await looks()));
 // The worklist for the laboratory: the transfer checks, but no inseminations, which the embryologist does not read.
 await open("/activity", /Pregnancy checks/);
 // The footer names the server's date once the worklist has arrived; read the page only then.
@@ -443,7 +471,13 @@ check("the CL box takes 10.25 mm and refuses 10.255 (DR-1)", thirdDecimal === tr
   `10.255 refused: ${thirdDecimal}, 10.25 accepted: ${hundredths}`);
 // What a transfer records, and the key inputs of the estimate: CL size, heat day, protocol.
 await setValue(byId("cl_measure_mm"), 18);
+// The Must gaps, step 20a: BCS and heat day left blank are named before saving; neither stops the save.
+const missingNote = () => evaluate(`document.querySelector('[data-note="missing-inputs"]')?.textContent ?? ''`);
+check("before saving, the form names BCS and heat day as not recorded (step 20a)",
+  /Not recorded: BCS and heat day\./.test(await missingNote()), await missingNote());
 await setValue(byId("heat_day"), 7);
+check("once heat day is entered, the note names BCS only (step 20a)",
+  await until(async () => /Not recorded: BCS\./.test(await missingNote()), 3000), await missingNote());
 await setValue(byId("protocol_id"), await evaluate(`[...${byId("protocol_id")}.options].find(o => o.value)?.value ?? ''`));
 await evaluate(`${byId("saveBtn")}.click(); true`);
 check("saves the transfer", await until(async () => (await path()) === "/transfers/manage", 10000), await path());
@@ -451,6 +485,26 @@ check("a saved form leaves no draft behind and asks nothing on leaving (USE-12)"
   (await draftKeys(":transfer-new")).length === 0);
 const saved = (await api("GET", `/transfers/?et_number=${etNumber}`)).data?.items?.[0];
 check("the embryo is now Transferred (FR4.6)", (await api("GET", `/embryos/${embryo.data.embryo_id}`)).data?.status === "Transferred");
+// BCS in quarter points (step 20a, DR-2): 508 imported transfers are 3.25. The form's 0.5 step refused to save them,
+// and the estimate rounded them to 3.3, which no option matched: it showed no BCS and sent 3.3.
+let quarter = null;
+for (let page = 1; !quarter && page <= 10; page++) {
+  const listed = (await api("GET", `/transfers/?page=${page}&page_size=100`)).data;
+  quarter = listed?.items?.find((t) => Number(t.bc_score) === 3.25) ?? null;
+  if (!listed || page >= listed.pages) break;
+}
+await open(`/transfers/${quarter?.transfer_id}/edit`, /Update Transfer/);
+await until(async () => (await evaluate(`${byId("bc_score")}?.value ?? ''`)) === "3.25", 10000);
+check("an imported transfer's BCS of 3.25 is shown as recorded, and the edit form accepts it (step 20a, DR-2)",
+  await evaluate(`${byId("bc_score")}.value === '3.25' && ${byId("bc_score")}.validity.valid`), quarter?.transfer_id);
+if (modelInstalled) {
+  await open(`/ai/pregnancy-prediction?transfer=${quarter?.transfer_id}`, /Estimate for ET/);
+  const bcsSelect = `[...document.querySelectorAll('select')].find((s) => [...s.options].some((o) => o.text === 'Select BCS'))`;
+  await until(async () => (await evaluate(`(${bcsSelect})?.value ?? ''`)) === "3.25", 10000);
+  check("the estimate opened from it shows BCS 3.25, the value it would send, not 3.3 (step 20a)",
+    await evaluate(`(${bcsSelect}).value === '3.25' && (${bcsSelect}).selectedOptions[0]?.text === '3.25'`),
+    await evaluate(`(${bcsSelect})?.value`));
+}
 
 await open(`/transfers/${saved?.transfer_id}`, new RegExp(`ET ${etNumber}`));
 check("the transfer's page names it by its ET number", new RegExp(`ET ${etNumber}`).test(await text()));

@@ -292,6 +292,9 @@ function TextInput({
   );
 }
 
+/** BCS 1 to 5 in quarter points, as the records score it (SRS DR-2; 508 imported transfers are 3.25). */
+const BCS_OPTIONS = Array.from({ length: 17 }, (_, n) => (1 + n * 0.25).toFixed(2));
+
 function SelectField({
   value,
   onValueChange,
@@ -514,7 +517,9 @@ export default function PredictionPage() {
           embryoStage: text(i.embryo_stage),
           embryoGrade: text(i.embryo_grade),
           daysPostEstrus: text(i.heat_day),
-          bcs: i.bc_score === null || i.bc_score === undefined ? "" : Number(i.bc_score).toFixed(1),
+          // As recorded, in quarter points (step 20a): toFixed(1) turned 3.25 into 3.3, which no option matched, so the
+          // screen showed no BCS while the model was sent 3.3.
+          bcs: i.bc_score === null || i.bc_score === undefined ? "" : Number(i.bc_score).toFixed(2),
           clSide: text(i.cl_side),
           syncProtocol: text(i.protocol_name),
           embryoType: text(i.fresh_or_frozen),
@@ -772,7 +777,7 @@ export default function PredictionPage() {
                   <TextInput type="number" min="0" step="0.5" value={form.age} onChange={setField("age")} placeholder="4.5" />
                 </Field>
                 <Field label="Body Condition Score">
-                  <SelectField value={form.bcs} onValueChange={setField("bcs")} placeholder="Select BCS" options={["1.0", "1.5", "2.0", "2.5", "3.0", "3.5", "4.0", "4.5", "5.0"]} />
+                  <SelectField value={form.bcs} onValueChange={setField("bcs")} placeholder="Select BCS" options={BCS_OPTIONS} />
                 </Field>
                 <Field label="Reproductive History">
                   <SelectField value={form.history} onValueChange={setField("history")} placeholder="Select history" options={["Previously pregnant", "Recently calved", "Maiden heifer", "Repeated failure", "Abortion history", "Unknown"]} />

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.30, 20 November 2026 |
+| **Version** | 1.31, 20 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -86,6 +86,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **Must gaps step 18** The grader's scope; synthetic data | The grader never answers for an embryo it cannot assess; invented rows say so and stay out of the records | As `qa_lab`, **Embryos**: note an embryo of grade 4 (or record one on a batch). **Grading**: choose an image, give that embryo's ID, **Grade the image**: "Outside what the model can assess" with the reason, no answer, and nothing kept on the embryo. As `admin`, **Imports**: choose *Synthetic demonstration* as the source: the notice appears; save a preview: the batch says its rows are invented, and the history marks it Synthetic. **Keep demo in staging** adds no transfer |
 | **Must gaps step 19** Unsaved work | Nothing typed is lost by leaving, reloading or a dropped connection | As `qa_vet`, **New ET Transfer**: type an ET number, then click Dashboard in the menu: the app asks whether to leave; stay, and the number is still there. Reload the page: "A draft of this form … was never saved" with **Restore it** and **Discard it**; restore it. Log out: nothing asks, and signing in again offers no draft. Save a transfer: opening the form again offers none. The same holds for every data-entry form (29) |
 | **Must gaps step 20** The laboratory chain | A lab record and the records below it agree; corrections reach the embryos | As `qa_lab`, **Edit OPU & IVF records**: record an OPU session with 20 oocytes recovered, then **Oocytes & IVM** an IVM batch with 15 in; edit the session to 14 recovered: refused, naming the 15. On an IVF batch with embryos recorded, lower its cleaved count below them: refused. Correct the session's date (with a reason): each embryo of it shows the new OPU date, and its corrections say "Follows OPU session #…". The dashboard's oocytes and the batch's rates change with each record |
+| **Must gaps step 20a** The data's own fixes | No grade or stage is chosen for the lab; a blank BCS or heat day is named | As `qa_lab`, open an IVF batch's page: **Record fresh embryos** shows Choose… for stage and grade, and the button does not send the row until both are chosen; **Add another embryo** adds an empty row. On **Laboratory**, open an embryo's **Timeline**: day, stage and grade are empty, and **Record look** with no day says why it was not recorded. As `qa_vet`, **New ET Transfer**: the form says "Not recorded: BCS and heat day" until they are entered, and saves without them. Edit an imported transfer whose BCS is 3.25: it saves; **Estimate pregnancy chance** from it shows BCS 3.25 |
 
 ## 4. Let the computer check it
 

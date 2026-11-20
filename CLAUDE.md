@@ -289,7 +289,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   a pooled session's embryo has no single donor (`lineage_of()` uses `OPUSession.pooled`, not `donor_id`).
   `POST /embryos/` fills and checks; an update checks when it sets the batch or a lineage field.
   `POST /lab/ivf-batches/{id}/embryos` records fresh embryos by hand (`RecordFreshEmbryos.tsx` on the batch's
-  page): a grade 4 embryo is not Transferable there (DEC-113, proposed). A transfer's follow-up table
+  page): a grade 4 embryo is not Transferable there (DEC-113, proposed). Nothing is chosen in advance on the
+  lab's forms (step 20a): a fresh embryo's stage and grade and a look's day, stage and grade start empty (930 of
+  the 931 imported embryos carry the grade 1 the form used to choose); keep it so on any new form. The transfer
+  form names a blank BCS or heat day before saving and saves anyway. BCS is in quarter points (508 transfers are
+  3.25): never a 0.5 step or one decimal, on a form or the estimate. A transfer's follow-up table
   (`buildCheckRows()`) shows a PC1/PC2 field only when no logged check has the same day and result.
 - **Frozen embryo bank (migration 029, DEC-101).** `app/services/embryo_bank.py` holds the rules: a place is set
   only by `move()` (one embryo per straw, also a partial unique index), a thaw only by `thaw()` (once; Thawed, or

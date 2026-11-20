@@ -66,8 +66,11 @@ export default function LaboratoryPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const blankObs = () => ({ day_number: "7", observation_date: todayISO(), stage: "7", grade: "1" });
+  // Nothing is chosen for the user (the Must gaps, step 20a): the day, stage and grade start empty. They used to start
+  // at day 7, stage 7, grade 1, so a look recorded in a hurry said grade 1 whatever the embryo looked like.
+  const blankObs = () => ({ day_number: "", observation_date: todayISO(), stage: "", grade: "" });
   const [obs, setObs] = useState(blankObs);
+  const [obsError, setObsError] = useState<string | null>(null);
   // SRS USE-12: an observation typed and not added is asked about before leaving, and kept for its embryo.
   const obsUnsaved = useUnsavedWork({ form: `observation-${openEmbryo}`, values: obs, initial: blankObs(), onRestore: setObs,
     ready: openEmbryo !== null });
@@ -102,6 +105,7 @@ export default function LaboratoryPage() {
     }
     setOpenEmbryo(embryoId);
     setTimeline(null);
+    setObsError(null);
     try {
       const { data } = await api.get<EmbryoTimeline>(`/lab/embryos/${embryoId}/timeline`);
       setTimeline(data);
@@ -112,6 +116,15 @@ export default function LaboratoryPage() {
 
   const addObservation = async () => {
     if (!openEmbryo) return;
+    setObsError(null);
+    if (obs.day_number === "") {
+      setObsError("Enter the day of culture this look was on (0 to 12).");
+      return;
+    }
+    if (obs.stage === "" && obs.grade === "") {
+      setObsError("Enter what was seen: the stage, the grade or both.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -416,6 +429,8 @@ export default function LaboratoryPage() {
                                       type="number"
                                       min={0}
                                       max={12}
+                                      aria-label="Day of culture"
+                                      data-obs="day"
                                       value={obs.day_number}
                                       onChange={(e) => setObs({ ...obs, day_number: e.target.value })}
                                       className="mt-1 h-8 w-16 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 text-sm text-[var(--foreground)]"
@@ -438,6 +453,8 @@ export default function LaboratoryPage() {
                                       type="number"
                                       min={1}
                                       max={9}
+                                      aria-label="Stage seen"
+                                      data-obs="stage"
                                       value={obs.stage}
                                       onChange={(e) => setObs({ ...obs, stage: e.target.value })}
                                       className="mt-1 h-8 w-16 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 text-sm text-[var(--foreground)]"
@@ -449,6 +466,8 @@ export default function LaboratoryPage() {
                                       type="number"
                                       min={1}
                                       max={4}
+                                      aria-label="Grade seen"
+                                      data-obs="grade"
                                       value={obs.grade}
                                       onChange={(e) => setObs({ ...obs, grade: e.target.value })}
                                       className="mt-1 h-8 w-16 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 text-sm text-[var(--foreground)]"
@@ -464,6 +483,9 @@ export default function LaboratoryPage() {
                                     {busy ? "Saving…" : "Record look"}
                                   </button>
                                 </div>
+                              )}
+                              {canWrite && obsError && (
+                                <p role="alert" data-obs="error" className="mt-2 text-xs text-[#9d3730]">{obsError}</p>
                               )}
                               <p className="mt-3 text-[11px] leading-relaxed dash-muted">
                                 {timeline.note}

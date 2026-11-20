@@ -11,10 +11,15 @@ import { useUnsavedWork } from "@/lib/unsavedWork";
  * November: entered on a form, no camera). Each embryo gets its IETS stage, grade and status; the server gives it the
  * batch's OPU session, donor, sire and OPU date, so they are shown here, not asked for. An embryo of a pooled session
  * has mixed lineage and no single donor. Frozen embryos are recorded in the embryo bank.
+ *
+ * Nothing is chosen for the user (the Must gaps, step 20a): a row starts with no stage and no grade, and is not recorded
+ * until both are chosen, "not graded" being a choice of its own. The form used to start every row at stage 7, grade 1,
+ * and 930 of the 931 imported embryos carry grade 1: a grade nobody chose looks like a measurement.
  */
 
 type Row = { stage: string; grade: string; status: "In Culture" | "Transferable" | "Discarded"; discarded_reason: string; notes: string };
-const EMPTY: Row = { stage: "7", grade: "1", status: "In Culture", discarded_reason: "", notes: "" };
+const NOT_GRADED = "none";
+const EMPTY: Row = { stage: "", grade: "", status: "In Culture", discarded_reason: "", notes: "" };
 const control = "h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-2 text-sm text-[var(--foreground)]";
 const button = "inline-flex h-9 items-center rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03] disabled:opacity-50";
 
@@ -48,7 +53,7 @@ export function RecordFreshEmbryos({ batch, onSaved }: { batch: IVFBatch; onSave
     try {
       const { data } = await api.post<{ embryo_id: number }[]>(`/lab/ivf-batches/${batch.ivf_batch_id}/embryos`, {
         embryos: rows.map((r) => ({
-          stage: Number(r.stage), grade: r.grade ? Number(r.grade) : null, status: r.status,
+          stage: Number(r.stage), grade: r.grade && r.grade !== NOT_GRADED ? Number(r.grade) : null, status: r.status,
           discarded_reason: r.status === "Discarded" ? r.discarded_reason.trim() || null : null, notes: r.notes.trim() || null,
         })),
       });
@@ -89,13 +94,15 @@ export function RecordFreshEmbryos({ batch, onSaved }: { batch: IVFBatch; onSave
                 <tr key={i}>
                   <td className="py-1 pr-2 text-[#3F4758]">{i + 1}</td>
                   <td className="py-1 pr-2">
-                    <select aria-label={`Embryo ${i + 1} stage`} data-field="stage" className={control} value={r.stage} onChange={(e) => set(i, { stage: e.target.value })}>
+                    <select aria-label={`Embryo ${i + 1} stage`} data-field="stage" className={control} value={r.stage} required onChange={(e) => set(i, { stage: e.target.value })}>
+                      <option value="" disabled>Choose…</option>
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </td>
                   <td className="py-1 pr-2">
-                    <select aria-label={`Embryo ${i + 1} grade`} data-field="grade" className={control} value={r.grade} onChange={(e) => set(i, { grade: e.target.value })}>
-                      <option value="">Not graded</option>
+                    <select aria-label={`Embryo ${i + 1} grade`} data-field="grade" className={control} value={r.grade} required onChange={(e) => set(i, { grade: e.target.value })}>
+                      <option value="" disabled>Choose…</option>
+                      <option value={NOT_GRADED}>Not graded</option>
                       <option value="1">1 excellent or good</option>
                       <option value="2">2 fair</option>
                       <option value="3">3 poor</option>
@@ -129,7 +136,7 @@ export function RecordFreshEmbryos({ batch, onSaved }: { batch: IVFBatch; onSave
           </table>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={button} disabled={rows.length >= 50} onClick={() => setRows((all) => [...all, { ...all[all.length - 1], discarded_reason: "", notes: "" }])}>
+          <button type="button" className={button} disabled={rows.length >= 50} onClick={() => setRows((all) => [...all, { ...EMPTY }])}>
             Add another embryo
           </button>
           <button type="submit" id="recordEmbryosBtn" className={button} disabled={busy}>
