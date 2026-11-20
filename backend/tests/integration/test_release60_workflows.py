@@ -98,7 +98,8 @@ def test_validation_reconciles_duplicates_and_errors():
 def test_column_mapping_and_existing_identifiers():
     mapping = {**MAPPING, "recipient_tag": "Animal"}
     accepted, report = validate_csv(CSV.replace("recipient_tag", "Animal"), mapping, {1})
-    assert not accepted and report["duplicate"] == 1
+    # A row whose ET number is recorded is shown against its record (FR2.36), not counted as a duplicate.
+    assert not accepted and (report["matches_existing"], report["duplicate"]) == (1, 0)
     with pytest.raises(ValueError, match="required"):
         validate_csv(CSV, {}, set())
 

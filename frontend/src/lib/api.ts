@@ -49,6 +49,7 @@ const REASON_REQUIRED = "correction_reason_required";
 const CHANGED_SINCE_READ = "changed_since_read";
 // SRS FR4.18 (migration 035): a recipient evaluated Not Recommended takes a transfer only with the reason it goes ahead.
 const OVERRIDE_REQUIRED = "eligibility_override_required";
+const NEAR_DUPLICATE_TAG = "near_duplicate_tag";
 type CorrectionDetail = { code?: string; message?: string };
 
 // Response interceptor: on 401 (other than from the sign-in endpoints themselves), let the auth provider try to
@@ -82,6 +83,16 @@ api.interceptors.response.use(
         }
       }
       error.response.data.detail = detail.message ?? "A reason is needed to transfer to a recipient evaluated Not Recommended.";
+    }
+    // SRS FR2.30: a new animal's tag differs from a recorded one only in spacing, case or punctuation. The person is
+    // asked once whether it is another animal; confirmed, the request is sent again saying so. Nothing is merged.
+    if (error.response?.status === 409 && detail && typeof detail === "object" && detail.code === NEAR_DUPLICATE_TAG) {
+      const config = error.config;
+      if (config && !config.params?.confirm_near_duplicate
+          && window.confirm(`${detail.message ?? "This tag may be an animal already recorded."}\n\nIs it another animal? OK records it as written.`)) {
+        return api.request({ ...config, params: { ...(config.params ?? {}), confirm_near_duplicate: true } });
+      }
+      error.response.data.detail = detail.message ?? "This tag may be an animal already recorded.";
     }
     // SRS REL-8 (migration 028): someone saved the record after this page read it. The server's sentence says who and
     // when; each page shows it like any other refusal, and the person opens the record again.

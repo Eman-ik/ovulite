@@ -295,6 +295,10 @@ entry to `.claude/launch.json` and use the preview tooling.
   lists every value of SRS Appendix F, each read from the constant or setting the code uses; a test holds it equal
   to Appendix F. A new configurable value goes into both. The start of the app records any change
   (`configuration_snapshots`); Settings shows the list to administrators. Nothing sets a value on screen.
+- **The import's checks (FR2.30, FR2.34, FR2.36, FR2.38, FR2.44; Phase 1 steps 25-26, DEC-125).**
+  `app/services/canonical_intake.py` (`clean_value`, `parse_date`, `near_duplicates`, `near_duplicate_tag` on
+  entry) and `app/services/import_review.py` (differences, side effects, `apply_update` with a reason). The
+  preview's report is schema 2.1; commit takes `confirm_near_duplicates` and `updates` {row: reason}.
 - **Implausible timing (FR3.14, the Must gaps step 20b, DEC-119).** `app/services/lab_timing.py`: a look whose
   day is not the days since the IVF date, a frozen embryo transferred under 10 days after OPU, an IVM outside 18
   to 30 hours. Flagged (`timing_flags` on transfers, looks and IVM batches; `issues=timing`), never refused, never

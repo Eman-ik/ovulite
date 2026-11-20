@@ -9,7 +9,7 @@ pytestmark = pytest.mark.e2e
 
 
 def test_maint_8_the_running_app_lists_its_values_and_kept_a_record_when_it_started(client, headers):
-    body = client.get("/admin/configuration", headers=headers).json()
+    body = client.get("/admin/configuration", headers=headers["admin"]).json()
     labels = {v["label"] for v in body["values"]}
     assert {"Failed sign-ins before lockout", "Lockout period", "Hold on a recipient recorded pregnant with no calving "
             "or loss"} <= labels

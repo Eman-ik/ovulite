@@ -1,14 +1,32 @@
-"""Mapped ET intake independent of positional legacy imports and ML datasets."""
+"""Mapped ET intake independent of positional legacy imports and ML datasets.
+
+The import's own checks (Phase 1 steps 25 and 26):
+* FR2.34: dates are read under the format the import declares (day/month or month/day); ISO dates always read. A
+  slashed date with no declared format, or a two-digit year, is refused, never guessed; every date is plausible
+  (not in the future, not before 2000).
+* FR2.38: placeholders (N/A, -, ?) read as blank; a whole number written as a decimal reads only when the meaning is
+  exact (7.0 is 7); several values (7,8), a range (6-7) or a fraction in a whole-number field is refused with the reason.
+* FR2.30: a recipient or donor tag that differs from one already recorded (or from another in the file) only in
+  spacing, letter case or punctuation is flagged as a possible duplicate; nothing is merged.
+* FR2.36: a row whose ET number is already recorded is returned with its record, for its differences to be shown.
+"""
 import csv
 import io
+import re
 from collections import Counter
 from datetime import date
 from decimal import Decimal
-from typing import Literal
+from typing import Literal, Optional, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from app.services.pregnancy_results import normalize_pregnancy_result
+from app.services.record_dates import check_record_date
+
+DateFormat = Literal["day/month", "month/day"]
+PLACEHOLDERS = {"n/a", "na", "-", "--", "?", "??"}
+DATE_FIELDS = ("et_date", "pc1_date", "pc2_date", "freezing_date", "opu_date", "ivf_date", "estrus_date",
+               "pregnancy_loss_date", "calving_date")
 
 
 class CanonicalET(BaseModel):
@@ -95,6 +113,12 @@ class CanonicalET(BaseModel):
             raise ValueError("CL measure is recorded to 0.01 mm at most")
         return value
 
+    @field_validator(*DATE_FIELDS)
+    @classmethod
+    def plausible(cls, value, info):
+        # SRS FR2.34, FR4.28: not in the future, not before 1 January 2000.
+        return check_record_date(value, info.field_name)
+
     @model_validator(mode="after")
     def checkpoint(self):
         if self.pc1_date and self.pc1_date < self.et_date:
@@ -146,7 +170,94 @@ def read_csv(text):
     return headers, rows
 
 
-def validate_csv(text: str, mapping: dict, existing: set[int], existing_embryos: set[str] | None = None):
+def _kind(name: str) -> str:
+    """int, float, date or text, from the canonical field's type."""
+    annotation = CanonicalET.model_fields[name].annotation
+    kinds = set(get_args(annotation)) or {annotation}
+    if date in kinds:
+        return "date"
+    if int in kinds and float not in kinds:
+        return "int"
+    if float in kinds:
+        return "float"
+    return "text"
+
+
+_ISO = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})$")
+_SLASHED = re.compile(r"^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2}|\d{4})$")
+_RANGE = re.compile(r"^\s*\d+(\.\d+)?\s*[-\u2013]\s*\d+(\.\d+)?\s*$")
+
+
+def parse_date(raw: str, date_format: Optional[str]) -> tuple[Optional[str], Optional[str]]:
+    """(ISO date, None) or (None, the reason it is refused). FR2.34: never guessed."""
+    if _ISO.match(raw):
+        return raw, None
+    m = _SLASHED.match(raw)
+    if not m:
+        return None, f"'{raw}' is not a date in a known form"
+    first, second, year = m.groups()
+    if len(year) == 2:
+        return None, f"'{raw}' has a two-digit year, which is ambiguous; write the year in full"
+    if date_format is None:
+        return None, f"'{raw}' could be day/month or month/day: declare the import's date format"
+    day, month = (first, second) if date_format == "day/month" else (second, first)
+    try:
+        return date(int(year), int(month), int(day)).isoformat(), None
+    except ValueError:
+        return None, f"'{raw}' is not a valid date as {date_format}"
+
+
+def clean_value(name: str, raw: Optional[str], date_format: Optional[str] = None) -> tuple[Optional[str], Optional[str]]:
+    """(the value to validate, None) or (None, the reason it is refused). FR2.38: normalized only when exact."""
+    if raw is None:
+        return None, None
+    value = raw.strip()
+    if not value or value.lower() in PLACEHOLDERS:
+        return None, None
+    kind = _kind(name)
+    if kind == "date":
+        return parse_date(value, date_format)
+    if kind in ("int", "float"):
+        if _RANGE.match(value):
+            return None, f"'{value}' is a range: record one value at the source"
+        if re.search(r"[,;/]", value):
+            return None, f"'{value}' holds several values (or a decimal comma): record one value with a decimal point"
+        if kind == "int":
+            m = re.fullmatch(r"(-?\d+)(?:\.(\d+))?", value)
+            if m is None:
+                return value, None  # not a number at all: the field's own rule refuses it
+            if m.group(2) and set(m.group(2)) != {"0"}:
+                return None, f"'{value}' is not a whole number"
+            return m.group(1), None  # 7.0 is exactly 7
+    return value, None
+
+
+def tag_key(tag: str) -> str:
+    """FR2.30: a tag without spacing, letter case or punctuation (`PK-4471` and `pk 4471` share one key)."""
+    return re.sub(r"[^0-9a-z]", "", tag.lower())
+
+
+def near_duplicates(values: list, existing: dict[str, set[str]]) -> list[dict]:
+    """FR2.30: rows whose recipient or donor tag matches another spelling, recorded or in the file."""
+    found = []
+    for field in ("recipient_tag", "donor_tag"):
+        spellings: dict[str, set[str]] = {}
+        for tag in existing.get(field, set()):
+            spellings.setdefault(tag_key(tag), set()).add(tag)
+        for _, value in values:
+            tag = getattr(value, field)
+            if tag:
+                spellings.setdefault(tag_key(tag), set()).add(tag)
+        for row, value in values:
+            tag = getattr(value, field)
+            if tag and len(spellings.get(tag_key(tag), set())) > 1:
+                found.append({"row": row, "field": field, "value": tag,
+                              "matches": sorted(spellings[tag_key(tag)] - {tag})})
+    return sorted(found, key=lambda f: (f["row"], f["field"]))
+
+
+def validate_csv(text: str, mapping: dict, existing: set[int], existing_embryos: set[str] | None = None,
+                 date_format: Optional[str] = None, existing_tags: Optional[dict[str, set[str]]] = None):
     headers, rows = read_csv(text)
     unknown = set(mapping) - set(CanonicalET.model_fields)
     if unknown or any(source not in headers for source in mapping.values()):
@@ -159,8 +270,16 @@ def validate_csv(text: str, mapping: dict, existing: set[int], existing_embryos:
     values, results = [], []
     incomplete = 0
     for index, row in enumerate(rows, 2):
-        mapped = {key: row[source].strip() or None for key, source in mapping.items()}
+        mapped, problems = {}, []
+        for key, source in mapping.items():
+            cleaned, problem = clean_value(key, row[source], date_format)
+            mapped[key] = cleaned
+            if problem:
+                problems.append(f"{key}: {problem}")
         incomplete += any(mapped.get(key) is None for key in required)
+        if problems:
+            results.append({"row": index, "status": "rejected", "errors": problems})
+            continue
         try:
             value = CanonicalET.model_validate(mapped)
             values.append((index, value))
@@ -168,15 +287,46 @@ def validate_csv(text: str, mapping: dict, existing: set[int], existing_embryos:
             results.append({"row": index, "status": "rejected", "errors": [f"{'.'.join(map(str, e['loc'])) or 'record'}: {e['msg']}" for e in error.errors()]})
     counts = Counter(value.et_number for _, value in values)
     embryo_counts = Counter(value.embryo_identifier for _, value in values if value.embryo_identifier)
-    accepted = []
+    accepted, matching = [], []
     for index, value in values:
-        duplicate = value.et_number in existing or counts[value.et_number] > 1 or (value.embryo_identifier and (value.embryo_identifier in (existing_embryos or set()) or embryo_counts[value.embryo_identifier] > 1))
-        results.append({"row": index, "status": "duplicate" if duplicate else "accepted", "errors": ["ET number or external embryo identifier already exists in this organization or repeats in this file"] if duplicate else []})
+        in_file = counts[value.et_number] > 1 or bool(value.embryo_identifier and embryo_counts[value.embryo_identifier] > 1)
+        embryo_known = bool(value.embryo_identifier and value.embryo_identifier in (existing_embryos or set()))
+        if value.et_number in existing and not in_file:
+            # FR2.36: the ET number is recorded: shown against its record, skipped unless updated with a reason.
+            results.append({"row": index, "status": "matches_existing", "errors": [], "et_number": value.et_number})
+            matching.append((index, value))
+            continue
+        duplicate = in_file or embryo_known
+        results.append({"row": index, "status": "duplicate" if duplicate else "accepted", "errors": ["ET number or external embryo identifier repeats in this file, or the embryo identifier is already recorded"] if duplicate else []})
         if not duplicate:
             accepted.append((index, value))
+    flagged = near_duplicates(accepted, existing_tags or {})
+    for result in results:
+        result["warnings"] = [f"{f['field']} '{f['value']}' may be {', '.join(repr(m) for m in f['matches'])} (FR2.30)"
+                              for f in flagged if f["row"] == result["row"]]
     summary = Counter(result["status"] for result in results)
-    return accepted, {"schema_version": "2.0", "total": len(rows), "accepted": summary["accepted"], "rejected": summary["rejected"], "duplicate": summary["duplicate"],
+    return accepted, {"schema_version": "2.1", "total": len(rows), "accepted": summary["accepted"], "rejected": summary["rejected"], "duplicate": summary["duplicate"],
+                      "matches_existing": summary["matches_existing"], "near_duplicates": flagged,
+                      "date_format": date_format, "_matching": matching,
                       "missing_by_field": {key: sum(not row.get(mapping.get(key), "").strip() for row in rows) for key in CanonicalET.model_fields},
                       "unmapped_columns": [header for header in headers if header not in mapping.values()],
                       "incomplete": incomplete,
                       "rows": sorted(results, key=lambda result: result["row"])}
+
+
+def near_duplicate_tag(db, model, organization_id: int, tag: str, confirmed: bool) -> None:
+    """FR2.30 on entry: refuse a tag that another recorded animal of this kind writes differently (`PK-4471`,
+    `pk 4471`) unless the person confirms it is another animal. Nothing is merged."""
+    if confirmed:
+        return
+    from fastapi import HTTPException
+
+    key = tag_key(tag)
+    if not key:
+        return
+    matches = sorted({t for t, in db.query(model.tag_id).filter(model.organization_id == organization_id)
+                      if tag_key(t) == key and t != tag})
+    if matches:
+        raise HTTPException(409, {"code": "near_duplicate_tag", "matches": matches,
+                                  "message": f"'{tag}' may be the animal recorded as {', '.join(repr(m) for m in matches)}: "
+                                             "the tags differ only in spacing, letter case or punctuation (SRS FR2.30)."})

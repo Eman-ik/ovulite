@@ -52,7 +52,8 @@ def test_the_key_fields_are_dates_outcomes_animal_links_and_the_et_number():
     """Measurements, statuses and notes stay freely editable; a new date or link column is covered without a list."""
     assert key_fields(ETTransfer) == {"et_number", "et_date", "pc1_date", "pc1_result", "pc2_date", "pc2_result",
                                       "fetal_sexing", "recipient_id", "embryo_id",
-                                      "follow_up_lost_on"}  # lost to follow-up, migration 033
+                                      "follow_up_lost_on",  # lost to follow-up, migration 033
+                                      "estrus_date"}  # the observed estrus date, migration 039 (FR4.27)
     assert key_fields(PregnancyCheck) == {"check_date", "result", "transfer_id"}
     assert key_fields(CalvingRecord) == {"calving_date", "outcome", "calf_sex", "transfer_id"}
     assert key_fields(Embryo) == {"donor_id", "sire_id", "opu_id", "ivf_batch_id", "opu_date", "freezing_date",

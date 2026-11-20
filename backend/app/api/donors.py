@@ -14,6 +14,7 @@ from app.schemas.common import PaginatedResponse
 from app.schemas.donor import DonorCreate, DonorResponse, DonorUpdate
 from app.schemas.animal_status import AnimalStatusChangeRequest, AnimalStatusChangeResponse
 from app.services import animal_status
+from app.services.canonical_intake import near_duplicate_tag
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
 
@@ -61,6 +62,7 @@ def get_donor(
 @router.post("/", response_model=DonorResponse, status_code=status.HTTP_201_CREATED)
 def create_donor(
     payload: DonorCreate,
+    confirm_near_duplicate: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
@@ -70,6 +72,7 @@ def create_donor(
     ).first()
     if existing:
         raise HTTPException(status_code=409, detail=f"Donor with tag '{payload.tag_id}' already exists")
+    near_duplicate_tag(db, Donor, current_user.organization_id, payload.tag_id, confirm_near_duplicate)  # FR2.30
     donor = Donor(**payload.model_dump(), organization_id=current_user.organization_id)
     db.add(donor)
     db.commit()

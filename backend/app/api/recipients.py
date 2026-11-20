@@ -14,6 +14,7 @@ from app.schemas.common import PaginatedResponse
 from app.schemas.recipient import RecipientCreate, RecipientResponse, RecipientUpdate
 from app.schemas.animal_status import AnimalStatusChangeRequest, AnimalStatusChangeResponse
 from app.services import animal_status
+from app.services.canonical_intake import near_duplicate_tag
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
 
@@ -53,7 +54,8 @@ def get_recipient(recipient_id: int, db: Session = Depends(get_db), current_user
 
 @router.post("/", response_model=RecipientResponse, status_code=status.HTTP_201_CREATED)
 def create_recipient(
-    payload: RecipientCreate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
+    payload: RecipientCreate, confirm_near_duplicate: bool = False, db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     # tag_id is only unique per farm, not org-wide — the same tag can be a
     # different animal at a different farm (see the Recipient model's
@@ -68,6 +70,7 @@ def create_recipient(
         raise HTTPException(
             status_code=409, detail=f"Recipient with tag '{payload.tag_id}'{farm_note} already exists"
         )
+    near_duplicate_tag(db, Recipient, current_user.organization_id, payload.tag_id, confirm_near_duplicate)  # FR2.30
     r = Recipient(**payload.model_dump(), organization_id=current_user.organization_id)
     db.add(r)
     db.commit()

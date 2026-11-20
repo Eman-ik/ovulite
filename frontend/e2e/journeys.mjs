@@ -1082,6 +1082,27 @@ check("a synthetic import says so on its batch and in the history, and its rows 
     && (await api("GET", `/transfers/?et_number=${syntheticCsv.split("\n")[1].split(",")[0]}`)).data?.total === 0,
   `${syntheticBatch.status} ${JSON.stringify(syntheticBatch.data).slice(0, 160)}`);
 
+// Phase 1 steps 25 and 26 (SRS FR2.34, FR2.30, FR2.44): a slashed date read under the declared format, a tag that
+// differs from a recorded one only in spacing and case flagged, and the records the import would create named; the
+// import waits until the tag is confirmed as another animal.
+const importTag = `JR-${uniqueEt()}`;
+await api("POST", "/recipients/", { tag_id: importTag });
+const checksCsv = `${syntheticFields.join(",")}\n${uniqueEt()},05/01/2026,${importTag.toLowerCase().replace("-", " ")},Journey Farm,6,1\n`;
+const checksBatch = await api("POST", "/intake/preview", { filename: `journey-checks-${uniqueEt()}.csv`, csv_text: checksCsv,
+  mapping: Object.fromEntries(syntheticFields.map((f) => [f, f])), source_type: "real_internal",
+  source_reference: "Journey fixture: import checks", date_format: "day/month" });
+await open("/data/import", /Import history/);
+const checksEntry = `[...document.querySelectorAll('li')].find((li) => li.textContent.includes('journey-checks-'))`;
+await until(async () => await evaluate(`!!${checksEntry}`), 15000);
+await evaluate(`${checksEntry}?.querySelector('button')?.click(); true`);
+const importPart = (selector) => evaluate(`document.querySelector('${selector}')?.innerText ?? ''`);
+check("the import reads the declared date format, flags the near-duplicate tag, names what it would create, and waits for the tag to be confirmed (FR2.34, FR2.30, FR2.44)",
+  checksBatch.status === 201 && checksBatch.data?.report?.accepted === 1
+    && await until(async () => /1 new recipients/.test(await importPart("[data-import-creates]"))
+      && /may be/.test(await importPart("[data-near-duplicates]")), 10000)
+    && await evaluate(`[...document.querySelectorAll('button')].find((b) => /^Import 1 accepted rows/.test(b.textContent))?.disabled === true`),
+  `${checksBatch.status} ${JSON.stringify(checksBatch.data?.report?.rows ?? checksBatch.data).slice(0, 200)}`);
+
 // ── 4. The researcher ─────────────────────────────────────────────────────
 journey = "Researcher";
 refused.length = 0;

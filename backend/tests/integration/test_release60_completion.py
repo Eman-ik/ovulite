@@ -172,7 +172,7 @@ def test_intake_revisions_and_source_download(harness):
     preview(client)
     revisions = client.get(f"/intake/batches/{batch_id}/revisions").json()
     assert len(revisions) == 2
-    assert revisions[0]["report"]["schema_version"] == "2.0"
+    assert revisions[0]["report"]["schema_version"] == "2.1"  # with the import's own checks (Phase 1 steps 25, 26)
     user.organization_id = 102
     assert client.get(f"/intake/batches/{batch_id}/source").status_code == 404
     assert client.get(f"/intake/batches/{batch_id}/revisions").json() == []

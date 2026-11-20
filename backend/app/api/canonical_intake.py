@@ -1,6 +1,6 @@
 import hashlib
 import uuid
-from typing import Literal
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
@@ -20,6 +20,7 @@ from app.models.sire import Sire
 from app.models.user import User
 from app.models.intake_governance import EmbryoIdentifier, IntakeRevision
 from app.services.canonical_intake import CanonicalET, read_csv, validate_csv
+from app.services import import_review
 from app.services.case_persistence import persist_case
 
 router = APIRouter()
@@ -33,11 +34,32 @@ class Preview(BaseModel):
     mapping: dict[str, str]
     source_type: Literal["real_internal", "external_collaboration", "public_dataset", "synthetic_demo"]
     source_reference: str = Field(min_length=5, max_length=1000)
+    # SRS FR2.34: how the file writes its slashed dates; ISO dates read without it, and no date is ever guessed.
+    date_format: Optional[Literal["day/month", "month/day"]] = None
 
     @field_validator("filename", "source_reference", mode="before")
     @classmethod
     def trim_metadata(cls, value):
         return value.strip() if isinstance(value, str) else value
+
+
+class CommitOptions(BaseModel):
+    """What the user decided on the preview: possible duplicate tags confirmed as written (FR2.30), and the rows
+    that match a recorded transfer to update, each with its reason (FR2.36). A matching row without one is skipped."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    confirm_near_duplicates: bool = False
+    updates: dict[str, str] = Field(default_factory=dict)
+
+
+def _review(db, organization_id, csv_text, mapping, date_format):
+    """validate_csv with the records it is checked against, and what committing would do (FR2.36, FR2.44)."""
+    existing = {number for number, in db.query(ETTransfer.et_number).filter_by(organization_id=organization_id)}
+    accepted, report = validate_csv(csv_text, mapping, existing, embryo_identifiers(db, organization_id), date_format,
+                                    import_review.existing_tags(db, organization_id))
+    matching = report.pop("_matching")
+    report["matching_records"] = import_review.matching_rows(db, organization_id, matching, set(mapping))
+    report["creates"] = import_review.side_effects(db, organization_id, accepted)
+    return accepted, matching, report
 
 
 class Inspect(BaseModel):
@@ -78,9 +100,8 @@ def preview(payload: Preview, db: Session = Depends(get_db), user: User = Depend
     organization_id = org(user)
     if "new_records" in payload.filename.lower() and payload.source_type != "synthetic_demo":
         raise HTTPException(422, "New_Records sources are quarantined by existing project policy. They may only be retained as synthetic demonstration data.")
-    existing = {number for number, in db.query(ETTransfer.et_number).filter_by(organization_id=organization_id)}
     try:
-        _, report = validate_csv(payload.csv_text, payload.mapping, existing, embryo_identifiers(db, organization_id))
+        _, _, report = _review(db, organization_id, payload.csv_text, payload.mapping, payload.date_format)
     except ValueError as error:
         raise HTTPException(422, str(error))
     checksum = hashlib.sha256(payload.csv_text.encode()).hexdigest()
@@ -127,7 +148,8 @@ def entity(db, model, organization_id, **values):
 
 
 @router.post("/batches/{batch_id}/commit")
-def commit(batch_id: str, db: Session = Depends(get_db), user: User = Depends(writer)):
+def commit(batch_id: str, options: Optional[CommitOptions] = None, db: Session = Depends(get_db),
+           user: User = Depends(writer)):
     organization_id = org(user)
     # Serialize canonical commits within an organization on PostgreSQL,
     # including different batches carrying overlapping ET numbers.
@@ -144,15 +166,26 @@ def commit(batch_id: str, db: Session = Depends(get_db), user: User = Depends(wr
         revision(db, batch, user)
         db.commit()
         return {"status": "demo_staged", "inserted": 0, "message": "Synthetic rows retained in staging, excluded from clinical records and scientific evaluation."}
-    existing = {number for number, in db.query(ETTransfer.et_number).filter_by(organization_id=organization_id)}
-    accepted, report = validate_csv(batch.raw_csv, batch.mapping, existing, embryo_identifiers(db, organization_id))
-    if not accepted:
+    options = options or CommitOptions()
+    accepted, matching, report = _review(db, organization_id, batch.raw_csv, batch.mapping,
+                                         (batch.report or {}).get("date_format"))
+    import_review.check_confirmed(report, options.confirm_near_duplicates)  # FR2.30
+    to_update = [(row, value, import_review.reason_for(options.updates, row)) for row, value in matching]
+    to_update = [(row, value, reason) for row, value, reason in to_update if reason]
+    if not accepted and not to_update:
         raise HTTPException(409, "No eligible rows remain; records may already exist")
+    updated = {}
     try:
+        for row, value, reason in to_update:  # FR2.36: only the rows the user chose, each with its reason (FR2.46)
+            changed = import_review.apply_update(db, organization_id, row, value, set(batch.mapping), reason, user)
+            if changed:
+                updated[str(row)] = changed
         for source_row, value in accepted:
             transfer = persist_case(db, value, organization_id, user.username, batch.source_type, batch.source_reference)
             db.add(TransferProvenance(organization_id=organization_id, transfer_id=transfer.transfer_id,
                 batch_id=batch.batch_id, source_row=source_row, source_type=batch.source_type))
+        report["updated"] = updated
+        report["skipped_matching"] = [row for row, _ in matching if str(row) not in updated]
         batch.report = report
         batch.status = "committed"
         revision(db, batch, user)
@@ -160,7 +193,7 @@ def commit(batch_id: str, db: Session = Depends(get_db), user: User = Depends(wr
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "A conflicting record was created. No rows from this batch were committed.")
-    return {"status": "committed", "inserted": len(accepted), "report": report}
+    return {"status": "committed", "inserted": len(accepted), "updated": updated, "report": report}
 
 
 @router.get("/schema")

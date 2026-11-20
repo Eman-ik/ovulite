@@ -5,7 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CanonicalEntry, { type CanonicalSchema } from "@/components/CanonicalEntry";
 
-type Report = { total: number; accepted: number; rejected: number; duplicate: number; incomplete: number; unmapped_columns?: string[]; missing_by_field?: Record<string, number>; rows: { row: number; status: string; errors: string[] }[] };
+type Created = { count: number; names: string[] };
+type Difference = { field: string; recorded: unknown; in_file: unknown; updatable: boolean };
+type Report = { total: number; accepted: number; rejected: number; duplicate: number; incomplete: number; unmapped_columns?: string[]; missing_by_field?: Record<string, number>; rows: { row: number; status: string; errors: string[]; warnings?: string[] }[];
+  /** SRS FR2.36, FR2.30, FR2.44, FR2.34 (Phase 1 steps 25 and 26). */
+  matches_existing?: number; date_format?: string | null;
+  near_duplicates?: { row: number; field: string; value: string; matches: string[] }[];
+  matching_records?: { row: number; et_number: number; transfer_id: number; differences: Difference[] }[];
+  creates?: Record<string, Created>; updated?: Record<string, string[]> };
 type Batch = { batch_id: string; filename: string; source_type: string; source_reference: string; status: string; checksum: string; created_by: string; report: Report };
 type Inspection = { headers: string[]; fields: Record<string, { title: string }>; required: string[] };
 
@@ -22,6 +29,11 @@ export default function IntakePage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [manual, setManual] = useState(false);
+  // SRS FR2.34: how the file writes slashed dates; none means ISO only, so 3/4/2025 is refused, never guessed.
+  const [dateFormat, setDateFormat] = useState("");
+  // SRS FR2.30 and FR2.36: what the person decides on the preview before importing.
+  const [confirmNear, setConfirmNear] = useState(false);
+  const [updates, setUpdates] = useState<Record<string, string>>({});
   const inputClass = "mt-1 w-full rounded-lg border border-slate-400/40 bg-[var(--background)] p-2 text-[var(--foreground)]";
   function failure(e: unknown) { const detail = axios.isAxiosError(e) ? e.response?.data?.detail : null; setError(typeof detail === "string" ? detail : e instanceof Error ? e.message : "Request failed. Check your inputs and try again."); }
   async function refresh() { const { data } = await api.get("/intake/batches"); setBatches(data); return data as Batch[]; }
@@ -42,7 +54,9 @@ export default function IntakePage() {
   async function preview() {
     setBusy(true); setError(""); setMessage("");
     try {
-      const { data } = await api.post("/intake/preview", { filename, csv_text: text, mapping, source_type: sourceType, source_reference: reference });
+      const { data } = await api.post("/intake/preview", { filename, csv_text: text, mapping, source_type: sourceType, source_reference: reference,
+        ...(dateFormat ? { date_format: dateFormat } : {}) });
+      setConfirmNear(false); setUpdates({});
       const list = await refresh(); setSelected(list.find(batch => batch.batch_id === data.batch_id) ?? null);
     } catch (e) { failure(e); } finally { setBusy(false); }
   }
@@ -50,8 +64,10 @@ export default function IntakePage() {
     if (!selected) return;
     setBusy(true); setError(""); setMessage("");
     try {
-      const { data } = await api.post(`/intake/batches/${selected.batch_id}/commit`);
-      setMessage(data.message ?? `${data.inserted} validated records imported.`);
+      const reasons = Object.fromEntries(Object.entries(updates).filter(([, reason]) => reason.trim()).map(([row, reason]) => [row, reason.trim()]));
+      const { data } = await api.post(`/intake/batches/${selected.batch_id}/commit`, { confirm_near_duplicates: confirmNear, updates: reasons });
+      const updatedRows = Object.keys(data.updated ?? {}).length;
+      setMessage(data.message ?? `${data.inserted} validated records imported${updatedRows ? `; ${updatedRows} recorded transfer${updatedRows === 1 ? "" : "s"} updated with the reason given` : ""}.`);
       const list = await refresh(); setSelected(list.find(batch => batch.batch_id === selected.batch_id) ?? null);
     } catch (e) { failure(e); } finally { setBusy(false); }
   }
@@ -71,7 +87,8 @@ export default function IntakePage() {
       <Button type="button" onClick={template}>Download collection template</Button>
       <label className="block">CSV file (UTF-8, up to 5 MB / 10,000 rows)<input disabled={busy} className={inputClass} type="file" accept=".csv,text/csv" onChange={e => void inspect(e.target.files?.[0])} /></label>
       {inspection && <><div className="grid gap-3 md:grid-cols-2">{Object.entries(inspection.fields).map(([key, field]) => <label key={key}>{field.title}{inspection.required.includes(key) ? " *" : ""}<select className={inputClass} value={mapping[key] ?? ""} onChange={e => { const next = { ...mapping }; if (e.target.value) next[key] = e.target.value; else delete next[key]; setMapping(next); }}><option value="">Choose column</option>{inspection.headers.map(header => <option key={header}>{header}</option>)}</select></label>)}</div>
-      <p className="text-sm dash-muted">Dates: YYYY-MM-DD. BCS: 1–5 scale. CL: millimetres. Stage: 4–8. Grade: 1–4. Resolved pregnancy outcomes require the check date. ET numbers must be unique within your organization.</p>
+      <label className="block">Date format of slashed dates (SRS FR2.34)<select id="date_format" className={inputClass} value={dateFormat} onChange={e => setDateFormat(e.target.value)}><option value="">None: dates are YYYY-MM-DD only</option><option value="day/month">Day/month (3/4/2025 is 3 April)</option><option value="month/day">Month/day (3/4/2025 is 4 March)</option></select></label>
+      <p className="text-sm dash-muted">Dates: YYYY-MM-DD, or slashed under the format chosen above; a two-digit year is refused. N/A, - and ? read as blank; 7.0 reads as 7; several values (7,8) or a range (6-7) is refused. BCS: 1–5 scale. CL: millimetres. Stage: 4–8. Grade: 1–4. Resolved pregnancy outcomes require the check date. ET numbers must be unique within your organization.</p>
       <label className="block">Data source<select className={inputClass} value={sourceType} onChange={e => setSourceType(e.target.value)}><option value="real_internal">Real internal observations</option><option value="external_collaboration">External collaboration</option><option value="public_dataset">Public dataset</option><option value="synthetic_demo">Synthetic demonstration (staging only)</option></select></label>
       {sourceType === "synthetic_demo" && <p role="note" data-synthetic className="rounded-lg border-2 border-[#7a5a12]/60 bg-[#f8f1e3] p-3 text-sm font-semibold text-[#7a5a12]">Synthetic data: these rows are invented for demonstration, not observations. They stay in this staging area; the records, dashboards, results pages and models never include them.</p>}
       <label className="block">Source reference / permission<input minLength={5} maxLength={1000} className={inputClass} value={reference} onChange={e => setReference(e.target.value)} /></label>
@@ -83,9 +100,12 @@ export default function IntakePage() {
       <p>Total: {selected.report.total} · Accepted: {selected.report.accepted} · Rejected: {selected.report.rejected} · Duplicate: {selected.report.duplicate} · Incomplete: {selected.report.incomplete}</p>
       {!!selected.report.unmapped_columns?.length && <p>Columns not mapped: {selected.report.unmapped_columns.join(", ")}. Their original values remain in the source CSV.</p>}
       {selected.report.missing_by_field && <details><summary className="cursor-pointer">Missing values by field</summary><dl className="mt-2 grid grid-cols-2 gap-2">{Object.entries(selected.report.missing_by_field).map(([key, count]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{count} / {selected.report.total}</dd></div>)}</dl></details>}
-      <div className="max-h-72 overflow-auto"><table className="w-full text-left"><thead><tr><th>CSV row</th><th>Status</th><th>Correction</th></tr></thead><tbody>{selected.report.rows.map(row => <tr key={row.row}><td className="p-2">{row.row}</td><td>{row.status}</td><td>{row.errors.join("; ") || "Validated"}</td></tr>)}</tbody></table></div>
+      {selected.report.creates && <div data-import-creates><p className="font-semibold">Importing would create (SRS FR2.44)</p><ul className="text-sm">{Object.entries(selected.report.creates).map(([kind, made]) => <li key={kind}>{made.count} new {kind}{made.count ? `: ${made.names.join(", ")}${made.count > made.names.length ? ", …" : ""}` : ""}</li>)}</ul></div>}
+      {!!selected.report.near_duplicates?.length && <div data-near-duplicates className="rounded-lg border border-[#7a5a12]/40 bg-white p-3 text-sm"><p className="font-semibold">Possible duplicate tags (SRS FR2.30)</p><ul>{selected.report.near_duplicates.map(f => <li key={`${f.row}-${f.field}`}>Row {f.row}: {f.field.replace("_", " ")} “{f.value}” may be {f.matches.map(m => `“${m}”`).join(", ")}</li>)}</ul>{selected.status === "preview" && <label className="mt-2 flex items-center gap-2"><input id="confirm_near" type="checkbox" checked={confirmNear} onChange={e => setConfirmNear(e.target.checked)} />These are different animals: import the tags as written (or correct the file and validate again)</label>}</div>}
+      {!!selected.report.matching_records?.length && <div data-matching-records className="space-y-2 text-sm"><p className="font-semibold">Rows matching a recorded transfer (SRS FR2.36): skipped unless you give a reason to update</p>{selected.report.matching_records.map(m => <div key={m.row} className="rounded-lg border border-[var(--border)] bg-white p-2"><p>Row {m.row}: ET {m.et_number}{m.differences.length ? "" : ": no difference"}</p><ul className="ml-4 list-disc">{m.differences.map(d => <li key={d.field}>{d.field.replaceAll("_", " ")}: recorded {String(d.recorded ?? "blank")}, in the file {String(d.in_file ?? "blank")}{d.updatable ? "" : " (changed on the transfer's page, not by an import)"}</li>)}</ul>{selected.status === "preview" && m.differences.some(d => d.updatable) && <label className="mt-1 block">Reason to update ET {m.et_number} (leave blank to skip)<input data-update-row={m.row} className={inputClass} value={updates[String(m.row)] ?? ""} onChange={e => setUpdates({ ...updates, [String(m.row)]: e.target.value })} /></label>}{selected.report.updated?.[String(m.row)] && <p>Updated: {selected.report.updated[String(m.row)].join(", ")}</p>}</div>)}</div>}
+      <div className="max-h-72 overflow-auto"><table className="w-full text-left"><thead><tr><th>CSV row</th><th>Status</th><th>Correction</th></tr></thead><tbody>{selected.report.rows.map(row => <tr key={row.row}><td className="p-2">{row.row}</td><td>{row.status.replace("_", " ")}</td><td>{[...row.errors, ...(row.warnings ?? [])].join("; ") || "Validated"}</td></tr>)}</tbody></table></div>
       <p className="break-all text-sm dash-muted">Uploaded by {selected.created_by} · SHA-256 {selected.checksum}</p>
-      {selected.status === "preview" && <Button disabled={busy || !selected.report.accepted} onClick={commit}>{selected.source_type === "synthetic_demo" ? "Keep demo in staging" : `Import ${selected.report.accepted} accepted rows`}</Button>}
+      {selected.status === "preview" && <Button disabled={busy || (!selected.report.accepted && !Object.values(updates).some(r => r.trim())) || (!!selected.report.near_duplicates?.length && !confirmNear)} onClick={commit}>{selected.source_type === "synthetic_demo" ? "Keep demo in staging" : `Import ${selected.report.accepted} accepted rows${Object.values(updates).some(r => r.trim()) ? " and update the rows given a reason" : ""}`}</Button>}
     </CardContent></Card>}
     <Card><CardHeader><CardTitle>Import history</CardTitle></CardHeader><CardContent><ul className="space-y-3">{batches.map(batch => <li key={batch.batch_id}><button className="text-left underline" onClick={() => { setSelected(batch); setMessage(""); }}>{batch.filename} · {batch.source_type} · {batch.status}</button>{batch.source_type === "synthetic_demo" && <strong className="ml-2 rounded bg-[#f8f1e3] px-2 py-0.5 text-xs text-[#7a5a12]">Synthetic</strong>}</li>)}</ul>{!batches.length && <p>No saved imports yet.</p>}</CardContent></Card>
   </div>;
