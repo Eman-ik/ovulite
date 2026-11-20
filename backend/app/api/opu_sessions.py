@@ -15,6 +15,7 @@ from app.models.opu_session_donor import OPUSessionDonor
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.opu_session import OPUSessionCreate, OPUSessionResponse, OPUSessionUpdate
+from app.services import lab_chain
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.tenancy import check_values
 from app.services.update_rules import checked_changes
@@ -132,12 +133,16 @@ def update_opu_session(
     # refused as such before a reason is asked for.
     for donor in donor_ids or []:
         check_values(db, s, {"donor_id": donor})
+    # FR3.13: the session's IVM and IVF batches must still fit; its embryos follow a corrected date or donors.
+    lab_chain.check_opu(db, s, changes)
+    before = {"opu_date": s.opu_date, **({"donor_ids": list(s.donor_ids)} if donor_ids is not None else {})}
     note_corrections(db, s, changes, reason, current_user,
                      also={"donors": (s.donor_ids, donor_ids)} if donor_ids is not None else None)
     for key, value in changes.items():
         setattr(s, key, value)
     if donor_ids is not None:
         _set_donors(db, s, donor_ids)
+    lab_chain.follow_opu(db, s, before, reason, current_user)
     db.commit()
     db.refresh(s)
     return _build_detail(s)

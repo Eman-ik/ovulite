@@ -14,6 +14,7 @@ from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
+from app.services import lab_chain
 from app.schemas.ivf_batch import IVFBatchCreate, IVFBatchResponse, IVFBatchUpdate
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
@@ -103,6 +104,7 @@ def create_ivf_batch(
     if payload.ivm_batch_id is None:
         raise HTTPException(422, "Record the IVM batch for this OPU session before creating the IVF batch.")
     _check_ivm_stage(db, current_user.organization_id, payload.opu_id, payload.ivm_batch_id)
+    lab_chain.check_ivf(db, None, payload.model_dump(), current_user.organization_id)  # FR3.13: fits its OPU and IVM
     b = IVFBatch(**payload.model_dump(), organization_id=current_user.organization_id)
     db.add(b)
     db.commit()
@@ -127,9 +129,13 @@ def update_ivf_batch(
     if "opu_id" in changes or "ivm_batch_id" in changes:
         _check_ivm_stage(db, current_user.organization_id, changes.get("opu_id", b.opu_id),
                          changes.get("ivm_batch_id", b.ivm_batch_id))
+    # FR3.13: still fits its OPU session and IVM batch, and its embryos; they follow a corrected sire or session.
+    lab_chain.check_ivf(db, b, changes, current_user.organization_id)
+    before = {"sire_id": b.sire_id, "opu_id": b.opu_id}
     note_corrections(db, b, changes, reason, current_user)
     for key, value in changes.items():
         setattr(b, key, value)
+    lab_chain.follow_ivf(db, b, before, reason, current_user)
     db.commit()
     db.refresh(b)
     return _build_detail(b)

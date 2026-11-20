@@ -19,7 +19,8 @@ def _create_ivm(client, auth_headers, opu_id):
     """IVF needs an IVM batch from the same OPU session (the lab sequence)."""
     resp = client.post(
         f"/lab/opu-sessions/{opu_id}/ivm-batches",
-        json={"ivm_date": "2026-01-15", "oocytes_in": 9, "mature_oocytes_out": 6},
+        # Enough mature oocytes for the batches below (SRS FR3.13: an IVF batch uses no more than its IVM batch matured).
+        json={"ivm_date": "2026-01-15", "oocytes_in": 24, "mature_oocytes_out": 22},
         headers=auth_headers,
     )
     assert resp.status_code in (200, 201), resp.text

@@ -104,6 +104,10 @@ def create_embryo(
     from app.services import embryo_lineage
 
     embryo_lineage.check(db, values, fill=True)
+    if values.get("ivf_batch_id"):  # FR3.13: within its batch's cleaved and blastocyst counts
+        from app.services import lab_chain
+
+        lab_chain.check_new_embryos(db, db.get(IVFBatch, values["ivf_batch_id"]), [values.get("stage")])
     check_status_change(SimpleNamespace(status=None), values.get("status"))
     e = Embryo(**values, organization_id=current_user.organization_id)
     check_freezing_date(db, e)

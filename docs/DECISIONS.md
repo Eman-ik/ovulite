@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.43, 20 November 2026 |
+| **Version** | 1.44, 20 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -145,6 +145,7 @@ requirement by requirement.
 | DEC-113 | 2026-11-18 | **A grade 4 embryo is not Transferable** (demo critical path step 16; proposed, awaiting the owner's confirmation, §8). IETS grade 4 is degenerate. The fresh-embryo form does not offer Transferable for it, and its route refuses it (422). `POST /embryos/`, the embryo bank and the importer do not check it yet, and stored embryos are not re-checked | SRS FR3.4; STATUS FR3.4 | Done on the fresh-embryo form and its route only |
 | DEC-114 | 2026-11-19 | **After the critical path, the Must gaps first; deployment stays on Docker** (Inshal Zafar). The 15 Must requirements not built are closed before anything else, smallest first (PLAN §3, steps 18 to 26); deployment stays the Docker demo stack on this laptop until a server is chosen. | PLAN §3; STATUS | Step 18 done 19 November |
 | DEC-116 | 2026-11-20 | **The phases after the critical path** (drafted at Inshal Zafar's request; proposed, §8): A the Must requirements not built (DEC-114, approved), B the Must ones partly built, C the Must ones not checked, D the Should and Could ones, E production once a server is chosen, F the owner's decisions, G the final embryo grader on the lab's own images. | PLAN §3 | A in progress |
+| DEC-118 | 2026-11-20 | **Everything follows a new record, and the data's own fixes come next** (Inshal Zafar: "if I add anything new, everything should update accordingly, oocytes, IVM", and "go ahead with the fixes"). Step 20 keeps the laboratory chain consistent (FR3.13) and proves every screen follows a new record; step 20a stops the lab's forms choosing a grade in advance and asks for BCS and heat day; after the Must gaps, quality control of the laboratory (FR8.1) and the pregnancy model's training data from the database, a retrained model staying a candidate until the owner installs it. | PLAN §3; STATUS FR3.13, FR8.1 | Step 20 done |
 
 ## 7. User interface and design
 

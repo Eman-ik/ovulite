@@ -33,6 +33,7 @@ from app.models.opu_session import OPUSession
 from app.models.opu_session_donor import OPUSessionDonor
 from app.models.technician import Technician
 from app.models.user import User
+from app.services import lab_chain
 from app.schemas.embryo import EmbryoResponse
 from app.schemas.lab import (
     EmbryoObservationCreate,
@@ -583,8 +584,9 @@ def create_ivm_batch(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ) -> IVMBatchResponse:
-    _owned_opu(db, opu_id, current_user.organization_id)
+    session = _owned_opu(db, opu_id, current_user.organization_id)
     values = payload.model_dump()
+    lab_chain.check_ivm(db, session, None, values)  # FR3.13: within the oocytes recovered, not before the OPU
     if values.get("embryologist_id") is not None:
         exists = (
             db.query(Technician)
@@ -625,6 +627,8 @@ def update_ivm_batch(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "IVM batch not found in your organization")
     check_version(db, batch, version)
     changes = checked_changes(batch, payload, IVMBatchCreate)
+    # FR3.13: still within its session's oocytes, and still covering the IVF batches that use its mature ones.
+    lab_chain.check_ivm(db, _owned_opu(db, batch.opu_id, current_user.organization_id), batch, changes)
     note_corrections(db, batch, changes, reason, current_user)
     for field, value in changes.items():
         setattr(batch, field, value)
@@ -795,6 +799,7 @@ def record_fresh_embryos(
             stage=item.stage, grade=item.grade, fresh_or_frozen="Fresh", status=item.status,
             discarded_reason=(item.discarded_reason or "").strip() or None, notes=item.notes,
         ))
+    lab_chain.check_new_embryos(db, batch, [e.stage for e in recorded])  # FR3.13: within the batch's counts
     db.add_all(recorded)
     db.commit()
     for embryo in recorded:

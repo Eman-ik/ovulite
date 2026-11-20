@@ -273,6 +273,12 @@ entry to `.claude/launch.json` and use the preview tooling.
   test or script that signs up must send one (the e2e conftest, the journeys, `scripts/start-qa-app.ps1`).
   `/consultations/` is the one router a viewer reaches beyond their own account (`VIEWER_MAY` in the role-access
   test): their own requests only.
+- **The laboratory chain (FR3.13, the Must gaps step 20, DEC-118).** `app/services/lab_chain.py`: oocytes put to
+  IVM or IVF stay within those recovered, an IVF batch within its IVM batch's mature ones, cleaved and blastocyst
+  counts at or above the embryos recorded from the batch, and dates in order (OPU, IVM, IVF, then freezing,
+  observations, transfer). Called by the OPU, IVM, IVF and embryo create and edit routes; a rule runs only when its
+  values are given. A corrected OPU date or donors, or IVF sire or session, is carried to the embryos with a
+  correction each. `test_chain_propagation.py` proves every screen follows a new record: keep it passing.
 - **The grader's scope (FR6.16) and synthetic data (FR7.26, migration 037; the Must gaps, DEC-114).**
   `app/services/grader_scope.py`: an embryo recorded as grade 4 or at IETS stage 1 to 4 gets 422 `outside_model`
   from `/grade/embryo` (with `embryo_id`) and `/grade/embryo/{id}`, before the image is measured; the page shows
@@ -432,7 +438,7 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
   a result. Live births are not in the funnel's steepest-drop claim, and their stage carries no conversion but a
   note of how many pregnancies have an outcome recorded: most calvings are never written down, so few births is
   missing data. Undated losses and calvings (migration 022) have `calving_date` null, `date_basis`
-  'not_recorded' (set by the server, never by a caller) and `recorded_as`; never estimate a date or a gestation. The lab-side funnel still shows seeded figures. The homepage has no
+  'not_recorded' (set by the server, never by a caller) and `recorded_as`; never estimate a date or a gestation. The lab-side funnel and figures are computed from the OPU sessions and IVF batches (checked 20 November). The homepage has no
   Data Quality panel; `/dashboard/data-quality` remains in the API.
 - **Awaiting and incomplete (FR7.22, PLAN 2.3):** a transfer without a result, or a batch whose next count is not recorded, is counted as awaiting and left out of every rate; it is never a zero or "not pregnant" (lab sums go through `_paired_sums` in `app/api/dashboard.py`). A trend period is incomplete while such a record is recent: 60 days for the first check, 7 for lab counts (`app/services/trend_periods.py`, mirrored in `ml/analytics/config.py`). Incomplete periods are drawn hollow, keyed under the chart and left out of takeaways. The pregnancy KPI carries `n`, `awaiting`, `detail` and `delta_clear`: under 20 results it is low evidence and not compared, and a change is called an improvement or a decline only when a two-proportion test says it is clear (FR7.7, FR7.8).
 - **Takeaways:** the gallery, the two trend charts and the funnel each state a finding. The text is computed, and it
