@@ -7,6 +7,7 @@ import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { SectionTabs } from "@/components/common/SectionTabs";
+import { TimingFlags } from "@/components/common/TimingFlags";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
 import { useAuth } from "@/contexts/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
@@ -192,6 +193,9 @@ export function OpuDetailPage() {
                       { key: "medium", header: "Medium", value: (b) => [b.medium, b.medium_lot && `lot ${b.medium_lot}`].filter(Boolean).join(" · ") || null },
                       { key: "in", header: "Oocytes in", align: "right", value: (b) => b.oocytes_in },
                       { key: "out", header: "Mature out", align: "right", value: (b) => b.mature_oocytes_out },
+                      // SRS FR3.14: an incubation outside its usual range is shown with its flag, never refused.
+                      { key: "hours", header: "Hours", value: (b) => b.incubation_hours, className: "whitespace-normal",
+                        cell: (b) => (<>{b.incubation_hours ?? "—"}<TimingFlags flags={b.timing_flags} className="mt-1 max-w-xs" /></>) },
                       { key: "rate", header: "Maturation", align: "right", value: (b) => b.maturation_rate_pct, cell: (b) => (b.maturation_rate_pct != null ? `${b.maturation_rate_pct.toFixed(1)}%` : null) },
                       { key: "by", header: "Embryologist", value: (b) => b.embryologist_name },
                     ]}

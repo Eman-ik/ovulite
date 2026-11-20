@@ -336,16 +336,18 @@ export default function TransferFormPage() {
       if (form.pc1_result) payload.pc1_result = form.pc1_result;
 
       const saved = isEdit
-        ? await api.put<{ transfer_id: number; notices?: string[] }>(`/transfers/${id}`, payload,
+        ? await api.put<{ transfer_id: number; notices?: string[]; timing_flags?: string[] }>(`/transfers/${id}`, payload,
             readVersion != null ? { params: { version: readVersion } } : undefined)
-        : await api.post<{ transfer_id: number; notices?: string[] }>("/transfers/", payload);
+        : await api.post<{ transfer_id: number; notices?: string[]; timing_flags?: string[] }>("/transfers/", payload);
       // Lists cached earlier in the session (the ET numbers screens show) include it from now on, as other forms do.
       invalidateQueries("list:transfers");
       unsavedWork.saved();
 
-      // A reminder from the server is shown before leaving, so it is read rather than lost.
-      if (saved.data.notices?.length) {
-        setNotices(saved.data.notices);
+      // A reminder from the server, or implausible timing (FR3.14), never stops the save: it is shown before leaving,
+      // so it is read rather than lost.
+      const attention = [...(saved.data.notices ?? []), ...(saved.data.timing_flags ?? [])];
+      if (attention.length) {
+        setNotices(attention);
         setSavedId(saved.data.transfer_id);
         return;
       }
@@ -697,7 +699,7 @@ export default function TransferFormPage() {
 
         {notices.length > 0 && (
           <div role="status" className="space-y-2 rounded-md border border-[#7a5a12]/30 bg-[#7a5a12]/10 p-3 text-sm text-[#2E3645]">
-            <p className="font-medium">The transfer is saved. One thing needs attention:</p>
+            <p className="font-medium">The transfer is saved. {notices.length === 1 ? "One thing needs" : `${notices.length} things need`} attention:</p>
             {notices.map((n) => <p key={n}>{n}</p>)}
             <div className="flex gap-3 pt-1">
               {savedId !== null && (

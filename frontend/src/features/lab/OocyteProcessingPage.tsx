@@ -5,6 +5,7 @@ import api, { fetchAllPages } from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { useUnsavedWork } from "@/lib/unsavedWork";
+import { TimingFlags } from "@/components/common/TimingFlags";
 import type { OocyteGradeSummary } from "@/lib/types";
 
 type OpuOption = { opu_id: number; opu_date: string; donor_id: number; donor_tag?: string | null };
@@ -294,7 +295,11 @@ export default function OocyteProcessingPage() {
                           {b.medium ?? "—"}
                           {b.medium_lot && <span className="block text-xs">lot {b.medium_lot}</span>}
                         </td>
-                        <td className="py-2.5 pr-3 dash-muted">{b.incubation_hours ?? "—"}</td>
+                        <td className="py-2.5 pr-3 dash-muted">
+                          {b.incubation_hours ?? "—"}
+                          {/* SRS FR3.14: an incubation outside its usual range is flagged, never refused */}
+                          <TimingFlags flags={b.timing_flags} className="mt-1 max-w-xs" />
+                        </td>
                         <td className="py-2.5 pr-3 dash-muted">
                           {b.temperature_c ?? "—"}°C / {b.co2_percent ?? "—"}%
                         </td>

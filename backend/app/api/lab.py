@@ -33,7 +33,7 @@ from app.models.opu_session import OPUSession
 from app.models.opu_session_donor import OPUSessionDonor
 from app.models.technician import Technician
 from app.models.user import User
-from app.services import lab_chain
+from app.services import lab_chain, lab_timing
 from app.schemas.embryo import EmbryoResponse
 from app.schemas.lab import (
     EmbryoObservationCreate,
@@ -96,6 +96,7 @@ def _ivm_response(batch: IVMBatch) -> IVMBatchResponse:
         **{c.name: getattr(batch, c.name) for c in IVMBatch.__table__.columns},
         embryologist_name=batch.embryologist.name if batch.embryologist else None,
         maturation_rate_pct=rate,
+        timing_flags=lab_timing.ivm_flags(batch),
     )
 
 
@@ -104,6 +105,7 @@ def _observation_response(obs: EmbryoObservation) -> EmbryoObservationResponse:
         **{c.name: getattr(obs, c.name) for c in EmbryoObservation.__table__.columns},
         stage_label=ObservationStageLabel.LABELS.get(obs.stage) if obs.stage else None,
         embryologist_name=obs.embryologist.name if obs.embryologist else None,
+        timing_flags=lab_timing.observation_flags(obs),
     )
 
 

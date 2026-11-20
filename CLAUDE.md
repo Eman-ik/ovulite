@@ -279,6 +279,10 @@ entry to `.claude/launch.json` and use the preview tooling.
   observations, transfer). Called by the OPU, IVM, IVF and embryo create and edit routes; a rule runs only when its
   values are given. A corrected OPU date or donors, or IVF sire or session, is carried to the embryos with a
   correction each. `test_chain_propagation.py` proves every screen follows a new record: keep it passing.
+- **Implausible timing (FR3.14, the Must gaps step 20b, DEC-119).** `app/services/lab_timing.py`: a look whose
+  day is not the days since the IVF date, a frozen embryo transferred under 10 days after OPU, an IVM outside 18
+  to 30 hours. Flagged (`timing_flags` on transfers, looks and IVM batches; `issues=timing`), never refused, never
+  stored. The thresholds are proposed. ET 267 to 303 are flagged (OI-22): do not change them without the vet team.
 - **The grader's scope (FR6.16) and synthetic data (FR7.26, migration 037; the Must gaps, DEC-114).**
   `app/services/grader_scope.py`: an embryo recorded as grade 4 or at IETS stage 1 to 4 gets 422 `outside_model`
   from `/grade/embryo` (with `embryo_id`) and `/grade/embryo/{id}`, before the image is measured; the page shows

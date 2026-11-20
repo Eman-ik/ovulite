@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.45, 20 November 2026 |
+| **Version** | 1.46, 20 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -146,6 +146,7 @@ requirement by requirement.
 | DEC-114 | 2026-11-19 | **After the critical path, the Must gaps first; deployment stays on Docker** (Inshal Zafar). The 15 Must requirements not built are closed before anything else, smallest first (PLAN §3, steps 18 to 26); deployment stays the Docker demo stack on this laptop until a server is chosen. | PLAN §3; STATUS | Step 18 done 19 November |
 | DEC-116 | 2026-11-20 | **The phases after the critical path** (drafted at Inshal Zafar's request; proposed, §8): A the Must requirements not built (DEC-114, approved), B the Must ones partly built, C the Must ones not checked, D the Should and Could ones, E production once a server is chosen, F the owner's decisions, G the final embryo grader on the lab's own images. | PLAN §3 | A in progress |
 | DEC-118 | 2026-11-20 | **Everything follows a new record, and the data's own fixes come next** (Inshal Zafar: "if I add anything new, everything should update accordingly, oocytes, IVM", and "go ahead with the fixes"). Step 20 keeps the laboratory chain consistent (FR3.13) and proves every screen follows a new record; step 20a stops the lab's forms choosing a grade in advance and asks for BCS and heat day; after the Must gaps, quality control of the laboratory (FR8.1) and the pregnancy model's training data from the database, a retrained model staying a candidate until the owner installs it. | PLAN §3; STATUS FR3.13, FR8.1, FR3.4, FR2.16 | Steps 20 and 20a done |
+| DEC-119 | 2026-11-20 | **Implausible timing: what is flagged, and from when** (proposed by the developer at the Must gaps step 20b, for the laboratory and the vet team to confirm; the SRS gives no figures). A look's day must equal the days since the IVF date (day 0), the convention of `embryo_observations.day_number`; a frozen embryo transferred fewer than 10 days after its OPU is flagged, since fresh embryos go 7 to 9 days after OPU in the imported records; an IVM incubation outside 18 to 30 hours is flagged. A flag is worked out on every read, never stored, and never refuses a save. 30 imported transfers are flagged (ET 267 to 303, OI-22) and kept as recorded | SRS FR3.14, Appendix F, OI-22; STATUS FR3.14 | Built; thresholds proposed |
 
 ## 7. User interface and design
 

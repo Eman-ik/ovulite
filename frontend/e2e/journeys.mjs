@@ -389,6 +389,12 @@ const looks = async () => (await api("GET", `/lab/embryos/${freshIds[0]}/timelin
 check("a look with its day and stage is recorded, the grade left blank as entered (step 20a)",
   await until(async () => (await looks()).some((o) => o.day_number === 7 && o.stage === 7 && o.grade === null), 10000),
   JSON.stringify(await looks()));
+// SRS FR3.14 (step 20b): that look is dated today, 8 days after the batch's IVF date, so day 7 does not fit. It is
+// kept as entered, and the timeline says what does not fit.
+const lookFlag = () => evaluate(`document.querySelector('[data-flag="timing"]')?.textContent ?? ''`);
+check("the look's day does not fit the IVF date: kept, and flagged on the timeline (FR3.14)",
+  await until(async () => /Day 7 look: Recorded as day 7, but .* is 8 days after the IVF batch's date/.test(await lookFlag()), 10000),
+  await lookFlag());
 // The worklist for the laboratory: the transfer checks, but no inseminations, which the embryologist does not read.
 await open("/activity", /Pregnancy checks/);
 // The footer names the server's date once the worklist has arrived; read the page only then.
@@ -497,6 +503,21 @@ await open(`/transfers/${quarter?.transfer_id}/edit`, /Update Transfer/);
 await until(async () => (await evaluate(`${byId("bc_score")}?.value ?? ''`)) === "3.25", 10000);
 check("an imported transfer's BCS of 3.25 is shown as recorded, and the edit form accepts it (step 20a, DR-2)",
   await evaluate(`${byId("bc_score")}.value === '3.25' && ${byId("bc_score")}.validity.valid`), quarter?.transfer_id);
+// SRS FR3.14 (step 20b): 30 imported transfers of "frozen" embryos are 9 days after their OPU, too soon to have been
+// frozen. They are kept as recorded, flagged on their page and listed under the transfers' timing filter.
+const flaggedEt = (await api("GET", "/transfers/?et_number=267")).data?.items?.[0];
+await open(`/transfers/${flaggedEt?.transfer_id}`, /ET 267/);
+const transferFlag = () => evaluate(`document.querySelector('[data-flag="transfer-timing"]')?.textContent ?? ''`);
+check("an imported frozen embryo transferred 9 days after its OPU is flagged on its page, not changed (FR3.14)",
+  await until(async () => /recorded as frozen, but the transfer is 9 days after its OPU/.test(await transferFlag()), 10000)
+    && flaggedEt?.fresh_or_frozen === "Frozen", await transferFlag());
+await open("/transfers?issues=timing", /Embryo transfers|Transfers/);
+// Each row of the narrowed list carries the Timing mark in its Data column, the flag itself in its tooltip.
+const timingRows = () => evaluate(`(() => { const rows = document.querySelectorAll('tbody tr').length;
+  return rows > 0 && rows === document.querySelectorAll('tbody [data-issue="timing"]').length; })()`);
+check("the transfers list narrows to implausible timing, each row marked Timing (FR3.14)",
+  await until(async () => /Showing 1–\d+ of \d+/.test(await text()) && await timingRows(), 15000),
+  ((await text()).match(/Showing [^\n]*/) ?? [""])[0]);
 if (modelInstalled) {
   await open(`/ai/pregnancy-prediction?transfer=${quarter?.transfer_id}`, /Estimate for ET/);
   const bcsSelect = `[...document.querySelectorAll('select')].find((s) => [...s.options].some((o) => o.text === 'Select BCS'))`;

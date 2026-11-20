@@ -171,6 +171,9 @@ class ETTransferResponse(ETTransferFields):
     # Reminders that do not block the save, for example a recipient whose pregnancy has no recorded outcome
     # (FR4.15, DEC-87). Set on the response to a create or an update only.
     notices: list[str] = []
+    # Timing that cannot be right, flagged and never refused (SRS FR3.14, app/services/lab_timing.py): a frozen
+    # embryo transferred too soon after its OPU. Worked out from the records on every read.
+    timing_flags: list[str] = []
 
     model_config = {"from_attributes": True}
 

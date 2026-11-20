@@ -20,6 +20,7 @@ const ISSUES = [
   { key: "any", label: "Any unresolved issue" },
   { key: "entry_rules", label: "Breaks an entry rule" },
   { key: "open_questions", label: "Open questions" },
+  { key: "timing", label: "Implausible timing" },
 ] as const;
 
 const OUTCOMES: Array<{ key: PregnancyStatus | "all"; label: string }> = [
@@ -57,6 +58,7 @@ export default function TransfersPage() {
       const found = transferIssues(t);
       if (issues === "entry_rules") return found.rules.length > 0;
       if (issues === "open_questions") return found.questions > 0;
+      if (issues === "timing") return found.timing.length > 0;
       return issues !== "any" || found.any;
     };
     return inScope.filter(

@@ -4,6 +4,7 @@ import api from "@/lib/api";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { useUnsavedWork } from "@/lib/unsavedWork";
+import { TimingFlags } from "@/components/common/TimingFlags";
 import {
   EMBRYO_STATUSES,
   type EmbryoStatus,
@@ -419,6 +420,9 @@ export default function LaboratoryPage() {
                                   </div>
                                 </div>
                               )}
+                              {/* SRS FR3.14: a look whose day does not fit the IVF date is kept as entered, and flagged */}
+                              <TimingFlags className="mt-3" flags={timeline.observations.flatMap((o) =>
+                                (o.timing_flags ?? []).map((flag) => `Day ${o.day_number} look: ${flag}`))} />
 
                               {canWrite && obsUnsaved.banner && <div className="mt-4">{obsUnsaved.banner}</div>}
                               {canWrite && (

@@ -32,7 +32,7 @@ from app.schemas.et_transfer import (
     ETTransferResponse,
     ETTransferUpdate,
 )
-from app.services import field_rules
+from app.services import field_rules, lab_timing
 from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
 from app.services.embryo_bank import check_transferable, link_thaw, released_status
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -123,6 +123,7 @@ def _build_detail(t: ETTransfer, open_questions: int = 0) -> dict:
     """Build ETTransferDetail dict with joined entity names."""
     d = {c.name: getattr(t, c.name) for c in t.__table__.columns}
     d["data_issues"] = _data_issues(d)
+    d["timing_flags"] = lab_timing.transfer_flags(t)  # FR3.14: flagged, never refused
     d["open_questions"] = open_questions
     d["pc1_result"] = _clean_pregnancy_result(t.pc1_result)
     d["donor_tag"] = t.embryo.donor.tag_id if t.embryo and t.embryo.donor else None
@@ -147,9 +148,9 @@ def list_transfers(
     technician_id: Optional[int] = None,
     pc1_result: Optional[str] = None,
     et_number: Optional[int] = Query(None, description="The register's ET number (not the transfer_id)."),
-    issues: Optional[Literal["any", "entry_rules", "open_questions"]] = Query(
+    issues: Optional[Literal["any", "entry_rules", "open_questions", "timing"]] = Query(
         None, description="Only transfers with unresolved data-quality issues: stored values that break an entry "
-                          "rule, open review questions from an import, or either."),
+                          "rule, open review questions from an import, implausible timing (FR3.14), or any."),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -157,6 +158,7 @@ def list_transfers(
     q = db.query(ETTransfer).options(
         joinedload(ETTransfer.embryo).joinedload(Embryo.donor),
         joinedload(ETTransfer.embryo).joinedload(Embryo.sire),
+        joinedload(ETTransfer.embryo).joinedload(Embryo.opu_session),
         joinedload(ETTransfer.recipient),
         joinedload(ETTransfer.client),
         joinedload(ETTransfer.technician),
@@ -186,7 +188,8 @@ def list_transfers(
         wanted = {
             "entry_rules": lambda d: bool(d["data_issues"]),
             "open_questions": lambda d: d["open_questions"] > 0,
-            "any": lambda d: bool(d["data_issues"]) or d["open_questions"] > 0,
+            "timing": lambda d: bool(d["timing_flags"]),
+            "any": lambda d: bool(d["data_issues"]) or d["open_questions"] > 0 or bool(d["timing_flags"]),
         }[issues]
         matching = [d for d in details if wanted(d)]
         total = len(matching)
@@ -216,6 +219,7 @@ def get_transfer(
         .options(
             joinedload(ETTransfer.embryo).joinedload(Embryo.donor),
             joinedload(ETTransfer.embryo).joinedload(Embryo.sire),
+            joinedload(ETTransfer.embryo).joinedload(Embryo.opu_session),
             joinedload(ETTransfer.recipient),
             joinedload(ETTransfer.client),
             joinedload(ETTransfer.technician),
@@ -333,6 +337,7 @@ def create_transfer(
     db.commit()
     db.refresh(transfer)
     transfer.notices = [notice] if notice else []
+    transfer.timing_flags = lab_timing.transfer_flags(transfer)  # FR3.14: saved, and flagged
     return transfer
 
 
@@ -409,6 +414,7 @@ def update_transfer(
     db.commit()
     db.refresh(t)
     t.notices = [notice] if notice else []
+    t.timing_flags = lab_timing.transfer_flags(t)  # FR3.14: saved, and flagged
     return t
 
 

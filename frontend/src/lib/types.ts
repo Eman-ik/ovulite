@@ -235,6 +235,8 @@ export interface ETTransferDetail extends ETTransfer {
   data_issues?: string[];
   /** Unresolved review flags an import recorded on this case (same servers). */
   open_questions?: number;
+  /** Timing that cannot be right (SRS FR3.14), worded by the server: flagged, never refused. */
+  timing_flags?: string[];
   donor_tag?: string | null;
   donor_breed?: string | null;
   sire_name?: string | null;
@@ -955,6 +957,8 @@ export interface EmbryoObservation {
   expansion_diameter_um: string | number | null;
   embryologist_name: string | null;
   notes: string | null;
+  /** Timing that cannot be right (SRS FR3.14), worded by the server: flagged, never refused. */
+  timing_flags?: string[];
 }
 
 export interface EmbryoTimeline {
@@ -986,6 +990,8 @@ export interface IVMBatch {
   /** Null when either count is missing — a rate without its denominator. */
   maturation_rate_pct: number | null;
   notes: string | null;
+  /** Timing that cannot be right (SRS FR3.14), worded by the server: flagged, never refused. */
+  timing_flags?: string[];
 }
 
 export interface OocyteGradeSummary {

@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.11 |
-| **Date** | 15 November 2026 |
+| **Version** | 2.12 |
+| **Date** | 20 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -31,6 +31,7 @@
 | **2.9** | **13 November 2026** | PLAN step 2.5 (DEC-91): Appendix F's sign-in throttle is decided (10 failed attempts a minute per address and per username, longer waits for an address that returns) and no longer proposed; the inactivity timeout carries its warning; OI-2 is closed at 30 minutes |
 | **2.10** | **14 November 2026** | PLAN step 3.2 (DEC-94): OI-6 is decided by the owner: a pooled OPU session counts for each of its donors, flagged, and its totals are never split (FR3.9). DR-1's 0.01 mm is what the database stores since migration 020 (Appendix C). |
 | **2.11** | **15 November 2026** | OI-4 is decided by the owner (DEC-96): the 18 inseminations that name no sire, technician or result are removed, with the result that names no insemination; 4 results are still to be supplied. No requirement changes. |
+| **2.12** | **20 November 2026** | FR3.14 is built (DEC-119): Appendix F gains its three proposed thresholds (a look's day equal to the days since the IVF date; a frozen embryo transferred at least 10 days after OPU; IVM 18 to 30 hours), and Appendix G gains OI-22 (30 imported transfers of frozen embryos 9 days after OPU). No requirement changes. |
 
 ---
 
@@ -1785,6 +1786,9 @@ Every value below can be changed by an administrator unless stated otherwise, an
 | Stale embryo reservation after | 2 days | FR4.19 |
 | Default storage period for client embryos | 2 years (*proposed*, from the order sheets) | FR3.18 |
 | Storage-end reminder | 60 days before the end | FR3.21 |
+| A look's day, flagged when it does not fit | The days since the IVF date (day 0), exactly (*proposed*) | FR3.14 |
+| A frozen embryo transferred too soon, flagged | Fewer than 10 days after its OPU (*proposed*; fresh embryos go 7 to 9 days after OPU) | FR3.14 |
+| Usual IVM duration; outside it is flagged | 18 to 30 hours (*proposed*) | FR3.14 |
 | Insemination block on embryo transfer | 60 days without a later Open result (*proposed*) | FR4.35 |
 | Trend period incomplete while its outcomes may still arrive | A transfer from the last 60 days with no result (the first-check window); an IVF batch from the last 7 days not counted yet (fixed; changed only by a release) | FR7.22 |
 | Hold on a recipient recorded pregnant with no calving or loss | 300 days after the transfer (fixed; changed only by a release until the vet team confirms it, OI-21) | FR4.15 |
@@ -1824,6 +1828,7 @@ Every value below can be changed by an administrator unless stated otherwise, an
 | OI-19 | What a grading model must answer and reach before it is installed. The owner's target is 75 to 80%. On the 482 published images the best model reached about 60 to 64% on three grades (63.9% on 72 locked images, range 52.4 to 74.0%), and 77 to 83% on poor against usable, if the vet team confirms that grades 1 and 2 both count as usable. See the [dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) | No model is installed; on hold until the owner gives details (DEC-78) | Owner with vet team | FR6.3, FR6.19 |
 | OI-20 | Whether and when the lab photographs embryos. Only an AI grade needs a photo; records, pregnancy estimates and the embryo description (FR6.20) work without one | Optional; a photo is taken where the lab can | Owner with the lab | FR6.1, FR6.20, HI-3 |
 | OI-21 | How long a recipient recorded pregnant, with no calving or loss recorded, stays unavailable. In the imported records (12 November 2026) the latest transfer of 206 recipients is recorded Pregnant with no calving or loss, and one calving is recorded in all; without a limit all 206 would be refused for good. With 300 days, 111 are refused and 95 are accepted with a notice | 300 days after the transfer, then a notice (DEC-87) | Vet team | FR4.15 |
+| OI-22 | 30 imported transfers (ET 267 to 303) record a frozen embryo transferred 9 days after its OPU, too soon to have been frozen and thawed (FR3.14): fresh embryos recorded as frozen, or a wrong OPU or transfer date? And are the proposed FR3.14 thresholds right for this laboratory (a look's day counted from the IVF date as day 0; frozen at least 10 days after OPU; IVM 18 to 30 hours)? | Flagged, kept as recorded | Vet team and the laboratory | FR3.14, DEC-119 |
 
 Resolved since v1.0: the role model (v1.0 OI-1, by FR1.3 and the owner's decisions), Module 11 scope (v1.0 OI-3, by
 the owner's decision D4), and the viability estimate (v1.0 OI-4, moved to the roadmap).

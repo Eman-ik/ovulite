@@ -49,6 +49,8 @@ class IVMBatchResponse(IVMBatchBase):
     maturation_rate_pct: Optional[float] = None
     """out/in as a percentage. None when either count is missing — a rate
     without its denominator is not interpretable."""
+    # An incubation outside its usual range, flagged and never refused (SRS FR3.14, app/services/lab_timing.py).
+    timing_flags: list[str] = []
 
     model_config = {"from_attributes": True}
 
@@ -92,6 +94,8 @@ class EmbryoObservationResponse(EmbryoObservationBase):
     embryo_id: int
     stage_label: Optional[str] = None
     embryologist_name: Optional[str] = None
+    # A day that does not fit the IVF date, flagged and never refused (SRS FR3.14, app/services/lab_timing.py).
+    timing_flags: list[str] = []
 
     model_config = {"from_attributes": True}
 

@@ -18,17 +18,21 @@ export interface TransferLinkMaps {
 }
 
 /**
- * Unresolved data-quality issues on a transfer: stored values that break an entry rule (data_issues) and
- * questions an import recorded instead of resolving (open_questions). Servers without these fields report none.
+ * Unresolved data-quality issues on a transfer: stored values that break an entry rule (data_issues), questions an
+ * import recorded instead of resolving (open_questions) and timing that cannot be right (timing_flags, SRS FR3.14).
+ * Servers without these fields report none.
  */
-export function transferIssues(t: Pick<ETTransferDetail, "data_issues" | "open_questions">) {
+export function transferIssues(t: Pick<ETTransferDetail, "data_issues" | "open_questions" | "timing_flags">) {
   const rules = t.data_issues ?? [];
   const questions = t.open_questions ?? 0;
+  const timing = t.timing_flags ?? [];
   const parts = [
     rules.length ? `breaks ${rules.length === 1 ? "an entry rule" : `${rules.length} entry rules`}` : null,
     questions ? `${questions} open question${questions === 1 ? "" : "s"}` : null,
+    timing.length ? "implausible timing" : null,
   ].filter(Boolean);
-  return { rules, questions, any: rules.length > 0 || questions > 0, summary: parts.length ? parts.join("; ") : null };
+  return { rules, questions, timing, any: rules.length > 0 || questions > 0 || timing.length > 0,
+    summary: parts.length ? parts.join("; ") : null };
 }
 
 export function embryoLabel(t: Pick<ETTransferDetail, "embryo_stage" | "embryo_grade">): string | null {
@@ -52,7 +56,7 @@ export function transferColumns(
     {
       key: "issues",
       header: "Data",
-      headerTitle: "Unresolved data-quality issues: stored values that break an entry rule, and open questions from the import",
+      headerTitle: "Unresolved data-quality issues: stored values that break an entry rule, open questions from the import, and implausible timing (FR3.14)",
       value: (t) => transferIssues(t).summary,
       cell: (t) => {
         const issues = transferIssues(t);
@@ -64,6 +68,11 @@ export function transferColumns(
               <StatusBadge tone="warning" title="Questions the source records leave open; see the transfer page">
                 {issues.questions} open
               </StatusBadge>
+            )}
+            {issues.timing.length > 0 && (
+              <span data-issue="timing">
+                <StatusBadge tone="warning" title={issues.timing.join("\n")}>Timing</StatusBadge>
+              </span>
             )}
           </span>
         );

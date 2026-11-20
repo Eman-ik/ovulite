@@ -72,6 +72,8 @@ function transferIssues(rows: ETTransferDetail[]): Issue[] {
     if (t.embryo_id == null) add(t, "medium", "Unmatched record", "No embryo is linked to this transfer.");
     if (!t.farm_location && t.laboratory_id == null) add(t, "low", "Missing farm", "No farm or site recorded.");
     if (checkDue(t).state === "overdue") add(t, "low", "No result after 60 days", `No PC1 result ${checkDue(t).days} days after transfer.`);
+    // SRS FR3.14: timing that cannot be right, worded by the server; the record is kept as entered.
+    for (const flag of t.timing_flags ?? []) add(t, "medium", "Implausible timing", flag);
 
     const sig = CLINICAL.map((k) => String(t[k] ?? "")).join("|");
     const first = seen.get(sig);

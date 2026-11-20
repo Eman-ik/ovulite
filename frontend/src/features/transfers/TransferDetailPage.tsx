@@ -124,6 +124,7 @@ export default function TransferDetailPage() {
     href: !canViewLab ? undefined : e.kind === "opu" ? paths.opu(e.record_id) : e.kind === "ivf" ? paths.ivfBatch(e.record_id) : undefined,
   }));
   const dataIssues = t?.data_issues ?? [];
+  const timingFlags = t?.timing_flags ?? [];
 
   return (
     <div className="space-y-5">
@@ -172,6 +173,18 @@ export default function TransferDetailPage() {
             <p>This stored record breaks {dataIssues.length === 1 ? "an entry rule" : `${dataIssues.length} entry rules`}. The values are shown as recorded; editing will ask for them to be corrected.</p>
             <ul className="mt-1 list-disc pl-5">
               {dataIssues.map((issue) => <li key={issue}>{issue}</li>)}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {timingFlags.length > 0 && (
+        <div role="status" data-flag="transfer-timing" className="flex items-start gap-2 rounded-2xl border border-[#e8d3a0] bg-[#fbf3e0] px-4 py-3 text-sm text-[#5c440d]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#7a5a12]" aria-hidden />
+          <div>
+            <p>The timing of this record cannot be right (SRS FR3.14). It is kept as entered; correct the record that is wrong.</p>
+            <ul className="mt-1 list-disc pl-5">
+              {timingFlags.map((flag) => <li key={flag}>{flag}</li>)}
             </ul>
           </div>
         </div>
