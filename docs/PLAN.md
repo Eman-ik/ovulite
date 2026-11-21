@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The order in which Ovulite is cleaned up, repaired and completed. |
-| **Version** | 1.76, 21 November 2026 |
+| **Version** | 1.77, 21 November 2026 |
 | **Based on** | [STATUS.md](STATUS.md) 1.71 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.11, [DECISIONS.md](DECISIONS.md) |
 | **Approved** | Sequence approved by the owner on 1 November 2026 (DEC-57). Each step still needs the owner's go-ahead before it starts. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The progress log (§3) is updated at the end of every step. |
@@ -111,21 +111,21 @@ Also asked on 20 November (DEC-118), after the Must gaps: quality control of the
 | 8 | Production on a server | Phase E | A server chosen |
 | 9 | The final embryo grader | Phase G | The lab's graded images |
 
-**After the demo, to 30 November (DEC-129, proposed; Inshal Zafar, 21 November: "30 Nov tak full and final").** Phase 3 finished on 21 November, so work goes on from 22 November on this branch while the demo stays on release 0.7.0 (its images are not rebuilt and its clean backup `backups\demo\2026-11-21_123832` is checked on the morning). Each phase is one go-ahead with its own tests, rules switched off in turn, CI and a one-line report; the full checks run at the end of each day and in full on 30 November.
+**After the demo, to 30 November: everything in this release (DEC-129; Inshal Zafar, 21 November: "30 Nov tak full and final", then "isi release mein sb pora krna hai").** Phase 3 finished on 21 November, so work goes on from 22 November on this branch while the demo stays on release 0.7.0 (its images are not rebuilt; its clean backup `backups\demo\2026-11-21_123832` is checked on the morning of the demo). Every requirement not yet Built is in it: 69 Must (60 partly built, 9 not checked), 78 Should and 8 Could, 155 in all, about twice the pace of Phases 1 and 2. A requirement is marked Built only when built and tested; one that cannot be, honestly, by 30 November is said so, not marked. One go-ahead a day covers that day's phases; each phase has its own tests, rules switched off in turn and CI; the full checks run each evening, and every kind on 30 November.
 
-| Day | Phase | What | Size |
+| Day | Phases | What | Size |
 |---|---|---|---|
-| 22 Nov | 4a | Accounts and data entry: FR1.11, FR1.14, FR1.18, FR2.1, FR2.7, FR2.8, FR2.12, FR2.16 | 8 Must |
-| 23 Nov | 4b | The import and the records' safeguards: FR2.18, FR2.26, FR2.31, FR2.33, FR2.45 to FR2.50, REL-4, REL-10, SEC-5, SEC-8 | 14 Must |
-| 24 Nov | 4c, 4d | Clients and orders (FR2.51, FR2.52, FR2.54, FR3.18); laboratory and veterinary work (FR3.3, FR3.5, FR3.7, FR4.2, FR4.3, FR4.13, FR4.20, FR4.24, FR4.30 to FR4.32) | 15 Must |
-| 25 Nov | — | The demo (DEMO_SCRIPT); afterwards a backup of anything entered during it | — |
-| 26 Nov | 4e, 4f | AI and analytics (FR5.3, FR5.6, FR5.16, FR5.20, FR5.21, FR6.3, FR6.4, FR7.21, FR7.23, FR8.13, REL-3, AIG-4, AIG-5); reports, audit, security, design and CI (FR10.2, FR10.3, REL-8, SEC-15, ACC-3, PORT-1, PORT-3, MAINT-4, MAINT-5, MAINT-7) | 23 Must |
-| 27 Nov | 5, 6 | What a machine can check of USE-1, 2, 3, 6, 9, 10, 11, MAINT-1, HTTPS on this laptop (SEC-9); the laboratory's quality control (FR8.1); the pregnancy model trained from the database, as a candidate the owner installs or not | 9 Must and 2 |
-| 28 Nov | 7a | Should first: core data (Module 2), veterinary (4), analytics (7), the reliability and security ones partly built | about 30 Should |
-| 29 Nov | 7b | The other Should and Could requirements, as many as fit | about 25 |
-| 30 Nov | Final | Every kind of test again, the evidence, the documents, release 1.0.0 | — |
+| Sun 22 Nov | 4a, 4b | Must: accounts and data entry (FR1.11, FR1.14, FR1.18, FR2.1, FR2.7, FR2.8, FR2.12, FR2.16); the import and the records' safeguards (FR2.18, FR2.26, FR2.31, FR2.33, FR2.45 to FR2.50, REL-4, REL-10, SEC-5, SEC-8) | 22 Must |
+| Mon 23 Nov | 4c, 4d, 4e | Must: clients and orders (FR2.51, FR2.52, FR2.54, FR3.18); laboratory and veterinary work (FR3.3, FR3.5, FR3.7, FR4.2, FR4.3, FR4.13, FR4.20, FR4.24, FR4.30 to FR4.32); AI and analytics (FR5.3, FR5.6, FR5.16, FR5.20, FR5.21, FR6.3, FR6.4, FR7.21, FR7.23, FR8.13, REL-3, AIG-4, AIG-5) | 28 Must |
+| Tue 24 Nov | 4f, 5 | Must: reports, audit, security, design and CI (FR10.2, FR10.3, REL-8, SEC-15, ACC-3, PORT-1, PORT-3, MAINT-4, MAINT-5, MAINT-7); the 9 not checked (USE-1, 2, 3, 6, 9, 10, 11 by machine checks and a usability test script; MAINT-1; SEC-9, HTTPS through Caddy); the demo stack checked against its backup | 19 Must |
+| Wed 25 Nov | — | The demo (DEMO_SCRIPT); afterwards a backup of anything entered during it | — |
+| Thu 26 Nov | 6, 7a | The laboratory's quality control (FR8.1); the pregnancy model trained from the database (a candidate; installed only on the owner's word); Should and Could of Modules 1, 2 and 3 | 2 + 18 |
+| Fri 27 Nov | 7b | Module 11, matching (9 Should, a module of its own); Modules 4 and 5 | 19 |
+| Sat 28 Nov | 7c | Modules 6, 7, 8 and 9 | 28 |
+| Sun 29 Nov | 7d | Module 10; the non-functional Should (REL, PER, SEC, USE, ACC, PORT, MAINT) | 21 |
+| Mon 30 Nov | Final | Every kind of test again, the evidence, the documents, release 1.0.0 | — |
 
-Not final by 30 November, and why: Module 11 (matching, 9 Should, a module of its own); about 20 to 25 Should and Could that do not fit in two days (December, or out of this release: the owner decides); a usability test with 3 to 5 people (a script by 27 November, the test by the owner on 28 or 29 November); the production server (a server chosen by 27 November, deployed on 29); the final grader (the laboratory's own graded images); the frontend per role (on hold, DEC-82, DEC-83). Open: start on 22 November with the demo kept on 0.7.0 (proposed: yes), and what happens to the Should and Could that do not fit.
+What needs the owner, by the day given, or it cannot be final: people for the usability test (3 to 5, about 30 minutes each, on 28 or 29 November; the script by 24 November); the server, chosen by 26 November (otherwise the release is deployed with HTTPS on this laptop's Docker stack, and a server waits); the laboratory's own graded images for the final grader by 27 November (otherwise option A stays, with its limits stated); whether the frontend per role (on hold, DEC-82, DEC-83) is part of this release; the go-ahead to install a retrained pregnancy model; and the vet team's answers (OI-19, OI-22, the review flags).
 
 **After the critical path: the phases (drafted 20 November 2026 at Inshal Zafar's request; Phase A approved, DEC-114; B to G proposed, DEC-116).** Counts are STATUS rows of 20 November.
 
