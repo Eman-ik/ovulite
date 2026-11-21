@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.53, 21 November 2026 |
+| **Version** | 1.54, 21 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -155,6 +155,7 @@ requirement by requirement.
 | DEC-125 | 2026-11-20 | **How the import's checks are read** (Phase 1 steps 25-26; proposed, §8). Placeholders (N/A, -, ?) are read as blank, the exact meaning of "not recorded"; a slashed date needs a declared format and a full year; a row matching a recorded transfer updates only that transfer's own values, with a reason, and only when the user asks, a different animal being changed on its page; the near-duplicate check covers recipient and donor tags, on import and on entry | SRS FR2.30, FR2.34, FR2.36, FR2.38, FR2.44 | Built; proposed |
 | DEC-126 | 2026-11-21 | **How a repeated file is read** (Phase 2 step 27; proposed, §8). "The same checksum" is the SHA-256 of the file's text; the warning comes at the preview, before anything is saved, and names the earlier import; a confirmed repeat is its own batch that names the one it repeats, and its rows already recorded are shown as matching records, never imported twice (FR2.36). The workbook importer, run by an administrator, already inserts nothing on a repeat and is left as it is | SRS FR2.35 | Built; proposed |
 | DEC-127 | 2026-11-21 | **How "every grading result" is kept** (Phase 2 step 28; proposed, §8). Every answer is kept, with or without an embryo named, because an answer someone read is a result; the image reference is both the SHA-256 of the bytes measured and a stored copy without metadata (the measurement uses the original pixels: re-encoding first changed 3 of 39 answers); results recorded before cannot have the copy and stay as recorded (the database rule added NOT VALID for them) | SRS FR6.9 | Built; proposed |
+| DEC-128 | 2026-11-21 | **How "the same submission" is told from a new one** (Phase 2 step 31; proposed, §8). The browser makes the key from what is sent and keeps it while the request is on its way, after it fails or times out, and for 10 seconds after it succeeds; after that an identical record is a new submission. So a second identical record within 10 seconds of the first is taken as a second press and not saved: change a detail or wait. A key is kept a day on the server, and one still being saved is waited for 30 seconds. Writes from other clients (scripts) are guarded only when they send a key | SRS REL-9 | Built; proposed |
 
 ## 7. User interface and design
 
@@ -197,6 +198,7 @@ Confirm or change each one; a confirmed item moves to the tables above.
 | The import's checks: placeholders blank, declared date format, matching rows updated only with a reason (DEC-125) | SRS FR2.30 to FR2.44; DECISIONS DEC-125 |
 | A repeated file: warned at the preview, a confirmed repeat its own batch, recorded rows never imported twice (DEC-126) | SRS FR2.35; DECISIONS DEC-126 |
 | Every grading answer kept, with the measured image's SHA-256 and a stored copy (DEC-127) | SRS FR6.9; DECISIONS DEC-127 |
+| A second identical submission within 10 seconds is a second press, saved once (DEC-128) | SRS REL-9; DECISIONS DEC-128 |
 
 ## 9. Waiting for a decision
 

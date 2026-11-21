@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 043 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 044 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -295,6 +295,10 @@ entry to `.claude/launch.json` and use the preview tooling.
   lists every value of SRS Appendix F, each read from the constant or setting the code uses; a test holds it equal
   to Appendix F. A new configurable value goes into both. The start of the app records any change
   (`configuration_snapshots`); Settings shows the list to administrators. Nothing sets a value on screen.
+- **Double submission (REL-9, Phase 2 step 31, migration 044, DEC-128).** The API client adds `Idempotency-Key`
+  to every write (`src/lib/api.ts`); `app/middleware/idempotency.py` replays an answered key
+  (`Idempotent-Replayed: true`) and waits for one in flight. A script that must not save twice sends its own key.
+  The fresh-embryo form's check submits the form twice directly: the disabled button hides a second click.
 - **Failed transactions (REL-7, Phase 2 step 30).** `tests/regression/test_transaction_failures.py` fails a write
   at each flush and each COMMIT, on its own SQLite file with foreign keys on and a session per request, and
   checks every table's count and `foreign_key_check` after each. A write that commits part of its work before the

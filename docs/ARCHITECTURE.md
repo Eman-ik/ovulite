@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.36, 21 November 2026 |
+| **Version** | 1.37, 21 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -59,7 +59,7 @@ The report's five layers (Table 3.1), with what exists today.
 | **1 Presentation** | React 19, TypeScript, Vite, Tailwind | Same. See [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | Redesign per role (PLAN Phase 4) |
 | **2 Application** | FastAPI, Pydantic v2, Uvicorn, JWT, role-based access | FastAPI with 139 paths and 183 operations in 31 groups; Pydantic v2; signed tokens (HS256, PyJWT since 12 November, DEC-89): 30-minute access, 7-day refresh, both revocable | The report gives an 8-hour session; the code uses short access tokens with refresh |
 | **3 Machine learning** | PyTorch, torchvision, TabPFN, XGBoost, scikit-learn, SHAP | scikit-learn and XGBoost trained; TabPFN not installed, so a calibrated logistic regression stands in; no grading model installed (DEC-78); quality control with Isolation Forest, EWMA and CUSUM | §9 |
-| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL 17 (in development and in the Docker demo); SQLAlchemy 2.0 with synchronous sessions; 43 Alembic migrations; 53 tables (with `animal_status_changes`, migration 038, `client_reports`, 040, and `configuration_snapshots`, 041; 042 lets a confirmed repeat of a file be its own import batch; 043 links each grading result to its stored image) | Not async. 53 tables, not the report's 20 (§6) |
+| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL 17 (in development and in the Docker demo); SQLAlchemy 2.0 with synchronous sessions; 44 Alembic migrations; 54 tables (with `animal_status_changes`, migration 038, `client_reports`, 040, and `configuration_snapshots`, 041; 042 lets a confirmed repeat of a file be its own import batch; 043 links each grading result to its stored image; 044 adds `submission_keys`) | Not async. 54 tables, not the report's 20 (§6) |
 | **5 Infrastructure** | Docker Compose, volumes, internal network | Three compose files and Caddy for TLS | Production runs the development servers and has no backups ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 ## 3. Architectural choices
@@ -152,8 +152,10 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **50**, created by 37 migrations; Alembic's head is
-`037_no_synthetic_records`. Every table except `revoked_tokens` carries `organization_id` (§8).
+The report shows 20 tables (§3.4). The code has **54**, created by 44 migrations; Alembic's head is
+`044_submission_keys`. Every table except `revoked_tokens`, `configuration_snapshots` and `submission_keys` carries
+`organization_id` (§8). The diagram was drawn at 037: `animal_status_changes` (038), `client_reports` (040),
+`configuration_snapshots` (041) and `submission_keys` (044) came later.
 
 The diagram is generated from the code's table definitions. Links to `organizations` are left out, because every table
 has one.
@@ -281,6 +283,7 @@ The report's rules (§3.4.6), and where each stands.
 | Tokens | Signed (HS256, PyJWT). Each carries a session id, a password fingerprint and when the session began: logout ends the session, a password change ends every session, a replayed refresh token ends its session, and no session outlives 7 days. The refresh token is an HttpOnly cookie on `/auth`, the access token is kept in memory, and cookie requests need the `X-Ovulite-Request` header (PLAN 2.5). A session ends after 30 minutes without activity: the browser warns first, and the server will not renew an idle session | No script-source Content-Security-Policy until the frontend is built (DEPLOYMENT §4) |
 | Roles | Five roles, checked on every endpoint. `admin` and `organization_admin` are one role (DEC-25). Routers are guarded by role group in `app/main.py` (staff, lab, analysts); `tests/regression/test_role_access.py` lists all 183 operations with the roles that reach them and fails on any new one until it is decided. Viewers reach only their own account; veterinarians no lab work; each role's dashboard data is decided on the server (PLAN 2.1) | The separate public and viewer endpoints with totals are not built (FR7.30–FR7.32, PLAN 5.1) |
 | One organization | Every table carries `organization_id`. `app/services/tenancy.py` refuses any write that points at another organization's record | There is no automatic read filter: each endpoint filters itself |
+| Double submission | Every write from the browser carries an `Idempotency-Key`; the same key gets the first answer again and saves nothing, one still being saved is waited for (`app/middleware/idempotency.py`, inside the rate limiter; SRS REL-9, migration 044) | Writes from scripts are guarded only when they send a key |
 | Input | Every request model refuses unknown fields; every update is checked against the rules of a new record (`app/services/update_rules.py`); responses carry no creation rules, so a stored row that breaks a later rule stays readable (PLAN 2.6) | — |
 | Errors | Endpoints answer with fixed messages; details go to the log. Every error answer carries a request id (body and `X-Request-ID`); a 422 says where and what, never the value sent. CORS is the outermost layer, so even a generic 500 reaches the browser readable (PLAN 2.6) | — |
 | Limits | A per-minute limit on `/predict`, `/grade`, `/analytics` and `/qc`; failed sign-ins limited per address and per username, sign-ups per address (PLAN 2.5). The client address comes from `X-Forwarded-For` only through a configured proxy | Counts live in each process |

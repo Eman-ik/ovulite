@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.39, 21 November 2026 |
+| **Version** | 1.40, 21 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -95,6 +95,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **Phase 1 steps 25-26** The import's checks | Nothing guessed, merged or overwritten silently | As `admin`, **Data import**: a file with `03/04/2026` and no date format is refused for that row; choose **Day/month** and it reads 3 April. A tag `pk 4471` beside a recorded `PK-4471` is flagged and the import waits for the confirmation box. A row with a recorded ET number shows its differences and updates only with a reason. The review names how many new recipients, donors, sires, farms, technicians and protocols it would create. **New recipient** `pk 4471`: the app asks whether it is another animal |
 | **Phase 2 step 27** A file imported before | Nothing imported twice without asking | As `admin`, **Data import**: import a small CSV, then choose the same file again and **Validate and save preview**: the app says it was imported before, naming the file, the date and who, and asks. Cancel: nothing is saved. OK: the review says it repeats that import, and its rows already recorded are listed as matching records, not imported again |
 | **Phase 2 step 28** Every grading result kept | Model version, image, who and when | As `lab_tech`, **Embryo grading**: grade an image without naming an embryo; below the answer the page says it was kept as an assessment, with the model's version, the image's number and SHA-256, your name and the time. Grade again naming an embryo: the same, on that embryo, and its list of assessments shows each with its image, who and when |
+| **Phase 2 step 31** Save pressed twice | One record | As `lab_tech`, open an IVF batch, fill **Record fresh embryos** and double-click the button as fast as you can, or switch the network off in the browser's tools, press it, switch it on and press again: the embryos are recorded once (the inventory's count goes up by the number entered, not twice that). Enter the same embryo again after a few seconds: it is a new record |
 
 ## 4. Let the computer check it
 

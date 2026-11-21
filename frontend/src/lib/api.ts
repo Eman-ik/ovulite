@@ -29,11 +29,71 @@ const api = axios.create({
   },
 });
 
-// Request interceptor: attach the access token held in memory
+/**
+ * SRS REL-9 (Phase 2 step 31): pressing Save twice, or retrying after a timeout, never saves two records. Every write
+ * carries an Idempotency-Key made from what it sends. The same key goes again while the first is on its way, after it
+ * failed or timed out, and within a few seconds of its success (a second press), so the server answers with the first
+ * answer and saves nothing (app/middleware/idempotency.py). A later identical submission is a new one, with a new key.
+ * Sign-in and session requests carry none: their answers are tokens.
+ */
+const WRITE_METHODS = new Set(["post", "put", "patch", "delete"]);
+const SECOND_PRESS_MS = 10_000;
+type Submission = { key: string; state: "sending" | "failed" | "saved"; at: number };
+type Tagged = { submission?: string };
+const submissions = new Map<string, Submission>();
+
+/** cyrb53: a fast 53-bit string hash. Not for security: the server scopes every key to its signed-in user. */
+function hashText(text: string, seed: number): string {
+  let h1 = 0xdeadbeef ^ seed;
+  let h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+function bodyText(data: unknown): string {
+  if (data instanceof FormData) {
+    return JSON.stringify([...data.entries()].map(([name, value]) =>
+      [name, value instanceof File ? `${value.name}:${value.size}:${value.lastModified}` : String(value)]));
+  }
+  if (typeof data === "string") return data;
+  try { return JSON.stringify(data ?? null); } catch { return String(data); }
+}
+
+function submissionOf(method: string | undefined, url: string | undefined, params: unknown, data: unknown): string | null {
+  const verb = (method ?? "get").toLowerCase();
+  if (!WRITE_METHODS.has(verb) || /(^|\/)auth\//.test(url ?? "")) return null;
+  const text = `${verb} ${url ?? ""} ${JSON.stringify(params ?? {})} ${bodyText(data)}`;
+  return `${hashText(text, 1)}${hashText(text, 2)}`;
+}
+
+function settle(config: unknown, state: Submission["state"]): void {
+  const id = (config as Tagged | undefined)?.submission;
+  const seen = id ? submissions.get(id) : undefined;
+  if (id && seen) submissions.set(id, { ...seen, state, at: Date.now() });
+}
+
+// Request interceptor: attach the access token held in memory, and each write's Idempotency-Key (REL-9)
 api.interceptors.request.use(
   (config) => {
     if (accessToken && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${accessToken}`;
+    }
+    const submission = submissionOf(config.method, config.url, config.params, config.data);
+    if (submission) {
+      const now = Date.now();
+      for (const [id, s] of submissions) if (now - s.at > 3_600_000) submissions.delete(id);
+      const seen = submissions.get(submission);
+      const same = seen && (seen.state !== "saved" || now - seen.at < SECOND_PRESS_MS);
+      const key = same ? seen.key : `${submission}-${now.toString(36)}`;
+      submissions.set(submission, { key, state: "sending", at: now });
+      config.headers["Idempotency-Key"] = key;
+      (config as Tagged).submission = submission;
     }
     return config;
   },
@@ -57,8 +117,12 @@ type CorrectionDetail = { code?: string; message?: string };
 // Response interceptor: on 401 (other than from the sign-in endpoints themselves), let the auth provider try to
 // renew the session through the cookie, or send the user to sign in.
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    settle(response.config, "saved");
+    return response;
+  },
   (error) => {
+    settle(error.config, "failed");
     const url: string = error.config?.url ?? "";
     if (error.response?.status === 401 && !/\/auth\/(login|refresh|logout)/.test(url)) {
       window.dispatchEvent(new CustomEvent("ovulite:unauthorized"));
@@ -107,6 +171,10 @@ api.interceptors.response.use(
     }
     // SRS REL-8 (migration 028): someone saved the record after this page read it. The server's sentence says who and
     // when; each page shows it like any other refusal, and the person opens the record again.
+    // SRS REL-9: the same submission is still being saved (a second press during a slow save), or a key was reused.
+    if (detail && typeof detail === "object" && (detail.code === "submission_in_progress" || detail.code === "idempotency_key_reused")) {
+      error.response.data.detail = detail.message ?? "This was already sent and is still being saved.";
+    }
     if (error.response?.status === 409 && detail && typeof detail === "object" && detail.code === CHANGED_SINCE_READ) {
       error.response.data.detail = detail.message ?? "Someone changed this record after you opened it. Open it again.";
     }

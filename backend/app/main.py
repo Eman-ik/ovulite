@@ -58,6 +58,7 @@ from app.middleware import (
     rate_limit_middleware,
     register_exception_handlers,
 )
+from app.middleware.idempotency import idempotency_middleware
 from app.logging_config import setup_logging
 
 # Initialize structured JSON logging before anything else
@@ -199,9 +200,16 @@ app.include_router(viewer_router, prefix="/viewer", tags=["viewer"])
 _PLAIN_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
 # Middleware order (SEC-18, PLAN step 2.6). Each one added wraps the ones added before it, so from the outside in:
-# CORS, request id and logging, the error catcher, the rate limiter. CORS used to sit inside the error catcher and the
-# rate limiter, so their answers (a generic 500, a 429) reached the browser without CORS headers and the screen said
-# "the server could not be reached". The request id is now set before anything can fail, and every answer carries it.
+# CORS, request id and logging, the error catcher, the rate limiter, the double-submission guard. CORS used to sit inside
+# the error catcher and the rate limiter, so their answers (a generic 500, a 429) reached the browser without CORS
+# headers and the screen said "the server could not be reached". The request id is now set before anything can fail,
+# and every answer carries it.
+
+
+@app.middleware("http")
+async def idempotency_http_middleware(request: Request, call_next):
+    # SRS REL-9 (Phase 2 step 31): the same submission, sent twice, is saved once (app/middleware/idempotency.py).
+    return await idempotency_middleware(request, call_next)
 
 
 @app.middleware("http")
@@ -258,5 +266,5 @@ app.add_middleware(
     allow_headers=["*"],
     # The screens may read these: the id to quote when reporting an error, how long a throttled sign-in waits, and an
     # export's file name (without it the browser saved every export as ovulite-<dataset>.csv, undated).
-    expose_headers=["X-Request-ID", "Retry-After", "Content-Disposition"],
+    expose_headers=["X-Request-ID", "Retry-After", "Content-Disposition", "Idempotent-Replayed"],
 )

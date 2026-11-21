@@ -366,8 +366,28 @@ check("a degenerate embryo cannot be chosen as transferable on the form (DEC-113
 await setValue(rowField(1, "status"), "Discarded");
 await until(async () => await evaluate(`!!${rowField(0, "reason")}`), 5000);
 await setValue(rowField(0, "reason"), "degenerate on day 7");
-await evaluate(`${byId("recordEmbryosBtn")}.click(); true`);
+const embryoTotal = async () => (await api("GET", "/embryos/?page_size=1", undefined, lab)).data?.total;
+const embryosBefore = await embryoTotal();
+const embryoPosts = [];
+const watchEmbryoPosts = (m) => {
+  // The POST's answers only (201), not the CORS preflights (200) the browser sends before them.
+  if (m.method === "Network.responseReceived" && /\/lab\/ivf-batches\/\d+\/embryos$/.test(m.params.response.url)
+      && m.params.response.status === 201) {
+    const h = m.params.response.headers ?? {};
+    embryoPosts.push(h["idempotent-replayed"] ?? h["Idempotent-Replayed"] ?? "");
+  }
+};
+listeners.push(watchEmbryoPosts);
+// SRS REL-9 (Phase 2 step 31): the form sent twice at once, as a double press does before the button greys out (the
+// button's own disabled state would hide the second press, so the form is submitted twice directly): two requests go,
+// and the two embryos are recorded once, not twice.
+await evaluate(`(() => { const f = document.querySelector('form[aria-label="Record fresh embryos"]'); f.requestSubmit(); f.requestSubmit(); return true; })()`);
 check("records the two embryos from the form (FR3.4)", await waitText(/2 embryos recorded: #\d+, #\d+/, 10000));
+await sleep(1500);
+listeners.splice(listeners.indexOf(watchEmbryoPosts), 1);
+check("the form sent twice records the embryos once: two requests, the second answered as the first (REL-9)",
+  (await embryoTotal()) === embryosBefore + 2 && embryoPosts.length === 2 && embryoPosts.filter((h) => h === "true").length === 1,
+  `${embryosBefore} before, ${await embryoTotal()} after; answers ${JSON.stringify(embryoPosts)}`);
 const freshIds = [...((await text()).match(/2 embryos recorded: (#\d+), (#\d+)/) ?? [])].slice(1).map((s) => Number(s.slice(1)));
 const freshRecords = await Promise.all(freshIds.map(async (id) => (await api("GET", `/embryos/${id}`, undefined, lab)).data));
 check("each embryo carries the batch's OPU session, donor, sire and OPU date, fresh, as entered (FR3.4, BR3.4)",
