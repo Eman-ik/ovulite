@@ -217,6 +217,16 @@ if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
     && /Embryologist's grade\s*2/i.test(await evaluate(`document.querySelector('[data-grader="comparison"]')?.innerText ?? ''`))
     && (await api("GET", `/embryos/${gradedEmbryo.data?.embryo_id}`, undefined, lab)).data?.grade === 2,
     `screen ${await shown()}, server ${direct.answer}`);
+  // SRS FR6.9 (Phase 2 step 28): the answer was kept once, with the model's version, the image, who and when; the
+  // direct request above, with no embryo named, was kept too.
+  const keptNote = await evaluate(`document.querySelector('[data-grader="kept"]')?.innerText ?? ''`);
+  const keptRows = (await api("GET", `/grade/embryo/${gradedEmbryo.data?.embryo_id}/assessments`, undefined, lab)).data?.ai_assessments ?? [];
+  check("every grading result is kept with its model version, its image, the user and the time (FR6.9)",
+    keptRows.length === 1 && keptRows[0].image_id && keptRows[0].assessed_by_name === "qa_lab" && keptRows[0].assessed_at
+      && keptRows[0].model_version === direct.model_version
+      && new RegExp(`Kept as assessment #${keptRows[0].assessment_id} on embryo .*image #${keptRows[0].image_id}.*by qa_lab`).test(keptNote)
+      && direct.assessment_id > 0 && direct.embryo_id === null && direct.image_id > 0 && direct.assessed_by === "qa_lab",
+    `${keptNote.slice(0, 200)} | ${JSON.stringify(keptRows[0] ?? {}).slice(0, 160)}`);
   await shot("1b_embryologist_grading");
   // Outside what the grader can assess (SRS FR6.16): a degenerate embryo gets the server's sentence, never an answer.
   const deadEmbryo = await api("POST", "/embryos/", { stage: 7, grade: 4, fresh_or_frozen: "Fresh", status: "In Culture" }, lab);

@@ -205,13 +205,21 @@ class TestManualAndAIStaySeparate:
     ):
         from app.models.embryo_ai_assessment import EmbryoAIAssessment
         from app.models.embryo import Embryo
+        from app.models.embryo_image import EmbryoImage
+        from app.models.user import User
 
         organization_id = db_session.get(Embryo, embryo_id).organization_id
+        # Every grading result names its image, user and time (FR6.9, migration 043).
+        image = EmbryoImage(organization_id=organization_id, embryo_id=embryo_id, file_path="uploads/x.jpg",
+                            file_hash="0" * 64)
+        db_session.add(image)
+        db_session.flush()
         db_session.add(
             EmbryoAIAssessment(
                 organization_id=organization_id, embryo_id=embryo_id,
                 model_name="test", model_version="v0",
-                predicted_grade=3, confidence=Decimal("0.6100"),
+                predicted_grade=3, confidence=Decimal("0.6100"), image_sha256="0" * 64, image_id=image.image_id,
+                assessed_by_user_id=db_session.query(User).filter_by(username="admin").one().user_id,
             )
         )
         db_session.commit()

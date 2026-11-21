@@ -61,6 +61,7 @@ class GradePredictionWithHeatmapResponse(GradePredictionResponse):
     heatmap_image_base64: str = Field(
         ..., description="JPEG image (base64-encoded) — original image with Grad-CAM overlay"
     )
+    assessment_id: int | None = Field(None, description="The kept result (FR6.9)")
 
 
 class GradingMetadata(BaseModel):
@@ -133,6 +134,13 @@ class PoorUsableResponse(BaseModel):
     heatmap_available: bool = False
     evaluation: GraderEvaluation
     caveats: list[str]
+    # SRS FR6.9 (Phase 2 step 28): the answer as it was kept, with its image, who asked and when.
+    assessment_id: int | None = None
+    embryo_id: int | None = None
+    image_id: int | None = None
+    image_sha256: str | None = None
+    assessed_by: str | None = None
+    assessed_at: datetime | None = None
 
 
 class GradingModelInfo(BaseModel):
@@ -161,7 +169,10 @@ class EmbryoAIAssessmentResponse(BaseModel):
     answer: str | None = None
     confidence: float
     probabilities: list[GradeProbability] | list[AnswerProbability] | None = None
+    # SRS FR6.9: the image (as measured, and the stored copy), who asked and when.
     image_sha256: str | None = None
+    image_id: int | None = None
+    assessed_by_name: str | None = None
     assessed_at: datetime | None = None
 
 

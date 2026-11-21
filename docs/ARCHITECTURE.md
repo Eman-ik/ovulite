@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.34, 21 November 2026 |
+| **Version** | 1.35, 21 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -59,7 +59,7 @@ The report's five layers (Table 3.1), with what exists today.
 | **1 Presentation** | React 19, TypeScript, Vite, Tailwind | Same. See [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | Redesign per role (PLAN Phase 4) |
 | **2 Application** | FastAPI, Pydantic v2, Uvicorn, JWT, role-based access | FastAPI with 139 paths and 183 operations in 31 groups; Pydantic v2; signed tokens (HS256, PyJWT since 12 November, DEC-89): 30-minute access, 7-day refresh, both revocable | The report gives an 8-hour session; the code uses short access tokens with refresh |
 | **3 Machine learning** | PyTorch, torchvision, TabPFN, XGBoost, scikit-learn, SHAP | scikit-learn and XGBoost trained; TabPFN not installed, so a calibrated logistic regression stands in; no grading model installed (DEC-78); quality control with Isolation Forest, EWMA and CUSUM | §9 |
-| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL 17 (in development and in the Docker demo); SQLAlchemy 2.0 with synchronous sessions; 42 Alembic migrations; 53 tables (with `animal_status_changes`, migration 038, `client_reports`, 040, and `configuration_snapshots`, 041; 042 lets a confirmed repeat of a file be its own import batch) | Not async. 53 tables, not the report's 20 (§6) |
+| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL 17 (in development and in the Docker demo); SQLAlchemy 2.0 with synchronous sessions; 43 Alembic migrations; 53 tables (with `animal_status_changes`, migration 038, `client_reports`, 040, and `configuration_snapshots`, 041; 042 lets a confirmed repeat of a file be its own import batch; 043 links each grading result to its stored image) | Not async. 53 tables, not the report's 20 (§6) |
 | **5 Infrastructure** | Docker Compose, volumes, internal network | Three compose files and Caddy for TLS | Production runs the development servers and has no backups ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 ## 3. Architectural choices

@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 042 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 043 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -295,6 +295,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   lists every value of SRS Appendix F, each read from the constant or setting the code uses; a test holds it equal
   to Appendix F. A new configurable value goes into both. The start of the app records any change
   (`configuration_snapshots`); Settings shows the list to administrators. Nothing sets a value on screen.
+- **Grading results (FR6.9, Phase 2 step 28, migration 043, DEC-127).** Every grading route keeps its answer
+  through `app/services/grading_record.py` (`keep_image`, `record`): model version, SHA-256 of the measured bytes,
+  the stored copy (`image_id`), user, time; `ck_embryo_ai_provenance` refuses a row without them. Images go to
+  `OVULITE_UPLOADS_DIR` (the compose files set the volume; the tests their scratch folder). A new grading route
+  must keep its answer the same way.
 - **A repeated file (FR2.35, Phase 2 step 27, migration 042, DEC-126).** A preview of a file (SHA-256) already
   imported answers 409 `repeat_file` naming it; `?confirm_repeat=true` (asked by the API client) makes a new batch
   with `repeat_of`. One open preview per file (partial unique index). `/import/file` checks its ledger the same way.

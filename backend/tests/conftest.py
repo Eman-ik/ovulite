@@ -30,6 +30,8 @@ tempfile.tempdir = str(SCRATCH)
 # would otherwise land in the development database. The fixtures below use TEST_DATABASE_URL.
 _app_database = tempfile.TemporaryDirectory(prefix="ovulite-tests-", ignore_cleanup_errors=True)
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_app_database.name).as_posix()}/app.db"
+# Graded and uploaded images (FR6.9, app/services/grading_record.py) go there too, not in the repository's uploads/.
+os.environ["OVULITE_UPLOADS_DIR"] = f"{Path(_app_database.name).as_posix()}/uploads"
 
 from app.main import app  # noqa: E402
 from app.database import Base, engine as app_engine, get_db  # noqa: E402

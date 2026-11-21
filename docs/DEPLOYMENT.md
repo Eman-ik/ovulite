@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.10, 20 November 2026 |
+| **Version** | 1.11, 21 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. The demo stack (`docker-compose.demo.yml`) has run on this laptop since 17 November, and its backup and restore were tested on 19 November; the development and production compose files have not been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -47,6 +47,7 @@ Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.examp
 | `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS`, `ALGORITHM` | Token lifetimes and signing | Defaults 30 minutes, 7 days, HS256. An access token never outlives the idle window; `REFRESH_TOKEN_EXPIRE_DAYS` is now the longest a session may last, however active. `ALGORITHM` accepts only HS256, HS384 or HS512; anything else stops the server at start (DEC-89) |
 | `OVULITE_IDLE_TIMEOUT_MINUTES` | Minutes without activity before a session ends (SRS FR1.7) | 30 by default (DEC-91); the browser warns 2 minutes before. A refresh token lives this long plus 5 minutes |
 | `OVULITE_SIGN_IN_ATTEMPTS_PER_MINUTE` | Failed sign-ins allowed per address and per username in a minute (FR1.22) | 10 by default (DEC-91) |
+| `OVULITE_UPLOADS_DIR` | Where graded and uploaded embryo images are kept (SRS FR6.9) | `/app/uploads`, the uploads volume, in both compose files; unset, `uploads/` at the repository's root (development) |
 | `OVULITE_TRUSTED_PROXIES` | Comma-separated addresses whose `X-Forwarded-For` is believed | Set it to Caddy's address on the Docker network, or every client counts as the proxy's address; leave it empty when nothing sits in front of the backend |
 | `RATE_LIMIT_PER_MINUTE` | Requests per minute on `/predict`, `/grade`, `/analytics`, `/qc` | — |
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_RECYCLE`, `SQLALCHEMY_ECHO` | Database connections | — |
@@ -74,7 +75,7 @@ Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is insta
 | **Source code is mounted into the containers** (`./backend`, `./ml`, `./docs`, `./frontend`) | The running system is whatever is on the server's disk, not a fixed image | Copy everything the image needs, including `ml/`, into it |
 | **No model ships.** `ml/artifacts/` is not in git and not in the image | Predictions answer 503 | Decide how model files reach a deployment (PLAN 6.1) |
 | **No backups.** Nothing dumps the database or the uploaded images. The demo stack has `scripts/demo.ps1 backup` and `restore` (19 November: a dump with a manifest, checked on restore), run by hand | One disk failure loses everything | Daily `pg_dump` kept off the server, as the demo's backup does by hand; a restore test each term (REL-13) |
-| **Uploaded images miss their volume.** The grading code puts uploads in `uploads/embryo_images/` under the project root, which in the container is `/`, while the `uploads` volume is mounted at `/app/uploads` | Images are lost when the container is recreated | Make the upload folder a setting and point it at the volume |
+| **Uploaded images missed their volume** (fixed 21 November, Phase 2 step 28). The grading code put uploads under the project root, which in the container is `/`, while the volume is mounted at `/app/uploads` | Images were lost when the container was recreated | Done: `OVULITE_UPLOADS_DIR` is `/app/uploads` in `docker-compose.yml` and `docker-compose.demo.yml` |
 | **Migrations are manual** | A new version can start against an old schema | Run `alembic upgrade head` as a deploy step |
 | **Plain ports stay open** next to Caddy | Bypasses HTTPS | Remove the `ports:` entries, as the overlay's comment says |
 | **CORS allows only localhost addresses** | A frontend on its own domain is refused | Serve the frontend and API from one origin, or make the list a setting (security review P10) |

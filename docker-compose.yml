@@ -18,6 +18,9 @@ services:
   backend:
     build: ./backend
     env_file: .env
+    environment:
+      # Graded and uploaded images go to the uploads volume (SRS FR6.9); see docker-compose.demo.yml.
+      OVULITE_UPLOADS_DIR: /app/uploads
     ports:
       - "8000:8000"
     volumes:

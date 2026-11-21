@@ -14,7 +14,7 @@ GradePredictionResponse.caveats for what the model does and does not support. Th
 live here was removed from the SRS (FR6.13).
 """
 
-import hashlib
+
 import io
 import logging
 import sys
@@ -32,6 +32,7 @@ from app.database import get_db
 from app.models.embryo import Embryo
 from app.models.embryo_ai_assessment import EmbryoAIAssessment
 from app.models.user import User
+from app.services import grading_record
 from app.services.grader_scope import refuse_if_outside
 from app.schemas.grading import (
     EmbryoAIAssessmentResponse,
@@ -165,14 +166,30 @@ async def grade_embryo(
     raw_image_bytes = await image.read()
     # Validate (size, decodability) but measure the original pixels. The sanitised re-encode is for storage;
     # putting it before the measurement flipped the grade on 3 of 39 test images.
-    _validate_and_normalize_image(raw_image_bytes)
+    stored, width, height = _validate_and_normalize_image(raw_image_bytes)
     classifier, result = _answer(raw_image_bytes)
     evaluation = classifier.evaluation()
+    # FR6.9 (Phase 2 step 28): every answer is kept, with or without an embryo named.
+    kept = _keep_answer(db, current_user, classifier, result, raw_image_bytes, stored, width, height, embryo_id)
+    db.commit()
+    db.refresh(kept)
     return PoorUsableResponse(
         answer=result["answer"], answer_label=result["answer_label"], probability=result["probability"],
         probabilities=result["probabilities"], low_confidence=result["low_confidence"],
         model_version=classifier.version, evaluation=evaluation, caveats=_caveats(evaluation),
+        assessment_id=kept.assessment_id, embryo_id=kept.embryo_id, image_id=kept.image_id,
+        image_sha256=kept.image_sha256, assessed_by=current_user.username, assessed_at=kept.assessed_at,
     )
+
+
+def _keep_answer(db: Session, user: User, classifier, result: dict, measured: bytes, stored: bytes, width: int,
+                 height: int, embryo_id: int | None) -> EmbryoAIAssessment:
+    """FR6.9: option A's answer as an assessment, with the model version, the image, the user and the time."""
+    image = grading_record.keep_image(db, user, stored, width, height, embryo_id)
+    return grading_record.record(
+        db, user, model_name="option_a_poor_vs_usable", model_version=classifier.version, measured_bytes=measured,
+        image=image, embryo_id=embryo_id, answer=result["answer"], confidence=result["probability"],
+        probabilities=result["probabilities"], features=result["features"])
 
 
 def _embryo_of(db: Session, user: User, embryo_id: int) -> Embryo:
@@ -207,13 +224,15 @@ def _answer(image_bytes: bytes):
 @router.post("/embryo-with-heatmap", response_model=GradePredictionWithHeatmapResponse)
 async def grade_embryo_with_heatmap(
     image: UploadFile = File(..., description="Embryo image (any file format)"),
-    _current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),  # grading is lab work (DEC-82)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),  # grading is lab work (DEC-82)
 ):
-    """Predict embryo grade and return a Grad-CAM overlay explaining the prediction."""
+    """Predict embryo grade and return a Grad-CAM overlay explaining the prediction. Kept like every grading result
+    (FR6.9); no such model is installed, so this answers 503."""
     import base64
 
     raw_image_bytes = await image.read()
-    image_bytes, _, _ = _validate_and_normalize_image(raw_image_bytes)
+    image_bytes, width, height = _validate_and_normalize_image(raw_image_bytes)
 
     try:
         classifier = _get_grade_classifier()
@@ -224,7 +243,14 @@ async def grade_embryo_with_heatmap(
         logger.exception("Grade prediction with heatmap failed")
         raise HTTPException(500, "Grade prediction failed; the details are in the server log")
 
+    kept = grading_record.record(
+        db, current_user, model_name="efficientnet_grade", model_version=classifier.version,
+        measured_bytes=image_bytes, image=grading_record.keep_image(db, current_user, image_bytes, width, height),
+        predicted_grade=result["predicted_grade"], confidence=result["confidence"],
+        probabilities=result["probabilities"])
+    db.commit()
     return GradePredictionWithHeatmapResponse(
+        assessment_id=kept.assessment_id,
         predicted_grade=result["predicted_grade"],
         predicted_label=result["predicted_label"],
         confidence=result["confidence"],
@@ -278,61 +304,19 @@ async def upload_embryo_image(
     embryo_id: int | None = Form(None, description="Optional embryo ID to link to"),
     notes: str | None = Form(None),
     db: Session = Depends(get_db),
-    _current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
+    current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
-    """Upload and store an embryo image for later review.
+    """Upload and store an embryo image for later review: the file (without its metadata) and its record.
 
-    Saves the image to disk and creates a database record.
-    """
+    It used to set no organization, so the record's insert always failed and the failure was hidden behind an
+    image_id of 0 (Phase 2 step 28). A failure is now an error."""
     raw_image_bytes = await image.read()
     image_bytes, width, height = _validate_and_normalize_image(raw_image_bytes)
-
-    # Compute hash for dedup
-    file_hash = hashlib.sha256(image_bytes).hexdigest()
-
-    # Save file
-    upload_dir = _project_root / "uploads" / "embryo_images"
-    upload_dir.mkdir(parents=True, exist_ok=True)
-
-    filename = f"{file_hash[:16]}.jpg"
-    filepath = upload_dir / filename
-
-    with open(filepath, "wb") as f:
-        f.write(image_bytes)
-
-    relative_path = filepath.relative_to(_project_root).as_posix()
-
-    # Store in DB using API dependency session (supports test overrides).
-    try:
-        from app.models.embryo_image import EmbryoImage
-
-        record = EmbryoImage(
-            embryo_id=embryo_id,
-            file_path=relative_path,
-            file_hash=file_hash,
-            width_px=width,
-            height_px=height,
-            notes=notes,
-        )
-        db.add(record)
-        db.commit()
-        db.refresh(record)
-
-        return ImageUploadResponse(
-            image_id=record.image_id,
-            file_path=record.file_path,
-            width_px=width,
-            height_px=height,
-        )
-    except Exception as e:
-        logger.warning(f"DB insert failed, returning file-only response: {e}")
-        # Return without DB record if DB is unavailable
-        return ImageUploadResponse(
-            image_id=0,
-            file_path=relative_path,
-            width_px=width,
-            height_px=height,
-        )
+    if embryo_id is not None:
+        _embryo_of(db, current_user, embryo_id)
+    record = grading_record.keep_image(db, current_user, image_bytes, width, height, embryo_id, notes)
+    db.commit()
+    return ImageUploadResponse(image_id=record.image_id, file_path=record.file_path, width_px=width, height_px=height)
 
 
 @router.post("/embryo/{embryo_id}", response_model=EmbryoAIAssessmentResponse)
@@ -365,23 +349,10 @@ async def grade_and_record(
     refuse_if_outside(embryo)  # FR6.16: nothing is measured or recorded for an embryo outside the grader's scope
 
     raw_image_bytes = await image.read()
-    _validate_and_normalize_image(raw_image_bytes)
+    stored, width, height = _validate_and_normalize_image(raw_image_bytes)
     classifier, result = _answer(raw_image_bytes)
-
-    assessment = EmbryoAIAssessment(
-        organization_id=current_user.organization_id,
-        embryo_id=embryo_id,
-        model_name="option_a_poor_vs_usable",
-        model_version=classifier.version,
-        predicted_grade=None,  # option A answers poor or usable, not a grade (migration 036)
-        answer=result["answer"],
-        confidence=result["probability"],
-        probabilities=result["probabilities"],
-        features=result["features"],
-        image_sha256=hashlib.sha256(raw_image_bytes).hexdigest(),
-        assessed_by_user_id=current_user.user_id,
-    )
-    db.add(assessment)
+    # Option A answers poor or usable, not a grade (migration 036); kept with its image, user and time (FR6.9).
+    assessment = _keep_answer(db, current_user, classifier, result, raw_image_bytes, stored, width, height, embryo_id)
     db.commit()
     db.refresh(assessment)
     return assessment

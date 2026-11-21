@@ -21,6 +21,7 @@ from app.models.mixins import OrganizationScopedMixin
 
 if TYPE_CHECKING:
     from app.models.embryo import Embryo
+    from app.models.embryo_image import EmbryoImage
     from app.models.user import User
 
 
@@ -47,7 +48,10 @@ class EmbryoAIAssessment(OrganizationScopedMixin, Base):
     # The measured morphometrics, so an assessment is auditable without the
     # original image.
     features: Mapped[Optional[dict]] = mapped_column(JSON)
+    # SRS FR6.9 (migration 043): the image as measured (SHA-256) and as stored (image_id), the user and the time;
+    # a row without them is refused (ck_embryo_ai_provenance). app/services/grading_record.py writes them.
     image_sha256: Mapped[Optional[str]] = mapped_column(String(64))
+    image_id: Mapped[Optional[int]] = mapped_column(ForeignKey("embryo_images.image_id"))
 
     assessed_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id"))
     assessed_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -55,6 +59,11 @@ class EmbryoAIAssessment(OrganizationScopedMixin, Base):
 
     embryo: Mapped[Optional["Embryo"]] = relationship(back_populates="ai_assessments")
     assessed_by: Mapped[Optional["User"]] = relationship()
+    image: Mapped[Optional["EmbryoImage"]] = relationship()
+
+    @property
+    def assessed_by_name(self) -> Optional[str]:
+        return self.assessed_by.username if self.assessed_by is not None else None
 
     __table_args__ = (
         CheckConstraint("predicted_grade BETWEEN 1 AND 4", name="ck_embryo_ai_grade_range"),
@@ -62,4 +71,6 @@ class EmbryoAIAssessment(OrganizationScopedMixin, Base):
         CheckConstraint("answer IN ('poor', 'usable')", name="ck_embryo_ai_answer"),
         CheckConstraint("CASE WHEN answer IS NULL THEN predicted_grade IS NOT NULL ELSE predicted_grade IS NULL END",
                         name="ck_embryo_ai_grade_or_answer"),
+        CheckConstraint("image_sha256 IS NOT NULL AND image_id IS NOT NULL AND assessed_by_user_id IS NOT NULL "
+                        "AND assessed_at IS NOT NULL", name="ck_embryo_ai_provenance"),
     )

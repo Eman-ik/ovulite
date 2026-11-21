@@ -31,6 +31,9 @@ services:
       SECRET_KEY: ${DEMO_SECRET_KEY:?run scripts/demo.ps1}
       OVULITE_INITIAL_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?run scripts/demo.ps1}
       DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:?run scripts/demo.ps1}
+      # Graded and uploaded images go to the uploads volume (SRS FR6.9, Phase 2 step 28); counted from the code's own
+      # path they would land at /uploads, outside it, and be lost when the image is rebuilt.
+      OVULITE_UPLOADS_DIR: /app/uploads
       LITERATURE_RAG_ENABLED: "true"
       LITERATURE_OLLAMA_URL: http://literature-model:11434
       LITERATURE_GENERATION_MODEL: qwen2.5:1.5b

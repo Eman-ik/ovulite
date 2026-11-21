@@ -63,6 +63,13 @@ interface GradeAnswer {
   model_version: string;
   evaluation: Evaluation;
   caveats: string[];
+  /** SRS FR6.9 (Phase 2 step 28): the answer as it was kept, with its image, who asked and when. */
+  assessment_id: number | null;
+  embryo_id: number | null;
+  image_id: number | null;
+  image_sha256: string | null;
+  assessed_by: string | null;
+  assessed_at: string | null;
 }
 
 interface AIAssessment {
@@ -71,6 +78,8 @@ interface AIAssessment {
   predicted_grade: number | null;
   answer: string | null;
   confidence: number;
+  image_id: number | null;
+  assessed_by_name: string | null;
   assessed_at: string | null;
 }
 
@@ -178,17 +187,16 @@ export default function GradingPage() {
     // Named first, so an embryo outside what the grader can assess is refused before the image is measured.
     if (embryoId.trim()) form.append("embryo_id", embryoId.trim());
     try {
+      // SRS FR6.9: the server keeps every answer, with the model's version, the image, who asked and when; with an
+      // embryo named, beside the embryologist's grade, which is never written. One request: the image is graded once.
       const { data } = await api.post<GradeAnswer>("/grade/embryo", form, { headers: { "Content-Type": "multipart/form-data" } });
       setResult(data);
-      // With an embryo named, keep the answer beside the embryologist's grade. The grade is never written.
-      const id = embryoId.trim();
-      if (id) {
-        const record = new FormData();
-        record.append("image", imageFile);
-        const saved = await api.post<AIAssessment>(`/grade/embryo/${id}`, record, { headers: { "Content-Type": "multipart/form-data" } });
-        const { data: cmp } = await api.get<GradeComparison>(`/grade/embryo/${id}/assessments`);
+      const when = data.assessed_at ? new Date(data.assessed_at).toLocaleString() : "an unrecorded time";
+      setSavedNotice(`Kept as assessment #${data.assessment_id}${data.embryo_id ? ` on embryo ${data.embryo_id}` : " (no embryo named)"}: `
+        + `model ${data.model_version}, image #${data.image_id} (SHA-256 ${data.image_sha256?.slice(0, 12)}…), by ${data.assessed_by}, ${when}.`);
+      if (data.embryo_id) {
+        const { data: cmp } = await api.get<GradeComparison>(`/grade/embryo/${data.embryo_id}/assessments`);
         setComparison(cmp);
-        setSavedNotice(`Kept as assessment #${saved.data.assessment_id} on embryo ${id}.`);
       }
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: { code?: string; message?: string } } } })?.response?.data?.detail;
@@ -331,7 +339,7 @@ export default function GradingPage() {
                   ))}
                 </div>
 
-                {savedNotice && <p className="rounded-lg bg-[rgba(148,169,190,0.16)] px-3 py-2 text-xs text-[#3F4758]">{savedNotice}</p>}
+                {savedNotice && <p data-grader="kept" className="break-all rounded-lg bg-[rgba(148,169,190,0.16)] px-3 py-2 text-xs text-[#3F4758]">{savedNotice}</p>}
 
                 {comparison && (
                   <div className="space-y-3 rounded-lg border border-[var(--border)] p-4" data-grader="comparison">
@@ -355,6 +363,7 @@ export default function GradingPage() {
                           {comparison.ai_assessments.map((a) => (
                             <li key={a.assessment_id} className="text-muted-foreground">
                               {a.answer ? ANSWER_WORD[a.answer] : `Grade ${a.predicted_grade}`} · {pct(a.confidence)} · {a.model_version.slice(0, 40)}
+                              {" · "}image #{a.image_id ?? "not kept"} · {a.assessed_by_name ?? "unrecorded user"} · {a.assessed_at ? new Date(a.assessed_at).toLocaleString() : "unrecorded time"}
                             </li>
                           ))}
                         </ul>
