@@ -1,0 +1,42 @@
+pass  [setup] the demo backend answers
+      version 0.6.0
+pass  [public] the results page's figures come from the records
+      931 transfers, 9 farms, first check 28.6% (263 of 919)
+pass  [viewer] demo_viewer signs in
+pass  [viewer] reads the viewer's results
+pass  [viewer] is refused the records
+pass  [admin] admin signs in
+pass  [admin] opens the programme's home
+pass  [admin] lists the accounts
+pass  [admin] lists the client orders
+pass  [admin] produces an order's client report as a PDF
+pass  [admin] the client's history keeps that report as it was produced (FR10.15)
+pass  [admin] reads the audit trail
+pass  [admin] imports a small file, and the same file again is stopped, naming the earlier import (FR2.35)
+pass  [admin] confirmed, it is a new batch naming the earlier one, and its recorded row is not imported twice
+pass  [lab] demo_lab signs in
+pass  [lab] opens the laboratory board
+pass  [lab] records an OPU session, its IVM batch and an IVF batch
+pass  [lab] records two fresh embryos, each with the batch's donor, sire and OPU date
+pass  [lab] the same save sent twice records one embryo, the second answer replaying the first (REL-9)
+pass  [lab] the grader is installed with its tested figures
+pass  [lab] grades an image poor or usable, never a grade
+pass  [vet] demo_vet signs in
+pass  [vet] opens the worklist
+pass  [vet] the server's today is this laptop's (scripts/demo.ps1 sets its offset)
+pass  [vet] registers a recipient
+pass  [vet] records ET 993779 with the laboratory's embryo
+pass  [vet] the embryo is now Transferred
+pass  [vet] estimates the pregnancy chance and says the model is experimental
+pass  [vet] records the first check
+pass  [vet] a second transfer to the pregnant recipient is refused (DEC-87)
+pass  [vet] a recipient marked sold or moved takes no transfer from that day (FR2.27)
+pass  [research] demo_research signs in
+pass  [research] opens the analytics
+pass  [research] the model's performance says it is experimental
+pass  [research] declines a question about one animal
+pass  [research] the local model answers from the papers, every claim citing its passages
+      mode generative_rag in 64 s; 60 documents searched
+
+36 of 36 rehearsal steps passed. Records made are marked REHEARSAL-482590; restore the backup taken before this run.
+exit 0

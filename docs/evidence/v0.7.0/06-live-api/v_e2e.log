@@ -1,0 +1,26 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.6, pytest-9.1.1, pluggy-1.7.0
+rootdir: C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend
+configfile: pytest.ini
+plugins: anyio-4.14.1, libtmux-0.62.0
+collected 96 items
+
+tests\e2e\test_access.py ......................................          [ 39%]
+tests\e2e\test_configuration.py .                                        [ 40%]
+tests\e2e\test_double_submission.py .                                    [ 41%]
+tests\e2e\test_endpoints.py .....                                        [ 46%]
+tests\e2e\test_integrity.py ............                                 [ 59%]
+tests\e2e\test_lab_records.py ...                                        [ 62%]
+tests\e2e\test_orders.py ....                                            [ 66%]
+tests\e2e\test_prediction.py .......                                     [ 73%]
+tests\e2e\test_sessions.py .......                                       [ 81%]
+tests\e2e\test_transfers.py ..................                           [100%]
+
+============================== warnings summary ===============================
+app\api\transfers.py:35
+  C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend\app\api\transfers.py:35: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    from app.services import field_rules, lab_timing, protocol_rules
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 96 passed, 1 warning in 21.14s ========================
+exit 0

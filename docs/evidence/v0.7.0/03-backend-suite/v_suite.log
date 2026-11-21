@@ -1,0 +1,181 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.6, pytest-9.1.1, pluggy-1.7.0
+rootdir: C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.14.1, libtmux-0.62.0
+collected 1091 items
+
+tests\acceptance\test_acceptance_cases_1_to_4.py ...............         [  1%]
+tests\acceptance\test_acceptance_cases_5_to_10.py ...............        [  2%]
+tests\acceptance\test_sds_test_plan.py ................................. [  5%]
+............................                                             [  8%]
+tests\integration\test_analytics_api.py ........................         [ 10%]
+tests\integration\test_api_headers.py ..........                         [ 11%]
+tests\integration\test_auth_api.py .........                             [ 12%]
+tests\integration\test_auth_refresh.py .....                             [ 12%]
+tests\integration\test_case_timeline_lineage.py .                        [ 12%]
+tests\integration\test_critical_endpoints_api.py sssssssss               [ 13%]
+tests\integration\test_dataset_import.py .......................         [ 15%]
+tests\integration\test_embryo_lab_links.py ......                        [ 16%]
+tests\integration\test_grading_api.py ....s..                            [ 16%]
+tests\integration\test_grading_contract.py ..........s.......            [ 18%]
+tests\integration\test_import_api.py ...                                 [ 18%]
+tests\integration\test_ivf_batches_api.py .......                        [ 19%]
+tests\integration\test_opu_sessions_api.py ......                        [ 20%]
+tests\integration\test_prediction_api.py ...                             [ 20%]
+tests\integration\test_prediction_contract.py .......................... [ 22%]
+.....                                                                    [ 23%]
+tests\integration\test_prediction_history.py ......                      [ 23%]
+tests\integration\test_qc_api.py ............                            [ 24%]
+tests\integration\test_release60_completion.py .....................     [ 26%]
+tests\integration\test_release60_workflows.py ..........                 [ 27%]
+tests\integration\test_validation_api.py .............                   [ 28%]
+tests\regression\test_account_security.py .........                      [ 29%]
+tests\regression\test_alert_and_prediction_states.py ....                [ 30%]
+tests\regression\test_analytics_and_export_access.py ................... [ 31%]
+.......................................                                  [ 35%]
+tests\regression\test_analytics_funnel_and_utilization.py ..             [ 35%]
+tests\regression\test_analytics_organization_scope.py .....              [ 36%]
+tests\regression\test_animal_status.py ........                          [ 36%]
+tests\regression\test_auth_bootstrap_hardening.py ..............         [ 38%]
+tests\regression\test_case_history.py ..                                 [ 38%]
+tests\regression\test_chain_propagation.py .                             [ 38%]
+tests\regression\test_cl_precision.py ..........                         [ 39%]
+tests\regression\test_client_history.py ...                              [ 39%]
+tests\regression\test_client_orders.py .........                         [ 40%]
+tests\regression\test_client_report.py ..                                [ 40%]
+tests\regression\test_clients.py ....                                    [ 40%]
+tests\regression\test_configuration.py ....                              [ 41%]
+tests\regression\test_corrections.py ..................                  [ 42%]
+tests\regression\test_cross_organization_references.py ................. [ 44%]
+..................                                                       [ 46%]
+tests\regression\test_dashboard_kpi_evidence.py .......                  [ 46%]
+tests\regression\test_database_configuration.py ......                   [ 47%]
+tests\regression\test_double_submission.py ........                      [ 48%]
+tests\regression\test_embryo_bank.py ............                        [ 49%]
+tests\regression\test_errors_name_no_internals.py ..............         [ 50%]
+tests\regression\test_et_number_display.py ...                           [ 50%]
+tests\regression\test_field_rules.py ........                            [ 51%]
+tests\regression\test_fresh_embryos.py ...........                       [ 52%]
+tests\regression\test_grader_option_a.py ..........                      [ 53%]
+tests\regression\test_grader_scope.py .............                      [ 54%]
+tests\regression\test_grading_provenance.py .....                        [ 54%]
+tests\regression\test_import_checks.py .......                           [ 55%]
+tests\regression\test_insemination_records.py ....                       [ 56%]
+tests\regression\test_inseminations.py .......                           [ 56%]
+tests\regression\test_integrity_and_errors.py .................          [ 58%]
+tests\regression\test_lab_chain.py .......                               [ 58%]
+tests\regression\test_lab_timing.py ..............                       [ 60%]
+tests\regression\test_legacy_loaders_retired.py .......                  [ 60%]
+tests\regression\test_literature_guard.py ...................            [ 62%]
+tests\regression\test_model_verdict.py .....                             [ 62%]
+tests\regression\test_natural_heat_and_insemination_protocols.py .....   [ 63%]
+tests\regression\test_no_synthetic_records.py ..                         [ 63%]
+tests\regression\test_non_pregnant_is_not_pregnant.py .................. [ 65%]
+.                                                                        [ 65%]
+tests\regression\test_old_rows_still_read.py ...........                 [ 66%]
+tests\regression\test_order_progress.py ......                           [ 66%]
+tests\regression\test_organization_creation.py ....                      [ 67%]
+tests\regression\test_organization_router_isolation.py .......           [ 67%]
+tests\regression\test_outsider_results.py ....                           [ 68%]
+tests\regression\test_password_rule.py ...........                       [ 69%]
+tests\regression\test_plain_reasons.py .......                           [ 69%]
+tests\regression\test_pooled_opu_sessions.py .....                       [ 70%]
+tests\regression\test_prediction_honesty.py .........                    [ 71%]
+tests\regression\test_recheck_not_in_rate_denominator.py ...             [ 71%]
+tests\regression\test_record_versions.py .......................         [ 73%]
+tests\regression\test_repeat_imports.py ....                             [ 73%]
+tests\regression\test_retired_features.py ...............                [ 75%]
+tests\regression\test_review_flags_and_follow_up.py .....                [ 75%]
+tests\regression\test_role_access.py .................                   [ 77%]
+tests\regression\test_role_home.py ......                                [ 77%]
+tests\regression\test_secure_configuration.py ...........                [ 78%]
+tests\regression\test_seed_dev_accounts.py ......                        [ 79%]
+tests\regression\test_session_revocation.py .......                      [ 80%]
+tests\regression\test_sign_in_and_sessions.py ........................   [ 82%]
+tests\regression\test_sign_up_approval.py ........                       [ 83%]
+tests\regression\test_signup_and_consultations.py ..                     [ 83%]
+tests\regression\test_token_library.py ........                          [ 83%]
+tests\regression\test_transaction_failures.py ........                   [ 84%]
+tests\regression\test_transfer_and_lab_rules.py ......                   [ 85%]
+tests\regression\test_transfer_issue_filter.py ...                       [ 85%]
+tests\regression\test_transfer_list_with_invalid_rows.py ...             [ 85%]
+tests\regression\test_transfer_rules.py ................                 [ 87%]
+tests\regression\test_trends_awaiting_results.py ......                  [ 87%]
+tests\regression\test_undated_outcomes.py .......                        [ 88%]
+tests\regression\test_version.py ..                                      [ 88%]
+tests\regression\test_vet_worklist.py ..                                 [ 88%]
+tests\regression\test_void_and_deactivate.py ................            [ 90%]
+tests\unit\test_attribution.py ..........                                [ 91%]
+tests\unit\test_audit.py .............                                   [ 92%]
+tests\unit\test_auth.py ............                                     [ 93%]
+tests\unit\test_business_rules.py ............                           [ 94%]
+tests\unit\test_data_intake_service.py .....                             [ 95%]
+tests\unit\test_measure_performance.py ..                                [ 95%]
+tests\unit\test_model_integrity.py ...                                   [ 95%]
+tests\unit\test_predictor_artifact_resolution.py ..                      [ 95%]
+tests\unit\test_synchronization.py ..................                    [ 97%]
+tests\unit\test_transfer_result_normalization.py .                       [ 97%]
+tests\unit\test_validation.py ...............                            [ 98%]
+tests\unit\test_vet_workflow.py .............                            [100%]
+
+============================== warnings summary ===============================
+app\api\transfers.py:35
+  C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend\app\api\transfers.py:35: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    from app.services import field_rules, lab_timing, protocol_rules
+
+tests/acceptance/test_acceptance_cases_1_to_4.py::TestAT1DataImport::test_records_imported
+  C:\Users\Inshal Zafar\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\passlib\handlers\argon2.py:716: DeprecationWarning: Accessing argon2.__version__ is deprecated and will be removed in a future release. Use importlib.metadata directly to query for structlog's packaging metadata.
+    _argon2_cffi.__version__, max_version)
+
+tests/integration/test_qc_api.py::test_qc_run_computes_from_the_organizations_own_records
+tests/integration/test_qc_api.py::test_qc_run_computes_from_the_organizations_own_records
+tests/integration/test_qc_api.py::test_qc_reports_unavailable_values_as_null_not_zero
+tests/integration/test_qc_api.py::test_qc_reports_unavailable_values_as_null_not_zero
+tests/integration/test_qc_api.py::test_qc_synthetic_self_test_never_changes_the_shown_figures
+tests/integration/test_qc_api.py::test_qc_synthetic_self_test_never_changes_the_shown_figures
+tests/integration/test_qc_api.py::test_qc_synthetic_self_test_never_changes_the_shown_figures
+tests/integration/test_qc_api.py::test_qc_synthetic_self_test_never_changes_the_shown_figures
+  C:\Users\Inshal Zafar\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sklearn\utils\validation.py:2827: UserWarning: X does not have valid feature names, but IsolationForest was fitted with feature names
+    warnings.warn(
+
+tests/regression/test_animal_status.py::test_fr2_27_a_status_other_than_active_needs_its_date_and_reason
+  C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend\app\api\recipients.py:127: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    animal_status.change(db, animal, payload.status, payload.status_date, payload.reason, current_user)
+
+tests/regression/test_animal_status.py: 1 warning
+tests/regression/test_client_orders.py: 8 warnings
+tests/regression/test_field_rules.py: 1 warning
+tests/regression/test_grader_option_a.py: 3 warnings
+tests/regression/test_grading_provenance.py: 1 warning
+tests/regression/test_inseminations.py: 6 warnings
+tests/regression/test_repeat_imports.py: 1 warning
+tests/regression/test_undated_outcomes.py: 1 warning
+  C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend\tests\conftest.py:108: SAWarning: transaction already deassociated from connection
+    transaction.rollback()
+
+tests/regression/test_double_submission.py::test_keys_are_kept_a_day
+  C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend\app\middleware\idempotency.py:97: SAWarning: Identity map already had an identity for (<class 'app.models.submission_key.SubmissionKey'>, (1,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+    db.commit()
+
+tests/regression/test_grader_option_a.py::test_fr6_4_the_answer_is_poor_or_usable_with_its_probabilities
+tests/regression/test_grader_option_a.py::test_fr6_4_an_answer_near_the_line_is_marked_low_confidence
+tests/regression/test_grader_option_a.py::test_aig_5_a_model_file_that_is_not_the_one_tested_is_refused
+tests/regression/test_grader_option_a.py::test_fr6_10_the_screen_gets_what_the_model_was_trained_and_tested_on
+tests/regression/test_grader_option_a.py::test_aig_2_each_answer_carries_its_models_own_figures
+tests/regression/test_grader_option_a.py::test_fr6_5_fr6_8_an_answer_is_recorded_beside_the_embryologists_grade
+  C:\Users\Inshal Zafar\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sklearn\svm\_base.py:239: FutureWarning: The `probability` parameter was deprecated in 1.9 and will be removed in version 1.11. Use `CalibratedClassifierCV(SVC(), ensemble=False)` instead of `SVC(probability=True)`
+    warnings.warn(
+
+tests/regression/test_pooled_opu_sessions.py::test_the_donors_are_checked
+  C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend\app\api\opu_sessions.py:115: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    donor_ids = _donor_ids(payload)
+
+tests/regression/test_token_library.py::test_another_key_or_another_algorithm_is_refused
+  C:\Users\Inshal Zafar\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\jwt\api_jwt.py:147: InsecureKeyLengthWarning: The HMAC key is 47 bytes long, which is below the minimum recommended length of 64 bytes for SHA512. See RFC 7518 Section 3.2.
+    return self._jws.encode(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========== 1080 passed, 11 skipped, 42 warnings in 409.18s (0:06:49) ==========
+exit 0

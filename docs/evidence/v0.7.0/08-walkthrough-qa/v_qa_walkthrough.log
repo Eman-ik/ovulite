@@ -1,0 +1,27 @@
+admin: signed in, landed on /dashboard
+embryologist: signed in, landed on /dashboard
+veterinarian: signed in, landed on /dashboard
+researcher: signed in, landed on /dashboard
+viewer: signed in, landed on /welcome
+# Screen walkthrough — 2026-11-21 08:40
+
+300 screen visits as 5 roles, plus 59 at a projector's 1280 x 720 and 7 signed out. Screenshots: e2e/out/screens/.
+
+## Unexpected failures (0)
+
+- none
+
+## Known gaps
+
+| Gap | PLAN step | State |
+|---|---|---|
+
+Viewer screens showing staff data: none
+
+## Requests the server refused
+
+A screen that asks for what the role may not read shows an error where it should show nothing.
+
+- none
+
+exit 0

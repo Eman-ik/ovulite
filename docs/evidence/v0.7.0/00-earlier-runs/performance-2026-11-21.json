@@ -1,0 +1,142 @@
+{
+  "started": "2026-11-21T08:15:59+05:00",
+  "seconds": 300.0,
+  "hardware": {
+    "cpu": "12th Gen Intel(R) Core(TM) i5-1235U",
+    "logical_cpus": 12,
+    "memory_gb": 23.7,
+    "os": "Windows-11-10.0.26200-SP0",
+    "python": "3.14.6"
+  },
+  "workload": {
+    "staff": 30,
+    "viewers": 100,
+    "public_per_minute": 60,
+    "staff_wait_seconds": [
+      2,
+      6
+    ]
+  },
+  "categories": {
+    "PER-1": {
+      "name": "Animal record opened",
+      "n": 998,
+      "failed": 0,
+      "statuses": {
+        "200": 998
+      },
+      "limit_s": 3.0,
+      "within_limit": 998,
+      "share_within": 1.0,
+      "median_s": 0.039,
+      "p95_s": 0.648,
+      "max_s": 1.718,
+      "meets": true,
+      "operations": [
+        "GET /donors/{id}",
+        "GET /embryos/{id}",
+        "GET /recipients/{id}",
+        "GET /sires/{id}",
+        "GET /transfers/{id}"
+      ]
+    },
+    "PER-2": {
+      "name": "List or dashboard, a filter applied",
+      "n": 943,
+      "failed": 1,
+      "statuses": {
+        "200": 942,
+        "0": 1
+      },
+      "limit_s": 4.0,
+      "within_limit": 942,
+      "share_within": 0.9989,
+      "median_s": 0.136,
+      "p95_s": 0.767,
+      "max_s": 1.875,
+      "meets": true,
+      "operations": [
+        "GET /dashboard/charts for a period",
+        "GET /dashboard/home",
+        "GET /dashboard/kpis for a farm and period",
+        "GET /dashboard/trends for a period",
+        "GET /recipients/ searched",
+        "GET /transfers/ by first-check result",
+        "GET /transfers/ searched for a farm",
+        "GET /vet/worklist"
+      ]
+    },
+    "PER-3": {
+      "name": "Pregnancy estimate",
+      "n": 173,
+      "failed": 0,
+      "statuses": {
+        "200": 173
+      },
+      "limit_s": 10.0,
+      "within_limit": 173,
+      "share_within": 1.0,
+      "median_s": 0.224,
+      "p95_s": 1.195,
+      "max_s": 2.595,
+      "meets": true,
+      "operations": [
+        "POST /predict/pregnancy"
+      ]
+    },
+    "PER-4": {
+      "name": "Image graded",
+      "n": 44,
+      "failed": 0,
+      "statuses": {
+        "200": 44
+      },
+      "limit_s": 15.0,
+      "within_limit": 44,
+      "share_within": 1.0,
+      "median_s": 0.611,
+      "p95_s": 1.199,
+      "max_s": 1.392,
+      "meets": true,
+      "operations": [
+        "POST /grade/embryo"
+      ]
+    },
+    "viewer": {
+      "name": "Viewer's results page",
+      "n": 416,
+      "failed": 0,
+      "statuses": {
+        "200": 416
+      },
+      "limit_s": null,
+      "within_limit": 416,
+      "share_within": 1.0,
+      "median_s": 0.044,
+      "p95_s": 0.577,
+      "max_s": 1.445,
+      "meets": null,
+      "operations": [
+        "GET /viewer/results"
+      ]
+    },
+    "public": {
+      "name": "Public results page",
+      "n": 271,
+      "failed": 0,
+      "statuses": {
+        "200": 271
+      },
+      "limit_s": null,
+      "within_limit": 271,
+      "share_within": 1.0,
+      "median_s": 0.034,
+      "p95_s": 0.492,
+      "max_s": 0.905,
+      "meets": null,
+      "operations": [
+        "GET /public/results"
+      ]
+    }
+  }
+}

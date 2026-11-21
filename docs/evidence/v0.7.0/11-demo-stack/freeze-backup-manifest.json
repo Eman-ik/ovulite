@@ -1,0 +1,28 @@
+﻿{
+    "taken_at":  "2026-11-21T12:38:34.1035581+05:00",
+    "commit":  "f2e2356a09b95ff70f17b5e14a8f84041801ccd0",
+    "migration":  "044_submission_keys",
+    "dump_sha256":  "88988389634dceb8413705c5bf5dbfecd1f8e67950297559cfa9969a143558fd",
+    "dump_bytes":  1423831,
+    "uploaded_files":  0,
+    "counts":  {
+                   "organizations":  1,
+                   "users":  5,
+                   "clients":  35,
+                   "donors":  385,
+                   "sires":  43,
+                   "recipients":  629,
+                   "opu_sessions":  272,
+                   "ivf_batches":  161,
+                   "embryos":  931,
+                   "et_transfers":  931,
+                   "pregnancy_checks":  959,
+                   "insemination_cycles":  38,
+                   "client_orders":  20,
+                   "predictions":  0,
+                   "embryo_ai_assessments":  0,
+                   "review_flags":  183,
+                   "literature_documents":  60,
+                   "literature_chunks":  0
+               }
+}

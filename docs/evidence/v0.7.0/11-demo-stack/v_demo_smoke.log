@@ -1,0 +1,19 @@
+PASS  the backend answers healthy
+PASS  every role signs in
+PASS  the demo holds the 931 imported transfers
+PASS  admin's home opens
+PASS  demo_lab's home opens
+PASS  demo_vet's home opens
+PASS  demo_research's home opens
+PASS  the viewer's results open
+PASS  the public results open signed out
+PASS  the configuration list and its start record (MAINT-8)
+PASS  the grader answers poor or usable in 0.3 s, kept with its image (FR6.4, FR6.9)
+PASS  an estimate for a recorded transfer, marked experimental (0.2 s)
+PASS  a client's report as PDF
+PASS  and it is kept on the client's history (FR10.15)
+PASS  the same submission twice is saved once (REL-9)
+PASS  the literature assistant answers from the papers with the local model (60 s, mode generative_rag)
+
+16 of 16 passed
+exit 0

@@ -1,0 +1,14 @@
+1 page(s) captured in C:\Users\Inshal Zafar\Downloads\abc\ovulite\frontend\e2e\out\contrast
+capture exit 0
+OK   Black on white                               measured 21.00 stated 21.00 expected pass
+OK   Grey 767676 on white, just passes            measured  4.54 stated  4.54 expected pass
+OK   Grey 777777 on white, just fails             measured  4.48 stated  4.48 expected fail
+OK   Half-transparent black on white is 808080    measured  3.98 stated  3.95 expected fail
+OK   White on the danger red                      measured  6.95 stated  6.95 expected pass
+OK   White on Substantia Grisea                   measured  2.42 stated  2.42 expected fail
+OK   Dark grey on a light gradient                measured 10.70 stated 10.79 expected pass
+OK   Light grey on a light gradient               measured  1.64 stated  1.64 expected fail
+OK   Light text on the dark sidebar's stripes     measured 10.61 stated 11.39 expected pass
+OK   Large grey text passes at 3:1                measured  3.03 stated  3.03 expected pass
+OK   Small grey text fails at 3:1                 measured  3.03 stated  3.03 expected fail
+check exit 0

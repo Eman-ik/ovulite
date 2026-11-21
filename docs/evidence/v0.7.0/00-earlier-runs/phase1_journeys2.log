@@ -1,0 +1,162 @@
+
+> ovulite-frontend@0.6.0 e2e:journeys
+> node e2e/journeys.mjs
+
+PASS [Embryologist] signs in and lands on the dashboard
+PASS [Embryologist] the home is today in the laboratory, with the lab's own menu and nothing of the field's or the administrator's (FR7.11, FR1.17)
+PASS [Embryologist] before grading, the page says what the grader was trained and tested on, from its own record (FR6.10, AIG-2)
+PASS [Embryologist] grades the image poor or usable as the server does, and keeps it beside the embryo's own grade (FR6.4, FR6.5)
+PASS [Embryologist] a degenerate embryo is outside what the model can assess: no answer shown, none kept (FR6.16)
+PASS [Embryologist] records the embryo the veterinarian will choose (through the API, set-up)
+PASS [Embryologist] opens the laboratory with no request refused
+PASS [Embryologist] lists the workbook's pooled OPU sessions with both donors (FR3.12)
+PASS [Embryologist] a pooled session's page names each of its donors (FR3.12)
+PASS [Embryologist] voids a session entered in error, giving a reason, and it leaves the list (FR2.47)
+PASS [Embryologist] the voided session is kept, with the reason, for administrators only (FR2.47)
+PASS [Embryologist] adds three straw positions to the bank's list (FR3.16)
+PASS [Embryologist] records a client's frozen embryo, kept 2 years from its freezing unless set otherwise (FR3.17, FR3.18)
+PASS [Embryologist] places it in a straw: the move is recorded and the map shows it there (FR3.16, FR3.19)
+PASS [Embryologist] moves it to another straw, kept as from and to; the first straw is free again (FR3.19)
+PASS [Embryologist] brings its storage end forward (asked why) and it is listed among those ending within 60 days (FR3.21)
+PASS [Embryologist] sets up an OPU session, its IVM batch and an IVF batch (through the API)
+PASS [Embryologist] the batch's page shows the lineage its embryos will take, not a field to type it (FR3.4)
+PASS [Embryologist] the fresh-embryo form starts with no stage and no grade, and is not sent without them (step 20a)
+PASS [Embryologist] an added row starts empty too, not as a copy of the row above (step 20a)
+PASS [Embryologist] a degenerate embryo cannot be chosen as transferable on the form (DEC-113 proposed)
+PASS [Embryologist] records the two embryos from the form (FR3.4)
+PASS [Embryologist] each embryo carries the batch's OPU session, donor, sire and OPU date, fresh, as entered (FR3.4, BR3.4)
+PASS [Embryologist] a look at an embryo starts with no day, stage or grade chosen (step 20a)
+PASS [Embryologist] a look without its day is not recorded, and the form says why (step 20a)
+PASS [Embryologist] a look with its day and stage is recorded, the grade left blank as entered (step 20a)
+PASS [Embryologist] the look's day does not fit the IVF date: kept, and flagged on the timeline (FR3.14)
+PASS [Embryologist] reads the worklist without the inseminations part, which this role does not read (FR4.12)
+PASS [Veterinarian] signs in and lands on the dashboard
+PASS [Veterinarian] the home is today in the field, with no laboratory in the menu (FR7.11, DEC-82)
+PASS [Veterinarian] the home shows the overdue checks as the server counts them, and opens them (FR7.11, FR4.21)
+PASS [Veterinarian] what is typed on a form is kept on this computer before it is saved (USE-12)
+PASS [Veterinarian] leaving the form with changes not saved asks first, and staying keeps what was typed (USE-12)
+PASS [Veterinarian] opened again, the form offers the draft and restores it when asked, never by itself (USE-12)
+PASS [Veterinarian] signing out is not held up by the form, and removes every draft (USE-12)
+PASS [Veterinarian] is told the ET number is required (FR2.3)
+PASS [Veterinarian] finds the lab's Transferable embryo in the list (FR4.3)
+PASS [Veterinarian] the CL box takes 10.25 mm and refuses 10.255 (DR-1)
+PASS [Veterinarian] before saving, the form names BCS and heat day as not recorded (step 20a)
+PASS [Veterinarian] once heat day is entered, the note names BCS only (step 20a)
+PASS [Veterinarian] saves the transfer
+PASS [Veterinarian] a saved form leaves no draft behind and asks nothing on leaving (USE-12)
+PASS [Veterinarian] the embryo is now Transferred (FR4.6)
+PASS [Veterinarian] an imported transfer's BCS of 3.25 is shown as recorded, and the edit form accepts it (step 20a, DR-2)
+PASS [Veterinarian] an imported frozen embryo transferred 9 days after its OPU is flagged on its page, not changed (FR3.14)
+PASS [Veterinarian] the status form chooses nothing in advance (FR2.27)
+PASS [Veterinarian] records her as sold or moved, with the date and reason, and keeps the change (FR2.27)
+PASS [Veterinarian] a transfer to her today is refused, naming her status (FR2.27)
+PASS [Veterinarian] the transfer form does not offer her (FR2.27)
+PASS [Veterinarian] on natural heat the transfer form asks for the observed estrus date (FR4.27)
+PASS [Veterinarian] the cow's protocol step is on the worklist (FR4.33)
+PASS [Veterinarian] the step is recorded on her cycle and shows as done (FR4.33)
+PASS [Veterinarian] the transfers list narrows to implausible timing, each row marked Timing (FR3.14)
+PASS [Veterinarian] the estimate opened from it shows BCS 3.25, the value it would send, not 3.3 (step 20a)
+PASS [Veterinarian] the transfer's page names it by its ET number
+PASS [Veterinarian] the page offers the pregnancy estimate (FR5.6)
+PASS [Veterinarian] the estimate opens filled from the transfer (FR5.6)
+PASS [Veterinarian] before any estimate, the page states the model's own verdict from its record (AIG-8, AIG-2)
+PASS [Veterinarian] the estimate is stored against the transfer (FR5.5)
+PASS [Veterinarian] no interval is invented (FR5.8)
+PASS [Veterinarian] the inputs not entered are listed (FR5.22)
+PASS [Veterinarian] the factors name this case's inputs with its values (FR5.9)
+PASS [Veterinarian] the model's limits are stated beside the number
+PASS [Veterinarian] the estimate itself is marked experimental, and its band's thresholds are said to be proposed (AIG-8, OI-7)
+PASS [Veterinarian] an estimate cannot become the one that counts after its transfer, and the screen says why (FR5.21)
+PASS [Veterinarian] marks the estimate for today's transfer as the one that counts (FR5.21)
+PASS [Veterinarian] records a recipient sold before her check as lost to follow-up, not Open (FR4.20)
+PASS [Veterinarian] a check dated before the transfer is refused, with the reason (FR4.13)
+PASS [Veterinarian] records the check, dated today, as Pregnant
+PASS [Veterinarian] the follow-up lists the check once, though the transfer's PC1 field holds it too
+PASS [Veterinarian] the worklist lists the transfer just found pregnant for its second check, with no invented deadline (FR4.12)
+PASS [Veterinarian] and the inseminations awaiting a check, kept apart from the transfers (FR4.12)
+PASS [Veterinarian] moving a recorded ET date asks why, and saves it with the reason (FR2.46)
+PASS [Veterinarian] the transfer's page lists the correction, old and new date, and why (FR2.46)
+PASS [Veterinarian] the transfer's page shows its stored estimate with the model's verdict (AIG-8)
+PASS [Veterinarian] the case history lists the transfer, then the check just recorded (FR2.5)
+PASS [Veterinarian] a veterinarian sees the case's OPU in its history with no link into the lab (FR2.5, DEC-82)
+PASS [Veterinarian] a save over someone else's newer save is refused, saying who changed it and when (REL-8)
+PASS [Veterinarian] the other person's change stands
+PASS [Veterinarian] the transfer form offers the frozen embryo for its thaw, not for the transfer (BR3.20)
+PASS [Veterinarian] records the thaw, and the thawed embryo is chosen for the transfer (FR3.20)
+PASS [Veterinarian] the embryo left its straw, which is free again; the thaw names where it came from (FR3.16)
+PASS [Veterinarian] cannot give the pregnant recipient another embryo, and is told which transfer holds her (FR4.15)
+PASS [Veterinarian] records an insemination, which then waits for its check (FR4.30, FR4.34)
+PASS [Veterinarian] records its check; the insemination rate stands apart, with its counts (FR4.32, FR7.29)
+PASS [Veterinarian] reserves the lab's embryo for a recipient's planned transfer; the embryo is held for her (FR4.19)
+PASS [Veterinarian] the transfer form names her plan and chooses its embryo (FR4.19)
+PASS [Veterinarian] saving her transfer carries the plan out, with the transfer it became (FR4.19)
+PASS [Veterinarian] cancels a plan with its reason; the fresh embryo returns to stock (FR4.19)
+PASS [Veterinarian] ends a treatment cycle as not transferred, with the reason; it is not left open (FR4.29)
+PASS [Veterinarian] the transfer form warns that the recipient was evaluated Not Recommended (FR4.18)
+PASS [Veterinarian] saving asks why the transfer goes ahead, and keeps the reason with the transfer (FR4.18)
+PASS [Veterinarian] the transfer's page shows the override and its reason (FR4.18)
+PASS [Veterinarian] reads an imported order's progress: no delivered count without its definition, no terms, no edit (FR2.56, FR2.58)
+PASS [Veterinarian] no other request was refused
+PASS [Administrator] signs in and lands on the dashboard
+PASS [Administrator] the home is the programme today, and the menu holds every team's work and the administration (FR7.11, FR1.17)
+PASS [Administrator] the pregnancy rate shows its sample, never a bare figure (FR7.7)
+PASS [Administrator] the trends key their incomplete periods (FR7.22)
+PASS [Administrator] the gallery shows 'No result yet' apart from 'Not pregnant' (FR7.22)
+PASS [Administrator] the funnel says live births are recorded outcomes only, with no percentage (FR4.9)
+PASS [Administrator] an undated loss reads 'date not recorded' with the register's words (FR4.9, DR-31)
+PASS [Administrator] the case history runs from the OPU, linked to its session, to the undated loss listed last (FR2.5, BR2.5)
+PASS [Administrator] the funnel never exceeds 100% of the stage before (FR7.3)
+PASS [Administrator] this month, with a transfer awaiting its check, is marked incomplete (FR7.22)
+PASS [Administrator] lists the clients by name, linked from their transfers (FR2.51)
+PASS [Administrator] acknowledges an Open QC alert and assigns it to the lab (FR8.6)
+PASS [Administrator] resolves it, saying how; the alert shows who resolved it and how (FR8.6)
+PASS [Administrator] records the vet team's answer to an open question (FR2.48)
+PASS [Administrator] closes it with the action taken; the flag says who closed it and what was done (FR2.48)
+PASS [Administrator] sees the users, including the QA accounts
+PASS [Administrator] exports the transfers, and the screen gives the file's own row count (FR10.7)
+PASS [Administrator] the file, saved in the run's own folder, says what it holds and how many rows (FR10.7)
+PASS [Administrator] no request was refused
+PASS [Administrator] records an order on screen, with what counts as delivered (FR2.53, DEC-108)
+PASS [Administrator] links the veterinarian's transfer by ET number; pregnant before day 83, it awaits the check that delivers it (FR2.55, FR2.56)
+PASS [Administrator] refuses to complete the order with nothing delivered, and says so (§3.12.9)
+PASS [Administrator] downloads the order's client report as CSV: as of when, its progress, the linked transfer (FR10.14)
+PASS [Administrator] and as a PDF (FR10.14)
+PASS [Administrator] the client's page keeps both reports, as produced, with who and when (FR10.15)
+PASS [Administrator] records that the report was sent, to whom (FR10.15)
+PASS [Administrator] downloads that report again exactly as produced (FR10.15)
+PASS [Administrator] Settings lists every configurable value with its value and who changes it, and the changes recorded (MAINT-8)
+PASS [Administrator] a synthetic import says so on its batch and in the history, and its rows stay in staging (FR7.26)
+PASS [Administrator] the import reads the declared date format, flags the near-duplicate tag, names what it would create, and waits for the tag to be confirmed (FR2.34, FR2.30, FR2.44)
+PASS [Researcher] signs in and lands on the dashboard
+PASS [Researcher] the home gives the first-check rate with its counts and 95% interval, as the server computed it (FR7.11, FR7.7)
+PASS [Researcher] the menu reads records and offers no writing screen (FR1.17)
+PASS [Researcher] the literature assistant declines a question about one animal and points to the pregnancy estimate (FR9.13)
+PASS [Researcher] a dose question is answered from the 60 papers' passages, with the notice that it is not a prescription (FR9.10, FR9.14)
+PASS [Researcher] reads the analytics
+PASS [Researcher] donor production counts a pooled session for each donor and says so (FR3.9, DEC-94)
+PASS [Researcher] reads the transfer but is offered no edit and no estimate (reads all, changes none)
+PASS [Researcher] reads ET 150's CL size to 0.01 mm, as recorded (DR-1)
+PASS [Researcher] no request was refused
+PASS [Viewer] anyone sees the programme's first-check rate with the counts behind it, on the results page (FR7.30)
+PASS [Viewer] signs in and lands on the welcome page, not the staff screens (SEC-17)
+PASS [Viewer] is sent back from the transfer records
+PASS [Viewer] sees the programme's results, the retained rate included, with their counts (FR7.31)
+PASS [Viewer] narrows them to one breed; a group too small to show says so instead of a number (FR7.31, FR7.32)
+PASS [Viewer] sends a consultation request and sees it open (FR1.25)
+PASS [Viewer] an administrator sees who asked on the Consultations tab and marks it handled; the viewer sees Handled
+PASS [No model installed] the estimate screen says no trained model is installed (FR5.26)
+PASS [No model installed] and offers no estimate
+PASS [Invitation] the administrator gets a link to send, shown once
+PASS [Invitation] the invitation is listed as waiting
+PASS [Invitation] the link, opened signed out, names the role and the email
+PASS [Invitation] a short password is refused (FR1.9)
+PASS [Invitation] the account is created
+PASS [Invitation] the new veterinarian signs in at once
+PASS [Invitation] the link does not work a second time
+NOT RUN [Idle sign-out] Idle sign-out: the app runs with a 30-minute idle period; start it with -IdleTimeoutMinutes 2 to check it
+PASS [Sign-in throttling] the eleventh wrong attempt in a minute is refused
+PASS [Sign-in throttling] the screen says how long to wait
+
+153 of 153 steps passed. Report: e2e/out/journeys/report.md
+Not run: Idle sign-out: the app runs with a 30-minute idle period; start it with -IdleTimeoutMinutes 2 to check it
+exit 0
