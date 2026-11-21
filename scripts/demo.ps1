@@ -16,9 +16,9 @@ be stopped first. The literature model (about 1.3 GB) downloads on the first `up
 A backup (SRS REL-6; DEC-107 step 17) is a pg_dump of the demo database, a copy of its uploads folder and a manifest:
 when, which commit, the migration, the dump's SHA-256 and the number of rows in the main tables. A restore refuses a dump
 whose SHA-256 differs from its manifest, and fails if the restored tables do not hold the manifest's counts. The
-rehearsal (docs/DEMO_SCRIPT.md) is: backup, scripts/demo_rehearsal.py, restore. The screens store no image file (a
-grader's answer is a database row), so the uploads folder is empty in the demo; POST /grade/upload, which no screen
-calls, writes outside it (docs/DEPLOYMENT.md §4).
+rehearsal (docs/DEMO_SCRIPT.md) is: backup, scripts/demo_rehearsal.py, restore. Every graded image is kept in the
+uploads volume (SRS FR6.9; OVULITE_UPLOADS_DIR in docker-compose.demo.yml), so a backup copies it and a restore
+puts it back.
 #>
 param(
     [ValidateSet("up", "reset", "down", "status", "backup", "restore")][string]$Action = "up",

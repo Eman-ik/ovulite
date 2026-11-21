@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.0, 19 November 2026 |
+| **Version** | 1.1, 21 November 2026 |
 | **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release `v0.6.0`. Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -17,7 +17,7 @@
    transfers again, adds one login per role and loads the 60 papers. It takes about ten minutes; the literature model
    (1.3 GB) is kept.
 3. **Take a backup:** `scripts\demo.ps1 backup`. It writes `backups\demo\<time>\`: the database dump, the uploads
-   folder (empty: the screens store no image file) and a manifest (when, which commit, the migration, the dump's
+   folder (the graded images, kept since Phase 2 step 28) and a manifest (when, which commit, the migration, the dump's
    SHA-256, the rows in 18 tables).
 4. **Rehearse:** `backend\venv\Scripts\python.exe scripts\demo_rehearsal.py` does, as each role, what sections 3 to 8
    show and says pass or FAIL for each step. It writes records (a session, a batch, two embryos, a recipient, a
