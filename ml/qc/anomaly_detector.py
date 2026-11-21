@@ -21,6 +21,7 @@ from .config import (
     IFOREST_N_ESTIMATORS,
     SEED,
 )
+from ml.model_inputs import check_training_inputs
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +56,7 @@ def train_isolation_forest(
         n_jobs=-1,
     )
 
+    check_training_inputs("qc_isolation_forest", X.columns)  # SRS AIG-10
     model.fit(X)
 
     # Score all samples

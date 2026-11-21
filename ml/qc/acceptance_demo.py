@@ -165,6 +165,9 @@ def main() -> int:
         inject_synthetic_anomalies(load_et_data())[0]
     )
     truth_keys = {(g["technician"], g["period"]) for g in ground_truth}
+    from ml.model_inputs import check_training_inputs
+
+    check_training_inputs("qc_isolation_forest", X_inj.columns)  # SRS AIG-10
     for contamination in (IFOREST_CONTAMINATION, 0.2, 0.3, 0.42):
         model = IsolationForest(
             contamination=contamination,

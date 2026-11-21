@@ -45,6 +45,7 @@ from ml.config import (
     TARGET_COL,
 )
 from ml.features import build_feature_matrix
+from ml.model_inputs import check_training_inputs
 from ml.split import get_group_kfold_splits, temporal_split
 
 TIME_FEATURES = ["et_month_number", "et_quarter", "et_dayofweek"]
@@ -214,7 +215,9 @@ def run_experiment(csv_path: str | None = None, config: ExperimentConfig | None 
     if folds < 2:
         raise ValueError("At least two distinct donor groups are required for grouped validation")
     splits = get_group_kfold_splits(train, folds)
-    feature_columns = NUMERIC_FEATURES + TIME_FEATURES + CATEGORICAL_FEATURES
+    # SRS AIG-10: no other model's output among the inputs.
+    feature_columns = check_training_inputs("pregnancy_experiment",
+                                            NUMERIC_FEATURES + TIME_FEATURES + CATEGORICAL_FEATURES)
     X_train, y_train = train[feature_columns], train[TARGET_COL].to_numpy(int)
     X_holdout, y_holdout = holdout[feature_columns], holdout[TARGET_COL].to_numpy(int)
 

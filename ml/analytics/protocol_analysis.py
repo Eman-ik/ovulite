@@ -13,6 +13,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import LabelEncoder
 
 from ml.analytics.config import MIN_SAMPLES_PROTOCOL, SEED
+from ml.model_inputs import check_training_inputs
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +82,7 @@ def protocol_logistic_regression(df: pd.DataFrame) -> dict:
         C=1.0, penalty="l2", class_weight="balanced",
         solver="lbfgs", max_iter=1000, random_state=SEED
     )
+    check_training_inputs("protocol_logistic_regression", X.columns)  # SRS AIG-10
     model.fit(X, y)
 
     coefs = dict(zip(X.columns, model.coef_[0]))
@@ -117,6 +119,7 @@ def protocol_shap_importance(df: pd.DataFrame) -> dict:
         C=1.0, class_weight="balanced", solver="lbfgs",
         max_iter=1000, random_state=SEED
     )
+    check_training_inputs("protocol_importance", X.columns)  # SRS AIG-10
     model.fit(X, y)
 
     # Permutation importance

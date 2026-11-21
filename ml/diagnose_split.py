@@ -49,6 +49,7 @@ from sklearn.model_selection import GroupKFold  # noqa: E402
 
 from ml.config import SEED, TARGET_COL  # noqa: E402
 from ml.features import build_feature_matrix, preprocess_for_model  # noqa: E402
+from ml.model_inputs import check_training_inputs  # noqa: E402
 
 REGIME_CUTOFF = pd.Timestamp("2025-12-01")
 
@@ -137,7 +138,8 @@ def main() -> None:
         print(f"  {name:<14} n={len(part):>4}  pregnancy_rate={rate:6.1%}  donors={part['donor_tag'].nunique()}")
 
     # Constant columns cannot contribute; naming them explains part of the result.
-    feature_cols = [c for c in df.columns if c not in (TARGET_COL, "et_date", "donor_tag")]
+    feature_cols = check_training_inputs(  # SRS AIG-10
+        "split_diagnosis", [c for c in df.columns if c not in (TARGET_COL, "et_date", "donor_tag")])
     constant = [c for c in feature_cols if df[c].nunique(dropna=True) <= 1]
     print(f"\n  features: {len(feature_cols)}   constant (contribute nothing): {constant or 'none'}")
 

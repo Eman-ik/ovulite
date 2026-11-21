@@ -61,6 +61,7 @@ from .real_labels import (
     morphometric_columns,
     stratified_split,
 )
+from ml.model_inputs import check_training_inputs
 
 ARTIFACT_ROOT = PROJECT_ROOT / "ml" / "artifacts" / "grading"
 CNN_BASELINE = {"accuracy": 0.5417, "macro_f1": 0.4753, "grade2_recall": 0.1923}
@@ -153,6 +154,7 @@ def main() -> None:
     else:
         morph = load_morphometrics()
         features = morphometric_columns()
+    check_training_inputs("tabular_grading", features)  # SRS AIG-10
     data = labels.merge(morph, on="figure_name", how="inner", validate="one_to_one")
 
     # Identical split to the CNN arms, so the comparison is like for like.

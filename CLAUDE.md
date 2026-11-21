@@ -295,6 +295,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   lists every value of SRS Appendix F, each read from the constant or setting the code uses; a test holds it equal
   to Appendix F. A new configurable value goes into both. The start of the app records any change
   (`configuration_snapshots`); Settings shows the list to administrators. Nothing sets a value on screen.
+- **Training inputs (AIG-10, Phase 2 step 29).** Every script that fits a model calls
+  `ml/model_inputs.py` `check_training_inputs(model, columns)` first: another model's output (named in
+  `MODEL_OUTPUTS`) is refused unless `VALIDATED` lists the combination with its outcome evaluation (none does).
+  `ml/tests/test_model_inputs.py` fails on a fitting script without the call and on a new column of
+  `predictions`, `embryo_ai_assessments` or `anomalies` not named an output or not.
 - **Grading results (FR6.9, Phase 2 step 28, migration 043, DEC-127).** Every grading route keeps its answer
   through `app/services/grading_record.py` (`keep_image`, `record`): model version, SHA-256 of the measured bytes,
   the stored copy (`image_id`), user, time; `ck_embryo_ai_provenance` refuses a row without them. Images go to

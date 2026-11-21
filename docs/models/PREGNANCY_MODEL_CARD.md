@@ -5,7 +5,7 @@
 | **Status** | Current. What the pregnancy model is, what it was trained on, and how well it does. |
 | **Model version** | `v20261018_023917`, trained 18 October 2026 (seed 42) |
 | **Source of these figures** | `ml/artifacts/v20261018_023917/metadata.json` and `MODEL_COMPARISON.md`. The model files are ignored by git, so a clean copy of the repository has neither the model nor these files (PLAN 6.1) |
-| **Updated** | 9 November 2026. Replace this card whenever a new version is approved to serve (FR5.23) |
+| **Updated** | 21 November 2026 (inputs: no other model's output, AIG-10). Replace this card whenever a new version is approved to serve (FR5.23) |
 
 ## The short version
 
@@ -71,4 +71,6 @@ them as reasons.
 
 It is trained from the database's records, checked with shuffled labels (it must fall to chance), reported with
 ROC-AUC, PR-AUC, Brier score and calibration on a holdout like the data it will see, recorded in the model registry
-(FR5.23), and approved by the owner.
+(FR5.23), and approved by the owner. Its inputs are records, never another model's output (SRS AIG-10): the
+training refuses any column where an estimate, a grader's answer or a quality-control score is kept
+(`ml/model_inputs.py`); its `embryo_grade` is the embryologist's, which the grader never writes (DEC-112).

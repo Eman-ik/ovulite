@@ -42,6 +42,7 @@ from ml.config import (
 )
 from ml.features import build_feature_matrix, preprocess_for_model
 from ml.split import get_group_kfold_splits, split_summary, temporal_split
+from ml.model_inputs import check_training_inputs
 
 logger = logging.getLogger(__name__)
 
@@ -345,6 +346,7 @@ def run_full_pipeline(csv_path: str | None = None, version: str | None = None) -
 
     # ── 3. Preprocessing ──
     X_train, y_train, feature_names, encoder_map = preprocess_for_model(train_df, fit=True)
+    check_training_inputs("pregnancy_pipeline", feature_names)  # SRS AIG-10
     X_test, y_test, _, _ = preprocess_for_model(holdout_df, fit=False, encoder_map=encoder_map)
     logger.info("Features: %d numeric+categorical → %d after encoding", len(df.columns), len(feature_names))
 

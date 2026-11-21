@@ -54,6 +54,7 @@ from sklearn.svm import SVC
 from .config import PROJECT_ROOT, SEED
 from .morphometrics import FEATURE_NAMES, extract_features
 from .real_labels import load_labeled_images, stratified_split
+from ml.model_inputs import check_training_inputs
 
 CARD_DIR = PROJECT_ROOT / "docs" / "dataset" / "external" / "rocha2017_bovine_blastocyst"
 ARTIFACT_DIR = PROJECT_ROOT / "ml" / "artifacts" / "grading" / "option_a_v1"
@@ -128,6 +129,7 @@ def main() -> None:
     fit_idx = data.index[data["figure_name"].isin(set(pd.concat([train_df, val_df])["figure_name"]))].to_numpy()
     test_idx = data.index[data["figure_name"].isin(set(test_df["figure_name"]))].to_numpy()
     assert len(fit_idx) == 407 and len(test_idx) == 72 and not set(fit_idx) & set(test_idx)
+    check_training_inputs("option_a_grader", FEATURE_NAMES)  # SRS AIG-10
     X = np.nan_to_num(data[list(FEATURE_NAMES)].to_numpy(dtype=float))
     y = data["grade_class"].to_numpy()
     Xf, yf, poor_f = X[fit_idx], y[fit_idx], (y[fit_idx] == POOR)
