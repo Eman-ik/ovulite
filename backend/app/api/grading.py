@@ -38,7 +38,6 @@ from app.services.grader_scope import refuse_if_outside
 from app.schemas.grading import (
     EmbryoAIAssessmentResponse,
     EmbryoGradeComparison,
-    GradePredictionResponse,
     GradePredictionWithHeatmapResponse,
     GradingModelInfo,
     ImageUploadResponse,

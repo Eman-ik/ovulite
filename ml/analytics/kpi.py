@@ -7,7 +7,6 @@ and time-series trends.
 import logging
 from datetime import date, timedelta
 
-import numpy as np
 import pandas as pd
 
 from ml.analytics.config import PC1_RESULTS_ARRIVE_WITHIN_DAYS

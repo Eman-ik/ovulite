@@ -78,6 +78,12 @@ __all__ = [
     "PreviousTag",
     "ControlledListItem",
     "ReportedFigure",
+    # Registered with the mapper by being imported here; exported so the import is not mistaken for unused.
+    "LiteratureChunk",
+    "CaseMetadata",
+    "CaseAudit",
+    "EmbryoIdentifier",
+    "IntakeRevision",
     "StorageLocation",
     "OPUSession",
     "OPUSessionDonor",

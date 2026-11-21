@@ -4,7 +4,6 @@ Anyone could register and, at once, read every transfer through the API, includi
 (2026-11-01): sign-ups wait for an administrator's approval and can do nothing until then. The same holds for a first
 Google sign-in and for the demo Google login.
 """
-import pytest
 
 from app.models import AuditEvent
 from app.models.user import User

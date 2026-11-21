@@ -1,6 +1,6 @@
 """Pydantic schemas for Analytics API (Phase 5)."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 # ── KPIs ─────────────────────────────────────────────────

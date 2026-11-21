@@ -9,7 +9,7 @@ import pytest
 from decimal import Decimal
 from pydantic import ValidationError
 
-from app.schemas.et_transfer import ETTransferCreate, ETTransferBase
+from app.schemas.et_transfer import ETTransferBase
 
 
 @pytest.mark.unit

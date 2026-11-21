@@ -15,7 +15,7 @@ from app.schemas.protocol_log import ProtocolLogCreate, ProtocolLogResponse, Pro
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
-from app.services.voiding import VOID_REASON, refuse_while_used, void
+from app.services.voiding import VOID_REASON, void
 
 router = APIRouter()
 

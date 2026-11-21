@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import DATA_CSV, MIN_MONTHLY_RECORDS, MIN_TECH_TRANSFERS, SEED
+from .config import DATA_CSV, MIN_MONTHLY_RECORDS, MIN_TECH_TRANSFERS
 
 logger = logging.getLogger(__name__)
 

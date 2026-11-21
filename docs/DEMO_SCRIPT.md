@@ -3,21 +3,20 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.3, 21 November 2026 |
-| **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release `v0.6.0`. Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
+| **Version** | 1.4, 21 November 2026 |
+| **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release `v0.7.0` (frozen, DEC-129). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
 ---
 
 ## 1. Before the day
 
-1. **Close the development servers** (ports 8000 and 5174) and start Docker Desktop. `scripts\demo.ps1 up` refuses to
-   start while another program holds either port.
-2. **Start from a clean demo:** `scripts\demo.ps1 reset` wipes the demo database and its uploads, imports the 931
-   transfers again, adds one login per role and loads the 60 papers. It takes about ten minutes; the literature model
-   (1.3 GB) is kept.
-   The freeze (21 November, release 0.7.0) left the demo clean, with its backup `backups\demo\2026-11-21_123832` (migration 044):
-   if anything was entered since, restore that backup instead of a reset (0.2 minutes).
+1. **Close the development servers** (ports 8000 and 5174) and start Docker Desktop, then `scripts\demo.ps1 start`.
+   It starts the demo's containers as they were built (release 0.7.0, migration 044) and says the release; it
+   refuses while another program holds either port. **Never `up` or `reset` before the demo:** both build the images
+   from the code checked out now and migrate the demo database to it, so they refuse unless given `-Build`.
+2. **Start from a clean demo:** restore the freeze's backup, `scripts\demo.ps1 restore -From
+   backups\demo\2026-11-21_123832` (0.2 minutes): the demo as it was rehearsed, 36 of 36.
 3. **Take a backup:** `scripts\demo.ps1 backup`. It writes `backups\demo\<time>\`: the database dump, the uploads
    folder (the graded images, kept since Phase 2 step 28) and a manifest (when, which commit, the migration, the dump's
    SHA-256, the rows in 18 tables).
@@ -136,11 +135,11 @@ can help. [STATUS.md](STATUS.md) lists every requirement.
 
 | What you see | What to do |
 |---|---|
-| `demo.ps1 up` says a port is in use | Close the development servers (port 8000 or 5174), then run it again |
-| "Network Error" on every page | The backend is starting or stopped: `scripts\demo.ps1 status`, then `up` |
+| `demo.ps1 start` says a port is in use | Close the development servers (port 8000 or 5174), then run it again |
+| "Network Error" on every page | The backend is starting or stopped: `scripts\demo.ps1 status`, then `start` |
 | A literature answer takes long | The local model needs about a minute on this laptop; it stops at 120 seconds and says so |
 | A record from the rehearsal is still there (ET 900000 or above, `REHEARSAL-…`, `DEMO-IMPORT-1`) | `scripts\demo.ps1 restore -From backups\demo\<time>` |
-| Anything else | `scripts\demo.ps1 restore` from the morning's backup, or `reset` (about ten minutes) |
+| Anything else | `scripts\demo.ps1 restore` from the morning's backup, or the freeze's backup (`backups\demo\2026-11-21_123832`); never `reset` before the demo (it builds today's code) |
 
 ## 11. After the demo
 

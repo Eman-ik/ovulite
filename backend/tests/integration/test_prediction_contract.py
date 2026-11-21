@@ -10,7 +10,6 @@ do (0.112-0.238 across 225 real predictions), and pinning that would encode the
 current model's weakness as a requirement.
 """
 
-from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import pytest

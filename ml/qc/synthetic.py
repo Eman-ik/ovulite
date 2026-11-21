@@ -41,7 +41,6 @@ def inject_synthetic_anomalies(
     ground_truth = []
 
     # Get reference statistics
-    global_preg_rate = df["pregnant"].mean()
     global_cl_mean = df["cl_measure_mm"].mean()
     global_cl_std = df["cl_measure_mm"].std()
 

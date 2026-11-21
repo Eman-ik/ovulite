@@ -11,7 +11,6 @@ SimCLR self-supervised pretraining module for the 482 unlabeled images.
 """
 
 import logging
-from pathlib import Path
 
 import numpy as np
 

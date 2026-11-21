@@ -4,7 +4,6 @@ Aligned to current API contracts.
 """
 
 import uuid
-from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient

@@ -9,7 +9,7 @@ Implements the split strategy from REQUIREMENTS §3.2:
 import pandas as pd
 from sklearn.model_selection import GroupKFold
 
-from ml.config import GROUP_COL, HOLDOUT_CUTOFF, N_FOLDS, SEED
+from ml.config import GROUP_COL, HOLDOUT_CUTOFF, N_FOLDS
 
 
 def temporal_split(

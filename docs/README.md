@@ -22,9 +22,9 @@ in every document it affects, at the same time, and recorded in the [change log]
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.12, 21 November 2026) |
 | [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.19, 21 November 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (21 November 2026) |
-| [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.15, 21 November 2026) |
+| [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.16, 21 November 2026) |
 | [evidence/v0.7.0/EVIDENCE.md](evidence/v0.7.0/EVIDENCE.md) | Release 0.7.0: every test it was put through on 21 November, on the demo stack and the QA app, each result and its log | Current (21 November 2026) |
-| [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | The final demo, role by role: what to show, in what order, what to say and what not to claim; preparing, rehearsing and restoring it | Current (v1.3, 21 November 2026) |
+| [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | The final demo, role by role: what to show, in what order, what to say and what not to claim; preparing, rehearsing and restoring it | Current (v1.4, 21 November 2026) |
 | [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.43, 21 November 2026) |
 | [CANONICAL_ET_DICTIONARY.md](CANONICAL_ET_DICTIONARY.md) | The standard 58-field embryo-transfer record | Current. Generated from the code by `backend/scripts/export_canonical_dictionary.py`; do not edit by hand. |
 
@@ -160,6 +160,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-21 | The demo stays on release 0.7.0: `demo.ps1 start` starts it as built; `up` and `reset` refuse without `-Build`, since they build today's code and migrate the demo database | DEC-129 | DEMO_SCRIPT 1.4, RUNNING 1.16, `CLAUDE.md` | — |
 | 2026-11-21 | Phase 4b: data managers, the farms register, reported figures, every import question a review flag, needs review on lab records, voided records listed, upload limits, one validation for every entry path; migration 046 | SRS FR2.18, FR2.26, FR2.31, FR2.33, FR2.45 to FR2.50, REL-4, REL-10, SEC-5, SEC-8; DEC-131 | STATUS 1.74, TEST_PLAN 1.48, SRS 2.14, PLAN 1.79, DECISIONS 1.58, ARCHITECTURE 1.39, CHECKING 1.43, DATA_PROTECTION 1.19, `CLAUDE.md` | FR2.47's training (Phase 6) |
 | 2026-11-21 | Phase 4a: one account per address, notes on approvals, donors by farm, earlier tags, culture media and semen supplier lists, finding and filtering cases, heat observed Unknown; migration 045 | SRS FR1.11, FR1.14, FR1.18, FR2.1, FR2.7, FR2.8, FR2.12, FR2.16; DEC-130 | STATUS 1.73, TEST_PLAN 1.47, PLAN 1.78, DECISIONS 1.57, ARCHITECTURE 1.38, CHECKING 1.42, DATA_PROTECTION 1.18, RUNNING 1.15, `CLAUDE.md` | FR2.12's farms (Phase 4b, FR2.33) |
 | 2026-11-21 | The plan to 30 November covers everything in this release: 69 Must, 78 Should, 8 Could | DEC-129 | PLAN 1.77, DECISIONS 1.56 | — |

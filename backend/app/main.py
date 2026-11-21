@@ -1,5 +1,4 @@
 import logging
-import os
 import re
 import time
 import uuid
@@ -7,12 +6,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import create_engine, inspect
-from app.models import user
+from sqlalchemy import inspect
+from app.models import user  # noqa: F401  (the account model, registered before the app)
 from app.models.organization import Organization
-from app.models.user import User
 from app.version import VERSION
-from sqlalchemy.orm import sessionmaker
 from app.api.auth import router as auth_router
 from app.api.auth import ensure_default_admin, ensure_default_organization
 from app.api.analytics import router as analytics_router

@@ -86,7 +86,7 @@ def multipart(field: str, filename: str, content: bytes, mime: str) -> tuple[byt
 def main() -> int:
     global role
     if not ENV_FILE.exists():
-        print("No .env.demo: start the demo stack first (scripts\\demo.ps1 up).")
+        print("No .env.demo: start the demo stack first (scripts\\demo.ps1 start).")
         return 1
     env = dict(line.split("=", 1) for line in ENV_FILE.read_text().splitlines() if "=" in line and not line.startswith("#"))
     staff, admin_password = env["DEMO_STAFF_PASSWORD"].strip(), env["DEMO_ADMIN_PASSWORD"].strip()

@@ -10,7 +10,6 @@ Handles:
 
 from pathlib import Path
 
-import numpy as np
 
 try:
     import torch

@@ -7,7 +7,6 @@ Two-stage training (REQUIREMENTS §4.2):
 
 import json
 import logging
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -19,7 +18,7 @@ try:
     import torch
     import torch.nn as nn
     import torch.optim as optim
-    from torch.utils.data import DataLoader, random_split
+    from torch.utils.data import DataLoader
 
     HAS_TORCH = True
 except ImportError:

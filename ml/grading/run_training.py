@@ -31,7 +31,7 @@ def main():
         format="%(asctime)s | %(name)s | %(levelname)s | %(message)s",
     )
 
-    from ml.grading.config import ARTIFACTS_DIR, IMAGE_DIR
+    from ml.grading.config import IMAGE_DIR
     from ml.grading.train import run_full_pipeline, train_grading, train_simclr
 
     csv_path = Path(args.csv) if args.csv else None

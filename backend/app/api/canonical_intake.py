@@ -10,13 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_data_manager, require_role
 from app.database import get_db
-from app.models.donor import Donor
-from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
 from app.models.intake_batch import IntakeBatch, TransferProvenance
 from app.models.organization import Organization
-from app.models.recipient import Recipient
-from app.models.sire import Sire
 from app.models.user import User
 from app.models.intake_governance import EmbryoIdentifier, IntakeRevision
 from app.services.canonical_intake import CanonicalET, read_csv, validate_csv

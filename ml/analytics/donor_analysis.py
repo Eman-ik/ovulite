@@ -5,7 +5,6 @@ Per-donor success rates, trends over time, and breed-level statistics.
 
 import logging
 
-import numpy as np
 import pandas as pd
 
 from ml.analytics.config import MIN_SAMPLES_DONOR

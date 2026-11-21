@@ -1,8 +1,9 @@
 <#
 The demo stack in Docker on this laptop (docker-compose.demo.yml; DEC-107).
 
-    scripts\demo.ps1 up       # build, start, import the datasets once, add one login per role
-    scripts\demo.ps1 reset    # back to a clean demo: wipe the demo database and uploads, then up
+    scripts\demo.ps1 start    # start the demo as it was built: its containers, nothing rebuilt or migrated
+    scripts\demo.ps1 up -Build     # build images from the code checked out now, start, import once, add logins
+    scripts\demo.ps1 reset -Build  # back to a clean demo: wipe the demo database and uploads, then up -Build
     scripts\demo.ps1 down     # stop it (the data stays)
     scripts\demo.ps1 status
     scripts\demo.ps1 backup   # the database and the uploads folder, into backups\demo\<time>\ (git-ignored)
@@ -13,6 +14,10 @@ demo_lab, demo_vet, demo_research and demo_viewer: the administrator's password 
 others' DEMO_STAFF_PASSWORD. The app is at http://localhost:5174. The development servers (ports 8000 and 5174) must
 be stopped first. The literature model (about 1.3 GB) downloads on the first `up` and survives a reset.
 
+`up` and `reset` build the images from the code checked out now, and the backend migrates the demo database to it
+when it starts: they need -Build, so that the frozen demo (release 0.7.0, DEC-129) is never rebuilt by accident.
+`start` starts the containers already made, with their release and their time zone.
+
 A backup (SRS REL-6; DEC-107 step 17) is a pg_dump of the demo database, a copy of its uploads folder and a manifest:
 when, which commit, the migration, the dump's SHA-256 and the number of rows in the main tables. A restore refuses a dump
 whose SHA-256 differs from its manifest, and fails if the restored tables do not hold the manifest's counts. The
@@ -21,8 +26,10 @@ uploads volume (SRS FR6.9; OVULITE_UPLOADS_DIR in docker-compose.demo.yml), so a
 puts it back.
 #>
 param(
-    [ValidateSet("up", "reset", "down", "status", "backup", "restore")][string]$Action = "up",
-    [string]$From
+    [ValidateSet("start", "up", "reset", "down", "status", "backup", "restore")][string]$Action = "start",
+    [string]$From,
+    # up and reset build from the code checked out now; without this switch they refuse (the demo is frozen).
+    [switch]$Build
 )
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
@@ -212,7 +219,21 @@ if (-not (Test-Path $EnvFile)) {
 }
 
 switch ($Action) {
+    "start" {
+        # The demo as it was built: the existing containers, never a new image or a migration (DEC-129).
+        Assert-Docker
+        Assert-PortsFree
+        Invoke-Compose start
+        Wait-Backend
+        $health = Invoke-RestMethod "http://127.0.0.1:8000/health" -TimeoutSec 10
+        Write-Host ""
+        Write-Host "Ovulite demo, release $($health.version), as built: http://localhost:5174"
+    }
     "up" {
+        if (-not $Build) {
+            throw "up builds the images from the code checked out now and migrates the demo database to it. The demo " +
+                "is frozen: use scripts\demo.ps1 start. To build anyway: scripts\demo.ps1 up -Build"
+        }
         Assert-Docker
         Assert-PortsFree
         Invoke-Compose up -d --build
@@ -223,13 +244,18 @@ switch ($Action) {
         Write-Host "Logins: admin, demo_lab, demo_vet, demo_research, demo_viewer (passwords in .env.demo)."
     }
     "reset" {
+        if (-not $Build) {
+            throw "reset wipes the demo and builds it again from the code checked out now. The demo is frozen: " +
+                "restore its backup instead (scripts\demo.ps1 restore -From backups\demo\<time>). To build anyway: " +
+                "scripts\demo.ps1 reset -Build"
+        }
         Assert-Docker
         Invoke-Compose down
         foreach ($volume in "ovulite-demo_demo_pgdata", "ovulite-demo_demo_uploads", "ovulite-demo_demo_runtime") {
             & docker volume rm $volume 2>$null | Out-Null
         }
         Write-Host "Demo database and uploads wiped."
-        & $PSCommandPath up
+        & $PSCommandPath up -Build
     }
     "down" { Assert-Docker; Invoke-Compose down }
     "status" { Assert-Docker; Invoke-Compose ps }

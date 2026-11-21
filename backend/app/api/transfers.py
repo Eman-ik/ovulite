@@ -14,7 +14,6 @@ from app.models.organization import Organization
 from app.middleware.error_handler import public_errors
 from app.auth.dependencies import ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
-from app.models.donor import Donor
 from app.models.embryo import Embryo
 from app.models.calving_record import CalvingRecord
 from app.models.et_transfer import ETTransfer
@@ -22,7 +21,6 @@ from app.models.pregnancy_check import PregnancyCheck
 from app.services.recipient_availability import recipient_availability
 from app.models.protocol import Protocol
 from app.models.recipient import Recipient
-from app.models.sire import Sire
 from app.models.technician import Technician
 from app.models.user import User
 from app.schemas.common import PaginatedResponse

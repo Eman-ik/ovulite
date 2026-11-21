@@ -60,7 +60,6 @@ def protocol_logistic_regression(df: pd.DataFrame) -> dict:
     Returns dict with coefficients, odds ratios, and model metrics.
     """
     # Prepare features
-    feature_cols = ["cl_measure_mm", "heat_day", "protocol_name"]
     working = df.dropna(subset=["pregnant", "cl_measure_mm", "protocol_name"]).copy()
 
     if len(working) < 30:

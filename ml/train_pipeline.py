@@ -17,7 +17,6 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV, calibration_curve
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -26,7 +25,6 @@ from sklearn.metrics import (
     confusion_matrix,
     roc_auc_score,
 )
-from sklearn.model_selection import cross_val_predict
 
 from ml.config import (
     ARTIFACTS_DIR,
@@ -34,11 +32,9 @@ from ml.config import (
     LOGISTIC_PARAMS,
     N_FOLDS,
     SEED,
-    TARGET_COL,
     FEATURE_SCHEMA_VERSION,
     RISK_BANDS,
     XGBOOST_PARAMS,
-    get_risk_band,
 )
 from ml.features import build_feature_matrix, preprocess_for_model
 from ml.split import get_group_kfold_splits, split_summary, temporal_split
@@ -120,7 +116,7 @@ def train_xgboost(X_train, y_train, X_test, y_test) -> dict:
     n_neg = int((y_train == 0).sum())
     n_pos = int((y_train == 1).sum())
     params["scale_pos_weight"] = n_neg / n_pos if n_pos > 0 else 1.0
-    early_rounds = params.pop("early_stopping_rounds", 50)
+    params.pop("early_stopping_rounds", 50)  # not an XGBClassifier argument here
 
     model = XGBClassifier(**params)
     model.fit(
@@ -388,15 +384,6 @@ def run_full_pipeline(csv_path: str | None = None, version: str | None = None) -
         shap_result = compute_shap_values(best_model, X_test, feature_names)
     else:
         shap_result = {"error": "No model available", "values": [], "feature_names": feature_names}
-
-    # ── 7. Confidence intervals ──
-    if best_model is not None:
-        best_probs = results[best_key].get("calibrated_y_prob_test")
-        if best_probs is None:
-            best_probs = results[best_key]["y_prob_test"]
-        ci_lower, ci_upper = compute_confidence_interval(best_probs)
-    else:
-        ci_lower = ci_upper = np.array([])
 
     # ── 8. Save artifacts ──
     logger.info("Saving artifacts to %s", artifact_dir)

@@ -250,7 +250,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   for roles that read the laboratory.
 - **The demo (DEC-106, DEC-107).** Work follows the critical path in PLAN §3, one tested commit per item. The
   demo runs in Docker (`scripts/demo.ps1`, `docker-compose.demo.yml`), production mode, its own volumes; its
-  secrets are in the git-ignored `.env.demo`. Stop the development servers before `up` (ports 8000, 5174).
+  secrets are in the git-ignored `.env.demo`. Stop the development servers before `start` or `up` (ports 8000, 5174).
+  The demo stays on release 0.7.0 (DEC-129): `scripts\demo.ps1 start` starts its containers as built; `up` and `reset`
+  build from the code checked out and migrate the demo database, so they refuse without `-Build`.
   Pin a new Python package in `backend/requirements-demo.txt` too, or the demo image will not have it.
   Rehearse with `scripts\demo.ps1 backup`, `scripts/demo_rehearsal.py` (it writes records), then `restore -From
   backups\demo\<time>` (DEC-107 step 17); the demo itself is `docs/DEMO_SCRIPT.md`. The backend takes the

@@ -9,7 +9,6 @@ Tests:
 import pytest
 from datetime import timedelta, datetime, timezone
 import jwt
-from jwt import PyJWTError as JWTError
 
 from app.auth.security import (
     hash_password,

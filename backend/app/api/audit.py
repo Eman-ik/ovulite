@@ -10,7 +10,7 @@ an unknown username has none and dropping those would hide exactly the
 attempts worth seeing.
 """
 
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import or_

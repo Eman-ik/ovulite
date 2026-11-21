@@ -1,6 +1,5 @@
 """Integration tests for prediction history endpoint."""
 
-import pytest
 from fastapi.testclient import TestClient
 
 

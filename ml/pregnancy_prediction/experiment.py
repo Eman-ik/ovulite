@@ -17,7 +17,6 @@ import joblib
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
-from sklearn.base import clone
 from sklearn.calibration import calibration_curve
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer

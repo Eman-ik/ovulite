@@ -11,7 +11,6 @@ documented one. test_artifact_thresholds_match_code_default pins that.
 """
 
 import json
-from pathlib import Path
 
 import pytest
 

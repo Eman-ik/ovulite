@@ -7,13 +7,12 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from tests.integration.test_release60_workflows import harness, CSV, DOCUMENT, preview
+from tests.integration.test_release60_workflows import harness, CSV, DOCUMENT, preview  # noqa: F401  (harness: a fixture)
 from app.api.transfers import router as transfers
 from app.api.import_data import router as legacy_import
 from app.models.case_metadata import CaseAudit, CaseMetadata
 from app.models.et_transfer import ETTransfer
 from app.models.literature_chunk import LiteratureChunk
-from app.services.literature_rag import generate, settings
 
 
 def record(**changes):

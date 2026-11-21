@@ -64,7 +64,6 @@ from app.schemas.dashboard import (
     KpiItem,
     KpiResponse,
     LabeledOption,
-    OmittedFunnelStage,
     OperationsResponse,
     RoleHomeResponse,
     PerformanceResponse,

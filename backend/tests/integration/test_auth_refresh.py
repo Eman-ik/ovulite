@@ -1,6 +1,5 @@
 """Integration tests for JWT refresh token mechanism."""
 
-import pytest
 from fastapi.testclient import TestClient
 
 # These tests handle tokens themselves, so they ask for the refresh token in the body (PLAN step 2.5).
