@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.11, 21 November 2026 |
+| **Version** | 1.12, 21 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. The demo stack (`docker-compose.demo.yml`) has run on this laptop since 17 November, and its backup and restore were tested on 19 November; the development and production compose files have not been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -90,6 +90,6 @@ Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is insta
 | Backup | Daily database dump and a copy of the uploaded images, kept off the server; at most 24 hours lost | REL-13 |
 | Restore | Within 4 hours; tested each term | REL-13 |
 | Monitoring | `/health/readiness` for uptime; JSON logs with request ids | REL-3 |
-| Reference workload | One organization; up to 30 staff and 100 viewers at once (proposed) | PER-8 |
+| Reference workload | One organization; up to 30 staff and 100 viewers at once (proposed). Measured on this laptop on 21 November: PER-1 to PER-4 met with room to spare (STATUS §3); measure again on the server (`scripts/measure_performance.py`) | PER-8 |
 | Updates | Back up, deploy the new image, migrate, check health | — |
 | Secrets | Only in the server's `.env`; rotate `SECRET_KEY` if exposed (every session then ends) | SEC |

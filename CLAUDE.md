@@ -295,6 +295,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   lists every value of SRS Appendix F, each read from the constant or setting the code uses; a test holds it equal
   to Appendix F. A new configurable value goes into both. The start of the app records any change
   (`configuration_snapshots`); Settings shows the list to administrators. Nothing sets a value on screen.
+- **Speed (PER-1 to PER-4, Phase 2 step 33).** `scripts/measure_performance.py` against the QA app only (it
+  writes); each simulated person has an `X-Forwarded-For` of their own, or the per-address limits on `/predict`
+  and `/grade` refuse the load (429). Run it on a quiet machine; re-measure after a grader or model change.
 - **Progress (PER-6, Phase 2 step 32).** An operation that can take a second or more renders
   `components/common/Working.tsx` with what it is doing while it runs (no percentage: the server sends none). The
   journeys check it by holding the request (`progressWhileHeld`, CDP `Fetch`). A new slow operation does the same.
