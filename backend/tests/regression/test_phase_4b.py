@@ -468,19 +468,28 @@ def test_sec_5_everything_a_caller_sends_is_validated_before_it_changes_a_record
     import inspect as pyinspect
 
     from fastapi import UploadFile
-    from fastapi.dependencies.utils import get_flat_dependant
     from pydantic import BaseModel
 
     from app.main import app
 
     from .test_role_access import _flat
 
+    def params(dependant, kind):
+        """Every parameter of `kind` on the operation and its dependencies (walked by hand: FastAPI's own helper is
+        not in every version CI installs)."""
+        found, stack = [], [dependant]
+        while stack:
+            node = stack.pop()
+            stack.extend(node.dependencies)
+            found += getattr(node, kind)
+        return found
+
     raw, untyped, bodies = [], [], 0
     # This FastAPI wraps each included router: `_flat` opens them (the role-access test reads the routes the same way).
     for route in _flat(app.routes):
-        flat = get_flat_dependant(route.dependant)
-        bodies += len(flat.body_params)
-        for param in flat.body_params:
+        body_params = params(route.dependant, "body_params")
+        bodies += len(body_params)
+        for param in body_params:
             annotation = param.field_info.annotation
             # An optional body (`Model | None`) or form field (`str | None`) is checked as what it holds.
             inner = [a for a in __import__("typing").get_args(annotation) if a is not type(None)]
@@ -490,7 +499,7 @@ def test_sec_5_everything_a_caller_sends_is_validated_before_it_changes_a_record
             ok = ok or "UploadFile" in str(annotation)
             if not ok:
                 raw.append(f"{route.path} {param.name}: {annotation}")
-        for param in flat.query_params + flat.path_params:
+        for param in params(route.dependant, "query_params") + params(route.dependant, "path_params"):
             if param.field_info.annotation in (None, object) or "Any" == str(param.field_info.annotation):
                 untyped.append(f"{route.path} {param.name}")
         source = pyinspect.getsource(route.endpoint)
