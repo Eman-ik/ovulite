@@ -295,6 +295,10 @@ entry to `.claude/launch.json` and use the preview tooling.
   lists every value of SRS Appendix F, each read from the constant or setting the code uses; a test holds it equal
   to Appendix F. A new configurable value goes into both. The start of the app records any change
   (`configuration_snapshots`); Settings shows the list to administrators. Nothing sets a value on screen.
+- **Failed transactions (REL-7, Phase 2 step 30).** `tests/regression/test_transaction_failures.py` fails a write
+  at each flush and each COMMIT, on its own SQLite file with foreign keys on and a session per request, and
+  checks every table's count and `foreign_key_check` after each. A write that commits part of its work before the
+  rest fails there: commit once per request. A new multi-record write belongs in it.
 - **Training inputs (AIG-10, Phase 2 step 29).** Every script that fits a model calls
   `ml/model_inputs.py` `check_training_inputs(model, columns)` first: another model's output (named in
   `MODEL_OUTPUTS`) is refused unless `VALIDATED` lists the combination with its outcome evaluation (none does).

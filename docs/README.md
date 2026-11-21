@@ -16,8 +16,8 @@ in every document it affects, at the same time, and recorded in the [change log]
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 53 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.36, 21 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.2, 18 November 2026): part 1, the roles; the homes and menus in use for the demo (DEC-110). Part 2 after the per-role prototype |
 | [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.53, 21 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.66, 21 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.67, 21 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.67, 21 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.68, 21 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
 | [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.42, 21 November 2026) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.11, 21 November 2026) |
 | [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.16, 21 November 2026) |
@@ -159,6 +159,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-21 | Phase 2 step 30: referential integrity checked after 30 injected transaction failures in eight writes (REL-7 Built) | SRS REL-7 | STATUS 1.67, PLAN 1.68, `CLAUDE.md` | — |
 | 2026-11-21 | Phase 2 step 29: no model learns from another model's output unless the combination was validated (AIG-10 Built) | SRS AIG-10 | STATUS 1.66, PLAN 1.67, ARCHITECTURE 1.36, `models/PREGNANCY_MODEL_CARD.md`, `CLAUDE.md` | — |
 | 2026-11-21 | Phase 2 step 28: every grading result kept with its model version, image, user and time (FR6.9 Built; migration 043); uploaded images now reach their volume | DEC-127 | STATUS 1.65, PLAN 1.66, DECISIONS 1.53, ARCHITECTURE 1.35, DEPLOYMENT 1.11, DATA_PROTECTION 1.16, CHECKING 1.39, `CLAUDE.md` | — |
 | 2026-11-21 | Phase 2 step 27: a file imported before is stopped unless the user confirms (FR2.35 Built; migration 042) | DEC-126 | STATUS 1.64, PLAN 1.65, DECISIONS 1.52, ARCHITECTURE 1.34, CHECKING 1.38, `CLAUDE.md` | — |
