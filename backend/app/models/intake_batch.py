@@ -1,5 +1,7 @@
 from datetime import datetime
-from sqlalchemy import CheckConstraint, ForeignKey, JSON, String, Text, UniqueConstraint, func
+from typing import Optional
+
+from sqlalchemy import CheckConstraint, ForeignKey, Index, JSON, String, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 from app.models.mixins import OrganizationScopedMixin
@@ -18,7 +20,12 @@ class IntakeBatch(OrganizationScopedMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="preview")
     created_by: Mapped[str] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
-    __table_args__ = (UniqueConstraint("organization_id", "checksum", name="uq_intake_org_checksum"),)
+    # SRS FR2.35 (migration 042): a file already imported is imported again only when the user confirms it, and the
+    # new batch names the one it repeats. One open preview per file remains (correcting its mapping reuses it).
+    repeat_of: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("intake_batches.batch_id"))
+    __table_args__ = (Index("uq_intake_open_preview", "organization_id", "checksum", unique=True,
+                            postgresql_where=text("status = 'preview'"), sqlite_where=text("status = 'preview'")),
+                      Index("ix_intake_org_checksum", "organization_id", "checksum"))
 
 
 class TransferProvenance(OrganizationScopedMixin, Base):

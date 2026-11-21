@@ -120,6 +120,23 @@ class DataIntakeService:
             return self._process_zip(content, metadata)
         return self._process_csv(content, metadata)
 
+    def earlier_upload(self, content: bytes, organization_id: int | None) -> dict[str, Any] | None:
+        """SRS FR2.35: this organization's latest earlier upload of the same file (same SHA-256), from the ledger."""
+        ledger = self.root / "reports" / "ingestion_report.csv"
+        if not ledger.exists():
+            return None
+        checksum = hashlib.sha256(content).hexdigest()
+        with ledger.open(encoding="utf-8") as stream:
+            rows = [row for row in csv.DictReader(stream) if row.get("checksum") == checksum]
+        for row in reversed(rows):
+            path = self.root / "reports" / f"{row.get('intake_id', '')}_summary.json"
+            if path.exists():
+                metadata = json.loads(path.read_text(encoding="utf-8")).get("metadata", {})
+                if metadata.get("organization_id") == organization_id:
+                    return {"intake_id": row["intake_id"], "filename": row.get("file_name"), "status": row.get("status"),
+                            "imported_by": metadata.get("uploaded_by"), "imported_at": row.get("upload_timestamp")}
+        return None
+
     def _quarantine(self, content: bytes, metadata: dict[str, Any], reason: str) -> IntakeResult:
         target = self.root / "staging" / "quarantined" / f"{metadata['intake_id']}_{metadata['file_name']}"
         target.write_bytes(content)

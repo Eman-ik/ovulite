@@ -95,8 +95,27 @@ def inspect(payload: Inspect, user: User = Depends(writer)):
             "required": [key for key, field in CanonicalET.model_fields.items() if field.is_required()]}
 
 
+REPEAT_FILE = "repeat_file"
+
+
+def _imported_before(db, organization_id: int, checksum: str) -> Optional[IntakeBatch]:
+    """SRS FR2.35: the latest batch of this same file (same SHA-256) that was imported or staged, if any."""
+    return (db.query(IntakeBatch)
+            .filter(IntakeBatch.organization_id == organization_id, IntakeBatch.checksum == checksum,
+                    IntakeBatch.status != "preview")
+            .order_by(IntakeBatch.created_at.desc(), IntakeBatch.batch_id).first())
+
+
+def _repeat(earlier: IntakeBatch) -> dict:
+    when = earlier.created_at.date().isoformat() if earlier.created_at else "an unrecorded date"
+    return {"batch_id": earlier.batch_id, "filename": earlier.filename, "status": earlier.status,
+            "imported_by": earlier.created_by,
+            "imported_at": earlier.created_at.isoformat() if earlier.created_at else None}, when
+
+
 @router.post("/preview", status_code=201)
-def preview(payload: Preview, db: Session = Depends(get_db), user: User = Depends(writer)):
+def preview(payload: Preview, confirm_repeat: bool = False, db: Session = Depends(get_db),
+            user: User = Depends(writer)):
     organization_id = org(user)
     if "new_records" in payload.filename.lower() and payload.source_type != "synthetic_demo":
         raise HTTPException(422, "New_Records sources are quarantined by existing project policy. They may only be retained as synthetic demonstration data.")
@@ -105,10 +124,20 @@ def preview(payload: Preview, db: Session = Depends(get_db), user: User = Depend
     except ValueError as error:
         raise HTTPException(422, str(error))
     checksum = hashlib.sha256(payload.csv_text.encode()).hexdigest()
-    prior = db.query(IntakeBatch).filter_by(organization_id=organization_id, checksum=checksum).with_for_update().first()
+    earlier = _imported_before(db, organization_id, checksum)
+    if earlier is not None:
+        # FR2.35: the same file was imported before. Warn and stop unless the person confirms; the batch then names it.
+        repeat, when = _repeat(earlier)
+        report["repeat_of"] = repeat
+        if not confirm_repeat:
+            raise HTTPException(409, {
+                "code": REPEAT_FILE, **repeat,
+                "message": f"This file was imported before: {earlier.filename}, {earlier.status} on {when} by "
+                           f"{earlier.created_by}. Rows already recorded are listed as matching records and are not "
+                           "imported twice. Import it again only if that is intended (SRS FR2.35)."})
+    prior = (db.query(IntakeBatch).filter_by(organization_id=organization_id, checksum=checksum, status="preview")
+             .with_for_update().first())
     if prior:
-        if prior.status != "preview":
-            raise HTTPException(409, "This CSV has already been committed or staged")
         # A failed mapping can be corrected before commit; raw source stays unchanged.
         prior.mapping = payload.mapping
         prior.report = report
@@ -120,7 +149,8 @@ def preview(payload: Preview, db: Session = Depends(get_db), user: User = Depend
     batch = IntakeBatch(batch_id=str(uuid.uuid4()), filename=payload.filename, raw_csv=payload.csv_text,
         checksum=checksum, source_type=payload.source_type,
         source_reference=payload.source_reference, mapping=payload.mapping, report=report,
-        created_by=user.username, organization_id=organization_id)
+        created_by=user.username, organization_id=organization_id,
+        repeat_of=earlier.batch_id if earlier is not None else None)
     db.add(batch)
     try:
         revision(db, batch, user)
@@ -135,7 +165,8 @@ def preview(payload: Preview, db: Session = Depends(get_db), user: User = Depend
 def batches(db: Session = Depends(get_db), user: User = Depends(writer)):
     items = db.query(IntakeBatch).filter_by(organization_id=org(user)).order_by(IntakeBatch.created_at.desc()).limit(100).all()
     return [{"batch_id": b.batch_id, "filename": b.filename, "source_type": b.source_type, "source_reference": b.source_reference,
-             "checksum": b.checksum, "created_by": b.created_by, "created_at": b.created_at, "status": b.status, "report": b.report} for b in items]
+             "checksum": b.checksum, "created_by": b.created_by, "created_at": b.created_at, "status": b.status,
+             "repeat_of": b.repeat_of, "report": b.report} for b in items]
 
 
 def entity(db, model, organization_id, **values):

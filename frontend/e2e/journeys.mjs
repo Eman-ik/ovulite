@@ -1103,6 +1103,34 @@ check("the import reads the declared date format, flags the near-duplicate tag, 
     && await evaluate(`[...document.querySelectorAll('button')].find((b) => /^Import 1 accepted rows/.test(b.textContent))?.disabled === true`),
   `${checksBatch.status} ${JSON.stringify(checksBatch.data?.report?.rows ?? checksBatch.data).slice(0, 200)}`);
 
+// Phase 2 step 27 (SRS FR2.35): a file imported before is stopped with a warning naming the earlier import; the
+// person confirms on the page, and the new batch says it repeats that one, its recorded rows not imported twice.
+const repeatCsv = `${syntheticFields.join(",")}\n${uniqueEt()},${iso(-30)},RPT-${uniqueEt()},Journey Farm,6,1\n`;
+const repeatBody = { filename: "journey-repeat.csv", csv_text: repeatCsv, mapping: Object.fromEntries(syntheticFields.map((f) => [f, f])),
+  source_type: "real_internal", source_reference: "Journey fixture: a repeated file" };
+const repeatFirst = await api("POST", "/intake/preview", repeatBody);
+const repeatCommitted = await api("POST", `/intake/batches/${repeatFirst.data?.batch_id}/commit`);
+const repeatStopped = await api("POST", "/intake/preview", repeatBody);
+const repeatFile = join(OUT, "journey-repeat.csv");
+writeFileSync(repeatFile, repeatCsv);
+await open("/data/import", /Import history/);
+{
+  const { root } = (await send("DOM.getDocument")).result;
+  const input = (await send("DOM.querySelector", { nodeId: root.nodeId, selector: 'input[type="file"][accept=".csv,text/csv"]' })).result;
+  await send("DOM.setFileInputFiles", { nodeId: input.nodeId, files: [repeatFile] });
+}
+await until(async () => await evaluate(`!!document.querySelector('input[minlength="5"]')`), 15000);
+await setValue(`document.querySelector('input[minlength="5"]')`, "Journey fixture: a repeated file");
+const dialogsBefore = dialogs.length;
+await until(async () => await clickButton("/^Validate and save preview$/"), 10000);
+const repeatNote = () => evaluate(`document.querySelector('[data-repeat-of]')?.innerText ?? ''`);
+check("a file imported before is stopped with the earlier import named, and imported again only once confirmed (FR2.35)",
+  repeatCommitted.data?.inserted === 1 && repeatStopped.status === 409 && repeatStopped.data?.detail?.code === "repeat_file"
+    && await until(async () => /imported before/.test(await repeatNote()) && /confirmed/.test(await repeatNote()), 15000)
+    && dialogs.slice(dialogsBefore).some((d) => /imported before/.test(d))
+    && /Accepted: 0 · Rejected/.test(await text()),
+  `${repeatStopped.status} ${JSON.stringify(repeatStopped.data).slice(0, 160)} | ${dialogs.slice(dialogsBefore).join(" | ")}`);
+
 // ── 4. The researcher ─────────────────────────────────────────────────────
 journey = "Researcher";
 refused.length = 0;

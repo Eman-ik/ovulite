@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.51, 20 November 2026 |
+| **Version** | 1.52, 21 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -153,6 +153,7 @@ requirement by requirement.
 | DEC-123 | 2026-11-20 | **A report is kept as its own bytes** (Phase 1 step 23, migration 040). FR10.15 asks that a report can be produced again exactly as sent: rebuilding it from the records cannot, since the records change, so each report's file is stored in the database with its SHA-256 and served as stored. Sending is recorded once (to whom, by whom, when); a second sending is a new report. Client reports stay with administrators | SRS FR10.15; DATA_PROTECTION | Built |
 | DEC-124 | 2026-11-20 | **Configurable values are changed by a release or a deployment setting, not on a screen; each change is recorded at start** (Phase 1 step 24, migration 041; proposed, §8). MAINT-8 asks every value listed with who may change it, and every change audited. Making each of 41 values editable on screen would touch every module four days before the demo; instead the application lists them all from the code itself and records any change the first time it starts with it. Appendix F's opening, which said an administrator changes values, was corrected | SRS MAINT-8, Appendix F; STATUS MAINT-8 | Built; proposed |
 | DEC-125 | 2026-11-20 | **How the import's checks are read** (Phase 1 steps 25-26; proposed, §8). Placeholders (N/A, -, ?) are read as blank, the exact meaning of "not recorded"; a slashed date needs a declared format and a full year; a row matching a recorded transfer updates only that transfer's own values, with a reason, and only when the user asks, a different animal being changed on its page; the near-duplicate check covers recipient and donor tags, on import and on entry | SRS FR2.30, FR2.34, FR2.36, FR2.38, FR2.44 | Built; proposed |
+| DEC-126 | 2026-11-21 | **How a repeated file is read** (Phase 2 step 27; proposed, §8). "The same checksum" is the SHA-256 of the file's text; the warning comes at the preview, before anything is saved, and names the earlier import; a confirmed repeat is its own batch that names the one it repeats, and its rows already recorded are shown as matching records, never imported twice (FR2.36). The workbook importer, run by an administrator, already inserts nothing on a repeat and is left as it is | SRS FR2.35 | Built; proposed |
 
 ## 7. User interface and design
 
@@ -193,6 +194,7 @@ Confirm or change each one; a confirmed item moves to the tables above.
 | "Natural" read as natural heat; the estrus-date rule on new transfers and touching edits; a running insemination cycle (DEC-122) | SRS FR4.10, FR4.27, FR4.33; DECISIONS DEC-122 |
 | Configurable values changed by a release or a deployment setting, not on a screen (DEC-124) | SRS MAINT-8, Appendix F; DECISIONS DEC-124 |
 | The import's checks: placeholders blank, declared date format, matching rows updated only with a reason (DEC-125) | SRS FR2.30 to FR2.44; DECISIONS DEC-125 |
+| A repeated file: warned at the preview, a confirmed repeat its own batch, recorded rows never imported twice (DEC-126) | SRS FR2.35; DECISIONS DEC-126 |
 
 ## 9. Waiting for a decision
 

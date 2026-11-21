@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 037 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 042 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -295,6 +295,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   lists every value of SRS Appendix F, each read from the constant or setting the code uses; a test holds it equal
   to Appendix F. A new configurable value goes into both. The start of the app records any change
   (`configuration_snapshots`); Settings shows the list to administrators. Nothing sets a value on screen.
+- **A repeated file (FR2.35, Phase 2 step 27, migration 042, DEC-126).** A preview of a file (SHA-256) already
+  imported answers 409 `repeat_file` naming it; `?confirm_repeat=true` (asked by the API client) makes a new batch
+  with `repeat_of`. One open preview per file (partial unique index). `/import/file` checks its ledger the same way.
 - **The import's checks (FR2.30, FR2.34, FR2.36, FR2.38, FR2.44; Phase 1 steps 25-26, DEC-125).**
   `app/services/canonical_intake.py` (`clean_value`, `parse_date`, `near_duplicates`, `near_duplicate_tag` on
   entry) and `app/services/import_review.py` (differences, side effects, `apply_update` with a reason). The

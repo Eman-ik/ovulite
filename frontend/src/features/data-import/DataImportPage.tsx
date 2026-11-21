@@ -12,7 +12,9 @@ type Report = { total: number; accepted: number; rejected: number; duplicate: nu
   matches_existing?: number; date_format?: string | null;
   near_duplicates?: { row: number; field: string; value: string; matches: string[] }[];
   matching_records?: { row: number; et_number: number; transfer_id: number; differences: Difference[] }[];
-  creates?: Record<string, Created>; updated?: Record<string, string[]> };
+  creates?: Record<string, Created>; updated?: Record<string, string[]>;
+  /** SRS FR2.35 (Phase 2 step 27): the same file was imported before, and the person confirmed importing it again. */
+  repeat_of?: { batch_id: string; filename: string; status: string; imported_by: string; imported_at: string | null } };
 type Batch = { batch_id: string; filename: string; source_type: string; source_reference: string; status: string; checksum: string; created_by: string; report: Report };
 type Inspection = { headers: string[]; fields: Record<string, { title: string }>; required: string[] };
 
@@ -97,6 +99,7 @@ export default function IntakePage() {
     {selected && <Card><CardHeader><CardTitle>2. Review: {selected.filename}</CardTitle></CardHeader><CardContent className="space-y-4">
       {selected.source_type === "synthetic_demo" && <p role="note" data-synthetic className="rounded-lg border-2 border-[#7a5a12]/60 bg-[#f8f1e3] p-3 text-sm font-semibold text-[#7a5a12]">Synthetic data: these rows are invented for demonstration, not observations. They stay in this staging area; the records, dashboards, results pages and models never include them.</p>}
       <p>{selected.source_type} · {selected.source_reference} · {selected.status}</p>
+      {selected.report.repeat_of && <p role="note" data-repeat-of className="rounded-lg border-2 border-[#7a5a12]/60 bg-[#f8f1e3] p-3 text-sm font-semibold text-[#7a5a12]">This same file was imported before: {selected.report.repeat_of.filename}, {selected.report.repeat_of.status} on {selected.report.repeat_of.imported_at?.slice(0, 10) ?? "an unrecorded date"} by {selected.report.repeat_of.imported_by}. Importing it again was confirmed; rows already recorded are listed below as matching records and are not imported twice (SRS FR2.35).</p>}
       <p>Total: {selected.report.total} · Accepted: {selected.report.accepted} · Rejected: {selected.report.rejected} · Duplicate: {selected.report.duplicate} · Incomplete: {selected.report.incomplete}</p>
       {!!selected.report.unmapped_columns?.length && <p>Columns not mapped: {selected.report.unmapped_columns.join(", ")}. Their original values remain in the source CSV.</p>}
       {selected.report.missing_by_field && <details><summary className="cursor-pointer">Missing values by field</summary><dl className="mt-2 grid grid-cols-2 gap-2">{Object.entries(selected.report.missing_by_field).map(([key, count]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{count} / {selected.report.total}</dd></div>)}</dl></details>}

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.37, 20 November 2026 |
+| **Version** | 1.38, 21 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -93,6 +93,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **Phase 1 step 23** A client's history | Every report kept as produced | As `admin`, open a client: produce the client report (PDF). **Client history and reports** lists it with its number, who produced it and when; **Mark sent** records to whom; change one of the client's transfers, then **This copy**: the file is the one produced before the change |
 | **Phase 1 step 24** Configurable values | Every value listed; every change recorded | As `admin`, open **Settings**: **Configuration** lists each value of SRS Appendix F with its value now, its default and who changes it, and the changes recorded (the first, when the app started). Restart the app with `OVULITE_LOCKOUT_MINUTES=20`: a new record names Lockout period 15 → 20 |
 | **Phase 1 steps 25-26** The import's checks | Nothing guessed, merged or overwritten silently | As `admin`, **Data import**: a file with `03/04/2026` and no date format is refused for that row; choose **Day/month** and it reads 3 April. A tag `pk 4471` beside a recorded `PK-4471` is flagged and the import waits for the confirmation box. A row with a recorded ET number shows its differences and updates only with a reason. The review names how many new recipients, donors, sires, farms, technicians and protocols it would create. **New recipient** `pk 4471`: the app asks whether it is another animal |
+| **Phase 2 step 27** A file imported before | Nothing imported twice without asking | As `admin`, **Data import**: import a small CSV, then choose the same file again and **Validate and save preview**: the app says it was imported before, naming the file, the date and who, and asks. Cancel: nothing is saved. OK: the review says it repeats that import, and its rows already recorded are listed as matching records, not imported again |
 
 ## 4. Let the computer check it
 

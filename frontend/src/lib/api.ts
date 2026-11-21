@@ -50,6 +50,8 @@ const CHANGED_SINCE_READ = "changed_since_read";
 // SRS FR4.18 (migration 035): a recipient evaluated Not Recommended takes a transfer only with the reason it goes ahead.
 const OVERRIDE_REQUIRED = "eligibility_override_required";
 const NEAR_DUPLICATE_TAG = "near_duplicate_tag";
+// SRS FR2.35 (Phase 2 step 27): the same file (same SHA-256) was imported before.
+const REPEAT_FILE = "repeat_file";
 type CorrectionDetail = { code?: string; message?: string };
 
 // Response interceptor: on 401 (other than from the sign-in endpoints themselves), let the auth provider try to
@@ -93,6 +95,15 @@ api.interceptors.response.use(
         return api.request({ ...config, params: { ...(config.params ?? {}), confirm_near_duplicate: true } });
       }
       error.response.data.detail = detail.message ?? "This tag may be an animal already recorded.";
+    }
+    // SRS FR2.35: a file imported before is warned about and stopped; the person confirms once to import it again.
+    if (error.response?.status === 409 && detail && typeof detail === "object" && detail.code === REPEAT_FILE) {
+      const config = error.config;
+      if (config && !config.params?.confirm_repeat
+          && window.confirm(`${detail.message ?? "This file was imported before."}\n\nImport it again? OK imports it again.`)) {
+        return api.request({ ...config, params: { ...(config.params ?? {}), confirm_repeat: true } });
+      }
+      error.response.data.detail = detail.message ?? "This file was imported before.";
     }
     // SRS REL-8 (migration 028): someone saved the record after this page read it. The server's sentence says who and
     // when; each page shows it like any other refusal, and the person opens the record again.
