@@ -113,6 +113,27 @@ const text = () => evaluate("document.body ? document.body.innerText : ''");
 const path = () => evaluate("location.pathname");
 const until = async (test, ms = 20000) => { for (let waited = 0; waited < ms; waited += 400) { if (await test()) return true; await sleep(400); } return false; };
 const waitText = (pattern, ms) => until(async () => pattern.test(await text()), ms);
+// SRS PER-6 (Phase 2 step 32): hold one request at the network, run the step that sends it, and read the page while
+// the request waits (an operation that can take a second or more says it is running), then let it go on.
+const progressWhileHeld = async (urlPattern, start) => {
+  let held = null;
+  const onPaused = (m) => {
+    if (m.method !== "Fetch.requestPaused") return;
+    if (m.params.request.method === "OPTIONS" || held) {
+      ws.send(JSON.stringify({ id: ++seq, method: "Fetch.continueRequest", params: { requestId: m.params.requestId } }));
+    } else held = m.params.requestId;
+  };
+  listeners.push(onPaused);
+  await send("Fetch.enable", { patterns: [{ urlPattern, requestStage: "Request" }] });
+  await start();
+  await until(async () => held !== null, 15000);
+  await sleep(300);
+  const shown = await evaluate("document.querySelector('[data-progress]')?.innerText ?? ''");
+  if (held) await send("Fetch.continueRequest", { requestId: held });
+  await send("Fetch.disable");
+  listeners.splice(listeners.indexOf(onPaused), 1);
+  return shown;
+};
 const shot = async (name) => {
   const capture = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
   writeFileSync(join(OUT, `${name}.png`), Buffer.from(capture.result.data, "base64"));
@@ -206,7 +227,8 @@ if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
   await send("DOM.setFileInputFiles", { nodeId: input.nodeId, files: [GRADE_IMAGE] });
   await setValue(byId("embryo-id"), gradedEmbryo.data?.embryo_id);
   await until(async () => await evaluate(`!${byId("gradeBtn")}.disabled`), 10000);
-  await evaluate(`${byId("gradeBtn")}.click(); true`);
+  const gradingProgress = await progressWhileHeld("*/grade/embryo", () => evaluate(`${byId("gradeBtn")}.click(); true`));
+  check("while the image is graded the page says so (PER-6)", /Measuring the image and grading it/.test(gradingProgress), gradingProgress);
   const shown = async () => evaluate(`document.querySelector('[data-grader="answer"]')?.dataset.answer ?? ''`);
   await until(async () => (await shown()) !== "" && await evaluate(`!!document.querySelector('[data-grader="comparison"]')`), 30000);
   const form = new FormData();
@@ -621,7 +643,8 @@ if (modelInstalled) {
   await until(async () => (await verdictText()) !== "", 10000);
   check("before any estimate, the page states the model's own verdict from its record (AIG-8, AIG-2)",
     recorded?.statement && (await verdictText()) === recorded.statement, `${await verdictText()} | ${recorded?.statement}`);
-  await clickButton("/Generate Prediction/");
+  const estimateProgress = await progressWhileHeld("*/predict/pregnancy", () => clickButton("/Generate Prediction/"));
+  check("while the estimate is worked out the page says so (PER-6)", /Estimating from the recipient/.test(estimateProgress), estimateProgress);
   check("the estimate is stored against the transfer (FR5.5)", await waitText(new RegExp(`Stored against ET ${etNumber}`), 20000));
   const result = await evaluate(`(() => { const h = [...document.querySelectorAll('h3')].find(x => /Prediction Result/.test(x.textContent));
     return h ? h.closest('.pp-glass-card').innerText : ''; })()`);
@@ -1063,7 +1086,8 @@ await shot("6b_admin_order");
 // The client report (SRS FR10.14, DEC-107 step 8): the order's report as CSV and as PDF, saved in the run's own folder.
 const reportFile = (extension) => readdirSync(DOWNLOADS).find((name) =>
   name.startsWith(`ovulite-client-report-${orderCode.toLowerCase()}-`) && name.endsWith(`.${extension}`));
-await clickButton("/Client report \\(CSV\\)/");
+const reportProgress = await progressWhileHeld("*/reports/order/*", () => clickButton("/Client report \\(CSV\\)/"));
+check("while the client report is built the page says so (PER-6)", /Building the client report/.test(reportProgress), reportProgress);
 const reportCsv = (await until(async () => Boolean(reportFile("csv")), 15000)) ? readFileSync(join(DOWNLOADS, reportFile("csv")), "utf8") : "";
 check("downloads the order's client report as CSV: as of when, its progress, the linked transfer (FR10.14)",
   new RegExp(`^# Ovulite client report: Order ${orderCode} of `).test(reportCsv) && /^# As of /m.test(reportCsv)
@@ -1152,7 +1176,9 @@ await open("/data/import", /Import history/);
 await until(async () => await evaluate(`!!document.querySelector('input[minlength="5"]')`), 15000);
 await setValue(`document.querySelector('input[minlength="5"]')`, "Journey fixture: a repeated file");
 const dialogsBefore = dialogs.length;
-await until(async () => await clickButton("/^Validate and save preview$/"), 10000);
+const importProgress = await progressWhileHeld("*/intake/preview*",
+  () => until(async () => await clickButton("/^Validate and save preview$/"), 10000));
+check("while the file is checked the page says so (PER-6)", /Checking every row against the records/.test(importProgress), importProgress);
 const repeatNote = () => evaluate(`document.querySelector('[data-repeat-of]')?.innerText ?? ''`);
 check("a file imported before is stopped with the earlier import named, and imported again only once confirmed (FR2.35)",
   repeatCommitted.data?.inserted === 1 && repeatStopped.status === 409 && repeatStopped.data?.detail?.code === "repeat_file"
@@ -1178,22 +1204,24 @@ check("the menu reads records and offers no writing screen (FR1.17)",
   && !researchMenu.some((l) => /Imports|Review flags|Users|Synchronization/.test(l)), researchMenu.join(" | "));
 // The literature assistant (SRS FR9.10, FR9.13, FR9.14; DEC-107 step 13). The QA app runs without the local model, so
 // it shows passages; the demo stack's model was checked live (docs/STATUS.md).
-const askLiterature = async (question) => {
+const askLiterature = async (question, watchProgress = false) => {
   await open("/assistant", /Ask the evidence/);
   // The button waits for the collection's list to load; a click before then does nothing.
   await until(async () => await evaluate(`[...document.querySelectorAll('button')].some((b) => /Find evidence/.test(b.textContent) && !b.disabled)`), 20000);
   await setValue("document.querySelector('textarea')", question);
-  await clickButton("/Find evidence/");
+  const progress = watchProgress ? await progressWhileHeld("*/literature/query", () => clickButton("/Find evidence/"))
+    : (await clickButton("/Find evidence/"), "");
   await until(async () => await evaluate(`!!document.querySelector('[aria-label="Answer"]')`), 30000);
-  return evaluate(`(() => { const a = document.querySelector('[aria-label="Answer"]');
+  return { progress, ...await evaluate(`(() => { const a = document.querySelector('[aria-label="Answer"]');
     return { mode: a?.dataset.mode ?? null, text: a?.innerText ?? '', notice: !!a?.querySelector('[data-note="treatment"]'),
-      link: [...(a?.querySelectorAll('a') ?? [])].some((l) => /Open the pregnancy estimate/.test(l.textContent)) }; })()`);
+      link: [...(a?.querySelectorAll('a') ?? [])].some((l) => /Open the pregnancy estimate/.test(l.textContent)) }; })()`) };
 };
 const caseQuestion = await askLiterature("Will cow 57 get pregnant?");
 check("the literature assistant declines a question about one animal and points to the pregnancy estimate (FR9.13)",
   caseQuestion.mode === "declined_case_question" && caseQuestion.link && /never looks at the programme's records/.test(caseQuestion.text),
   JSON.stringify(caseQuestion).slice(0, 300));
-const doseQuestion = await askLiterature("What dose of GnRH is used in synchronization protocols before embryo transfer?");
+const doseQuestion = await askLiterature("What dose of GnRH is used in synchronization protocols before embryo transfer?", true);
+check("while the papers are searched the page says so (PER-6)", /Searching the papers for passages/.test(doseQuestion.progress), doseQuestion.progress);
 check("a dose question is answered from the 60 papers' passages, with the notice that it is not a prescription (FR9.10, FR9.14)",
   doseQuestion.mode === "extractive_retrieval" && doseQuestion.notice && /Searched 60 documents/.test(doseQuestion.text)
   && /\[1\]/.test(doseQuestion.text), JSON.stringify(doseQuestion).slice(0, 300));

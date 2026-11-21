@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Microscope, Sparkles, Upload } from "lucide-react";
+import Working from "@/components/common/Working";
 
 /**
  * Embryo grading, option A (DEC-107 step 14): a blastocyst image in, "poor" (grade 3) or "usable" (grade 1 or 2) out.
@@ -296,6 +297,7 @@ export default function GradingPage() {
             </Button>
             <Button variant="outline" onClick={reset}>Reset</Button>
           </div>
+          {loading && <Working label="Measuring the image and grading it…" />}
           {error && <div role="alert" className="rounded-md border border-[#9d3730]/30 bg-[#9d3730]/10 p-3 text-sm text-[#9d3730]">{error}</div>}
         </div>
 

@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
+import Working from "@/components/common/Working";
 
 /**
  * Client orders (SRS FR2.53–FR2.58, §3.12.9; DEC-107 step 7, DEC-108). What each client ordered and how far each order
@@ -877,6 +878,7 @@ export function ClientReportButtons({ path }: { path: string }) {
       <button type="button" className={button} disabled={busy != null} onClick={() => void get("csv")}>
         {busy === "csv" ? "Preparing…" : "Client report (CSV)"}
       </button>
+      {busy && <Working label={`Building the client report (${busy.toUpperCase()}) from the records…`} />}
       {note && <span role="status" className="text-xs text-[#3F4758]">{note}</span>}
     </span>
   );

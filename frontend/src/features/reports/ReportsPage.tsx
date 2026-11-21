@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Download, FileText, Info } from "lucide-react";
 import api from "@/lib/api";
 import type { ExportDataset } from "@/lib/types";
+import Working from "@/components/common/Working";
 
 /**
  * Data export.
@@ -160,6 +161,7 @@ export default function ReportsExportPage() {
       </div>
 
       {datasets.length === 0 && !error && <p className="text-sm dash-muted">Loading…</p>}
+      {busy && <Working label={`Preparing the ${busy.replace(/-/g, " ")} export from the records…`} />}
 
       <div className="flex items-start gap-2 rounded-xl bg-[#f6faf7] px-3 py-2.5 text-[11px] leading-relaxed dash-muted">
         <Info className="mt-px h-3.5 w-3.5 shrink-0" />

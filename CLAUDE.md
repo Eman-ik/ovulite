@@ -295,6 +295,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   lists every value of SRS Appendix F, each read from the constant or setting the code uses; a test holds it equal
   to Appendix F. A new configurable value goes into both. The start of the app records any change
   (`configuration_snapshots`); Settings shows the list to administrators. Nothing sets a value on screen.
+- **Progress (PER-6, Phase 2 step 32).** An operation that can take a second or more renders
+  `components/common/Working.tsx` with what it is doing while it runs (no percentage: the server sends none). The
+  journeys check it by holding the request (`progressWhileHeld`, CDP `Fetch`). A new slow operation does the same.
 - **Double submission (REL-9, Phase 2 step 31, migration 044, DEC-128).** The API client adds `Idempotency-Key`
   to every write (`src/lib/api.ts`); `app/middleware/idempotency.py` replays an answered key
   (`Idempotent-Replayed: true`) and waits for one in flight. A script that must not save twice sends its own key.

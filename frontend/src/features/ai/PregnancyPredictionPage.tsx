@@ -30,6 +30,7 @@ import { apiErrorDetail, apiErrorMessage, useApiQuery } from "@/lib/useApiQuery"
 import { getPermissions } from "@/lib/roleRoutes";
 import type { ModelPerformanceResponse, Protocol, Technician } from "@/lib/types";
 import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
+import Working from "@/components/common/Working";
 
 /** One input's contribution, for an input this case has, with this case's value (SRS FR5.9). */
 interface ShapContribution {
@@ -984,7 +985,7 @@ function ResultPanel({
               <motion.div animate={{ rotate: 360 }} transition={{ duration: 2, repeat: Infinity, ease: "linear" }} className="grid h-16 w-16 place-items-center rounded-full bg-[var(--pp-foam)]">
                 <Sparkles className="h-7 w-7 text-[var(--pp-primary)]" />
               </motion.div>
-              <p className="mt-5 text-sm text-[var(--pp-muted)]">Analyzing recipient, embryo, donor, and transfer parameters...</p>
+              <Working className="mt-5" label="Estimating from the recipient, embryo, donor and transfer values…" />
             </motion.div>
           ) : !prediction ? (
             <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center py-14 text-center">

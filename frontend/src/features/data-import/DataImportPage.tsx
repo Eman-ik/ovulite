@@ -4,6 +4,7 @@ import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CanonicalEntry, { type CanonicalSchema } from "@/components/CanonicalEntry";
+import Working from "@/components/common/Working";
 
 type Created = { count: number; names: string[] };
 type Difference = { field: string; recorded: unknown; in_file: unknown; updatable: boolean };
@@ -28,6 +29,8 @@ export default function IntakePage() {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [selected, setSelected] = useState<Batch | null>(null);
   const [busy, setBusy] = useState(false);
+  // SRS PER-6: the step running, shown while it runs.
+  const [working, setWorking] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [manual, setManual] = useState(false);
@@ -42,7 +45,7 @@ export default function IntakePage() {
   useEffect(() => { refresh().catch(failure); }, []);
   async function inspect(file?: File) {
     if (!file) return;
-    setBusy(true); setError(""); setSelected(null); setInspection(null); setMessage("");
+    setBusy(true); setError(""); setSelected(null); setInspection(null); setMessage(""); setWorking("Reading the file…");
     try {
       if (file.size > 5000000) throw new Error("File too large");
       let csv: string;
@@ -51,27 +54,27 @@ export default function IntakePage() {
       const { data } = await api.post<Inspection>("/intake/inspect", { csv_text: csv });
       setText(csv); setFilename(file.name); setInspection(data);
       setMapping(Object.fromEntries(Object.keys(data.fields).filter(key => data.headers.includes(key)).map(key => [key, key])));
-    } catch (e) { failure(e); } finally { setBusy(false); }
+    } catch (e) { failure(e); } finally { setBusy(false); setWorking(""); }
   }
   async function preview() {
-    setBusy(true); setError(""); setMessage("");
+    setBusy(true); setError(""); setMessage(""); setWorking("Checking every row against the records already kept…");
     try {
       const { data } = await api.post("/intake/preview", { filename, csv_text: text, mapping, source_type: sourceType, source_reference: reference,
         ...(dateFormat ? { date_format: dateFormat } : {}) });
       setConfirmNear(false); setUpdates({});
       const list = await refresh(); setSelected(list.find(batch => batch.batch_id === data.batch_id) ?? null);
-    } catch (e) { failure(e); } finally { setBusy(false); }
+    } catch (e) { failure(e); } finally { setBusy(false); setWorking(""); }
   }
   async function commit() {
     if (!selected) return;
-    setBusy(true); setError(""); setMessage("");
+    setBusy(true); setError(""); setMessage(""); setWorking("Importing the rows, each checked again as it is saved…");
     try {
       const reasons = Object.fromEntries(Object.entries(updates).filter(([, reason]) => reason.trim()).map(([row, reason]) => [row, reason.trim()]));
       const { data } = await api.post(`/intake/batches/${selected.batch_id}/commit`, { confirm_near_duplicates: confirmNear, updates: reasons });
       const updatedRows = Object.keys(data.updated ?? {}).length;
       setMessage(data.message ?? `${data.inserted} validated records imported${updatedRows ? `; ${updatedRows} recorded transfer${updatedRows === 1 ? "" : "s"} updated with the reason given` : ""}.`);
       const list = await refresh(); setSelected(list.find(batch => batch.batch_id === selected.batch_id) ?? null);
-    } catch (e) { failure(e); } finally { setBusy(false); }
+    } catch (e) { failure(e); } finally { setBusy(false); setWorking(""); }
   }
   async function template() {
     let schema: CanonicalSchema;
@@ -85,6 +88,7 @@ export default function IntakePage() {
     {manual && <Card><CardContent className="pt-6"><CanonicalEntry /></CardContent></Card>}
     <p>Map your columns, review validation, then import accepted rows. Original CSV text and provenance are retained.</p>
     {error && <p role="alert" className="rounded-lg border border-red-400 p-3">{error}</p>}{message && <p role="status">{message}</p>}
+    {working && <Working label={working} />}
     <Card><CardHeader><CardTitle>1. Select and map a CSV</CardTitle></CardHeader><CardContent className="space-y-4">
       <Button type="button" onClick={template}>Download collection template</Button>
       <label className="block">CSV file (UTF-8, up to 5 MB / 10,000 rows)<input disabled={busy} className={inputClass} type="file" accept=".csv,text/csv" onChange={e => void inspect(e.target.files?.[0])} /></label>

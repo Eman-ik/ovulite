@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/auth";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Working from "@/components/common/Working";
 
 type Document = { document_id: number; title: string; authors: string; year: number; source_url: string; source_kind: string; rights: string };
 type Citation = Document & { passage: number; excerpt: string };
@@ -34,6 +35,8 @@ export default function LiteraturePage() {
     onRestore: (v) => { setDraft(v); setAdding(true); } });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // SRS PER-6: what is running, shown while it runs (a search; the corpus being loaded).
+  const [working, setWorking] = useState("");
   const [adding, setAdding] = useState(false);
   const [loading, setLoading] = useState(true);
   async function refresh() { const { data } = await api.get("/literature/documents"); setDocuments(data.items); }
@@ -44,8 +47,9 @@ export default function LiteraturePage() {
   useEffect(() => { refresh().catch(showError).finally(() => setLoading(false)); }, []);
   async function ask(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setAnswer(null);
+    setWorking("Searching the papers for passages, then wording the answer from them (with the local model, about a minute)…");
     try { setAnswer((await api.post("/literature/query", { question })).data); }
-    catch (e) { showError(e); } finally { setBusy(false); }
+    catch (e) { showError(e); } finally { setBusy(false); setWorking(""); }
   }
   async function save(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
@@ -53,9 +57,9 @@ export default function LiteraturePage() {
     catch (e) { showError(e); } finally { setBusy(false); }
   }
   async function seed() {
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setWorking("Loading the 60 papers and indexing their passages…");
     try { await api.post("/literature/seed"); await refresh(); }
-    catch (e) { showError(e); } finally { setBusy(false); }
+    catch (e) { showError(e); } finally { setBusy(false); setWorking(""); }
   }
   const inputClass = "mt-1 w-full rounded-lg border border-slate-400/40 bg-[var(--background)] p-3 text-[var(--foreground)]";
   return <div className="mx-auto max-w-5xl space-y-6 pb-10">
@@ -64,6 +68,7 @@ export default function LiteraturePage() {
     <Card><CardHeader><CardTitle>Ask the evidence</CardTitle></CardHeader><CardContent>
       <form onSubmit={ask} className="space-y-3"><label className="block">Your question<textarea required minLength={3} maxLength={2000} className={inputClass} value={question} onChange={e => setQuestion(e.target.value)} placeholder="What evidence discusses progesterone and pregnancy after bovine embryo transfer?" /></label>
       <Button disabled={busy || loading} type="submit">{busy ? "Working…" : "Find evidence"}</Button></form>
+      {working && <Working className="mt-3" label={working} />}
       <p className="mt-3 text-sm dash-muted">Cited evidence and local AI synthesis when enabled • Human review required</p>
     </CardContent></Card>
     {answer && <section aria-live="polite" aria-label="Answer" data-mode={answer.mode} className="space-y-4"><p className="text-sm font-medium">{MODE_LABEL[answer.mode] ?? answer.mode}{answer.mode === "generative_rag" && answer.model ? ` · ${answer.model}` : ""}</p>{answer.notice && <p role="note" data-note="treatment" className="rounded-lg border border-[#7a5a12]/40 bg-[#7a5a12]/5 p-3 text-sm font-medium text-[#7a5a12]">{answer.notice}</p>}<p className="whitespace-pre-line">{answer.answer}</p>{answer.link && <Link to={answer.link} className="inline-block text-sm font-semibold underline underline-offset-4">Open the pregnancy estimate</Link>}{answer.fallback_reason && <p role="status" className="text-sm">{answer.fallback_reason}</p>}{answer.mode !== "declined_case_question" && answer.mode !== "no_collection" && <p className="text-sm dash-muted">Searched {answer.corpus_size} documents. {answer.limitations}</p>}

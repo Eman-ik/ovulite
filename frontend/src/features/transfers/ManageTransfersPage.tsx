@@ -24,6 +24,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { ChevronLeft, ChevronRight, Plus, Search, Upload } from "lucide-react";
+import Working from "@/components/common/Working";
 
 const normalizePregnancyResult = (value: string | null | undefined) => {
   const normalized = value?.trim().toLowerCase();
@@ -212,7 +213,7 @@ export default function DataEntryPage() {
             {uploading ? (
               <>
                 <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                Uploading...
+                Uploading…
               </>
             ) : (
               <>
@@ -236,6 +237,7 @@ export default function DataEntryPage() {
       </div>
 
       {/* Upload feedback */}
+      {uploading && <Working label="Uploading the image archive and checking each file…" />}
       {uploadSuccess && (
         <div className="rounded-md border border-primary/30 bg-primary/15 p-3 text-sm text-foreground">
           {uploadSuccess}
