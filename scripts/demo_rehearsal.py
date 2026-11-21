@@ -6,9 +6,10 @@
 
 Runs against the demo stack only (http://127.0.0.1:8000 with the logins in .env.demo, which it reads and never prints;
 the development app's passwords are not those, so it stops at the first sign-in there). As each role it does what the
-demo shows: the outsider's results, the viewer's welcome, the administrator's home and a client's report, the
-laboratory recording fresh embryos and grading an image, the veterinarian's transfer, estimate and check, the
-researcher's analytics and a literature question answered by the local model. Every step says pass or FAIL; the exit
+demo shows: the outsider's results, the viewer's welcome, the administrator's home and a client's report (kept on the
+client's history) and a file imported twice, the laboratory recording fresh embryos (once, though sent twice) and
+grading an image, the veterinarian's transfer, estimate and check and a recipient sold, the researcher's analytics and
+a literature question answered by the local model (Phase 3b added the four of Phase 1 and 2). Every step says pass or FAIL; the exit
 code is the number of failures. Its recipient and lab records are marked REHEARSAL-<n>, and its ET numbers are 900000
 and up, so a missed restore can be found.
 """
@@ -33,6 +34,7 @@ ENV_FILE = ROOT / ".env.demo"
 
 results: list[tuple[str, str, bool, str]] = []
 role = "setup"
+last_headers: dict[str, str] = {}  # the latest answer's headers (Idempotent-Replayed, REL-9)
 
 
 def check(step: str, ok: bool, detail: str = "") -> bool:
@@ -42,8 +44,9 @@ def check(step: str, ok: bool, detail: str = "") -> bool:
 
 
 def call(method: str, path: str, body=None, token: str | None = None, form: bool = False, raw: bytes | None = None,
-         content_type: str | None = None, timeout: int = 60):
-    headers = {"X-Ovulite-Refresh-Token": "body", "X-Ovulite-Request": "1"}
+         content_type: str | None = None, timeout: int = 60, extra: dict | None = None):
+    global last_headers
+    headers = {"X-Ovulite-Refresh-Token": "body", "X-Ovulite-Request": "1", **(extra or {})}
     data = raw
     if body is not None:
         data = urllib.parse.urlencode(body).encode() if form else json.dumps(body).encode()
@@ -56,8 +59,10 @@ def call(method: str, path: str, body=None, token: str | None = None, form: bool
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             payload = response.read()
+            last_headers = {k.lower(): v for k, v in response.headers.items()}
             return response.status, (json.loads(payload) if payload else None)
     except urllib.error.HTTPError as error:
+        last_headers = {k.lower(): v for k, v in error.headers.items()}
         payload = error.read()
         try:
             return error.code, json.loads(payload)
@@ -124,7 +129,33 @@ def main() -> int:
             status, report = call("GET", f"/reports/order/{order['order_id']}?format=pdf&delivery=json", token=admin)
             pdf = base64.b64decode(report.get("content_base64", "")) if status == 200 else b""
             check("produces an order's client report as a PDF", pdf.startswith(b"%PDF"), f"{status}, {len(pdf)} bytes")
+            # Phase 3b: the client's history keeps every report as it was produced (FR10.15, Phase 1 step 23).
+            status, history = call("GET", f"/reports/client/{order['client_id']}/history", token=admin)
+            kept = [r for r in (history or {}).get("reports", []) if r.get("order_id") == order["order_id"]] \
+                if status == 200 else []
+            check("the client's history keeps that report as it was produced (FR10.15)",
+                  bool(kept) and kept[0].get("format") == "pdf" and kept[0].get("produced_by") == "admin",
+                  f"{status} {str(kept[:1])[:160]}")
         check("reads the audit trail", call("GET", "/audit/events?page_size=5", token=admin)[0] == 200)
+        # Phase 3b: a file imported before is stopped, naming the earlier import, and imported again only when
+        # confirmed; its rows already recorded are not imported twice (FR2.35, Phase 2 step 27).
+        fields = "et_number,et_date,recipient_tag,farm_location,embryo_stage,embryo_grade"
+        csv_text = f"{fields}\n{random.randint(900000, 999999)},{today},{tag}-IMPORT,Rehearsal Farm,6,1\n"
+        upload = {"filename": f"{tag.lower()}.csv", "csv_text": csv_text, "mapping": {f: f for f in fields.split(",")},
+                  "source_type": "real_internal", "source_reference": "Demo rehearsal: a file sent twice"}
+        status, first = call("POST", "/intake/preview", upload, token=admin)
+        committed = call("POST", f"/intake/batches/{first.get('batch_id')}/commit", token=admin)[1] if status == 201 else {}
+        status_again, stopped = call("POST", "/intake/preview", upload, token=admin)
+        detail = stopped.get("detail", {}) if isinstance(stopped, dict) else {}
+        check("imports a small file, and the same file again is stopped, naming the earlier import (FR2.35)",
+              status == 201 and (committed or {}).get("inserted") == 1 and status_again == 409
+              and detail.get("code") == "repeat_file" and detail.get("batch_id") == first.get("batch_id"),
+              f"{status} {committed} {status_again} {str(detail)[:120]}")
+        status, confirmed = call("POST", "/intake/preview?confirm_repeat=true", upload, token=admin)
+        report = (confirmed or {}).get("report", {}) if status == 201 else {}
+        check("confirmed, it is a new batch naming the earlier one, and its recorded row is not imported twice",
+              (report.get("repeat_of") or {}).get("batch_id") == first.get("batch_id") and report.get("accepted") == 0
+              and len(report.get("matching_records", [])) == 1, f"{status} {str(report)[:160]}")
 
     # ── The laboratory: fresh embryos by hand, the grader (FR3.4, FR6.4) ───────────────────────────────────────────
     role = "lab"
@@ -148,6 +179,15 @@ def main() -> int:
                                            and e["opu_date"] == today and e["fresh_or_frozen"] == "Fresh" for e in embryos)
         check("records two fresh embryos, each with the batch's donor, sire and OPU date", lineage_ok, f"{status}")
         transferable = embryos[0]["embryo_id"] if lineage_ok else None
+        # Phase 3b: Save pressed twice, or retried after a timeout, records once (REL-9, Phase 2 step 31). The screen
+        # sends the same key both times; the second answer is the first, replayed.
+        key = {"Idempotency-Key": f"rehearsal-{uuid.uuid4().hex}"}
+        one = {"embryos": [{"stage": 5, "grade": 2, "notes": f"{tag} sent twice"}]}
+        status, first = call("POST", f"/lab/ivf-batches/{batch.get('ivf_batch_id')}/embryos", one, token=lab, extra=key)
+        status_again, again = call("POST", f"/lab/ivf-batches/{batch.get('ivf_batch_id')}/embryos", one, token=lab, extra=key)
+        check("the same save sent twice records one embryo, the second answer replaying the first (REL-9)",
+              status == status_again == 201 and [e["embryo_id"] for e in first] == [e["embryo_id"] for e in again]
+              and last_headers.get("idempotent-replayed") == "true", f"{status} {status_again} {last_headers.get('idempotent-replayed')}")
         status, info = call("GET", "/grade/model-info", token=lab)
         check("the grader is installed with its tested figures", status == 200 and info.get("trained") is True, f"{status}")
         if IMAGE.exists():
@@ -190,6 +230,16 @@ def main() -> int:
             status, again = call("POST", "/transfers/", {"et_number": et_number + 1 if et_number < 999999 else 900000,
                                                           "et_date": today, "recipient_id": cow.get("recipient_id")}, token=vet)
             check("a second transfer to the pregnant recipient is refused (DEC-87)", status == 409, f"{status}")
+        # Phase 3b: a recipient sold or moved takes no embryo from that day on (FR2.27, Phase 1 step 21).
+        status, sold = call("POST", "/recipients/", {"tag_id": f"{tag}-SOLD"}, token=vet)
+        status_set, marked = call("POST", f"/recipients/{sold.get('recipient_id')}/status",
+                                  {"status": "Sold or moved", "status_date": today, "reason": "Sold to another farm"},
+                                  token=vet) if status == 201 else (0, {})
+        status_t, refused = call("POST", "/transfers/", {"et_number": random.randint(900000, 999999), "et_date": today,
+                                                         "recipient_id": sold.get("recipient_id")}, token=vet)
+        check("a recipient marked sold or moved takes no transfer from that day (FR2.27)",
+              status == 201 and status_set == 200 and (marked or {}).get("status") == "Sold or moved" and status_t == 409,
+              f"{status} {status_set} {status_t} {str(refused)[:160]}")
 
     # ── The researcher: analytics and the literature (FR7, FR9) ────────────────────────────────────────────────────
     role = "research"

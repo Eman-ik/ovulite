@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.1, 21 November 2026 |
+| **Version** | 1.2, 21 November 2026 |
 | **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release `v0.6.0`. Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -32,15 +32,15 @@
 
 ## 2. Order and timing
 
-About 25 minutes. Each role signs in from the same browser window: sign out, then sign in as the next one.
+About 27 minutes. Each role signs in from the same browser window: sign out, then sign in as the next one.
 
 | # | Who | Login | Shows | Minutes |
 |---|---|---|---|---|
 | 1 | Anyone, signed out | — | The programme's results, computed from the records | 2 |
 | 2 | An outsider who signed up | `demo_viewer` | Results only; no staff records | 1 |
-| 3 | The administrator | `admin` | The programme today, approvals, orders and a client's report, the audit trail | 4 |
-| 4 | The embryologist | `demo_lab` | OPU to IVF to fresh embryos with their lineage; the grader; the frozen bank | 6 |
-| 5 | The veterinarian | `demo_vet` | The worklist, a transfer, the estimate that says what it is worth, a check, the safety rule | 7 |
+| 3 | The administrator | `admin` | The programme today, approvals, orders and a client's report kept on its history, the audit trail, a file imported twice | 5 |
+| 4 | The embryologist | `demo_lab` | OPU to IVF to fresh embryos with their lineage, saved once though pressed twice; the grader; the frozen bank | 6 |
+| 5 | The veterinarian | `demo_vet` | The worklist, a transfer, the estimate that says what it is worth, a check, the safety rule, a recipient sold | 8 |
 | 6 | The researcher | `demo_research` | Rates with their intervals; the literature assistant | 4 |
 | 7 | Close | — | What is not built, and what comes next | 1 |
 
@@ -66,8 +66,15 @@ Open `http://localhost:5174`, then **Our results**.
    a figure that cannot be computed says why instead of showing 0.
 2. **Users & approvals:** a pending sign-up is approved as a viewer; a staff role is a separate, audited change.
 3. **Client orders:** open one order. Its progress is counted from the linked transfers and inseminations, never from
-   the totals the sheets wrote. **Client report** saves a PDF of that client's records only.
+   the totals the sheets wrote. **Client report** saves a PDF of that client's records only. Open the client's page:
+   **Client history and reports** keeps that PDF exactly as it was produced, with who and when; **Mark sent** records
+   the sending once (FR10.15).
 4. **Audit trail:** each change with who and when (field names, never values).
+5. **Data import:** choose `docs/demo/import-twice.csv`, type a source ("Demo: a file sent twice"), **Validate and
+   save preview**, then **Import 1 accepted rows**. Choose the same file again and validate: the app says it was
+   imported before, naming the file, the date and who, and asks. OK: the review says it repeats that import, and its
+   row is listed as a matching record, not imported twice (FR2.35). While each step runs, a line says what it is
+   doing (PER-6).
 - Do not say: that "delivered" is settled for the imported orders. It is counted only under a definition the order
   records, and none is assumed for them (DEC-108, awaiting the owner).
 
@@ -77,7 +84,9 @@ Open `http://localhost:5174`, then **Our results**.
 2. **OPU sessions:** a pooled session lists each donor, and its embryos have mixed lineage.
 3. **IVF laboratory › IVF batches**, open a recent batch: **Record fresh embryos** names the donor, sire and OPU date
    the embryos will take. Enter two rows; choose grade 4 for one and show that Transferable is greyed out (DEC-113,
-   proposed); mark it Discarded with a reason; **Record 2 embryos**. Open one: it carries the batch's lineage.
+   proposed); mark it Discarded with a reason; double-click **Record 2 embryos**: they are recorded once. A second
+   request, sent while the first is saving or after a timeout, gets the first one's answer and saves nothing
+   (REL-9). Open one: it carries the batch's lineage.
 4. **Grading:** "About this grader" first: it answers poor or usable, never a grade; trained on public *Bos indicus*
    images (Rocha 2017), 61 of 72 right on images it had never seen (85%, 95% range 74.7 to 91.2%), against 59.7% for
    always answering "usable". Upload an image; the answer sits beside the embryologist's own grade, which it never
@@ -97,6 +106,9 @@ Open `http://localhost:5174`, then **Our results**.
    experimental, with its band's thresholds said to be proposed. Inputs outside the training cases are named in words.
 4. **Pregnancy checks:** record the first check. The follow-up table lists it once.
 5. **The safety rule:** try another transfer to the same recipient: refused, because she is recorded pregnant.
+6. **A recipient sold:** on another recipient's page, the **Status** panel: Sold or moved, today, the reason,
+   **Record status**. The transfer form no longer offers her, and the server refuses a transfer to her from that day
+   (FR2.27); her history keeps the change.
 - Do not say: that the estimate helps decide a transfer. It does not, and every screen that shows it says so.
 
 ## 8. The researcher (`demo_research`)
@@ -116,7 +128,7 @@ Open `http://localhost:5174`, then **Our results**.
 
 Say plainly: the screens keep today's look (the redesign waits for the owner, DEC-83); embryo–recipient matching, the
 decision-support module and self-service password reset are not built; the pregnancy model needs new data before it
-can help; a client report's own history is not kept yet (FR10.15). [STATUS.md](STATUS.md) lists every requirement.
+can help. [STATUS.md](STATUS.md) lists every requirement.
 
 ## 10. If something goes wrong
 
@@ -125,7 +137,7 @@ can help; a client report's own history is not kept yet (FR10.15). [STATUS.md](S
 | `demo.ps1 up` says a port is in use | Close the development servers (port 8000 or 5174), then run it again |
 | "Network Error" on every page | The backend is starting or stopped: `scripts\demo.ps1 status`, then `up` |
 | A literature answer takes long | The local model needs about a minute on this laptop; it stops at 120 seconds and says so |
-| A record from the rehearsal is still there (ET 900000 or above, `REHEARSAL-…`) | `scripts\demo.ps1 restore -From backups\demo\<time>` |
+| A record from the rehearsal is still there (ET 900000 or above, `REHEARSAL-…`, `DEMO-IMPORT-1`) | `scripts\demo.ps1 restore -From backups\demo\<time>` |
 | Anything else | `scripts\demo.ps1 restore` from the morning's backup, or `reset` (about ten minutes) |
 
 ## 11. After the demo
