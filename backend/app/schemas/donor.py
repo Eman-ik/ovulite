@@ -12,6 +12,7 @@ class DonorBase(BaseModel):
     tag_id: str
     # SRS FR2.1 (migration 045): the donor's farm, where known; one donor per tag and farm.
     farm_location: Optional[str] = Field(None, max_length=200)
+    farm_id: Optional[int] = None  # SRS FR2.33: a farm of the register; sets the farm's name too
     breed: Optional[str] = None
     birth_weight_epd: Optional[Decimal] = None
     notes: Optional[str] = None
@@ -27,6 +28,7 @@ class DonorUpdate(BaseModel):
     active: Optional[bool] = None
     tag_id: Optional[str] = None
     farm_location: Optional[str] = Field(None, max_length=200)
+    farm_id: Optional[int] = None  # SRS FR2.33: a farm of the register; sets the farm's name too
     breed: Optional[str] = None
     birth_weight_epd: Optional[Decimal] = None
     notes: Optional[str] = None

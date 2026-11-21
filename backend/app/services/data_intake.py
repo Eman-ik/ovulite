@@ -8,7 +8,6 @@ import html
 import io
 import json
 import re
-import shutil
 import uuid
 import zipfile
 from dataclasses import dataclass
@@ -17,6 +16,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+from app.services import upload_limits
 
 
 BASE = Path(__file__).resolve().parents[2]
@@ -157,17 +158,27 @@ class DataIntakeService:
                     return self._quarantine(content, metadata, "ZIP contains unsafe paths")
                 if any(m.flag_bits & 0x1 for m in members):
                     return self._quarantine(content, metadata, "Encrypted ZIP files are not accepted")
-                if sum(m.file_size for m in members) > 1_000_000_000:
+                if sum(m.file_size for m in members) > upload_limits.ARCHIVE_MAX_EXPANDED_BYTES:
                     return self._quarantine(content, metadata, "ZIP expands beyond the 1 GB safety limit")
                 images = [m for m in members if Path(m.filename).suffix.lower() in IMAGE_EXTENSIONS]
                 if not images:
                     return self._quarantine(content, metadata, "ZIP contains no supported images")
+                # SRS SEC-8: each image within the image limit, decoded, and kept without its metadata (EXIF can
+                # carry a camera's serial number, a place and a time). One that fails stops the whole archive.
+                oversized = [m.filename for m in images if m.file_size > upload_limits.IMAGE_MAX_BYTES]
+                if oversized:
+                    return self._quarantine(content, metadata, f"Image larger than 10 MB: {oversized[0]}")
+                cleaned = []
+                for member in images:
+                    try:
+                        data, suffix = upload_limits.image_without_metadata(archive.read(member))
+                    except ValueError as exc:
+                        return self._quarantine(content, metadata, f"{member.filename}: {exc}")
+                    cleaned.append((Path(_safe_name(Path(member.filename).name)).stem + suffix, data))
                 destination = self.root / "image_raw" / metadata["intake_id"]
                 destination.mkdir(parents=True, exist_ok=True)
-                for member in images:
-                    target = destination / _safe_name(Path(member.filename).name)
-                    with archive.open(member) as source, target.open("wb") as output:
-                        shutil.copyfileobj(source, output)
+                for name, data in cleaned:
+                    (destination / name).write_bytes(data)
         except (zipfile.BadZipFile, OSError) as exc:
             return self._quarantine(content, metadata, f"Invalid ZIP: {exc}")
         metadata.update({"row_count": None, "image_count": len(images), "image_path": str(destination.relative_to(self.root)), "is_corrupted": False})

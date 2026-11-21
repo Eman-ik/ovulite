@@ -47,6 +47,7 @@ class AdminUserUpdate(BaseModel):
     full_name: Optional[str] = None
     email: Optional[EmailStr] = None
     active: Optional[bool] = None
+    data_manager: Optional[bool] = None  # SRS FR2.26; refused for a viewer
 
     _role = field_validator("role")(lambda cls, v: _validate_role(v))
 
@@ -66,6 +67,8 @@ class AdminUserResponse(BaseModel):
     full_name: Optional[str] = None
     email: Optional[str] = None
     active: bool
+    # SRS FR2.26 (migration 046): an administrator lets this member of staff import files.
+    data_manager: bool = False
     organization_id: Optional[int] = None
     created_at: Optional[datetime] = None
     last_login: Optional[datetime] = None

@@ -28,7 +28,8 @@ def harness():
     db = Session(engine)
     db.add_all([Organization(organization_id=101, name="Test A", slug="test-a"), Organization(organization_id=102, name="Test B", slug="test-b")])
     db.commit()
-    user = SimpleNamespace(organization_id=101, username="curator", role="embryologist")
+    # The curator imports: an embryologist an administrator made a data manager (SRS FR2.26, Phase 4b).
+    user = SimpleNamespace(organization_id=101, username="curator", role="embryologist", data_manager=True)
     app = FastAPI()
     app.include_router(intake, prefix="/intake")
     app.include_router(literature, prefix="/literature")

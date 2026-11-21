@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Lock } from "lucide-react";
 import api from "@/lib/api";
@@ -9,10 +9,11 @@ import { DetailList, Panel } from "@/components/common/Panel";
 import { useAuth } from "@/contexts/auth";
 import { animalPath, type AnimalKind } from "@/lib/entityPaths";
 import { getPermissions } from "@/lib/roleRoutes";
-import { useAllRecipients, useAllSites } from "@/lib/resources";
+import { useAllSites } from "@/lib/resources";
 import { apiErrorMessage, invalidateQueries } from "@/lib/useApiQuery";
 import { cn } from "@/lib/utils";
 import ListSelect from "@/components/common/ListSelect";
+import FarmSelect from "@/components/common/FarmSelect";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 
 /**
@@ -98,8 +99,6 @@ export default function RegisterAnimalPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const sites = useAllSites();
-  const recipients = useAllRecipients();
-  const farmNames = useMemo(() => [...new Set((recipients.data ?? []).map((r) => r.farm_location).filter(Boolean) as string[])].sort(), [recipients.data]);
 
   const dirty = Object.values(form).some((v) => v.trim() !== "");
   const errors = kind ? validate(kind, form) : {};
@@ -232,9 +231,9 @@ export default function RegisterAnimalPage() {
               </Field>
             )}
             {kind === "donor" && (
-              <Field label="Farm" hint="Where the donor is kept. The same tag may be at another farm (SRS FR2.1).">
-                <input id="donor_farm" className={inputCls} list="farm-names" value={form.farm_location ?? ""} onChange={set("farm_location")} />
-                <datalist id="farm-names">{farmNames.map((f) => <option key={f} value={f} />)}</datalist>
+              <Field label="Farm" hint="Where the donor is kept, from the farms register. The same tag may be at another farm (SRS FR2.1, FR2.33).">
+                <FarmSelect id="donor_farm" className={inputCls} value={form.farm_location ?? ""}
+                  onChange={(v) => setForm((f) => ({ ...f, farm_location: v }))} />
               </Field>
             )}
             {kind !== "recipient" && (
@@ -253,9 +252,9 @@ export default function RegisterAnimalPage() {
                     ))}
                   </select>
                 </Field>
-                <Field label="Farm name" hint="As written on existing records, if this farm has no registered site.">
-                  <input className={inputCls} list="farm-names" value={form.farm_location ?? ""} onChange={set("farm_location")} />
-                  <datalist id="farm-names">{farmNames.map((f) => <option key={f} value={f} />)}</datalist>
+                <Field label="Farm" hint="From the farms register (SRS FR2.33); an administrator adds a farm in Settings.">
+                  <FarmSelect id="recipient_farm" className={inputCls} value={form.farm_location ?? ""}
+                    onChange={(v) => setForm((f) => ({ ...f, farm_location: v }))} />
                 </Field>
                 <Field label="Cow or heifer">
                   <select className={inputCls} value={form.cow_or_heifer ?? ""} onChange={set("cow_or_heifer")}>

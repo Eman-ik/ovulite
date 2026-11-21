@@ -52,7 +52,7 @@ export default function DataEntryPage() {
   const [dateTo, setDateTo] = useState("");
   const sites = useAllSites();
   const clients = useAllClients();
-  const farmNames = [...new Set((sites.data ?? []).filter((s) => s.site_type === "Farm").map((s) => s.name))].sort();
+  const farmNames = [...new Set((sites.data ?? []).filter((s) => s.is_farm || s.site_type === "Farm").map((s) => s.name))].sort();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [protocols, setProtocols] = useState<Protocol[]>([]);

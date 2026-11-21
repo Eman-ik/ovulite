@@ -27,6 +27,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import (
+    DATA_MANAGER_ROLES,
     ADMIN_ROLES,
     CANONICAL_ROLES,
     ET_WRITE_ROLES,
@@ -223,10 +224,18 @@ def update_user(
     target = _owned(user_id, db, actor)
     # SRS FR1.14: an account is active or not, and has a role; an empty value would deactivate it (or remove its
     # role) past the guards below, so it is refused, not read as "no change".
-    for field in ("active", "role"):
+    for field in ("active", "role", "data_manager"):
         if field in payload.model_fields_set and getattr(payload, field) is None:
             raise HTTPException(status_code=422, detail=f"'{field}' cannot be empty: leave it out to keep it as it is.")
     changes = checked_changes(target, payload, AdminUserCreate)
+    # SRS FR2.26 (migration 046): an administrator lets a member of staff who writes records import files; a viewer
+    # or a researcher never may, and an account given either role stops being one.
+    if (changes.get("role") or target.role) not in (*ADMIN_ROLES, *DATA_MANAGER_ROLES):
+        if changes.get("data_manager"):
+            raise HTTPException(status_code=422, detail="Only a member of staff who writes records can be a data "
+                                                        "manager: not a viewer or a researcher (SRS FR2.26).")
+        if target.data_manager or "data_manager" in changes:
+            changes["data_manager"] = False
     if "email" in changes:
         refuse_if_taken(db, changes["email"], exclude_user_id=target.user_id)  # SRS FR1.11
     if changes.get("active") and target.approval_status != "approved":

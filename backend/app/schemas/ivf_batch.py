@@ -90,6 +90,8 @@ class IVFBatchResponse(IVFBatchFields):
     opu_date: Optional[date] = None
     sire_name: Optional[str] = None
     embryologist_name: Optional[str] = None
+    # SRS FR2.49, REL-10 (Phase 4b): the rules a stored record breaks; listed and counted all the same.
+    data_issues: list[str] = []
     created_at: datetime
     updated_at: datetime
 

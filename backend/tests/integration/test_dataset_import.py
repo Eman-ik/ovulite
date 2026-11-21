@@ -49,7 +49,12 @@ def by_record(db, org_id):
 def test_plan_fits_the_schema(plan):
     validation = validate_plan(plan)
     assert validation["errors"] == []
-    assert validation["warnings"] == []
+    # SRS FR2.45 (Phase 4b): every table is checked against the screens' rules. Three IVF batches break one (more
+    # cleaved than used, more blastocysts than cleaved); they import as recorded, flagged and marked needs review.
+    assert {(w["table"], w["message"]) for w in validation["warnings"]} == {
+        ("ivf_batches", "API rule: cleaved_embryos cannot exceed oocytes_used"),
+        ("ivf_batches", "API rule: blastocysts cannot exceed cleaved_embryos")}
+    assert len(validation["warnings"]) == 3
     assert len(plan.rows["et_transfers"]) == 931
 
 

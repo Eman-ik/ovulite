@@ -14,7 +14,7 @@ the customer.
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -50,15 +50,21 @@ class Laboratory(OrganizationScopedMixin, VersionedMixin, Base):
     # Deactivated rather than deleted: a site with history behind it cannot be
     # removed without orphaning transfers, so it is hidden from pickers instead.
     active: Mapped[bool] = mapped_column(Boolean, server_default="true", nullable=False)
+    # SRS FR2.33 (migration 046): a site that keeps animals: every Farm, and a site of another type the records
+    # name as a farm (DayZee Farms is the laboratory and a farm). The farms register is these sites.
+    is_farm: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     notes: Mapped[Optional[str]] = mapped_column(Text)
 
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
-    transfers: Mapped[list["ETTransfer"]] = relationship(back_populates="laboratory")
-    opu_sessions: Mapped[list["OPUSession"]] = relationship(back_populates="laboratory")
+    transfers: Mapped[list["ETTransfer"]] = relationship(back_populates="laboratory",
+                                                         foreign_keys="ETTransfer.laboratory_id")
+    opu_sessions: Mapped[list["OPUSession"]] = relationship(back_populates="laboratory",
+                                                           foreign_keys="OPUSession.laboratory_id")
     client: Mapped[Optional["Client"]] = relationship(back_populates="farms")
-    recipients: Mapped[list["Recipient"]] = relationship(back_populates="laboratory")
+    recipients: Mapped[list["Recipient"]] = relationship(back_populates="laboratory",
+                                                         foreign_keys="Recipient.laboratory_id")
 
     __table_args__ = (
         UniqueConstraint("organization_id", "name", name="uq_laboratories_org_name"),
@@ -67,3 +73,8 @@ class Laboratory(OrganizationScopedMixin, VersionedMixin, Base):
             name="ck_laboratories_site_type",
         ),
     )
+
+
+# SRS FR2.12, FR2.33 (migration 046): one site per name whatever its letter case or spacing, so a spelling cannot make a
+# second farm.
+Index("uq_laboratories_org_name_ci", Laboratory.organization_id, func.lower(func.trim(Laboratory.name)), unique=True)

@@ -331,7 +331,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Upload,
         availability: "connected",
         summary: "Inspect, preview and commit CSV imports.",
-        permissionAny: ["canEnterLabData", "canEnterETData"],
+        permission: "canImportData",  // SRS FR2.26: administrators and data managers
         keywords: ["csv", "upload", "intake"],
       },
       {
@@ -529,6 +529,8 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
     { label: "More", entries: [
       { path: "/reports", label: "Transfer reports", icon: FileText },
       { path: "/data/review-flags", label: "Review flags", icon: ClipboardCheck },
+      // SRS FR2.26: shown only to a veterinarian an administrator made a data manager (canImportData).
+      { path: "/data/import", label: "Imports", icon: Upload },
       { path: "/assistant", label: "Literature", icon: BookOpen },
       { path: "/settings", label: "Settings", icon: Settings },
     ] },

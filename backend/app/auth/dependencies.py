@@ -215,3 +215,20 @@ def require_role(*allowed_roles: str) -> Callable:
         return current_user
 
     return role_checker
+
+
+# SRS FR2.26 (Phase 4b, migration 046): bulk import (the import screen's inspection, preview and commit, its batches
+# and their files, and the image-archive upload) is for administrators and the members of staff an administrator makes
+# data managers. A researcher reads and writes nothing, and a viewer is not staff, so neither can be one.
+DATA_MANAGER_ROLES = ("embryologist", "veterinarian", "et team")
+
+
+def may_import(user: User) -> bool:
+    return user.role in ADMIN_ROLES or (bool(getattr(user, "data_manager", False)) and user.role in DATA_MANAGER_ROLES)
+
+
+def require_data_manager(current_user: User = Depends(get_current_user)) -> User:
+    if not may_import(current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Importing files is for administrators and data managers (SRS FR2.26).")
+    return current_user

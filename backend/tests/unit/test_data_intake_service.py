@@ -58,7 +58,11 @@ def test_new_records_file_is_quarantined_without_parsing(tmp_path):
 def test_image_zip_is_integrity_checked_and_extracted(tmp_path):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr("images/blastocyst-1.jpg", b"fake-image-content")
+        # A real image: since Phase 4b (SEC-8) each one is decoded and saved again without its metadata, so bytes
+        # that are not an image stop the archive (test_phase_4b.py).
+        image = io.BytesIO()
+        __import__("PIL.Image", fromlist=["Image"]).new("RGB", (8, 8)).save(image, format="JPEG")
+        archive.writestr("images/blastocyst-1.jpg", image.getvalue())
     result = service(tmp_path).process("Blastocyst_images.zip", buffer.getvalue())
     assert not result.quarantined
     assert result.summary == {"status": "IMAGE_ACCEPTED", "image_count": 1, "clean_rows": 0, "warning_rows": 0, "critical_rows": 0}

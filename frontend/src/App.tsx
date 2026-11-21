@@ -198,7 +198,7 @@ function AppRoutes() {
                     <Route
                       path="/data/import"
                       element={
-                        <RequirePermission any={["canEnterLabData", "canEnterETData"]} what="data import">
+                        <RequirePermission permission="canImportData" what="data import (administrators and data managers)">
                           <DataImportPage />
                         </RequirePermission>
                       }

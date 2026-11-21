@@ -115,6 +115,8 @@ export interface OPUSessionDonor {
 }
 
 export interface OPUSession {
+  /** SRS FR2.49 (Phase 4b): the rules a stored session breaks. */
+  data_issues?: string[];
   opu_id: number;
   /** Sent back as ?version= when saving: a save over a newer version is refused (SRS REL-8, migration 028). */
   version?: number;
@@ -142,6 +144,8 @@ export interface OPUSession {
 }
 
 export interface IVFBatch {
+  /** SRS FR2.49 (Phase 4b): the rules a stored batch breaks. */
+  data_issues?: string[];
   ivf_batch_id: number;
   /** Sent back as ?version= when saving (SRS REL-8, migration 028). */
   version?: number;
@@ -1097,6 +1101,8 @@ export interface AdminUser {
   locked_until?: string | null;
   /** True after an administrator's reset, until the user sets a new password (FR1.10). */
   must_change_password?: boolean;
+  /** SRS FR2.26 (migration 046): an administrator lets this member of staff import files. */
+  data_manager?: boolean;
   /** What a prospective client gave at sign-up, for the approval queue (SRS FR1.12, migration 030). */
   phone?: string | null;
   business_name?: string | null;
@@ -1119,6 +1125,8 @@ export interface RoleDescriptor {
 
 export interface Laboratory {
   laboratory_id: number;
+  /** SRS FR2.33 (migration 046): keeps animals, so it is in the farms register (every Farm is). */
+  is_farm?: boolean;
   /** Sent back as ?version= when saving (SRS REL-8, migration 028). */
   version?: number;
   organization_id: number;

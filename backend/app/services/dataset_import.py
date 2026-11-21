@@ -37,10 +37,18 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     CalvingRecord, CaseAudit, CaseMetadata, Client, ClientOrder, ClientOrderLine, InseminationCheck, InseminationCycle, InseminationTreatment, Donor, Embryo, ETTransfer, IntakeBatch, IVFBatch, Laboratory,
-    OPUSession, OPUSessionDonor, PregnancyCheck, Protocol, ProtocolLog, RecipientEvaluation, Recipient, Sire,
+    OPUSession, OPUSessionDonor, PregnancyCheck, Protocol, ProtocolLog, RecipientEvaluation, Recipient, ReportedFigure, Sire,
     SynchronizationEnrollment, Technician, TransferProvenance,
 )
+from app.schemas.donor import DonorBase
+from app.schemas.embryo import EmbryoBase
 from app.schemas.et_transfer import ETTransferBase
+from app.schemas.ivf_batch import IVFBatchBase
+from app.schemas.laboratory import LaboratoryBase
+from app.schemas.opu_session import OPUSessionBase
+from app.schemas.recipient import RecipientBase
+from app.schemas.sire import SireBase
+from app.schemas.vet import CalvingRecordBase, PregnancyCheckBase, RecipientEvaluationBase
 from app.services.audit import set_audit_actor
 
 IMPORTER = "dataset-importer"
@@ -80,6 +88,7 @@ TABLES: list[tuple[str, type, tuple[str, ...]]] = [
     ("insemination_cycles", InseminationCycle, ("code",)),
     ("insemination_treatments", InseminationTreatment, ("cycle_id", "step")),
     ("insemination_checks", InseminationCheck, ("cycle_id", "check_date")),
+    ("reported_figures", ReportedFigure, ("source_key",)),
 ]
 MODELS = {table: model for table, model, _ in TABLES}
 
@@ -124,12 +133,13 @@ MAPPING = {
                            "recorded, otherwise Not recorded; the cycles the owner removed are held back.",
     "insemination_treatments": "ai_treatments.csv, the protocol steps of the cycles imported.",
     "insemination_checks": "The pregnancy result of a cycle, where recorded (Open = not pregnant); no date is estimated.",
+    "reported_figures": "client_pregnancy_reports.csv and reported_summaries.csv (migration 046, FR2.50): each line "
+                        "and figure as the client report or summary sheet wrote it, with its client and the "
+                        "transfer it describes; never counted.",
 }
 
 NOT_IMPORTED = {
     "animals.csv": "Index of donors and recipients; both are imported from their own files.",
-    "client_pregnancy_reports.csv": "No report table. Lines that differ from the register are flagged on the transfer.",
-    "reported_summaries.csv": "Figures typed into client reports; no table, and they are not observations.",
     "pregnancy_followups.csv": "Its checks, losses and calvings are imported from the transfer columns.",
 }
 
@@ -278,6 +288,7 @@ def build_plan(dataset_dir: Path | str) -> ImportPlan:
     _plan_cycles(plan, load, where)
     _plan_inseminations(plan, load)
     _plan_held_back_datasets(plan, load, conflicts)
+    _plan_reported_figures(plan, load)
     return plan
 
 
@@ -911,6 +922,34 @@ def _plan_inseminations(plan: ImportPlan, load) -> None:
             }, "ai_records.csv")
 
 
+def _plan_reported_figures(plan: ImportPlan, load) -> None:
+    """SRS FR2.50 (migration 046): what a client report or a summary sheet wrote, kept as it wrote it and linked to
+    its client and, where one matches, the transfer it describes. A view of the records, never a second record."""
+    for line in load("client_pregnancy_reports.csv"):
+        written = {k: v for k, v in line.items() if v and k not in ("report_line_id", "transfer_id")}
+        result = line["pc1_result_recorded"] or line["pc1_status"]
+        plan.add("reported_figures", line["report_line_id"], {
+            "source": "client_report", "source_key": line["report_line_id"], "report": _text(line["report"]),
+            "report_date": _date(line["report_date"]), "client_id": plan.ref("clients", _text(line["client_id"])),
+            "transfer_id": plan.ref("et_transfers", _text(line["transfer_id"])),
+            "label": f"Recipient {line['recipient_tag'] or 'not written'}" + (
+                f", line {line['line_number']}" if line["line_number"] else ""),
+            "value_as_written": _text(result), "fields": written,
+            "matches_record": {"Yes": True, "Differs": False}.get(line["matches_transfer_record"]),
+            "differences": _text(line["differences"]),
+        }, "client_pregnancy_reports.csv")
+    for row in load("reported_summaries.csv"):
+        label = " / ".join(part for part in (row["section"], row["measure"], row["group"]) if part)
+        plan.add("reported_figures", row["summary_id"], {
+            "source": "summary_sheet", "source_key": row["summary_id"], "report": _text(row["report"]),
+            "report_date": _date(row["report_date"]), "client_id": plan.ref("clients", _text(row["client_id"])),
+            "transfer_id": None, "label": label or None,
+            "value_as_written": _text(row["value_as_written"]) or _text(row["value"]),
+            "fields": {k: v for k, v in row.items() if v and k != "summary_id"}, "matches_record": None,
+            "differences": _text(row["note"]),
+        }, "reported_summaries.csv")
+
+
 def _plan_held_back_datasets(plan: ImportPlan, load, conflicts: list[dict]) -> None:
     for line in load("client_pregnancy_reports.csv"):
         if line["matches_transfer_record"] == "No transfer found":
@@ -986,6 +1025,39 @@ def _type_error(column, value) -> str | None:
     return None if ok else f"{type(value).__name__} value for a {kind} column"
 
 
+# The API's own rules for a new record of each table (FR2.45): the schemas the screens and the API validate with.
+API_RULES = {"donors": DonorBase, "recipients": RecipientBase, "sires": SireBase, "laboratories": LaboratoryBase,
+             "opu_sessions": OPUSessionBase, "ivf_batches": IVFBatchBase, "embryos": EmbryoBase,
+             "et_transfers": ETTransferBase, "pregnancy_checks": PregnancyCheckBase,
+             "calving_records": CalvingRecordBase, "recipient_evaluations": RecipientEvaluationBase}
+
+
+def api_rule_problems(plan: ImportPlan) -> list[dict]:
+    problems = []
+    for table_name, schema in API_RULES.items():
+        for row in plan.rows.get(table_name, []):
+            fields = {k: (1 if isinstance(v, Ref) else v) for k, v in row.values.items()
+                      if k in schema.model_fields and v is not None}
+            try:
+                schema.model_validate(fields)
+            except ValidationError as exc:
+                for item in exc.errors():
+                    problems.append({"table": table_name, "record_id": row.key,
+                                     "column": ".".join(str(p) for p in item["loc"]) or "record",
+                                     "message": f"API rule: {item['msg'].removeprefix('Value error, ')}"})
+    return problems
+
+
+def api_rule_flags(plan: ImportPlan) -> list[dict]:
+    """Each row breaking an API rule, as a question on its record (FR2.45, FR2.48), once per row."""
+    by_row: dict[tuple, list[str]] = defaultdict(list)
+    for problem in api_rule_problems(plan):
+        by_row[(problem["table"], problem["record_id"])].append(problem["message"].removeprefix("API rule: "))
+    return [{"kind": "breaks_entry_rule", "record_id": key, "table": table, "status": AWAITING,
+             "detail": "Imported as recorded; a new record could not be saved so: " + "; ".join(messages)}
+            for (table, key), messages in by_row.items()]
+
+
 def validate_plan(plan: ImportPlan) -> dict:
     """Check every planned row against the schema. Errors would fail the insert; warnings would not."""
     errors, warnings, unparsed_all = [], [], {}
@@ -1048,17 +1120,11 @@ def validate_plan(plan: ImportPlan) -> dict:
             errors.append({"table": "opu_sessions", "record_id": row.key, "column": "donors,opu_date",
                            "message": f"duplicates {first} on its donors and date"})
 
-    # The transfer API applies stricter rules than the database (pc1 on or after the ET date, BCS 1-5, CL 0-50
-    # mm). Rows that break them still import, but a person could not have entered them through the API.
-    for row in plan.rows.get("et_transfers", []):
-        fields = {k: (1 if isinstance(v, Ref) else v) for k, v in row.values.items() if k in ETTransferBase.model_fields}
-        try:
-            ETTransferBase(**fields)
-        except ValidationError as exc:
-            for item in exc.errors():
-                warnings.append({"table": "et_transfers", "record_id": row.key,
-                                 "column": ".".join(str(p) for p in item["loc"]) or "record",
-                                 "message": f"API rule: {item['msg']}"})
+    # SRS FR2.45 (Phase 4b): the rules a screen applies to a new record (pc1 on or after the ET date, BCS 1-5, CL
+    # 0-50 mm, cleaved within the oocytes used ...), applied here to every table the screens write. A row that
+    # breaks one is imported as recorded, never silently: it is listed here, becomes a review flag on its record
+    # (`api_rule_flags`) and is marked "needs review" wherever it is listed (FR2.49).
+    warnings.extend(api_rule_problems(plan))
     return {"errors": errors, "warnings": warnings, "unchecked_constraints": unparsed_all}
 
 
@@ -1220,10 +1286,13 @@ def _apply_plan(plan: ImportPlan, session: Session, organization_id: int, fill_m
     if new_batch is not None:
         new_batch.report = intake_report(plan, result)
     session.flush()
-    # Each question on a transfer becomes a review flag in the queue, Open, once (migration 032, FR2.48).
-    from app.services.review_flags import sync_from_cases
+    # Each question on a transfer becomes a review flag in the queue, Open, once (migration 032, FR2.48), and since
+    # Phase 4b each other question too, on the sire, donor, client, report line or sheet it concerns.
+    from app.services.review_flags import sync_from_cases, sync_from_plan
 
     result.counts["review_flags"]["inserted"] += sync_from_cases(session, organization_id)
+    result.counts["review_flags"]["inserted"] += sync_from_plan(session, organization_id,
+                                                                plan.flags + api_rule_flags(plan), ids)
     return result
 
 
@@ -1429,8 +1498,9 @@ def render_markdown(report: dict) -> str:
 
     w("## Open questions carried into the import\n")
     w(f"Each is a review flag with status \"{AWAITING}\". None was merged, reclassified or resolved by the "
-      "importer. Transfer-level flags are in `case_metadata.data.review_flags`; sire, donor and recipient flags "
-      "are in the record's notes.\n")
+      "importer. Every one is a record in `review_flags` (the review queue): a transfer's on the transfer (also in "
+      "`case_metadata.data.review_flags`, migration 032), the others on the sire, donor, client, client-report line "
+      "or lab sheet they concern (Phase 4b, FR2.48).\n")
     w("| Flag | Count | How it is kept |\n|---|---:|---|")
     for kind, count in report["review_flags_summary"].items():
         w(f"| `{kind}` | {count} | {FLAG_TEXT.get(kind, '')} |")

@@ -21,10 +21,16 @@ def _farm(value: Optional[str]) -> str:
     return (value or "").strip()
 
 
+def same_farm(column, farm: Optional[str]):
+    """The rows whose farm is `farm` as the farms register reads it: any letter case, no spaces around (FR2.33);
+    no farm is a blank one."""
+    return func.lower(func.trim(func.coalesce(column, ""))) == _farm(farm).lower()
+
+
 def refuse_duplicate_donor(db: Session, organization_id: int, tag: str, farm: Optional[str],
                            exclude_id: Optional[int] = None) -> None:
     query = db.query(Donor.donor_id).filter(Donor.organization_id == organization_id, Donor.tag_id == tag.strip(),
-                                            func.coalesce(Donor.farm_location, "") == _farm(farm))
+                                            same_farm(Donor.farm_location, farm))
     if exclude_id is not None:
         query = query.filter(Donor.donor_id != exclude_id)
     if query.first() is not None:

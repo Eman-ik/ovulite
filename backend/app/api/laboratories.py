@@ -9,6 +9,7 @@ transfer, OPU session and recipient attached to it.
 import math
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, require_role
@@ -117,7 +118,8 @@ def create_laboratory(
         db.query(Laboratory)
         .filter(
             Laboratory.organization_id == current_user.organization_id,
-            Laboratory.name == payload.name,
+            # SRS FR2.12, FR2.33: the same name in other capitals or with spaces around it is the same site.
+            func.lower(func.trim(Laboratory.name)) == payload.name.strip().lower(),
         )
         .first()
     )
@@ -151,7 +153,7 @@ def update_laboratory(
             db.query(Laboratory)
             .filter(
                 Laboratory.organization_id == current_user.organization_id,
-                Laboratory.name == new_name,
+                func.lower(func.trim(Laboratory.name)) == new_name.strip().lower(),
                 Laboratory.laboratory_id != laboratory_id,
             )
             .first()

@@ -27,6 +27,13 @@ KIND_TEXT = {
     "recorded_differently": "Recorded differently in two places",
     "abort_date_not_in_register": "An abort in the treatment log, not in the register",
     "embryo_stage_two_values": "Two embryo stages recorded",
+    # SRS FR2.48 (Phase 4b): the import's questions on other records.
+    "possible_duplicate_sire": "This sire may be the same bull as another",
+    "donor_code_not_one_to_one": "The register's donor code pairs with more than one tag",
+    "client_report_unmatched": "A client report line matches no transfer",
+    "treatment_cycle_unlinked": "A treatment cycle marked transferred links to no transfer, or to two",
+    "lab_sheets_disagree": "Two lab sheets give different counts for one session",
+    "breaks_entry_rule": "Imported as recorded, but breaks a rule a new record must meet",
 }
 
 
@@ -44,6 +51,9 @@ class FlagClose(BaseModel):
 class FlagResponse(BaseModel):
     flag_id: int
     record_type: str
+    # The record a flag not on a transfer concerns: its id (a sire, donor, recipient, client or report line), or
+    # the dataset's key where it is not a record (a treatment cycle, a lab sheet).
+    record_key: Optional[str] = None
     transfer_id: Optional[int] = None
     et_number: Optional[int] = None
     kind: str
@@ -76,7 +86,8 @@ def _responses(db: Session, flags: list[ReviewFlag]) -> list[FlagResponse]:
     et_numbers = dict(db.query(ETTransfer.transfer_id, ETTransfer.et_number)
                       .filter(ETTransfer.transfer_id.in_(transfer_ids))) if transfer_ids else {}
     return [FlagResponse(
-        flag_id=f.flag_id, record_type=f.record_type, transfer_id=f.transfer_id, et_number=et_numbers.get(f.transfer_id),
+        flag_id=f.flag_id, record_type=f.record_type, record_key=f.record_key, transfer_id=f.transfer_id,
+        et_number=et_numbers.get(f.transfer_id),
         kind=f.kind, kind_text=KIND_TEXT.get(f.kind, f.kind.replace("_", " ")), detail=f.detail, status=f.status,
         created_at=f.created_at, answer=f.answer, answered_by=names.get(f.answered_by_user_id),
         answered_at=f.answered_at, action_taken=f.action_taken, not_an_issue=f.not_an_issue,
@@ -86,6 +97,8 @@ def _responses(db: Session, flags: list[ReviewFlag]) -> list[FlagResponse]:
 @router.get("/", response_model=FlagList)
 def list_flags(status: Optional[Literal["Open", "Answered", "Closed"]] = Query(None),
                transfer_id: Optional[int] = Query(None), kind: Optional[str] = Query(None),
+               record_type: Optional[str] = Query(None, max_length=30),
+               record_key: Optional[str] = Query(None, max_length=100),
                limit: int = Query(200, ge=1, le=1000), offset: int = Query(0, ge=0),
                db: Session = Depends(get_db),
                current_user: User = Depends(require_role(*ET_WRITE_ROLES))) -> FlagList:
@@ -95,6 +108,10 @@ def list_flags(status: Optional[Literal["Open", "Answered", "Closed"]] = Query(N
         base = base.filter(ReviewFlag.transfer_id == transfer_id)
     if kind:
         base = base.filter(ReviewFlag.kind == kind)
+    if record_type:  # SRS FR2.48: a record's own questions, shown on its page
+        base = base.filter(ReviewFlag.record_type == record_type)
+    if record_key is not None:
+        base = base.filter(ReviewFlag.record_key == record_key)
     counts = {s: base.filter(ReviewFlag.status == s).count() for s in ("Open", "Answered", "Closed")}
     query = base.filter(ReviewFlag.status == status) if status else base
     order = (ReviewFlag.status == "Closed", ReviewFlag.status == "Answered", ReviewFlag.flag_id)

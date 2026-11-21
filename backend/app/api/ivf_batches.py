@@ -15,7 +15,8 @@ from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.services import lab_chain
-from app.schemas.ivf_batch import IVFBatchCreate, IVFBatchResponse, IVFBatchUpdate
+from app.schemas.ivf_batch import IVFBatchBase, IVFBatchCreate, IVFBatchResponse, IVFBatchUpdate
+from app.services.record_issues import broken_rules
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -33,6 +34,7 @@ def _build_detail(b: IVFBatch) -> dict:
     d["opu_date"] = b.opu_session.opu_date if b.opu_session else None
     d["sire_name"] = b.sire.name if b.sire else None
     d["embryologist_name"] = b.embryologist.name if b.embryologist else None
+    d["data_issues"] = broken_rules(IVFBatchBase, d)  # FR2.49, REL-10
     return d
 
 

@@ -7,6 +7,7 @@ from app.models.configuration_snapshot import ConfigurationSnapshot
 from app.models.submission_key import SubmissionKey
 from app.models.previous_tag import PreviousTag
 from app.models.controlled_list import ControlledListItem
+from app.models.reported_figure import ReportedFigure
 from app.models.audit_event import AuditEvent
 from app.models.donor import Donor
 from app.models.embryo import Embryo
@@ -76,6 +77,7 @@ __all__ = [
     "SubmissionKey",
     "PreviousTag",
     "ControlledListItem",
+    "ReportedFigure",
     "StorageLocation",
     "OPUSession",
     "OPUSessionDonor",

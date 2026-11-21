@@ -71,7 +71,7 @@ class TestImageValidation:
             "/grade/embryo", headers=auth_headers,
             files={"image": ("huge.jpg", oversized, "image/jpeg")},
         )
-        assert response.status_code == 400
+        assert response.status_code == 413  # SEC-8 (Phase 4b): "too large" is 413, refused before it is decoded
         assert "too large" in response.json()["detail"].lower()
 
     def test_image_without_a_blastocyst_is_refused_with_a_reason(

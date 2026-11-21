@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.13 |
-| **Date** | 20 November 2026 |
+| **Version** | 2.14 |
+| **Date** | 21 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -33,6 +33,7 @@
 | **2.11** | **15 November 2026** | OI-4 is decided by the owner (DEC-96): the 18 inseminations that name no sire, technician or result are removed, with the result that names no insemination; 4 results are still to be supplied. No requirement changes. |
 | **2.12** | **20 November 2026** | FR3.14 is built (DEC-119): Appendix F gains its three proposed thresholds (a look's day equal to the days since the IVF date; a frozen embryo transferred at least 10 days after OPU; IVM 18 to 30 hours), and Appendix G gains OI-22 (30 imported transfers of frozen embryos 9 days after OPU). No requirement changes. |
 | **2.13** | **20 November 2026** | MAINT-8 is built (DEC-124): Appendix F says who changes each value (a release, a deployment setting, or not used yet), and its opening no longer says an administrator changes values on screen, which nothing offers. No requirement changes. |
+| **2.14** | **21 November 2026** | Phase 4b (DEC-131): Appendix F's import file limits are used (20 MB and 20,000 rows, changed by a release), and Appendix F gains the image archive limit (250 MB as uploaded and 1 GB expanded, each image within the image upload limit; proposed) for SEC-8. |
 
 ---
 
@@ -1797,7 +1798,8 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | QC method settings (anomaly-detection contamination, EWMA weight, CUSUM limits, z-score threshold) | Documented with the QC configuration and recorded with each run | FR8.2 | A release |
 | Literature generation time limit | 120 seconds | FR9.17 | A deployment setting |
 | Image upload limit | 10 MB | FR6.1, SEC-8 | A release |
-| Import file limits | 20 MB and 20,000 rows (*proposed*) | FR2.43 | Not used yet |
+| Import file limits | 20 MB and 20,000 rows (*proposed*) | FR2.43, SEC-8 | A release |
+| Image archive limit | 250 MB as uploaded and 1 GB expanded, each image within the image upload limit (*proposed*) | SEC-8 | A release |
 | Time zone / first day of the week | Pakistan Standard Time / Monday | DR-30 | A deployment setting |
 | Backup frequency, maximum data loss, restore time | Daily, 24 hours, 4 hours (*proposed*) | REL-13 | Not used yet |
 

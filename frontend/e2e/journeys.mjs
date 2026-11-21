@@ -1382,6 +1382,8 @@ check("retired, it is no longer offered; the sire saved with it keeps it; a valu
 
 // FR2.1: one donor per tag and farm: the same tag at another farm is another donor; at the same farm it is refused.
 const donorTag = `QA-DON-${p4}`;
+// Since Phase 4b (FR2.33) a farm is chosen from the farms register, never typed: the two farms are registered.
+for (const name of ["QA Farm North", "QA Farm South"]) await api("POST", "/laboratories/", { name, site_type: "Farm" });
 const registerDonor = async (farm) => {
   await open("/animals/new", /Register an animal/);
   await pickKind("Donor");
@@ -1424,7 +1426,9 @@ const rowsShown = () => evaluate("[...document.querySelectorAll('tbody tr')].map
 const findCase = async (term) => {
   await setValue("document.querySelector('[data-case-search]')", term);
   await until(async () => (await evaluate("document.querySelector('[data-case-found]')?.innerText ?? ''")).includes(term), 15000);
-  await sleep(600);
+  // The server answers the search at once; the list itself (every transfer, page by page) can take longer to load.
+  await until(async () => (await rowsShown()).some((r) => r.includes(String(etP4))), 20000);
+  await sleep(300);
   return { found: await evaluate("document.querySelector('[data-case-found]')?.innerText ?? ''"), rows: await rowsShown() };
 };
 const byOldTag = await findCase(oldTag.toLowerCase());
@@ -1494,6 +1498,97 @@ const heatBack = await saveHeat("", null);
 check("heat observed starts Unknown, is saved as Yes, and an edit sets it back to Unknown (FR2.16)",
   heatYes.before === "" && heatYes.after === true && heatBack.before === "true" && heatBack.after === null,
   JSON.stringify({ heatYes, heatBack }));
+
+// ── 5b. The import and the records' safeguards (Phase 4b: SRS FR2.26, FR2.33, FR2.47 to FR2.50) ──
+journey = "Import and safeguards";
+const p4b = uniqueEt();
+// FR2.26: the embryologist imports only once an administrator makes them a data manager.
+await signIn("qa_lab", PASSWORD);
+await open("/data/import", /data import|Data Import|Inspect/);
+const labMenu4b = await evaluate("[...document.querySelectorAll('nav a')].map(a => a.textContent.trim())");
+check("an embryologist who is not a data manager cannot open the import screen, and has no Imports in the menu (FR2.26)",
+  /data import \(administrators and data managers\)/i.test(await text()) && !labMenu4b.includes("Imports"),
+  `${(await text()).slice(0, 160)} | ${labMenu4b.join(", ").slice(0, 160)}`);
+await signIn("admin", ADMIN_PASSWORD);
+await open("/settings/users", /Invite a member of staff/);
+await setValue("document.querySelector('input[placeholder=\"Search username, name or email\"]')", "qa_lab");
+const labRow4b = `[...document.querySelectorAll('tr')].find(r => r.textContent.includes('qa_lab@'))`;
+await until(async () => await evaluate(`!!(${labRow4b})`));
+await evaluate(`(() => { const b = [...${labRow4b}.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Edit'
+  || x.title === 'Edit' || /Edit/.test(x.textContent)); if (!b) return false; b.click(); return true; })()`);
+await until(async () => await evaluate("!!document.querySelector('[data-data-manager] input')"), 10000);
+await evaluate("(() => { const box = document.querySelector('[data-data-manager] input'); if (!box.checked) box.click(); return true; })()");
+await clickButton("/^Save changes$/");
+const madeManager = await until(async () => (await evaluate(`${labRow4b}?.innerText ?? ''`)).includes("Data manager"), 10000);
+await signIn("qa_lab", PASSWORD);
+await open("/data/import", /Inspect|Validate|mapping|Import/i);
+const managerMenu = await evaluate("[...document.querySelectorAll('nav a')].map(a => a.textContent.trim())");
+check("made a data manager in Settings, the embryologist opens the import screen and sees Imports (FR2.26)",
+  madeManager && !/data import \(administrators/i.test(await text()) && managerMenu.includes("Imports"),
+  `${madeManager} | ${managerMenu.join(", ").slice(0, 160)}`);
+const labUser4b = ((await api("GET", "/admin/users?search=qa_lab&page_size=100")).data?.items ?? []).find((u) => u.username === "qa_lab");
+await api("PUT", `/admin/users/${labUser4b?.user_id}`, { data_manager: false });  // as the other journeys expect
+
+// FR2.33: a recipient's farm is chosen from the farms register; a site that is also a farm is in it.
+await signIn("admin", ADMIN_PASSWORD);
+const alsoFarm = await api("POST", "/laboratories/", { name: `QA Lab and Farm ${p4b}`, site_type: "Laboratory", is_farm: true });
+await signIn("qa_vet", PASSWORD);
+await open("/animals/new", /Register an animal/);
+await pickKind("Recipient");
+await until(async () => await evaluate("!!document.getElementById('recipient_farm') && document.getElementById('recipient_farm').options.length > 2"), 10000);
+const farmOptions4b = await evaluate("[...document.getElementById('recipient_farm').options].map(o => o.value)");
+const typedFarm = await evaluate("!!document.querySelector('input[list=\"farm-names\"]')");
+await setValue(byId("animal_tag"), `QA-FARM-COW-${p4b}`);
+await setValue(byId("recipient_farm"), `QA Lab and Farm ${p4b}`);
+await clickButton("/^Review$/");
+await waitText(/Review before saving/);
+await clickButton("/Save recipient/");
+await until(async () => /^\/recipients\/\d+$/.test(await path()), 15000);
+const farmCow = (await api("GET", `/recipients/${(await path()).split("/").pop()}`)).data;
+check("the recipient form offers the farms register, nothing typed, and the cow is saved on the farm chosen (FR2.33)",
+  alsoFarm.status === 201 && alsoFarm.data?.is_farm === true && !typedFarm && farmOptions4b.includes(`QA Lab and Farm ${p4b}`)
+  && farmOptions4b.includes("DayZee Farms") && farmCow?.farm_id === alsoFarm.data?.laboratory_id,
+  `${alsoFarm.status} | typed ${typedFarm} | ${farmOptions4b.length} farms | ${farmCow?.farm_id}`);
+
+// FR2.50: an imported transfer's page shows what the client's report wrote, as written and not counted.
+const reportedLine = ((await api("GET", "/reported-figures/?source=client_report&limit=1000")).data ?? [])
+  .find((f) => f.transfer_id && f.matches_record === false);
+await open(`/transfers/${reportedLine?.transfer_id}`, /Reported to the client|ET \d+/);
+const reportedShown = await until(async () => /Differs from the register/.test(
+  await evaluate("document.querySelector('[data-reported-figures]')?.innerText ?? ''")), 10000);
+check("a transfer's page shows the client's report as written, and where it differs from the register (FR2.50)",
+  Boolean(reportedLine) && reportedShown, JSON.stringify(reportedLine ?? {}).slice(0, 160));
+
+// FR2.48: the review queue holds the import's questions on sires, recipients and lab sheets, linked to the record.
+await signIn("admin", ADMIN_PASSWORD);
+await open("/data/review-flags", /Review/);
+await until(async () => await evaluate("document.querySelectorAll('[data-flag-record]').length > 0"), 15000);
+const flagRecords = await evaluate("[...document.querySelectorAll('[data-flag-record]')].map(e => e.getAttribute('data-flag-record') + '|' + (e.getAttribute('href') ?? ''))");
+check("the review queue lists questions on sires and recipients, each linking to its record (FR2.48)",
+  flagRecords.some((f) => /^sire\|\/animals\/sire-\d+$/.test(f)) && flagRecords.some((f) => /^recipient\|\/recipients\/\d+$/.test(f))
+  && flagRecords.some((f) => f.startsWith("lab_sheet|")), flagRecords.slice(0, 6).join(" ; "));
+
+// FR2.47: voided records stay visible to administrators in Settings.
+await open("/settings", /Voided records/);
+const voidedTotal = (await api("GET", "/admin/voided")).data?.total ?? -1;
+const voidedRows = await evaluate("document.querySelectorAll('[data-voided-records] tbody tr').length");
+check("Settings lists the voided records for the administrator (FR2.47)",
+  voidedTotal >= 0 && (voidedTotal === 0 ? /Nothing has been voided/.test(await text()) : voidedRows >= Math.min(voidedTotal, 10)),
+  `${voidedTotal} voided, ${voidedRows} rows`);
+
+// FR2.49, REL-10: the IVF batches that break a rule are listed, marked needs review with the rule.
+await signIn("qa_lab", PASSWORD);
+await open("/lab/batches", /IVF/);
+// The table's own search box (in the page, not the topbar's), once its rows have loaded.
+await until(async () => await evaluate("!!document.querySelector('main input[placeholder]') && document.querySelectorAll('main tbody tr').length > 0"), 20000);
+await setValue("document.querySelector('main input[placeholder]')", "Needs review");
+await until(async () => await evaluate("document.querySelectorAll('[data-needs-review]').length > 0"), 10000);
+const reviewMarks = await evaluate("[...document.querySelectorAll('[data-needs-review]')].map(e => e.textContent)");
+const apiIssues = ((await api("GET", "/ivf-batches/?page_size=100")).data?.items ?? []).filter((b) => b.data_issues?.length).length;
+check("the IVF batches that break a rule are listed, marked Needs review with the rule (FR2.49, REL-10)",
+  reviewMarks.length >= 1 && reviewMarks.every((m) => /Needs review: .*cannot exceed/.test(m)),
+  `${reviewMarks.length} marked on screen, ${apiIssues} on the first API page | ${reviewMarks[0] ?? ""}`);
+await shot("phase4b-needs-review");
 
 // ── 6. Without a model (the server's answer replayed in the browser) ─────
 journey = "No model installed";

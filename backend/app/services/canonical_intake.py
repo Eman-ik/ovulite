@@ -22,9 +22,15 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from app.services.pregnancy_results import normalize_pregnancy_result
 from app.services.record_dates import check_record_date
+from app.services import upload_limits
 
 DateFormat = Literal["day/month", "month/day"]
 PLACEHOLDERS = {"n/a", "na", "-", "--", "?", "??"}
+# SRS DR-7: the semen type's recorded spellings. The sorted sex they name is kept in the file as written (FR2.22).
+SEMEN_TYPE_SYNONYMS = {"sexed female": "Sexed", "sexed male": "Sexed", "pre sorted for female": "Sexed",
+                       "pre sorted for male": "Sexed", "presorted for female": "Sexed", "sorted": "Sexed",
+                       "conv": "Conventional", "non sexed": "Conventional", "unsexed": "Conventional"}
+UNKNOWN_WORDS = {"unknown", "u", "not recorded", "not known"}
 DATE_FIELDS = ("et_date", "pc1_date", "pc2_date", "freezing_date", "opu_date", "ivf_date", "estrus_date",
                "pregnancy_loss_date", "calving_date")
 
@@ -90,12 +96,27 @@ class CanonicalET(BaseModel):
     calving_outcome: str | None = Field(default=None, max_length=100)
     notes: str | None = Field(default=None, max_length=5000)
 
-    @field_validator("fresh_or_frozen", "cl_side", "transfer_side", "cow_or_heifer", "semen_type", mode="before")
+    @field_validator("fresh_or_frozen", "cl_side", "transfer_side", "cow_or_heifer", "semen_type",
+                     "production_method", mode="before")
     @classmethod
-    def normalize(cls, value):
+    def normalize(cls, value, info):
+        # SRS FR2.18: a category is matched whatever its letter case or spacing, with DR-7's synonyms; anything
+        # else is passed on, so the field's own rule refuses the row rather than the value being guessed.
         if value is None:
             return None
-        return str(value).strip().title()
+        key = " ".join(str(value).replace("-", " ").replace("_", " ").split()).lower()
+        if info.field_name == "semen_type" and key in SEMEN_TYPE_SYNONYMS:
+            return SEMEN_TYPE_SYNONYMS[key]
+        allowed = get_args(get_args(CanonicalET.model_fields[info.field_name].annotation)[0])
+        return next((choice for choice in allowed if choice.lower() == key), str(value).strip())
+
+    @field_validator("heat_observed", mode="before")
+    @classmethod
+    def heat_unknown(cls, value):
+        # SRS FR2.16, FR2.18: blank (cleaned to None before this) or written as unknown is Unknown, never No.
+        if isinstance(value, str) and " ".join(value.split()).lower() in UNKNOWN_WORDS:
+            return None
+        return value
 
     @field_validator("pc1_result", "pc2_result", mode="before")
     @classmethod
@@ -152,8 +173,9 @@ class CanonicalET(BaseModel):
 
 
 def read_csv(text):
-    if len(text.encode("utf-8")) > 5000000:
-        raise ValueError("CSV exceeds the 5 MB UTF-8 limit")
+    too_large = upload_limits.import_too_large(len(text.encode("utf-8")))  # SEC-8, Appendix F: 20 MB
+    if too_large:
+        raise ValueError(too_large)
     try:
         dialect = csv.Sniffer().sniff(text[:8192], delimiters=",;\t")
     except csv.Error:
@@ -163,8 +185,11 @@ def read_csv(text):
     if not headers or len(headers) != len(set(headers)) or any(not h.strip() for h in headers):
         raise ValueError("CSV must have non-empty, unique column names")
     rows = list(reader)
-    if not rows or len(rows) > 10000:
-        raise ValueError("Upload between 1 and 10,000 rows per batch")
+    if not rows:
+        raise ValueError("The file has no rows below its header")
+    too_many = upload_limits.too_many_rows(len(rows))  # Appendix F: 20,000
+    if too_many:
+        raise ValueError(too_many)
     if any(None in row or any(value is None for value in row.values()) for row in rows):
         raise ValueError("Each CSV row must contain the same number of cells as the header")
     return headers, rows

@@ -29,6 +29,7 @@ from app.auth.dependencies import (
     require_role,
 )
 from app.database import get_db
+from app.services import upload_limits
 from app.models.embryo import Embryo
 from app.models.embryo_ai_assessment import EmbryoAIAssessment
 from app.models.user import User
@@ -54,7 +55,7 @@ _project_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(_project_root) not in sys.path:
     sys.path.insert(0, str(_project_root))
 
-_MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10MB
+_MAX_IMAGE_BYTES = upload_limits.IMAGE_MAX_BYTES  # SRS Appendix F, SEC-8: 10 MB
 
 
 def _unavailable_reason(error: Exception) -> str:
@@ -81,7 +82,7 @@ def _validate_and_normalize_image(image_bytes: bytes) -> tuple[bytes, int, int]:
     if len(image_bytes) == 0:
         raise HTTPException(400, "Empty image file")
     if len(image_bytes) > _MAX_IMAGE_BYTES:
-        raise HTTPException(400, "Image too large (max 10MB)")
+        raise HTTPException(413, "Image too large (max 10MB)")  # SEC-8: refused before it is decoded
 
     try:
         from PIL import Image as PILImage

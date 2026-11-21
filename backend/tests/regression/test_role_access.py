@@ -61,6 +61,7 @@ ACCESS = {
     "GET /corrections/": "AEVR",  # corrections with their reasons; lab records only for lab readers (FR2.46, 027)
     # The frozen embryo bank (migration 029): the lab keeps it; veterinarians thaw at the transfer (DEC-82).
     "GET /lists/{list_name}": "AEVR",  # controlled lists: culture media, semen suppliers (FR2.12, migration 045)
+    "GET /reported-figures/": "AEVR",  # what client reports and summary sheets wrote (FR2.50, migration 046)
     "POST /lists/{list_name}": "AE",
     "PATCH /lists/{list_name}/{item_id}": "AE",
     "GET /storage-locations/": "AER",
@@ -116,18 +117,18 @@ ACCESS = {
     "GET /health/db": "A",
     "GET /health/ml": "A",
     "GET /health/readiness": "A",
-    "POST /import/csv": "AE",
-    "POST /import/file": "AE",
-    "GET /import/reports": "AE",
-    "GET /import/reports/{intake_id}": "AE",
-    "POST /import/seed-from-disk": "AE",
-    "GET /intake/batches": "AEV",
-    "POST /intake/batches/{batch_id}/commit": "AEV",
-    "GET /intake/batches/{batch_id}/revisions": "AEV",
-    "GET /intake/batches/{batch_id}/source": "AEV",
-    "POST /intake/inspect": "AEV",
+    "POST /import/csv": "A",  # bulk import: administrators and data managers (FR2.26, migration 046; test_phase_4b.py)
+    "POST /import/file": "A",
+    "GET /import/reports": "A",
+    "GET /import/reports/{intake_id}": "A",
+    "POST /import/seed-from-disk": "A",
+    "GET /intake/batches": "A",
+    "POST /intake/batches/{batch_id}/commit": "A",
+    "GET /intake/batches/{batch_id}/revisions": "A",
+    "GET /intake/batches/{batch_id}/source": "A",
+    "POST /intake/inspect": "A",
     "POST /intake/manual": "AEV",
-    "POST /intake/preview": "AEV",
+    "POST /intake/preview": "A",
     "GET /intake/schema": "AEV",
     "GET /ivf-batches/": "AER",
     "POST /ivf-batches/": "AE",
@@ -171,6 +172,7 @@ ACCESS = {
     "GET /predict/history": "AEVR",
     "GET /predict/model-info": "AEVR",
     "GET /predict/performance": "AEVR",
+    "GET /predict/monitoring": "AEVR",  # the model on the cases it was used for (FR2.46, FR5.21; Phase 4b)
     "POST /predict/pregnancy": "AEV",
     "GET /predict/transfer-inputs/{transfer_id}": "AEV",
     "PATCH /predict/{prediction_id}/outcome": "AV",
@@ -308,6 +310,10 @@ def _reach(dependant, role):
                 roles = next((c.cell_contents for c in call.__closure__ if isinstance(c.cell_contents, tuple)), None)
                 if roles is not None and role not in roles:
                     allowed = False
+            # SRS FR2.26: by role alone only an administrator imports; a member of staff an administrator makes a
+            # data manager does too (test_phase_4b.py).
+            if name == "require_data_manager" and role not in ("admin", "organization_admin"):
+                allowed = False
         stack.extend(node.dependencies)
     return signed_in, allowed
 

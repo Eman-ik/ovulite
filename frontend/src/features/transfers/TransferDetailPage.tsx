@@ -17,6 +17,7 @@ import { useAllDonors, useAllSires, useRecord } from "@/lib/resources";
 import type { ETTransferDetail, TransferOutcomeChain } from "@/lib/types";
 import { buildCheckRows, checkColumns, daysBetween, type CheckRow } from "@/features/pregnancy/checks";
 import { etLabel } from "@/lib/etNumber";
+import { ReportedFigures } from "./ReportedFigures";
 
 /**
  * One transfer with its embryo, recipient, staff, every pregnancy check and
@@ -321,6 +322,8 @@ export default function TransferDetailPage() {
           <div aria-label="Case history"><Timeline items={history} /></div>
         </Panel>
       )}
+
+      {t && <ReportedFigures transferId={t.transfer_id} />}
 
       {timeline.data && (
         <div className="grid gap-5 xl:grid-cols-2">

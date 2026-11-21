@@ -45,6 +45,9 @@ class ETTransfer(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     # Kept as the imported source record. New writes set laboratory_id;
     # see app/models/laboratory.py.
     farm_location: Mapped[Optional[str]] = mapped_column(String(200))
+    # SRS FR2.33 (migration 046): the farm, from the farms register; `farm_location` stays the text as written.
+    farm_id: Mapped[Optional[int]] = mapped_column(ForeignKey("laboratories.laboratory_id"), index=True)
+    farm: Mapped[Optional["Laboratory"]] = relationship(foreign_keys=[farm_id])
     # The client the transfer was done for (migration 023). Not customer_id: that is the register's customer
     # column, a different field, kept as recorded.
     client_id: Mapped[Optional[int]] = mapped_column(ForeignKey("clients.client_id"), index=True)
@@ -107,7 +110,8 @@ class ETTransfer(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     )
 
     # Relationships
-    laboratory: Mapped[Optional["Laboratory"]] = relationship(back_populates="transfers")
+    laboratory: Mapped[Optional["Laboratory"]] = relationship(back_populates="transfers",
+                                                             foreign_keys="ETTransfer.laboratory_id")
     client: Mapped[Optional["Client"]] = relationship(back_populates="transfers")
     recipient: Mapped[Optional["Recipient"]] = relationship(
         back_populates="transfers"

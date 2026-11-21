@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 045 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 046 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -318,6 +318,14 @@ entry to `.claude/launch.json` and use the preview tooling.
   route that takes one calls `controlled_lists.check_values()` (with the record on an edit, so an unchanged value is
   not checked again). A blank heat observed on a form is Unknown and is sent as null. The QA app can run beside the
   demo stack on 8010 and 5175 (`docs/RUNNING.md`).
+- **The import and the records' safeguards (Phase 4b, migration 046, DEC-131).** Bulk import routes take
+  `require_data_manager` (administrators, and staff with `users.data_manager`); the screen's `canImportData` comes
+  from `permissionsOf(user)`. Farms are the sites with `laboratories.is_farm`; `app/services/farms.py` sets
+  `farm_id` from the written farm on every flush (a new name becomes a farm, nothing merged), so write the farm's
+  name or `farm_id` and let it link. Limits are `app/services/upload_limits.py` (Appendix F). The importer checks
+  every table against `API_RULES`, keeps `reported_figures` (never count them) and files every question as a review
+  flag on its record (`sync_from_plan`). OPU and IVF answers carry `data_issues` (`record_issues.broken_rules`).
+  Monitoring is `GET /predict/monitoring`, worked out from the predictions that count.
 - **Failed transactions (REL-7, Phase 2 step 30).** `tests/regression/test_transaction_failures.py` fails a write
   at each flush and each COMMIT, on its own SQLite file with foreign keys on and a session per request, and
   checks every table's count and `foreign_key_check` after each. A write that commits part of its work before the

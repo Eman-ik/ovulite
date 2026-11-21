@@ -8,6 +8,7 @@ automatically. Audited (app/services/audit.py).
 from __future__ import annotations
 
 import hashlib
+import re
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -43,6 +44,59 @@ def sync_from_cases(db: Session, organization_id: int) -> int:
                               kind=str(flag["kind"])[:60], detail=flag.get("detail"), source="import",
                               source_key=key, status=OPEN))
             added += 1
+    db.flush()
+    return added
+
+
+# SRS FR2.48 (Phase 4b): the record each kind of import question concerns, and the table its key is a row of.
+RECORD_OF_KIND = {
+    "possible_duplicate_sire": ("sire", "sires"),
+    "donor_code_not_one_to_one": ("donor", "donors"),
+    "ambiguous_client": ("client", "clients"),
+    "client_report_unmatched": ("reported_figure", "reported_figures"),
+    "treatment_cycle_unlinked": ("treatment_cycle", None),
+    "lab_sheets_disagree": ("lab_sheet", None),
+}
+# A value recorded differently names its record by the dataset's key: REC-DZF-113 is a recipient.
+RECORD_OF_PREFIX = {"REC": ("recipient", "recipients"), "DON": ("donor", "donors"), "SIR": ("sire", "sires"),
+                    "CL": ("client", "clients")}
+RECORD_OF_TABLE = {"donors": "donor", "recipients": "recipient", "sires": "sire", "laboratories": "site",
+                   "opu_sessions": "opu_session", "ivf_batches": "ivf_batch", "embryos": "embryo",
+                   "et_transfers": "transfer", "pregnancy_checks": "pregnancy_check",
+                   "calving_records": "calving", "recipient_evaluations": "recipient_evaluation"}
+_ON_A_TRANSFER = re.compile(r"\bET-\d{4}\b")
+
+
+def plan_source_key(kind: str, record_id: str, detail: str) -> str:
+    digest = hashlib.sha1((detail or "").encode("utf-8")).hexdigest()[:12]
+    return f"import:{kind}|{record_id}|{digest}"[:300]
+
+
+def sync_from_plan(db: Session, organization_id: int, flags: list[dict], ids: dict) -> int:
+    """The import's questions that are not about one transfer (those come through the case metadata), as Open flags
+    on the record they concern, once. `ids` maps (table, dataset key) to the row the import wrote or found."""
+    known = {k for (k,) in db.query(ReviewFlag.source_key).filter(ReviewFlag.organization_id == organization_id)}
+    added = 0
+    for flag in flags:
+        kind, record_id, detail = flag["kind"], str(flag["record_id"]), flag.get("detail") or ""
+        if _ON_A_TRANSFER.search(record_id):
+            continue
+        key = plan_source_key(kind, record_id, detail)
+        if key in known:
+            continue
+        known.add(key)
+        prefix = re.match(r"^[A-Z]+", record_id)
+        if flag.get("table"):  # a row of a named table (FR2.45: it breaks a rule a new record must meet)
+            record_type, table = RECORD_OF_TABLE.get(flag["table"], flag["table"]), flag["table"]
+        else:
+            record_type, table = RECORD_OF_KIND.get(kind) or RECORD_OF_PREFIX.get(prefix.group(0) if prefix else "",
+                                                                                    ("record", None))
+        row_id = ids.get((table, record_id)) if table else None
+        db.add(ReviewFlag(organization_id=organization_id, record_type=record_type,
+                          record_key=str(row_id) if row_id is not None else record_id[:100], kind=kind,
+                          detail=f"{record_id}: {detail}" if row_id is not None else detail, source="import",
+                          source_key=key, status=OPEN))
+        added += 1
     db.flush()
     return added
 

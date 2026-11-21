@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import { LoadingSkeleton } from "@/components/common/states";
 import { canSee, findActiveItem, isTabActive } from "@/app/navigation";
-import { getPermissions } from "@/lib/roleRoutes";
+import { permissionsOf } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./Sidebar";
@@ -23,7 +23,7 @@ function readCollapsed(): boolean {
 
 export default function AppShell() {
   const { user } = useAuth();
-  const permissions = getPermissions(user?.role);
+  const permissions = permissionsOf(user);  // SRS FR2.26: a data manager imports
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);

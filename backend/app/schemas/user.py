@@ -35,6 +35,8 @@ class UserResponse(BaseModel):
     created_at: datetime
     # True after an administrator's reset, until the user sets a new password (SRS FR1.10).
     must_change_password: bool = False
+    # SRS FR2.26 (migration 046): may import files (administrators always may).
+    data_manager: bool = False
 
     model_config = {"from_attributes": True}
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.18, 21 November 2026 |
+| **Version** | 1.19, 21 November 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -31,6 +31,7 @@
 | Animal, lab, transfer and pregnancy records; the frozen embryo bank (places, owners, moves, thaws; migration 029) | The database, the datasets, the workbook | Business-confidential |
 | Corrections: a corrected field's old and new value, the reason as written, who and when | `record_corrections` (migration 027), read only by those who may read the record | Business-confidential; a reason may name people |
 | Earlier tags: an animal's tag before it changed, when, and who changed it | `previous_tags` (migration 045), read through the case search by those who read cases | Business-confidential; names staff |
+| Reported figures: what client reports and summary sheets wrote (recipient tags, results, the client) | `reported_figures` (migration 046), read by the staff who read transfers | Business-confidential |
 | QC alerts acted on: who acknowledged, assigned and resolved each, when, and the note and resolution as written; who marked an estimate as the one that counts | `anomalies` and `predictions` (migration 031), read by those who read QC and predictions | Business-confidential; names staff |
 | Review flags: the import's questions (some name clients), the vet team's answers as written, who answered and closed each and why | `review_flags` (migration 032), read by veterinarians and administrators | Business-confidential; names staff |
 | Lost to follow-up: when a recipient could not be checked, why (sold, died, moved, other) and a note | `et_transfers` (migration 033) | Business-confidential |

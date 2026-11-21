@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator, ConfigDict
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import require_role
+from app.auth.dependencies import require_data_manager, require_role
 from app.database import get_db
 from app.models.donor import Donor
 from app.models.embryo import Embryo
@@ -85,7 +85,7 @@ def embryo_identifiers(db, organization_id):
 
 
 @router.post("/inspect")
-def inspect(payload: Inspect, user: User = Depends(writer)):
+def inspect(payload: Inspect, user: User = Depends(require_data_manager)):
     org(user)
     try:
         headers, rows = read_csv(payload.csv_text)
@@ -115,7 +115,7 @@ def _repeat(earlier: IntakeBatch) -> dict:
 
 @router.post("/preview", status_code=201)
 def preview(payload: Preview, confirm_repeat: bool = False, db: Session = Depends(get_db),
-            user: User = Depends(writer)):
+            user: User = Depends(require_data_manager)):
     organization_id = org(user)
     if "new_records" in payload.filename.lower() and payload.source_type != "synthetic_demo":
         raise HTTPException(422, "New_Records sources are quarantined by existing project policy. They may only be retained as synthetic demonstration data.")
@@ -162,7 +162,7 @@ def preview(payload: Preview, confirm_repeat: bool = False, db: Session = Depend
 
 
 @router.get("/batches")
-def batches(db: Session = Depends(get_db), user: User = Depends(writer)):
+def batches(db: Session = Depends(get_db), user: User = Depends(require_data_manager)):
     items = db.query(IntakeBatch).filter_by(organization_id=org(user)).order_by(IntakeBatch.created_at.desc()).limit(100).all()
     return [{"batch_id": b.batch_id, "filename": b.filename, "source_type": b.source_type, "source_reference": b.source_reference,
              "checksum": b.checksum, "created_by": b.created_by, "created_at": b.created_at, "status": b.status,
@@ -180,7 +180,7 @@ def entity(db, model, organization_id, **values):
 
 @router.post("/batches/{batch_id}/commit")
 def commit(batch_id: str, options: Optional[CommitOptions] = None, db: Session = Depends(get_db),
-           user: User = Depends(writer)):
+           user: User = Depends(require_data_manager)):
     organization_id = org(user)
     # Serialize canonical commits within an organization on PostgreSQL,
     # including different batches carrying overlapping ET numbers.
@@ -255,13 +255,13 @@ def manual(payload: ManualInput, db: Session = Depends(get_db), user: User = Dep
 
 
 @router.get("/batches/{batch_id}/revisions")
-def revisions(batch_id: str, db: Session = Depends(get_db), user: User = Depends(writer)):
+def revisions(batch_id: str, db: Session = Depends(get_db), user: User = Depends(require_data_manager)):
     rows = db.query(IntakeRevision).filter_by(batch_id=batch_id, organization_id=org(user)).order_by(IntakeRevision.revision_id).all()
     return [{"revision_id": row.revision_id, "actor": row.actor, "created_at": row.created_at, **row.state} for row in rows]
 
 
 @router.get("/batches/{batch_id}/source")
-def source_csv(batch_id: str, db: Session = Depends(get_db), user: User = Depends(writer)):
+def source_csv(batch_id: str, db: Session = Depends(get_db), user: User = Depends(require_data_manager)):
     batch = db.query(IntakeBatch).filter_by(batch_id=batch_id, organization_id=org(user)).first()
     if batch is None:
         raise HTTPException(404, "Import batch not found")

@@ -53,3 +53,4 @@ def get_db():
 
 # Registers the flush-time rule that a row may only reference rows of its own organization, for every session.
 from app.services import tenancy  # noqa: E402,F401
+from app.services import farms  # noqa: E402,F401  (SRS FR2.33: the farms register on every flush)

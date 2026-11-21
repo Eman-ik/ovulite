@@ -15,7 +15,8 @@ from app.models.opu_session import OPUSession
 from app.models.opu_session_donor import OPUSessionDonor
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
-from app.schemas.opu_session import OPUSessionCreate, OPUSessionResponse, OPUSessionUpdate
+from app.schemas.opu_session import OPUSessionBase, OPUSessionCreate, OPUSessionResponse, OPUSessionUpdate
+from app.services.record_issues import broken_rules
 from app.services import animal_status, lab_chain
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.tenancy import check_values
@@ -34,6 +35,7 @@ def _build_detail(s: OPUSession) -> dict:
                    for link in s.donor_links]
     d["pooled"] = s.pooled
     d["technician_name"] = s.technician.name if s.technician else None
+    d["data_issues"] = broken_rules(OPUSessionBase, d)  # FR2.49, REL-10
     return d
 
 

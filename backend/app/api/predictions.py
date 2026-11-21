@@ -506,3 +506,13 @@ def _verdict_of(metadata: dict) -> dict:
     from app.services.model_verdict import verdict
 
     return verdict(metadata)
+
+
+@router.get("/monitoring")
+def model_monitoring(days: int | None = Query(None, ge=1, le=3650), db: Session = Depends(get_db),
+                     current_user: User = Depends(get_current_user)) -> dict:
+    """SRS FR2.46, FR5.21 (Phase 4b): the model on the cases it was used for, with each outcome as now recorded, so a
+    corrected outcome is in it at once. Computed on each request (app/services/model_monitoring.py)."""
+    from app.services import model_monitoring as monitoring
+
+    return monitoring.summary(db, current_user.organization_id, days)

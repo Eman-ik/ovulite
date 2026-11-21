@@ -20,6 +20,8 @@ class LaboratoryFields(BaseModel):
     contact_email: Optional[str] = None
     active: bool = True
     notes: Optional[str] = None
+    # SRS FR2.33 (migration 046): a site that keeps animals is in the farms register (a Farm always is).
+    is_farm: bool = False
 
 
 class LaboratoryBase(LaboratoryFields):
@@ -57,6 +59,7 @@ class LaboratoryUpdate(BaseModel):
     name: Optional[str] = None
     code: Optional[str] = None
     site_type: Optional[str] = None
+    is_farm: Optional[bool] = None
     address: Optional[str] = None
     city: Optional[str] = None
     country: Optional[str] = None

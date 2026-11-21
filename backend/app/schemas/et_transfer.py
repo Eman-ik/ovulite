@@ -39,6 +39,7 @@ class ETTransferFields(BaseModel):
     client_id: Optional[int] = None
     et_date: date
     farm_location: Optional[str] = None
+    farm_id: Optional[int] = None  # SRS FR2.33: a farm of the register; sets the farm's name too
     # The site this record belongs to. ``farm_location`` above is the
     # imported free text, kept as the source record; new writes should
     # set this instead. See app/models/laboratory.py.
@@ -139,6 +140,7 @@ class ETTransferUpdate(BaseModel):
     client_id: Optional[int] = None
     et_date: Optional[date] = None
     farm_location: Optional[str] = None
+    farm_id: Optional[int] = None  # SRS FR2.33: a farm of the register; sets the farm's name too
     laboratory_id: Optional[int] = None
     recipient_id: Optional[int] = None
     bc_score: Optional[Decimal] = None

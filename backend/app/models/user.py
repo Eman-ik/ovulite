@@ -22,6 +22,8 @@ class User(Base):
     full_name: Mapped[Optional[str]] = mapped_column(String(200))
     email: Mapped[Optional[str]] = mapped_column(String(200))
     active: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    # SRS FR2.26 (migration 046): a member of staff an administrator lets import files.
+    data_manager: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     last_login: Mapped[Optional[datetime]] = mapped_column()
     # Sign-in lockout (SRS FR1.6) and the forced password change after an administrator's reset (FR1.10).

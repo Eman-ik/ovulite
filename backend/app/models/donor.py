@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Date, Index, Integer, CheckConstraint, Numeric, String, Text, func
+from sqlalchemy import Date, ForeignKey, Index, Integer, CheckConstraint, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -11,6 +11,7 @@ from app.models.mixins import (AnimalStatusMixin, DeactivatableMixin, Organizati
 
 if TYPE_CHECKING:
     from app.models.embryo import Embryo
+    from app.models.laboratory import Laboratory
     from app.models.opu_session import OPUSession
 
 
@@ -21,6 +22,9 @@ class Donor(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, Vers
     tag_id: Mapped[str] = mapped_column(String(50), nullable=False)
     # SRS FR2.1 (migration 045): the donor's farm, where known; with the tag it names the animal.
     farm_location: Mapped[Optional[str]] = mapped_column(String(200))
+    # SRS FR2.33 (migration 046): the farm, from the farms register; `farm_location` stays the text as written.
+    farm_id: Mapped[Optional[int]] = mapped_column(ForeignKey("laboratories.laboratory_id"), index=True)
+    farm: Mapped[Optional["Laboratory"]] = relationship(foreign_keys=[farm_id])
     breed: Mapped[Optional[str]] = mapped_column(String(100))
     birth_weight_epd: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2))
     # Date of birth rather than an age column, for the same reason as

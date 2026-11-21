@@ -4,6 +4,7 @@ import math
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_role
@@ -55,8 +56,10 @@ def get_sire(sire_id: int, db: Session = Depends(get_db), current_user: User = D
 def create_sire(
     payload: SireCreate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
+    # SRS REL-4, FR2.12 (Phase 4b): the same bull written in other capitals or with spaces around is not a new sire.
     existing = db.query(Sire).filter(
-        Sire.name == payload.name, Sire.organization_id == current_user.organization_id
+        func.lower(func.trim(Sire.name)) == payload.name.strip().lower(),
+        Sire.organization_id == current_user.organization_id,
     ).first()
     if existing:
         raise HTTPException(status_code=409, detail=f"Sire named '{payload.name}' already exists")

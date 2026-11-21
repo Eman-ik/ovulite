@@ -3,6 +3,8 @@ import { EntityLink } from "@/components/common/EntityLink";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, fmtFraction } from "@/lib/format";
 import type { IVFBatch, OPUSession } from "@/lib/types";
+import { NeedsReview } from "@/components/common/NeedsReview";
+
 
 /**
  * Columns for OPU sessions and IVF batches. Both are batch-level totals: an
@@ -27,6 +29,9 @@ export const opuColumns = (hide: string[] = []): Column<OPUSession>[] =>
           : <span className="font-mono">{o.donor_tag}</span>),
       },
       { key: "farm", header: "Farm", value: (o) => o.farm_location },
+      // SRS FR2.49, REL-10: listed and counted all the same; the rule it breaks is named.
+      { key: "review", header: "Review", value: (o) => (o.data_issues?.length ? "Needs review" : ""),
+        cell: (o) => (o.data_issues?.length ? <NeedsReview issues={o.data_issues} /> : "") },
       { key: "technician", header: "Operator", value: (o) => o.technician_name },
       { key: "follicles", header: "Follicles", align: "right", value: (o) => o.total_follicles },
       { key: "recovered", header: "Oocytes recovered", align: "right", value: (o) => o.oocytes_recovered },
@@ -47,6 +52,8 @@ export const ivfColumns = (hide: string[] = []): Column<IVFBatch>[] =>
     [
       { key: "batch", header: "Batch", value: (b) => b.ivf_batch_id, cell: (b) => <EntityLink to={paths.ivfBatch(b.ivf_batch_id)}>#{b.ivf_batch_id}</EntityLink> },
       { key: "date", header: "IVF date", value: (b) => b.ivf_date, cell: (b) => fmtDate(b.ivf_date) },
+      { key: "review", header: "Review", value: (b) => (b.data_issues?.length ? "Needs review" : ""),
+        cell: (b) => (b.data_issues?.length ? <NeedsReview issues={b.data_issues} /> : "") },
       {
         key: "opu",
         header: "From OPU",

@@ -30,6 +30,7 @@ from app.models.mixins import OrganizationScopedMixin
 
 if TYPE_CHECKING:
     from app.models.client import Client
+    from app.models.laboratory import Laboratory
 
 DECISIONS = ("Inseminated", "Not inseminated", "Protocol stopped", "Natural breeding observed", "Not recorded")
 CHECK_RESULTS = ("Pregnant", "Open", "Recheck", "Lost")
@@ -60,6 +61,9 @@ class InseminationCycle(OrganizationScopedMixin, Base):
     # The order line this insemination serves (migration 025); one line at most (FR2.55).
     order_line_id: Mapped[Optional[int]] = mapped_column(ForeignKey("client_order_lines.line_id"), index=True)
     laboratory_id: Mapped[Optional[int]] = mapped_column(ForeignKey("laboratories.laboratory_id"), index=True)
+    # SRS FR2.33 (migration 046): the farm, from the farms register (an imported cycle takes its recipient's).
+    farm_id: Mapped[Optional[int]] = mapped_column(ForeignKey("laboratories.laboratory_id"), index=True)
+    farm: Mapped[Optional["Laboratory"]] = relationship(foreign_keys=[farm_id])
     protocol_id: Mapped[Optional[int]] = mapped_column(ForeignKey("protocols.protocol_id"))
     protocol_start_date: Mapped[Optional[date]] = mapped_column(Date)
 

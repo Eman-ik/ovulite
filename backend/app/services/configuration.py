@@ -63,6 +63,11 @@ def _qc():
     return config
 
 
+def _limits():
+    from app.services import upload_limits
+    return upload_limits
+
+
 def _risk_bands():
     from ml import config
     return config.RISK_BANDS
@@ -180,10 +185,16 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("Literature generation time limit", "FR9.17", "120 seconds", DEPLOYMENT,
             "LITERATURE_GENERATION_TIMEOUT_SECONDS (app/services/literature_rag.py)",
             lambda: __import__("app.services.literature_rag", fromlist=["x"])._timeout()),
-    Setting("Image upload limit", "FR6.1, SEC-8", "10 MB", RELEASE, "app/api/grading.py _MAX_IMAGE_BYTES",
+    Setting("Image upload limit", "FR6.1, SEC-8", "10 MB", RELEASE,
+            "app/services/upload_limits.py IMAGE_MAX_BYTES (app/api/grading.py _MAX_IMAGE_BYTES)",
             lambda: __import__("app.api.grading", fromlist=["x"])._MAX_IMAGE_BYTES // (1024 * 1024)),
-    Setting("Import file limits", "FR2.43", "20 MB and 20,000 rows (proposed)", NOT_USED, "—",
-            note="No size or row limit is applied to an import yet (FR2.43)"),
+    Setting("Import file limits", "FR2.43, SEC-8", "20 MB and 20,000 rows (proposed)", RELEASE,
+            "app/services/upload_limits.py IMPORT_MAX_BYTES, IMPORT_MAX_ROWS",
+            lambda: [_limits().IMPORT_MAX_BYTES // _limits().MB, _limits().IMPORT_MAX_ROWS]),
+    Setting("Image archive limit", "SEC-8", "250 MB as uploaded and 1 GB expanded, each image within the image "
+            "upload limit (proposed)", RELEASE, "app/services/upload_limits.py ARCHIVE_MAX_BYTES",
+            lambda: [_limits().ARCHIVE_MAX_BYTES // _limits().MB,
+                     _limits().ARCHIVE_MAX_EXPANDED_BYTES // _limits().MB]),
     Setting("Time zone / first day of the week", "DR-30", "Pakistan Standard Time / Monday", DEPLOYMENT,
             "TZ (the demo takes the laptop's offset, DEMO_TZ)", lambda: os.getenv("TZ") or "the server's local time",
             note="Dates follow the server's clock; weeks start on Monday"),

@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, ConfigDict
 class RecipientBase(BaseModel):
     tag_id: str
     farm_location: Optional[str] = None
+    farm_id: Optional[int] = None  # SRS FR2.33: a farm of the register; sets the farm's name too
     # The site this record belongs to. ``farm_location`` above is the
     # imported free text, kept as the source record; new writes should
     # set this instead. See app/models/laboratory.py.
@@ -35,6 +36,7 @@ class RecipientUpdate(BaseModel):
     active: Optional[bool] = None
     tag_id: Optional[str] = None
     farm_location: Optional[str] = None
+    farm_id: Optional[int] = None  # SRS FR2.33: a farm of the register; sets the farm's name too
     laboratory_id: Optional[int] = None
     cow_or_heifer: Optional[str] = None
     breed: Optional[str] = None

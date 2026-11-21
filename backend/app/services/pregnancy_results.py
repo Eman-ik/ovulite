@@ -25,6 +25,7 @@ _RESULTS = {
     "recheck": RECHECK,
     "re check": RECHECK,
     "pending": RECHECK,
+    "r": RECHECK,  # SRS FR2.18: R or pending is Recheck
 }
 
 

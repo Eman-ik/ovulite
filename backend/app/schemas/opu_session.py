@@ -12,6 +12,7 @@ class OPUSessionFields(BaseModel):
     opu_date: date
     technician_id: Optional[int] = None
     farm_location: Optional[str] = None
+    farm_id: Optional[int] = None  # SRS FR2.33: a farm of the register; sets the farm's name too
     # The site this record belongs to. ``farm_location`` above is the
     # imported free text, kept as the source record; new writes should
     # set this instead. See app/models/laboratory.py.
@@ -109,6 +110,7 @@ class OPUSessionUpdate(BaseModel):
     opu_date: Optional[date] = None
     technician_id: Optional[int] = None
     farm_location: Optional[str] = None
+    farm_id: Optional[int] = None  # SRS FR2.33: a farm of the register; sets the farm's name too
     laboratory_id: Optional[int] = None
     total_follicles: Optional[int] = None
     oocytes_recovered: Optional[int] = None
@@ -136,6 +138,8 @@ class OPUSessionResponse(OPUSessionFields):
     donors: list[OPUSessionDonorOut] = []
     pooled: bool = False
     technician_name: Optional[str] = None
+    # SRS FR2.49, REL-10 (Phase 4b): the rules a stored record breaks; listed and counted all the same.
+    data_issues: list[str] = []
     created_at: datetime
     updated_at: datetime
 

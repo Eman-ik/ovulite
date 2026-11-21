@@ -10,7 +10,7 @@ from app.auth.dependencies import ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.recipient import Recipient
 from app.models.user import User
-from app.services.animal_tags import remember_previous_tag
+from app.services.animal_tags import remember_previous_tag, same_farm
 from app.schemas.common import PaginatedResponse
 from app.schemas.recipient import RecipientCreate, RecipientResponse, RecipientUpdate
 from app.schemas.animal_status import AnimalStatusChangeRequest, AnimalStatusChangeResponse
@@ -64,7 +64,7 @@ def create_recipient(
     existing = db.query(Recipient).filter(
         Recipient.tag_id == payload.tag_id,
         Recipient.organization_id == current_user.organization_id,
-        Recipient.farm_location == payload.farm_location,
+        same_farm(Recipient.farm_location, payload.farm_location),  # REL-4: the farm in any letter case
     ).first()
     if existing:
         farm_note = f" at farm '{payload.farm_location}'" if payload.farm_location else " with no farm set"
@@ -94,8 +94,7 @@ def update_recipient(
         tag, farm = changes.get("tag_id", r.tag_id), changes.get("farm_location", r.farm_location)
         clash = db.query(Recipient.recipient_id).filter(
             Recipient.organization_id == r.organization_id, Recipient.recipient_id != r.recipient_id,
-            Recipient.tag_id == tag, Recipient.farm_location == farm if farm is not None
-            else Recipient.farm_location.is_(None)).first()
+            Recipient.tag_id == tag, same_farm(Recipient.farm_location, farm)).first()
         if clash is not None:
             raise HTTPException(status_code=409, detail=f"Recipient with tag '{tag}' already exists at that farm")
     remember_previous_tag(db, "recipient", r, changes.get("tag_id"), current_user)  # FR2.7

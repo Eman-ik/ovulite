@@ -102,6 +102,8 @@ export type PermissionSet = {
   canGradeEmbryos: boolean;
   canEditSettings: boolean;
   canExportReports: boolean;
+  /** Import files (SRS FR2.26): administrators, and staff an administrator makes data managers (permissionsOf). */
+  canImportData: boolean;
   /** Model evaluation, dataset explorer, protocol comparison. */
   canViewResearch: boolean;
   /** See the prediction surface. */
@@ -128,6 +130,7 @@ const VET_PERMISSIONS: PermissionSet = {
   canGradeEmbryos: false,
   canEditSettings: false,
   canExportReports: true,
+  canImportData: false,
   canViewResearch: false,
   canViewPredictions: true,
   canRunPredictions: true,
@@ -144,6 +147,7 @@ const ADMIN_PERMISSIONS: PermissionSet = {
   canGradeEmbryos: true,
   canEditSettings: true,
   canExportReports: true,
+  canImportData: false,
   canViewResearch: true,
   canViewPredictions: true,
   canRunPredictions: true,
@@ -170,6 +174,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
     canGradeEmbryos: true,
     canEditSettings: false,
     canExportReports: true,
+    canImportData: false,
     canViewResearch: false,
     canViewPredictions: true,
     // Can ask the model about a candidate transfer — useful when deciding
@@ -194,6 +199,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
     canGradeEmbryos: false,
     canEditSettings: false,
     canExportReports: true,
+    canImportData: false,
     canViewResearch: true,
     canViewPredictions: true,
     // Read-only by definition: the research role analyses outcomes, it does
@@ -214,6 +220,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
     canGradeEmbryos: false,
     canEditSettings: false,
     canExportReports: false,
+    canImportData: false,
     canViewResearch: false,
     canViewPredictions: false,
     canRunPredictions: false,
@@ -227,4 +234,14 @@ export type Permission = keyof PermissionSet;
 /** Resolve a raw backend role string straight to its permission set. */
 export function getPermissions(role: string | null | undefined): PermissionSet {
   return ROLE_PERMISSIONS[normalizeRole(role)];
+}
+
+/** The signed-in person's permissions: their role's, and the import if an administrator made them a data manager
+ * (SRS FR2.26, migration 046). Only administrators import by role; the server keeps the same rule. */
+export function permissionsOf(user: { role?: string | null; data_manager?: boolean } | null | undefined): PermissionSet {
+  const base = getPermissions(user?.role);
+  const role = normalizeRole(user?.role);
+  const admin = role === "admin" || role === "organization_admin";
+  const writer = role === "embryologist" || role === "veterinarian";
+  return { ...base, canImportData: admin || (Boolean(user?.data_manager) && writer) };
 }

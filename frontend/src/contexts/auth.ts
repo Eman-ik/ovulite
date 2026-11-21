@@ -16,6 +16,8 @@ export interface User {
   created_at: string;
   /** True after an administrator's reset, until the user sets a new password (SRS FR1.10). */
   must_change_password?: boolean;
+  /** SRS FR2.26 (migration 046): may import files. */
+  data_manager?: boolean;
 }
 
 export interface AuthContextType {

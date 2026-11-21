@@ -10,9 +10,10 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import ADMIN_ROLES, get_current_user, require_role
+from app.auth.dependencies import get_current_user, require_data_manager
 from app.database import get_db
 from app.models.user import User
+from app.services import upload_limits
 from app.services.data_intake import DATA_ROOT, DataIntakeService
 
 logger = logging.getLogger(__name__)
@@ -34,8 +35,8 @@ async def _process_upload(file: UploadFile, db: Session, current_user: User, csv
     content = await file.read()
     if not content:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
-    if len(content) > 250 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Upload exceeds the 250 MB intake limit")
+    if len(content) > upload_limits.ARCHIVE_MAX_BYTES:  # SEC-8, Appendix F (proposed)
+        raise HTTPException(status_code=413, detail="Upload exceeds the 250 MB limit for an image archive")
     earlier = intake_service.earlier_upload(content, current_user.organization_id)
     if earlier is not None and not confirm_repeat:
         # SRS FR2.35: the same file was uploaded before; warn and stop unless the person confirms (?confirm_repeat=true).
@@ -54,21 +55,21 @@ async def _process_upload(file: UploadFile, db: Session, current_user: User, csv
     return response
 
 
-@router.post("/file", status_code=status.HTTP_200_OK, dependencies=[Depends(require_role(*ADMIN_ROLES, "embryologist"))])
+@router.post("/file", status_code=status.HTTP_200_OK, dependencies=[Depends(require_data_manager)])
 async def import_file(file: UploadFile = File(...), confirm_repeat: bool = False, db: Session = Depends(get_db),
                       current_user: User = Depends(get_current_user)):
     """Accept CSV clinical datasets or blastocyst image ZIP archives."""
     return await _process_upload(file, db, current_user, confirm_repeat=confirm_repeat)
 
 
-@router.post("/csv", status_code=status.HTTP_200_OK, dependencies=[Depends(require_role(*ADMIN_ROLES, "embryologist"))])
+@router.post("/csv", status_code=status.HTTP_200_OK, dependencies=[Depends(require_data_manager)])
 async def import_csv(file: UploadFile = File(...), confirm_repeat: bool = False, db: Session = Depends(get_db),
                      current_user: User = Depends(get_current_user)):
     """Backward-compatible CSV-only route using the full validation pipeline."""
     return await _process_upload(file, db, current_user, csv_only=True, confirm_repeat=confirm_repeat)
 
 
-@router.get("/reports", dependencies=[Depends(require_role(*ADMIN_ROLES, "embryologist"))])
+@router.get("/reports", dependencies=[Depends(require_data_manager)])
 def ingestion_reports(current_user: User = Depends(get_current_user)):
     ledger = DATA_ROOT / "reports" / "ingestion_report.csv"
     if not ledger.exists():
@@ -90,7 +91,7 @@ def ingestion_reports(current_user: User = Depends(get_current_user)):
     return {"items": items[:200], "total": len(items)}
 
 
-@router.get("/reports/{intake_id}", dependencies=[Depends(require_role(*ADMIN_ROLES, "embryologist"))])
+@router.get("/reports/{intake_id}", dependencies=[Depends(require_data_manager)])
 def ingestion_report(intake_id: str, current_user: User = Depends(get_current_user)):
     if not all(character.isalnum() or character == "-" for character in intake_id):
         raise HTTPException(status_code=400, detail="Invalid intake identifier")
@@ -103,6 +104,6 @@ def ingestion_report(intake_id: str, current_user: User = Depends(get_current_us
     return report
 
 
-@router.post("/seed-from-disk", status_code=status.HTTP_200_OK, dependencies=[Depends(require_role(*ADMIN_ROLES, "embryologist"))])
+@router.post("/seed-from-disk", status_code=status.HTTP_200_OK, dependencies=[Depends(require_data_manager)])
 def seed_from_disk(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     raise HTTPException(status_code=410, detail="Disk seeding has been retired. Import the file through the mapped intake with an explicit source classification.")

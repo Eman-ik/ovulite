@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import api from "@/lib/api";
@@ -8,11 +8,12 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, todayIso } from "@/lib/format";
-import { useAllDonors, useAllOpuSessions, useAllSites, useAllTechnicians } from "@/lib/resources";
+import { useAllDonors, useAllSites, useAllTechnicians } from "@/lib/resources";
 import type { OPUSession } from "@/lib/types";
 import { apiErrorMessage, invalidateQueries } from "@/lib/useApiQuery";
 import { cn } from "@/lib/utils";
 import { useUnsavedWork } from "@/lib/unsavedWork";
+import FarmSelect from "@/components/common/FarmSelect";
 
 /**
  * Record one OPU session. Counts are session totals and are checked the way
@@ -46,7 +47,6 @@ export default function NewOpuPage() {
   const donors = useAllDonors();
   const techs = useAllTechnicians();
   const sites = useAllSites();
-  const sessions = useAllOpuSessions();
   const [form, setForm] = useState<Form>({ opu_date: todayIso() });
   // SRS USE-12: asked about before leaving, and kept as a draft until saved.
   const unsavedWork = useUnsavedWork({ form: "opu-new", values: form, initial: { opu_date: todayIso() }, onRestore: setForm });
@@ -55,7 +55,6 @@ export default function NewOpuPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const errors = validate(form);
-  const farmNames = useMemo(() => [...new Set((sessions.data ?? []).map((s) => s.farm_location).filter(Boolean) as string[])].sort(), [sessions.data]);
   const tagOf = (id?: string) => donors.data?.find((d) => String(d.donor_id) === id)?.tag_id;
   const donorTag = form.pooled_with && tagOf(form.pooled_with)
     ? `${tagOf(form.donor_id)} + ${tagOf(form.pooled_with)} (pooled)` : tagOf(form.donor_id);
@@ -148,8 +147,9 @@ export default function NewOpuPage() {
               </select>
             </Field>
             <Field label="Farm name" hint="As written on existing records.">
-              <input className={inputCls} list="opu-farms" value={form.farm_location ?? ""} onChange={set("farm_location")} />
-              <datalist id="opu-farms">{farmNames.map((f) => <option key={f} value={f} />)}</datalist>
+              {/* SRS FR2.33: from the farms register, never typed. */}
+              <FarmSelect id="opu_farm" className={inputCls} value={form.farm_location ?? ""}
+                onChange={(v) => setForm((f) => ({ ...f, farm_location: v }))} />
             </Field>
             <div />
             <Field label="Follicles aspirated" unit="count" error={err("total_follicles")}>

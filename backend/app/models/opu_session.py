@@ -36,6 +36,9 @@ class OPUSession(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     # Kept as the imported source record. New writes set laboratory_id;
     # see app/models/laboratory.py.
     farm_location: Mapped[Optional[str]] = mapped_column(String(200))
+    # SRS FR2.33 (migration 046): the farm, from the farms register; `farm_location` stays the text as written.
+    farm_id: Mapped[Optional[int]] = mapped_column(ForeignKey("laboratories.laboratory_id"), index=True)
+    farm: Mapped[Optional["Laboratory"]] = relationship(foreign_keys=[farm_id])
     laboratory_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("laboratories.laboratory_id"), index=True
     )
@@ -55,7 +58,8 @@ class OPUSession(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
-    laboratory: Mapped[Optional["Laboratory"]] = relationship(back_populates="opu_sessions")
+    laboratory: Mapped[Optional["Laboratory"]] = relationship(back_populates="opu_sessions",
+                                                             foreign_keys="OPUSession.laboratory_id")
     donor: Mapped[Optional["Donor"]] = relationship(back_populates="opu_sessions")
     donor_links: Mapped[list["OPUSessionDonor"]] = relationship(
         back_populates="session", order_by="OPUSessionDonor.position", cascade="all, delete-orphan",

@@ -5,10 +5,14 @@ import { useAuth } from "@/contexts/auth";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import { getPermissions } from "@/lib/roleRoutes";
 import { fmtDateTime } from "@/lib/format";
+import { paths } from "@/lib/entityPaths";
 
 /** A review flag as the API gives it (SRS FR2.48, migration 032). */
 interface Flag {
   flag_id: number;
+  /** SRS FR2.48 (Phase 4b): the record a flag not on a transfer concerns, and its id or the dataset's key. */
+  record_type: string;
+  record_key: string | null;
   transfer_id: number | null;
   et_number: number | null;
   kind: string;
@@ -137,7 +141,7 @@ function FlagCard({ flag, canClose, onChanged }: { flag: Flag; canClose: boolean
         <span className="font-medium dash-heading">
           {flag.transfer_id ? (
             <Link to={`/transfers/${flag.transfer_id}`} className="underline">ET {flag.et_number ?? `record ${flag.transfer_id}`}</Link>
-          ) : "—"}
+          ) : <FlagRecord flag={flag} />}
           <span className="ml-2">{flag.kind_text}</span>
         </span>
         <span className="text-xs font-semibold">{flag.status}</span>
@@ -183,4 +187,21 @@ function FlagCard({ flag, canClose, onChanged }: { flag: Flag; canClose: boolean
       {error && <p role="alert" className="text-xs text-[#9d3730]">{error}</p>}
     </div>
   );
+}
+
+const RECORD_LABEL: Record<string, string> = {
+  sire: "Sire", donor: "Donor", recipient: "Recipient", client: "Client", reported_figure: "Client report line",
+  treatment_cycle: "Treatment cycle", lab_sheet: "Lab sheet",
+};
+const RECORD_PATH: Record<string, (id: string) => string> = {
+  sire: (id) => paths.sire(id), donor: (id) => paths.donor(id), recipient: (id) => paths.recipient(id),
+  client: (id) => paths.client(id),
+};
+
+/** SRS FR2.48: a question on a sire, donor, recipient or client links to it; one on a sheet names it. */
+function FlagRecord({ flag }: { flag: Flag }) {
+  const label = RECORD_LABEL[flag.record_type] ?? flag.record_type;
+  const path = flag.record_key && /^\d+$/.test(flag.record_key) ? RECORD_PATH[flag.record_type]?.(flag.record_key) : undefined;
+  if (path) return <Link to={path} className="underline" data-flag-record={flag.record_type}>{label} #{flag.record_key}</Link>;
+  return <span data-flag-record={flag.record_type}>{label}{flag.record_key ? ` ${flag.record_key}` : ""}</span>;
 }

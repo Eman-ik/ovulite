@@ -359,7 +359,10 @@ function UsersPanel() {
                         <div className="mt-1 max-w-md text-xs dash-muted-strong" data-approval-note>Note: {u.approval_note}</div>
                       )}
                     </td>
-                    <td className="px-4 py-3 dash-muted">{roleLabel(u.role)}</td>
+                    <td className="px-4 py-3 dash-muted">
+                      {roleLabel(u.role)}
+                      {u.data_manager && <span className="block text-xs dash-muted-strong" data-data-manager-mark>Data manager</span>}
+                    </td>
                     <td className="px-4 py-3">
                       {u.approval_status === "pending" ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-[#7a5a12]">
@@ -738,6 +741,9 @@ function EditUserForm({
   const [role, setRole] = useState(user.role ?? "viewer");
   const [fullName, setFullName] = useState(user.full_name ?? "");
   const [email, setEmail] = useState(user.email ?? "");
+  // SRS FR2.26 (migration 046): staff who write records may be let import files; a viewer or researcher may not.
+  const [dataManager, setDataManager] = useState(Boolean(user.data_manager));
+  const mayManage = ["embryologist", "veterinarian", "et team"].includes(role);
 
   return (
     <form
@@ -748,6 +754,7 @@ function EditUserForm({
           role,
           full_name: fullName.trim() || null,
           email: email.trim() || null,
+          ...(mayManage ? { data_manager: dataManager } : {}),
         });
       }}
     >
@@ -774,6 +781,14 @@ function EditUserForm({
           className={inputClass}
         />
       </Field>
+      {mayManage && (
+        <label className="flex items-start gap-2 text-sm" data-data-manager>
+          <input type="checkbox" checked={dataManager} onChange={(e) => setDataManager(e.target.checked)} className="mt-1" />
+          <span>
+            Data manager: may import files (Data import). Administrators always may.
+          </span>
+        </label>
+      )}
       <SubmitRow busy={busy} disabled={false} label="Save changes" />
     </form>
   );
@@ -832,6 +847,8 @@ function PasswordForm({
 type SiteDraft = {
   name: string;
   site_type: string;
+  /** SRS FR2.33: keeps animals (every Farm does). */
+  is_farm: boolean;
   code: string;
   city: string;
   country: string;
@@ -843,6 +860,7 @@ type SiteDraft = {
 const EMPTY_SITE: SiteDraft = {
   name: "",
   site_type: "Laboratory",
+  is_farm: false,
   code: "",
   city: "",
   country: "",
@@ -976,7 +994,10 @@ function SitesPanel() {
                         {[s.code, s.city, s.country].filter(Boolean).join(" · ") || "—"}
                       </div>
                     </td>
-                    <td className="px-4 py-3 dash-muted">{s.site_type ?? "—"}</td>
+                    <td className="px-4 py-3 dash-muted">
+                      {s.site_type ?? "—"}
+                      {s.is_farm && s.site_type !== "Farm" && <span className="block text-xs">Also a farm</span>}
+                    </td>
                     <td className="px-4 py-3 dash-muted">
                       {u ? (
                         <span title={`${u.transfers} transfers, ${u.opu_sessions} OPU sessions, ${u.recipients} recipients, ${u.inseminations} insemination cycles (voided records included)`}>
@@ -1061,6 +1082,7 @@ function SitesPanel() {
                   await api.post("/laboratories/", {
                     name: draft.name.trim(),
                     site_type: draft.site_type,
+                    is_farm: draft.site_type === "Farm" || draft.is_farm,
                     code: draft.code.trim() || null,
                     city: draft.city.trim() || null,
                     country: draft.country.trim() || null,
@@ -1083,6 +1105,7 @@ function SitesPanel() {
             draft={{
               name: editing.name,
               site_type: editing.site_type ?? "Laboratory",
+              is_farm: Boolean(editing.is_farm),
               code: editing.code ?? "",
               city: editing.city ?? "",
               country: editing.country ?? "",
@@ -1100,6 +1123,7 @@ function SitesPanel() {
                   await api.put(`/laboratories/${editing.laboratory_id}`, {
                     name: next.name.trim(),
                     site_type: next.site_type,
+                    is_farm: next.site_type === "Farm" || next.is_farm,
                     code: next.code.trim() || null,
                     city: next.city.trim() || null,
                     country: next.country.trim() || null,
@@ -1171,6 +1195,12 @@ function SiteForm({
           ))}
         </select>
       </Field>
+      {/* SRS FR2.33: the farms register is the sites that keep animals; a Farm always does. */}
+      <label className="flex items-start gap-2 text-sm" data-site-farm>
+        <input type="checkbox" className="mt-1" checked={value.site_type === "Farm" || value.is_farm}
+          disabled={value.site_type === "Farm"} onChange={(e) => update({ ...value, is_farm: e.target.checked })} />
+        <span>Keeps animals: listed in the farms register, chosen on the animal, OPU and transfer forms</span>
+      </label>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Code (optional)">
           <input

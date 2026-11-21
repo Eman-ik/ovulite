@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Outlet } from "react-router-dom";
 import { AccessDenied } from "@/components/common/states";
 import { useAuth } from "@/contexts/auth";
-import { getPermissions, type Permission } from "@/lib/roleRoutes";
+import { permissionsOf, type Permission } from "@/lib/roleRoutes";
 import { canSee } from "./navigation";
 
 /**
@@ -23,7 +23,7 @@ export function RequirePermission({
   children?: ReactNode;
 }) {
   const { user } = useAuth();
-  const allowed = canSee(getPermissions(user?.role), { permission, permissionAny: any });
+  const allowed = canSee(permissionsOf(user), { permission, permissionAny: any });
   if (!allowed) return <AccessDenied what={what} />;
   return children === undefined ? <Outlet /> : <>{children}</>;
 }

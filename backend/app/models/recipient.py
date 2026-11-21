@@ -23,6 +23,9 @@ class Recipient(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, 
     # Kept as the imported source record. New writes set laboratory_id;
     # see app/models/laboratory.py.
     farm_location: Mapped[Optional[str]] = mapped_column(String(200))
+    # SRS FR2.33 (migration 046): the farm, from the farms register; `farm_location` stays the text as written.
+    farm_id: Mapped[Optional[int]] = mapped_column(ForeignKey("laboratories.laboratory_id"), index=True)
+    farm: Mapped[Optional["Laboratory"]] = relationship(foreign_keys=[farm_id])
     laboratory_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("laboratories.laboratory_id"), index=True
     )
@@ -52,7 +55,8 @@ class Recipient(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, 
     )
 
     # Relationships
-    laboratory: Mapped[Optional["Laboratory"]] = relationship(back_populates="recipients")
+    laboratory: Mapped[Optional["Laboratory"]] = relationship(back_populates="recipients",
+                                                             foreign_keys="Recipient.laboratory_id")
     transfers: Mapped[list["ETTransfer"]] = relationship(back_populates="recipient")
     evaluations: Mapped[list["RecipientEvaluation"]] = relationship(
         back_populates="recipient", cascade="all, delete-orphan"
