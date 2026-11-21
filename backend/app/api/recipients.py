@@ -10,6 +10,7 @@ from app.auth.dependencies import ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.recipient import Recipient
 from app.models.user import User
+from app.services.animal_tags import remember_previous_tag
 from app.schemas.common import PaginatedResponse
 from app.schemas.recipient import RecipientCreate, RecipientResponse, RecipientUpdate
 from app.schemas.animal_status import AnimalStatusChangeRequest, AnimalStatusChangeResponse
@@ -88,7 +89,17 @@ def update_recipient(
     if not r:
         raise HTTPException(status_code=404, detail="Recipient not found")
     check_version(db, r, version)
-    for key, value in checked_changes(r, payload, RecipientCreate).items():
+    changes = checked_changes(r, payload, RecipientCreate)
+    if "tag_id" in changes or "farm_location" in changes:  # one recipient per tag and farm
+        tag, farm = changes.get("tag_id", r.tag_id), changes.get("farm_location", r.farm_location)
+        clash = db.query(Recipient.recipient_id).filter(
+            Recipient.organization_id == r.organization_id, Recipient.recipient_id != r.recipient_id,
+            Recipient.tag_id == tag, Recipient.farm_location == farm if farm is not None
+            else Recipient.farm_location.is_(None)).first()
+        if clash is not None:
+            raise HTTPException(status_code=409, detail=f"Recipient with tag '{tag}' already exists at that farm")
+    remember_previous_tag(db, "recipient", r, changes.get("tag_id"), current_user)  # FR2.7
+    for key, value in changes.items():
         setattr(r, key, value)
     db.commit()
     db.refresh(r)

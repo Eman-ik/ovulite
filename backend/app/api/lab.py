@@ -59,6 +59,8 @@ from app.services.versions import EXPECTED_VERSION, check_version
 from app.services.embryo_bank import OUT_OF_BANK, check_status_change, is_frozen, leave_bank_if_out
 from app.models.client import Client
 
+from app.services import controlled_lists
+
 router = APIRouter()
 
 # An embryo is gradeable from about day 6. Used to estimate "pending grading"
@@ -587,7 +589,7 @@ def create_ivm_batch(
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ) -> IVMBatchResponse:
     session = _owned_opu(db, opu_id, current_user.organization_id)
-    values = payload.model_dump()
+    values = controlled_lists.check_values(db, current_user.organization_id, "ivm", payload.model_dump())  # FR2.12
     lab_chain.check_ivm(db, session, None, values)  # FR3.13: within the oocytes recovered, not before the OPU
     if values.get("embryologist_id") is not None:
         exists = (
@@ -628,7 +630,8 @@ def update_ivm_batch(
     if batch is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "IVM batch not found in your organization")
     check_version(db, batch, version)
-    changes = checked_changes(batch, payload, IVMBatchCreate)
+    changes = controlled_lists.check_values(db, current_user.organization_id, "ivm",
+                                            checked_changes(batch, payload, IVMBatchCreate), batch)  # FR2.12
     # FR3.13: still within its session's oocytes, and still covering the IVF batches that use its mature ones.
     lab_chain.check_ivm(db, _owned_opu(db, batch.opu_id, current_user.organization_id), batch, changes)
     note_corrections(db, batch, changes, reason, current_user)

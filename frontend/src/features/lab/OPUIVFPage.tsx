@@ -3,6 +3,7 @@ import { goneOn } from "@/lib/animalStatus";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import api from "@/lib/api";
 import SitePicker from "@/components/SitePicker";
+import ListSelect from "@/components/common/ListSelect";
 import type {
   PaginatedResponse,
   OPUSession,
@@ -652,6 +653,7 @@ function IVFBatchModal({
     degenerated_embryos: editing?.degenerated_embryos?.toString() ?? "",
     culture_media: editing?.culture_media ?? "",
     embryologist_id: editing?.embryologist_id?.toString() ?? "",
+    laboratory_id: editing?.laboratory_id?.toString() ?? "",
     notes: editing?.notes ?? "",
   });
   const [form, setForm] = useState(opened);
@@ -710,6 +712,7 @@ function IVFBatchModal({
     if (form.blastocysts) payload.blastocysts = parseInt(form.blastocysts);
     if (form.degenerated_embryos) payload.degenerated_embryos = parseInt(form.degenerated_embryos);
     if (form.culture_media) payload.culture_media = form.culture_media;
+    payload.laboratory_id = form.laboratory_id ? parseInt(form.laboratory_id) : null;  // SRS FR2.12
     if (form.embryologist_id) payload.embryologist_id = parseInt(form.embryologist_id);
     if (form.notes) payload.notes = form.notes;
 
@@ -799,7 +802,15 @@ function IVFBatchModal({
           </div>
           <div className="space-y-2">
             <Label htmlFor="ivf-media">Culture Media</Label>
-            <Input id="ivf-media" value={form.culture_media} onChange={set("culture_media")} />
+            {/* SRS FR2.12: from the culture media list, never typed. */}
+            <ListSelect listName="culture_medium" id="ivf-media" value={form.culture_media}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              onChange={(v) => setForm((f) => ({ ...f, culture_media: v }))} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ivf-site">Site</Label>
+            <SitePicker id="ivf-site" value={form.laboratory_id ? Number(form.laboratory_id) : null}
+              onChange={(v) => setForm((f) => ({ ...f, laboratory_id: v == null ? "" : String(v) }))} />
           </div>
         </div>
         <div className="space-y-2">

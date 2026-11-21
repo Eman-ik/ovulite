@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -34,7 +34,8 @@ class User(Base):
     business_name: Mapped[Optional[str]] = mapped_column(String(200))  # the farm or business
     signup_reason: Mapped[Optional[str]] = mapped_column(Text)
     organization = relationship("Organization", back_populates="users")
-    memberships = relationship("OrganizationMembership", back_populates="user")
+    memberships = relationship("OrganizationMembership", back_populates="user",
+                               foreign_keys="OrganizationMembership.user_id")
 
     def locked_at(self, now: datetime) -> bool:
         """Whether a sign-in lock is still running at `now`. SQLite returns naive datetimes, read as UTC."""
@@ -57,6 +58,14 @@ class User(Base):
                 return membership.status
         return "approved"
 
+    @property
+    def approval_note(self) -> Optional[str]:
+        """The note an administrator gave on approving or refusing this sign-up (SRS FR1.18, migration 045)."""
+        for membership in self.memberships:
+            if membership.organization_id == self.organization_id and membership.decided_at is not None:
+                return membership.decision_note
+        return None
+
     __table_args__ = (
         CheckConstraint(
             "role IN ('admin', 'veterinarian', 'embryologist', 'viewer', 'et team', "
@@ -64,3 +73,8 @@ class User(Base):
             name="ck_users_role",
         ),
     )
+
+
+# SRS FR1.11 (migration 045): one account per email address, whatever its letter case.
+Index("uq_users_email_lower", func.lower(User.email), unique=True,
+      postgresql_where=User.email.isnot(None), sqlite_where=User.email.isnot(None))

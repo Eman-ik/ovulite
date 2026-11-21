@@ -5,11 +5,13 @@ from decimal import Decimal
 from typing import Optional
 
 from app.schemas.animal_status import AnimalStatusFields
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class DonorBase(BaseModel):
     tag_id: str
+    # SRS FR2.1 (migration 045): the donor's farm, where known; one donor per tag and farm.
+    farm_location: Optional[str] = Field(None, max_length=200)
     breed: Optional[str] = None
     birth_weight_epd: Optional[Decimal] = None
     notes: Optional[str] = None
@@ -24,6 +26,7 @@ class DonorUpdate(BaseModel):
     # Deactivated instead of deleted (FR2.13, migration 026); true brings it back.
     active: Optional[bool] = None
     tag_id: Optional[str] = None
+    farm_location: Optional[str] = Field(None, max_length=200)
     breed: Optional[str] = None
     birth_weight_epd: Optional[Decimal] = None
     notes: Optional[str] = None

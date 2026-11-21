@@ -90,6 +90,7 @@ const pending = new Map();
 const refused = [];
 const listeners = [];
 const dialogs = [];
+const promptAnswers = [];
 ws.addEventListener("message", (event) => {
   const message = JSON.parse(event.data);
   if (message.id && pending.has(message.id)) { pending.get(message.id)(message); pending.delete(message.id); }
@@ -103,7 +104,9 @@ ws.addEventListener("message", (event) => {
   // question before leaving a form is answered by the page's own window.confirm in the step that checks it).
   if (message.method === "Page.javascriptDialogOpening") {
     dialogs.push(`${message.params.type}: ${message.params.message.slice(0, 80)}`);
-    ws.send(JSON.stringify({ id: ++seq, method: "Page.handleJavaScriptDialog", params: { accept: true } }));
+    // A window.prompt is answered with the next of promptAnswers (an approval's note, FR1.18), or left empty.
+    const answer = message.params.type === "prompt" ? { promptText: promptAnswers.shift() ?? "" } : {};
+    ws.send(JSON.stringify({ id: ++seq, method: "Page.handleJavaScriptDialog", params: { accept: true, ...answer } }));
   }
   for (const listener of listeners) listener(message);
 });
@@ -1296,6 +1299,201 @@ check("an administrator sees who asked on the Consultations tab and marks it han
   seenByAdmin && /QA Viewer/.test(adminText) && /qa_viewer@ovulite-qa\.org/.test(adminText) && markedHandled
   && await until(async () => /^Handled/.test(await evaluate(myRequest)), 10000),
   adminText.slice(0, 200));
+
+// ── 5a. Accounts and data entry (Phase 4a: SRS FR1.11, FR1.18, FR2.1, FR2.7, FR2.8, FR2.12) ──
+journey = "Accounts and data entry";
+const p4 = uniqueEt();
+// FR1.11: an address already used, in other capitals, is refused at sign-up, and the page says why.
+await forgetSession();
+await open("/signup", /Why are you signing up/);
+await setValue("document.querySelector('input[autocomplete=name]')", `QA Same Address ${p4}`);
+await setValue("document.querySelector('input[type=email]')", "QA_LAB@OVULITE-QA.ORG");
+await setValue(byId("signup_reason"), "QA: the same address in capitals");
+await setValue("document.querySelector('input[placeholder^=\"Password\"]')", PASSWORD);
+await setValue("document.querySelector('input[placeholder=\"Confirm password\"]')", PASSWORD);
+await evaluate("(() => { document.querySelector('form button[type=submit]').click(); return true; })()");
+const sameAddress = await waitText(/already exists, in whatever letter case/, 10000);
+const sameAddressAccounts = await api("GET", `/admin/users?search=${encodeURIComponent(`QA Same Address ${p4}`)}&page_size=100`);
+check("a sign-up with an address already used, in other capitals, is refused and says why (FR1.11)",
+  sameAddress && (sameAddressAccounts.data?.items ?? []).length === 0, (await text()).slice(0, 200));
+
+// FR1.18: an administrator approves a sign-up with a note; the note stays on the account.
+const pendingName = `qa_p4a_${p4}`;
+await api("POST", "/auth/register", { username: pendingName, password: PASSWORD, email: `${pendingName}@ovulite-qa.org`,
+  full_name: "QA Pending", signup_reason: "QA: an approval with a note" }, { "Content-Type": "application/json" });
+await signIn("admin", ADMIN_PASSWORD);
+await open("/settings/users", /Invite a member of staff/);
+await setValue("document.querySelector('input[placeholder=\"Search username, name or email\"]')", pendingName);
+const pendingRow = `[...document.querySelectorAll('tr')].find(r => r.textContent.includes(${JSON.stringify(pendingName)}))`;
+await until(async () => await evaluate(`!!(${pendingRow}) && /Approve/.test(${pendingRow}.textContent)`));
+promptAnswers.push("Known QA client, farm visited");
+await evaluate(`(() => { const b = [...${pendingRow}.querySelectorAll('button')].find(x => x.textContent.trim() === 'Approve');
+  if (!b) return false; b.click(); return true; })()`);
+const noteShown = await until(async () => /Note: Known QA client, farm visited/.test(
+  await evaluate("[...document.querySelectorAll('[data-approval-note]')].map(e => e.innerText).join(' | ')")), 10000);
+const approvedRow = ((await api("GET", `/admin/users?search=${pendingName}&page_size=100`)).data?.items ?? [])
+  .find((u) => u.username === pendingName);
+check("an administrator approves a sign-up with a note, and the account shows it (FR1.18)",
+  noteShown && approvedRow?.approval_status === "approved" && approvedRow?.approval_note === "Known QA client, farm visited",
+  JSON.stringify(approvedRow ?? {}).slice(0, 200));
+
+// FR2.12: the embryologist keeps the semen suppliers' list; the sire form offers what is on it, never typed.
+await signIn("qa_lab", PASSWORD);
+const labP4 = { Authorization: `Bearer ${await login("qa_lab", PASSWORD)}`, "Content-Type": "application/json" };
+await open("/settings", /What the laboratory's forms choose from/);
+const supplier = `QA Supplier ${p4}`;
+const supplierList = "document.querySelector('[data-controlled-list=semen_supplier]')";
+await setValue(`${supplierList}.querySelector('input')`, supplier);
+await evaluate(`(() => { ${supplierList}.querySelector('button[type=submit]').click(); return true; })()`);
+const supplierListed = await until(async () => (await evaluate(`${supplierList}?.innerText ?? ''`)).includes(supplier), 10000);
+check("the embryologist adds a semen supplier to its list in Settings (FR2.12)", supplierListed);
+// The register form's role buttons (aria-pressed), not the sidebar's links of the same names.
+const pickKind = (label) => evaluate(`(() => { const b = [...document.querySelectorAll('button[aria-pressed]')].find(x => x.textContent.startsWith(${JSON.stringify(label)}));
+  if (!b) return false; b.click(); return true; })()`);
+const sireForm = async () => {
+  await open("/animals/new", /Register an animal/);
+  await pickKind("Sire");
+  await until(async () => await evaluate("!!document.getElementById('semen_supplier') && document.getElementById('semen_supplier').options.length > 1"), 10000);
+  return evaluate("[...document.getElementById('semen_supplier').options].map(o => o.value)");
+};
+const offered = await sireForm();
+const sireName = `QA Listed Bull ${p4}`;
+await setValue(byId("sire_name"), sireName);
+await setValue(byId("semen_supplier"), supplier);
+await clickButton("/^Review$/");
+await waitText(/Review before saving/);
+await clickButton("/Save sire/");
+await until(async () => /^\/animals\/sire-\d+$/.test(await path()), 15000);
+const sireId = /sire-(\d+)$/.exec(await path())?.[1];
+const savedSire = sireId ? await api("GET", `/sires/${sireId}`) : { data: null };
+check("the sire form offers it and saves the sire with it (FR2.12)",
+  offered.includes(supplier) && savedSire.data?.semen_supplier === supplier, `${offered.join(", ").slice(0, 160)} | ${savedSire.data?.semen_supplier}`);
+await open("/settings", /What the laboratory's forms choose from/);
+await until(async () => (await evaluate(`${supplierList}?.innerText ?? ''`)).includes(supplier));
+await evaluate(`(() => { const li = [...${supplierList}.querySelectorAll('li')].find(l => l.textContent.includes(${JSON.stringify(supplier)}));
+  const b = li && [...li.querySelectorAll('button')].find(x => /Retire/.test(x.textContent)); if (!b) return false; b.click(); return true; })()`);
+const retiredShown = await until(async () => await evaluate(`[...${supplierList}.querySelectorAll('li')].some(l => l.textContent.includes(${JSON.stringify(supplier)}) && /Bring back/.test(l.textContent))`), 10000);
+const offeredAfter = await sireForm();
+const keptSire = sireId ? await api("GET", `/sires/${sireId}`) : { data: null };
+const offList = await api("POST", "/sires/", { name: `QA Unlisted Bull ${p4}`, semen_supplier: "Not on any list" }, labP4);
+check("retired, it is no longer offered; the sire saved with it keeps it; a value off the list is refused (FR2.12)",
+  retiredShown && !offeredAfter.includes(supplier) && keptSire.data?.semen_supplier === supplier && offList.status === 422,
+  `${offeredAfter.join(", ").slice(0, 120)} | ${keptSire.data?.semen_supplier} | ${offList.status}`);
+
+// FR2.1: one donor per tag and farm: the same tag at another farm is another donor; at the same farm it is refused.
+const donorTag = `QA-DON-${p4}`;
+const registerDonor = async (farm) => {
+  await open("/animals/new", /Register an animal/);
+  await pickKind("Donor");
+  await until(async () => await evaluate("!!document.getElementById('animal_tag')"));
+  await setValue(byId("animal_tag"), donorTag);
+  await setValue(byId("donor_farm"), farm);
+  await clickButton("/^Review$/");
+  await waitText(/Review before saving/);
+  await clickButton("/Save donor/");
+  await until(async () => /^\/animals\/donor-\d+$/.test(await path()) || /Not saved:/.test(await text()), 15000);
+  return { path: await path(), text: await text() };
+};
+const north = await registerDonor("QA Farm North");
+const south = await registerDonor("QA Farm South");
+const northAgain = await registerDonor("QA Farm North");
+const donorsWithTag = ((await api("GET", `/donors/?search=${encodeURIComponent(donorTag)}&page_size=100`, undefined, labP4)).data?.items ?? [])
+  .filter((d) => d.tag_id === donorTag);
+check("the same donor tag at two farms is two donors (FR2.1)",
+  /donor-\d+$/.test(north.path) && /donor-\d+$/.test(south.path) && north.path !== south.path, `${north.path} | ${south.path}`);
+check("the same tag at the same farm again is refused, and the form says why (FR2.1)",
+  /Not saved: Donor with tag 'QA-DON-\d+' at QA Farm North already exists/.test(northAgain.text) && donorsWithTag.length === 2,
+  `${northAgain.text.match(/Not saved:[^\n]*/)?.[0]} | ${donorsWithTag.map((d) => d.farm_location).join(", ")}`);
+
+// FR2.7 and FR2.8: a case found by the recipient's earlier tag, and narrowed by client, farm and dates.
+const oldTag = `QA-OLDTAG-${p4}`;
+const newTag = `QA-NEWTAG-${p4}`;
+const farmP4 = `QA Search Farm ${p4}`;
+const cowP4 = await api("POST", "/recipients/", { tag_id: oldTag });
+const clientP4 = await api("POST", "/clients/", { name: `QA Search Client ${p4}` });
+await api("POST", "/laboratories/", { name: farmP4, site_type: "Farm" });
+const etP4 = uniqueEt();
+const protocolP4 = ((await api("GET", "/protocols/?page_size=100")).data?.items ?? [])
+  .find((p) => p.protocol_type !== "Natural heat" && p.active !== false);
+const caseP4 = await api("POST", "/transfers/", { et_number: etP4, et_date: iso(-45), recipient_id: cowP4.data?.recipient_id,
+  farm_location: farmP4, client_id: clientP4.data?.client_id, protocol_id: protocolP4?.protocol_id });
+const renamedCow = await api("PUT", `/recipients/${cowP4.data?.recipient_id}`, { tag_id: newTag });
+await signIn("qa_research", PASSWORD);
+await open("/transfers", /Embryo Transfers/);
+const rowsShown = () => evaluate("[...document.querySelectorAll('tbody tr')].map(r => r.innerText.replace(/\\s+/g, ' '))");
+const findCase = async (term) => {
+  await setValue("document.querySelector('[data-case-search]')", term);
+  await until(async () => (await evaluate("document.querySelector('[data-case-found]')?.innerText ?? ''")).includes(term), 15000);
+  await sleep(600);
+  return { found: await evaluate("document.querySelector('[data-case-found]')?.innerText ?? ''"), rows: await rowsShown() };
+};
+const byOldTag = await findCase(oldTag.toLowerCase());
+check("the researcher finds the case by the recipient's earlier tag on the case list (FR2.7)",
+  caseP4.status === 201 && renamedCow.status === 200 && /^1 case matches/.test(byOldTag.found)
+  && byOldTag.rows.length === 1 && byOldTag.rows[0].includes(String(etP4)) && byOldTag.rows[0].includes(newTag),
+  `${caseP4.status} ${renamedCow.status} | ${byOldTag.found} | ${byOldTag.rows.join(" / ").slice(0, 200)}`);
+const byClient = await findCase(`QA Search Client ${p4}`);
+check("and by the client's name (FR2.7)", /^1 case matches/.test(byClient.found) && byClient.rows.length === 1, byClient.found);
+await setValue("document.querySelector('[data-case-search]')", "");
+await until(async () => !(await evaluate("location.search")).includes("find="), 5000);
+await until(async () => await evaluate("!!document.querySelector('[data-filter=client]')"), 10000);
+await setValue("document.querySelector('[data-filter=client]')", String(clientP4.data?.client_id));
+await sleep(800);
+const byClientFilter = await rowsShown();
+check("the client filter leaves that client's cases only (FR2.8)",
+  byClientFilter.length === 1 && byClientFilter[0].includes(String(etP4)), byClientFilter.join(" / ").slice(0, 200));
+// With the protocol and the result too: each filter narrows what the others left.
+await setValue("document.querySelector('[data-filter=protocol]')", protocolP4?.name ?? "");
+await sleep(800);
+const withProtocol = await rowsShown();
+await setValue("document.querySelector('[data-filter=outcome]')", "pregnant");
+await sleep(800);
+const withPregnant = await rowsShown();
+await setValue("document.querySelector('[data-filter=outcome]')", "no_result");
+await sleep(800);
+const withNoResult = await rowsShown();
+check("client, protocol and result combine: the case stays under its protocol and No result yet, not under Pregnant (FR2.8)",
+  Boolean(protocolP4) && withProtocol.length === 1 && withProtocol[0].includes(String(etP4))
+  && !withPregnant.some((r) => r.includes(String(etP4))) && withNoResult.length === 1 && withNoResult[0].includes(String(etP4)),
+  `${protocolP4?.name} | ${withProtocol.length} | ${withPregnant.join(" / ").slice(0, 80)} | ${withNoResult.length}`);
+// The ET team's list asks the server with farm and dates together.
+await signIn("qa_vet", PASSWORD);
+await open("/transfers/manage", /Search transfers|ET number, recipient tag/);
+await until(async () => await evaluate(`[...document.querySelectorAll('[data-filter=farm] option')].some(o => o.value === ${JSON.stringify(farmP4)})`), 15000);
+const manageRows = () => evaluate("[...document.querySelectorAll('tbody tr')].map(r => r.innerText.replace(/\\s+/g, ' '))");
+await setValue("document.querySelector('[data-filter=farm]')", farmP4);
+await until(async () => (await manageRows()).some((r) => r.includes(String(etP4))), 10000);
+const farmOnly = await manageRows();
+await setValue("document.querySelector('[data-filter=from]')", iso(-30));
+await until(async () => !(await manageRows()).some((r) => r.includes(String(etP4))), 10000);
+const afterFrom = await manageRows();
+await setValue("document.querySelector('[data-filter=from]')", iso(-60));
+await setValue("document.querySelector('[data-filter=to]')", iso(-40));
+await until(async () => (await manageRows()).some((r) => r.includes(String(etP4))), 10000);
+const inRange = await manageRows();
+check("farm and dates combine on the ET team's list: the case is in its farm, out after its date, in its range (FR2.8)",
+  farmOnly.length === 1 && farmOnly[0].includes(String(etP4)) && !afterFrom.some((r) => r.includes(String(etP4)))
+  && inRange.length === 1 && inRange[0].includes(String(etP4)),
+  `${farmOnly.length} | ${afterFrom.join(" / ").slice(0, 80)} | ${inRange.length}`);
+await shot("phase4a-transfers-filtered");
+// FR2.16: heat observed is Unknown, Yes or No; a transfer saved without it is Unknown, and an edit sets a recorded
+// answer back to Unknown (the form left the field out, which kept the old answer).
+const heatOf = async () => (await api("GET", `/transfers/${caseP4.data?.transfer_id}`)).data?.heat_observed;
+const heatField = () => evaluate(`${byId("heat_observed")}?.value ?? 'missing'`);
+const saveHeat = async (value, expected) => {
+  await open(`/transfers/${caseP4.data?.transfer_id}/edit`, /Update Transfer/);
+  await until(async () => (await evaluate(`${byId("et_date")}?.value`)) === iso(-45), 10000);
+  const before = await heatField();
+  await setValue(byId("heat_observed"), value);
+  await evaluate(`${byId("saveBtn")}.click(); true`);
+  await until(async () => (await heatOf()) === expected, 10000);
+  return { before, after: await heatOf() };
+};
+const heatYes = await saveHeat("true", true);
+const heatBack = await saveHeat("", null);
+check("heat observed starts Unknown, is saved as Yes, and an edit sets it back to Unknown (FR2.16)",
+  heatYes.before === "" && heatYes.after === true && heatBack.before === "true" && heatBack.after === null,
+  JSON.stringify({ heatYes, heatBack }));
 
 // ── 6. Without a model (the server's answer replayed in the browser) ─────
 journey = "No model installed";

@@ -45,9 +45,13 @@ class OrganizationMembership(Base):
     status: Mapped[str] = mapped_column(String(20), server_default="active")
     is_primary: Mapped[bool] = mapped_column(Boolean, server_default="false")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # SRS FR1.18 (migration 045): an administrator's approval or refusal of a sign-up, with an optional note.
+    decision_note: Mapped[Optional[str]] = mapped_column(Text)
+    decided_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    decided_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id"))
 
     organization = relationship("Organization", back_populates="memberships")
-    user = relationship("User", back_populates="memberships")
+    user = relationship("User", back_populates="memberships", foreign_keys=[user_id])
 
     __table_args__ = (
         UniqueConstraint("organization_id", "user_id", name="uq_org_memberships_user"),

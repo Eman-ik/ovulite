@@ -1,6 +1,7 @@
 """CRUD API endpoints for ET Transfers (the central entity)."""
 
 import math
+from datetime import date
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -32,7 +33,7 @@ from app.schemas.et_transfer import (
     ETTransferResponse,
     ETTransferUpdate,
 )
-from app.services import field_rules, lab_timing, protocol_rules
+from app.services import case_search, field_rules, lab_timing, protocol_rules
 from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
 from app.services.embryo_bank import check_transferable, link_thaw, released_status
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -143,10 +144,15 @@ def _build_detail(t: ETTransfer, open_questions: int = 0) -> dict:
 def list_transfers(
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=100),
-    search: Optional[str] = None,
+    search: Optional[str] = Query(None, description="ET number, recipient tag (now or earlier), donor tag, sire, "
+                                                  "embryo identifier, farm or client; partial (SRS FR2.7)"),
     protocol_id: Optional[int] = None,
     technician_id: Optional[int] = None,
     pc1_result: Optional[str] = None,
+    farm: Optional[str] = Query(None, description="The transfer's farm, whole name in any letter case (FR2.8)"),
+    client_id: Optional[int] = Query(None, description="The transfer's client (FR2.8)"),
+    date_from: Optional[date] = Query(None, description="Transfers on or after this day (FR2.8)"),
+    date_to: Optional[date] = Query(None, description="Transfers on or before this day (FR2.8)"),
     et_number: Optional[int] = Query(None, description="The register's ET number (not the transfer_id)."),
     issues: Optional[Literal["any", "entry_rules", "open_questions", "timing"]] = Query(
         None, description="Only transfers with unresolved data-quality issues: stored values that break an entry "
@@ -164,11 +170,8 @@ def list_transfers(
         joinedload(ETTransfer.technician),
         joinedload(ETTransfer.protocol),
     ).filter(ETTransfer.organization_id == current_user.organization_id)
-    if search:
-        q = q.filter(
-            ETTransfer.customer_id.ilike(f"%{search}%")
-            | ETTransfer.farm_location.ilike(f"%{search}%")
-        )
+    q = case_search.filtered(q, current_user.organization_id, search=search, farm=farm, client_id=client_id,
+                             date_from=date_from, date_to=date_to)  # SRS FR2.7, FR2.8
     if protocol_id is not None:
         q = q.filter(ETTransfer.protocol_id == protocol_id)
     if technician_id is not None:

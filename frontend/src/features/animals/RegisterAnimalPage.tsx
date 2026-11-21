@@ -12,6 +12,7 @@ import { getPermissions } from "@/lib/roleRoutes";
 import { useAllRecipients, useAllSites } from "@/lib/resources";
 import { apiErrorMessage, invalidateQueries } from "@/lib/useApiQuery";
 import { cn } from "@/lib/utils";
+import ListSelect from "@/components/common/ListSelect";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 
 /**
@@ -59,8 +60,9 @@ function validate(kind: AnimalKind, f: Form): Record<string, string> {
 function payload(kind: AnimalKind, f: Form): Record<string, unknown> {
   const s = (k: string) => (f[k]?.trim() ? f[k].trim() : null);
   const n = (k: string) => (f[k]?.trim() ? Number(f[k]) : null);
-  if (kind === "donor") return { tag_id: s("tag_id"), breed: s("breed"), birth_weight_epd: n("birth_weight_epd"), notes: s("notes") };
-  if (kind === "sire") return { name: s("name"), breed: s("breed"), semen_type: s("semen_type"), birth_weight_epd: n("birth_weight_epd"), notes: s("notes") };
+  // SRS FR2.1: a donor's farm; FR2.12: a sire's semen supplier, from its list.
+  if (kind === "donor") return { tag_id: s("tag_id"), farm_location: s("farm_location"), breed: s("breed"), birth_weight_epd: n("birth_weight_epd"), notes: s("notes") };
+  if (kind === "sire") return { name: s("name"), breed: s("breed"), semen_type: s("semen_type"), semen_supplier: s("semen_supplier"), birth_weight_epd: n("birth_weight_epd"), notes: s("notes") };
   return {
     tag_id: s("tag_id"),
     laboratory_id: n("laboratory_id"),
@@ -204,11 +206,11 @@ export default function RegisterAnimalPage() {
           >
             {kind === "sire" ? (
               <Field label="Name" required error={err("name")} hint="Unique within your organisation.">
-                <input className={inputCls} value={form.name ?? ""} onChange={set("name")} aria-invalid={Boolean(err("name"))} autoFocus />
+                <input id="sire_name" className={inputCls} value={form.name ?? ""} onChange={set("name")} aria-invalid={Boolean(err("name"))} autoFocus />
               </Field>
             ) : (
               <Field label="Tag" required error={err("tag_id")} hint="Typed exactly as on the animal; leading zeros, slashes and hyphens are kept.">
-                <input className={cn(inputCls, "font-mono")} value={form.tag_id ?? ""} onChange={set("tag_id")} aria-invalid={Boolean(err("tag_id"))} autoFocus />
+                <input id="animal_tag" className={cn(inputCls, "font-mono")} value={form.tag_id ?? ""} onChange={set("tag_id")} aria-invalid={Boolean(err("tag_id"))} autoFocus />
               </Field>
             )}
             <Field label="Breed">
@@ -221,6 +223,18 @@ export default function RegisterAnimalPage() {
                   <option value="">Not recorded</option>
                   {SEMEN_TYPES.map((t) => <option key={t}>{t}</option>)}
                 </select>
+              </Field>
+            )}
+            {kind === "sire" && (
+              <Field label="Semen supplier" hint="From the list of semen suppliers (Settings, Lists); not typed.">
+                <ListSelect listName="semen_supplier" id="semen_supplier" className={inputCls} value={form.semen_supplier ?? ""}
+                  onChange={(v) => setForm((f) => ({ ...f, semen_supplier: v }))} />
+              </Field>
+            )}
+            {kind === "donor" && (
+              <Field label="Farm" hint="Where the donor is kept. The same tag may be at another farm (SRS FR2.1).">
+                <input id="donor_farm" className={inputCls} list="farm-names" value={form.farm_location ?? ""} onChange={set("farm_location")} />
+                <datalist id="farm-names">{farmNames.map((f) => <option key={f} value={f} />)}</datalist>
               </Field>
             )}
             {kind !== "recipient" && (

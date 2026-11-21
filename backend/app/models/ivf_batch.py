@@ -38,6 +38,8 @@ class IVFBatch(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     degenerated_embryos: Mapped[Optional[int]] = mapped_column(Integer)
     culture_media: Mapped[Optional[str]] = mapped_column(String(100))
     embryologist_id: Mapped[Optional[int]] = mapped_column(ForeignKey("technicians.technician_id"))
+    # SRS FR2.12 (migration 045): the laboratory or site that performed it.
+    laboratory_id: Mapped[Optional[int]] = mapped_column(ForeignKey("laboratories.laboratory_id"), index=True)
     # The matured cohort this fertilisation drew from. Nullable because IVM
     # was not recorded separately before migration 015.
     ivm_batch_id: Mapped[Optional[int]] = mapped_column(ForeignKey("ivm_batches.ivm_batch_id"), index=True)

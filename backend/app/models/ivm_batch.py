@@ -56,6 +56,8 @@ class IVMBatch(OrganizationScopedMixin, VersionedMixin, Base):
     mature_oocytes_out: Mapped[Optional[int]] = mapped_column(Integer)
 
     embryologist_id: Mapped[Optional[int]] = mapped_column(ForeignKey("technicians.technician_id"))
+    # SRS FR2.12 (migration 045): the laboratory or site that performed it.
+    laboratory_id: Mapped[Optional[int]] = mapped_column(ForeignKey("laboratories.laboratory_id"), index=True)
     notes: Mapped[Optional[str]] = mapped_column(Text)
 
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

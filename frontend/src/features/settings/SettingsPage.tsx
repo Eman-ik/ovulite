@@ -11,6 +11,7 @@ import { readPregnancy } from "@/lib/pregnancy";
 import { getPermissions, getRoleDisplayName } from "@/lib/roleRoutes";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { ConfigurationPanel } from "./ConfigurationPanel";
+import { ControlledListsPanel } from "./ControlledListsPanel";
 
 interface Organization { name: string; organization_type: string | null; country: string | null; time_zone?: string | null; primary_species?: string | null }
 interface PredictionModelInfo { model_name: string | null; model_version: string | null; n_features: number | null; feature_schema_version: string | null; artifact_integrity_verified: boolean | null }
@@ -117,6 +118,8 @@ export default function SettingsPage() {
       </Panel>
 
       {permissions.canManageUsers && <ConfigurationPanel />}
+      {/* SRS FR2.12 (Phase 4a): the roles that write laboratory records keep the lists their forms choose from. */}
+      {permissions.canEnterLabData && <ControlledListsPanel />}
 
       <Panel title="What is live" description="Every module, whether it reads the live API, and whether your role can open it.">
         <DataTable

@@ -60,6 +60,9 @@ ACCESS = {
     "GET /case-timeline/{transfer_id}/timeline": "AEVR",
     "GET /corrections/": "AEVR",  # corrections with their reasons; lab records only for lab readers (FR2.46, 027)
     # The frozen embryo bank (migration 029): the lab keeps it; veterinarians thaw at the transfer (DEC-82).
+    "GET /lists/{list_name}": "AEVR",  # controlled lists: culture media, semen suppliers (FR2.12, migration 045)
+    "POST /lists/{list_name}": "AE",
+    "PATCH /lists/{list_name}/{item_id}": "AE",
     "GET /storage-locations/": "AER",
     "POST /storage-locations/": "AE",
     "PUT /storage-locations/{location_id}": "AE",

@@ -14,6 +14,7 @@ from app.schemas.common import PaginatedResponse
 from app.schemas.donor import DonorCreate, DonorResponse, DonorUpdate
 from app.schemas.animal_status import AnimalStatusChangeRequest, AnimalStatusChangeResponse
 from app.services import animal_status
+from app.services.animal_tags import refuse_duplicate_donor, remember_previous_tag
 from app.services.canonical_intake import near_duplicate_tag
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -67,11 +68,7 @@ def create_donor(
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
     """Create a new donor."""
-    existing = db.query(Donor).filter(
-        Donor.tag_id == payload.tag_id, Donor.organization_id == current_user.organization_id
-    ).first()
-    if existing:
-        raise HTTPException(status_code=409, detail=f"Donor with tag '{payload.tag_id}' already exists")
+    refuse_duplicate_donor(db, current_user.organization_id, payload.tag_id, payload.farm_location)  # FR2.1
     near_duplicate_tag(db, Donor, current_user.organization_id, payload.tag_id, confirm_near_duplicate)  # FR2.30
     donor = Donor(**payload.model_dump(), organization_id=current_user.organization_id)
     db.add(donor)
@@ -96,6 +93,10 @@ def update_donor(
         raise HTTPException(status_code=404, detail="Donor not found")
     check_version(db, donor, version)
     update_data = checked_changes(donor, payload, DonorCreate)
+    if "tag_id" in update_data or "farm_location" in update_data:  # FR2.1: still one donor per tag and farm
+        refuse_duplicate_donor(db, donor.organization_id, update_data.get("tag_id", donor.tag_id),
+                               update_data.get("farm_location", donor.farm_location), exclude_id=donor.donor_id)
+    remember_previous_tag(db, "donor", donor, update_data.get("tag_id"), current_user)  # FR2.7
     for key, value in update_data.items():
         setattr(donor, key, value)
     db.commit()

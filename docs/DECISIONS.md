@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.56, 21 November 2026 |
+| **Version** | 1.57, 21 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -157,6 +157,7 @@ requirement by requirement.
 | DEC-127 | 2026-11-21 | **How "every grading result" is kept** (Phase 2 step 28; proposed, §8). Every answer is kept, with or without an embryo named, because an answer someone read is a result; the image reference is both the SHA-256 of the bytes measured and a stored copy without metadata (the measurement uses the original pixels: re-encoding first changed 3 of 39 answers); results recorded before cannot have the copy and stay as recorded (the database rule added NOT VALID for them) | SRS FR6.9 | Built; proposed |
 | DEC-128 | 2026-11-21 | **How "the same submission" is told from a new one** (Phase 2 step 31; proposed, §8). The browser makes the key from what is sent and keeps it while the request is on its way, after it fails or times out, and for 10 seconds after it succeeds; after that an identical record is a new submission. So a second identical record within 10 seconds of the first is taken as a second press and not saved: change a detail or wait. A key is kept a day on the server, and one still being saved is waited for 30 seconds. Writes from other clients (scripts) are guarded only when they send a key | SRS REL-9 | Built; proposed |
 | DEC-129 | 2026-11-21 | **The phases after the demo, to 30 November** (Inshal Zafar: "30 Nov tak full and final"; proposed, §8). Work goes on from 22 November while the demo stays on release 0.7.0; the 60 Must requirements partly built and the 9 not checked by 24 November, then the 78 Should and 8 Could, matching (Module 11) included, on 26 to 29 November, every test and release 1.0.0 on 30 November: everything in this release (the owner, 21 November). A requirement is marked Built only when built and tested. Needing the owner by a set day: people for the usability test, the server, the laboratory's graded images, whether the frontend per role is in, a retrained model's installation. Each release's evidence is kept: the text in `docs/evidence/<release>/`, the screenshots zipped on the laptop | PLAN §3 | Proposed |
+| DEC-130 | 2026-11-21 | **How Phase 4a reads its requirements** (migration 045; proposed, §8). An email address is the same in any letter case; two accounts already sharing one stop the migration rather than being merged. A donor's farm is a field of its own, and no farm is one value of it, so a tag has at most one donor with no farm. The migration took a farm out of a tag only where the importer wrote `tag (farm)`, the farm is a known site or recipient farm and no donor would clash (294 of 385 in `.devdb`); its downgrade writes them back. A tag that changes is kept, with who changed it and when, and the case search reads it. An approval's or refusal's note is optional, up to 500 characters, and read by administrators only. Culture media and semen suppliers are lists kept by administrators and the laboratory and read by all staff: an entry is retired, never deleted; a name in other capitals is the same entry; a record keeps an entry retired later and can still be edited; the lists start with the values already recorded (none in the imported data). Heat observed on a new record is Unknown unless said; the 584 imported blanks stay No (DEC-90). Farms stay typed until Phase 4b (FR2.33), so FR2.12 stays Partly | SRS FR1.11, FR1.18, FR2.1, FR2.7, FR2.12, FR2.16 | Proposed |
 
 ## 7. User interface and design
 
@@ -201,6 +202,7 @@ Confirm or change each one; a confirmed item moves to the tables above.
 | Every grading answer kept, with the measured image's SHA-256 and a stored copy (DEC-127) | SRS FR6.9; DECISIONS DEC-127 |
 | A second identical submission within 10 seconds is a second press, saved once (DEC-128) | SRS REL-9; DECISIONS DEC-128 |
 | The phases after the demo to 30 November, and what cannot be final by then (DEC-129) | PLAN §3; DECISIONS DEC-129 |
+| Phase 4a's readings: one address in any letter case; a donor per tag and farm, the farm taken out of 294 imported tags; earlier tags kept; lists retired, never deleted; heat Unknown on new records (DEC-130) | SRS FR1.11, FR2.1, FR2.7, FR2.12, FR2.16; DECISIONS DEC-130 |
 
 ## 9. Waiting for a decision
 

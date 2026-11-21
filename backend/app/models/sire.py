@@ -21,6 +21,8 @@ class Sire(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, Versi
     breed: Mapped[Optional[str]] = mapped_column(String(100))
     birth_weight_epd: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2))
     semen_type: Mapped[Optional[str]] = mapped_column(String(50))
+    # SRS FR2.12 (migration 045): chosen from the semen suppliers' controlled list.
+    semen_supplier: Mapped[Optional[str]] = mapped_column(String(120))
     notes: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

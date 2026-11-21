@@ -30,6 +30,8 @@ class IVMBatchBase(BaseModel):
     oocytes_in: Optional[int] = Field(default=None, ge=0, le=500)
     mature_oocytes_out: Optional[int] = Field(default=None, ge=0, le=500)
     embryologist_id: Optional[int] = None
+    # SRS FR2.12 (migration 045): the laboratory or site that performed it.
+    laboratory_id: Optional[int] = None
     notes: Optional[str] = None
 
 

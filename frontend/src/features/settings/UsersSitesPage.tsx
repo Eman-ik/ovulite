@@ -194,6 +194,8 @@ function UsersPanel() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [roles, setRoles] = useState<RoleDescriptor[]>([]);
   const [search, setSearch] = useState("");
+  // SRS FR1.18: how many sign-ups wait, counted by the server (a search or the first 100 rows would undercount).
+  const [awaitingApproval, setAwaitingApproval] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -207,13 +209,15 @@ function UsersPanel() {
     setLoading(true);
     setError(null);
     try {
-      const [userRes, roleRes] = await Promise.all([
+      const [userRes, roleRes, waitingRes] = await Promise.all([
         api.get<PaginatedResponse<AdminUser>>("/admin/users", {
           params: { page_size: 100, ...(search.trim() ? { search: search.trim() } : {}) },
         }),
         api.get<RoleDescriptor[]>("/admin/roles"),
+        api.get<PaginatedResponse<AdminUser>>("/admin/users", { params: { approval_status: "pending", page_size: 1 } }),
       ]);
       setUsers(userRes.data.items);
+      setAwaitingApproval(waitingRes.data.total);
       setRoles(roleRes.data);
     } catch (err) {
       setError(errorText(err));
@@ -235,7 +239,6 @@ function UsersPanel() {
   const activeAdmins = users.filter(
     (u) => u.active && (u.role === "admin" || u.role === "organization_admin"),
   ).length;
-  const awaitingApproval = users.filter((u) => u.approval_status === "pending").length;
 
   const run = async (action: () => Promise<void>, success: string) => {
     setBusy(true);
@@ -351,6 +354,10 @@ function UsersPanel() {
                           {u.signup_reason && <span className="block">Reason: {u.signup_reason}</span>}
                         </div>
                       )}
+                      {/* SRS FR1.18: the note given with the decision. */}
+                      {u.approval_note && (
+                        <div className="mt-1 max-w-md text-xs dash-muted-strong" data-approval-note>Note: {u.approval_note}</div>
+                      )}
                     </td>
                     <td className="px-4 py-3 dash-muted">{roleLabel(u.role)}</td>
                     <td className="px-4 py-3">
@@ -434,7 +441,10 @@ function UsersPanel() {
                             onClick={() =>
                               void run(
                                 async () => {
-                                  await api.post(`/admin/users/${u.user_id}/approve`);
+                                  // SRS FR1.18: an optional note, kept with the decision; Cancel stops the approval.
+                                  const note = window.prompt(`Approve ${u.username} as a viewer. Note (optional):`, "");
+                                  if (note === null) throw new Error("Approval cancelled.");
+                                  await api.post(`/admin/users/${u.user_id}/approve`, note.trim() ? { note: note.trim() } : {});
                                 },
                                 `${u.username} approved as a viewer.`,
                               )
@@ -451,7 +461,9 @@ function UsersPanel() {
                             onClick={() =>
                               void run(
                                 async () => {
-                                  await api.post(`/admin/users/${u.user_id}/reject`);
+                                  const note = window.prompt(`Reject the sign-up of ${u.username}. Note (optional):`, "");
+                                  if (note === null) throw new Error("Rejection cancelled.");
+                                  await api.post(`/admin/users/${u.user_id}/reject`, note.trim() ? { note: note.trim() } : {});
                                 },
                                 `${u.username}'s sign-up rejected.`,
                               )

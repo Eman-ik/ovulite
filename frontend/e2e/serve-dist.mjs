@@ -43,6 +43,9 @@ function serve(request, response) {
   createReadStream(file).pipe(response);
 }
 
+// OVULITE_DIST_PORT serves on another port (one the API's CORS allows: 5175 or 5176), so the checks can run beside
+// the demo stack, which holds 5174 and 8000 (build with VITE_API_URL naming the QA backend's port).
+const PORT = Number(process.env.OVULITE_DIST_PORT ?? 5174);
 for (const host of ["127.0.0.1", "::1"]) {
-  createServer(serve).listen(5174, host, () => console.log(`serving ${DIST} on http://localhost:5174 (${host})`));
+  createServer(serve).listen(PORT, host, () => console.log(`serving ${DIST} on http://localhost:${PORT} (${host})`));
 }

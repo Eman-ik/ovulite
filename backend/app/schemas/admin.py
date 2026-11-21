@@ -75,6 +75,8 @@ class AdminUserResponse(BaseModel):
     phone: Optional[str] = None
     business_name: Optional[str] = None
     signup_reason: Optional[str] = None
+    # The administrator's note on approving or refusing the sign-up (SRS FR1.18, migration 045).
+    approval_note: Optional[str] = None
     # Sign-in lock after repeated failures (SRS FR1.6) and the pending forced password change (FR1.10).
     locked_until: Optional[datetime] = None
     must_change_password: bool = False
@@ -85,7 +87,15 @@ class AdminApproval(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     role: Optional[str] = None
+    note: Optional[str] = Field(None, max_length=500, description="Why it is approved (SRS FR1.18); optional")
     _role = field_validator("role")(lambda cls, v: _validate_role(v))
+
+
+class AdminDecision(BaseModel):
+    """Refusing a sign-up, optionally with a note (SRS FR1.18)."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+
+    note: Optional[str] = Field(None, max_length=500)
 
 
 class RoleDescriptor(BaseModel):

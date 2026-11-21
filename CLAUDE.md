@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 044 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 045 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -308,6 +308,16 @@ entry to `.claude/launch.json` and use the preview tooling.
   to every write (`src/lib/api.ts`); `app/middleware/idempotency.py` replays an answered key
   (`Idempotent-Replayed: true`) and waits for one in flight. A script that must not save twice sends its own key.
   The fresh-embryo form's check submits the form twice directly: the disabled button hides a second click.
+- **Accounts and data entry (Phase 4a, migration 045, DEC-130).** An email is one account in any letter case
+  (`app/services/user_email.py` `refuse_if_taken()`, on every path that sets one; `uq_users_email_lower`). A donor is
+  one per tag and farm (`donors.farm_location`, `uq_donors_org_tag_farm`, `animal_tags.refuse_duplicate_donor()`);
+  the tag is written as on the animal, never with its farm, and the importer keys donors by both. A changed recipient
+  or donor tag goes to `previous_tags` (`remember_previous_tag()`). The case search is `app/services/case_search.py`
+  (`/transfers/?search=`, the case list's **Find a case**), with `farm`, `client_id`, `date_from`, `date_to`. Culture
+  media and semen suppliers are `controlled_list_items` (`/lists/{name}`, Settings › Lists, retired never deleted): a
+  route that takes one calls `controlled_lists.check_values()` (with the record on an edit, so an unchanged value is
+  not checked again). A blank heat observed on a form is Unknown and is sent as null. The QA app can run beside the
+  demo stack on 8010 and 5175 (`docs/RUNNING.md`).
 - **Failed transactions (REL-7, Phase 2 step 30).** `tests/regression/test_transaction_failures.py` fails a write
   at each flush and each COMMIT, on its own SQLite file with foreign keys on and a session per request, and
   checks every table's count and `foreign_key_check` after each. A write that commits part of its work before the

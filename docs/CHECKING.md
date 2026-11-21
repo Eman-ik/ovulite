@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.41, 21 November 2026 |
+| **Version** | 1.42, 21 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -97,6 +97,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **Phase 2 step 28** Every grading result kept | Model version, image, who and when | As `lab_tech`, **Embryo grading**: grade an image without naming an embryo; below the answer the page says it was kept as an assessment, with the model's version, the image's number and SHA-256, your name and the time. Grade again naming an embryo: the same, on that embryo, and its list of assessments shows each with its image, who and when |
 | **Phase 2 step 31** Save pressed twice | One record | As `lab_tech`, open an IVF batch, fill **Record fresh embryos** and double-click the button as fast as you can, or switch the network off in the browser's tools, press it, switch it on and press again: the embryos are recorded once (the inventory's count goes up by the number entered, not twice that). Enter the same embryo again after a few seconds: it is a new record |
 | **Phase 2 step 32** Slow operations | Each says it is running | Ask the literature assistant a question, generate a pregnancy estimate, grade an image, download a client report or an export, and validate an import: while each runs a line with a turning wheel says what it is doing, and after two seconds how long it has taken |
+| **Phase 4a** Accounts and data entry | One account per address; notes on approvals; donors by farm; lists; finding and filtering cases | Signed out, **Sign up** with `QA_LAB@OVULITE-QA.ORG` (qa_lab's address in capitals): refused, saying an account with this address already exists. As `admin`, **Settings › Users**: the banner counts the sign-ups waiting; **Approve** one: a note is asked for, and shows under the account. As `qa_lab`, **Settings › Lists**: add a semen supplier; **Register an animal › Sire** offers it and nothing can be typed; retire it: it is no longer offered, and the sire saved with it keeps it. **Register an animal › Donor**: tag `D-1` at farm North, then `D-1` at farm South: two donors; `D-1` at North again: refused, naming the farm. As `qa_research`, **Embryo Transfers › Find a case**: a recipient's earlier tag finds her case; add Client, Protocol and Result to the topbar's farm and dates. As `qa_vet`, edit a transfer: Heat observed is Unknown, Yes or No, and goes back to Unknown |
 
 ## 4. Let the computer check it
 

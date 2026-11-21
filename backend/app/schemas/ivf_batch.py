@@ -18,6 +18,8 @@ class IVFBatchFields(BaseModel):
     degenerated_embryos: Optional[int] = None
     culture_media: Optional[str] = None
     embryologist_id: Optional[int] = None
+    # SRS FR2.12 (migration 045): the laboratory or site that performed it.
+    laboratory_id: Optional[int] = None
     ivm_batch_id: Optional[int] = None
     semen_type: Optional[Literal["Conventional", "Sexed"]] = None
     semen_batch: Optional[str] = None
@@ -70,6 +72,8 @@ class IVFBatchUpdate(BaseModel):
     degenerated_embryos: Optional[int] = None
     culture_media: Optional[str] = None
     embryologist_id: Optional[int] = None
+    # SRS FR2.12 (migration 045): the laboratory or site that performed it.
+    laboratory_id: Optional[int] = None
     ivm_batch_id: Optional[int] = None
     semen_type: Optional[Literal["Conventional", "Sexed"]] = None
     semen_batch: Optional[str] = None

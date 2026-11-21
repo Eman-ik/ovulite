@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useAllClients, useAllSites } from "@/lib/resources";
 import { useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import type {
@@ -44,6 +45,14 @@ export default function DataEntryPage() {
   const [filterResult, setFilterResult] = useState("");
   const [filterProtocol, setFilterProtocol] = useState("");
   const [filterTech, setFilterTech] = useState("");
+  // SRS FR2.8 (Phase 4a): farm, client and a date range, combined with the others.
+  const [filterFarm, setFilterFarm] = useState("");
+  const [filterClient, setFilterClient] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const sites = useAllSites();
+  const clients = useAllClients();
+  const farmNames = [...new Set((sites.data ?? []).filter((s) => s.site_type === "Farm").map((s) => s.name))].sort();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
@@ -98,6 +107,10 @@ export default function DataEntryPage() {
     if (filterResult) params.pc1_result = filterResult;
     if (filterProtocol) params.protocol_id = filterProtocol;
     if (filterTech) params.technician_id = filterTech;
+    if (filterFarm) params.farm = filterFarm;
+    if (filterClient) params.client_id = filterClient;
+    if (dateFrom) params.date_from = dateFrom;
+    if (dateTo) params.date_to = dateTo;
 
     api
       .get<PaginatedResponse<ETTransferDetail>>("/transfers/", { params })
@@ -115,7 +128,7 @@ export default function DataEntryPage() {
         setPages(0);
       })
       .finally(() => setLoading(false));
-  }, [page, search, filterResult, filterProtocol, filterTech, refreshNonce]);
+  }, [page, search, filterResult, filterProtocol, filterTech, filterFarm, filterClient, dateFrom, dateTo, refreshNonce]);
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -261,7 +274,8 @@ export default function DataEntryPage() {
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search by customer or location..."
+                placeholder="ET number, recipient tag (now or earlier), donor, sire, embryo ID, farm or client"
+                aria-label="Search transfers"
                 className="pl-8"
                 value={search}
                 onChange={(e) => {
@@ -310,6 +324,22 @@ export default function DataEntryPage() {
                 </option>
               ))}
             </Select>
+            <Select aria-label="Farm" data-filter="farm" value={filterFarm} onChange={(e) => { setFilterFarm(e.target.value); setPage(1); }}>
+              <option value="">All Farms</option>
+              {farmNames.map((f) => <option key={f} value={f}>{f}</option>)}
+            </Select>
+            <Select aria-label="Client" data-filter="client" value={filterClient} onChange={(e) => { setFilterClient(e.target.value); setPage(1); }}>
+              <option value="">All Clients</option>
+              {(clients.data ?? []).map((c) => <option key={c.client_id} value={c.client_id}>{c.name}</option>)}
+            </Select>
+            <label className="flex items-center gap-1 text-xs text-muted-foreground">From
+              <Input type="date" aria-label="From" data-filter="from" className="w-36" value={dateFrom} max={dateTo || undefined}
+                onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} />
+            </label>
+            <label className="flex items-center gap-1 text-xs text-muted-foreground">To
+              <Input type="date" aria-label="To" data-filter="to" className="w-36" value={dateTo} min={dateFrom || undefined}
+                onChange={(e) => { setDateTo(e.target.value); setPage(1); }} />
+            </label>
           </div>
         </CardContent>
       </Card>

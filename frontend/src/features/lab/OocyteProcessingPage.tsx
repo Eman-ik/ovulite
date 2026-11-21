@@ -6,6 +6,8 @@ import { getPermissions } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import { TimingFlags } from "@/components/common/TimingFlags";
+import ListSelect from "@/components/common/ListSelect";
+import { useAllSites } from "@/lib/resources";
 import type { OocyteGradeSummary } from "@/lib/types";
 
 type OpuOption = { opu_id: number; opu_date: string; donor_id: number; donor_tag?: string | null };
@@ -42,8 +44,10 @@ export default function OocyteProcessingPage() {
     co2_percent: "5",
     oocytes_in: "",
     mature_oocytes_out: "",
+    laboratory_id: "",
   });
   const [ivm, setIvm] = useState(blankIvm);
+  const sites = useAllSites();
   // SRS USE-12: grading compared with the session as recorded, the IVM batch with a blank one; each asked about
   // before leaving and kept as a draft for its session until saved.
   const gradesUnsaved = useUnsavedWork({ form: `oocyte-grades-${selected}`, values: grades, onRestore: setGrades,
@@ -125,6 +129,7 @@ export default function OocyteProcessingPage() {
         co2_percent: ivm.co2_percent === "" ? null : Number(ivm.co2_percent),
         oocytes_in: ivm.oocytes_in === "" ? null : Number(ivm.oocytes_in),
         mature_oocytes_out: ivm.mature_oocytes_out === "" ? null : Number(ivm.mature_oocytes_out),
+        laboratory_id: ivm.laboratory_id === "" ? null : Number(ivm.laboratory_id),  // SRS FR2.12
       });
       ivmUnsaved.saved();
       setIvm(blankIvm());
@@ -332,7 +337,6 @@ export default function OocyteProcessingPage() {
                   {(
                     [
                       ["ivm_date", "Date", "date"],
-                      ["medium", "Medium", "text"],
                       ["medium_lot", "Lot", "text"],
                       ["incubation_hours", "Hours", "number"],
                       ["temperature_c", "Temp °C", "number"],
@@ -352,6 +356,20 @@ export default function OocyteProcessingPage() {
                       />
                     </label>
                   ))}
+                  {/* SRS FR2.12: the medium from the culture media list, and the site that did the work. */}
+                  <label className="text-[11px] dash-muted">
+                    Medium
+                    <ListSelect listName="culture_medium" id="ivm-medium" className="mt-1 h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]"
+                      value={ivm.medium} onChange={(v) => setIvm({ ...ivm, medium: v })} />
+                  </label>
+                  <label className="text-[11px] dash-muted">
+                    Site
+                    <select id="ivm-site" className="mt-1 h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]" value={ivm.laboratory_id}
+                      onChange={(e) => setIvm({ ...ivm, laboratory_id: e.target.value })}>
+                      <option value="">Not recorded</option>
+                      {(sites.data ?? []).filter((s) => s.active).map((s) => <option key={s.laboratory_id} value={s.laboratory_id}>{s.name}</option>)}
+                    </select>
+                  </label>
                 </div>
                 <div className="mt-3 flex justify-end">
                   <button

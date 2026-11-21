@@ -21,6 +21,8 @@ from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
 from app.services.voiding import VOID_REASON, refuse_while_used, void
 
+from app.services import controlled_lists
+
 router = APIRouter()
 
 
@@ -104,8 +106,9 @@ def create_ivf_batch(
     if payload.ivm_batch_id is None:
         raise HTTPException(422, "Record the IVM batch for this OPU session before creating the IVF batch.")
     _check_ivm_stage(db, current_user.organization_id, payload.opu_id, payload.ivm_batch_id)
-    lab_chain.check_ivf(db, None, payload.model_dump(), current_user.organization_id)  # FR3.13: fits its OPU and IVM
-    b = IVFBatch(**payload.model_dump(), organization_id=current_user.organization_id)
+    values = controlled_lists.check_values(db, current_user.organization_id, "ivf", payload.model_dump())  # FR2.12
+    lab_chain.check_ivf(db, None, values, current_user.organization_id)  # FR3.13: fits its OPU and IVM
+    b = IVFBatch(**values, organization_id=current_user.organization_id)
     db.add(b)
     db.commit()
     db.refresh(b)
@@ -124,7 +127,8 @@ def update_ivf_batch(
     if not b:
         raise HTTPException(status_code=404, detail="IVF batch not found")
     check_version(db, b, version)
-    changes = checked_changes(b, payload, IVFBatchCreate)
+    changes = controlled_lists.check_values(db, current_user.organization_id, "ivf",
+                                            checked_changes(b, payload, IVFBatchCreate), b)  # FR2.12
     # Older batches without an IVM batch stay editable; a change of OPU session or IVM batch must still match.
     if "opu_id" in changes or "ivm_batch_id" in changes:
         _check_ivm_stage(db, current_user.organization_id, changes.get("opu_id", b.opu_id),

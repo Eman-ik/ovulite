@@ -13,6 +13,8 @@ class SireBase(BaseModel):
     breed: Optional[str] = None
     birth_weight_epd: Optional[Decimal] = None
     semen_type: Optional[str] = None
+    # SRS FR2.12 (migration 045): from the semen suppliers' list.
+    semen_supplier: Optional[str] = None
     notes: Optional[str] = None
 
 
@@ -28,6 +30,7 @@ class SireUpdate(BaseModel):
     breed: Optional[str] = None
     birth_weight_epd: Optional[Decimal] = None
     semen_type: Optional[str] = None
+    semen_supplier: Optional[str] = None
     notes: Optional[str] = None
 
 

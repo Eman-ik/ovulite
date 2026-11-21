@@ -1,0 +1,31 @@
+"""The controlled lists forms choose from (SRS FR2.12; Phase 4a, migration 045): culture media (the IVM medium and the
+IVF culture and fertilization media) and semen suppliers (a sire's). Technicians, protocols, sites and farms, and
+storage places have tables of their own. A new or changed value must be on its list; values recorded before the list
+existed were copied into it by the migration, so nothing recorded is refused."""
+from datetime import datetime
+
+from sqlalchemy import Boolean, CheckConstraint, Index, String, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database import Base
+from app.models.mixins import OrganizationScopedMixin
+
+LIST_NAMES = ("culture_medium", "semen_supplier")
+
+
+class ControlledListItem(OrganizationScopedMixin, Base):
+    __tablename__ = "controlled_list_items"
+
+    item_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    list_name: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint("list_name IN ('culture_medium', 'semen_supplier')", name="ck_controlled_list_name"),
+    )
+
+
+Index("uq_controlled_list_item", ControlledListItem.organization_id, ControlledListItem.list_name,
+      func.lower(ControlledListItem.name), unique=True)

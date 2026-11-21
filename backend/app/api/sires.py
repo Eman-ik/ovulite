@@ -17,6 +17,8 @@ from app.services import animal_status
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
 
+from app.services import controlled_lists
+
 router = APIRouter()
 
 
@@ -58,7 +60,8 @@ def create_sire(
     ).first()
     if existing:
         raise HTTPException(status_code=409, detail=f"Sire named '{payload.name}' already exists")
-    sire = Sire(**payload.model_dump(), organization_id=current_user.organization_id)
+    values = controlled_lists.check_values(db, current_user.organization_id, "sire", payload.model_dump())  # FR2.12
+    sire = Sire(**values, organization_id=current_user.organization_id)
     db.add(sire)
     db.commit()
     db.refresh(sire)
@@ -75,7 +78,9 @@ def update_sire(
     if not sire:
         raise HTTPException(status_code=404, detail="Sire not found")
     check_version(db, sire, version)
-    for key, value in checked_changes(sire, payload, SireCreate).items():
+    changes = controlled_lists.check_values(db, current_user.organization_id, "sire",
+                                            checked_changes(sire, payload, SireCreate), sire)  # FR2.12
+    for key, value in changes.items():
         setattr(sire, key, value)
     db.commit()
     db.refresh(sire)

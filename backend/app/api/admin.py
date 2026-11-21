@@ -20,6 +20,8 @@ of who did what.
 """
 
 import math
+from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -44,6 +46,7 @@ from app.models.protocol_log import ProtocolLog
 from app.models.user import User
 from app.schemas.admin import (
     AdminApproval,
+    AdminDecision,
     AdminPasswordReset,
     AdminUserCreate,
     AdminUserResponse,
@@ -53,6 +56,7 @@ from app.schemas.admin import (
 from app.schemas.common import PaginatedResponse
 from app.services.audit import record
 from app.services.update_rules import checked_changes
+from app.services.user_email import refuse_if_taken
 
 router = APIRouter()
 
@@ -144,10 +148,16 @@ def list_users(
     include_inactive: bool = Query(True),
     role: str | None = Query(None),
     search: str | None = Query(None, description="Matches username, full name or email"),
+    approval_status: Literal["pending", "rejected"] | None = Query(
+        None, description="Sign-ups waiting for, or refused by, an administrator (SRS FR1.18: the count waiting)"),
     db: Session = Depends(get_db),
     actor: User = Depends(require_role(*ADMIN_ROLES)),
 ):
     q = db.query(User).filter(User.organization_id == actor.organization_id)
+    if approval_status:
+        q = q.filter(User.memberships.any(
+            (OrganizationMembership.organization_id == actor.organization_id)
+            & (OrganizationMembership.status == approval_status)))
     if not include_inactive:
         q = q.filter(User.active.is_(True))
     if role:
@@ -186,6 +196,7 @@ def create_user(
     # login identifier.
     if db.query(User).filter(User.username == payload.username).first() is not None:
         raise HTTPException(status_code=409, detail=f"Username '{payload.username}' is taken.")
+    refuse_if_taken(db, payload.email)  # SRS FR1.11
 
     user = User(
         username=payload.username,
@@ -210,7 +221,14 @@ def update_user(
     actor: User = Depends(require_role(*ADMIN_ROLES)),
 ):
     target = _owned(user_id, db, actor)
+    # SRS FR1.14: an account is active or not, and has a role; an empty value would deactivate it (or remove its
+    # role) past the guards below, so it is refused, not read as "no change".
+    for field in ("active", "role"):
+        if field in payload.model_fields_set and getattr(payload, field) is None:
+            raise HTTPException(status_code=422, detail=f"'{field}' cannot be empty: leave it out to keep it as it is.")
     changes = checked_changes(target, payload, AdminUserCreate)
+    if "email" in changes:
+        refuse_if_taken(db, changes["email"], exclude_user_id=target.user_id)  # SRS FR1.11
     if changes.get("active") and target.approval_status != "approved":
         raise HTTPException(
             status_code=409,
@@ -241,6 +259,14 @@ def _sign_up_membership(target: User, db: Session) -> OrganizationMembership | N
     )
 
 
+def _decided(membership: OrganizationMembership, actor: User, note: str | None) -> None:
+    """SRS FR1.18: who decided a sign-up, when, and the note they gave (kept on the membership, not in the audit
+    trail, which holds no values)."""
+    membership.decision_note = (note or "").strip() or None
+    membership.decided_at = datetime.now(timezone.utc)
+    membership.decided_by_user_id = actor.user_id
+
+
 @router.post("/users/{user_id}/approve", response_model=AdminUserResponse)
 def approve_user(
     user_id: int,
@@ -267,6 +293,7 @@ def approve_user(
     target.active = True
     membership.status = "active"
     membership.role = target.role
+    _decided(membership, actor, payload.note if payload is not None else None)  # SRS FR1.18
     record(db, "admin.user.approved", actor=actor, target_type="user", target_id=target.user_id,
            detail={"username": target.username, "role": target.role},
            message=f"Sign-up approved for {target.username} as {target.role}")
@@ -278,6 +305,7 @@ def approve_user(
 @router.post("/users/{user_id}/reject", status_code=status.HTTP_204_NO_CONTENT)
 def reject_user(
     user_id: int,
+    payload: AdminDecision | None = None,
     db: Session = Depends(get_db),
     actor: User = Depends(require_role(*ADMIN_ROLES)),
 ):
@@ -288,6 +316,7 @@ def reject_user(
         raise HTTPException(status_code=409, detail="This account is not awaiting approval.")
     membership.status = "rejected"
     target.active = False
+    _decided(membership, actor, payload.note if payload is not None else None)  # SRS FR1.18
     record(db, "admin.user.rejected", actor=actor, target_type="user", target_id=target.user_id,
            detail={"username": target.username}, message=f"Sign-up rejected for {target.username}")
     db.commit()

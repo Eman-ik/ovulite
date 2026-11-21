@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Date, Integer, CheckConstraint, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy import Date, Index, Integer, CheckConstraint, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -19,6 +19,8 @@ class Donor(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, Vers
 
     donor_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     tag_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    # SRS FR2.1 (migration 045): the donor's farm, where known; with the tag it names the animal.
+    farm_location: Mapped[Optional[str]] = mapped_column(String(200))
     breed: Mapped[Optional[str]] = mapped_column(String(100))
     birth_weight_epd: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2))
     # Date of birth rather than an age column, for the same reason as
@@ -46,8 +48,12 @@ class Donor(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, Vers
         return round((date.today() - self.birth_date).days / 365.25, 1)
 
     __table_args__ = (
-        # tag_id is unique per organization, not globally — two organizations
-        # may each have their own donor tagged e.g. "D1".
-        UniqueConstraint("organization_id", "tag_id", name="uq_donors_org_tag_id"),
+        # A tag is unique per organization and farm (SRS FR2.1, migration 045): laboratory reports reuse tags across
+        # farms (600 is at two), so the farm keeps the animals apart, not text added to the tag. See the index below.
         *animal_status_checks("donors"),
     )
+
+
+# One donor per tag and farm in an organization; a donor with no farm recorded is unique by its tag alone.
+Index("uq_donors_org_tag_farm", Donor.organization_id, Donor.tag_id, func.coalesce(Donor.farm_location, ""),
+      unique=True)

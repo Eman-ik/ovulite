@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/auth";
 import { GoogleAuthButton } from "@/components/GoogleAuthButton";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import api from "@/lib/api";
+import { apiErrorMessage } from "@/lib/useApiQuery";
 
 const inputClass =
   "w-full rounded-full border border-white/70 bg-white/55 py-4 pl-12 pr-12 text-[15px] text-[#0F1B24] " +
@@ -60,13 +61,9 @@ export function SignupPage() {
       setSuccess(true);
       setTimeout(() => navigate("/login"), 5000);
     } catch (err) {
-      const errorMessage =
-        err instanceof Error
-          ? err.message
-          : typeof err === "object" && err !== null && "response" in err
-            ? (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || "Signup failed. Please try again."
-            : "Signup failed. Please try again.";
-      setError(errorMessage);
+      // The server's own reason (an address already used, SRS FR1.11; a common password): an axios error is an
+      // Error too, so reading `message` first showed "Request failed with status code 409" instead.
+      setError(apiErrorMessage(err));
     } finally {
       setIsLoading(false);
     }

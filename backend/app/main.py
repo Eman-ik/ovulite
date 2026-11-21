@@ -34,6 +34,7 @@ from app.api.canonical_intake import router as canonical_intake_router
 from app.api.case_timeline import router as case_timeline_router
 from app.api.corrections import router as corrections_router
 from app.api.storage_locations import router as storage_locations_router
+from app.api.controlled_lists import router as controlled_lists_router
 from app.api.consultations import router as consultations_router
 from app.api.review_flags import router as review_flags_router
 from app.api.inseminations import router as inseminations_router
@@ -186,6 +187,8 @@ app.include_router(canonical_intake_router, prefix="/intake", tags=["intake"], d
 app.include_router(case_timeline_router, prefix="/case-timeline", tags=["cases"], dependencies=STAFF_ONLY)
 app.include_router(corrections_router, prefix="/corrections", tags=["cases"], dependencies=STAFF_ONLY)
 app.include_router(storage_locations_router, prefix="/storage-locations", tags=["lab"], dependencies=LAB_ONLY)
+# SRS FR2.12 (migration 045): culture media and semen suppliers, read by staff, kept by the laboratory.
+app.include_router(controlled_lists_router, prefix="/lists", tags=["lists"], dependencies=STAFF_ONLY)
 # Viewers send consultation requests; each route names its roles (FR1.25, migration 030).
 app.include_router(consultations_router, prefix="/consultations", tags=["consultations"])
 app.include_router(review_flags_router, prefix="/review-flags", tags=["review flags"])

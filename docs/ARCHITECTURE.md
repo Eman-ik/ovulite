@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.37, 21 November 2026 |
+| **Version** | 1.38, 21 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -59,7 +59,7 @@ The report's five layers (Table 3.1), with what exists today.
 | **1 Presentation** | React 19, TypeScript, Vite, Tailwind | Same. See [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | Redesign per role (PLAN Phase 4) |
 | **2 Application** | FastAPI, Pydantic v2, Uvicorn, JWT, role-based access | FastAPI with 139 paths and 183 operations in 31 groups; Pydantic v2; signed tokens (HS256, PyJWT since 12 November, DEC-89): 30-minute access, 7-day refresh, both revocable | The report gives an 8-hour session; the code uses short access tokens with refresh |
 | **3 Machine learning** | PyTorch, torchvision, TabPFN, XGBoost, scikit-learn, SHAP | scikit-learn and XGBoost trained; TabPFN not installed, so a calibrated logistic regression stands in; no grading model installed (DEC-78); quality control with Isolation Forest, EWMA and CUSUM | §9 |
-| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL 17 (in development and in the Docker demo); SQLAlchemy 2.0 with synchronous sessions; 44 Alembic migrations; 54 tables (with `animal_status_changes`, migration 038, `client_reports`, 040, and `configuration_snapshots`, 041; 042 lets a confirmed repeat of a file be its own import batch; 043 links each grading result to its stored image; 044 adds `submission_keys`) | Not async. 54 tables, not the report's 20 (§6) |
+| **4 Data** | PostgreSQL 15, SQLAlchemy 2.0 (async), Alembic | PostgreSQL 17 (in development and in the Docker demo); SQLAlchemy 2.0 with synchronous sessions; 45 Alembic migrations; 56 tables (with `animal_status_changes`, migration 038, `client_reports`, 040, and `configuration_snapshots`, 041; 042 lets a confirmed repeat of a file be its own import batch; 043 links each grading result to its stored image; 044 adds `submission_keys`; 045 adds `previous_tags` and `controlled_list_items`) | Not async. 56 tables, not the report's 20 (§6) |
 | **5 Infrastructure** | Docker Compose, volumes, internal network | Three compose files and Caddy for TLS | Production runs the development servers and has no backups ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 ## 3. Architectural choices
@@ -81,7 +81,7 @@ result, and on to analytics, quality control and reports. Ovulite has eleven mod
 | Module | API groups | Main tables | Built (STATUS) |
 |---|---|---|---|
 | 1 Accounts and access | `/auth`, `/admin`, `/organizations` | `users`, `organization_memberships`, `organization_invitations`, `revoked_tokens` | Mostly |
-| 2 Animals, cases and clients | `/donors`, `/recipients`, `/sires`, `/cases`, `/case-timeline`, `/laboratories`, `/technicians`, `/protocols`, `/import`, `/intake` | `donors`, `recipients`, `sires`, `laboratories`, `technicians`, `protocols`, `intake_batches`, `intake_revisions`, `case_metadata`, `transfer_provenance` | Partly. No tables for clients or orders yet |
+| 2 Animals, cases and clients | `/donors`, `/recipients`, `/sires`, `/cases`, `/case-timeline`, `/laboratories`, `/technicians`, `/protocols`, `/lists`, `/import`, `/intake` | `donors`, `recipients`, `sires`, `previous_tags`, `controlled_list_items`, `laboratories`, `technicians`, `protocols`, `intake_batches`, `intake_revisions`, `case_metadata`, `transfer_provenance` | Partly. No tables for clients or orders yet |
 | 3 Laboratory and embryo bank | `/opu-sessions`, `/ivf-batches`, `/embryos`, `/lab` | `opu_sessions`, `opu_session_donors`, `ivm_batches`, `ivf_batches`, `embryos`, `embryo_observations`, `embryo_identifiers`, `embryo_images` | Partly. The frozen bank keeps only cane and freezing date |
 | 4 Transfer and insemination | `/transfers`, `/vet`, `/protocol-logs` | `et_transfers`, `pregnancy_checks`, `recipient_evaluations`, `synchronization_enrollments`, `planned_transfers`, `protocol_steps`, `protocol_logs`, `calving_records`; `insemination_cycles` and its checks since 024 | Partly |
 | 5 Pregnancy estimate | `/predict` | `predictions` | Partly. The model is at chance (§9) |
@@ -152,10 +152,10 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **54**, created by 44 migrations; Alembic's head is
-`044_submission_keys`. Every table except `revoked_tokens`, `configuration_snapshots` and `submission_keys` carries
+The report shows 20 tables (§3.4). The code has **56**, created by 45 migrations; Alembic's head is
+`045_phase_4a`. Every table except `revoked_tokens`, `configuration_snapshots` and `submission_keys` carries
 `organization_id` (§8). The diagram was drawn at 037: `animal_status_changes` (038), `client_reports` (040),
-`configuration_snapshots` (041) and `submission_keys` (044) came later.
+`configuration_snapshots` (041), `submission_keys` (044), `previous_tags` and `controlled_list_items` (045) came later.
 
 The diagram is generated from the code's table definitions. Links to `organizations` are left out, because every table
 has one.

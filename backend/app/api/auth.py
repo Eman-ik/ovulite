@@ -47,6 +47,7 @@ from app.models.audit_event import (
 )
 from app.models.user import User
 from app.services.audit import record, record_auth
+from app.services.user_email import TAKEN, refuse_if_taken
 from app.models.organization import Organization, OrganizationInvitation, OrganizationMembership
 from app.schemas.auth import (
     GoogleAuthRequest,
@@ -454,6 +455,7 @@ def register(
             detail=f"Username '{payload.username}' already exists",
         )
 
+    refuse_if_taken(db, payload.email)  # SRS FR1.11
     user = _pending_sign_up(db, username=payload.username, password_hash=hash_password(payload.password),
                             full_name=payload.full_name, email=payload.email)
     user.phone = (payload.phone or "").strip() or None
@@ -757,8 +759,7 @@ def accept_invitation(token: str, payload: InvitationAccept, request: Request, d
     if db.query(User).filter(func.lower(User.username) == func.lower(username)).first() is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Username '{username}' is already taken.")
     if db.query(User).filter(func.lower(User.email) == func.lower(invitation.email)).first() is not None:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
-                            detail="An account with this email already exists. Ask your administrator.")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=TAKEN + " Ask your administrator.")
 
     user = User(organization_id=invitation.organization_id, username=username,
                 password_hash=hash_password(payload.password), role=invitation.role,

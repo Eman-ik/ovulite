@@ -59,7 +59,7 @@ TABLES: list[tuple[str, type, tuple[str, ...]]] = [
     ("technicians", Technician, ("name",)),
     ("protocols", Protocol, ("name",)),
     ("sires", Sire, ("name",)),
-    ("donors", Donor, ("tag_id",)),
+    ("donors", Donor, ("tag_id", "farm_location")),
     ("recipients", Recipient, ("tag_id", "laboratory_id")),
     ("client_orders", ClientOrder, ("code",)),
     ("client_order_lines", ClientOrderLine, ("code",)),
@@ -100,7 +100,7 @@ MAPPING = {
     "technicians": "ET technicians (embryo_transfers.et_technician) and the OPU technician of lab sessions.",
     "protocols": "embryo_transfers.protocol, names as recorded.",
     "sires": "sires.csv, names as recorded. Possible duplicates are noted, never merged.",
-    "donors": "donors.csv. Lab donors carry their farm in tag_id because donors has no farm column.",
+    "donors": "donors.csv. A lab donor's farm is its farm_location (migration 045); the tag is as written.",
     "recipients": "recipients.csv; laboratory_id is the farm site.",
     "opu_sessions": "opu_sessions.csv, sessions with a date, single-donor and pooled (migration 021, DEC-94).",
     "opu_session_donors": "opu_session_donors.csv, the donors of each pooled session in the order recorded; a "
@@ -368,16 +368,15 @@ def _plan_animals(plan: ImportPlan, farms: dict, load, conflicts: list[dict]) ->
 
     for d in load("donors.csv"):
         farm = farms.get(d["farm_id"])
-        # The donors table has no farm column and lab reports reuse tags across farms (600 is at two), so a lab
-        # donor's farm is written into its tag to keep the animals apart.
-        tag = f"{d['tag']} ({farm['farm_name']})" if farm else d["tag"]
+        # Lab reports reuse tags across farms (600 is at two): the farm keeps the animals apart, and the tag stays as
+        # written (SRS FR2.1, FR2.31; migration 045 split the tags this importer used to write as "600 (Farm)").
         plan.add("donors", d["donor_id"], {
-            "tag_id": tag,
+            "tag_id": d["tag"],
+            "farm_location": farm["farm_name"] if farm else None,
             "breed": _text(d["breed"]),
             "birth_weight_epd": _dec(d["birth_weight_epd"]),
             "notes": _sentence(
-                f"Recorded as tag '{d['tag']}' on the {farm['farm_name']} OPU report; the farm is part of tag_id "
-                "because the same tag exists at other farms." if farm else None,
+                f"Recorded as tag '{d['tag']}' on the {farm['farm_name']} OPU report." if farm else None,
                 f"Source: {d['record_basis']}." if d["record_basis"] else None,
                 f"Also recorded as: {d['also_recorded_as']}." if d["also_recorded_as"] else None,
                 *conflict_notes.get(d["donor_id"], []), f"Dataset record {d['donor_id']}."),

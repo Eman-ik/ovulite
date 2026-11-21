@@ -13,6 +13,8 @@ export interface PaginatedResponse<T> {
 export interface Donor {
   donor_id: number;
   tag_id: string;
+  /** SRS FR2.1 (migration 045): where the donor is kept; one donor per tag and farm. */
+  farm_location?: string | null;
   breed: string | null;
   birth_weight_epd: number | null;
   notes: string | null;
@@ -32,6 +34,8 @@ export interface Sire {
   breed: string | null;
   birth_weight_epd: number | null;
   semen_type: string | null;
+  /** SRS FR2.12 (migration 045): from the semen suppliers' list. */
+  semen_supplier?: string | null;
   notes: string | null;
   /** SRS FR2.27 (migration 038): Active, Sold or moved, Died or Culled; a date and reason for every one but Active. */
   active?: boolean;
@@ -155,6 +159,8 @@ export interface IVFBatch {
   degenerated_embryos: number | null;
   culture_media: string | null;
   embryologist_id: number | null;
+  /** SRS FR2.12 (migration 045): the site that did it. */
+  laboratory_id?: number | null;
   embryologist_name: string | null;
   cleavage_rate: number | null;
   blastocyst_rate: number | null;
@@ -1002,6 +1008,7 @@ export interface IVMBatch {
   ivm_date: string | null;
   medium: string | null;
   medium_lot: string | null;
+  laboratory_id?: number | null;
   incubation_hours: string | number | null;
   temperature_c: string | number | null;
   co2_percent: string | number | null;
@@ -1094,6 +1101,8 @@ export interface AdminUser {
   phone?: string | null;
   business_name?: string | null;
   signup_reason?: string | null;
+  /** SRS FR1.18 (migration 045): the administrator's note on approving or refusing the sign-up. */
+  approval_note?: string | null;
 }
 
 /** A role plus what it actually grants, served from the same tuples the API

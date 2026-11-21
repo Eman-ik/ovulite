@@ -330,8 +330,9 @@ export default function TransferFormPage() {
       if (form.cl_measure_mm)
         payload.cl_measure_mm = parseFloat(form.cl_measure_mm);
       if (form.protocol_id) payload.protocol_id = parseInt(form.protocol_id);
-      if (form.heat_observed)
-        payload.heat_observed = form.heat_observed === "true";
+      // SRS FR2.16: Unknown is a value too. Sent as null, so an edit can set a recorded Yes or No back to Unknown;
+      // leaving the field out kept the old answer.
+      payload.heat_observed = form.heat_observed === "" ? null : form.heat_observed === "true";
       if (form.heat_day) payload.heat_day = parseInt(form.heat_day);
       if (form.estrus_date) payload.estrus_date = form.estrus_date;
       // The embryo is chosen, never written here: the lab owns embryo records (DEC-82).

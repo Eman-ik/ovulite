@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.14, 21 November 2026 |
+| **Version** | 1.15, 21 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -140,6 +140,7 @@ To see the app as a user does, on a copy of the data with a login per role, run 
 | User journeys, every role | `cd frontend && npm run e2e:journeys` | One person's work from start to finish in a real browser; creates the QA logins it needs ([CHECKING.md §4](CHECKING.md#4-let-the-computer-check-it)). The idle sign-out journey runs when the app was started with `-IdleTimeoutMinutes 2`; the throttling journey runs last and pauses sign-in from this computer for a minute |
 | Performance, PER-1 to PER-4 | `backend/venv/Scripts/python.exe scripts/measure_performance.py --url http://127.0.0.1:8000 --seconds 300` | Against the QA app only (it writes estimates and grading results, and refuses any other database); PER-8's workload; prints the table and keeps every request's time in `.work/` |
 | Browser checks without building here | `gh run download <run id> -n frontend-dist -D .work/frontend-dist`, then `node frontend/e2e/serve-dist.mjs .work/frontend-dist` | When this machine cannot build the frontend (Windows blocked the build tool's native file on 16 November): CI keeps each build for a week; serve it on port 5174 in place of the dev server, then run the walkthrough and journeys as usual |
+| Browser checks beside the demo stack | Build with `VITE_API_URL=http://localhost:8010 npx vite build --outDir ../.work/dist-qa`, serve it with `OVULITE_DIST_PORT=5175 node frontend/e2e/serve-dist.mjs .work/dist-qa`, run the backend on the QA copy on port 8010, then `OVULITE_E2E_APP=http://localhost:5175 OVULITE_E2E_API_PORT=8010 node e2e/journeys.mjs` | The demo stack holds 5174 and 8000 and stays up (Phase 4a, 21 November); the API's CORS allows 5175 and 5176 |
 
 The live checks write records, so they run only against **`ovulite_qa`**, a copy made by
 `backend/tests/e2e/make_qa_db.py`; they refuse to run against `ovulite_dev`. A check of something not built yet is
