@@ -15,6 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from sqlalchemy.orm.exc import StaleDataError
 
+from app.services.log_safety import loggable_path
 from app.services.tenancy import CrossOrganizationReference
 from app.services.versions import CHANGED_SINCE_READ, STALE_MESSAGE
 
@@ -41,7 +42,8 @@ async def error_handling_middleware(request: Request, call_next):
     except Exception:  # pragma: no cover
         # The exception text stays in the log. It used to be the response's detail, which handed callers SQL
         # statements, bound values (a password hash among them) and server file paths.
-        logger.exception("Unhandled error on %s %s [%s]", request.method, request.url.path, _request_id(request))
+        logger.exception("Unhandled error on %s %s [%s]", request.method, loggable_path(request.url.path),
+                         _request_id(request))
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
@@ -85,7 +87,7 @@ def register_exception_handlers(app):
     async def value_error_handler(request: Request, exc: ValueError):
         # An uncaught ValueError is a fault, not a message for the user: its text used to be the answer's detail
         # (SEC-18). Endpoints that mean to tell the user something raise HTTPException with a fixed message.
-        logger.warning("Uncaught ValueError on %s %s [%s]: %s", request.method, request.url.path,
+        logger.warning("Uncaught ValueError on %s %s [%s]: %s", request.method, loggable_path(request.url.path),
                        _request_id(request), exc)
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,

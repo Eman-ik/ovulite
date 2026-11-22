@@ -10,6 +10,7 @@ from sqlalchemy import inspect
 from app.models import user  # noqa: F401  (the account model, registered before the app)
 from app.models.organization import Organization
 from app.version import VERSION
+from app.services.log_safety import loggable_path
 from app.api.auth import router as auth_router
 from app.api.auth import ensure_default_admin, ensure_default_organization
 from app.api.analytics import router as analytics_router
@@ -243,7 +244,7 @@ async def request_logging_middleware(request: Request, call_next):
     logger.info(
         "%s %s → %s (%.2fms) [%s]",
         request.method,
-        request.url.path,
+        loggable_path(request.url.path),  # SEC-15: an invitation link's token stays out
         response.status_code,
         duration_ms,
         request_id,

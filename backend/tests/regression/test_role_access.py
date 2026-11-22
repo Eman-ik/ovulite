@@ -209,6 +209,7 @@ ACCESS = {
     "GET /reports/order/{order_id}": "A",
     "GET /reports/datasets": "AEVR",
     "GET /reports/export/{dataset}": "AEVR",
+    "POST /reports/export-note": "AEVR",  # a screen's table export, recorded in the audit trail (FR10.3; Phase 4f)
     "GET /research/attribution": "AR",
     "GET /research/donor-sire": "AR",
     "GET /research/outcome-factors": "AR",
@@ -390,8 +391,10 @@ def test_programme_analytics_are_for_administrators_and_researchers():
     assert ACCESS["POST /analytics/run"] == "A"
 
 
-# Signing out and changing one's own password change no record; neither does asking the literature assistant.
-RESEARCHER_WRITES = {"POST /auth/logout", "POST /auth/change-password", "POST /literature/query"}
+# Signing out and changing one's own password change no record; neither does asking the literature assistant, nor
+# noting a table exported on a screen (an audit entry only, Phase 4f).
+RESEARCHER_WRITES = {"POST /auth/logout", "POST /auth/change-password", "POST /literature/query",
+                     "POST /reports/export-note"}
 
 
 def test_researchers_change_no_record():

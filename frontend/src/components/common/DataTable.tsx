@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, D
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorState, LoadingSkeleton } from "./states";
 import { AuthContext } from "@/contexts/auth";
+import api from "@/lib/api";
 
 export interface Column<T> {
   key: string;
@@ -183,6 +184,12 @@ export function DataTable<T>({
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    // SRS FR10.3 (Phase 4f): the export made here is recorded in the audit trail too (dataset, rows, filters). The
+    // file is already saved; a refusal (a role that may not export) or a network failure does not take it back.
+    void api.post("/reports/export-note", {
+      dataset: (exportName ?? "table").slice(0, 100), rows: sorted.length,
+      filters: (query.trim() ? `search ${query.trim()}` : "none").slice(0, 300),
+    }).catch(() => undefined);
   };
 
   const total = rows?.length ?? 0;

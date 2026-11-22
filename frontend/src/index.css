@@ -443,3 +443,19 @@
 .ov-tone-danger   { background: #f8e9e8; color: #9d3730; border-color: #e6c0bd; }
 .ov-tone-info     { background: #eef6f8; color: #35748a; border-color: #b8d6df; }
 .ov-tone-neutral  { background: #EEF3F6; color: #2E3645; border-color: rgba(46, 54, 69, 0.14); }
+
+/* SRS ACC-3 (Phase 4f): text drawn in a chart's SVG and placeholders in fields read at AA, like every other text.
+   The contrast check measures both since Phase 4f: the axes' tick text took each chart's light axis colour
+   (#8a9a92, #94A9BE: 2.2 to 2.9:1) and placeholders the browser's grey (#9ca3af: 2.5:1). A stylesheet rule wins over
+   the fill an axis's `stroke` sets, so one rule here covers every chart; the axis lines keep their light colour. */
+.recharts-cartesian-axis-tick-value,
+.recharts-cartesian-axis .recharts-label,
+.recharts-polar-angle-axis-tick-value,
+.recharts-polar-radius-axis-tick-value {
+  fill: var(--muted-foreground);
+}
+input::placeholder,
+textarea::placeholder {
+  color: #596070;
+  opacity: 1;
+}

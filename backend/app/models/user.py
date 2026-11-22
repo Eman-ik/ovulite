@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, event, func
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -35,6 +36,10 @@ class User(Base):
     phone: Mapped[Optional[str]] = mapped_column(String(40))
     business_name: Mapped[Optional[str]] = mapped_column(String(200))  # the farm or business
     signup_reason: Mapped[Optional[str]] = mapped_column(Text)
+    # SRS REL-8 (Phase 4f, migration 048): raised by every change to the account except a sign-in's own bookkeeping
+    # (`_bump_version` below), so an administrator's save over a newer change is refused. Not the mapper's version
+    # counter: that would move on every sign-in and refuse every edit made while someone signed in.
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     organization = relationship("Organization", back_populates="users")
     memberships = relationship("OrganizationMembership", back_populates="user",
                                foreign_keys="OrganizationMembership.user_id")
@@ -74,9 +79,23 @@ class User(Base):
             "'organization_admin', 'researcher')",
             name="ck_users_role",
         ),
+        CheckConstraint("version >= 1", name="ck_users_version"),  # migration 048
     )
 
 
 # SRS FR1.11 (migration 045): one account per email address, whatever its letter case.
 Index("uq_users_email_lower", func.lower(User.email), unique=True,
       postgresql_where=User.email.isnot(None), sqlite_where=User.email.isnot(None))
+
+
+# A sign-in writes these; nothing else an account holds changes without a person changing it.
+SIGN_IN_BOOKKEEPING = frozenset({"last_login", "failed_login_count", "locked_until", "version"})
+
+
+@event.listens_for(User, "before_update")
+def _bump_version(_mapper, _connection, user: User) -> None:
+    """SRS REL-8 (Phase 4f): a change to the account, other than a sign-in's bookkeeping, raises its version."""
+    state = sa_inspect(user)
+    changed = {attr.key for attr in state.mapper.column_attrs if state.attrs[attr.key].history.has_changes()}
+    if changed - SIGN_IN_BOOKKEEPING:
+        user.version = (user.version or 1) + 1

@@ -24,7 +24,7 @@ from datetime import date, datetime, timezone
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session, joinedload
@@ -37,7 +37,9 @@ from app.models.et_transfer import ETTransfer
 from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.et_transfer import decimal_text
-from app.services import client_report, report_archive
+from app.models.audit_event import EXPORT_PRODUCED
+from app.services import client_report, export_render, report_archive
+from app.services.audit import record
 
 router = APIRouter()
 
@@ -81,9 +83,9 @@ def _description(dataset: str, rows: int, user: User, filters: str, notes: list[
     return [_plain(line) for line in lines]
 
 
-def _stream(rows: list[dict], filename: str, description: list[str]) -> StreamingResponse:
-    """Serialise rows to CSV after the description lines. An empty result still says so in the file, so a
-    zero-row export is visibly empty rather than an unreadable file."""
+def _csv_text(rows: list[dict], description: list[str]) -> str:
+    """The CSV: the description lines, then the rows. An empty result still says so in the file, so a zero-row export
+    is visibly empty rather than an unreadable file."""
     buffer = io.StringIO()
     for line in description:
         buffer.write(f"# {line}\n")
@@ -93,9 +95,12 @@ def _stream(rows: list[dict], filename: str, description: list[str]) -> Streamin
         writer.writerows({key: safe_cell(value) for key, value in row.items()} for row in rows)
     else:
         buffer.write("no_rows_matched\n")
-    buffer.seek(0)
+    return buffer.getvalue()
+
+
+def _csv_stream(rows: list[dict], filename: str, description: list[str]) -> StreamingResponse:
     return StreamingResponse(
-        iter([buffer.getvalue()]),
+        iter([_csv_text(rows, description)]),
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
@@ -153,6 +158,26 @@ class ReportSent(BaseModel):
     sent_to: str = Field(..., min_length=1, max_length=300)
 
 
+class ExportNote(BaseModel):
+    """A table exported on a screen: the file is made in the browser, so the screen says what it exported."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    dataset: str = Field(..., min_length=1, max_length=100)
+    rows: int = Field(..., ge=0, le=10_000_000)
+    filters: str = Field("", max_length=300)
+
+
+@router.post("/export-note", status_code=status.HTTP_201_CREATED)
+def export_note(payload: ExportNote, request: Request, db: Session = Depends(get_db),
+                current_user: User = Depends(require_role(*EXPORT_ROLES))) -> dict:
+    """SRS FR10.3 (Phase 4f): a screen's table export is recorded in the audit trail like a server export. The
+    route can only add that one kind of entry; nothing reads, changes or removes the trail through it."""
+    record(db, EXPORT_PRODUCED, actor=current_user, target_type="export", target_id=payload.dataset, request=request,
+           detail={"dataset": payload.dataset, "format": "csv", "rows": payload.rows, "filters": payload.filters,
+                   "made_on": "screen"})
+    db.commit()
+    return {"recorded": True}
+
+
 @router.get("/client/{client_id}/history")
 def client_history(client_id: int, db: Session = Depends(get_db),
                    current_user: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
@@ -188,12 +213,16 @@ def list_datasets(_current_user: User = Depends(require_role(*EXPORT_ROLES))) ->
 @router.get("/export/{dataset}")
 def export(
     dataset: str,
+    request: Request,
     date_from: date | None = Query(None),
     date_to: date | None = Query(None),
+    fmt: Literal["csv", "pdf", "json"] = Query("csv", alias="format"),
+    delivery: Literal["file", "json"] = DELIVERY,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*EXPORT_ROLES)),
 ):
-    """Export one dataset as CSV, scoped to the caller's organization."""
+    """Export one dataset as CSV, PDF or JSON (SRS FR10.2), scoped to the caller's organization. Each export is
+    recorded in the audit trail with its dataset, format, filters and number of rows (FR10.3)."""
     if dataset not in DATASETS:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
@@ -201,6 +230,23 @@ def export(
         )
     org_id = current_user.organization_id
     stamp = date.today().isoformat()
+
+    def _stream(rows: list[dict], filename: str, description: list[str]):
+        """The rows in the format asked for, after recording the export (Phase 4f)."""
+        record(db, EXPORT_PRODUCED, actor=current_user, target_type="export", target_id=dataset, request=request,
+               detail={"dataset": dataset, "format": fmt, "rows": len(rows),
+                       "filters": f"{date_from or ''}..{date_to or ''}"})
+        db.commit()
+        if fmt == "csv" and delivery == "file":
+            return _csv_stream(rows, filename, description)
+        base = filename.rsplit(".", 1)[0]
+        if fmt == "csv":
+            return _deliver(_csv_text(rows, description).encode("utf-8"), "text/csv", filename, delivery, rows=len(rows))
+        if fmt == "pdf":
+            return _deliver(export_render.as_pdf(f"Ovulite export: {DATASETS[dataset]}", description, rows),
+                            "application/pdf", f"{base}.pdf", delivery, rows=len(rows))
+        return _deliver(export_render.as_json(dataset, description, rows), "application/json", f"{base}.json",
+                        delivery, rows=len(rows))
 
     def range_text(field: str) -> str:
         if not (date_from or date_to):

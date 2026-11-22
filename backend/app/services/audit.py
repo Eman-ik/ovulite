@@ -14,7 +14,11 @@ on its own session.
 
 from __future__ import annotations
 
+import json
 import logging
+import re
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from fastapi import Request
@@ -227,7 +231,53 @@ AUDITED_TABLES = {
     "recipient_evaluations": "recipient_evaluation",
     "synchronization_enrollments": "synchronization_enrollment",
     "embryo_observations": "embryo_observation",
+    # SRS FR10.3 (Phase 4f, DEC-134): the organization and who belongs to it, invitations, client reports produced
+    # and sent, imports, an insemination's calving, an animal's status, the controlled lists and the literature.
+    "organizations": "organization",
+    "organization_memberships": "organization_membership",
+    "organization_invitations": "invitation",
+    "client_reports": "client_report",
+    "intake_batches": "import",
+    "insemination_calvings": "insemination_calving",
+    "animal_status_changes": "animal_status_change",
+    "controlled_list_items": "list_item",
+    "literature_documents": "literature_document",
 }
+
+# SRS FR10.3: an update keeps each changed field's value before and after, except these, which are never written.
+_SECRET_COLUMN = re.compile(r"password|token|secret|hash|pwv|api_key", re.IGNORECASE)
+_VALUE_LIMIT = 200
+
+
+def _jsonable(value):
+    """A value as the trail keeps it: plain, and at most 200 characters (a file's bytes are only counted)."""
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return f"[{len(value)} bytes]"
+    text = json.dumps(value, default=str) if isinstance(value, (dict, list)) else str(value)
+    return text if len(text) <= _VALUE_LIMIT else text[:_VALUE_LIMIT] + "..."
+
+
+def _change_values(instance, changed: list[str]) -> tuple[dict, dict]:
+    """Each changed field's value before and after the update (SRS FR10.3), secrets redacted."""
+    before, after = {}, {}
+    try:
+        state = sa_inspect(instance)
+        for key in changed:
+            if _SECRET_COLUMN.search(key):
+                before[key] = after[key] = "[redacted]"
+                continue
+            history = state.attrs[key].history
+            before[key] = _jsonable(history.deleted[0]) if history.deleted else None
+            after[key] = _jsonable(history.added[0]) if history.added else _jsonable(getattr(instance, key, None))
+    except Exception:  # pragma: no cover - defensive: the trail never breaks the change
+        logger.exception("Could not read the values of a change")
+    return before, after
 
 
 def set_audit_actor(
@@ -297,8 +347,9 @@ def _collect_audit_targets(session, _flush_context, _instances):  # pragma: no c
                     # — so it has no actor, and auth.login.success, auth.login.failure
                     # and auth.account.locked already record the same events with one.
                     continue
+            values = _change_values(instance, changed) if changed else ({}, {})
             # Deletes lose their identity after the flush, so capture it now.
-            pending.append((instance, event_type, target_type, changed, _primary_key(instance)))
+            pending.append((instance, event_type, target_type, changed, _primary_key(instance), values))
 
 
 @event.listens_for(SASession, "after_flush")
@@ -310,7 +361,7 @@ def _write_audit_rows(session, _flush_context):  # pragma: no cover - exercised 
     context = session.info.get(_ACTOR_KEY) or {}
 
     rows = []
-    for instance, event_type, target_type, changed, pre_flush_pk in pending:
+    for instance, event_type, target_type, changed, pre_flush_pk, (before, after) in pending:
         target_id = _primary_key(instance) or pre_flush_pk
         rows.append(
             {
@@ -326,7 +377,8 @@ def _write_audit_rows(session, _flush_context):  # pragma: no cover - exercised 
                 "ip_address": context.get("ip_address"),
                 "user_agent": context.get("user_agent"),
                 "request_id": context.get("request_id"),
-                "detail": _safe_detail({"changed_fields": changed}) if changed else None,
+                "detail": ({**_safe_detail({"changed_fields": changed}), "before": before, "after": after}
+                           if changed else None),
                 "message": None,
             }
         )

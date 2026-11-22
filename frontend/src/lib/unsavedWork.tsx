@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/contexts/auth";
-import { KEEP_DAYS, PREFIX, same, store, unsaved, type Stored } from "@/lib/unsavedWorkStore";
+import { KEEP_DAYS, PREFIX, same, signOutCount, store, unsaved, type Stored } from "@/lib/unsavedWorkStore";
 
 /**
  * SRS USE-12 (the Must gaps, step 19): unsaved work is not lost.
@@ -88,8 +88,10 @@ export function useUnsavedWork<T>({
   // While the form differs from what was opened, a copy is kept on this computer.
   useEffect(() => {
     if (!dirty || key === null || snapshot === savedSnapshot.current) return;
+    const scheduledAt = signOutCount();
     timer.current = window.setTimeout(() => {
-      if (snapshotRef.current === savedSnapshot.current) return;
+      // A sign-out since this was scheduled removed the drafts: never put one back (USE-12).
+      if (signOutCount() !== scheduledAt || snapshotRef.current === savedSnapshot.current) return;
       try {
         store()?.setItem(key, JSON.stringify({ savedAt: new Date().toISOString(), values }));
       } catch {

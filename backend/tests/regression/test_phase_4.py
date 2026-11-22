@@ -9,6 +9,7 @@ embryo's OPU or IVF; a transfer had no side, location, difficulty or notes; a pr
 shown; an insemination's calving could not be recorded, so a cow pregnant from one was never freed.
 """
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -614,3 +615,171 @@ def test_fr6_4_the_low_confidence_line_is_a_setting_and_an_unmeasured_figure_is_
     shown = set_line.evaluation()
     assert (shown["low_confidence_below"], shown["low_confidence_measured_below"]) == (0.9, 0.6)
     assert shown["low_confidence_correct"] is None and shown["low_confidence_n"] is None  # never carried over
+
+
+# ══ Reports, audit, security, design and CI (4f) ════════════════════════════════════════════════════════════════════
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _events(db_session, **where):
+    from app.models.audit_event import AuditEvent
+    db_session.expire_all()
+    query = db_session.query(AuditEvent)
+    for key, value in where.items():
+        query = query.filter(getattr(AuditEvent, key) == value)
+    return query.order_by(AuditEvent.audit_id).all()
+
+
+def _login_body(client, username="admin", password="ovulite2026"):
+    response = client.post("/auth/login", data={"username": username, "password": password},
+                           headers={"X-Ovulite-Refresh-Token": "body"})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_sec_15_no_password_or_token_reaches_a_log(client, auth_headers, admin_org_id, caplog):
+    import logging
+
+    from app.services.log_safety import loggable_path
+    assert loggable_path("/auth/invitations/abc.DEF-123_xyz/accept") == "/auth/invitations/[token]/accept"
+    assert loggable_path("/transfers/1209") == "/transfers/1209" and loggable_path("/x/" + "a1" * 16) == "/x/[token]"
+    caplog.set_level(logging.DEBUG)
+    for name in ("app.main", "app.api.auth", "app.middleware.error_handler"):
+        logging.getLogger(name).addHandler(caplog.handler)  # loggers that do not pass records up are read too
+    try:
+        tokens = _login_body(client)
+        refreshed = client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+        assert refreshed.status_code == 200, refreshed.text
+        invite = client.post(f"/organizations/{admin_org_id}/invitations", headers=auth_headers,
+                             json={"email": f"sec15.{next_et_number()}@example.org", "role": "veterinarian"})
+        token = invite.json()["invite_token"]
+        assert client.get(f"/auth/invitations/{token}").status_code == 200
+        joined = client.post(f"/auth/invitations/{token}/accept",
+                             json={"username": f"sec15_{next_et_number()}", "password": "Field-Vet-Strong-2026"})
+        assert joined.status_code == 201, joined.text
+    finally:
+        for name in ("app.main", "app.api.auth", "app.middleware.error_handler"):
+            logging.getLogger(name).removeHandler(caplog.handler)
+    # The test client's own requests are logged by httpx on the test's side; the server never runs that client.
+    logged = "\n".join(record.getMessage() for record in caplog.records if not record.name.startswith(("httpx", "httpcore")))
+    assert "/auth/invitations/[token]" in logged  # the requests are logged, without the token
+    for secret in ("ovulite2026", "Field-Vet-Strong-2026", tokens["access_token"], tokens["refresh_token"],
+                   refreshed.json()["access_token"], token):
+        assert secret not in logged
+
+
+def test_sec_15_the_browser_console_logs_nothing_of_a_sign_in():
+    import re
+    source = REPO / "frontend" / "src"
+    chatty = [str(p.relative_to(source)) for p in source.rglob("*.ts*")
+              if re.search(r"console\.(log|info|debug)\(", p.read_text(encoding="utf-8"))]
+    assert chatty == []
+    auth_files = [p for p in source.rglob("*.ts*") if re.search(r"auth|login|sign|session", p.name, re.I)
+                  or p.name == "api.ts"]
+    assert auth_files and not [p.name for p in auth_files if "console." in p.read_text(encoding="utf-8")]
+
+
+def test_fr10_3_the_trail_keeps_values_and_each_listed_activity(client, auth_headers, db_session, admin_org_id):
+    from app.models.client import Client
+    h = auth_headers
+    # An update keeps each changed field's value before and after, who, their role and the request.
+    t = _ok(_transfer(client, h, et_date=_day(30)))
+    _ok(client.put(f"/transfers/{t['transfer_id']}", headers=h, params={"version": t["version"]},
+                   json={"transfer_difficulty": "Easy", "notes": "first note"}), 200)
+    update = [e for e in _events(db_session, target_type="et_transfer", target_id=str(t["transfer_id"]),
+                                 event_type="record.updated") if "notes" in (e.detail or {}).get("changed_fields", [])][-1]
+    assert (update.detail["before"]["notes"], update.detail["after"]["notes"]) == (None, "first note")
+    assert update.detail["after"]["transfer_difficulty"] == "Easy"
+    assert update.actor_label == "admin" and update.actor_role and update.request_id and update.occurred_at
+    # A password set by an administrator: its hash is never written, only that it changed.
+    staff = _ok(client.post("/admin/users", headers=h, json={"username": f"aud_{next_et_number()}", "role": "embryologist",
+                                                           "password": "Lab-Strong-Pass-2026", "email": f"a{next_et_number()}@ex.org"}))
+    assert client.post(f"/admin/users/{staff['user_id']}/password", headers=h,
+                       json={"new_password": "Lab-Other-Pass-2026"}).status_code == 204
+    reset = [e for e in _events(db_session, target_type="user", target_id=str(staff["user_id"]), event_type="record.updated")
+             if "password_hash" in (e.detail or {}).get("changed_fields", [])][-1]
+    assert reset.detail["before"]["password_hash"] == reset.detail["after"]["password_hash"] == "[redacted]"
+    # A token refresh, a sign-up request, an export (by the server and made on a screen) and a quality-control run.
+    tokens = _login_body(client)
+    assert client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]}).status_code == 200
+    assert _events(db_session, event_type="auth.token.refresh")
+    name = f"signup_{next_et_number()}"
+    assert client.post("/auth/register", json={"username": name, "password": "Prospect-Pass-2026", "email": f"{name}@ex.org",
+                                               "full_name": "A prospect", "signup_reason": "To see the results"}).status_code == 201
+    assert [e for e in _events(db_session, event_type="auth.signup.requested") if e.actor_label == name]
+    assert client.get("/reports/export/transfers", headers=h).status_code == 200
+    assert client.post("/reports/export-note", headers=h, json={"dataset": "transfers-table", "rows": 3,
+                                                                "filters": "none"}).status_code == 201
+    exports = _events(db_session, event_type="export.produced")
+    assert {e.detail.get("made_on", "server") for e in exports} >= {"server", "screen"}
+    assert any(e.detail["dataset"] == "transfers" and e.detail["format"] == "csv" for e in exports)
+    assert client.post("/qc/run", headers=h).status_code == 200 and _events(db_session, event_type="pipeline.run")
+    # Records not audited before: a client report kept, an insemination's calving.
+    client_row = Client(organization_id=admin_org_id, name=f"Audit client {next_et_number()}")
+    db_session.add(client_row)
+    db_session.commit()
+    assert client.get(f"/reports/client/{client_row.client_id}", headers=h,
+                      params={"format": "csv", "delivery": "json"}).status_code == 200
+    assert _events(db_session, target_type="client_report", event_type="record.created")
+    cycle = _ok(client.post("/inseminations/", headers=h, json={"recipient_id": _recipient(client, h),
+                                                                "decision": "Inseminated", "insemination_date": _day(200)}))
+    _ok(client.post(f"/inseminations/{cycle['cycle_id']}/calving", headers=h,
+                    json={"outcome": "Abortion", "recorded_as": "aborted"}))
+    assert _events(db_session, target_type="insemination_calving", event_type="record.created")
+
+
+def test_rel_8_an_account_saved_over_a_newer_change_is_refused_and_a_sign_in_changes_nothing(client, auth_headers):
+    h = auth_headers
+    name = f"rel8_{next_et_number()}"
+    made = _ok(client.post("/admin/users", headers=h, json={"username": name, "role": "veterinarian",
+                                                          "password": "Vet-Strong-Pass-2026", "email": f"{name}@ex.org"}))
+    assert made["version"] == 1
+    _login_body(client, name, "Vet-Strong-Pass-2026")  # a sign-in writes last_login: not a change to the account
+    read = next(u for u in client.get("/admin/users", headers=h, params={"search": name}).json()["items"]
+                if u["username"] == name)
+    assert read["version"] == 1
+    first = client.put(f"/admin/users/{made['user_id']}", headers=h, params={"version": 1}, json={"full_name": "First"})
+    assert first.status_code == 200 and first.json()["version"] == 2
+    stale = client.put(f"/admin/users/{made['user_id']}", headers=h, params={"version": 1}, json={"role": "embryologist"})
+    assert stale.status_code == 409 and stale.json()["detail"]["code"] == "changed_since_read"
+    assert "Changed by admin" in stale.json()["detail"]["message"]
+    assert client.put(f"/admin/users/{made['user_id']}", headers=h, params={"version": 2},
+                      json={"role": "embryologist"}).status_code == 200
+
+
+def test_fr10_2_a_dataset_exports_as_csv_pdf_or_json_and_never_to_a_viewer(client, auth_headers, db_session, admin_org_id):
+    import base64
+    import json as jsonlib
+    h = auth_headers
+    _ok(_transfer(client, h, et_date=_day(10)))
+    pdf = client.get("/reports/export/transfers", headers=h, params={"format": "pdf"})
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF") and pdf.headers["content-type"] == "application/pdf"
+    as_json = client.get("/reports/export/embryos", headers=h, params={"format": "json"})
+    body = jsonlib.loads(as_json.content)
+    assert body["dataset"] == "embryos" and any(line.startswith("Rows: ") for line in body["description"])
+    assert len(body["rows"]) == int(next(line for line in body["description"] if line.startswith("Rows: "))[6:])
+    wrapped = client.get("/reports/export/opu-sessions", headers=h, params={"format": "pdf", "delivery": "json"}).json()
+    assert base64.b64decode(wrapped["content_base64"]).startswith(b"%PDF") and wrapped["filename"].endswith(".pdf")
+    assert isinstance(wrapped["rows"], int)
+    assert client.get("/reports/export/transfers", headers=h, params={"format": "xlsx"}).status_code == 422
+    name = f"viewer_{next_et_number()}"
+    _ok(client.post("/admin/users", headers=h, json={"username": name, "role": "viewer", "password": "Viewer-Pass-2026",
+                                                    "email": f"{name}@ex.org"}))
+    viewer = {"Authorization": f"Bearer {_login_body(client, name, 'Viewer-Pass-2026')['access_token']}"}
+    refused = client.get("/reports/export/transfers", headers=viewer, params={"format": "pdf"})
+    assert refused.status_code == 403  # BR10.2: viewers export nothing
+
+
+def test_port_1_the_backend_image_migrates_before_it_starts():
+    for image in ("Dockerfile", "Dockerfile.demo"):
+        text = (REPO / "backend" / image).read_text(encoding="utf-8")
+        cmd = [line for line in text.splitlines() if line.startswith("CMD")][-1]
+        assert "alembic upgrade head &&" in cmd and "uvicorn app.main:app" in cmd, image
+
+
+def test_maint_4_the_developer_guide_is_current_and_indexed():
+    guide = (REPO / "docs" / "DEVELOPING.md").read_text(encoding="utf-8")
+    for part in ("## 2. Adding a feature", "## 3. Fixing a defect", "## 4. Proving it works", "test_role_access.py"):
+        assert part in guide
+    assert "[DEVELOPING.md](DEVELOPING.md)" in (REPO / "docs" / "README.md").read_text(encoding="utf-8")

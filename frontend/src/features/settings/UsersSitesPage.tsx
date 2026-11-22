@@ -484,7 +484,7 @@ function UsersPanel() {
                             onClick={() =>
                               void run(
                                 async () => {
-                                  await api.put(`/admin/users/${u.user_id}`, { active: true });
+                                  await api.put(`/admin/users/${u.user_id}`, { active: true }, { params: { version: u.version } });
                                 },
                                 `${u.username} reactivated.`,
                               )
@@ -545,7 +545,8 @@ function UsersPanel() {
             onSubmit={async (changes) => {
               const ok = await run(
                 async () => {
-                  await api.put(`/admin/users/${editing.user_id}`, changes);
+                  // SRS REL-8 (Phase 4f): the version this form read; a save over a newer change is refused.
+                  await api.put(`/admin/users/${editing.user_id}`, changes, { params: { version: editing.version } });
                 },
                 `${editing.username} updated.`,
               );

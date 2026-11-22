@@ -57,6 +57,7 @@ from app.schemas.admin import (
 from app.schemas.common import PaginatedResponse
 from app.services.audit import record
 from app.services.update_rules import checked_changes
+from app.services.versions import EXPECTED_VERSION, check_version
 from app.services.user_email import refuse_if_taken
 
 router = APIRouter()
@@ -218,10 +219,12 @@ def create_user(
 def update_user(
     user_id: int,
     payload: AdminUserUpdate,
+    version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     actor: User = Depends(require_role(*ADMIN_ROLES)),
 ):
     target = _owned(user_id, db, actor)
+    check_version(db, target, version)  # SRS REL-8 (Phase 4f): a save over a newer change is refused, naming it
     # SRS FR1.14: an account is active or not, and has a role; an empty value would deactivate it (or remove its
     # role) past the guards below, so it is refused, not read as "no change".
     for field in ("active", "role", "data_manager"):

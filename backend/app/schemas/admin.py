@@ -62,6 +62,8 @@ class AdminUserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     user_id: int
+    # Sent back as ?version= when saving (SRS REL-8; Phase 4f, migration 048).
+    version: int = 1
     username: str
     role: Optional[str] = None
     full_name: Optional[str] = None

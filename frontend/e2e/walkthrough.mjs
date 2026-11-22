@@ -35,7 +35,11 @@ const ROUTES = ["/dashboard", "/activity", "/farms", "/farms/site-1", "/clients"
   "/quality", "/quality/issues", "/assistant", "/intelligence", "/analytics", "/analytics/research", "/analytics/lab",
   "/analytics/et", "/analytics/pregnancy", "/analytics/farms", "/analytics/technicians", "/reports", "/data/import",
   "/data/review-flags", "/settings", "/settings/users", "/audit"];
-const FIELD_SCREENS = ["/transfers/new", "/pregnancy/diagnosis", "/recipients", "/treatments", "/dashboard"];
+// SRS PORT-3: the field forms, at a phone's width as the veterinarian who uses them: the transfer (and its thaw), the
+// pregnancy check, the recipient's assessment, the insemination and its check and calving (Phase 4f adds the last
+// three).
+const FIELD_SCREENS = ["/transfers/new", "/pregnancy/diagnosis", "/recipients", "/recipients/1", "/treatments",
+  "/insemination", "/insemination/1", "/dashboard"];
 const STAFF_SCREENS_WITH_DATA = ["/transfers", "/transfers/1", "/animals", "/recipients", "/embryos", "/opu", "/lab/batches",
   "/pregnancy", "/farms", "/clients", "/quality/issues", "/dashboard"];
 const DENIED = /does not have access|do not have access|don't have access|access denied|not authori[sz]ed/i;
@@ -137,6 +141,7 @@ const failures = [];
 const landings = {};
 const homes = {};
 const projector = [];  // every screen at 1280 x 720, as the administrator
+const narrow = [];  // every screen at a tablet's 768 x 1024 and a phone's 390 x 844, as the administrator (PORT-3)
 for (const [role, username, password] of ROLES) {
   const landing = await signIn(username, password);
   if (landing === "/login") { failures.push(`${role}: could not sign in as ${username} (run backend/tests/e2e first)`); continue; }
@@ -162,6 +167,15 @@ for (const [role, username, password] of ROLES) {
       projector.push(row);
       if (row.overflowX) failures.push(`PORT-3 ${route} scrolls sideways at 1280 px (projector)`);
     }
+    // SRS PORT-3 (Phase 4f): fully usable on a tablet and usable on a phone: no screen scrolls sideways at either.
+    for (const [width, height, label] of [[768, 1024, "tablet"], [390, 844, "phone"]]) {
+      await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true });
+      for (const route of ROUTES) {
+        const row = await visit(role, route, `_${label}`);
+        narrow.push(row);
+        if (row.overflowX) failures.push(`PORT-3 ${route} scrolls sideways at ${width} px (${label})`);
+      }
+    }
     await send("Emulation.clearDeviceMetricsOverride");
   }
   if (role === "veterinarian") {
@@ -184,7 +198,7 @@ chrome.kill();
 await sleep(1000);
 rmSync(PROFILE, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 
-for (const row of [...visits, ...projector]) {
+for (const row of [...visits, ...projector, ...narrow]) {
   if (row.exceptions.length) failures.push(`${row.role} ${row.route}: JavaScript exception ${row.exceptions[0]}`);
   for (const error of row.apiErrors) failures.push(`${row.role} ${row.route}: ${error}`);
   if (row.blank) failures.push(`${row.role} ${row.route}: blank page`);
@@ -273,7 +287,7 @@ const closed = gaps.filter((g) => g.closed);
 
 const lines = [
   `# Screen walkthrough — ${new Date().toISOString().slice(0, 16).replace("T", " ")}`, "",
-  `${visits.length} screen visits as ${ROLES.length} roles, plus ${projector.length} at a projector's 1280 x 720 and ${signedOut.length} signed out. Screenshots: e2e/out/screens/.`, "",
+  `${visits.length} screen visits as ${ROLES.length} roles, plus ${projector.length} at a projector's 1280 x 720, ${narrow.length} at a tablet's 768 and a phone's 390 px wide, and ${signedOut.length} signed out. Screenshots: e2e/out/screens/.`, "",
   `## Unexpected failures (${failures.length})`, "", ...(failures.length ? failures.map((f) => `- ${f}`) : ["- none"]), "",
   "## Known gaps", "", "| Gap | PLAN step | State |", "|---|---|---|",
   ...gaps.map((g) => `| ${g.name} | ${g.plan} | ${g.closed ? "**closed: remove it from KNOWN_GAPS and update STATUS**" : "still open"} |`),

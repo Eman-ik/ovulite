@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.13, 22 November 2026 |
+| **Version** | 1.14, 22 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. The demo stack (`docker-compose.demo.yml`) has run on this laptop since 17 November, and its backup and restore were tested on 19 November; the development and production compose files have not been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -23,7 +23,7 @@ no backups and ships no model. Section 4 lists what has to change.
 | `backend/Dockerfile.demo`, `backend/requirements-demo.txt` | Python 3.14 and the packages pinned to the development venv, so the saved models load as they do there; migrations on start; no `--reload` |
 | `frontend/Dockerfile.demo`, `frontend/nginx.demo.conf` | The production build, served on 5174, every route falling back to `index.html` |
 | `deploy/Caddyfile` | Sends `API_DOMAIN` to the backend and `APP_DOMAIN` to the frontend, with automatic certificates |
-| `backend/Dockerfile` | Python 3.11; copies `app/`, `resources/`, `config/` and `alembic/`; starts Uvicorn with `--reload` |
+| `backend/Dockerfile` | Python 3.11; copies `app/`, `resources/`, `config/` and `alembic/`; migrates the database (`alembic upgrade head`) and starts Uvicorn with `--reload` (Phase 4f) |
 | `frontend/Dockerfile` | Node 20; starts the Vite development server |
 | `Jenkinsfile` | Starts the application and runs Selenium tests from another repository. Left alone (DEC-63) |
 | `.github/workflows/test.yml` | CI. Runs on GitHub since 10 November 2026 ([STATUS.md](STATUS.md) MAINT-7) |
@@ -63,7 +63,7 @@ Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.examp
 ```bash
 cp .env.example .env            # then set real passwords and a SECRET_KEY of 32+ characters
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
-docker compose exec backend alembic upgrade head        # migrations do not run on start
+# the backend migrates the database to its code when it starts (both images, Phase 4f)
 ```
 
 Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is installed), `/health/readiness` and
@@ -75,10 +75,10 @@ Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is insta
 |---|---|---|
 | **The servers are the development servers.** Uvicorn runs with `--reload`; the frontend is Vite's dev server | Slow, and reloads on file changes; not built for real traffic | Uvicorn without reload, with workers; build the frontend once and serve the files from Caddy |
 | **Source code is mounted into the containers** (`./backend`, `./ml`, `./docs`, `./frontend`) | The running system is whatever is on the server's disk, not a fixed image | Copy everything the image needs, including `ml/`, into it |
-| **No model ships.** `ml/artifacts/` is not in git and not in the image | Predictions answer 503 | Decide how model files reach a deployment (PLAN 6.1) |
+| **Models are copied in, not shipped.** `ml/artifacts/` is not in git and not in the image | Without them predictions and grading answer 503 | Copy them as §6 says; ship them in a release when PLAN 6.1 decides |
 | **No backups.** Nothing dumps the database or the uploaded images. The demo stack has `scripts/demo.ps1 backup` and `restore` (19 November: a dump with a manifest, checked on restore), run by hand | One disk failure loses everything | Daily `pg_dump` kept off the server, as the demo's backup does by hand; a restore test each term (REL-13) |
 | **Uploaded images missed their volume** (fixed 21 November, Phase 2 step 28). The grading code put uploads under the project root, which in the container is `/`, while the volume is mounted at `/app/uploads` | Images were lost when the container was recreated | Done: `OVULITE_UPLOADS_DIR` is `/app/uploads` in `docker-compose.yml` and `docker-compose.demo.yml` |
-| **Migrations are manual** | A new version can start against an old schema | Run `alembic upgrade head` as a deploy step |
+| **Migrations run on start** (since Phase 4f in the development image, before it in the demo's) | A failed migration stops the backend, which is safer than serving an old schema | Back up first, as §5 says |
 | **Plain ports stay open** next to Caddy | Bypasses HTTPS | Remove the `ports:` entries, as the overlay's comment says |
 | **CORS allows only localhost addresses** | A frontend on its own domain is refused | Serve the frontend and API from one origin, or make the list a setting (security review P10) |
 | **The rate limiter lives in each process** | With several workers each keeps its own count | A shared store, if more than one worker runs |
@@ -95,3 +95,15 @@ Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is insta
 | Reference workload | One organization; up to 30 staff and 100 viewers at once (proposed). Measured on this laptop on 21 November: PER-1 to PER-4 met with room to spare (STATUS §3); measure again on the server (`scripts/measure_performance.py`) | PER-8 |
 | Updates | Back up, deploy the new image, migrate, check health | — |
 | Secrets | Only in the server's `.env`; rotate `SECRET_KEY` if exposed (every session then ends) | SEC |
+
+## 6. How the trained models reach a deployment
+
+The models are not in git or in an image (they are large, and a model is installed only on the owner's approval). They are files, copied to the server and mounted into the backend read-only, as `docker-compose.demo.yml` mounts `./ml` (SRS PORT-1).
+
+| Model | Folder | What the backend checks | Choosing it |
+|---|---|---|---|
+| Pregnancy estimate | `ml/artifacts/<version>/`: `encoder_map.joblib`, `feature_names.json`, `metadata.json`, the model file, `manifest.json` (each file's SHA-256) | Every file against `manifest.json`; `/predict/model-info` says whether they match, how the model was chosen and its file's SHA-256, which each estimate keeps (AIG-5) | `OVULITE_PREDICTION_MODEL=<version>`; unset, the newest complete folder |
+| Embryo grader | `ml/artifacts/grading/option_a_v1/`: `model.joblib`, `metadata.json` | The model file's SHA-256 against the one its figures describe; a different file is refused | One folder |
+| Literature assistant | Ollama's own volume: `qwen2.5:1.5b`, `nomic-embed-text` | — | Pulled by the `literature-model-init` service on the first start |
+
+To install or replace a model: back up; copy its whole folder (never single files) to the server's `ml/artifacts/`; for the estimate, set `OVULITE_PREDICTION_MODEL` to the approved version; restart the backend; check `/predict/model-info` (or the grader's `/grade/model-info`) says the files match. Quality control needs no file: it is computed from the records.

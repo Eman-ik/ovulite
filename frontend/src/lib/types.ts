@@ -1105,6 +1105,8 @@ export interface ExportDataset {
 
 export interface AdminUser {
   user_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8; Phase 4f, migration 048). */
+  version?: number;
   username: string;
   role: string | null;
   full_name: string | null;

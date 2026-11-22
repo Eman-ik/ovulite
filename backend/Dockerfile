@@ -13,4 +13,5 @@ COPY alembic.ini ./alembic.ini
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# SRS PORT-1 (Phase 4f): the database is migrated to this code before the API starts, as in the demo image.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]

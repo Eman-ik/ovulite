@@ -18,13 +18,15 @@ import logging
 import sys
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import ADMIN_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.user import User
+from app.models.audit_event import PIPELINE_RUN
 from app.services import qc_alerts
+from app.services.audit import record
 
 from app.schemas.qc import (
     ControlChartData,
@@ -248,6 +250,7 @@ def get_summary(db: Session = Depends(get_db), current_user: User = Depends(get_
 
 @router.post("/run")
 def run_pipeline(
+    request: Request,
     with_synthetic: bool = Query(False),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role("admin", "organization_admin")),
@@ -259,6 +262,11 @@ def run_pipeline(
     replaces what the QC pages show.
     """
     result = _organization_qc(db, current_user, with_synthetic=with_synthetic, fresh=True)
+    # SRS FR10.3 (Phase 4f): who ran quality control, when, and what it found.
+    record(db, PIPELINE_RUN, actor=current_user, target_type="quality_control", request=request,
+           detail={"synthetic": with_synthetic, "alerts": len(result["alerts"]),
+                   "records": result["summary"].get("total_records")})
+    db.commit()
     response = {"status": "complete", "summary": result["summary"], "alert_count": len(result["alerts"]),
                 "synthetic": with_synthetic}
     detection = result["summary"].get("synthetic_detection")

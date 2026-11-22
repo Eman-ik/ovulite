@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 047 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 048 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -340,6 +340,14 @@ entry to `.claude/launch.json` and use the preview tooling.
   keeps `model_sha256`; `OVULITE_GRADER_LOW_CONFIDENCE` moves the grader's line. Training labels are
   `ml/features.py training_labels()`. A rate with nothing to count shows "— (no data)" (`NO_DATA`). The tests
   are one file, `tests/regression/test_phase_4.py`.
+- **Phase 4f (migration 048, DEC-134).** A new table people change goes into `AUDITED_TABLES`; an action that
+  writes no record calls `record()` (refresh, sign-up, export, QC run do). Logs never hold a path's secret:
+  `app/services/log_safety.py loggable_path()`. Accounts carry `version`, raised by every change but sign-in
+  bookkeeping (`SIGN_IN_BOOKKEEPING` in `app/models/user.py`); Settings sends it. Exports take
+  `?format=csv|pdf|json` (`app/services/export_render.py`); a screen's table export calls
+  `POST /reports/export-note`. Both backend images migrate on start. The walkthrough opens every screen at
+  768 and 390 px wide; the contrast check reads SVG text and placeholders (`contrast_known.html` holds them).
+  How to add a feature or fix a defect: `docs/DEVELOPING.md`.
 - **Failed transactions (REL-7, Phase 2 step 30).** `tests/regression/test_transaction_failures.py` fails a write
   at each flush and each COMMIT, on its own SQLite file with foreign keys on and a session per request, and
   checks every table's count and `foreign_key_check` after each. A write that commits part of its work before the
@@ -399,7 +407,8 @@ entry to `.claude/launch.json` and use the preview tooling.
   column, a link to an animal or lineage record, an outcome, the ET number) changes only with `reason`, and each
   change is kept in `record_corrections` with its old and new value. A new update route must do the same; call
   `follow_outcome()` where a first-check result can change. The frontend's API client asks for the reason when the
-  server answers 422 `correction_reason_required`. Values never go into `audit_events` (field names only).
+  server answers 422 `correction_reason_required`. Since Phase 4f `audit_events` keeps each changed field's value
+  before and after (FR10.3), never a password, token or hash (`_SECRET_COLUMN` in `app/services/audit.py`).
 - **Void and deactivate (migration 026, DEC-98).** Never delete a clinical record: models with `VoidableMixin`
   (transfers, embryos, OPU sessions, IVF batches, treatment logs, pregnancy checks) are voided with
   `app/services/voiding.py` `void()` and a reason. `_hide_voided` in `app/models/mixins.py` leaves voided rows out of

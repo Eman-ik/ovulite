@@ -41,6 +41,8 @@ from app.models.audit_event import (
     AUTH_LOGIN_SUCCESS,
     AUTH_LOGOUT,
     AUTH_PASSWORD_CHANGED,
+    AUTH_SIGNUP_REQUESTED,
+    AUTH_TOKEN_REFRESH,
     INVITATION_ACCEPTED,
     OUTCOME_DENIED,
     OUTCOME_FAILURE,
@@ -404,6 +406,8 @@ def refresh_access_token(
     # Spend it with a plain insert: the primary key lets exactly one of several simultaneous requests through.
     # (Checking first and inserting only if absent would let a request that lost the race succeed quietly.)
     db.add(_revocation(jti, token_payload.get("exp")))
+    # SRS FR10.3 (Phase 4f): kept with the spending, so a refused refresh leaves no row.
+    record(db, AUTH_TOKEN_REFRESH, actor=user, target_type="user", target_id=user.user_id, request=request)
     try:
         db.commit()
     except IntegrityError:  # another request spent the same token at the same moment
@@ -461,6 +465,9 @@ def register(
     user.phone = (payload.phone or "").strip() or None
     user.business_name = (payload.business_name or "").strip() or None
     user.signup_reason = reason
+    db.flush()
+    record(db, AUTH_SIGNUP_REQUESTED, actor_label=user.username, organization_id=user.organization_id,
+           target_type="user", target_id=user.user_id, request=request)  # SRS FR10.3
     db.commit()
     db.refresh(user)
     logger.info("User '%s' signed up and awaits approval", user.username)
@@ -644,7 +651,8 @@ def google_login(
             payload.token, google_requests.Request(), GOOGLE_CLIENT_ID
         )
     except ValueError as exc:
-        logger.info("Google token refused: %s", exc)
+        # SEC-15 (Phase 4f): the library's text can quote the token it could not read; only the kind is logged.
+        logger.info("Google token refused (%s)", type(exc).__name__)
         note_attempt(request, "google")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

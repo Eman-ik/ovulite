@@ -75,6 +75,32 @@ const COLLECT = `(() => {
     out.push({ text: own.slice(0, 60), x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, color: s.color,
       size: parseFloat(s.fontSize), weight: Number(s.fontWeight) || 400, opacity });
   }
+  // Phase 4f (ACC-3): text drawn in SVG (a chart's ticks, labels and legends), its colour the fill.
+  for (const el of document.querySelectorAll('svg text, svg tspan')) {
+    if (el.querySelector('tspan')) continue;  // its tspans are read instead
+    const own = el.textContent.trim();
+    if (!own) continue;
+    const s = getComputedStyle(el);
+    if (s.visibility !== 'visible' || s.display === 'none' || !/^rgb/.test(s.fill)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 6) continue;
+    const opacity = opacityOf(el) * Number(s.fillOpacity || 1);
+    if (opacity < 0.05) continue;
+    out.push({ text: own.slice(0, 60), x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, color: s.fill,
+      size: parseFloat(s.fontSize), weight: Number(s.fontWeight) || 400, opacity, kind: 'svg' });
+  }
+  // Placeholders in empty fields, their colour the ::placeholder rule's.
+  for (const el of document.querySelectorAll('input[placeholder], textarea[placeholder]')) {
+    if (el.value || el.disabled || !el.placeholder.trim() || el.closest('[aria-hidden="true"]')) continue;
+    const s = getComputedStyle(el);
+    if (s.visibility !== 'visible' || s.display === 'none') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 6) continue;
+    const ph = getComputedStyle(el, '::placeholder');
+    out.push({ text: el.placeholder.trim().slice(0, 60), x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height,
+      color: ph.color, size: parseFloat(s.fontSize), weight: Number(s.fontWeight) || 400,
+      opacity: opacityOf(el) * Number(ph.opacity || 1), kind: 'placeholder' });
+  }
   return { boxes: out, width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight };
 })()`;
 

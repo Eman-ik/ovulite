@@ -1620,6 +1620,9 @@ check("the review queue lists questions on sires and recipients, each linking to
 // FR2.47: voided records stay visible to administrators in Settings.
 await open("/settings", /Voided records/);
 const voidedTotal = (await api("GET", "/admin/voided")).data?.total ?? -1;
+// The list arrives after the page: wait for it (or for its empty message), never read the loading state.
+await until(async () => voidedTotal === 0 ? /Nothing has been voided/.test(await text())
+  : (await evaluate("document.querySelectorAll('[data-voided-records] tbody tr').length")) >= Math.min(voidedTotal, 10), 15000);
 const voidedRows = await evaluate("document.querySelectorAll('[data-voided-records] tbody tr').length");
 check("Settings lists the voided records for the administrator (FR2.47)",
   voidedTotal >= 0 && (voidedTotal === 0 ? /Nothing has been voided/.test(await text()) : voidedRows >= Math.min(voidedTotal, 10)),

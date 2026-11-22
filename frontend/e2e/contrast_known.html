@@ -10,6 +10,10 @@
   p { margin: 0 0 14px; padding: 10px 14px; width: 560px; }
   .grad { background: linear-gradient(90deg, #ffffff, #dcdcdc); }
   .photo { background: repeating-linear-gradient(45deg, #2e3645 0 6px, #262d3a 6px 12px); }
+  input { display: block; margin: 0 0 14px 14px; padding: 8px; width: 300px; border: 0; outline: 0; background: #ffffff;
+    font: 14px Arial, sans-serif; }
+  .ph-dark::placeholder { color: #595959; opacity: 1; }
+  .ph-light::placeholder { color: #aaaaaa; opacity: 1; }
 </style>
 </head>
 <body>
@@ -24,5 +28,16 @@
   <p data-expect="pass" data-ratio="11.39" style="color:#eaf1f1" class="photo">Light text on the dark sidebar's stripes</p>
   <p data-expect="pass" data-ratio="3.03" style="color:#949494;font-size:24px">Large grey text passes at 3:1</p>
   <p data-expect="fail" data-ratio="3.03" style="color:#949494;font-size:14px">Small grey text fails at 3:1</p>
+  <!-- Phase 4f (ACC-3): text drawn in SVG, as a chart's axis ticks and legends are, and placeholders in fields. -->
+  <svg width="560" height="70" style="display:block;margin:0 0 14px 14px">
+    <text data-expect="pass" data-ratio="12.63" x="0" y="22" fill="#333333" font-size="14">Chart tick in dark grey</text>
+    <text data-expect="fail" data-ratio="1.92" x="0" y="56" fill="#bbbbbb" font-size="14">Chart tick in light grey</text>
+  </svg>
+  <!-- Text that appears only after an action, which page captures do not reach: the error banner and the warning note,
+       in their own colours on their own tinted grounds (Phase 4f). -->
+  <p data-expect="pass" data-ratio="6.03" style="color:#9d3730;background:rgba(185,142,168,0.16)">Error banner text on its tint</p>
+  <p data-expect="pass" data-ratio="5.94" style="color:#7a5a12;background:rgba(122,90,18,0.05)">Warning note text on its tint</p>
+  <input data-expect="pass" data-ratio="7.00" placeholder="Placeholder in 595959" class="ph-dark">
+  <input data-expect="fail" data-ratio="2.32" placeholder="Placeholder in aaaaaa" class="ph-light">
 </body>
 </html>

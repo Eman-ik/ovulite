@@ -17,8 +17,14 @@ export function store(): Storage | null {
   }
 }
 
+// Moved on by every sign-out: a draft scheduled before it is never written after it (Phase 4f; the journeys found a
+// form's pending 300 ms write putting a draft back after sign-out had cleared them).
+let signOuts = 0;
+export const signOutCount = () => signOuts;
+
 /** Removes every form draft kept in this browser (at sign-out). */
 export function clearAllDrafts(): void {
+  signOuts += 1;
   const s = store();
   if (!s) return;
   for (let i = s.length - 1; i >= 0; i--) {

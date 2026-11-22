@@ -78,8 +78,12 @@ def needed(box: dict) -> float:
 
 
 def check_known(folder: Path) -> bool:
+    page = KNOWN.read_text(encoding="utf-8")
+    # Text in a paragraph or an SVG <text>, and (Phase 4f) a field's placeholder.
     expected = {m.group(3).strip(): (m.group(1), float(m.group(2))) for m in re.finditer(
-        r'data-expect="(\w+)" data-ratio="([\d.]+)"[^>]*>([^<]+)</p>', KNOWN.read_text(encoding="utf-8"))}
+        r'data-expect="(\w+)" data-ratio="([\d.]+)"[^>]*>([^<]+)</(?:p|text)>', page)}
+    expected.update({m.group(3).strip(): (m.group(1), float(m.group(2))) for m in re.finditer(
+        r'<input data-expect="(\w+)" data-ratio="([\d.]+)" placeholder="([^"]+)"', page)})
     data = json.loads(next(folder.glob("*_known.json")).read_text(encoding="utf-8"))
     image = Image.open(next(folder.glob("*_known.png"))).convert("RGB")
     ok = True
