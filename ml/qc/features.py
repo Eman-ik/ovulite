@@ -117,7 +117,7 @@ def _prepare_et_frame(df: pd.DataFrame) -> pd.DataFrame:
     ).astype("float64")
 
     # Parse dates
-    df["et_date"] = pd.to_datetime(column("et_date"), errors="coerce", dayfirst=True)
+    df["et_date"] = pd.to_datetime(column("et_date"), errors="coerce", format="ISO8601")  # BR8.1: never day-first
     df["year_month"] = df["et_date"].dt.to_period("M")
 
     return df

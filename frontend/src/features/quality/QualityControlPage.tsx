@@ -1,4 +1,5 @@
 import { confirmAction } from "@/lib/confirmAction";
+import { LabQualityPanel } from "./LabQualityPanel";
 import { useState, useEffect, useCallback } from "react";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
@@ -679,6 +680,8 @@ export default function QCDashboardPage() {
         </CardContent>
       </Card>
       {summary?.too_few_cases && <TooFewCases few={summary.too_few_cases} />}
+      {/* SRS FR8.1 (Phase 6): the laboratory's own rates, beside the transfers' quality control. */}
+      <LabQualityPanel />
     </div>
   );
 }

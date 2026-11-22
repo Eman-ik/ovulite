@@ -101,6 +101,10 @@ entry to `.claude/launch.json` and use the preview tooling.
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
 
+- **Phase 6 (DEC-136).** Training rows from the database: `app/services/training_export.py` and
+  `backend/scripts/export_training_set.py --out <file outside git>`; never train into `ml/artifacts/` without the
+  owner (a new folder there is served as the newest unless OVULITE_PREDICTION_MODEL names one). The laboratory's
+  QC is `app/services/lab_qc.py` (`GET /qc/lab`, `LabQualityPanel`). QC dates are ISO, never day-first.
 - **Module boundaries (MAINT-1, Phase 5b):** a router never imports another router, and services, models, schemas,
   auth and middleware never import a router: what two modules share goes in a service
   (`transfer_labels.et_label`, `export_render.safe_cell`, `qc_alerts.current_alerts`, ...). A feature uses another

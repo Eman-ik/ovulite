@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.62, 22 November 2026 |
+| **Version** | 1.63, 22 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -163,6 +163,7 @@ requirement by requirement.
 | DEC-133 | 2026-11-22 | **The demo moves to release 0.8.0** (Inshal Zafar: "demo wala should get everything", then "Pehle 4c–4e poora, phir demo"). Changes DEC-129, which kept the demo on 0.7.0. Once Phases 4c to 4e were checked and CI was green, the 0.7.0 demo was backed up (`backups\demo\2026-11-22_135045`), rebuilt on the new code (`demo.ps1 up -Build`), migrated to 047 and rehearsed, 40 of 40; its clean backup is `backups\demo\2026-11-22_135326`. Release 0.8.0 is `backend/app/version.py`, the frontend's package and lock; work towards 1.0.0 on 30 November goes on (DEC-129) |
 | DEC-134 | 2026-11-22 | **How Phase 4f reads its requirements** (migration 048; proposed, §8). The audit trail keeps each changed field's value before and after (FR10.3), which changes the earlier rule that it kept field names only: passwords, tokens and hashes are never written, long values are cut, and the trail is read by administrators only. A screen's own table export is recorded through `POST /reports/export-note`, which can only add that entry. An account's version moves on every change but a sign-in's bookkeeping (REL-8). A log never holds a path's secret (SEC-15). Exports come as CSV, PDF or JSON, not Excel (FR10.2). The walkthrough now opens every screen at a tablet's and a phone's width (PORT-3), and the contrast check reads chart text and placeholders, proved first on known answers (ACC-3). CI on the main branch waits for the owner's merge (MAINT-7). The owner may change any of these |
 | DEC-135 | 2026-11-22 | **The demo on release 0.9.0** (Inshal Zafar: the demo gets everything, DEC-133). After Phase 4f was committed, the 0.8.0 demo was backed up (`backups\demo\2026-11-22_183806`), rebuilt on the new code, migrated to 048 and rehearsed, 40 of 40; its clean backup is `backups\demo\2026-11-22_183949` |
+| DEC-136 | 2026-11-22 | **Phase 6: training rows from the database, the laboratory's own QC** (proposed, §8). Training rows come from the database through the data layer (voided records left out) and are written to a file outside git; nothing is trained or installed without the owner (DEC-112), and a model to serve is named by OVULITE_PREDICTION_MODEL so a candidate folder is never served by accident. The laboratory's rates are judged like the transfers': only a whole 95% interval off the laboratory's own rate is higher or lower, fewer than 10 records is too few cases, and a rate no record allows is said, never 0 |
 
 ## 7. User interface and design
 

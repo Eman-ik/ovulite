@@ -220,6 +220,15 @@ def get_technician_stats(db: Session = Depends(get_db), current_user: User = Dep
     )
 
 
+@router.get("/lab")
+def lab_quality(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
+    """SRS FR8.1 (Phase 6): the laboratory's own rates (OPU recovery, maturation, cleavage, blastocyst), overall and
+    by operator, culture medium and month, each group judged only on its whole 95% interval (app/services/lab_qc.py)."""
+    from app.services import lab_qc
+
+    return lab_qc.lab_quality(db, current_user.organization_id)
+
+
 @router.get("/summary", response_model=QCSummary)
 def get_summary(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get QC pipeline summary statistics for the user's organization."""

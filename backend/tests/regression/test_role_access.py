@@ -194,6 +194,7 @@ ACCESS = {
     "GET /qc/charts": "AER",
     "POST /qc/run": "A",
     "GET /qc/summary": "AER",
+    "GET /qc/lab": "AER",  # the laboratory's own rates (FR8.1; Phase 6)
     "GET /qc/technicians": "AER",
     "GET /recipients/": "AEVR",
     "POST /recipients/": "AV",
