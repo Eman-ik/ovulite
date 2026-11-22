@@ -22,6 +22,9 @@ def decimal_text(value: Decimal) -> str:
 CLSize = Annotated[Decimal, PlainSerializer(decimal_text, return_type=str, when_used="json")]
 
 
+FETAL_SEXES = ("Male", "Female", "Not determined")  # SRS FR4.25
+
+
 class ETTransferFields(BaseModel):
     """A transfer's columns as stored, with no input rules.
 
@@ -118,6 +121,13 @@ class ETTransferBase(ETTransferFields):
                              f"({self.pc1_date or self.et_date})")
         if self.pc2_result is not None and self.pc2_result not in {"Pregnant", "Open", "Recheck"}:
             raise ValueError("Second pregnancy result must be Pregnant, Open or Recheck")
+        # SRS FR4.25: fetal sex is recorded only on a Pregnant result (a sex that disagrees with the semen's sorted
+        # sex is flagged on the transfer, app/services/field_checks.py).
+        if self.fetal_sexing is not None:
+            if self.fetal_sexing not in FETAL_SEXES:
+                raise ValueError("Fetal sex must be Male, Female or Not determined")
+            if "Pregnant" not in (self.pc1_result, self.pc2_result):
+                raise ValueError("Fetal sex is recorded only on a Pregnant check result")
         return self
 
 
@@ -193,6 +203,9 @@ class ETTransferResponse(ETTransferFields):
     # Timing that cannot be right, flagged and never refused (SRS FR3.14, app/services/lab_timing.py): a frozen
     # embryo transferred too soon after its OPU. Worked out from the records on every read.
     timing_flags: list[str] = []
+    # Warnings from what is recorded (SRS FR4.16, FR4.17, FR4.22, FR4.25; app/services/field_checks.py): synchrony,
+    # the side against the CL, the first check's day, fetal sex against the semen. Never refused, never stored.
+    field_warnings: list[str] = []
 
     model_config = {"from_attributes": True}
 

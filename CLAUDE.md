@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 048 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 049 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -101,6 +101,10 @@ entry to `.claude/launch.json` and use the preview tooling.
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
 
+- **Phase 7a (migration 049, DEC-138).** `app/services/field_checks.py`: synchrony, CL side, first check's day and
+  fetal sex against sorted sex are `field_warnings` on every transfer answer, never refused or stored; a CL of 0
+  needs FR4.18's `override_reason`. Fetal sex only on a Pregnant result. Twins: `calving_records.calf_count` and
+  `second_calf_*` (only for twins); the form is `features/transfers/TransferCalving.tsx`. Tests: `test_phase_7.py`.
 - **Phase 6 (DEC-136).** Training rows from the database: `app/services/training_export.py` and
   `backend/scripts/export_training_set.py --out <file outside git>`; never train into `ml/artifacts/` without the
   owner (a new folder there is served as the newest unless OVULITE_PREDICTION_MODEL names one). The laboratory's

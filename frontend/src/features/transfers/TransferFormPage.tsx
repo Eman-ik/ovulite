@@ -50,6 +50,7 @@ interface FormData {
   notes: string;
   pc1_date: string;
   pc1_result: string;
+  fetal_sexing: string;
 }
 
 const emptyForm: FormData = {
@@ -75,6 +76,7 @@ const emptyForm: FormData = {
   notes: "",
   pc1_date: "",
   pc1_result: "",
+  fetal_sexing: "",
 };
 
 /** The embryos a transfer may use (Transferable, and Thawed after their thaw), and the frozen ones still to thaw. */
@@ -224,6 +226,7 @@ export default function TransferFormPage() {
           notes: t.notes ?? "",
           pc1_date: t.pc1_date ?? "",
           pc1_result: t.pc1_result ?? "",
+          fetal_sexing: t.fetal_sexing ?? "",
         };
         setForm(values);
         setLoaded(values);
@@ -370,18 +373,20 @@ export default function TransferFormPage() {
       }
       if (form.pc1_date) payload.pc1_date = form.pc1_date;
       if (form.pc1_result) payload.pc1_result = form.pc1_result;
+      // SRS FR4.25: fetal sex only on a Pregnant result; cleared when the result is not Pregnant.
+      if (form.fetal_sexing || isEdit) payload.fetal_sexing = form.pc1_result === "Pregnant" && form.fetal_sexing ? form.fetal_sexing : null;
 
       const saved = isEdit
-        ? await api.put<{ transfer_id: number; notices?: string[]; timing_flags?: string[] }>(`/transfers/${id}`, payload,
+        ? await api.put<{ transfer_id: number; notices?: string[]; timing_flags?: string[]; field_warnings?: string[] }>(`/transfers/${id}`, payload,
             readVersion != null ? { params: { version: readVersion } } : undefined)
-        : await api.post<{ transfer_id: number; notices?: string[]; timing_flags?: string[] }>("/transfers/", payload);
+        : await api.post<{ transfer_id: number; notices?: string[]; timing_flags?: string[]; field_warnings?: string[] }>("/transfers/", payload);
       // Lists cached earlier in the session (the ET numbers screens show) include it from now on, as other forms do.
       invalidateQueries("list:transfers");
       unsavedWork.saved();
 
       // A reminder from the server, or implausible timing (FR3.14), never stops the save: it is shown before leaving,
       // so it is read rather than lost.
-      const attention = [...(saved.data.notices ?? []), ...(saved.data.timing_flags ?? [])];
+      const attention = [...(saved.data.notices ?? []), ...(saved.data.timing_flags ?? []), ...(saved.data.field_warnings ?? [])];
       if (attention.length) {
         setNotices(attention);
         setSavedId(saved.data.transfer_id);
@@ -774,6 +779,17 @@ export default function TransferFormPage() {
                 <option value="Recheck">Recheck</option>
               </Select>
             </div>
+            {form.pc1_result === "Pregnant" && (
+              <div className="space-y-2">
+                <Label htmlFor="fetal_sexing">Fetal sex</Label>
+                <Select id="fetal_sexing" value={form.fetal_sexing} onChange={set("fetal_sexing")}>
+                  <option value="">Not recorded</option>
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                  <option value="Not determined">Not determined</option>
+                </Select>
+              </div>
+            )}
           </CardContent>
         </Card>
 

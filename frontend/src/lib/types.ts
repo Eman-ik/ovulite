@@ -275,6 +275,8 @@ export interface ETTransferDetail extends ETTransfer {
   open_questions?: number;
   /** Timing that cannot be right (SRS FR3.14), worded by the server: flagged, never refused. */
   timing_flags?: string[];
+  /** Warnings from what is recorded (SRS FR4.16, FR4.17, FR4.22, FR4.25): never refused, never stored. */
+  field_warnings?: string[];
   donor_tag?: string | null;
   donor_breed?: string | null;
   sire_name?: string | null;
@@ -824,6 +826,11 @@ export interface CalvingRecord {
   gestation_days: number | null;
   assisted: boolean | null;
   notes: string | null;
+  /** SRS FR4.26 (migration 049): 1 single, 2 twins, null when not recorded; the second calf only for twins. */
+  calf_count?: 1 | 2 | null;
+  second_calf_sex?: "Male" | "Female" | "Unknown" | null;
+  second_calf_outcome?: "Live Birth" | "Stillbirth" | null;
+  second_calf_weight_kg?: string | number | null;
 }
 
 export interface TransferOutcomeChain {

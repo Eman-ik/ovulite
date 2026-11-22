@@ -150,7 +150,8 @@ SETTINGS: tuple[Setting, ...] = (
             note="The installed grader (option A, two answers) uses 0.60 from its own test (DEC-112) unless the "
                  "setting gives another line above 0.5; 0.45 was proposed for a model that gives grades. Empty "
                  "where no grader is installed"),
-    Setting("Synchrony margin", "FR4.16", "1 day", NOT_USED, "—", note="Synchrony matching (FR4.16) is not built"),
+    Setting("Synchrony margin", "FR4.16", "1 day", RELEASE, "app/services/field_checks.py SYNCHRONY_MARGIN_DAYS",
+            lambda: __import__("app.services.field_checks", fromlist=["x"]).SYNCHRONY_MARGIN_DAYS),
     Setting("Expected PC1 window", "FR4.22", "25 to 60 days after transfer", RELEASE,
             "app/services/worklist.py FIRST_CHECK_FROM, FIRST_CHECK_UNTIL",
             lambda: [__import__("app.services.worklist", fromlist=["x"]).FIRST_CHECK_FROM,

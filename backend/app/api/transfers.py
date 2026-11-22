@@ -32,7 +32,7 @@ from app.schemas.et_transfer import (
     ETTransferResponse,
     ETTransferUpdate,
 )
-from app.services import case_search, field_rules, lab_timing, protocol_rules
+from app.services import case_search, field_checks, field_rules, lab_timing, protocol_rules
 from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
 from app.services.embryo_bank import check_transferable, link_thaw, released_status
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -117,6 +117,7 @@ def _build_detail(t: ETTransfer, open_questions: int = 0) -> dict:
     d = {c.name: getattr(t, c.name) for c in t.__table__.columns}
     d["data_issues"] = _data_issues(d)
     d["timing_flags"] = lab_timing.transfer_flags(t)  # FR3.14: flagged, never refused
+    d["field_warnings"] = field_checks.transfer_warnings(t)  # FR4.16, FR4.17, FR4.22, FR4.25: warned, never refused
     d["open_questions"] = open_questions
     d["pc1_result"] = _clean_pregnancy_result(t.pc1_result)
     d["donor_tag"] = t.embryo.donor.tag_id if t.embryo and t.embryo.donor else None
@@ -333,6 +334,7 @@ def create_transfer(
     # embryo goes to its own recipient only, and the plan this transfer carries out is closed with it.
     override = field_rules.check_override(db, payload.recipient_id, current_user.organization_id, payload.et_date,
                                           override_reason)
+    override = field_checks.no_cl_override(payload.cl_measure_mm, override_reason) or override  # FR4.17: no CL
     plan = field_rules.check_plans(db, payload.embryo_id, payload.recipient_id, current_user.organization_id)
     # FR4.27: on natural heat, the observed estrus date; the heat day follows from it.
     heat = protocol_rules.transfer_heat(db, payload.protocol_id, payload.et_date, payload.estrus_date,
@@ -350,6 +352,7 @@ def create_transfer(
     db.refresh(transfer)
     transfer.notices = [notice] if notice else []
     transfer.timing_flags = lab_timing.transfer_flags(transfer)  # FR3.14: saved, and flagged
+    transfer.field_warnings = field_checks.transfer_warnings(transfer)
     return transfer
 
 
@@ -407,6 +410,8 @@ def update_transfer(
     if new_recipient != t.recipient_id or combined.get("et_date") != t.et_date:
         override = field_rules.check_override(db, new_recipient, current_user.organization_id, combined.get("et_date"),
                                               override_reason)
+    if "cl_measure_mm" in sent and sent["cl_measure_mm"] != t.cl_measure_mm:  # FR4.17: a CL size changed to none
+        override = field_checks.no_cl_override(sent["cl_measure_mm"], override_reason) or override
     plan = None
     if new_embryo != old_embryo or new_recipient != t.recipient_id:
         plan = field_rules.check_plans(db, new_embryo, new_recipient, current_user.organization_id)
@@ -433,6 +438,7 @@ def update_transfer(
     db.refresh(t)
     t.notices = [notice] if notice else []
     t.timing_flags = lab_timing.transfer_flags(t)  # FR3.14: saved, and flagged
+    t.field_warnings = field_checks.transfer_warnings(t)
     return t
 
 

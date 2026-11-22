@@ -9,7 +9,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator, ConfigDict
+from pydantic import BaseModel, Field, field_validator, model_validator, ConfigDict
 
 from app.services.record_dates import check_record_date
 
@@ -143,12 +143,18 @@ class CalvingRecordFields(BaseModel):
     gestation_days: Optional[int] = None
     assisted: Optional[bool] = None
     notes: Optional[str] = None
+    # SRS FR4.26 (migration 049): single or twins; the second calf's own sex, outcome and weight, only for twins.
+    calf_count: Optional[Literal[1, 2]] = None
+    second_calf_sex: Optional[CalfSex] = None
+    second_calf_outcome: Optional[Literal["Live Birth", "Stillbirth"]] = None
+    second_calf_weight_kg: Optional[Decimal] = None
 
 
 class CalvingRecordBase(CalvingRecordFields):
     """Input rules for a calving that is recorded."""
 
     calf_weight_kg: Optional[Decimal] = Field(default=None, ge=0, le=120)
+    second_calf_weight_kg: Optional[Decimal] = Field(default=None, ge=0, le=120)
     gestation_days: Optional[int] = Field(default=None, ge=150, le=330)
 
     recorded_as: Optional[str] = Field(default=None, max_length=200)
@@ -157,6 +163,16 @@ class CalvingRecordBase(CalvingRecordFields):
     @classmethod
     def validate_calving_date(cls, v: Optional[date]) -> Optional[date]:
         return check_record_date(v, "Calving date") if v is not None else v  # SRS FR4.28
+
+    @model_validator(mode="after")
+    def check_calves(self):
+        # SRS FR4.26: an abortion is a pregnancy loss, with no calves; a second calf only with twins.
+        second = (self.second_calf_sex, self.second_calf_outcome, self.second_calf_weight_kg)
+        if self.outcome == "Abortion" and (self.calf_count is not None or any(v is not None for v in second)):
+            raise ValueError("An abortion is recorded as a pregnancy loss, with no calves")
+        if self.calf_count != 2 and any(v is not None for v in second):
+            raise ValueError("A second calf is recorded only with twins (calf_count 2)")
+        return self
 
 
 class CalvingRecordCreate(CalvingRecordBase):
@@ -173,6 +189,10 @@ class CalvingRecordUpdate(BaseModel):
     gestation_days: Optional[int] = Field(default=None, ge=150, le=330)
     assisted: Optional[bool] = None
     notes: Optional[str] = None
+    calf_count: Optional[Literal[1, 2]] = None
+    second_calf_sex: Optional[CalfSex] = None
+    second_calf_outcome: Optional[Literal["Live Birth", "Stillbirth"]] = None
+    second_calf_weight_kg: Optional[Decimal] = Field(default=None, ge=0, le=120)
 
     @field_validator("calving_date")
     @classmethod

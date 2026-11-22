@@ -18,6 +18,7 @@ import type { ETTransferDetail, TransferOutcomeChain } from "@/lib/types";
 import { buildCheckRows, checkColumns, daysBetween, type CheckRow } from "@/features/pregnancy/checks";
 import { etLabel } from "@/lib/etNumber";
 import { ReportedFigures } from "./ReportedFigures";
+import { TransferCalving } from "./TransferCalving";
 
 /**
  * One transfer with its embryo, recipient, staff, every pregnancy check and
@@ -128,6 +129,7 @@ export default function TransferDetailPage() {
   }));
   const dataIssues = t?.data_issues ?? [];
   const timingFlags = t?.timing_flags ?? [];
+  const fieldWarnings = t?.field_warnings ?? [];
 
   return (
     <div className="space-y-5">
@@ -189,6 +191,18 @@ export default function TransferDetailPage() {
             <p>The timing of this record cannot be right (SRS FR3.14). It is kept as entered; correct the record that is wrong.</p>
             <ul className="mt-1 list-disc pl-5">
               {timingFlags.map((flag) => <li key={flag}>{flag}</li>)}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {fieldWarnings.length > 0 && (
+        <div role="status" data-flag="transfer-field" className="flex items-start gap-2 rounded-2xl border border-[#e8d3a0] bg-[#fbf3e0] px-4 py-3 text-sm text-[#5c440d]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#7a5a12]" aria-hidden />
+          <div>
+            <p>What is recorded on this transfer disagrees with itself. It is kept as entered; check the record.</p>
+            <ul className="mt-1 list-disc pl-5">
+              {fieldWarnings.map((w) => <li key={w}>{w}</li>)}
             </ul>
           </div>
         </div>
@@ -274,11 +288,9 @@ export default function TransferDetailPage() {
 
       <Panel title="Pregnancy follow-up" description="Every check, in order. A later loss is listed beside an earlier positive result, never in place of it.">
         <DataTable caption="Pregnancy checks" rows={checks} loading={chain.loading && !chain.data} columns={checkColumns(["transfer"])} rowKey={(r) => r.key} searchable={false} initialSort={{ key: "date", dir: "asc" }} emptyTitle="No pregnancy check recorded" />
-        {chain.data?.calving && (
-          <p className="mt-3 text-sm text-[var(--foreground)]">
-            Calving: <strong>{chain.data.calving.outcome}</strong> {chain.data.calving.calving_date ? <>on {fmtDate(chain.data.calving.calving_date)}</> : <>, date not recorded{chain.data.calving.recorded_as ? ` (written "${chain.data.calving.recorded_as}")` : ""}</>}
-            {chain.data.calving.calf_sex ? ` · ${chain.data.calving.calf_sex}` : ""}
-          </p>
+        {chain.data && (
+          <TransferCalving transferId={tid} calving={chain.data.calving} canWrite={canWrite && everPositive}
+            onSaved={() => { chain.reload(); timeline.reload(); }} />
         )}
       </Panel>
 

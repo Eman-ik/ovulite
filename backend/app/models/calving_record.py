@@ -20,6 +20,7 @@ from sqlalchemy import (
     Date,
     ForeignKey,
     Numeric,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -58,6 +59,11 @@ class CalvingRecord(OrganizationScopedMixin, VersionedMixin, Base):
     calf_weight_kg: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 2))
     gestation_days: Mapped[Optional[int]] = mapped_column()
     assisted: Mapped[Optional[bool]] = mapped_column()
+    # SRS FR4.26 (migration 049): single (1) or twins (2), empty when not recorded; a second calf only with twins.
+    calf_count: Mapped[Optional[int]] = mapped_column(SmallInteger)
+    second_calf_sex: Mapped[Optional[str]] = mapped_column(String(10))
+    second_calf_outcome: Mapped[Optional[str]] = mapped_column(String(20))
+    second_calf_weight_kg: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 2))
     notes: Mapped[Optional[str]] = mapped_column(Text)
 
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -75,10 +81,16 @@ class CalvingRecord(OrganizationScopedMixin, VersionedMixin, Base):
             name="ck_calving_records_calf_sex",
         ),
         # A transfer produces at most one calving event. Twins are recorded on
-        # the single row (notes/weight); a second row would double-count the
-        # transfer in every rate that uses this table as a denominator.
+        # the single row (calf_count 2 and the second calf's columns, migration 049); a
+        # second row would double-count the transfer in every rate that uses this table.
         UniqueConstraint("transfer_id", name="uq_calving_records_transfer"),
         CheckConstraint("date_basis IN ('recorded', 'not_recorded')", name="ck_calving_records_date_basis"),
+        CheckConstraint("calf_count IN (1, 2)", name="ck_calving_records_calf_count"),
+        CheckConstraint("second_calf_sex IN ('Male', 'Female', 'Unknown')", name="ck_calving_records_second_calf_sex"),
+        CheckConstraint("second_calf_outcome IN ('Live Birth', 'Stillbirth')",
+                        name="ck_calving_records_second_calf_outcome"),
+        CheckConstraint("CASE WHEN calf_count = 2 THEN TRUE ELSE second_calf_sex IS NULL AND second_calf_outcome IS NULL "
+                        "AND second_calf_weight_kg IS NULL END", name="ck_calving_records_second_calf_twins"),
         CheckConstraint("(calving_date IS NOT NULL) = (date_basis = 'recorded')",
                         name="ck_calving_records_date_matches_basis"),
     )

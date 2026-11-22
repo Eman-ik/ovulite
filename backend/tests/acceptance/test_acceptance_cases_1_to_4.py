@@ -96,12 +96,14 @@ class TestAT2CLValidation:
         assert "transfer_id" in data
 
     def test_valid_cl_minimum(self, client: TestClient, auth_headers: dict):
-        response = client.post(
-            "/transfers/",
-            json={"et_date": "2026-03-01", "cl_measure_mm": 0, "recipient_id": _recipient_id(client, auth_headers),
-                  "et_number": next_et_number()},
-            headers=auth_headers,
-        )
+        # 0 is within the range. Since Phase 7a it means no CL, which makes the recipient ineligible (SRS FR4.17):
+        # the save asks for the reason the transfer goes ahead (FR4.18's override), and is never a range error.
+        body = {"et_date": "2026-03-01", "cl_measure_mm": 0, "recipient_id": _recipient_id(client, auth_headers),
+                "et_number": next_et_number()}
+        asked = client.post("/transfers/", json=body, headers=auth_headers)
+        assert asked.status_code == 422 and asked.json()["detail"]["code"] == "eligibility_override_required", asked.text
+        response = client.post("/transfers/", json=body, headers=auth_headers,
+                               params={"override_reason": "Owner asked to go ahead"})
         assert response.status_code == 201, response.text
 
     def test_valid_cl_maximum(self, client: TestClient, auth_headers: dict):

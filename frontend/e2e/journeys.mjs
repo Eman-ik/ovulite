@@ -885,6 +885,36 @@ check("records an insemination's calving with its days from the insemination, ne
 const calvFreed = await api("POST", "/transfers/", { et_number: Number(uniqueEt()), et_date: calvDay(0), recipient_id: calvCow.data?.recipient_id });
 check("the calving frees the cow for a transfer (FR4.35)", calvFreed.status === 201, `${calvFreed.status} ${JSON.stringify(calvFreed.data).slice(0, 160)}`);
 await shot("5b2_vet_insemination_calving");
+// SRS FR4.17, FR4.25, FR4.26 (Phase 7a, migration 049): a transfer's warnings, fetal sex on a Pregnant result, twins.
+const twinCow = await api("POST", "/recipients/", { tag_id: `JOURNEY-TWIN-${uniqueEt()}` });
+const twin = await api("POST", "/transfers/", { et_number: Number(uniqueEt()), et_date: calvDay(285),
+  recipient_id: twinCow.data?.recipient_id, cl_side: "Right", transfer_side: "Left", pc1_date: calvDay(250),
+  pc1_result: "Pregnant", fetal_sexing: "Female" });
+await open(`/transfers/${twin.data?.transfer_id}`, /Record the calving or loss/);
+const fieldText = () => evaluate(`document.querySelector('[data-flag="transfer-field"]')?.textContent ?? ""`);
+check("warns that the embryo went to the side opposite the CL, and saves it (FR4.17)",
+  twin.status === 201 && /CL is on the right side/.test(await fieldText()), `${twin.status} ${await fieldText()}`);
+await setValue(byId("tcalv_outcome"), "Live Birth");
+await setValue(byId("tcalv_date"), calvDay(2));
+await until(async () => await evaluate(`!!${byId("tcalv_count")}`), 5000);
+await setValue(byId("tcalv_count"), "2");
+await until(async () => await evaluate(`!!${byId("tcalv_second_sex")}`), 5000);
+await setValue(byId("tcalv_sex"), "Female");
+await setValue(byId("tcalv_second_outcome"), "Stillbirth");
+await setValue(byId("tcalv_second_sex"), "Male");
+await setValue(byId("tcalv_assisted"), "yes");
+await until(async () => await evaluate(`!${byId("tcalvSaveBtn")}.disabled`), 5000);
+await evaluate(`${byId("tcalvSaveBtn")}.click(); true`);
+const twinText = () => evaluate(`document.querySelector("[data-transfer-calving]")?.textContent ?? ""`);
+check("records twins at calving, each calf as recorded, and a difficult birth (FR4.26)",
+  await until(async () => /Twins/.test(await twinText()) && /Second calf: male, stillbirth/.test(await twinText())
+    && /Difficult birth \(assisted\)/.test(await twinText()), 10000),
+  await twinText());
+await shot("5b3_vet_transfer_twins");
+await open(`/transfers/${twin.data?.transfer_id}/edit`, /1st PC Result/);
+check("offers fetal sex beside a Pregnant first check, as recorded (FR4.25)",
+  await until(async () => (await evaluate(`${byId("fetal_sexing")}?.value ?? ""`)) === "Female", 10000),
+  await evaluate(`${byId("fetal_sexing")}?.value ?? "no field"`));
 
 // Field rules (SRS FR4.18, FR4.19, FR4.29; migration 035; DEC-107 step 11). The day as the server counts it (local).
 const fieldDay = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);

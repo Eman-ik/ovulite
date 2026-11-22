@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The record of every decision that shapes Ovulite: what was decided, when, by whom, and where it is written. |
-| **Version** | 1.64, 23 November 2026 |
+| **Version** | 1.65, 23 November 2026 |
 | **Changes** | A new decision is added here first, then written into every document it affects, following [Changing the documentation](README.md#changing-the-documentation). A decision is never deleted: when it is replaced, it is marked *Superseded* and points to the decision that replaced it. |
 
 Decisions are by **Inshal Zafar** unless the row says otherwise. The shared repository is owned by **Eman Malik**;
@@ -165,6 +165,7 @@ requirement by requirement.
 | DEC-135 | 2026-11-22 | **The demo on release 0.9.0** (Inshal Zafar: the demo gets everything, DEC-133). After Phase 4f was committed, the 0.8.0 demo was backed up (`backups\demo\2026-11-22_183806`), rebuilt on the new code, migrated to 048 and rehearsed, 40 of 40; its clean backup is `backups\demo\2026-11-22_183949` |
 | DEC-136 | 2026-11-22 | **Phase 6: training rows from the database, the laboratory's own QC** (proposed, §8). Training rows come from the database through the data layer (voided records left out) and are written to a file outside git; nothing is trained or installed without the owner (DEC-112), and a model to serve is named by OVULITE_PREDICTION_MODEL so a candidate folder is never served by accident. The laboratory's rates are judged like the transfers': only a whole 95% interval off the laboratory's own rate is higher or lower, fewer than 10 records is too few cases, and a rate no record allows is said, never 0 |
 | DEC-137 | 2026-11-23 | **The demo on release 0.10.0** (Inshal Zafar: "update demo then go ahead"). With Phases 5a to 6 (confirmations, required marks, the literature notice, module boundaries, the laboratory's QC): the 0.9.0 demo backed up (`backups\demo\2026-11-23_003340`), rebuilt, rehearsed 40 of 40; its clean backup is `backups\demo\2026-11-23_003521` |
+| DEC-138 | 2026-11-23 | **Phase 7a: the transfer's warnings and twins at calving** (proposed, §8). Synchrony (FR4.16), the side against the CL (FR4.17), the first check's day (FR4.22) and fetal sex against the semen's sorted sex (FR4.25) are warnings worked out on every read, never refused or stored, like the laboratory's timing flags (FR3.14). The embryo's age counts from its IVF to the transfer, or to its freezing for a frozen embryo; the recipient's day is the heat day, or the days since her observed estrus. A recipient with no CL (size 0) takes the transfer only with FR4.18's override reason. Fetal sex only on a Pregnant result. Twins: `calf_count` and a second calf's sex, outcome and weight (migration 049); an abortion has no calves |
 
 ## 7. User interface and design
 

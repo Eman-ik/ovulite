@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.15 |
-| **Date** | 22 November 2026 |
+| **Version** | 2.16 |
+| **Date** | 23 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -35,6 +35,7 @@
 | **2.13** | **20 November 2026** | MAINT-8 is built (DEC-124): Appendix F says who changes each value (a release, a deployment setting, or not used yet), and its opening no longer says an administrator changes values on screen, which nothing offers. No requirement changes. |
 | **2.14** | **21 November 2026** | Phase 4b (DEC-131): Appendix F's import file limits are used (20 MB and 20,000 rows, changed by a release), and Appendix F gains the image archive limit (250 MB as uploaded and 1 GB expanded, each image within the image upload limit; proposed) for SEC-8. |
 | **2.15** | **22 November 2026** | Phase 4c to 4e (DEC-132): Appendix F gains "Prediction model served" (FR5.3: the latest complete model artifact unless a deployment setting names the approved version), and the grading low-confidence threshold becomes a deployment setting (FR6.4; the installed two-answer grader keeps 0.60 from its own test). No requirement's wording changes |
+| **2.16** | **23 November 2026** | Phase 7a (DEC-138): Appendix F's synchrony margin (1 day, FR4.16) is used, changed by a release |
 
 ---
 
@@ -1783,7 +1784,7 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | New outcomes before another retrain request | 20 | FR5.15 | Not used yet |
 | Prediction model served | The latest complete model artifact | FR5.3 | A deployment setting |
 | Grading low-confidence threshold | 0.45 (the installed two-answer grader uses 0.60 from its own test, DEC-112) | FR6.4 | A deployment setting |
-| Synchrony margin | 1 day | FR4.16 | Not used yet |
+| Synchrony margin | 1 day | FR4.16 | A release |
 | Expected PC1 window | 25 to 60 days after transfer | FR4.22 | A release |
 | Unresolved recheck overdue after | 21 days | FR4.21 | A release |
 | Stale embryo reservation after | 2 days | FR4.19 | A release |
