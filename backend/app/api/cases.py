@@ -15,7 +15,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, joinedload
 
-from app.api.transfers import _clean_pregnancy_result
+from app.services.pregnancy_results import normalize_pregnancy_result as _clean_pregnancy_result
 from app.auth.dependencies import get_current_user
 from app.database import get_db
 from app.models.embryo import Embryo

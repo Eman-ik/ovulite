@@ -143,3 +143,17 @@ def follow_outcome(db, transfer, before: Optional[str], reason: Optional[str], u
         prediction.actual_outcome_recorded_at = datetime.now(timezone.utc)
         changed += 1
     return changed
+
+
+def correction_rows(db, query) -> list[dict]:
+    """The corrections a query selects, newest first, with who made each (moved from api/corrections.py, Phase 5b)."""
+    from app.models.record_correction import RecordCorrection
+    from app.models.user import User
+
+    rows = query.order_by(RecordCorrection.corrected_at.desc(), RecordCorrection.correction_id.desc()).limit(200).all()
+    names = dict(db.query(User.user_id, User.username).filter(
+        User.user_id.in_({row.corrected_by_user_id for row in rows if row.corrected_by_user_id})).all()) if rows else {}
+    return [{"correction_id": row.correction_id, "record_type": row.record_type, "record_id": row.record_id,
+             "transfer_id": row.transfer_id, "field": row.field, "old_value": row.old_value, "new_value": row.new_value,
+             "reason": row.reason, "corrected_by": names.get(row.corrected_by_user_id),
+             "corrected_at": row.corrected_at} for row in rows]

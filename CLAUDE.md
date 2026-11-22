@@ -101,6 +101,10 @@ entry to `.claude/launch.json` and use the preview tooling.
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
 
+- **Module boundaries (MAINT-1, Phase 5b):** a router never imports another router, and services, models, schemas,
+  auth and middleware never import a router: what two modules share goes in a service
+  (`transfer_labels.et_label`, `export_render.safe_cell`, `qc_alerts.current_alerts`, ...). A feature uses another
+  only through the pieces in `SHARED` (`tests/regression/test_module_boundaries.py`).
 - **Usability checks (USE-1, 2, 3, 6, 9, 10, 11; Phase 5a):** `npm run check:usability` (CI) fails on a removal
   or approval that does not ask first (use `lib/confirmAction.ts`), a required field with no mark, a screen that
   writes and shows no failure, a colour-only status dot, overstated certainty, the wrong term, or a limitation

@@ -1,6 +1,5 @@
 """Authentication API endpoints — login, register, seed, me."""
 
-import hashlib
 import logging
 import os
 import secrets
@@ -17,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, is_revoked, oauth2_scheme, require_live_session
 from app.auth.password_policy import password_problem
+from app.auth.security import invitation_token_digest
 from app.auth.security import (
     ENVIRONMENT,
     REFRESH_TOKEN_EXPIRE_DAYS,
@@ -716,10 +716,6 @@ def google_login_mock(request: Request, response: Response, db: Session = Depend
 # Invitations (SRS FR1.19, PLAN step 2.5). An administrator invites a member of staff (/organizations/{id}/invitations);
 # the link carries a random token that is shown once and stored only as its SHA-256 digest, so a copy of the database
 # cannot be used to accept an invitation. These two endpoints need no sign-in: the invited person has no account yet.
-
-
-def invitation_token_digest(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def _open_invitation(db: Session, request: Request, token: str) -> OrganizationInvitation:

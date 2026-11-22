@@ -124,3 +124,32 @@ def resolve(db: Session, user: User, alert_id: int, resolution: str) -> Anomaly:
         RESOLVED, user.user_id, datetime.now(timezone.utc), text)
     db.flush()
     return row
+
+
+def normalize(raw: dict, default_metric: str | None = None) -> dict:
+    """Normalize legacy/raw chart alerts into QCAlert-compatible shape."""
+    metric_name = raw.get("metric") or default_metric or "unknown_metric"
+    alert_type = raw.get("alert_type") or raw.get("type") or "chart_alert"
+
+    # Backfill fields required by QCAlert from control-chart artifacts.
+    return {
+        "alert_type": alert_type,
+        "entity_type": raw.get("entity_type") or "system_metric",
+        "entity_id": str(raw.get("entity_id") or metric_name),
+        "severity": raw.get("severity") or "warning",
+        "metric": metric_name,
+        "metric_value": raw.get("metric_value", raw.get("value")),
+        "baseline_value": raw.get("baseline_value", raw.get("target")),
+        "description": raw.get("description")
+        or f"{alert_type} detected for {metric_name}",
+        "period": raw.get("period"),
+        "timestamp": raw.get("timestamp"),
+    }
+
+
+def current_alerts(db: Session, organization_id: int) -> list[dict]:
+    """The latest QC run's alerts for the organization, normalised as the QC page lists them (Phase 5b: shared by the QC
+    routes and the role homes, which reached into the router before)."""
+    from app.services.qc_data import run_organization_qc
+
+    return [normalize(a) for a in run_organization_qc(db, organization_id)["alerts"] if isinstance(a, dict)]

@@ -128,7 +128,7 @@ def events(db: Session, transfer: ETTransfer, org_id: int, metadata=None) -> lis
 
 
 def flags(db: Session, transfer_id: int, org_id: int) -> list[dict]:
-    from app.api.review_flags import KIND_TEXT
+    from app.services.review_flags import KIND_TEXT
 
     rows = (db.query(ReviewFlag).filter(ReviewFlag.transfer_id == transfer_id, ReviewFlag.organization_id == org_id)
             .order_by(ReviewFlag.status == "Closed", ReviewFlag.flag_id).all())

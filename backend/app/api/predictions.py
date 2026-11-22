@@ -106,7 +106,7 @@ def predict_pregnancy(
         found = inputs_from_transfer(db, input_data.transfer_id, current_user.organization_id)
         if found is None:
             raise HTTPException(status_code=422, detail="transfer_id does not identify a record in your organization")
-        from app.api.transfers import et_label
+        from app.services.transfer_labels import et_label
 
         transfer_label = et_label(found[0])
         # Made after the outcome was recorded: kept, marked retrospective, never counted (FR5.20).
@@ -237,7 +237,7 @@ def transfer_inputs(
     found = inputs_from_transfer(db, transfer_id, current_user.organization_id)
     if found is None:
         raise HTTPException(status_code=404, detail="Transfer not found")
-    from app.api.transfers import et_label
+    from app.services.transfer_labels import et_label
 
     transfer, inputs = found
     return TransferPredictionInputs(

@@ -27,7 +27,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.api.transfers import _clean_pregnancy_result, et_label
+from app.services.pregnancy_results import normalize_pregnancy_result as _clean_pregnancy_result
+from app.services.transfer_labels import et_label
 from app.services import outcome_counts
 from app.auth.dependencies import ANALYTICS_ROLES, canonical_role, get_current_user, require_role
 from app.database import get_db

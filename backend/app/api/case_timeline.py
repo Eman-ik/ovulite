@@ -10,7 +10,7 @@ from app.models.intake_batch import IntakeBatch, TransferProvenance
 from app.models.user import User
 from app.models.case_metadata import CaseMetadata, CaseAudit
 from app.models.record_correction import RecordCorrection
-from app.api.corrections import correction_rows
+from app.services.corrections import correction_rows
 from app.services import case_history
 
 router = APIRouter()

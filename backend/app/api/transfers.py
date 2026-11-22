@@ -36,6 +36,7 @@ from app.services import case_search, field_rules, lab_timing, protocol_rules
 from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
 from app.services.embryo_bank import check_transferable, link_thaw, released_status
 from app.services.versions import EXPECTED_VERSION, check_version
+from app.services.transfer_labels import et_label  # noqa: F401  (kept importable from here)
 from app.services.pregnancy_results import normalize_pregnancy_result
 from app.services.voiding import INCLUDE_VOIDED, VOID_REASON, refuse_while_used, void, voided_view
 
@@ -81,14 +82,6 @@ def _audit_snapshot(db, transfer, user, action, reason=None):
     db.add(CaseAudit(transfer_id=transfer.transfer_id, organization_id=user.organization_id, action=action, actor=user.username,
         details={"version": metadata.version, "before": previous, "after": data, "source_type": metadata.source_type,
                  **({"reason": reason} if reason else {})}))
-
-
-def et_label(t: ETTransfer) -> str:
-    """How a person refers to a transfer: its register ET number, not transfer_id (the database key).
-
-    The two differ for imported records (ET 278 is transfer_id 1209). Matches etLabel() in the frontend.
-    """
-    return f"ET {t.et_number}" if t.et_number is not None else f"Transfer record {t.transfer_id} (no ET number)"
 
 
 def _clean_pregnancy_result(value: str | None) -> str | None:

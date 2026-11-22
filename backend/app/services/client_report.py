@@ -231,7 +231,7 @@ def _progress_line(p: dict) -> str:
 def as_csv(report: dict) -> str:
     """The records as rows; the report's scope, progress, embryos and definitions on lines beginning "#" (FR10.7).
     Read it with pandas.read_csv(path, comment="#")."""
-    from app.api.reports import _plain, safe_cell
+    from app.services.export_render import _plain, safe_cell
 
     head = [f"Ovulite client report: {report['scope']}",
             f"As of {report['as_of']}; produced by {report['produced_by']}",

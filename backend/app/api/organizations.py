@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.api.auth import invitation_token_digest
+from app.auth.security import invitation_token_digest
 from app.auth.dependencies import canonical_role, get_current_organization, get_current_user, require_role
 from app.database import get_db
 from app.models.audit_event import INVITATION_CANCELLED, INVITATION_CREATED

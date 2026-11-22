@@ -72,3 +72,23 @@ def as_pdf(title: str, description: list[str], rows: list[dict]) -> bytes:
         story.append(table)
     doc.build(story)
     return out.getvalue()
+
+
+import re  # noqa: E402
+
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def safe_cell(value):
+    """A text value a spreadsheet would run as a formula, made plain text with a leading apostrophe (FR10.11).
+
+    Numbers are left alone: -3 is a number to a spreadsheet, not a formula.
+    """
+    if isinstance(value, str) and value.startswith(FORMULA_START):
+        return "'" + value
+    return value
+
+
+def _plain(text: str) -> str:
+    """A description line that a spreadsheet cannot split into cells or read as a formula."""
+    return re.sub(r'[,"\r\n]+', " ", text).strip()

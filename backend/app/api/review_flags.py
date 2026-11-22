@@ -19,22 +19,7 @@ from app.services import review_flags
 
 router = APIRouter()
 
-# Plain words for the import's kinds of question.
-KIND_TEXT = {
-    "pc1_pregnant_pc2_open": "Pregnant at PC1, not pregnant at PC2",
-    "client_report_differs": "The client's report differs from the register",
-    "ambiguous_client": "Which client is meant is unclear",
-    "recorded_differently": "Recorded differently in two places",
-    "abort_date_not_in_register": "An abort in the treatment log, not in the register",
-    "embryo_stage_two_values": "Two embryo stages recorded",
-    # SRS FR2.48 (Phase 4b): the import's questions on other records.
-    "possible_duplicate_sire": "This sire may be the same bull as another",
-    "donor_code_not_one_to_one": "The register's donor code pairs with more than one tag",
-    "client_report_unmatched": "A client report line matches no transfer",
-    "treatment_cycle_unlinked": "A treatment cycle marked transferred links to no transfer, or to two",
-    "lab_sheets_disagree": "Two lab sheets give different counts for one session",
-    "breaks_entry_rule": "Imported as recorded, but breaks a rule a new record must meet",
-}
+from app.services.review_flags import KIND_TEXT  # noqa: E402  (moved there, Phase 5b)
 
 
 class FlagAnswer(BaseModel):

@@ -19,7 +19,6 @@ column of every dataset is a number, so no data line starts with "#".
 import base64
 import csv
 import io
-import re
 from datetime import date, datetime, timezone
 
 from typing import Literal
@@ -29,7 +28,7 @@ from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session, joinedload
 
-from app.api.transfers import _clean_pregnancy_result
+from app.services.pregnancy_results import normalize_pregnancy_result as _clean_pregnancy_result
 from app.auth.dependencies import ADMIN_ROLES, EXPORT_ROLES, require_role
 from app.database import get_db
 from app.models.embryo import Embryo
@@ -39,6 +38,7 @@ from app.models.user import User
 from app.schemas.et_transfer import decimal_text
 from app.models.audit_event import EXPORT_PRODUCED
 from app.services import client_report, export_render, report_archive
+from app.services.export_render import FORMULA_START, _plain, safe_cell  # noqa: F401
 from app.services.audit import record
 
 router = APIRouter()
@@ -50,22 +50,13 @@ DATASETS = {
 }
 
 
-FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
-def safe_cell(value):
-    """A text value a spreadsheet would run as a formula, made plain text with a leading apostrophe (FR10.11).
-
-    Numbers are left alone: -3 is a number to a spreadsheet, not a formula.
-    """
-    if isinstance(value, str) and value.startswith(FORMULA_START):
-        return "'" + value
-    return value
 
 
-def _plain(text: str) -> str:
-    """A description line that a spreadsheet cannot split into cells or read as a formula."""
-    return re.sub(r'[,"\r\n]+', " ", text).strip()
+
+
+
 
 
 def _description(dataset: str, rows: int, user: User, filters: str, notes: list[str]) -> list[str]:

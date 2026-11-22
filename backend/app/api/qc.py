@@ -69,27 +69,6 @@ def _organization_qc(db: Session, user: User, *, with_synthetic: bool = False, f
         raise HTTPException(503, "Quality control could not be computed; the details are in the server log")
 
 
-def _normalize_qc_alert(raw: dict, default_metric: str | None = None) -> dict:
-    """Normalize legacy/raw chart alerts into QCAlert-compatible shape."""
-    metric_name = raw.get("metric") or default_metric or "unknown_metric"
-    alert_type = raw.get("alert_type") or raw.get("type") or "chart_alert"
-
-    # Backfill fields required by QCAlert from control-chart artifacts.
-    return {
-        "alert_type": alert_type,
-        "entity_type": raw.get("entity_type") or "system_metric",
-        "entity_id": str(raw.get("entity_id") or metric_name),
-        "severity": raw.get("severity") or "warning",
-        "metric": metric_name,
-        "metric_value": raw.get("metric_value", raw.get("value")),
-        "baseline_value": raw.get("baseline_value", raw.get("target")),
-        "description": raw.get("description")
-        or f"{alert_type} detected for {metric_name}",
-        "period": raw.get("period"),
-        "timestamp": raw.get("timestamp"),
-    }
-
-
 @router.get("/anomalies", response_model=QCAlertsResponse)
 def get_anomalies(
     severity: str | None = Query(None, description="Filter by severity: info, warning, critical"),
@@ -129,7 +108,7 @@ def get_anomalies(
 
 
 def _current_alerts(db: Session, user: User) -> list[dict]:
-    return [_normalize_qc_alert(a) for a in _organization_qc(db, user)["alerts"] if isinstance(a, dict)]
+    return [qc_alerts.normalize(a) for a in _organization_qc(db, user)["alerts"] if isinstance(a, dict)]
 
 
 @router.post("/alerts", response_model=QCAlert, status_code=201)
@@ -186,7 +165,7 @@ def get_charts(
         ewma_points = [EWMAPoint(**p) for p in data.get("ewma", []) if isinstance(p, dict)]
         cusum_points = [CUSUMPoint(**p) for p in data.get("cusum", []) if isinstance(p, dict)]
         normalized_alerts = [
-            _normalize_qc_alert(a, default_metric=metric_name)
+            qc_alerts.normalize(a, default_metric=metric_name)
             for a in data.get("alerts", [])
             if isinstance(a, dict)
         ]

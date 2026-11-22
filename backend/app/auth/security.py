@@ -163,3 +163,9 @@ def verify_token(token: str, token_type: str = "access") -> dict[str, Any]:
     except JWTError:
         raise credentials_exception
 
+
+def invitation_token_digest(token: str) -> str:
+    """What is stored of an invitation's token: its SHA-256, never the token (moved from api/auth.py, Phase 5b)."""
+    import hashlib
+
+    return hashlib.sha256(token.encode()).hexdigest()

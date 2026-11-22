@@ -81,10 +81,9 @@ def _wilson(k: int, n: int, z: float = 1.96) -> tuple[Optional[float], Optional[
 
 def _qc_open(db: Session, user: User) -> dict:
     """Open lab QC alerts, as the QC page counts them (computed on the records; acted-on ones kept, migration 031)."""
-    from app.api.qc import _current_alerts
     from app.services import qc_alerts
     try:
-        alerts = qc_alerts.with_states(db, user.organization_id, _current_alerts(db, user))
+        alerts = qc_alerts.with_states(db, user.organization_id, qc_alerts.current_alerts(db, user.organization_id))
     except Exception:  # QC answers 503 on its own page; here the figure is simply not available
         logger.exception("QC alerts could not be computed for the home page")
         return _item("qc_alerts_open", "Lab QC alerts open", None, "/quality",

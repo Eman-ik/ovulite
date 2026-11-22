@@ -205,11 +205,11 @@ def test_fr7_11_the_researchers_home_gives_counts_and_a_valid_interval_only(clie
 
 
 def test_fr7_11_a_figure_that_cannot_be_computed_is_never_a_zero(client, auth_headers, monkeypatch):
-    import app.api.qc as qc
+    from app.services import qc_alerts  # the QC alert list lives there since Phase 5b (MAINT-1)
 
-    def broken(db, user):
+    def broken(db, organization_id):
         raise RuntimeError("QC failed")
 
-    monkeypatch.setattr(qc, "_current_alerts", broken)
+    monkeypatch.setattr(qc_alerts, "current_alerts", broken)
     item = _items(_home(client, auth_headers))["qc_alerts_open"]
     assert item["value"] is None and "could not be computed" in item["detail"]
