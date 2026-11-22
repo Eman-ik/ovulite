@@ -4,4 +4,4 @@ One place: the API's own description and `/health` read it, and `frontend/packag
 `tests/regression/test_version.py` checks. The git tag of a release is `v` + this value. Before 18 November the API
 said 0.1.0 in one place and 0.5.0 in another.
 """
-VERSION = "0.9.0"
+VERSION = "0.10.0"

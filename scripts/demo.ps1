@@ -15,7 +15,7 @@ others' DEMO_STAFF_PASSWORD. The app is at http://localhost:5174. The developmen
 be stopped first. The literature model (about 1.3 GB) downloads on the first `up` and survives a reset.
 
 `up` and `reset` build the images from the code checked out now, and the backend migrates the demo database to it
-when it starts: they need -Build, so that the demo as rehearsed (release 0.9.0, DEC-135) is never rebuilt by accident.
+when it starts: they need -Build, so that the demo as rehearsed (release 0.10.0, DEC-137) is never rebuilt by accident.
 `start` starts the containers already made, with their release and their time zone.
 
 A backup (SRS REL-6; DEC-107 step 17) is a pg_dump of the demo database, a copy of its uploads folder and a manifest:
