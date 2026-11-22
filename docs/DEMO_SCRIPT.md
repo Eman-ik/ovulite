@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.4, 21 November 2026 |
-| **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release `v0.7.0` (frozen, DEC-129). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
+| **Version** | 1.5, 22 November 2026 |
+| **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.8.0 (Phases 4a to 4e, DEC-133; release 0.7.0 before 22 November). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
 ---
@@ -12,11 +12,11 @@
 ## 1. Before the day
 
 1. **Close the development servers** (ports 8000 and 5174) and start Docker Desktop, then `scripts\demo.ps1 start`.
-   It starts the demo's containers as they were built (release 0.7.0, migration 044) and says the release; it
+   It starts the demo's containers as they were built (release 0.8.0, migration 047) and says the release; it
    refuses while another program holds either port. **Never `up` or `reset` before the demo:** both build the images
    from the code checked out now and migrate the demo database to it, so they refuse unless given `-Build`.
-2. **Start from a clean demo:** restore the freeze's backup, `scripts\demo.ps1 restore -From
-   backups\demo\2026-11-21_123832` (0.2 minutes): the demo as it was rehearsed, 36 of 36.
+2. **Start from a clean demo:** restore its clean backup, `scripts\demo.ps1 restore -From
+   backups\demo\2026-11-22_135326` (0.2 minutes): the demo at 0.8.0 as it was rehearsed, 40 of 40.
 3. **Take a backup:** `scripts\demo.ps1 backup`. It writes `backups\demo\<time>\`: the database dump, the uploads
    folder (the graded images, kept since Phase 2 step 28) and a manifest (when, which commit, the migration, the dump's
    SHA-256, the rows in 18 tables).
@@ -92,7 +92,11 @@ Open `http://localhost:5174`, then **Our results**.
    images (Rocha 2017), 61 of 72 right on images it had never seen (85%, 95% range 74.7 to 91.2%), against 59.7% for
    always answering "usable". Upload an image; the answer sits beside the embryologist's own grade, which it never
    changes.
-5. **Frozen bank:** tanks, canisters and straws; one embryo per straw; a thaw is recorded once.
+5. **Frozen bank:** tanks, canisters and straws; one embryo per straw; a thaw is recorded once. **Record a frozen
+   embryo** asks where it came from: made here (IVF, from its batch), MOET, or brought in; nothing is assumed, and
+   one made here without its batch is refused (stages are not skipped).
+6. **IVF batches › New:** the semen type, then **Sorted to**: Female or Male for sexed semen, Not sorted for
+   conventional; the batch's page names it.
 - Do not say: that the grader grades embryos 1 to 3, or that it was tested on Ovulite's own images. Whether grades 1
   and 2 are both "usable" is still the vet team's question (OI-19).
 
@@ -107,9 +111,16 @@ Open `http://localhost:5174`, then **Our results**.
    experimental, with its band's thresholds said to be proposed. Inputs outside the training cases are named in words.
 4. **Pregnancy checks:** record the first check. The follow-up table lists it once.
 5. **The safety rule:** try another transfer to the same recipient: refused, because she is recorded pregnant.
+   A transfer dated before its embryo's OPU, IVF, freezing or thaw is refused too, naming both dates.
 6. **A recipient sold:** on another recipient's page, the **Status** panel: Sold or moved, today, the reason,
    **Record status**. The transfer form no longer offers her, and the server refuses a transfer to her from that day
    (FR2.27); her history keeps the change.
+7. **The transfer form** also keeps the side transferred to, location, difficulty and notes, and **Estimate
+   pregnancy chance (new tab)** before saving says that estimate is not linked and does not count.
+8. **Artificial Insemination:** a cycle's semen and **Sorted to**; on an inseminated cow, **Record the calving or
+   loss**: its days from the insemination are worked out, an undated one kept as written, and the cow is free for
+   a transfer again. A transfer checked Pregnant and then Open says **Pregnancy lost between checks**; the first
+   result stays.
 - Do not say: that the estimate helps decide a transfer. It does not, and every screen that shows it says so.
 
 ## 8. The researcher (`demo_research`)
@@ -117,6 +128,8 @@ Open `http://localhost:5174`, then **Our results**.
 1. **The programme's results:** each rate with its count and 95% interval; a group is coloured only when its whole
    interval sits above or below the programme's rate, and groups under 20 results are flagged.
 2. **Model performance:** the recorded test, and the statement that the model is experimental.
+   **Analytics** names the **PC1 pregnancy rate**, with the recheck, awaiting and lost-to-follow-up transfers
+   counted under it, never in it; a rate with nothing to count says "no data".
 3. **Literature:** ask "What evidence links progesterone to pregnancy after bovine embryo transfer?". The local model
    answers in about a minute on this laptop, each claim citing the papers' passages. The server, not the model, checks
    that each claim's words come from the passages it cites (FR9.12): when they do not, it shows the passages and says
@@ -139,7 +152,7 @@ can help. [STATUS.md](STATUS.md) lists every requirement.
 | "Network Error" on every page | The backend is starting or stopped: `scripts\demo.ps1 status`, then `start` |
 | A literature answer takes long | The local model needs about a minute on this laptop; it stops at 120 seconds and says so |
 | A record from the rehearsal is still there (ET 900000 or above, `REHEARSAL-…`, `DEMO-IMPORT-1`) | `scripts\demo.ps1 restore -From backups\demo\<time>` |
-| Anything else | `scripts\demo.ps1 restore` from the morning's backup, or the freeze's backup (`backups\demo\2026-11-21_123832`); never `reset` before the demo (it builds today's code) |
+| Anything else | `scripts\demo.ps1 restore` from the morning's backup, or the clean backup (`backups\demo\2026-11-22_135326`); never `reset` before the demo (it builds today's code). The demo at 0.7.0 is kept as `backups\demo\2026-11-22_135045` (its database at 044: it needs the 0.7.0 images) |
 
 ## 11. After the demo
 

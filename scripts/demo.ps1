@@ -15,7 +15,7 @@ others' DEMO_STAFF_PASSWORD. The app is at http://localhost:5174. The developmen
 be stopped first. The literature model (about 1.3 GB) downloads on the first `up` and survives a reset.
 
 `up` and `reset` build the images from the code checked out now, and the backend migrates the demo database to it
-when it starts: they need -Build, so that the frozen demo (release 0.7.0, DEC-129) is never rebuilt by accident.
+when it starts: they need -Build, so that the demo as rehearsed (release 0.8.0, DEC-133) is never rebuilt by accident.
 `start` starts the containers already made, with their release and their time zone.
 
 A backup (SRS REL-6; DEC-107 step 17) is a pg_dump of the demo database, a copy of its uploads folder and a manifest:
@@ -28,7 +28,7 @@ puts it back.
 param(
     [ValidateSet("start", "up", "reset", "down", "status", "backup", "restore")][string]$Action = "start",
     [string]$From,
-    # up and reset build from the code checked out now; without this switch they refuse (the demo is frozen).
+    # up and reset build from the code checked out now; without this switch they refuse (the demo stays as rehearsed).
     [switch]$Build
 )
 $ErrorActionPreference = "Stop"
@@ -232,7 +232,7 @@ switch ($Action) {
     "up" {
         if (-not $Build) {
             throw "up builds the images from the code checked out now and migrates the demo database to it. The demo " +
-                "is frozen: use scripts\demo.ps1 start. To build anyway: scripts\demo.ps1 up -Build"
+                "stays as it was rehearsed: use scripts\demo.ps1 start. To build anyway: scripts\demo.ps1 up -Build"
         }
         Assert-Docker
         Assert-PortsFree
@@ -245,7 +245,7 @@ switch ($Action) {
     }
     "reset" {
         if (-not $Build) {
-            throw "reset wipes the demo and builds it again from the code checked out now. The demo is frozen: " +
+            throw "reset wipes the demo and builds it again from the code checked out now. The demo stays as rehearsed: " +
                 "restore its backup instead (scripts\demo.ps1 restore -From backups\demo\<time>). To build anyway: " +
                 "scripts\demo.ps1 reset -Build"
         }

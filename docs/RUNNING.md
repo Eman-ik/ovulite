@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.16, 21 November 2026 |
+| **Version** | 1.17, 22 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -179,7 +179,7 @@ language model (§7).
 For the demo (DEC-107), one command runs everything in Docker on this laptop, with real data and a login per role. Stop the development servers first (ports 8000 and 5174).
 
 ```powershell
-scripts\demo.ps1 start    # the demo as built: its containers, nothing rebuilt or migrated (the frozen demo)
+scripts\demo.ps1 start    # the demo as built: its containers, nothing rebuilt or migrated (release 0.8.0)
 scripts\demo.ps1 up -Build     # build from the code checked out now, start, import the datasets once, add logins
 scripts\demo.ps1 reset -Build  # back to a clean demo, built again (the literature model stays downloaded)
 scripts\demo.ps1 down     # stop; the data stays

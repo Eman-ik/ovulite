@@ -24,7 +24,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -137,6 +137,10 @@ def main() -> int:
                   bool(kept) and kept[0].get("format") == "pdf" and kept[0].get("produced_by") == "admin",
                   f"{status} {str(kept[:1])[:160]}")
         check("reads the audit trail", call("GET", "/audit/events?page_size=5", token=admin)[0] == 200)
+        # Phase 4e: groups under 10 transfers are listed as too few cases, never flagged (FR8.13).
+        status, qc = call("GET", "/qc/summary", token=admin)
+        check("quality control lists the groups with too few cases to flag (FR8.13)",
+              status == 200 and (qc.get("too_few_cases") or {}).get("minimum") == 10, f"{status}")
         # Phase 3b: a file imported before is stopped, naming the earlier import, and imported again only when
         # confirmed; its rows already recorded are not imported twice (FR2.35, Phase 2 step 27).
         fields = "et_number,et_date,recipient_tag,farm_location,embryo_stage,embryo_grade"
@@ -169,8 +173,10 @@ def main() -> int:
                                                        "notes": tag}, token=lab)
         status_ivm, ivm = call("POST", f"/lab/opu-sessions/{opu.get('opu_id')}/ivm-batches", {"ivm_date": today}, token=lab)
         status_ivf, batch = call("POST", "/ivf-batches/", {"opu_id": opu.get("opu_id"), "ivm_batch_id": ivm.get("ivm_batch_id"),
-                                                          "sire_id": sire["sire_id"], "ivf_date": today}, token=lab)
-        check("records an OPU session, its IVM batch and an IVF batch", (status, status_ivm, status_ivf) == (201, 201, 201),
+                                                          "sire_id": sire["sire_id"], "ivf_date": today,
+                                                          "semen_type": "Sexed", "sorted_sex": "Female"}, token=lab)
+        check("records an OPU session, its IVM batch and an IVF batch whose semen was sorted to female (FR3.3)",
+              (status, status_ivm, status_ivf) == (201, 201, 201) and batch.get("sorted_sex") == "Female",
               f"{status} {status_ivm} {status_ivf}")
         status, embryos = call("POST", f"/lab/ivf-batches/{batch.get('ivf_batch_id')}/embryos", {"embryos": [
             {"stage": 7, "grade": 1, "status": "Transferable", "notes": tag},
@@ -179,6 +185,15 @@ def main() -> int:
                                            and e["opu_date"] == today and e["fresh_or_frozen"] == "Fresh" for e in embryos)
         check("records two fresh embryos, each with the batch's donor, sire and OPU date", lineage_ok, f"{status}")
         transferable = embryos[0]["embryo_id"] if lineage_ok else None
+        # Phase 4d: stages are not skipped; an embryo from elsewhere says so (FR3.5).
+        status_none, _ = call("POST", "/embryos/", {"stage": 7, "grade": 1, "status": "Transferable", "notes": tag},
+                              token=lab)
+        status_in, brought = call("POST", "/embryos/", {"stage": 7, "grade": 1, "status": "Transferable",
+                                                         "origin": "Brought in", "origin_note": tag, "notes": tag},
+                                  token=lab)
+        check("an embryo made here needs its IVF batch; one brought in is recorded as such (FR3.5)",
+              status_none == 422 and status_in == 201 and brought.get("origin") == "Brought in",
+              f"{status_none} {status_in}")
         # Phase 3b: Save pressed twice, or retried after a timeout, records once (REL-9, Phase 2 step 31). The screen
         # sends the same key both times; the second answer is the first, replayed.
         key = {"Idempotency-Key": f"rehearsal-{uuid.uuid4().hex}"}
@@ -210,9 +225,10 @@ def main() -> int:
         check("registers a recipient", status == 201, f"{status}")
         et_number = random.randint(900000, 999999)
         status, transfer = call("POST", "/transfers/", {"et_number": et_number, "et_date": today,
-                                                         "recipient_id": cow.get("recipient_id"), "embryo_id": transferable},
-                                    token=vet)
-        check(f"records ET {et_number} with the laboratory's embryo", status == 201, f"{status} {str(transfer)[:200]}")
+                                                         "recipient_id": cow.get("recipient_id"), "embryo_id": transferable,
+                                                         "transfer_side": "Left", "notes": tag}, token=vet)
+        check(f"records ET {et_number} with the laboratory's embryo, its side and notes (FR4.3)",
+              status == 201 and transfer.get("transfer_side") == "Left", f"{status} {str(transfer)[:200]}")
         transfer_id = transfer.get("transfer_id") if status == 201 else None
         if transfer_id and transferable:
             status, embryo = call("GET", f"/embryos/{transferable}", token=vet)
@@ -221,8 +237,8 @@ def main() -> int:
             status, estimate = call("POST", "/predict/pregnancy", {"cl_measure_mm": 18, "embryo_stage": 7, "embryo_grade": 1,
                                                                     "heat_day": 7, "fresh_or_frozen": "Fresh",
                                                                     "transfer_id": transfer_id}, token=vet)
-            check("estimates the pregnancy chance and says the model is experimental",
-                  status == 200 and estimate.get("experimental") is True
+            check("estimates the pregnancy chance, says the model is experimental and keeps its file's hash (AIG-5)",
+                  status == 200 and estimate.get("experimental") is True and len(estimate.get("model_sha256") or "") == 64
                   and (estimate.get("plain_language_summary") or "").startswith("Experimental"), f"{status}")
             status, recorded = call("POST", f"/vet/transfers/{transfer_id}/pregnancy-checks",
                                     {"check_date": today, "result": "Pregnant", "method": "Ultrasound", "notes": tag}, token=vet)
@@ -241,11 +257,28 @@ def main() -> int:
               status == 201 and status_set == 200 and (marked or {}).get("status") == "Sold or moved" and status_t == 409,
               f"{status} {status_set} {status_t} {str(refused)[:160]}")
 
+        # Phase 4d: an insemination with sexed semen, then its calving, its days from the insemination worked out.
+        status, ai_cow = call("POST", "/recipients/", {"tag_id": f"{tag}-AI"}, token=vet)
+        inseminated = (date.today() - timedelta(days=280)).isoformat()
+        status_c, cycle = call("POST", "/inseminations/", {"recipient_id": ai_cow.get("recipient_id"),
+                                                            "decision": "Inseminated", "insemination_date": inseminated,
+                                                            "semen_type": "Sexed", "sorted_sex": "Female"}, token=vet)
+        status_k, calved = call("POST", f"/inseminations/{cycle.get('cycle_id')}/calving",
+                                {"outcome": "Live Birth", "calving_date": today, "calf_sex": "Female"}, token=vet)
+        check("an insemination with sexed semen, then its calving 280 days later (FR4.31, FR4.32)",
+              (status, status_c, status_k) == (201, 201, 201) and cycle.get("sorted_sex") == "Female"
+              and (calved.get("calving") or {}).get("gestation_days") == 280, f"{status} {status_c} {status_k}")
+
     # ── The researcher: analytics and the literature (FR7, FR9) ────────────────────────────────────────────────────
     role = "research"
     research = sign_in("demo_research", staff)
     if research:
         check("opens the analytics", call("GET", "/analytics/funnel", token=research)[0] == 200)
+        # Phase 4e: the rate is named, and recheck, awaiting and lost to follow-up are counted apart (FR7.23).
+        status, kpis = call("GET", "/analytics/kpis", token=research)
+        check("the analytics name the PC1 pregnancy rate and count what it leaves out (FR7.23)",
+              status == 200 and kpis.get("rate_name") == "PC1 pregnancy rate" and "lost_to_follow_up" in kpis,
+              f"{status}")
         status, performance = call("GET", "/predict/performance", token=research)
         check("the model's performance says it is experimental", status == 200 and performance.get("experimental") is True)
         status, declined = call("POST", "/literature/query", {"question": "Will cow 57 get pregnant?"}, token=research)
