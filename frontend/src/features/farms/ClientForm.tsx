@@ -50,7 +50,7 @@ export function ClientForm({ client, onSaved, onCancel }: { client?: Client; onS
   return (
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2" aria-label={client ? "Edit client" : "New client"} data-client-form>
       {unsavedWork.banner && <div className="sm:col-span-2">{unsavedWork.banner}</div>}
-      <label className="text-sm">Name
+      <label className="text-sm">Name *
         <input id="client_name" className={control} value={v.name} onChange={set("name")} required maxLength={200} />
       </label>
       <label className="text-sm">Code

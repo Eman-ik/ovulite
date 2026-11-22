@@ -82,8 +82,8 @@ export function RecordFreshEmbryos({ batch, onSaved }: { batch: IVFBatch; onSave
             <thead>
               <tr className="text-left text-xs text-[#3F4758]">
                 <th className="py-1 pr-2 font-medium">#</th>
-                <th className="py-1 pr-2 font-medium">IETS stage</th>
-                <th className="py-1 pr-2 font-medium">IETS grade</th>
+                <th className="py-1 pr-2 font-medium">IETS stage *</th>
+                <th className="py-1 pr-2 font-medium">IETS grade *</th>
                 <th className="py-1 pr-2 font-medium">Status</th>
                 <th className="py-1 pr-2 font-medium">Why discarded / notes</th>
                 <th />
@@ -94,13 +94,13 @@ export function RecordFreshEmbryos({ batch, onSaved }: { batch: IVFBatch; onSave
                 <tr key={i}>
                   <td className="py-1 pr-2 text-[#3F4758]">{i + 1}</td>
                   <td className="py-1 pr-2">
-                    <select aria-label={`Embryo ${i + 1} stage`} data-field="stage" className={control} value={r.stage} required onChange={(e) => set(i, { stage: e.target.value })}>
+                    <select aria-label={`Embryo ${i + 1} stage`} data-field="stage" aria-required="true" className={control} value={r.stage} required onChange={(e) => set(i, { stage: e.target.value })}>
                       <option value="" disabled>Choose…</option>
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </td>
                   <td className="py-1 pr-2">
-                    <select aria-label={`Embryo ${i + 1} grade`} data-field="grade" className={control} value={r.grade} required onChange={(e) => set(i, { grade: e.target.value })}>
+                    <select aria-label={`Embryo ${i + 1} grade`} data-field="grade" aria-required="true" className={control} value={r.grade} required onChange={(e) => set(i, { grade: e.target.value })}>
                       <option value="" disabled>Choose…</option>
                       <option value={NOT_GRADED}>Not graded</option>
                       <option value="1">1 excellent or good</option>

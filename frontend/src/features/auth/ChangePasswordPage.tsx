@@ -70,13 +70,13 @@ export default function ChangePasswordPage() {
         <form onSubmit={submit} className="mt-6 space-y-4">
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-[#2E3645]">
-              {forced ? "The password the administrator gave you" : "Current password"}
+              {forced ? "The password the administrator gave you" : "Current password"} *
             </span>
             <input type="password" autoComplete="current-password" required value={current}
                    onChange={(e) => setCurrent(e.target.value)} className={inputClass} />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-[#2E3645]">New password</span>
+            <span className="mb-1.5 block text-sm font-medium text-[#2E3645]">New password *</span>
             <input type="password" autoComplete="new-password" required value={next}
                    onChange={(e) => setNext(e.target.value)} className={inputClass}
                    aria-describedby="new-password-rule" />
@@ -85,7 +85,7 @@ export default function ChangePasswordPage() {
             </span>
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-[#2E3645]">New password again</span>
+            <span className="mb-1.5 block text-sm font-medium text-[#2E3645]">New password again *</span>
             <input type="password" autoComplete="new-password" required value={confirm}
                    onChange={(e) => setConfirm(e.target.value)} className={inputClass} />
             {mismatch && <span className="mt-1 block text-xs text-[#9d3730]">The two new passwords differ.</span>}

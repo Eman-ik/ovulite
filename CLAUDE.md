@@ -101,6 +101,10 @@ entry to `.claude/launch.json` and use the preview tooling.
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
 
+- **Usability checks (USE-1, 2, 3, 6, 9, 10, 11; Phase 5a):** `npm run check:usability` (CI) fails on a removal
+  or approval that does not ask first (use `lib/confirmAction.ts`), a required field with no mark, a screen that
+  writes and shows no failure, a colour-only status dot, overstated certainty, the wrong term, or a limitation
+  notice after its action. Exempt a line only with `// usability-ok: <why>`.
 - **No dead controls (USE-13):** `npm run check:controls` (CI runs it after the lint) fails on a button with no
   handler, submit or form, an empty handler, a link to `#`, or "coming soon" text. A planned module is hidden,
   never shown with a button that does nothing.

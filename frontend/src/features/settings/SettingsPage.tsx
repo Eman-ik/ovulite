@@ -19,6 +19,7 @@ interface PredictionModelInfo { model_name: string | null; model_version: string
 interface GradingModelInfo { model_type: string | null; trained: boolean | null; timestamp: string | null }
 
 // Recorded values run through readPregnancy() itself, so this table cannot drift from what the screens do.
+// usability-ok: the raw words the importer reads, shown beside what each is read as (USE-1 concerns the app's own words).
 const SAMPLE_RESULTS = ["Pregnant", "Open", "Not Pregnant", "Non Pregnant", "Negative", "Recheck", "Lost", "Abortion", "", "84"];
 
 const UNITS: Array<[string, string]> = [

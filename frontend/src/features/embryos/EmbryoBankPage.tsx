@@ -1,3 +1,4 @@
+import { confirmAction } from "@/lib/confirmAction";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertTriangle, Archive, CalendarClock, MapPin, Plus, Snowflake } from "lucide-react";
@@ -582,6 +583,7 @@ function StorageMap({ places, canWrite, onChanged, loading, error }: {
     return [...out.entries()];
   }, [places]);
   const remove = async (p: Place) => {
+    if (!confirmAction(`Remove the storage place ${p.label}? Only an empty place can be removed.`)) return;
     try {
       await api.delete(`/storage-locations/${p.location_id}`);
       setProblem("");

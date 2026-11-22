@@ -81,6 +81,10 @@ jobs:
       - name: No dead controls
         run: npm run check:controls
 
+      # SRS USE-1, 2, 3, 6, 9, 10, 11 (Phase 5a): what a machine can check of the screens' usability.
+      - name: Usability checks
+        run: npm run check:usability
+
       # Catches JSX structure errors the type check misses.
       - name: Build
         run: npx vite build

@@ -1,3 +1,4 @@
+import { confirmAction } from "@/lib/confirmAction";
 import { SortedSexSelect } from "@/components/common/SortedSexSelect";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -664,7 +665,7 @@ function LinePanel({ line, order, admin, seesInseminations, onClose, onChanged, 
       actions={<>
         {admin && order.status !== "Cancelled" && !editing && <button type="button" className={small} onClick={() => setEditing(true)}>Edit line</button>}
         {admin && open && !line.source_reference && line.progress.linked === 0 && (
-          <button type="button" className={small} onClick={() => void run(async () => { await api.delete(`/orders/lines/${line.line_id}`); onClose(); })}>Remove line</button>
+          <button type="button" className={small} onClick={() => confirmAction("Remove this order line? Only a line you added can be removed.") && void run(async () => { await api.delete(`/orders/lines/${line.line_id}`); onClose(); })}>Remove line</button>
         )}
         <button type="button" className={small} onClick={onClose}>Close</button>
       </>}
@@ -700,7 +701,7 @@ function LinePanel({ line, order, admin, seesInseminations, onClose, onChanged, 
                     <StatusBadge tone={tone}>{text}</StatusBadge>
                     <span className="text-[#3F4758]">{r.detail}</span>
                     {admin && open && (
-                      <button type="button" className={small} onClick={() => void run(() => api.delete(`/orders/lines/${line.line_id}/${r.kind === "transfer" ? "transfers" : "inseminations"}/${r.record_id}`))}>
+                      <button type="button" className={small} onClick={() => confirmAction("Unlink this record from the order line? The record itself stays.") && void run(() => api.delete(`/orders/lines/${line.line_id}/${r.kind === "transfer" ? "transfers" : "inseminations"}/${r.record_id}`))}>
                         Unlink
                       </button>
                     )}

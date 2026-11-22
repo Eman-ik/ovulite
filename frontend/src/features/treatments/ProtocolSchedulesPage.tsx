@@ -1,3 +1,4 @@
+import { confirmAction } from "@/lib/confirmAction";
 import { useCallback, useEffect, useState } from "react";
 import { Info, ListOrdered, Plus, Trash2 } from "lucide-react";
 import api, { fetchAllPages } from "@/lib/api";
@@ -88,6 +89,7 @@ export default function ProtocolSchedulesPage() {
   };
 
   const removeStep = async (stepId: number) => {
+    if (!confirmAction("Remove this step from the protocol? Cycles already given it keep their record.")) return;
     setError(null);
     try {
       await api.delete(`/vet/protocol-steps/${stepId}`);

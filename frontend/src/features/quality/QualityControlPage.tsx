@@ -1,3 +1,4 @@
+import { confirmAction } from "@/lib/confirmAction";
 import { useState, useEffect, useCallback } from "react";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
@@ -215,6 +216,9 @@ export default function QCDashboardPage() {
 
   const runPipeline = useCallback(
     async (withSynthetic: boolean = false) => {
+      // SRS USE-11: running quality control is recorded in the audit trail; it asks first.
+      if (!confirmAction(withSynthetic ? "Run the synthetic self-test? The figures shown stay as they are."
+        : "Run quality control on the current records now? The run is recorded in the audit trail.")) return;
       setRunning(true);
       try {
         const res = await api.post<{ note?: string }>(`/qc/run?with_synthetic=${withSynthetic}`);

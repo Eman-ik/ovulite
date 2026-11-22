@@ -1,3 +1,4 @@
+import { confirmOrStop } from "@/lib/confirmAction";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -426,6 +427,7 @@ function UsersPanel() {
                             onClick={() =>
                               void run(
                                 async () => {
+                                  confirmOrStop(`Deactivate ${u.username}? They can no longer sign in; their records stay.`);
                                   await api.delete(`/admin/users/${u.user_id}`);
                                 },
                                 `${u.username} deactivated.`,
@@ -1038,6 +1040,7 @@ function SitesPanel() {
                             onClick={() =>
                               void run(
                                 async () => {
+                                  confirmOrStop(`Remove the site ${s.name}? A site records point to is deactivated, not deleted.`);
                                   await api.delete(`/laboratories/${s.laboratory_id}`);
                                 },
                                 attached > 0 ? `${s.name} hidden.` : `${s.name} deleted.`,

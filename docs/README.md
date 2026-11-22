@@ -16,9 +16,9 @@ in every document it affects, at the same time, and recorded in the [change log]
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 58 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.41, 22 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.2, 18 November 2026): part 1, the roles; the homes and menus in use for the demo (DEC-110). Part 2 after the per-role prototype |
 | [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.62, 22 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.76, 22 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.83, 22 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
-| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.50, 22 November 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.77, 22 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.84, 22 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
+| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.51, 22 November 2026) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.14, 22 November 2026) |
 | [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.21, 22 November 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (21 November 2026) |
@@ -161,6 +161,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-22 | Phase 5a: usability machine checks in CI; confirmations, required marks and the literature notice added | SRS USE-1, 2, 3, 6, 9, 10, 11 | STATUS 1.77, TEST_PLAN 1.51, PLAN 1.84, `CLAUDE.md` | The usability test with people (5e) |
 | 2026-11-22 | The demo moves to release 0.9.0 (Phase 4f), rehearsed 40 of 40, a new clean backup | DEC-135 | DEMO_SCRIPT 1.6, RUNNING 1.18, DECISIONS 1.62, PLAN 1.83, `CLAUDE.md` | — |
 | 2026-11-22 | Phase 4f: exports as PDF and JSON, values in the audit trail, accounts' edit protection, no secret in a log, the development image migrates, the model delivery written, a developer guide, the walkthrough at tablet and phone width, chart text and placeholders measured; migration 048 | SRS FR10.2, FR10.3, REL-8, SEC-15, PORT-1, PORT-3, ACC-3, MAINT-4, MAINT-5, MAINT-7; DEC-134 | STATUS 1.76, TEST_PLAN 1.50, PLAN 1.82, DECISIONS 1.61, ARCHITECTURE 1.41, CHECKING 1.45, DATA_PROTECTION 1.21, DEPLOYMENT 1.14, DEVELOPING 1.0 (new), `CLAUDE.md` | MAINT-7 on the main branch (the owner's merge) |
 | 2026-11-22 | The demo moves to release 0.8.0: rebuilt on Phases 4a to 4e, rehearsed 40 of 40, a new clean backup | DEC-133 (changes DEC-129) | DEMO_SCRIPT 1.5, RUNNING 1.17, DECISIONS 1.60, PLAN 1.81, `CLAUDE.md` | — |

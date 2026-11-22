@@ -1,3 +1,4 @@
+import { confirmAction } from "@/lib/confirmAction";
 import { useCallback, useEffect, useState } from "react";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
@@ -79,7 +80,8 @@ export function LostToFollowUp({ transferId, hasResult, canWrite, onChanged }: {
         </p>
         {isAdmin && (
           <button type="button" disabled={busy}
-            onClick={() => void run(() => api.delete(`/vet/transfers/${transferId}/lost-to-follow-up`))}
+            onClick={() => confirmAction("Clear the lost-to-follow-up record? The transfer then awaits its check again.")
+              && void run(() => api.delete(`/vet/transfers/${transferId}/lost-to-follow-up`))}
             className="mt-2 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]">
             Undo (a correction, with a reason)
           </button>

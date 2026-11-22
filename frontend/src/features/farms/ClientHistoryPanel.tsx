@@ -65,8 +65,8 @@ function SentCell({ report, onSent }: { report: KeptReport; onSent: () => void }
   };
   return (
     <form onSubmit={save} className="flex flex-wrap items-center gap-1" aria-label={`Record report ${report.number} as sent`}>
-      <input aria-label="Sent to" data-sent-to={report.number} className={control} value={sentTo} required maxLength={300}
-        placeholder="Sent to (email or name)" onChange={(e) => setSentTo(e.target.value)} />
+      <input aria-label="Sent to" aria-required="true" data-sent-to={report.number} className={control} value={sentTo} required maxLength={300}
+        placeholder="Sent to: email or name (required)" onChange={(e) => setSentTo(e.target.value)} />
       <button type="submit" className={button} disabled={busy || !sentTo.trim()}>{busy ? "Saving…" : "Mark sent"}</button>
       {error && <span role="alert" className="text-xs text-[#9d3730]">{error}</span>}
     </form>

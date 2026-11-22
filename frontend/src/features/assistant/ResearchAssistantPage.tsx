@@ -66,7 +66,8 @@ export default function LiteraturePage() {
     <div><h1 className="text-3xl font-bold">Literature Intelligence</h1><p className="mt-2">Explore attributable evidence from your organization’s curated papers and approved SOPs.</p></div>
     {error && <p role="alert" className="rounded-lg border border-red-400 p-3">{error}</p>}
     <Card><CardHeader><CardTitle>Ask the evidence</CardTitle></CardHeader><CardContent>
-      <form onSubmit={ask} className="space-y-3"><label className="block">Your question<textarea required minLength={3} maxLength={2000} className={inputClass} value={question} onChange={e => setQuestion(e.target.value)} placeholder="What evidence discusses progesterone and pregnancy after bovine embryo transfer?" /></label>
+      <p className="mb-3 text-sm text-[#3F4758]" data-notice="literature-limits">Answers come only from the papers and SOPs listed on this page, each claim citing its passages; a claim they do not support is not shown. Questions about one animal or case are not answered (use the pregnancy estimate), and nothing here is treatment advice: a dose in a paper is not a prescription. An answer can take up to two minutes.</p>
+      <form onSubmit={ask} className="space-y-3"><label className="block">Your question *<textarea required minLength={3} maxLength={2000} className={inputClass} value={question} onChange={e => setQuestion(e.target.value)} placeholder="What evidence discusses progesterone and pregnancy after bovine embryo transfer?" /></label>
       <Button disabled={busy || loading} type="submit">{busy ? "Working…" : "Find evidence"}</Button></form>
       {working && <Working className="mt-3" label={working} />}
       <p className="mt-3 text-sm dash-muted">Cited evidence and local AI synthesis when enabled • Human review required</p>
@@ -81,13 +82,13 @@ export default function LiteraturePage() {
       {canCurate && <Button type="button" disabled={busy} onClick={seed}>Load 60-paper licensed starter corpus</Button>}
       {canCurate && unsavedWork.banner}
       {adding && <form onSubmit={save} className="space-y-3">
-        <label className="block">Title<input required minLength={3} maxLength={500} className={inputClass} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
-        <label className="block">Authors or SOP owner<input required minLength={2} maxLength={1000} className={inputClass} value={draft.authors} onChange={e => setDraft({ ...draft, authors: e.target.value })} /></label>
-        <label className="block">Publication year<input required type="number" min={1900} max={2100} className={inputClass} value={draft.year} onChange={e => setDraft({ ...draft, year: Number(e.target.value) })} /></label>
-        <label className="block">Source URL<input required type="url" maxLength={2000} className={inputClass} value={draft.source_url} onChange={e => setDraft({ ...draft, source_url: e.target.value })} /></label>
+        <label className="block">Title *<input required minLength={3} maxLength={500} className={inputClass} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
+        <label className="block">Authors or SOP owner *<input required minLength={2} maxLength={1000} className={inputClass} value={draft.authors} onChange={e => setDraft({ ...draft, authors: e.target.value })} /></label>
+        <label className="block">Publication year *<input required type="number" min={1900} max={2100} className={inputClass} value={draft.year} onChange={e => setDraft({ ...draft, year: Number(e.target.value) })} /></label>
+        <label className="block">Source URL *<input required type="url" maxLength={2000} className={inputClass} value={draft.source_url} onChange={e => setDraft({ ...draft, source_url: e.target.value })} /></label>
         <label className="block">Evidence type<select className={inputClass} value={draft.source_kind} onChange={e => setDraft({ ...draft, source_kind: e.target.value })}><option value="peer_reviewed">Peer-reviewed paper</option><option value="approved_sop">Approved SOP</option></select></label>
-        <label className="block">License or permission to use this text<input required minLength={5} maxLength={1000} className={inputClass} value={draft.rights} onChange={e => setDraft({ ...draft, rights: e.target.value })} placeholder="Record the license or institutional permission" /></label>
-        <label className="block">Source text (100–200,000 characters)<textarea required minLength={100} maxLength={200000} rows={8} className={inputClass} value={draft.content} onChange={e => setDraft({ ...draft, content: e.target.value })} /></label>
+        <label className="block">License or permission to use this text *<input required minLength={5} maxLength={1000} className={inputClass} value={draft.rights} onChange={e => setDraft({ ...draft, rights: e.target.value })} placeholder="Record the license or institutional permission" /></label>
+        <label className="block">Source text (100–200,000 characters) *<textarea required minLength={100} maxLength={200000} rows={8} className={inputClass} value={draft.content} onChange={e => setDraft({ ...draft, content: e.target.value })} /></label>
         <p className="text-sm dash-muted">Only add text your organization is permitted to store. Verify its authorship and approval status before adding it.</p><Button type="submit" disabled={busy}>Save source</Button>
       </form>}
       <ul className="divide-y divide-slate-400/20">{documents.map(doc => <li key={doc.document_id} className="py-3"><a className="font-medium underline" href={doc.source_url} target="_blank" rel="noopener noreferrer">{doc.title}</a><p className="text-sm dash-muted">{doc.authors} · {doc.year} · {doc.rights}</p></li>)}</ul>
