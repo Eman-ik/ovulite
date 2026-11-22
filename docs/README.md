@@ -16,10 +16,10 @@ in every document it affects, at the same time, and recorded in the [change log]
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 58 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.41, 22 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.2, 18 November 2026): part 1, the roles; the homes and menus in use for the demo (DEC-110). Part 2 after the per-role prototype |
 | [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.62, 22 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.78, 22 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.86, 22 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.79, 22 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.87, 22 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
 | [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.51, 22 November 2026) |
-| [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.14, 22 November 2026) |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.15, 22 November 2026) |
 | [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.21, 22 November 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (21 November 2026) |
 | [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.18, 22 November 2026) |
@@ -162,6 +162,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-22 | Phase 5c: the production proxy allows TLS 1.2 and 1.3 only, with HSTS; proved in a container | SRS SEC-9 | STATUS 1.79, DEPLOYMENT 1.15, PLAN 1.87 | The server and its domain |
 | 2026-11-22 | Phase 5b: the module boundaries tested; shared helpers moved out of routers into services | SRS MAINT-1 | STATUS 1.78, PLAN 1.86, `CLAUDE.md` | — |
 | 2026-11-22 | Phase 5d: the usability test's script (roles, tasks, sheet, pass rule per requirement) | SRS USE-1, 2, 3, 6, 9, 10, 11 (Phase 5e on 28 or 29 November) | USABILITY_TEST 1.0 (new), PLAN 1.85 | The sessions and their results |
 | 2026-11-22 | Phase 5a: usability machine checks in CI; confirmations, required marks and the literature notice added | SRS USE-1, 2, 3, 6, 9, 10, 11 | STATUS 1.77, TEST_PLAN 1.51, PLAN 1.84, `CLAUDE.md` | The usability test with people (5e) |

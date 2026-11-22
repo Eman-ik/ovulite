@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.14, 22 November 2026 |
+| **Version** | 1.15, 22 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. The demo stack (`docker-compose.demo.yml`) has run on this laptop since 17 November, and its backup and restore were tested on 19 November; the development and production compose files have not been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -22,7 +22,7 @@ no backups and ships no model. Section 4 lists what has to change.
 | `docker-compose.demo.yml` | The demo stack (DEC-107): PostgreSQL 17, the backend in production mode, the built frontend behind nginx, Ollama; run with `scripts/demo.ps1` ([RUNNING.md](RUNNING.md) §6) |
 | `backend/Dockerfile.demo`, `backend/requirements-demo.txt` | Python 3.14 and the packages pinned to the development venv, so the saved models load as they do there; migrations on start; no `--reload` |
 | `frontend/Dockerfile.demo`, `frontend/nginx.demo.conf` | The production build, served on 5174, every route falling back to `index.html` |
-| `deploy/Caddyfile` | Sends `API_DOMAIN` to the backend and `APP_DOMAIN` to the frontend, with automatic certificates |
+| `deploy/Caddyfile` | TLS 1.2 and 1.3 only, HSTS for a year, plain HTTP redirected (SEC-9; checked 22 November with `.work/p5c_tls.sh`). Sends `API_DOMAIN` to the backend and `APP_DOMAIN` to the frontend, with automatic certificates |
 | `backend/Dockerfile` | Python 3.11; copies `app/`, `resources/`, `config/` and `alembic/`; migrates the database (`alembic upgrade head`) and starts Uvicorn with `--reload` (Phase 4f) |
 | `frontend/Dockerfile` | Node 20; starts the Vite development server |
 | `Jenkinsfile` | Starts the application and runs Selenium tests from another repository. Left alone (DEC-63) |

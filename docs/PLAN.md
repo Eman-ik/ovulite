@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The order in which Ovulite is cleaned up, repaired and completed. |
-| **Version** | 1.86, 22 November 2026 |
+| **Version** | 1.87, 22 November 2026 |
 | **Based on** | [STATUS.md](STATUS.md) 1.71 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.11, [DECISIONS.md](DECISIONS.md) |
 | **Approved** | Sequence approved by the owner on 1 November 2026 (DEC-57). Each step still needs the owner's go-ahead before it starts. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The progress log (§3) is updated at the end of every step. |
@@ -141,6 +141,7 @@ What needs the owner, by the day given, or it cannot be final: people for the us
 
 | Date | Step | Result | STATUS / documents |
 |---|---|---|---|
+| 2026-11-22 | Phase 5c: HTTPS (SEC-9) | Done 22 November: the production proxy pins TLS 1.2 and 1.3 and sends HSTS; run in its own container (the demo untouched): TLS 1.0 and 1.1 refused, 1.2 and 1.3 accepted, HTTP redirected 308. SEC-9 Partly until it serves the chosen server's domain | STATUS 1.79, DEPLOYMENT 1.15 |
 | 2026-11-22 | Phase 5b: modularity (MAINT-1) | Done 22 November: `test_module_boundaries.py` holds the boundaries (no router imports another; nothing below the routers imports one; features cross only through listed shared pieces). Eight router-to-router imports and three service-to-router imports moved into services. MAINT-1 Built | STATUS 1.78, `CLAUDE.md` |
 | 2026-11-22 | Phase 5d: the usability test's script | Done 22 November, ahead of the 24 November date: [USABILITY_TEST.md](USABILITY_TEST.md), five roles, 20 tasks each tied to a requirement, the note sheet, and the pass rule for USE-1, 2, 3, 6, 9, 10 and 11. Needs the owner: 3 to 5 people for 28 or 29 November (5e) | README |
 | 2026-11-22 | Phase 5a: usability machine checks | Done 22 November: `npm run check:usability` (in CI) checks USE-1, 2, 3, 6, 9, 10 and 11 in the screens' source, proved on a probe that breaks each rule. Found and fixed: eight record-changing actions acting on one click (deactivating a user, running quality control among them), 15 required fields with no mark, the literature assistant's limits shown only after an answer. The seven move from Not checked to Partly; Built after the usability test with people (5e). Type check, lint, dead controls and build clean; the journeys were not run again (the new confirmations are browser dialogs, which they accept) | STATUS 1.77, TEST_PLAN 1.51, `CLAUDE.md` |

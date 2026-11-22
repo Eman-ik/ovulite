@@ -7,11 +7,22 @@
 # Set API_DOMAIN / APP_DOMAIN in .env when deploying to real domains.
 # Defaults below are for local testing only.
 
+# SRS SEC-9 (Phase 5c): TLS 1.2 or later only (Caddy's default, written here so it cannot drift); plain HTTP is
+# redirected to HTTPS by Caddy; browsers are told to keep to HTTPS (HSTS, one year).
+(https_only) {
+	tls {
+		protocols tls1.2 tls1.3
+	}
+	header Strict-Transport-Security "max-age=31536000"
+}
+
 {$API_DOMAIN:api.localhost} {
+	import https_only
 	reverse_proxy backend:8000
 }
 
 {$APP_DOMAIN:app.localhost} {
+	import https_only
 	# PLAN step 2.5 (SEC-16, security review P5). These rules keep the page out of other sites' frames, forbid plugins
 	# and pin where forms and relative links may point. Limiting where scripts may come from (script-src) waits for the
 	# frontend to be served as a built bundle: the container runs the Vite development server, whose start-up script
