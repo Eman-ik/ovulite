@@ -3,6 +3,8 @@
 import json
 import hashlib
 import logging
+import os
+import re
 from pathlib import Path
 
 import joblib
@@ -57,6 +59,9 @@ class PregnancyPredictor:
             )
 
         self.model = joblib.load(model_path)
+        # SRS AIG-5 (Phase 4e): every estimate is stored with the SHA-256 of the file that made it.
+        self.model_file = model_path.name
+        self.model_sha256 = hashlib.sha256(model_path.read_bytes()).hexdigest()
         self.model_name = self.metadata.get("models", {}).get(best_key, {}).get("name", best_key)
         
         # Load background summary for SHAP
@@ -340,9 +345,26 @@ def _unusual_reason(feature: str, features: dict) -> str:
     return f"{_label(feature)} {shown} is outside the range of the training cases"
 
 
+MODEL_SETTING = "OVULITE_PREDICTION_MODEL"
+
+
+def configured_version() -> str | None:
+    """SRS FR5.3 (Phase 4e): the model version the deployment serves, OVULITE_PREDICTION_MODEL; None when it is not set,
+    and then the latest complete artifact is served. A value that is not a version folder's name (v...) is refused,
+    so it can never name a path outside ml/artifacts/."""
+    value = (os.getenv(MODEL_SETTING) or "").strip()
+    if not value:
+        return None
+    if not re.fullmatch(r"v[A-Za-z0-9_.-]+", value) or ".." in value:
+        raise FileNotFoundError(f"{MODEL_SETTING} is not a model version name")
+    return value
+
+
 def get_predictor(version: str | None = None) -> PregnancyPredictor:
-    """Get or lazy-load the singleton predictor."""
+    """Get or lazy-load the singleton predictor: the version asked for, else the configured one (FR5.3), else the
+    latest complete artifact."""
     global _predictor
+    version = version or configured_version()
     if _predictor is None or (version and _predictor.version != version):
         _predictor = PregnancyPredictor(version=version)
     return _predictor

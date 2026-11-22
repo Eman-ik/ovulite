@@ -45,7 +45,10 @@ TEMPORAL_METRICS = [
 ]
 
 # ── Minimum sample sizes ────────────────────────────────
-MIN_TECH_TRANSFERS = 5  # minimum transfers for technician stats
+# SRS FR8.13 (Phase 4e, DEC-132): a technician, a protocol or a technician's month with fewer transfers than this is
+# left out of anomaly flags and listed as "too few cases" (SRS AT-50). Appendix F: 10 (proposed), a release value.
+# It was 5 for technicians and protocols and 2 for a technician's month.
+MIN_GROUP_CASES = 10
 MIN_MONTHLY_RECORDS = 3  # minimum records in a month to compute metric
 
 # A control chart tests points against a baseline estimated from the same

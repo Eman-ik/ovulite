@@ -13,7 +13,7 @@ are the restored classifier endpoints, now backed by a real trained model
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -103,9 +103,10 @@ class GraderEvaluation(BaseModel):
     poor_n: int
     usable_found: int
     usable_n: int
-    low_confidence_below: float
-    low_confidence_correct: int
-    low_confidence_n: int
+    low_confidence_below: float  # the line in use (FR6.4: OVULITE_GRADER_LOW_CONFIDENCE, else the model's own)
+    low_confidence_measured_below: Optional[float] = None  # the line the test measured
+    low_confidence_correct: Optional[int] = None  # None under another line: not measured there
+    low_confidence_n: Optional[int] = None
     three_grade_correct: int
     three_grade_n: int
     three_grade_interval: list[float]

@@ -60,7 +60,8 @@ const INPUT_LABELS: Record<string, string> = {
 
 /** The estimate's inputs as a transfer records them (SRS FR5.6). */
 interface TransferInputs {
-  transfer_id: number;
+  /** Null for a transfer being entered and not saved (FR5.6, Phase 4e). */
+  transfer_id: number | null;
   transfer_label: string;
   inputs: Record<string, string | number | null>;
   missing_key_inputs: string[];
@@ -384,7 +385,10 @@ export default function PredictionPage() {
   // SRS FR5.5, FR5.6: an estimate opened from a transfer is pre-filled from it and stored against it.
   const [searchParams] = useSearchParams();
   const transferParam = searchParams.get("transfer");
+  // SRS FR5.6 (Phase 4e): a new transfer's form, not saved yet, sends what it holds.
+  const formParam = searchParams.get("form");
   const [linkedTransfer, setLinkedTransfer] = useState<{ id: number; label: string; refusal: string | null } | null>(null);
+  const [fromForm, setFromForm] = useState<{ refusal: string | null } | null>(null);
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [initLoading, setInitLoading] = useState(true);
@@ -501,12 +505,23 @@ export default function PredictionPage() {
     };
   }, [token]);
 
-  // Pre-fill from a transfer (SRS FR5.6). The estimate made from it carries its link (FR5.5).
+  // Pre-fill from a transfer (SRS FR5.6). The estimate made from it carries its link (FR5.5). From a new transfer's
+  // form, not saved yet, it carries none and does not count (FR5.21).
   useEffect(() => {
-    if (!transferParam || token === null) return;
+    if ((!transferParam && !formParam) || token === null) return;
     let cancelled = false;
-    api
-      .get<TransferInputs>(`/predict/transfer-inputs/${encodeURIComponent(transferParam)}`)
+    let typed: unknown = null;
+    if (!transferParam) {
+      try {
+        typed = JSON.parse(formParam ?? "");
+      } catch {
+        setError("The transfer form's values could not be read; open the estimate from the form again.");
+        return;
+      }
+    }
+    (transferParam
+      ? api.get<TransferInputs>(`/predict/transfer-inputs/${encodeURIComponent(transferParam)}`)
+      : api.post<TransferInputs>("/predict/form-inputs", typed))
       .then(({ data }) => {
         if (cancelled) return;
         const i = data.inputs;
@@ -532,7 +547,8 @@ export default function PredictionPage() {
           embryoDay: text(i.days_opu_to_et),
           customerId: text(i.customer_id),
         }));
-        setLinkedTransfer({ id: data.transfer_id, label: data.transfer_label, refusal: data.refusal });
+        if (data.transfer_id != null) setLinkedTransfer({ id: data.transfer_id, label: data.transfer_label, refusal: data.refusal });
+        else setFromForm({ refusal: data.refusal });
       })
       .catch((loadError: unknown) => {
         if (!cancelled) setError(apiErrorDetail(loadError) ?? "The transfer could not be loaded");
@@ -540,7 +556,7 @@ export default function PredictionPage() {
     return () => {
       cancelled = true;
     };
-  }, [transferParam, token]);
+  }, [transferParam, formParam, token]);
 
   // What the API needs: the CL size and the embryo stage. Recipient and embryo IDs are not model inputs.
   const canGenerate = Boolean(form.clSize && form.embryoStage) && !modelUnavailable;
@@ -688,7 +704,7 @@ export default function PredictionPage() {
             />
             <KpiCard
               icon={CheckCircle2}
-              label="Observed Pregnancy Rate"
+              label="Observed PC1 pregnancy rate"
               value={stats.pregnancyRate === null ? "—" : `${stats.pregnancyRate}%`}
               caption={stats.pregnancyRateDetail ? `Actual PC1 outcomes: ${stats.pregnancyRateDetail}` : "Actual PC1 outcomes, not predictions"}
               delay={0.19}
@@ -723,6 +739,15 @@ export default function PredictionPage() {
               Model serving: {modelInfo.model_name}, version {modelInfo.model_version}.
             </p>
           ) : null}
+
+          {fromForm && (
+            <div className="mb-6 rounded-2xl border border-[var(--pp-border)] bg-white/60 px-4 py-3 text-sm text-[var(--pp-foreground)]" role="status" data-estimate="from-form">
+              Filled from the transfer being entered, not saved yet: the embryo, protocol and technician from their records,
+              the rest as typed. This estimate is not linked to a transfer and does not count in the model's monitoring;
+              once the transfer is saved, estimate from its page to keep one against it.
+              {fromForm.refusal ? <span className="mt-1 block text-[#9d3730]">{fromForm.refusal}.</span> : null}
+            </div>
+          )}
 
           {linkedTransfer && (
             <div className="mb-6 rounded-2xl border border-[var(--pp-border)] bg-white/60 px-4 py-3 text-sm text-[var(--pp-foreground)]" role="status">

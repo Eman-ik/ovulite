@@ -77,7 +77,7 @@ def test_fr2_27_a_recipient_sold_cannot_be_scheduled_from_her_date(client, auth_
                          "protocol_id": protocol["protocol_id"], "start_date": _day(0)}), 409, "FR2.27")
     _refused(client.post("/inseminations/", headers=h, json={"recipient_id": cow["recipient_id"],
                          "decision": "Inseminated", "insemination_date": _day(0)}), 409, "FR2.27")
-    embryo = _ok(client.post("/embryos/", headers=h, json={"stage": 7, "grade": 1, "fresh_or_frozen": "Fresh",
+    embryo = _ok(client.post("/embryos/", headers=h, json={"origin": "Brought in", "stage": 7, "grade": 1, "fresh_or_frozen": "Fresh",
                                                            "status": "Transferable"}), 201)
     _refused(client.post("/vet/planned-transfers", headers=h, json={"recipient_id": cow["recipient_id"],
                          "embryo_id": embryo["embryo_id"], "planned_date": _day(0)}), 409, "FR2.27")

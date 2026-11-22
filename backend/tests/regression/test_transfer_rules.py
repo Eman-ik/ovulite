@@ -41,7 +41,7 @@ def _check(client, h, transfer_id, result, on=None):
 
 
 def _embryo(client, h):
-    r = client.post("/embryos/", headers=h, json={"stage": 7, "grade": 1, "status": "Transferable"})
+    r = client.post("/embryos/", headers=h, json={"origin": "Brought in", "stage": 7, "grade": 1, "status": "Transferable"})
     assert r.status_code == 201, r.text
     return r.json()["embryo_id"]
 
@@ -80,7 +80,7 @@ def test_voiding_a_transfer_frees_its_embryo_as_it_was(client, auth_headers, db_
     (voided, FR2.47). A frozen embryo is transferred only after its thaw (BR3.20, migration 029)."""
     fresh = _embryo(client, auth_headers)
     frozen = client.post("/embryos/", headers=auth_headers,
-                         json={"stage": 7, "grade": 1, "fresh_or_frozen": "Frozen", "status": "Transferable"}).json()["embryo_id"]
+                         json={"origin": "Brought in", "stage": 7, "grade": 1, "fresh_or_frozen": "Frozen", "status": "Transferable"}).json()["embryo_id"]
     thawed = client.post(f"/embryos/{frozen}/thaw", headers=auth_headers,
                          json={"thawed_at": (TODAY - timedelta(days=1)).isoformat() + "T08:00:00+00:00", "survived": True})
     assert thawed.status_code == 201, thawed.text

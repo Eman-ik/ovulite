@@ -426,7 +426,7 @@ def test_rel_4_an_event_the_rules_make_unique_is_refused_the_second_time(client,
     refused = (409, 422)
     et = next_et_number()
     cow = client.post("/recipients/", headers=h, json={"tag_id": f"REL4-{et}"}).json()
-    embryo = client.post("/embryos/", headers=h, json={"stage": 7, "grade": 1, "status": "Transferable"}).json()
+    embryo = client.post("/embryos/", headers=h, json={"origin": "Brought in", "stage": 7, "grade": 1, "status": "Transferable"}).json()
     t = client.post("/transfers/", headers=h, json={"et_number": et, "et_date": _day(70), "recipient_id": cow["recipient_id"],
                                                     "embryo_id": embryo["embryo_id"]})
     assert t.status_code == 201, t.text

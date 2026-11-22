@@ -7,14 +7,17 @@ SHA-256 must match the one recorded beside its figures, or it is refused, so no 
 model (SRS AIG-2, AIG-5).
 
 The image is measured by ``ml/grading/morphometrics.py``, the code that measured the training images. The answer's own
-probability below the recorded line (0.60) is shown as low confidence, with how often such answers were right in the
-test (FR6.4). The answer supports the embryologist; it never changes the embryo's grade.
+probability below the line is shown as low confidence (FR6.4). The line is the model's own (0.60, from its test) unless
+the deployment sets OVULITE_GRADER_LOW_CONFIDENCE (Phase 4e); the test measured how often answers below 0.60 were
+right, so under another line that figure is not given, never carried over. The answer supports the embryologist; it
+never changes the embryo's grade.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import logging
+import os
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +29,25 @@ logger = logging.getLogger(__name__)
 
 ARTIFACT_DIR = PROJECT_ROOT / "ml" / "artifacts" / "grading" / "option_a_v1"
 LABELS = {"usable": "Usable (grade 1 or 2)", "poor": "Poor (grade 3)"}
+LINE_SETTING = "OVULITE_GRADER_LOW_CONFIDENCE"
+
+
+def low_confidence_line(recorded: float, configured: str | None = None) -> float:
+    """SRS FR6.4 (Phase 4e): the line below which an answer is low confidence. The deployment setting when it is a
+    number above 0.5 and at most 1 (with two answers, the answer's own probability is never below 0.5); otherwise the
+    model's recorded line, and a setting that cannot be used is logged."""
+    value = os.getenv(LINE_SETTING) if configured is None else configured
+    if not value:
+        return recorded
+    try:
+        line = float(value)
+    except ValueError:
+        line = None
+    if line is None or not 0.5 < line <= 1.0:
+        logger.warning("%s=%r is not a number above 0.5 and at most 1; the model's line %s is used", LINE_SETTING, value,
+                       recorded)
+        return recorded
+    return line
 
 
 class ModelMismatch(ValueError):
@@ -46,7 +68,7 @@ class PoorUsableClassifier:
         bundle = joblib.load(model_path)
         self.model, self.kind, self.features = bundle["model"], bundle["kind"], bundle["features"]
         self.poor_class = bundle["poor_class"]
-        self.low_confidence_below = float(self.metadata["low_confidence_below"])
+        self.low_confidence_below = low_confidence_line(float(self.metadata["low_confidence_below"]))
         self.version = f"option-a {self.metadata['trained_at']} sha256:{digest[:12]}"
 
     def predict(self, image_bytes: bytes) -> dict:
@@ -70,6 +92,7 @@ class PoorUsableClassifier:
     def evaluation(self) -> dict:
         """What the recorded test of this very model showed, for the screen (FR6.4, FR6.10, AIG-2, AIG-8)."""
         m, locked, three = self.metadata, self.metadata["locked"], self.metadata["three_grade_locked"]
+        measured = self.low_confidence_below == float(m["low_confidence_below"])
         return {
             "question": "Poor (grade 3) against usable (grades 1 and 2)",
             "tested_correct": locked["correct"], "tested_n": locked["n"], "tested_accuracy": locked["accuracy"],
@@ -77,8 +100,11 @@ class PoorUsableClassifier:
             "beats_always_usable": locked["beats_always_usable"],
             "poor_found": locked["poor_found"], "poor_n": locked["poor_n"],
             "usable_found": locked["usable_found"], "usable_n": locked["usable_n"],
-            "low_confidence_below": m["low_confidence_below"],
-            "low_confidence_correct": locked["low_confidence_correct"], "low_confidence_n": locked["low_confidence_n"],
+            # FR6.4: the line in use; the test's figure only where the test measured it (at the model's own line).
+            "low_confidence_below": self.low_confidence_below,
+            "low_confidence_measured_below": m["low_confidence_below"],
+            "low_confidence_correct": locked["low_confidence_correct"] if measured else None,
+            "low_confidence_n": locked["low_confidence_n"] if measured else None,
             "three_grade_correct": three["correct"], "three_grade_n": three["n"],
             "three_grade_interval": three["wilson_95"],
             "trained_on": m["data"]["source"], "species": m["data"]["species"], "label_source": m["data"]["label"],

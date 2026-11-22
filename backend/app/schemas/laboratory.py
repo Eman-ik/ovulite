@@ -22,6 +22,8 @@ class LaboratoryFields(BaseModel):
     notes: Optional[str] = None
     # SRS FR2.33 (migration 046): a site that keeps animals is in the farms register (a Farm always is).
     is_farm: bool = False
+    # SRS FR2.33, FR2.51 (Phase 4c): the client a farm belongs to, where known.
+    client_id: Optional[int] = None
 
 
 class LaboratoryBase(LaboratoryFields):
@@ -60,6 +62,7 @@ class LaboratoryUpdate(BaseModel):
     code: Optional[str] = None
     site_type: Optional[str] = None
     is_farm: Optional[bool] = None
+    client_id: Optional[int] = None
     address: Optional[str] = None
     city: Optional[str] = None
     country: Optional[str] = None

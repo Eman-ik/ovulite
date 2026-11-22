@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { fmtDateTime } from "@/lib/format";
+import { useAllClients } from "@/lib/resources";
 import { useAuth } from "@/contexts/auth";
 import { InvitationsSection } from "./InvitationsSection";
 import type {
@@ -849,6 +850,8 @@ type SiteDraft = {
   site_type: string;
   /** SRS FR2.33: keeps animals (every Farm does). */
   is_farm: boolean;
+  /** SRS FR2.51 (Phase 4c): the client the farm belongs to, where known (an id, or empty). */
+  client_id: string;
   code: string;
   city: string;
   country: string;
@@ -861,6 +864,7 @@ const EMPTY_SITE: SiteDraft = {
   name: "",
   site_type: "Laboratory",
   is_farm: false,
+  client_id: "",
   code: "",
   city: "",
   country: "",
@@ -1083,6 +1087,7 @@ function SitesPanel() {
                     name: draft.name.trim(),
                     site_type: draft.site_type,
                     is_farm: draft.site_type === "Farm" || draft.is_farm,
+                    client_id: draft.client_id ? Number(draft.client_id) : null,
                     code: draft.code.trim() || null,
                     city: draft.city.trim() || null,
                     country: draft.country.trim() || null,
@@ -1106,6 +1111,7 @@ function SitesPanel() {
               name: editing.name,
               site_type: editing.site_type ?? "Laboratory",
               is_farm: Boolean(editing.is_farm),
+              client_id: editing.client_id != null ? String(editing.client_id) : "",
               code: editing.code ?? "",
               city: editing.city ?? "",
               country: editing.country ?? "",
@@ -1124,6 +1130,7 @@ function SitesPanel() {
                     name: next.name.trim(),
                     site_type: next.site_type,
                     is_farm: next.site_type === "Farm" || next.is_farm,
+                    client_id: next.client_id ? Number(next.client_id) : null,
                     code: next.code.trim() || null,
                     city: next.city.trim() || null,
                     country: next.country.trim() || null,
@@ -1160,6 +1167,7 @@ function SiteForm({
 }) {
   const [local, setLocal] = useState<SiteDraft>(draft);
   const value = controlled ? draft : local;
+  const clients = useAllClients();
   const update = (next: SiteDraft) => {
     if (controlled) onChange(next);
     else setLocal(next);
@@ -1201,6 +1209,14 @@ function SiteForm({
           disabled={value.site_type === "Farm"} onChange={(e) => update({ ...value, is_farm: e.target.checked })} />
         <span>Keeps animals: listed in the farms register, chosen on the animal, OPU and transfer forms</span>
       </label>
+      {/* SRS FR2.33, FR2.51: a farm belongs to its client where known; none is "client not known". */}
+      <Field label="Client (for a farm)">
+        <select id="site_client" value={value.client_id} onChange={(e) => update({ ...value, client_id: e.target.value })}
+          className={inputClass}>
+          <option value="">Client not known</option>
+          {(clients.data ?? []).map((c) => <option key={c.client_id} value={c.client_id}>{c.name}</option>)}
+        </select>
+      </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Code (optional)">
           <input

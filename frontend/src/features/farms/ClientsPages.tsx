@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { HeartPulse, MapPin, Users } from "lucide-react";
 import { DataTable, type Column } from "@/components/common/DataTable";
@@ -18,6 +18,8 @@ import type { ETTransferDetail } from "@/lib/types";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
 import { ClientOrdersPanel, ClientReportButtons } from "@/features/orders/OrdersPages";
 import { ClientHistoryPanel } from "./ClientHistoryPanel";
+import { ClientForm } from "./ClientForm";
+import { DetailList } from "@/components/common/Panel";
 import { useAuth } from "@/contexts/auth";
 import { normalizeRole } from "@/lib/roleRoutes";
 
@@ -89,8 +91,12 @@ const columns: Column<ClientRow>[] = [
 export function ClientsPage() {
   const q = useClientTransfers();
   const records = useAllClients();
+  const { user } = useAuth();
+  const admin = normalizeRole(user?.role) === "admin";  // clients are added and changed by administrators (FR2.51)
+  const [adding, setAdding] = useState(false);
+  // SRS FR2.51 (Phase 4c): every client on record, those with no transfer in range too, with the farms that are
+  // its in the farms register (FR2.33) and those its transfers name.
   const clients = useMemo(() => {
-    const notes = new Map((records.data ?? []).map((c) => [c.client_id, c.notes]));
     const groups = new Map<number, ETTransferDetail[]>();
     for (const t of q.rows) {
       if (t.client_id == null) continue;
@@ -98,17 +104,25 @@ export function ClientsPage() {
       list.push(t);
       groups.set(t.client_id, list);
     }
-    return [...groups.entries()].map(([id, list]) =>
-      summarise(String(id), list[0].client_name ?? `Client #${id}`, notes.get(id) ?? null, list));
+    return (records.data ?? []).map((c) => {
+      const row = summarise(String(c.client_id), c.name, c.notes, groups.get(c.client_id) ?? []);
+      return { ...row, farms: [...new Set([...(c.farms ?? []), ...row.farms])].sort() };
+    });
   }, [q.rows, records.data]);
   const withoutClient = q.rows.filter((t) => t.client_id == null).length;
-  const loading = q.loading && !q.data;
+  const loading = (q.loading && !q.data) || (records.loading && !records.data);
 
   return (
     <div className="space-y-5">
       <PageHeader
         eyebrow="Farm operations"
         title="Clients"
+        actions={admin ? (
+          <button type="button" onClick={() => setAdding((a) => !a)} data-new-client
+            className="inline-flex h-10 items-center rounded-xl bg-[#2E3645] px-4 text-sm font-medium text-[#EAF1F1] hover:bg-[#3a4356]">
+            {adding ? "Close" : "New client"}
+          </button>
+        ) : undefined}
         description="The client each transfer was done for. Counts are individual transfers with their recorded results; they are not orders and not client-reported pregnancy totals. Clients that may be another client stay separate until the review answers are applied."
         scope={{ farm: true, dates: true }}
       />
@@ -117,6 +131,11 @@ export function ClientsPage() {
         <MetricCard label="Transfers with a client" value={loading ? undefined : q.rows.length - withoutClient} loading={loading} icon={HeartPulse} detail={loading ? undefined : `of ${q.rows.length.toLocaleString("en-GB")} in range`} />
         <MetricCard label="Transfers without a client" value={loading ? undefined : withoutClient} loading={loading} icon={MapPin} />
       </div>
+      {admin && adding && (
+        <Panel title="New client" description="A client that may be another stays a separate record until the review answers say otherwise.">
+          <ClientForm onSaved={() => { setAdding(false); records.reload(); }} onCancel={() => setAdding(false)} />
+        </Panel>
+      )}
       <Panel title="Clients">
         <DataTable
           caption="Clients"
@@ -129,7 +148,7 @@ export function ClientsPage() {
           onRetry={q.reload}
           exportName="ovulite-clients"
           initialSort={{ key: "transfers", dir: "desc" }}
-          emptyTitle="No client recorded on any transfer in range"
+          emptyTitle="No client on record"
         />
       </Panel>
     </div>
@@ -147,6 +166,7 @@ export function ClientDetailPage() {
   const sires = useAllSires();
   const maps = useMemo(() => linkMaps(donors.data, sires.data), [donors.data, sires.data]);
   const record = records.data?.find((c) => String(c.client_id) === id);
+  const [editing, setEditing] = useState(false);
   const client = useMemo(
     () => summarise(id, record?.name ?? `Client #${id}`, record?.notes ?? null, q.rows.filter((t) => String(t.client_id) === id)),
     [q.rows, id, record]
@@ -162,8 +182,35 @@ export function ClientDetailPage() {
         title={client.name}
         description={[client.note, client.customers.length ? `Customer as recorded: ${client.customers.join(", ")}.` : null].filter(Boolean).join(" ") || undefined}
         scope={{ farm: true, dates: true }}
-        actions={admin && record ? <ClientReportButtons path={`/reports/client/${record.client_id}`} /> : undefined}
+        actions={admin && record ? (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setEditing((e) => !e)} data-edit-client
+              className="inline-flex h-10 items-center rounded-xl border border-[var(--border)] bg-white px-4 text-sm font-medium">
+              {editing ? "Close" : "Edit client"}
+            </button>
+            <ClientReportButtons path={`/reports/client/${record.client_id}`} />
+          </div>
+        ) : undefined}
       />
+      {admin && record && editing && (
+        <Panel title="Edit client">
+          <ClientForm client={record} onSaved={() => { setEditing(false); records.reload(); }} onCancel={() => setEditing(false)} />
+        </Panel>
+      )}
+      {record && (
+        <Panel title="Client record" description="Contact details are shown to administrators only (DATA_PROTECTION).">
+          <DetailList items={[
+            { label: "Code", value: record.code },
+            { label: "Also recorded as", value: record.also_recorded_as },
+            { label: "Farms in the register", value: record.farms?.length ? record.farms.join(", ") : "None linked" },
+            ...(admin ? [
+              { label: "Contact", value: record.contact_name },
+              { label: "Phone", value: record.contact_phone },
+              { label: "Email", value: record.contact_email },
+            ] : []),
+          ]} />
+        </Panel>
+      )}
       {/* The client's orders are not limited by the topbar's farm or dates: an order is the client's as a whole. */}
       {record && <ClientOrdersPanel clientId={record.client_id} />}
       {admin && record && <ClientHistoryPanel clientId={record.client_id} />}

@@ -8,6 +8,7 @@ from app.models.submission_key import SubmissionKey
 from app.models.previous_tag import PreviousTag
 from app.models.controlled_list import ControlledListItem
 from app.models.reported_figure import ReportedFigure
+from app.models.insemination_calving import InseminationCalving
 from app.models.audit_event import AuditEvent
 from app.models.donor import Donor
 from app.models.embryo import Embryo
@@ -78,6 +79,7 @@ __all__ = [
     "PreviousTag",
     "ControlledListItem",
     "ReportedFigure",
+    "InseminationCalving",
     # Registered with the mapper by being imported here; exported so the import is not mistaken for unused.
     "LiteratureChunk",
     "CaseMetadata",

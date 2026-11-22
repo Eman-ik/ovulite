@@ -25,7 +25,7 @@ def _recipient(client, headers):
 
 
 def _embryo(client, headers, **fields):
-    return _post(client, headers, "/embryos/", {"stage": 7, "grade": 1, **fields})["embryo_id"]
+    return _post(client, headers, "/embryos/", {"stage": 7, "grade": 1, "origin": "Brought in", **fields})["embryo_id"]
 
 
 def _opu_with_ivm(client, headers, tag):

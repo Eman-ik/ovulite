@@ -185,7 +185,7 @@ async function signIn(username, password) {
 // ── Set-up for the veterinarian's journey ─────────────────────────────────
 const labToken = await login("qa_lab", PASSWORD);
 const lab = { Authorization: `Bearer ${labToken}`, "Content-Type": "application/json" };
-const embryo = await api("POST", "/embryos/", { stage: 7, grade: 1, fresh_or_frozen: "Fresh", status: "Transferable" }, lab);
+const embryo = await api("POST", "/embryos/", {"origin": "Brought in",  stage: 7, grade: 1, fresh_or_frozen: "Fresh", status: "Transferable" }, lab);
 const recipient = await api("POST", "/recipients/", { tag_id: `JOURNEY-${uniqueEt()}` });
 const etNumber = uniqueEt();
 const transferDate = iso(-30);
@@ -217,7 +217,7 @@ check("the home is today in the laboratory, with the lab's own menu and nothing 
 const GRADE_IMAGE = join(import.meta.dirname, "..", "..", "docs", "Blastocystimages", "Blastocyst images", "blq3.jpg");
 const graderInfo = (await api("GET", "/grade/model-info", undefined, lab)).data;
 if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
-  const gradedEmbryo = await api("POST", "/embryos/", { stage: 7, grade: 2, fresh_or_frozen: "Fresh", status: "In Culture" }, lab);
+  const gradedEmbryo = await api("POST", "/embryos/", {"origin": "Brought in",  stage: 7, grade: 2, fresh_or_frozen: "Fresh", status: "In Culture" }, lab);
   await open("/ai/embryo-grading", /About this grader/);
   const e = graderInfo.evaluation;
   const about = () => evaluate(`document.querySelector('[data-grader="about"]')?.innerText ?? ''`);
@@ -254,7 +254,7 @@ if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
     `${keptNote.slice(0, 200)} | ${JSON.stringify(keptRows[0] ?? {}).slice(0, 160)}`);
   await shot("1b_embryologist_grading");
   // Outside what the grader can assess (SRS FR6.16): a degenerate embryo gets the server's sentence, never an answer.
-  const deadEmbryo = await api("POST", "/embryos/", { stage: 7, grade: 4, fresh_or_frozen: "Fresh", status: "In Culture" }, lab);
+  const deadEmbryo = await api("POST", "/embryos/", {"origin": "Brought in",  stage: 7, grade: 4, fresh_or_frozen: "Fresh", status: "In Culture" }, lab);
   await setValue(byId("embryo-id"), deadEmbryo.data?.embryo_id);
   await until(async () => await evaluate(`!${byId("gradeBtn")}.disabled`), 10000);
   await evaluate(`${byId("gradeBtn")}.click(); true`);
@@ -325,6 +325,10 @@ await clickButton("/^Add the places$/");
 check("adds three straw positions to the bank's list (FR3.16)", await waitText(/3 places added\./, 15000));
 await clickButton("/Record a frozen embryo/");
 await until(async () => await evaluate(`[...(${byId("frz_owner")}?.options ?? [])].length > 1`));
+// SRS FR3.5 (Phase 4d): where it came from is chosen, never assumed; brought in, it has no IVF batch.
+await setValue(byId("frz_origin"), "Brought in");
+await until(async () => await evaluate(`!!${byId("frz_origin_note")}`), 5000);
+await setValue(byId("frz_origin_note"), "A client's embryo from another laboratory");
 await setValue(byId("frz_method"), "Vitrification");
 await setValue(byId("frz_straw"), `S-${bankTank}`);
 await setValue(byId("frz_owner"), await evaluate(`[...${byId("frz_owner")}.options].find((o) => o.value)?.value ?? ''`));
@@ -363,10 +367,11 @@ const freshOpu = await api("POST", "/opu-sessions/", { donor_id: 1, opu_date: is
 // An IVF batch follows its IVM batch (the server refuses one without it).
 const freshIvm = await api("POST", `/lab/opu-sessions/${freshOpu.data?.opu_id}/ivm-batches`, { ivm_date: iso(-9) }, lab);
 const freshBatch = await api("POST", "/ivf-batches/", { opu_id: freshOpu.data?.opu_id, ivm_batch_id: freshIvm.data?.ivm_batch_id,
-  sire_id: freshSire?.sire_id, ivf_date: iso(-8) }, lab);
+  sire_id: freshSire?.sire_id, ivf_date: iso(-8), semen_type: "Sexed", sorted_sex: "Female" }, lab);
 check("sets up an OPU session, its IVM batch and an IVF batch (through the API)",
   freshOpu.status === 201 && freshIvm.status === 201 && freshBatch.status === 201, `${freshOpu.status} ${freshIvm.status} ${freshBatch.status}`);
 await open(`/lab/batches/${freshBatch.data?.ivf_batch_id}`, /Record fresh embryos/);
+check("the batch's page names its semen and the sex it was sorted to (FR3.3)", await waitText(/Sexed · sorted to female/, 10000));
 const lineageLine = () => evaluate(`document.querySelector('[data-lineage]')?.textContent ?? ''`);
 check("the batch's page shows the lineage its embryos will take, not a field to type it (FR3.4)",
   Boolean(freshBatch.data?.opu_donor_tag && freshBatch.data?.sire_name) && await until(async () =>
@@ -540,11 +545,28 @@ await setValue(byId("heat_day"), 7);
 check("once heat day is entered, the note names BCS only (step 20a)",
   await until(async () => /Not recorded: BCS\./.test(await missingNote()), 3000), await missingNote());
 await setValue(byId("protocol_id"), await evaluate(`[...${byId("protocol_id")}.options].find(o => o.value)?.value ?? ''`));
+// SRS FR4.3 (Phase 4d): the side, location, difficulty and notes of the transfer itself.
+await setValue(byId("transfer_side"), "Left");
+await setValue(byId("transfer_location"), "Uterine horn, upper third");
+await setValue(byId("transfer_difficulty"), "Easy");
+await setValue(byId("transfer_notes"), "Journey: calm cow");
+// SRS FR5.6 (Phase 4e): before saving, the form offers the estimate from what it holds (opened after the save).
+const estimateHref = await evaluate(`${byId("estimateFromForm")}?.getAttribute("href") ?? ""`);
 await evaluate(`${byId("saveBtn")}.click(); true`);
 check("saves the transfer", await until(async () => (await path()) === "/transfers/manage", 10000), await path());
 check("a saved form leaves no draft behind and asks nothing on leaving (USE-12)",
   (await draftKeys(":transfer-new")).length === 0);
 const saved = (await api("GET", `/transfers/?et_number=${etNumber}`)).data?.items?.[0];
+check("keeps the side, location, difficulty and notes of the transfer (FR4.3)",
+  saved?.transfer_side === "Left" && saved?.transfer_location === "Uterine horn, upper third"
+    && saved?.transfer_difficulty === "Easy" && saved?.notes === "Journey: calm cow",
+  JSON.stringify([saved?.transfer_side, saved?.transfer_location, saved?.transfer_difficulty, saved?.notes]));
+const estimateSent = (() => { try { return JSON.parse(new URLSearchParams(estimateHref.split("?")[1] ?? "").get("form") ?? "{}"); } catch { return {}; } })();
+await open(estimateHref || "/ai/pregnancy-prediction", /not saved yet|Pregnancy/);
+check("the new transfer form offers the estimate before saving, filled from what it held and not linked (FR5.6)",
+  Number(estimateSent.embryo_id) === embryo.data.embryo_id && Number(estimateSent.cl_measure_mm) === 18
+    && await until(async () => await evaluate(`!!document.querySelector('[data-estimate="from-form"]')`), 10000),
+  JSON.stringify(estimateSent));
 check("the embryo is now Transferred (FR4.6)", (await api("GET", `/embryos/${embryo.data.embryo_id}`)).data?.status === "Transferred");
 // BCS in quarter points (step 20a, DR-2): 508 imported transfers are 3.25. The form's 0.5 step refused to save them,
 // and the estimate rounded them to 3.3, which no option matched: it showed no BCS and sent 3.3.
@@ -784,7 +806,7 @@ check("the other person's change stands",
 // The frozen embryo bank (SRS FR3.16 to FR3.20, migration 029): the lab keeps a frozen embryo in a straw (set-up, API);
 // the veterinarian records its thaw on the transfer form, and only then can choose it.
 const straw = await api("POST", "/storage-locations/", { tank: `JOURNEY-${uniqueEt()}`, canister: "C1", cane: "K1", position: "1" });
-const frozenEmbryo = await api("POST", "/embryos/", { stage: 7, grade: 1, fresh_or_frozen: "Frozen", status: "Frozen",
+const frozenEmbryo = await api("POST", "/embryos/", {"origin": "Brought in",  stage: 7, grade: 1, fresh_or_frozen: "Frozen", status: "Frozen",
   freezing_date: iso(-20) }, lab);
 const stored = await api("POST", `/embryos/${frozenEmbryo.data?.embryo_id}/moves`,
   { to_location_id: straw.data?.location_id, moved_on: iso(-20) }, lab);
@@ -824,6 +846,9 @@ await until(async () => await evaluate(`[...(${byId("ins_recipient")}?.options ?
 await setValue(byId("ins_recipient"), aiCow.data?.recipient_id);
 await setValue(byId("ins_date"), aiDate);
 await setValue(byId("ins_semen"), "Sexed");
+// SRS FR4.31 (Phase 4d): sexed semen offers Female or Male only.
+await until(async () => await evaluate(`[...(${byId("ins_sorted_sex")}?.options ?? [])].some(o => o.value === "Female")`), 5000);
+await setValue(byId("ins_sorted_sex"), "Female");
 await setValue(byId("ins_straw"), "JOURNEY-STRAW");
 await evaluate(`${byId("insSaveBtn")}.click(); true`);
 const aiPanel = `document.querySelector('[aria-label="Insemination cycle"]')`;
@@ -831,6 +856,7 @@ const aiPanelText = () => evaluate(`${aiPanel}?.textContent ?? ''`);
 check("records an insemination, which then waits for its check (FR4.30, FR4.34)",
   await until(async () => /Awaiting check/.test(await aiPanelText()) && (await aiPanelText()).includes(aiCow.data?.tag_id ?? "?"), 15000),
   await aiPanelText());
+check("names the sex its sexed semen was sorted to (FR4.31)", /Sexed · sorted to female/.test(await aiPanelText()), await aiPanelText());
 await setValue(byId("chk_result"), "Open");
 await until(async () => await evaluate(`!${byId("chkSaveBtn")}.disabled`), 5000);
 await evaluate(`${byId("chkSaveBtn")}.click(); true`);
@@ -839,10 +865,30 @@ check("records its check; the insemination rate stands apart, with its counts (F
   && /have a result|% pregnant/.test(await evaluate(`document.querySelector('[aria-label="Insemination rate"]')?.textContent ?? ''`)),
   await aiPanelText());
 await shot("5b_vet_insemination");
+// SRS FR4.32 (Phase 4d): a cow pregnant from an insemination calves; the record frees her (FR4.35).
+const calvCow = await api("POST", "/recipients/", { tag_id: `JOURNEY-CALV-${uniqueEt()}` });
+const calvDay = (n) => new Date(Date.now() - n * DAY - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const calvCycle = await api("POST", "/inseminations/", { recipient_id: calvCow.data?.recipient_id, decision: "Inseminated",
+  insemination_date: calvDay(285), semen_type: "Conventional", sorted_sex: "Not sorted" });
+await api("POST", `/inseminations/${calvCycle.data?.cycle_id}/checks`, { check_date: calvDay(240), result: "Pregnant" });
+await open(`/insemination/${calvCycle.data?.cycle_id}`, /Record the calving or loss/);
+await setValue(byId("calv_outcome"), "Live Birth");
+await until(async () => await evaluate(`!!${byId("calv_sex")}`), 5000);
+await setValue(byId("calv_date"), calvDay(2));
+await setValue(byId("calv_sex"), "Female");
+await until(async () => await evaluate(`!${byId("calvSaveBtn")}.disabled`), 5000);
+await evaluate(`${byId("calvSaveBtn")}.click(); true`);
+const calvText = () => evaluate(`document.querySelector("[data-cycle-calving]")?.textContent ?? ""`);
+check("records an insemination's calving with its days from the insemination, never estimated (FR4.32)",
+  await until(async () => /Live birth/.test(await calvText()) && /283 days after the insemination/.test(await calvText()), 10000),
+  await calvText());
+const calvFreed = await api("POST", "/transfers/", { et_number: Number(uniqueEt()), et_date: calvDay(0), recipient_id: calvCow.data?.recipient_id });
+check("the calving frees the cow for a transfer (FR4.35)", calvFreed.status === 201, `${calvFreed.status} ${JSON.stringify(calvFreed.data).slice(0, 160)}`);
+await shot("5b2_vet_insemination_calving");
 
 // Field rules (SRS FR4.18, FR4.19, FR4.29; migration 035; DEC-107 step 11). The day as the server counts it (local).
 const fieldDay = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const freshEmbryo = () => api("POST", "/embryos/", { stage: 7, grade: 1, fresh_or_frozen: "Fresh", status: "Transferable" }, lab);
+const freshEmbryo = () => api("POST", "/embryos/", {"origin": "Brought in",  stage: 7, grade: 1, fresh_or_frozen: "Fresh", status: "Transferable" }, lab);
 // A planned transfer (FR4.19): the veterinarian reserves the lab's embryo for a recipient on Activity & Tasks.
 const planCow = await api("POST", "/recipients/", { tag_id: `JOURNEY-PLAN-${uniqueEt()}` });
 const planEmbryo = await freshEmbryo();
@@ -961,7 +1007,7 @@ const adminMenu = await menuLabels();
 check("the home is the programme today, and the menu holds every team's work and the administration (FR7.11, FR1.17)",
   ["Users & approvals", "Audit trail", "Frozen bank", "Synchronization", "Client orders", "Review flags"].every((l) => adminMenu.includes(l)),
   adminMenu.join(" | "));
-await waitText(/PREGNANCY RATE|Pregnancy Rate/, 20000);
+await waitText(/PC1 pregnancy rate/i, 20000);
 await until(async () => /with a result|No data for this selection/.test(await text()), 20000);
 await waitText(/Incomplete: some transfers from the last 60 days/, 20000);
 const dashboard = await text();
@@ -1259,7 +1305,7 @@ await open("/transfers", null);
 check("is sent back from the transfer records", (await path()) === "/welcome", await path());
 // The viewer's results (SRS FR7.31, DEC-107 step 4): the retained rate too, and a breed filter.
 const viewerData = (await api("GET", "/viewer/results")).data;
-await open("/welcome", /Still pregnant at the second check/);
+await open("/welcome", /Retained rate: still pregnant at the second check/);
 check("sees the programme's results, the retained rate included, with their counts (FR7.31)",
   (await tileText("first-check")).includes(`${viewerData?.first_check?.rate_pct?.toFixed(1)}%`)
   && /cows pregnant at the first check|fewer than/.test(await tileText("retained")), await tileText("retained"));
@@ -1389,7 +1435,10 @@ const registerDonor = async (farm) => {
   await pickKind("Donor");
   await until(async () => await evaluate("!!document.getElementById('animal_tag')"));
   await setValue(byId("animal_tag"), donorTag);
+  // The register loads with the page: wait until it offers the farm, or the choice falls back to "No farm" unseen.
+  await until(async () => await evaluate(`[...(${byId("donor_farm")}?.options ?? [])].some((o) => o.value === ${JSON.stringify(farm)})`), 15000);
   await setValue(byId("donor_farm"), farm);
+  await until(async () => (await evaluate(`${byId("donor_farm")}?.value`)) === farm, 5000);
   await clickButton("/^Review$/");
   await waitText(/Review before saving/);
   await clickButton("/Save donor/");

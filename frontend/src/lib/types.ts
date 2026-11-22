@@ -95,6 +95,8 @@ export interface Protocol {
 /** GET /clients/: a client of the programme (migration 023). Contact details are filled for administrators only. */
 export interface Client {
   client_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8). */
+  version?: number;
   code: string | null;
   name: string;
   also_recorded_as: string | null;
@@ -155,6 +157,9 @@ export interface IVFBatch {
   opu_date: string | null;
   sire_id: number | null;
   sire_name: string | null;
+  /** The straw's semen and the sex it was sorted to (SRS FR3.3, DR-7; migration 047). */
+  semen_type?: "Conventional" | "Sexed" | null;
+  sorted_sex?: "Female" | "Male" | "Not sorted" | null;
   ivf_date: string | null;
   oocytes_used: number | null;
   mature_oocytes: number | null;
@@ -179,6 +184,9 @@ export interface Embryo {
   sire_id: number | null;
   opu_id: number | null;
   ivf_batch_id: number | null;
+  /** SRS FR3.5 (migration 047): IVF (made here, from its batch), MOET or Brought in; null for imported ones. */
+  origin?: "IVF" | "MOET" | "Brought in" | null;
+  origin_note?: string | null;
   opu_date: string | null;
   stage: number | null;
   grade: number | null;
@@ -280,6 +288,11 @@ export interface ETTransferDetail extends ETTransfer {
   estrus_date?: string | null;
   technician_id?: number | null;
   assistant_name?: string | null;
+  /** SRS FR4.3 (migration 047): the transfer's own details, all optional. */
+  transfer_side?: "Left" | "Right" | null;
+  transfer_location?: string | null;
+  transfer_difficulty?: string | null;
+  notes?: string | null;
   pc1_date?: string | null;
   donor_id?: number | null;
   sire_id?: number | null;
@@ -322,6 +335,11 @@ export interface AnalyticsKPIResponse {
   pregnant: number;
   open: number;
   pregnancy_rate: number | null;
+  /** SRS FR7.23, FR4.20 (Phase 4e): the rate's name, and what its denominator leaves out, each counted. */
+  rate_name?: string;
+  recheck?: number;
+  awaiting?: number;
+  lost_to_follow_up?: number;
   /** SRS FR7.1: embryos transferred ÷ embryos available, from the embryo records. */
   embryo_utilization: number | null;
   unique_embryos: number | null;
@@ -1127,6 +1145,8 @@ export interface Laboratory {
   laboratory_id: number;
   /** SRS FR2.33 (migration 046): keeps animals, so it is in the farms register (every Farm is). */
   is_farm?: boolean;
+  /** SRS FR2.33, FR2.51 (Phase 4c): the client a farm belongs to, where known. */
+  client_id?: number | null;
   /** Sent back as ?version= when saving (SRS REL-8, migration 028). */
   version?: number;
   organization_id: number;

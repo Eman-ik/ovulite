@@ -111,6 +111,8 @@ export default function TransferDetailPage() {
   const pc1 = t ? t.pc1_result : c.actual_result;
   const lost = checks.some((r) => readPregnancy(r.result).status === "lost");
   const everPositive = checks.some((r) => readPregnancy(r.result).status === "pregnant");
+  // SRS FR4.24 (Phase 4d): pregnant at one check and open at a later one, worked out by the server from the checks.
+  const lostBetween = (timeline.data?.events ?? []).some((e) => e.kind === "loss_between_checks");
   // Review flags from their records (migration 032): open and answered ones still need the vet team or an administrator.
   const flags = timeline.data?.review_flags ?? [];
   const openFlags = flags.filter((f) => f.status !== "Closed");
@@ -136,7 +138,8 @@ export default function TransferDetailPage() {
         actions={
           <>
             <PregnancyBadge value={pc1} />
-            {lost && everPositive && <StatusBadge tone="danger">Later loss recorded</StatusBadge>}
+            {lostBetween ? <StatusBadge tone="danger">Pregnancy lost between checks</StatusBadge>
+              : lost && everPositive && <StatusBadge tone="danger">Later loss recorded</StatusBadge>}
             {openFlags.length > 0 && <StatusBadge tone="warning">{openFlags.length === 1 ? "1 open question" : `${openFlags.length} open questions`}</StatusBadge>}
             {canWrite && !full.error && (
               <Link to={paths.transferEdit(c.transfer_id)} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03]">
@@ -223,11 +226,16 @@ export default function TransferDetailPage() {
               { label: "Date", value: fmtDate(c.case_date) },
               { label: "ET technician", value: c.technician_name },
               { label: "Assistant", value: t?.assistant_name },
+              // SRS FR4.3 (migration 047): shown when recorded; none of the imported transfers has them.
+              ...([["Side transferred to", t?.transfer_side], ["Location", t?.transfer_location],
+                   ["Difficulty", t?.transfer_difficulty], ["Notes", t?.notes]] as const)
+                .filter(([, value]) => value).map(([label, value]) => ({ label, value })),
               { label: "Protocol", value: c.protocol_name },
               { label: "Heat observed", value: t?.heat_observed == null ? null : t.heat_observed ? `Yes${t.heat_day != null ? `, day ${t.heat_day}` : ""}` : "No" },
               { label: "CL", value: [t?.cl_side, c.cl_size_mm != null ? `${c.cl_size_mm} mm` : null].filter(Boolean).join(" · ") },
               { label: "Body condition score", value: t?.bc_score != null ? Number(t.bc_score) : null },
-              { label: "Client", value: t?.client_id != null ? <EntityLink to={paths.client(t.client_id)}>{t.client_name ?? `Client #${t.client_id}`}</EntityLink> : null },
+              // SRS FR2.52: a transfer whose client is unknown says so.
+              { label: "Client", value: t?.client_id != null ? <EntityLink to={paths.client(t.client_id)}>{t.client_name ?? `Client #${t.client_id}`}</EntityLink> : t ? <span data-client-not-recorded>Client not recorded</span> : null },
               { label: "Customer (as recorded)", value: t?.customer_id ?? null },
               // FR4.18: only shown when the recipient had been evaluated Not Recommended and the transfer went ahead.
               ...(t?.eligibility_override_reason

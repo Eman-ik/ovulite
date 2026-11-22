@@ -75,7 +75,7 @@ def test_embryo_rejects_ivf_batch_from_another_opu(client, auth_headers):
 
 @pytest.mark.integration
 def test_embryo_rejects_unknown_opu_and_ivf_ids(client, auth_headers):
-    bad_opu = client.post("/embryos/", json={"opu_id": 999999, "stage": 7}, headers=auth_headers)
+    bad_opu = client.post("/embryos/", json={"origin": "Brought in", "opu_id": 999999, "stage": 7}, headers=auth_headers)
     assert bad_opu.status_code == 422, bad_opu.text
     bad_ivf = client.post("/embryos/", json={"ivf_batch_id": 999999, "stage": 7}, headers=auth_headers)
     assert bad_ivf.status_code == 422, bad_ivf.text
@@ -97,7 +97,7 @@ def test_embryo_rejects_links_to_another_organization(client, db_session, auth_h
     db_session.commit()
 
     resp = client.post(
-        "/embryos/", json={"opu_id": foreign_opu.opu_id, "stage": 7}, headers=auth_headers
+        "/embryos/", json={"origin": "Brought in", "opu_id": foreign_opu.opu_id, "stage": 7}, headers=auth_headers
     )
     assert resp.status_code == 422, resp.text
 
@@ -117,7 +117,7 @@ def test_update_can_clear_and_reset_the_links(client, auth_headers):
 
     # Clearing recorded links is a correction: it needs a reason (FR2.46, migration 027).
     cleared = client.put(
-        f"/embryos/{embryo_id}", json={"opu_id": None, "ivf_batch_id": None}, headers=auth_headers,
+        f"/embryos/{embryo_id}", json={"opu_id": None, "ivf_batch_id": None, "origin": "Brought in"}, headers=auth_headers,
         params={"reason": "linked to the wrong session"},
     )
     assert cleared.status_code == 200, cleared.text

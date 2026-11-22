@@ -108,7 +108,7 @@ def test_fr3_14_an_ivm_incubation_outside_its_range_is_saved_and_flagged(client,
 
 def _thawed(client, h, days_after_opu: int) -> int:
     """A frozen embryo from an OPU `days_after_opu` days ago, frozen and thawed since, ready to transfer today."""
-    embryo = _ok(client.post("/embryos/", headers=h, json={
+    embryo = _ok(client.post("/embryos/", headers=h, json={"origin": "Brought in", 
         "stage": 7, "grade": 1, "fresh_or_frozen": "Frozen", "status": "Frozen",
         "opu_date": (TODAY - timedelta(days=days_after_opu)).isoformat(),
         "freezing_date": (TODAY - timedelta(days=2)).isoformat()}), 201)["embryo_id"]

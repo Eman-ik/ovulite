@@ -28,6 +28,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.api.transfers import _clean_pregnancy_result, et_label
+from app.services import outcome_counts
 from app.auth.dependencies import ANALYTICS_ROLES, canonical_role, get_current_user, require_role
 from app.database import get_db
 from app.models.audit_event import AUTH_ACCOUNT_LOCKED, AuditEvent
@@ -691,28 +692,22 @@ def get_kpis(
         _count_sparkline(transfer_rows, "et_date", start, end, granularity),
     ))
 
-    # 7. Pregnancy rate, with its sample. Transfers awaiting a result are counted apart (FR7.22); under 20 results
-    # the rate is marked low evidence (FR7.7); the previous period is compared only when both have 20 results, and
-    # the change is called clear only when a two-proportion test says so (FR7.8).
-    def _preg_counts(transfers: list[ETTransfer]) -> tuple[int, int, int]:
-        # Lost to follow-up is neither a result nor awaiting one: counted on its own (FR4.20, FR7.23; migration 033).
-        cleaned = [_clean_pregnancy_result(t.pc1_result) for t in transfers if t.follow_up_lost_on is None]
-        checked = [c for c in cleaned if c in RESULTS]
-        return sum(1 for c in checked if c == "Pregnant"), len(checked), len(cleaned) - len(checked)
-
-    k_now, n_now, awaiting_now = _preg_counts(transfer_rows)
-    k_prev, n_prev, _ = _preg_counts(transfer_prev)
+    # 7. The PC1 pregnancy rate, with its sample. Recheck, awaiting and lost to follow-up are each counted apart and
+    # left out of the denominator (FR7.22, FR7.23, FR4.20; app/services/outcome_counts.py); under 20 results the rate
+    # is marked low evidence (FR7.7); the previous period is compared only when both have 20 results, and the change
+    # is called clear only when a two-proportion test says so (FR7.8).
+    now, before = outcome_counts.first_check(transfer_rows), outcome_counts.first_check(transfer_prev)
+    k_now, n_now, k_prev, n_prev = now["pregnant"], now["with_result"], before["pregnant"], before["with_result"]
     rate_now = round(k_now / n_now * 100, 1) if n_now else None
     rate_prev = round(k_prev / n_prev * 100, 1) if n_prev else None
     comparable = n_now >= LOW_EVIDENCE_RESULTS and n_prev >= LOW_EVIDENCE_RESULTS
     pregnancy = _build_kpi(
-        "pregnancy_rate", "Pregnancy Rate", rate_now, rate_prev if comparable else None, "percent",
+        "pregnancy_rate", outcome_counts.PC1_RATE, rate_now, rate_prev if comparable else None, "percent",
         comparison_label if comparable else "too few results to compare with the previous period",
         _pregnancy_rate_sparkline(transfer_rows, start, end, granularity),
     )
-    pregnancy.n, pregnancy.awaiting = n_now, awaiting_now
-    lost_now = sum(1 for t in transfer_rows if t.follow_up_lost_on is not None)
-    parts = [f"{n_now} with a result"] + ([f"{awaiting_now} awaiting"] if awaiting_now else [])         + ([f"{lost_now} lost to follow-up"] if lost_now else [])
+    pregnancy.n, pregnancy.awaiting = n_now, now["awaiting"]
+    parts = [f"{n_now} with a result"] + outcome_counts.left_out(now)
     if 0 < n_now < LOW_EVIDENCE_RESULTS:
         parts.append(f"low evidence: under {LOW_EVIDENCE_RESULTS} results")
     pregnancy.detail = " · ".join(parts)
@@ -1268,14 +1263,14 @@ def get_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_c
         drop = prior_rate - last_rate
         if drop >= 10:
             alerts.append(AlertItem(
-                severity="critical", title="Pregnancy rate has dropped sharply",
-                detail=f"Pregnancy rate fell from {prior_rate}% to {last_rate}% over the last 30 days ({drop:.1f} point drop, n={last_n}).",
+                severity="critical", title="PC1 pregnancy rate has dropped sharply",
+                detail=f"PC1 pregnancy rate fell from {prior_rate}% to {last_rate}% over the last 30 days ({drop:.1f} point drop, n={last_n}).",
                 metric_key="pregnancy_rate",
             ))
         elif drop >= 5:
             alerts.append(AlertItem(
-                severity="warning", title="Pregnancy rate is trending down",
-                detail=f"Pregnancy rate fell from {prior_rate}% to {last_rate}% over the last 30 days ({drop:.1f} point drop, n={last_n}).",
+                severity="warning", title="PC1 pregnancy rate is trending down",
+                detail=f"PC1 pregnancy rate fell from {prior_rate}% to {last_rate}% over the last 30 days ({drop:.1f} point drop, n={last_n}).",
                 metric_key="pregnancy_rate",
             ))
 

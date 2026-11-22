@@ -35,7 +35,8 @@ def test_list_returns_every_row_and_names_the_broken_rules(client, auth_headers,
     items = {item["et_number"]: item for item in response.json()["items"]}
     assert {9001, 9002, 9003, 9004} <= set(items)
     assert items[9001]["data_issues"] == []
-    assert items[9002]["data_issues"] == ["First pregnancy check cannot precede transfer"]
+    issues = items[9002]["data_issues"]  # SRS FR4.13: named with its dates
+    assert len(issues) == 1 and issues[0].startswith("First pregnancy check (") and "cannot precede transfer (" in issues[0]
     # Shown as stored, not rewritten or dropped.
     assert items[9003]["pc2_result"] == "Calved"
     assert items[9003]["data_issues"] == ["Second pregnancy result must be Pregnant, Open or Recheck"]

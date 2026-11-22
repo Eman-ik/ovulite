@@ -15,6 +15,10 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth.dependencies import ET_WRITE_ROLES, require_role
 from app.database import get_db
 from app.models.client import Client
+from app.models.insemination_calving import InseminationCalving
+from app.models.laboratory import Laboratory
+from app.services import semen
+from app.services.semen import SortedSex
 from app.models.protocol import Protocol
 from app.models.protocol_step import ProtocolStep
 from app.models.insemination import InseminationCheck, InseminationCycle, InseminationTreatment
@@ -48,6 +52,8 @@ class CycleCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     recipient_id: int
     client_id: Optional[int] = None
+    # SRS FR4.30 (Phase 4c): the farm, from the farms register; the recipient's when not given (migration 046).
+    farm_id: Optional[int] = None
     protocol_id: Optional[int] = None
     protocol_start_date: Optional[date] = None
     treatments: list[TreatmentIn] = Field(default_factory=list, max_length=20)
@@ -62,9 +68,15 @@ class CycleCreate(BaseModel):
     insemination_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
     sire_id: Optional[int] = None
     semen_type: Optional[Literal["Conventional", "Sexed"]] = None
+    sorted_sex: Optional[SortedSex] = None  # SRS FR4.31, DR-7 (migration 047)
     straw_batch: Optional[str] = Field(None, max_length=100)
     technician_id: Optional[int] = None
     notes: Optional[str] = Field(None, max_length=5000)
+
+    @model_validator(mode="after")
+    def _sorted_sex(self):
+        semen.check(self.semen_type, self.sorted_sex)  # FR4.31, DR-7
+        return self
 
     @model_validator(mode="after")
     def _protocol(self):
@@ -152,6 +164,7 @@ class DecisionIn(BaseModel):
     insemination_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
     sire_id: Optional[int] = None
     semen_type: Optional[Literal["Conventional", "Sexed"]] = None
+    sorted_sex: Optional[SortedSex] = None  # SRS FR4.31, DR-7 (migration 047)
     straw_batch: Optional[str] = Field(None, max_length=100)
     technician_id: Optional[int] = None
 
@@ -159,6 +172,11 @@ class DecisionIn(BaseModel):
     @classmethod
     def _date(cls, value):
         return check_record_date(value, "The insemination date")
+
+    @model_validator(mode="after")
+    def _sorted_sex(self):
+        semen.check(self.semen_type, self.sorted_sex)  # FR4.31, DR-7
+        return self
 
     @model_validator(mode="after")
     def _decision(self):
@@ -176,13 +194,18 @@ class CycleOut(BaseModel):
     code: Optional[str] = None
     animal_tag: str
     recipient_id: Optional[int] = None
+    # SRS FR2.52 (Phase 4c): the client, linkable later; None is shown as "client not recorded".
+    client_id: Optional[int] = None
     client: Optional[str] = None
+    farm_id: Optional[int] = None
+    farm: Optional[str] = None
     decision: str
     decision_reason: Optional[str] = None
     insemination_date: Optional[date] = None
     insemination_time: Optional[str] = None
     sire: Optional[str] = None
     semen_type: Optional[str] = None
+    sorted_sex: Optional[str] = None
     straw_batch: Optional[str] = None
     technician: Optional[str] = None
     status: str
@@ -192,9 +215,42 @@ class CycleOut(BaseModel):
     created_at: Optional[datetime] = None
 
 
+class CalvingIn(BaseModel):
+    """SRS FR4.32 (Phase 4d): an insemination's calving or loss, by a transfer's rules (FR4.8, FR4.9)."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    outcome: Literal["Live Birth", "Stillbirth", "Abortion"]
+    calving_date: Optional[date] = None
+    recorded_as: Optional[str] = Field(None, max_length=200)
+    calf_sex: Optional[Literal["Male", "Female", "Unknown"]] = None
+    notes: Optional[str] = Field(None, max_length=5000)
+
+    @field_validator("calving_date")
+    @classmethod
+    def _date(cls, value):
+        return check_record_date(value, "The calving date")
+
+    @model_validator(mode="after")
+    def _dated_or_written(self):
+        if self.calving_date is None and not (self.recorded_as or "").strip():
+            raise ValueError("Give the date, or the outcome as it was written when no date was recorded")
+        return self
+
+
+class CalvingOut(BaseModel):
+    calving_id: int
+    outcome: str
+    calving_date: Optional[date] = None
+    date_basis: str
+    recorded_as: Optional[str] = None
+    calf_sex: Optional[str] = None
+    gestation_days: Optional[int] = None
+    notes: Optional[str] = None
+
+
 class CycleDetail(CycleOut):
     protocol_id: Optional[int] = None
     protocol_name: Optional[str] = None
+    calving: Optional[CalvingOut] = None  # SRS FR4.32 (Phase 4d)
     protocol_start_date: Optional[date] = None
     schedule: list[ScheduleStepOut] = []  # FR4.33: the protocol's steps, done or still to give
     follicle_check_date: Optional[date] = None
@@ -258,6 +314,7 @@ def _names(db: Session, cycles: list[InseminationCycle]) -> dict:
         "client": lookup(Client, "client_id", "name", (c.client_id for c in cycles)),
         "sire": lookup(Sire, "sire_id", "name", (c.sire_id for c in cycles)),
         "technician": lookup(Technician, "technician_id", "name", (c.technician_id for c in cycles)),
+        "farm": lookup(Laboratory, "laboratory_id", "name", (c.farm_id for c in cycles)),
     }
 
 
@@ -265,9 +322,10 @@ def _out(cycle: InseminationCycle, names: dict, today: date, model=CycleOut, **e
     state, days, due, overdue = _state(cycle, today)
     return model(
         cycle_id=cycle.cycle_id, code=cycle.code, animal_tag=cycle.animal_tag, recipient_id=cycle.recipient_id,
-        client=names["client"].get(cycle.client_id), decision=cycle.decision, decision_reason=cycle.decision_reason,
+        client_id=cycle.client_id, client=names["client"].get(cycle.client_id), farm_id=cycle.farm_id,
+        farm=names["farm"].get(cycle.farm_id), decision=cycle.decision, decision_reason=cycle.decision_reason,
         insemination_date=cycle.insemination_date, insemination_time=cycle.insemination_time,
-        sire=names["sire"].get(cycle.sire_id) or cycle.sire_recorded, semen_type=cycle.semen_type,
+        sire=names["sire"].get(cycle.sire_id) or cycle.sire_recorded, semen_type=cycle.semen_type, sorted_sex=cycle.sorted_sex,
         straw_batch=cycle.straw_batch, technician=names["technician"].get(cycle.technician_id) or cycle.technician_recorded,
         status=state, days_since=days, due=due, overdue=overdue, created_at=cycle.created_at, **extra)
 
@@ -304,7 +362,18 @@ def _detail(db: Session, cycle: InseminationCycle) -> CycleDetail:
                                          treatment=t.treatment_recorded, protocol_step_id=t.protocol_step_id)
                             for t in cycle.treatments],
                 checks=[CheckOut(check_id=c.check_id, check_date=c.check_date, result=c.result, notes=c.notes)
-                        for c in _sorted_checks(cycle)])
+                        for c in _sorted_checks(cycle)],
+                calving=_calving_of(db, cycle))
+
+
+def _calving_of(db: Session, cycle: InseminationCycle) -> Optional[CalvingOut]:
+    row = db.query(InseminationCalving).filter(InseminationCalving.cycle_id == cycle.cycle_id,
+                                               InseminationCalving.organization_id == cycle.organization_id).first()
+    if row is None:
+        return None
+    return CalvingOut(calving_id=row.calving_id, outcome=row.outcome, calving_date=row.calving_date,
+                      date_basis=row.date_basis, recorded_as=row.recorded_as, calf_sex=row.calf_sex,
+                      gestation_days=row.gestation_days, notes=row.notes)
 
 
 @router.get("/", response_model=CycleList)
@@ -369,13 +438,15 @@ def create_cycle(payload: CycleCreate, db: Session = Depends(get_db),
             raise HTTPException(409, refusal)
     cycle = InseminationCycle(
         organization_id=current_user.organization_id, animal_tag=recipient.tag_id, recipient_id=recipient.recipient_id,
-        client_id=payload.client_id, protocol_id=payload.protocol_id, protocol_start_date=payload.protocol_start_date,
+        client_id=payload.client_id, farm_id=payload.farm_id, protocol_id=payload.protocol_id,
+        protocol_start_date=payload.protocol_start_date,
         follicle_check_date=payload.follicle_check_date, follicle_side=payload.follicle_side,
         follicle_size_mm=payload.follicle_size_mm, follicle_finding_recorded=payload.follicle_finding,
         decision=payload.decision, decision_reason=(payload.decision_reason or "").strip() or None,
         insemination_date=payload.insemination_date, insemination_time=payload.insemination_time,
         sire_id=payload.sire_id if payload.decision == "Inseminated" else None,
         semen_type=payload.semen_type if payload.decision == "Inseminated" else None,
+        sorted_sex=payload.sorted_sex if payload.decision == "Inseminated" else None,
         straw_batch=payload.straw_batch if payload.decision == "Inseminated" else None,
         technician_id=payload.technician_id, notes=payload.notes,
         source_reference=f"entered by {current_user.username}")
@@ -386,6 +457,49 @@ def create_cycle(payload: CycleCreate, db: Session = Depends(get_db),
     db.add(cycle)
     db.commit()
     return _detail(db, _owned(db, current_user, cycle.cycle_id))
+
+
+class CycleChange(BaseModel):
+    """What is linked to a cycle once known (SRS FR2.52, FR4.30): its client, its farm and its notes."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    client_id: Optional[int] = None
+    farm_id: Optional[int] = None
+    notes: Optional[str] = Field(None, max_length=5000)
+
+
+@router.patch("/{cycle_id}", response_model=CycleDetail)
+def change_cycle(cycle_id: int, payload: CycleChange, db: Session = Depends(get_db),
+                 current_user: User = Depends(require_role(*ET_WRITE_ROLES))) -> CycleDetail:
+    """Link a cycle to its client or farm when they become known (Phase 4c); None unlinks it. The farm must be one
+    of the register's and the client one of the organization's (checked at the flush)."""
+    cycle = _owned(db, current_user, cycle_id)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(cycle, field, value)
+    db.commit()
+    return _detail(db, _owned(db, current_user, cycle_id))
+
+
+@router.post("/{cycle_id}/calving", response_model=CycleDetail, status_code=status.HTTP_201_CREATED)
+def record_calving(cycle_id: int, payload: CalvingIn, db: Session = Depends(get_db),
+                   current_user: User = Depends(require_role(*ET_WRITE_ROLES))) -> CycleDetail:
+    """SRS FR4.32 (Phase 4d): the calving or loss of an insemination, once, not before it, with its gestation from
+    the insemination date when both are dated; an undated outcome is kept as written, never estimated."""
+    cycle = _owned(db, current_user, cycle_id)
+    if cycle.decision != "Inseminated":
+        raise HTTPException(409, f"This cycle's decision is {cycle.decision}: only an insemination calves.")
+    if db.query(InseminationCalving).filter(InseminationCalving.cycle_id == cycle.cycle_id).first() is not None:
+        raise HTTPException(409, "This insemination already has its calving or loss recorded.")
+    when = payload.calving_date
+    if when is not None and cycle.insemination_date is not None and when < cycle.insemination_date:
+        raise HTTPException(422, f"The calving date {when} is before the insemination on {cycle.insemination_date}.")
+    db.add(InseminationCalving(
+        organization_id=current_user.organization_id, cycle_id=cycle.cycle_id, calving_date=when,
+        date_basis="recorded" if when is not None else "not_recorded",
+        recorded_as=(payload.recorded_as or "").strip() or None, outcome=payload.outcome, calf_sex=payload.calf_sex,
+        gestation_days=(when - cycle.insemination_date).days if when and cycle.insemination_date else None,
+        notes=payload.notes, recorded_by_user_id=current_user.user_id))
+    db.commit()
+    return _detail(db, _owned(db, current_user, cycle_id))
 
 
 @router.post("/{cycle_id}/checks", response_model=CycleDetail, status_code=status.HTTP_201_CREATED)
@@ -459,6 +573,7 @@ def record_decision(cycle_id: int, payload: DecisionIn, db: Session = Depends(ge
     cycle.insemination_time = payload.insemination_time if inseminated else None
     cycle.sire_id = payload.sire_id if inseminated else None
     cycle.semen_type = payload.semen_type if inseminated else None
+    cycle.sorted_sex = payload.sorted_sex if inseminated else None
     cycle.straw_batch = payload.straw_batch if inseminated else None
     if payload.technician_id is not None:
         cycle.technician_id = payload.technician_id

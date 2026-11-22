@@ -13,12 +13,14 @@ recorded stays missing; an average with no data is null, never 0.
 import math
 import threading
 import time
+from types import SimpleNamespace
 
 import pandas as pd
 from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
 from app.models import Donor, Embryo, ETTransfer, Protocol, Recipient, RecordCorrection, Sire, Technician
+from app.services import outcome_counts
 from app.services.pregnancy_results import OPEN, PREGNANT, normalize_pregnancy_result
 
 # A run fits two small models (protocol regression and importance), and the Analytics page asks several endpoints at
@@ -78,6 +80,8 @@ def organization_analytics_records(db: Session, organization_id: int) -> list[di
             "embryo_grade": embryo.grade if embryo else None,
             "pc1_result": result,
             "pregnant": _OUTCOME.get(result),
+            # FR4.20: lost to follow-up is not a result; counted apart (not a column of the analytics frame).
+            "lost_to_follow_up": t.follow_up_lost_on is not None,
         })
     return records
 
@@ -144,10 +148,17 @@ def _compute(db: Session, organization_id: int) -> dict:
     from ml.analytics.run_analytics import compute_analytics
     from app.services.trend_periods import PC1_RESULTS_ARRIVE_WITHIN_DAYS
 
-    frame = _frame(organization_analytics_records(db, organization_id))
+    records = organization_analytics_records(db, organization_id)
+    frame = _frame(records)
     if frame.empty:
         return {"empty": True}
     result = compute_analytics(frame, results_arrive_within_days=PC1_RESULTS_ARRIVE_WITHIN_DAYS)
+    # SRS FR7.23, FR4.20 (Phase 4e): the rate is named, and what its denominator leaves out is counted apart.
+    counts = outcome_counts.first_check(SimpleNamespace(pc1_result=r["pc1_result"],
+                                                        follow_up_lost_on=True if r["lost_to_follow_up"] else None)
+                                        for r in records)
+    result["kpis"].update(rate_name=counts["rate_name"], recheck=counts["recheck"], awaiting=counts["awaiting"],
+                          lost_to_follow_up=counts["lost_to_follow_up"])
     available, transferred = embryo_use(db, organization_id)
     result["kpis"].update(embryos_available=available, embryos_transferred=transferred,
                           embryo_utilization=round(transferred / available, 4) if available else None)

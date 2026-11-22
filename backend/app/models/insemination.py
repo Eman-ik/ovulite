@@ -27,6 +27,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 from app.models.mixins import OrganizationScopedMixin
+from app.services import semen
 
 if TYPE_CHECKING:
     from app.models.client import Client
@@ -49,6 +50,8 @@ class InseminationCycle(OrganizationScopedMixin, Base):
                         name="ck_insemination_cycles_follicle_side"),
         CheckConstraint("semen_type IS NULL OR semen_type IN ('Conventional', 'Sexed')",
                         name="ck_insemination_cycles_semen_type"),
+        CheckConstraint(semen.SQL_VALUES, name="ck_insemination_cycles_sorted_sex"),
+        CheckConstraint(semen.SQL_MATCHES, name="ck_insemination_cycles_sorted_sex_semen"),
     )
 
     cycle_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -81,6 +84,8 @@ class InseminationCycle(OrganizationScopedMixin, Base):
     sire_id: Mapped[Optional[int]] = mapped_column(ForeignKey("sires.sire_id"))
     sire_recorded: Mapped[Optional[str]] = mapped_column(String(100))
     semen_type: Mapped[Optional[str]] = mapped_column(String(20))
+    # SRS DR-7 (migration 047): Female or Male for sexed semen, Not sorted for conventional; empty if not recorded.
+    sorted_sex: Mapped[Optional[str]] = mapped_column(String(12))
     straw_batch: Mapped[Optional[str]] = mapped_column(String(100))
     technician_id: Mapped[Optional[int]] = mapped_column(ForeignKey("technicians.technician_id"))
     technician_recorded: Mapped[Optional[str]] = mapped_column(String(100))

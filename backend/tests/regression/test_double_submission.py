@@ -16,7 +16,7 @@ from tests.et_numbers import next_et_number
 
 from .two_organizations import PASSWORD, add_user, headers, login
 
-EMBRYO = {"stage": 7, "grade": 1, "status": "Transferable", "fresh_or_frozen": "Fresh"}
+EMBRYO = {"stage": 7, "grade": 1, "status": "Transferable", "fresh_or_frozen": "Fresh", "origin": "Brought in"}
 
 
 def _key(name: str) -> str:

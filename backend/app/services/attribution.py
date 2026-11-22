@@ -280,7 +280,7 @@ def _summarise(change: ChangePoint) -> str:
     """One paragraph a programme director can act on."""
     direction = "rose" if change.delta_pp > 0 else "fell"
     parts = [
-        f"Pregnancy rate {direction} {abs(change.delta_pp):.1f} pp at {change.period} "
+        f"PC1 pregnancy rate {direction} {abs(change.delta_pp):.1f} pp at {change.period} "
         f"({change.rate_before_pct}% over {change.n_before} transfers → "
         f"{change.rate_after_pct}% over {change.n_after}), "
         f"permutation p={change.permutation_p:.3f}."

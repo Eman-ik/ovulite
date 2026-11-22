@@ -131,6 +131,7 @@ def test_embryos_crud(client, auth_headers):
         "grade": 1,
         "fresh_or_frozen": "Fresh",
         "notes": "integration audit",
+        "origin": "Brought in",
     }
 
     created = client.post("/embryos/", json=create_payload, headers=auth_headers)

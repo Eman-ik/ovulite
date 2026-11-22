@@ -61,7 +61,17 @@ interface QCSummary {
   months_analyzed: number;
   /** What the figures were computed from, as the API states it. */
   data_source?: string | null;
+  transfers_with_result?: number | null;
+  /** SRS FR8.13 (Phase 4e): groups with fewer transfers than the minimum, listed and never flagged. */
+  too_few_cases?: {
+    minimum: number;
+    technicians: FewCases[];
+    protocols: FewCases[];
+    technician_months: FewCases[];
+  } | null;
 }
+
+interface FewCases { name: string; cases: number }
 
 interface TechnicianStats {
   technician_name: string;
@@ -335,7 +345,8 @@ export default function QCDashboardPage() {
             </CardHeader>
             <CardContent>
               <p className="text-xs text-muted-foreground">
-                {pct(summary.anomaly_rate)} anomaly rate
+                {/* SRS AIG-4: the rate with what it is out of. */}
+                {pct(summary.anomaly_rate)} of {summary.total_batches} technician-months assessed
               </p>
             </CardContent>
           </Card>
@@ -613,7 +624,8 @@ export default function QCDashboardPage() {
             Per-technician QC metrics compared to global average
             {globalPregRate != null && (
               <span className="ml-2 font-medium">
-                (Global pregnancy rate: {pct(globalPregRate)})
+                (PC1 pregnancy rate over every transfer with a result: {pct(globalPregRate)}
+                {summary?.transfers_with_result != null ? `, n=${summary.transfers_with_result}` : ""})
               </span>
             )}
           </CardDescription>
@@ -662,7 +674,36 @@ export default function QCDashboardPage() {
           )}
         </CardContent>
       </Card>
+      {summary?.too_few_cases && <TooFewCases few={summary.too_few_cases} />}
     </div>
+  );
+}
+
+/** SRS FR8.13, AT-50: what was too small to judge is named, so its absence from the flags is not read as "fine". */
+function TooFewCases({ few }: { few: NonNullable<QCSummary["too_few_cases"]> }) {
+  const groups: [string, FewCases[]][] = [["Technicians", few.technicians], ["Protocols", few.protocols],
+    ["A technician's month", few.technician_months]];
+  const any = groups.some(([, list]) => list.length > 0);
+  return (
+    <Card data-qc="too-few-cases">
+      <CardHeader>
+        <CardTitle>Too few cases</CardTitle>
+        <CardDescription>
+          Fewer than {few.minimum} transfers: left out of the anomaly flags, because so few cases cannot show a real
+          difference. Their absence from the alerts above says nothing about them.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        {!any ? <p className="text-muted-foreground">Every group had at least {few.minimum} transfers.</p> : groups
+          .filter(([, list]) => list.length > 0)
+          .map(([title, list]) => (
+            <p key={title}>
+              <span className="font-semibold">{title}:</span>{" "}
+              {list.map((g) => `${g.name} (${g.cases})`).join(", ")}
+            </p>
+          ))}
+      </CardContent>
+    </Card>
   );
 }
 

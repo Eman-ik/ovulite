@@ -133,7 +133,7 @@ export default function IntelligencePanel() {
                       <span>
                         {etLabel(t)} {t.et_date ? `(${t.et_date})` : ""}
                       </span>
-                      <span className="font-semibold">{(t.probability * 100).toFixed(0)}% predicted</span>
+                      <span className="font-semibold">{(t.probability * 100).toFixed(0)}% estimated</span>
                     </li>
                   ))}
                 </ul>

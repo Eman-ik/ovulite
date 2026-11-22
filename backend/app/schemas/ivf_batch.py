@@ -6,6 +6,9 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, computed_field, model_validator, ConfigDict
 
+from app.services import semen
+from app.services.semen import SortedSex
+
 
 class IVFBatchFields(BaseModel):
     opu_id: int
@@ -22,6 +25,7 @@ class IVFBatchFields(BaseModel):
     laboratory_id: Optional[int] = None
     ivm_batch_id: Optional[int] = None
     semen_type: Optional[Literal["Conventional", "Sexed"]] = None
+    sorted_sex: Optional[SortedSex] = None  # SRS FR3.3, DR-7 (migration 047)
     semen_batch: Optional[str] = None
     sperm_concentration: Optional[str] = None
     fertilization_medium: Optional[str] = None
@@ -32,6 +36,11 @@ class IVFBatchFields(BaseModel):
 class IVFBatchBase(IVFBatchFields):
     """The rules a new record meets. Responses use the fields alone (PLAN 2.6, like ETTransferFields): a stored
     row that breaks a rule written later must still be readable, not turn its list into a server error."""
+
+    @model_validator(mode="after")
+    def _sorted_sex(self) -> "IVFBatchBase":
+        semen.check(self.semen_type, self.sorted_sex)  # FR3.3, DR-7
+        return self
 
     @model_validator(mode="after")
     def validate_counts(self) -> "IVFBatchBase":
@@ -76,6 +85,7 @@ class IVFBatchUpdate(BaseModel):
     laboratory_id: Optional[int] = None
     ivm_batch_id: Optional[int] = None
     semen_type: Optional[Literal["Conventional", "Sexed"]] = None
+    sorted_sex: Optional[SortedSex] = None  # SRS FR3.3, DR-7 (migration 047)
     semen_batch: Optional[str] = None
     sperm_concentration: Optional[str] = None
     fertilization_medium: Optional[str] = None

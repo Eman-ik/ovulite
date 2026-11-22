@@ -260,7 +260,7 @@ const PERIOD_OPTIONS: { value: Period; label: string }[] = [
   { value: "quarter", label: "Quarter" },
 ];
 const MEASURE_OPTIONS: { value: Measure; label: string }[] = [
-  { value: "rate", label: "Pregnancy rate" },
+  { value: "rate", label: "PC1 pregnancy rate" },
   { value: "transfers", label: "Transfers" },
 ];
 
@@ -423,7 +423,7 @@ export default function ChartGallery({
       protocolId: p.protocol_id,
     }));
     const axes = [
-      { axis: "Pregnancy rate", ...Object.fromEntries(protocolRows.map((p, i) => [`p${i}`, (p.pregnancy_rate ?? 0) * 100])) },
+      { axis: "PC1 pregnancy rate", ...Object.fromEntries(protocolRows.map((p, i) => [`p${i}`, (p.pregnancy_rate ?? 0) * 100])) },
       { axis: "Lower 95% bound", ...Object.fromEntries(protocolRows.map((p, i) => [`p${i}`, (p.ci?.[0] ?? 0) * 100])) },
       { axis: "Share of transfers", ...Object.fromEntries(protocolRows.map((p, i) => [`p${i}`, (p.n_with_outcome / total) * 100])) },
     ];
@@ -737,7 +737,7 @@ export default function ChartGallery({
       {/* 2. Fresh vs frozen */}
       <Card
         title="Transfer type"
-        caption="Pregnancy rate for fresh and frozen embryos. Click a group to filter the dashboard to it. Faded groups have fewer than 20 transfers with a result."
+        caption="PC1 pregnancy rate for fresh and frozen embryos. Click a group to filter the dashboard to it. Faded groups have fewer than 20 transfers with a result."
         takeaway={freshTake}
         controls={<Seg label="View" value={radialView} onChange={setRadialView} options={[{ value: "radial", label: "Radial" }, { value: "bars", label: "Bars" }]} />}
       >
@@ -769,7 +769,7 @@ export default function ChartGallery({
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
                   <XAxis dataKey="name" stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} />
                   <YAxis stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} unit="%" domain={[0, 100]} />
-                  <Tooltip formatter={(v, _n, item) => [`${Number(v).toFixed(1)}% (n=${(item.payload as { n: number }).n})`, "Pregnancy rate"]} />
+                  <Tooltip formatter={(v, _n, item) => [`${Number(v).toFixed(1)}% (n=${(item.payload as { n: number }).n})`, "PC1 pregnancy rate"]} />
                   <Bar dataKey="rate" radius={[6, 6, 0, 0]}>
                     {freshFrozen.map((f) => (
                       <Cell
@@ -806,7 +806,7 @@ export default function ChartGallery({
               options={[
                 { value: "combo", label: "Bars and line" },
                 { value: "bars", label: "Transfers only" },
-                { value: "line", label: "Pregnancy rate only" },
+                { value: "line", label: "PC1 pregnancy rate only" },
               ]}
             />
           </>
@@ -826,7 +826,7 @@ export default function ChartGallery({
                   return `${label}${p?.incomplete ? " · incomplete" : ""}${p ? ` · ${p.awaiting ?? 0} awaiting a result` : ""}`;
                 }}
               />
-              <Legend verticalAlign="top" height={28} formatter={(v) => ink(v === "transfers" ? "Transfers" : "Pregnancy rate")} />
+              <Legend verticalAlign="top" height={28} formatter={(v) => ink(v === "transfers" ? "Transfers" : "PC1 pregnancy rate")} />
               {monthlyView !== "line" && (
                 <Bar yAxisId="left" dataKey="transfers" {...roleProps("volume")} radius={[6, 6, 0, 0]} name="transfers" cursor="pointer" onClick={(d: unknown) => togglePeriod((d as { payload: { period: string } }).payload.period)} />
               )}
@@ -993,7 +993,7 @@ export default function ChartGallery({
                 <CartesianGrid strokeDasharray="3 3" stroke={GRID} horizontal={false} />
                 <XAxis type="number" domain={[0, 100]} unit="%" stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} />
                 <YAxis type="category" dataKey="label" width={170} stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} />
-                <Tooltip formatter={(v, _n, item) => [`${Number(v).toFixed(1)}% · n=${(item.payload as { n: number }).n} · CI ${(item.payload as { ci: string }).ci}`, "Pregnancy rate"]} />
+                <Tooltip formatter={(v, _n, item) => [`${Number(v).toFixed(1)}% · n=${(item.payload as { n: number }).n} · CI ${(item.payload as { ci: string }).ci}`, "PC1 pregnancy rate"]} />
                 <Bar dataKey="rate" radius={[0, 6, 6, 0]}>
                   {protocolRanked.map((p) => (
                     <Cell
@@ -1103,7 +1103,7 @@ export default function ChartGallery({
                 <Tooltip
                   formatter={(v, _n, item) => {
                     const p = item.payload as { n: number; rate: number | null };
-                    return [breedMeasure === "rate" ? `${Number(v).toFixed(1)}% · n=${p.n}` : `${v} transfers · ${p.rate == null ? "—" : `${p.rate.toFixed(1)}%`} pregnant`, breedMeasure === "rate" ? "Pregnancy rate" : "Transfers"];
+                    return [breedMeasure === "rate" ? `${Number(v).toFixed(1)}% · n=${p.n}` : `${v} transfers · ${p.rate == null ? "—" : `${p.rate.toFixed(1)}%`} pregnant`, breedMeasure === "rate" ? "PC1 pregnancy rate" : "Transfers"];
                   }}
                 />
                 <Bar dataKey="value" radius={[0, 6, 6, 0]}>
@@ -1189,7 +1189,7 @@ export default function ChartGallery({
 
       {/* 10. Corpus luteum size */}
       <Card
-        title="Pregnancy rate by corpus luteum size"
+        title="PC1 pregnancy rate by corpus luteum size"
         caption="Ultrasound CL size at transfer, in millimetres. Columns show pregnancy rate with a verdict against the programme rate; transfers are a plain count. The tooltip gives each band's 95% interval."
         takeaway={clTake}
         controls={
@@ -1215,7 +1215,7 @@ export default function ChartGallery({
                   formatter={(v, _n, item) => {
                     const p = item.payload as { n: number; ci: string; transfers: number };
                     return clMeasure === "rate"
-                      ? [`${Number(v).toFixed(1)}% · n=${p.n} · CI ${p.ci}`, "Pregnancy rate"]
+                      ? [`${Number(v).toFixed(1)}% · n=${p.n} · CI ${p.ci}`, "PC1 pregnancy rate"]
                       : [`${p.transfers} transfers`, "Transfers"];
                   }}
                 />
@@ -1233,7 +1233,7 @@ export default function ChartGallery({
                 <XAxis dataKey="range" stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} />
                 <YAxis stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} unit={clMeasure === "rate" ? "%" : undefined} domain={clMeasure === "rate" ? [0, 100] : [0, "auto"]} />
                 <Tooltip />
-                <Legend verticalAlign="top" height={26} formatter={(v) => ink(v === "rate" ? "Pregnancy rate" : "Transfers")} />
+                <Legend verticalAlign="top" height={26} formatter={(v) => ink(v === "rate" ? "PC1 pregnancy rate" : "Transfers")} />
                 <Line type="monotone" dataKey={clMeasure === "rate" ? "rate" : "transfers"} name={clMeasure === "rate" ? "rate" : "transfers"} stroke={clMeasure === "rate" ? ROLE.positive.fill : ROLE.volume.stroke} strokeWidth={2.2} dot={{ r: 4 }} connectNulls />
               </LineChart>
             </Frame>

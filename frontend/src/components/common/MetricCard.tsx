@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Info, type LucideIcon } from "lucide-react";
-import { NOT_AVAILABLE } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "./states";
 
 /**
- * One number with what it is out of. `value` null renders N/A, never 0.
+ * One number with what it is out of. `value` null renders "—" with "no data", never 0 (SRS FR7.21).
  * `definition` is the formula and cohort, shown on hover and to screen readers.
  */
 export function MetricCard({
@@ -53,7 +52,9 @@ export function MetricCard({
       ) : (
         <p className="mt-2 text-[1.65rem] font-semibold leading-tight tracking-tight text-[var(--foreground)]">
           {value === null || value === undefined ? (
-            <span title="Not available from the recorded data">{NOT_AVAILABLE}</span>
+            <span title="Nothing in the recorded data to count" data-no-data>
+              —<span className="ml-2 text-sm font-medium text-[#3F4758]">no data</span>
+            </span>
           ) : typeof value === "number" ? (
             value.toLocaleString("en-GB")
           ) : (

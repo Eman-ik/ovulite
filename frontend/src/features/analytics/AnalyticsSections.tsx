@@ -69,16 +69,16 @@ export function TransferAnalyticsPage() {
       <PageHeader eyebrow="Analytics" title="Transfer analysis" description={SOURCE} scope={{ farm: true, dates: true }} />
       <Panel title="Transfers per month">{loading ? <LoadingSkeleton rows={4} /> : <OutcomeByMonthChart transfers={rows} height={260} />}</Panel>
       <Panel title="Fresh or frozen">
-        <GroupRateTable caption="Pregnancy rate by fresh or frozen" groupHeader="Embryo" groups={groupBy(rows, (t) => t.fresh_or_frozen)} loading={loading} error={error} exportName="ovulite-rate-fresh-frozen" />
+        <GroupRateTable caption="PC1 pregnancy rate by fresh or frozen" groupHeader="Embryo" groups={groupBy(rows, (t) => t.fresh_or_frozen)} loading={loading} error={error} exportName="ovulite-rate-fresh-frozen" />
       </Panel>
       <Panel title="Protocol">
-        <GroupRateTable caption="Pregnancy rate by protocol" groupHeader="Protocol" groups={groupBy(rows, (t) => t.protocol_name)} loading={loading} error={error} exportName="ovulite-rate-protocol" />
+        <GroupRateTable caption="PC1 pregnancy rate by protocol" groupHeader="Protocol" groups={groupBy(rows, (t) => t.protocol_name)} loading={loading} error={error} exportName="ovulite-rate-protocol" />
       </Panel>
       <Panel title="Embryo grade">
-        <GroupRateTable caption="Pregnancy rate by embryo grade" groupHeader="Grade" groups={groupBy(rows, (t) => (t.embryo_grade != null ? `Grade ${t.embryo_grade}` : null))} loading={loading} error={error} />
+        <GroupRateTable caption="PC1 pregnancy rate by embryo grade" groupHeader="Grade" groups={groupBy(rows, (t) => (t.embryo_grade != null ? `Grade ${t.embryo_grade}` : null))} loading={loading} error={error} />
       </Panel>
       <Panel title="Sire">
-        <GroupRateTable caption="Pregnancy rate by sire" groupHeader="Sire" groups={groupBy(rows, (t) => t.sire_name)} loading={loading} error={error} exportName="ovulite-rate-sire" />
+        <GroupRateTable caption="PC1 pregnancy rate by sire" groupHeader="Sire" groups={groupBy(rows, (t) => t.sire_name)} loading={loading} error={error} exportName="ovulite-rate-sire" />
       </Panel>
     </div>
   );
@@ -117,7 +117,7 @@ export function PregnancyAnalyticsPage() {
         />
       </Panel>
       <Panel title="By month of transfer">
-        <GroupRateTable caption="Pregnancy rate by month" groupHeader="Month" groups={groupBy(rows, (t) => t.et_date?.slice(0, 7))} loading={loading} error={error} exportName="ovulite-rate-month" />
+        <GroupRateTable caption="PC1 pregnancy rate by month" groupHeader="Month" groups={groupBy(rows, (t) => t.et_date?.slice(0, 7))} loading={loading} error={error} exportName="ovulite-rate-month" />
       </Panel>
     </div>
   );
@@ -128,11 +128,11 @@ export function FarmAnalyticsPage() {
   return (
     <div className="space-y-5">
       <PageHeader eyebrow="Analytics" title="Farm comparison" description={`${SOURCE} Farms are compared as recorded on each transfer.`} scope={{ farm: "Comparing farms needs every farm; the farm filter is not applied here.", dates: true }} />
-      <Panel title="Pregnancy rate by farm">
-        <GroupRateTable caption="Pregnancy rate by farm" groupHeader="Farm" groups={groupBy(rows, (t) => t.farm_location, (k) => paths.farmLocation(k))} loading={loading} error={error} exportName="ovulite-rate-farm" />
+      <Panel title="PC1 pregnancy rate by farm">
+        <GroupRateTable caption="PC1 pregnancy rate by farm" groupHeader="Farm" groups={groupBy(rows, (t) => t.farm_location, (k) => paths.farmLocation(k))} loading={loading} error={error} exportName="ovulite-rate-farm" />
       </Panel>
-      <Panel title="Pregnancy rate by client">
-        <GroupRateTable caption="Pregnancy rate by client" groupHeader="Client" groups={groupByClient(rows)} loading={loading} error={error} exportName="ovulite-rate-client" />
+      <Panel title="PC1 pregnancy rate by client">
+        <GroupRateTable caption="PC1 pregnancy rate by client" groupHeader="Client" groups={groupByClient(rows)} loading={loading} error={error} exportName="ovulite-rate-client" />
       </Panel>
     </div>
   );
@@ -149,10 +149,10 @@ export function TechnicianAnalyticsPage() {
         scope={{ farm: true, dates: true }}
       />
       <Panel title="ET technician">
-        <GroupRateTable caption="Pregnancy rate by ET technician" groupHeader="Technician" groups={groupBy(rows, (t) => t.technician_name)} loading={loading} error={error} exportName="ovulite-rate-technician" />
+        <GroupRateTable caption="PC1 pregnancy rate by ET technician" groupHeader="Technician" groups={groupBy(rows, (t) => t.technician_name)} loading={loading} error={error} exportName="ovulite-rate-technician" />
       </Panel>
       <Panel title="Assistant">
-        <GroupRateTable caption="Pregnancy rate by assistant" groupHeader="Assistant" groups={groupBy(rows, (t) => t.assistant_name)} loading={loading} error={error} />
+        <GroupRateTable caption="PC1 pregnancy rate by assistant" groupHeader="Assistant" groups={groupBy(rows, (t) => t.assistant_name)} loading={loading} error={error} />
       </Panel>
     </div>
   );

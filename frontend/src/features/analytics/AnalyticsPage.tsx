@@ -356,7 +356,7 @@ function KpiRow({ kpis }: { kpis: FetchState<AnalyticsKPIResponse> }) {
 
   const d = kpis.data;
   const dateRangeValue =
-    d.date_range.first && d.date_range.last ? `${d.date_range.span_months} mo` : "N/A";
+    d.date_range.first && d.date_range.last ? `${d.date_range.span_months} mo` : "—";
   const dateRangeSubtitle =
     d.date_range.first && d.date_range.last
       ? `${fmtDate(d.date_range.first)} – ${fmtDate(d.date_range.last)}`
@@ -372,12 +372,13 @@ function KpiRow({ kpis }: { kpis: FetchState<AnalyticsKPIResponse> }) {
           icon={<ClipboardList className="h-6 w-6" />}
         />
         <KpiCard
-          title="Pregnancy Rate"
+          title={d.rate_name ?? "PC1 pregnancy rate"}
           value={fmtPct(d.pregnancy_rate)}
           subtitle={
-            d.pregnancy_rate !== null
-              ? `${fmtNum(d.pregnant)} pregnant / n=${fmtNum(d.with_outcome)}`
-              : "No outcomes recorded yet"
+            // SRS FR7.23, FR4.20: what the denominator leaves out is counted apart, never as Open.
+            [d.pregnancy_rate !== null ? `${fmtNum(d.pregnant)} pregnant / n=${fmtNum(d.with_outcome)}` : "No outcomes recorded yet",
+             ...[[d.recheck, "recheck"], [d.awaiting, "awaiting a result"], [d.lost_to_follow_up, "lost to follow-up"]]
+               .filter(([n]) => Number(n) > 0).map(([n, what]) => `${fmtNum(Number(n))} ${what}`)].join(" · ")
           }
           icon={<TrendingUp className="h-6 w-6" />}
         />
@@ -600,7 +601,7 @@ function OverviewTab({
           </SectionCard>
         </div>
 
-        <SectionCard title="Fresh vs Frozen" subtitle="Pregnancy rate by embryo state (n shown per group)">
+        <SectionCard title="Fresh vs Frozen" subtitle="PC1 pregnancy rate by embryo state (n shown per group)">
           <FreshFrozenPanel kpis={kpis} />
         </SectionCard>
       </div>
@@ -795,7 +796,7 @@ function ProtocolsTab({
   return (
     <div className="space-y-6">
       <SectionCard
-        title="Pregnancy Rate by Protocol"
+        title="PC1 pregnancy rate by protocol"
         subtitle="Bars show the 95% confidence interval around each rate — narrow n means a wide interval, not a reliable difference"
       >
         {protocols.loading || protocols.error ? (
@@ -852,7 +853,7 @@ function ProtocolsTab({
                     <SortHeader label="Protocol" sortKey="protocol_name" sort={sort} onSort={toggleSort} />
                     <SortHeader label="n Transfers" sortKey="n_transfers" sort={sort} onSort={toggleSort} />
                     <th className="px-4 py-3 text-left font-medium">n Pregnant</th>
-                    <SortHeader label="Pregnancy Rate" sortKey="pregnancy_rate" sort={sort} onSort={toggleSort} />
+                    <SortHeader label="PC1 pregnancy rate" sortKey="pregnancy_rate" sort={sort} onSort={toggleSort} />
                     <th className="px-4 py-3 text-left font-medium">95% CI</th>
                   </tr>
                 </thead>
@@ -1024,7 +1025,7 @@ function DonorsTab({ donors }: { donors: FetchState<AnalyticsDonorStatsResponse>
     <div className="space-y-6">
       <SectionCard
         title="Top Donors by Transfer Volume"
-        subtitle="Pregnancy rate for the 15 donors with the most transfers (hover for n)"
+        subtitle="PC1 pregnancy rate for the 15 donors with the most transfers (hover for n)"
       >
         {donors.loading || donors.error ? (
           <StatusBlock loading={donors.loading} error={donors.error} />
@@ -1085,7 +1086,7 @@ function DonorsTab({ donors }: { donors: FetchState<AnalyticsDonorStatsResponse>
                   <th className="px-4 py-3 text-left font-medium">Breed</th>
                   <SortHeader label="n Transfers" sortKey="n_transfers" sort={sort} onSort={toggleSort} />
                   <th className="px-4 py-3 text-left font-medium">n Pregnant</th>
-                  <SortHeader label="Pregnancy Rate" sortKey="pregnancy_rate" sort={sort} onSort={toggleSort} />
+                  <SortHeader label="PC1 pregnancy rate" sortKey="pregnancy_rate" sort={sort} onSort={toggleSort} />
                   <SortHeader label="Avg CL (mm)" sortKey="avg_cl" sort={sort} onSort={toggleSort} />
                   <th className="px-4 py-3 text-left font-medium">First → Last</th>
                   <th className="px-4 py-3 text-left font-medium">Active Months</th>
@@ -1246,7 +1247,7 @@ function BiomarkerPanel({ label, result }: { label: string; result: AnalyticsBio
             <tr className="text-left text-gray-500">
               <th className="px-2 py-1 font-medium">Range</th>
               <th className="px-2 py-1 font-medium">n</th>
-              <th className="px-2 py-1 font-medium">Pregnancy Rate</th>
+              <th className="px-2 py-1 font-medium">PC1 pregnancy rate</th>
               <th className="px-2 py-1 font-medium">95% CI</th>
               <th className="px-2 py-1 font-medium">Mean Value</th>
             </tr>

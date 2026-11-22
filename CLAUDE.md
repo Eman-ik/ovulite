@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 046 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 047 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -328,6 +328,17 @@ entry to `.claude/launch.json` and use the preview tooling.
   every table against `API_RULES`, keeps `reported_figures` (never count them) and files every question as a review
   flag on its record (`sync_from_plan`). OPU and IVF answers carry `data_issues` (`record_issues.broken_rules`).
   Monitoring is `GET /predict/monitoring`, worked out from the predictions that count.
+- **Phases 4c to 4e (migration 047, one for all three; DEC-132).** Sorted sex is `app/services/semen.py` (order
+  lines, IVF batches, inseminations; `SortedSexSelect` on screen). An embryo's `origin` is IVF (needs its batch),
+  MOET or Brought in (`embryo_lineage.origin_for()`): every `POST /embryos/` in a test sends one. Transferred and
+  Discarded are final (`embryo_bank.FINAL`). A transfer's date follows its embryo's OPU, IVF, freezing and thaw
+  (`_check_freezing_before` in `api/transfers.py`), and date refusals name both dates. A loss between checks is
+  `pregnancy_course.lost_between()`; an insemination's calving is `insemination_calvings` and frees the cow. Rates
+  are named and their left-out counts come from `app/services/outcome_counts.py`; QC's minimum is
+  `MIN_GROUP_CASES` (10) with `too_few_cases`. `OVULITE_PREDICTION_MODEL` names the served model; each estimate
+  keeps `model_sha256`; `OVULITE_GRADER_LOW_CONFIDENCE` moves the grader's line. Training labels are
+  `ml/features.py training_labels()`. A rate with nothing to count shows "— (no data)" (`NO_DATA`). The tests
+  are one file, `tests/regression/test_phase_4.py`.
 - **Failed transactions (REL-7, Phase 2 step 30).** `tests/regression/test_transaction_failures.py` fails a write
   at each flush and each COMMIT, on its own SQLite file with foreign keys on and a session per request, and
   checks every table's count and `foreign_key_check` after each. A write that commits part of its work before the

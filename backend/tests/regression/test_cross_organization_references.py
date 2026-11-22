@@ -38,9 +38,9 @@ WRITES = [
     ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"], "ivm_batch_id": b["ivm"]}, "sire_id", "sire"),
     ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"], "ivm_batch_id": b["ivm"]}, "embryologist_id", "technician"),
     ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"], "ivm_batch_id": b["ivm"]}, "ivm_batch_id", "ivm"),
-    ("POST", "/embryos/", lambda b: {}, "donor_id", "donor"),
-    ("POST", "/embryos/", lambda b: {}, "sire_id", "sire"),
-    ("POST", "/embryos/", lambda b: {}, "opu_id", "opu"),
+    ("POST", "/embryos/", lambda b: {"origin": "Brought in", }, "donor_id", "donor"),
+    ("POST", "/embryos/", lambda b: {"origin": "Brought in", }, "sire_id", "sire"),
+    ("POST", "/embryos/", lambda b: {"origin": "Brought in", }, "opu_id", "opu"),
     ("POST", "/embryos/", lambda b: {}, "ivf_batch_id", "ivf"),
     ("POST", "/protocol-logs/", lambda b: {}, "transfer_id", "transfer"),
     ("POST", "/protocol-logs/", lambda b: {}, "protocol_id", "protocol"),
@@ -104,7 +104,7 @@ def test_a_write_cannot_point_at_another_organizations_record(client, db_session
 
 
 def test_another_organizations_donor_tag_cannot_be_read_through_a_link(client, orgs):
-    refused = client.post("/embryos/", headers=orgs["b_headers"], json={"donor_id": orgs["a"]["donor"]})
+    refused = client.post("/embryos/", headers=orgs["b_headers"], json={"origin": "Brought in", "donor_id": orgs["a"]["donor"]})
     assert refused.status_code == 422
     inventory = client.get("/lab/inventory", headers=orgs["b_headers"])
     assert inventory.status_code == 200

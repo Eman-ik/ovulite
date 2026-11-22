@@ -15,6 +15,7 @@ from app.middleware.error_handler import public_errors
 from app.auth.dependencies import ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.embryo import Embryo
+from app.models.embryo_bank import EmbryoThaw
 from app.models.calving_record import CalvingRecord
 from app.models.et_transfer import ETTransfer
 from app.models.pregnancy_check import PregnancyCheck
@@ -262,14 +263,28 @@ def _check_embryo_available(db: Session, embryo_id, organization_id: int, exclud
 
 
 def _check_freezing_before(db: Session, embryo_id, et_date, organization_id: int) -> None:
-    """DR-5, FR3.17: a frozen embryo's freezing precedes its transfer."""
+    """DR-5, FR3.17, FR4.13 (Phase 4d): the embryo's OPU, IVF, freezing and thaw all precede its transfer.
+
+    Each date is named in the refusal. A day's thaw on the transfer's own day is in order; no stored transfer broke any
+    of these on 22 November, so the check runs on every save.
+    """
     if embryo_id is None or et_date is None:
         return
-    frozen_on = db.query(Embryo.freezing_date).filter(Embryo.embryo_id == embryo_id,
-                                                      Embryo.organization_id == organization_id).scalar()
-    if frozen_on is not None and et_date < frozen_on:
-        raise HTTPException(422, f"The transfer is dated before its embryo's freezing ({frozen_on}); freezing comes "
-                                 "first (DR-5).")
+    embryo = db.query(Embryo).filter(Embryo.embryo_id == embryo_id, Embryo.organization_id == organization_id).first()
+    if embryo is None:
+        return
+    session = embryo.opu_session if embryo.opu_session and embryo.opu_session.organization_id == organization_id else None
+    batch = embryo.ivf_batch if embryo.ivf_batch and embryo.ivf_batch.organization_id == organization_id else None
+    thaw = db.query(EmbryoThaw).filter(EmbryoThaw.embryo_id == embryo_id,
+                                       EmbryoThaw.organization_id == organization_id).first()
+    steps = [("ovum pickup (OPU)", session.opu_date if session else embryo.opu_date),
+             ("fertilization (IVF)", batch.ivf_date if batch else None),
+             ("freezing", embryo.freezing_date),
+             ("thaw", thaw.thawed_at.date() if thaw else None)]
+    for name, when in steps:
+        if when is not None and et_date < when:
+            raise HTTPException(422, f"The transfer is dated {et_date}, before its embryo's {name} on {when}; a case's "
+                                     "dates run OPU, IVF, freezing, thaw, then transfer (FR4.13, DR-5).")
 
 
 def _check_recipient_available(db: Session, recipient_id, organization_id: int, on_date,

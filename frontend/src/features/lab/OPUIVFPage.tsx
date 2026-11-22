@@ -4,6 +4,7 @@ import { useUnsavedWork } from "@/lib/unsavedWork";
 import api from "@/lib/api";
 import SitePicker from "@/components/SitePicker";
 import ListSelect from "@/components/common/ListSelect";
+import { SortedSexSelect } from "@/components/common/SortedSexSelect";
 import type {
   PaginatedResponse,
   OPUSession,
@@ -645,6 +646,8 @@ function IVFBatchModal({
     opu_id: editing?.opu_id?.toString() ?? "",
     ivm_batch_id: editing?.ivm_batch_id?.toString() ?? "",
     sire_id: editing?.sire_id?.toString() ?? "",
+    semen_type: editing?.semen_type ?? "",
+    sorted_sex: editing?.sorted_sex ?? "",
     ivf_date: editing?.ivf_date ?? "",
     oocytes_used: editing?.oocytes_used?.toString() ?? "",
     mature_oocytes: editing?.mature_oocytes?.toString() ?? "",
@@ -705,6 +708,11 @@ function IVFBatchModal({
     const payload: Record<string, unknown> = { opu_id: parseInt(form.opu_id) };
     if (form.ivm_batch_id) payload.ivm_batch_id = parseInt(form.ivm_batch_id);
     if (form.sire_id) payload.sire_id = parseInt(form.sire_id);
+    // SRS FR3.3 (Phase 4d): an edit that clears either sends null; a sex that no longer fits the semen is dropped.
+    if (form.semen_type || editing) payload.semen_type = form.semen_type || null;
+    const sexFits = form.semen_type === "Sexed" ? ["Female", "Male"].includes(form.sorted_sex)
+      : form.semen_type === "Conventional" && form.sorted_sex === "Not sorted";
+    if (form.sorted_sex || editing) payload.sorted_sex = sexFits ? form.sorted_sex : null;
     if (form.ivf_date) payload.ivf_date = form.ivf_date;
     if (form.oocytes_used) payload.oocytes_used = parseInt(form.oocytes_used);
     if (form.mature_oocytes) payload.mature_oocytes = parseInt(form.mature_oocytes);
@@ -768,6 +776,21 @@ function IVFBatchModal({
               <option value="">Select...</option>
               {sires.map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
             </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ivf-semen-type">Semen type</Label>
+            <Select id="ivf-semen-type" value={form.semen_type} onChange={set("semen_type")}>
+              <option value="">Not recorded</option>
+              <option value="Conventional">Conventional</option>
+              <option value="Sexed">Sexed</option>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ivf-sorted-sex">Sorted to</Label>
+            {/* SRS FR3.3, DR-7: Female or Male for sexed semen, Not sorted for conventional. */}
+            <SortedSexSelect id="ivf-sorted-sex" semenType={form.semen_type} value={form.sorted_sex}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              onChange={(v) => setForm((f) => ({ ...f, sorted_sex: v }))} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="ivf-date">IVF Date</Label>

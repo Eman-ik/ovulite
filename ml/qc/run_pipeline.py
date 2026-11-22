@@ -55,6 +55,7 @@ def run_qc_pipeline(
         compute_protocol_stats,
         compute_technician_stats,
         load_et_data,
+        too_few_cases,
     )
 
     if save_dir is None:
@@ -82,6 +83,7 @@ def run_qc_pipeline(
     protocol_stats = compute_protocol_stats(df)
     monthly = compute_monthly_metrics(df)
     X, batch_df = build_qc_feature_matrix(df)
+    few = too_few_cases(df)  # SRS FR8.13: listed, never flagged
     logger.info(f"Feature matrix: {X.shape[0]} batches × {X.shape[1]} features")
 
     # No batches survived the minimum-size filters. Fitting Isolation Forest on
@@ -93,6 +95,7 @@ def run_qc_pipeline(
             "protocol_stats": protocol_stats,
             "monthly_metrics": monthly,
             "anomalies": batch_df,
+            "too_few_cases": few,
             "charts": {},
             "alerts": [],
             "summary": {
@@ -177,6 +180,7 @@ def run_qc_pipeline(
         "protocol_stats": protocol_stats,
         "monthly_metrics": monthly,
         "anomalies": results_df,
+        "too_few_cases": few,
         "charts": charts_serializable,
         "alerts": all_alerts,
         "summary": summary,

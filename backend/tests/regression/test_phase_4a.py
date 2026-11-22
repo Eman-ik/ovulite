@@ -129,7 +129,7 @@ def test_fr2_7_a_case_is_found_by_any_of_its_names(client, auth_headers):
     h = auth_headers
     donor = client.post("/donors/", headers=h, json={"tag_id": f"SRCH-DON-{next_et_number()}", "farm_location": "Farm S"}).json()
     sire = client.post("/sires/", headers=h, json={"name": f"Search Bull {next_et_number()}"}).json()
-    embryo = client.post("/embryos/", headers=h, json={"stage": 7, "grade": 1, "status": "Transferable",
+    embryo = client.post("/embryos/", headers=h, json={"origin": "Brought in", "stage": 7, "grade": 1, "status": "Transferable",
                                                        "donor_id": donor["donor_id"], "sire_id": sire["sire_id"]}).json()
     farm_client = client.post("/clients/", headers=h, json={"name": f"Searchable Dairy {next_et_number()}"}).json()
     cow = client.post("/recipients/", headers=h, json={"tag_id": f"OLDTAG-{next_et_number()}", "farm_location": "Farm S"}).json()
@@ -150,7 +150,7 @@ def test_fr2_7_a_pooled_sessions_donor_and_an_external_identifier_find_the_case(
     tags = [f"POOL-{next_et_number()}" for _ in range(2)]
     donors = [client.post("/donors/", headers=h, json={"tag_id": tag}).json()["donor_id"] for tag in tags]
     session = client.post("/opu-sessions/", headers=h, json={"donor_ids": donors, "opu_date": _day(50)}).json()
-    embryo = client.post("/embryos/", headers=h, json={"stage": 7, "grade": 1, "status": "Transferable",
+    embryo = client.post("/embryos/", headers=h, json={"origin": "Brought in", "stage": 7, "grade": 1, "status": "Transferable",
                                                        "opu_id": session["opu_id"]}).json()
     pooled = _transfer(client, h, embryo_id=embryo["embryo_id"])
     assert pooled["transfer_id"] in _found(client, h, search=tags[1])

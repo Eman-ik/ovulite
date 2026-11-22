@@ -10,7 +10,7 @@ import { PregnancySummary } from "@/components/common/PregnancySummary";
 import { SectionTabs } from "@/components/common/SectionTabs";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/common/states";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { parseFarmId } from "@/lib/entityPaths";
+import { parseFarmId, paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import { useAllDonors, useAllIvfBatches, useAllSires } from "@/lib/resources";
 import { ivfColumns, opuColumns } from "@/features/lab/labColumns";
@@ -188,13 +188,32 @@ export default function FarmDetailPage() {
             key: "orders",
             label: "Orders",
             content: () => (
-              <div className="dash-card">
-                <EmptyState
-                  icon={ClipboardList}
-                  title="Client orders are not recorded yet"
-                  description="There is no orders backend, so this farm's orders cannot be shown. Transfers are not orders, and are not counted as one."
-                  action={<Link to="/orders" className="text-sm font-medium underline underline-offset-4">About client orders</Link>}
-                />
+              // SRS AIG-4 (Phase 4e): orders belong to clients (DEC-108); this said no orders existed after they did.
+              <div className="dash-card space-y-2 p-4 text-sm" data-farm-orders>
+                {(() => {
+                  const clients = new Map<number, string>();
+                  for (const t of records.transfers) {
+                    if (t.client_id != null) clients.set(t.client_id, t.client_name ?? `Client #${t.client_id}`);
+                  }
+                  if (site?.site.client_id != null && !clients.has(site.site.client_id)) {
+                    clients.set(site.site.client_id, `Client #${site.site.client_id} (the farm's owner)`);
+                  }
+                  return clients.size === 0 ? (
+                    <EmptyState
+                      icon={ClipboardList}
+                      title="No client named here"
+                      description="Orders belong to clients, and no transfer at this farm names its client, so no order can be linked to it. Transfers are not orders, and are not counted as one."
+                      action={<Link to="/orders" className="text-sm font-medium underline underline-offset-4">Client orders</Link>}
+                    />
+                  ) : (
+                    <>
+                      <p>Orders belong to clients. The clients of this farm's records, whose pages list their orders:</p>
+                      <ul className="list-disc pl-5">
+                        {[...clients].map(([id, name]) => <li key={id}><Link to={paths.client(id)} className="underline underline-offset-4">{name}</Link></li>)}
+                      </ul>
+                    </>
+                  );
+                })()}
               </div>
             ),
           },

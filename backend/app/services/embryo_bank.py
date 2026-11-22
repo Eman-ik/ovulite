@@ -30,11 +30,18 @@ def thaw_of(db, embryo):
                                        EmbryoThaw.organization_id == embryo.organization_id).first()
 
 
+FINAL = ("Transferred", "Discarded")
+
+
 def check_status_change(embryo, new_status: Optional[str]) -> None:
     """Refuse (409) a status change the bank's lifecycle does not allow (§3.12.3)."""
     old = embryo.status
     if new_status == old:
         return
+    if old in FINAL:
+        # SRS FR3.7 (Phase 4d): Transferred and Discarded are final. A transfer that is voided or moved frees its
+        # embryo itself; nothing else changes them.
+        raise HTTPException(409, f"The embryo is {old}, which is final (FR3.7).")
     if new_status == "Thawed":
         raise HTTPException(409, "An embryo becomes Thawed only by its thaw record, which says when, who and whether "
                                  "it survived (FR3.20).")
@@ -105,7 +112,8 @@ def thaw(db, embryo, thawed_at: datetime, survived: bool, technician_id, stage, 
     if when > datetime.now(timezone.utc):
         raise HTTPException(422, "A thaw cannot be dated in the future.")
     if embryo.freezing_date and when.date() < embryo.freezing_date:
-        raise HTTPException(422, "A thaw follows the freezing (DR-5).")
+        raise HTTPException(422, f"The thaw ({when.date()}) is dated before the embryo's freezing ({embryo.freezing_date}); "
+                                 "a thaw follows the freezing (DR-5, FR4.13).")
     record = EmbryoThaw(organization_id=embryo.organization_id, embryo_id=embryo.embryo_id, thawed_at=when,
                         technician_id=technician_id, survived=survived, stage=stage, grade=grade,
                         from_location_id=embryo.storage_location_id, recorded_by_user_id=user.user_id, notes=notes)
@@ -123,6 +131,10 @@ def check_transferable(db, embryo) -> None:
     """BR3.20: a frozen embryo is transferred only after its thaw is recorded; a Discarded one never is."""
     if embryo is None:
         return
+    if embryo.status == "In Culture":
+        # SRS FR4.2 (Phase 4d): an embryo is offered once the laboratory records it Transferable.
+        raise HTTPException(409, f"Embryo {embryo.embryo_id} is still in culture: it is transferred once the "
+                                 "laboratory records it Transferable (BR4.2).")
     if embryo.status == "Discarded":
         reason = f" ({embryo.discarded_reason})" if embryo.discarded_reason else ""
         raise HTTPException(409, f"Embryo {embryo.embryo_id} is Discarded{reason} and cannot be transferred.")
@@ -167,7 +179,8 @@ def check_owner(db, embryo) -> None:
         elif embryo.owner_client_id != client:
             raise HTTPException(422, "The order line belongs to another client than the embryo's owner.")
     if embryo.owner_client_id is not None and embryo.storage_end_date is None and embryo.freezing_date is not None:
-        embryo.storage_end_date = add_years(embryo.freezing_date, STORAGE_YEARS)
+        # SRS FR3.18 (Phase 4c): the order's own storage years where it has them, else the default.
+        embryo.storage_end_date = add_years(embryo.freezing_date, order_storage_years(db, embryo) or STORAGE_YEARS)
 
 
 def check_freezing_date(db, embryo) -> None:
@@ -181,6 +194,17 @@ def check_freezing_date(db, embryo) -> None:
     ivf = db.get(IVFBatch, embryo.ivf_batch_id) if embryo.ivf_batch_id else None
     if ivf is not None and ivf.ivf_date is not None and embryo.freezing_date < ivf.ivf_date:
         raise HTTPException(422, "Freezing follows IVF: the freezing date is before the IVF batch's date (DR-5).")
+
+
+def order_storage_years(db, embryo) -> int | None:
+    """The storage years of the order the embryo's order line belongs to, if that order sets them (FR3.18)."""
+    if embryo.order_line_id is None:
+        return None
+    from app.models.client_order import ClientOrder, ClientOrderLine
+    with db.no_autoflush:
+        return (db.query(ClientOrder.storage_years).join(ClientOrderLine, ClientOrderLine.order_id == ClientOrder.order_id)
+                .filter(ClientOrderLine.line_id == embryo.order_line_id,
+                        ClientOrder.organization_id == embryo.organization_id).scalar())
 
 
 def add_years(day: date, years: int) -> date:

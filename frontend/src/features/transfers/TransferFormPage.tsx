@@ -44,6 +44,10 @@ interface FormData {
   embryo_id: string;
   technician_id: string;
   assistant_name: string;
+  transfer_side: string;
+  transfer_location: string;
+  transfer_difficulty: string;
+  notes: string;
   pc1_date: string;
   pc1_result: string;
 }
@@ -65,6 +69,10 @@ const emptyForm: FormData = {
   embryo_id: "",
   technician_id: "",
   assistant_name: "",
+  transfer_side: "",
+  transfer_location: "",
+  transfer_difficulty: "",
+  notes: "",
   pc1_date: "",
   pc1_result: "",
 };
@@ -210,6 +218,10 @@ export default function TransferFormPage() {
           embryo_id: t.embryo_id?.toString() ?? "",
           technician_id: t.technician_id?.toString() ?? "",
           assistant_name: t.assistant_name ?? "",
+          transfer_side: t.transfer_side ?? "",
+          transfer_location: t.transfer_location ?? "",
+          transfer_difficulty: t.transfer_difficulty ?? "",
+          notes: t.notes ?? "",
           pc1_date: t.pc1_date ?? "",
           pc1_result: t.pc1_result ?? "",
         };
@@ -274,6 +286,18 @@ export default function TransferFormPage() {
     [`Embryo #${e.embryo_id}`, donorTag(e.donor_id) && `donor ${donorTag(e.donor_id)}`,
      e.stage != null && `stage ${e.stage}`, e.grade != null && `grade ${e.grade}`, e.fresh_or_frozen]
       .filter(Boolean).join(" · ");
+
+  // SRS FR5.6 (Phase 4e): the estimate from what this new form holds, before it is saved. Only what was entered goes.
+  const formEstimate = (() => {
+    const num = (v: string) => (v.trim() === "" ? undefined : Number(v));
+    const values: Record<string, unknown> = {
+      et_date: form.et_date || undefined, embryo_id: num(form.embryo_id), protocol_id: num(form.protocol_id),
+      technician_id: num(form.technician_id), cl_measure_mm: num(form.cl_measure_mm), bc_score: num(form.bc_score),
+      heat_day: num(form.heat_day), cl_side: form.cl_side || undefined, customer_id: form.customer_id.trim() || undefined,
+    };
+    const entered = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined && !Number.isNaN(v)));
+    return `/ai/pregnancy-prediction?form=${encodeURIComponent(JSON.stringify(entered))}`;
+  })();
 
   const set = (field: keyof FormData) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -340,6 +364,10 @@ export default function TransferFormPage() {
       if (form.technician_id)
         payload.technician_id = parseInt(form.technician_id);
       if (form.assistant_name) payload.assistant_name = form.assistant_name;
+      // SRS FR4.3 (Phase 4d): sent as null when cleared, so an edit can remove one.
+      for (const key of ["transfer_side", "transfer_location", "transfer_difficulty", "notes"] as const) {
+        if (form[key].trim() || isEdit) payload[key] = form[key].trim() || null;
+      }
       if (form.pc1_date) payload.pc1_date = form.pc1_date;
       if (form.pc1_result) payload.pc1_result = form.pc1_result;
 
@@ -456,6 +484,31 @@ export default function TransferFormPage() {
                 value={form.assistant_name}
                 onChange={set("assistant_name")}
               />
+            </div>
+            {/* SRS FR4.3: the transfer's side, location in the tract, difficulty and notes; all optional. */}
+            <div className="space-y-2">
+              <Label htmlFor="transfer_side">Side transferred to</Label>
+              <Select id="transfer_side" value={form.transfer_side} onChange={set("transfer_side")}>
+                <option value="">Not recorded</option>
+                <option value="Left">Left</option>
+                <option value="Right">Right</option>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="transfer_location">Location</Label>
+              <Input id="transfer_location" maxLength={100} placeholder="For example, uterine horn, upper third"
+                value={form.transfer_location} onChange={set("transfer_location")} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="transfer_difficulty">Difficulty</Label>
+              <Input id="transfer_difficulty" maxLength={100} placeholder="For example, easy; cervix hard to pass"
+                value={form.transfer_difficulty} onChange={set("transfer_difficulty")} />
+            </div>
+            <div className="space-y-2 sm:col-span-2 lg:col-span-3">
+              <Label htmlFor="transfer_notes">Notes</Label>
+              <textarea id="transfer_notes" rows={2} maxLength={5000} value={form.notes}
+                onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
+                className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
             </div>
           </CardContent>
         </Card>
@@ -767,7 +820,18 @@ export default function TransferFormPage() {
             >
               <Sparkles className="h-4 w-4" aria-hidden /> Estimate pregnancy chance
             </Link>
-          ) : null}
+          ) : (
+            // SRS FR5.6: before saving, in a new tab, so this form keeps what was typed. The estimate is not linked.
+            <Link
+              id="estimateFromForm"
+              to={formEstimate}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mr-auto inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-sm font-medium hover:bg-black/[0.03]"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden /> Estimate pregnancy chance (new tab)
+            </Link>
+          )}
           <Button
             type="button"
             variant="outline"

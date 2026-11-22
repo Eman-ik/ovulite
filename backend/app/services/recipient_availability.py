@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.models.et_transfer import ETTransfer
 from app.models.insemination import InseminationCheck, InseminationCycle
+from app.models.insemination_calving import InseminationCalving
 from app.models.recipient import Recipient
 from app.services import animal_status
 from app.services.pregnancy_results import normalize_pregnancy_result
@@ -76,6 +77,10 @@ def _insemination_hold(db: Session, recipient_id: int, organization_id: int, on_
                      (InseminationCycle.recipient_id == recipient_id) | (InseminationCycle.animal_tag == recipient.tag_id))
              .order_by(InseminationCycle.insemination_date.desc(), InseminationCycle.cycle_id.desc()).first())
     if cycle is None:
+        return None
+    # FR4.32 (Phase 4d, migration 047): a calving or loss recorded for that insemination ends the hold, as a transfer's
+    # calving record does. Before 048 there was no way to record one, and the refusal below asked for it.
+    if db.query(InseminationCalving.calving_id).filter(InseminationCalving.cycle_id == cycle.cycle_id).first():
         return None
     last = (db.query(InseminationCheck.result)
             .filter(InseminationCheck.cycle_id == cycle.cycle_id, InseminationCheck.check_date.isnot(None))

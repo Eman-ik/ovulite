@@ -28,7 +28,7 @@ const UNITS: Array<[string, string]> = [
   ["Follicles, oocytes, embryos", "counts per session or batch"],
   ["Embryo stage", "IETS stage code 1–9"],
   ["Embryo grade", "IETS quality grade 1–4"],
-  ["Rates", "percent of the stated denominator; N/A below 5 results"],
+  ["Rates", "percent of the stated denominator; \"—\" with \"no data\" when nothing is counted, \"too few results\" below 5"],
   ["Dates", "shown as 12 Dec 2025; stored as ISO dates"],
 ];
 

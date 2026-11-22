@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, field_validator, model_validator
 
@@ -56,6 +56,11 @@ class ETTransferFields(BaseModel):
     embryo_id: Optional[int] = None
     technician_id: Optional[int] = None
     assistant_name: Optional[str] = None
+    # SRS FR4.3 (migration 047): the transfer's side, location, difficulty and notes, all optional.
+    transfer_side: Optional[Literal["Left", "Right"]] = None
+    transfer_location: Optional[str] = Field(None, max_length=100)
+    transfer_difficulty: Optional[str] = Field(None, max_length=100)
+    notes: Optional[str] = Field(None, max_length=5000)
     pc1_date: Optional[date] = None
     pc1_result: Optional[str] = None
     pc2_date: Optional[date] = None
@@ -103,12 +108,14 @@ class ETTransferBase(ETTransferFields):
 
     @model_validator(mode="after")
     def check_dates(self):
+        # SRS FR4.13: each refusal names the conflicting dates (the caller's own values, nothing internal).
         if self.estrus_date and self.et_date and self.estrus_date > self.et_date:
-            raise ValueError("The observed estrus date cannot be after the transfer")
+            raise ValueError(f"The observed estrus date ({self.estrus_date}) cannot be after the transfer ({self.et_date})")
         if self.pc1_date and self.pc1_date < self.et_date:
-            raise ValueError("First pregnancy check cannot precede transfer")
+            raise ValueError(f"First pregnancy check ({self.pc1_date}) cannot precede transfer ({self.et_date})")
         if self.pc2_date and self.pc2_date < (self.pc1_date or self.et_date):
-            raise ValueError("Second pregnancy check cannot precede transfer or first check")
+            raise ValueError(f"Second pregnancy check ({self.pc2_date}) cannot precede transfer or first check "
+                             f"({self.pc1_date or self.et_date})")
         if self.pc2_result is not None and self.pc2_result not in {"Pregnant", "Open", "Recheck"}:
             raise ValueError("Second pregnancy result must be Pregnant, Open or Recheck")
         return self
@@ -153,6 +160,11 @@ class ETTransferUpdate(BaseModel):
     embryo_id: Optional[int] = None
     technician_id: Optional[int] = None
     assistant_name: Optional[str] = None
+    # SRS FR4.3 (migration 047): the transfer's side, location, difficulty and notes, all optional.
+    transfer_side: Optional[Literal["Left", "Right"]] = None
+    transfer_location: Optional[str] = Field(None, max_length=100)
+    transfer_difficulty: Optional[str] = Field(None, max_length=100)
+    notes: Optional[str] = Field(None, max_length=5000)
     pc1_date: Optional[date] = None
     pc1_result: Optional[str] = None
     pc2_date: Optional[date] = None

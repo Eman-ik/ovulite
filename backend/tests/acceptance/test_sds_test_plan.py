@@ -98,7 +98,7 @@ def _ivf(client, h, opu_id, ivm_id=None, sire_id=None):
 
 
 def _embryo(client, h, ivf_id, **extra):
-    body = {"ivf_batch_id": ivf_id, "opu_date": TODAY, "stage": 7, "fresh_or_frozen": "Fresh", "status": "In Culture"}
+    body = {"ivf_batch_id": ivf_id, "opu_date": TODAY, "stage": 7, "fresh_or_frozen": "Fresh", "status": "Transferable"}
     body.update(extra)
     return client.post("/embryos/", headers=h, json=body)
 

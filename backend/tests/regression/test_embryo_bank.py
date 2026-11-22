@@ -27,7 +27,7 @@ def _place(client, h, **names):
 
 
 def _frozen(client, h, **fields):
-    body = {"stage": 7, "grade": 1, "fresh_or_frozen": "Frozen", "status": "Frozen",
+    body = {"stage": 7, "grade": 1, "fresh_or_frozen": "Frozen", "status": "Frozen", "origin": "Brought in",
             "freezing_date": (TODAY - timedelta(days=30)).isoformat(), **fields}
     created = client.post("/embryos/", headers=h, json=body)
     assert created.status_code == 201, created.text
@@ -179,7 +179,7 @@ def test_fr3_18_a_client_owned_embryo_has_its_order_line_and_a_storage_end(clien
     assert record["storage_end_date"] == frozen_on.replace(year=frozen_on.year + 2).isoformat()
     by_line = _frozen(client, auth_headers, order_line_id=line.line_id)  # the line names its client
     assert client.get(f"/embryos/{by_line}/bank", headers=auth_headers).json()["owner_client_id"] == owner.client_id
-    mismatched = client.post("/embryos/", headers=auth_headers, json={
+    mismatched = client.post("/embryos/", headers=auth_headers, json={"origin": "Brought in", 
         "fresh_or_frozen": "Frozen", "status": "Frozen", "owner_client_id": other.client_id, "order_line_id": line.line_id})
     assert mismatched.status_code == 422 and "another client" in mismatched.text
 
@@ -192,14 +192,14 @@ def test_dates_follow_dr5(client, auth_headers):
     future = client.post(f"/embryos/{embryo}/moves", headers=auth_headers, json={
         "to_location_id": _place(client, auth_headers)["location_id"], "moved_on": (TODAY + timedelta(days=1)).isoformat()})
     assert future.status_code == 422
-    ahead = client.post("/embryos/", headers=auth_headers, json={"fresh_or_frozen": "Frozen",
+    ahead = client.post("/embryos/", headers=auth_headers, json={"origin": "Brought in", "fresh_or_frozen": "Frozen",
                                                                 "freezing_date": (TODAY + timedelta(days=1)).isoformat()})
     assert ahead.status_code == 422
 
 
 def test_fr3_23_what_was_never_recorded_is_said_so(client, auth_headers):
     embryo = client.post("/embryos/", headers=auth_headers,
-                         json={"stage": 7, "grade": 1, "fresh_or_frozen": "Frozen", "status": "Frozen"}).json()["embryo_id"]
+                         json={"origin": "Brought in", "stage": 7, "grade": 1, "fresh_or_frozen": "Frozen", "status": "Frozen"}).json()["embryo_id"]
     record = client.get(f"/embryos/{embryo}/bank", headers=auth_headers).json()
     assert (record["location"], record["freezing"], record["owner"]) == (
         "location not recorded", "freezing date not recorded", "the programme")
@@ -213,9 +213,9 @@ def test_the_lifecycle_refuses_shortcuts(client, auth_headers):
     out = client.patch(f"/lab/embryos/{embryo}/status", headers=auth_headers, json={"status": "Transferable"})
     assert out.status_code == 409 and "by its thaw" in out.text
     assert client.put(f"/embryos/{embryo}", headers=auth_headers, json={"status": "Thawed"}).status_code == 409
-    born_thawed = client.post("/embryos/", headers=auth_headers, json={"fresh_or_frozen": "Frozen", "status": "Thawed"})
+    born_thawed = client.post("/embryos/", headers=auth_headers, json={"origin": "Brought in", "fresh_or_frozen": "Frozen", "status": "Thawed"})
     assert born_thawed.status_code == 409
-    fresh = client.post("/embryos/", headers=auth_headers, json={"fresh_or_frozen": "Fresh", "status": "Transferable"})
+    fresh = client.post("/embryos/", headers=auth_headers, json={"origin": "Brought in", "fresh_or_frozen": "Fresh", "status": "Transferable"})
     assert _thaw(client, auth_headers, fresh.json()["embryo_id"]).status_code == 409  # only a frozen embryo is thawed
 
 

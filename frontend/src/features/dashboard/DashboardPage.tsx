@@ -82,7 +82,7 @@ function buildRoleConfig(role: CanonicalRole, canViewAnalytics: boolean): RoleCo
       funnelStages: ["Transferable Embryos", "Transfers", "Pregnancies", "Ongoing Pregnancies"],
       operationsTiles: OPERATIONS_TILES.veterinarian,
       pipelineStages: ["transfer_scheduled", "pending_pc"],
-      trendMetrics: [{ metric: "pregnancy_rate", title: "Pregnancy Rate", color: MEANING.positive }],
+      trendMetrics: [{ metric: "pregnancy_rate", title: "PC1 pregnancy rate", color: MEANING.positive }],
       performanceDimensions: [],
       showIntelligence: canViewAnalytics,
       filterFields: ["date_from", "date_to", "farm_location", "technician_id", "protocol_id", "fresh_or_frozen"],
@@ -104,7 +104,7 @@ function buildRoleConfig(role: CanonicalRole, canViewAnalytics: boolean): RoleCo
       operationsTiles: OPERATIONS_TILES.researcher,
       pipelineStages: [],
       trendMetrics: [
-        { metric: "pregnancy_rate", title: "Pregnancy Rate", color: MEANING.positive },
+        { metric: "pregnancy_rate", title: "PC1 pregnancy rate", color: MEANING.positive },
         { metric: "blastocyst_rate", title: "Blastocyst Rate", color: MEANING.process },
       ],
       performanceDimensions: ["donor", "sire", "protocol", "technician"],
@@ -114,7 +114,7 @@ function buildRoleConfig(role: CanonicalRole, canViewAnalytics: boolean): RoleCo
   // Administrators see everything. Viewers never reach this page (they land on /welcome).
   return {
     trendMetrics: [
-      { metric: "pregnancy_rate", title: "Pregnancy Rate", color: MEANING.positive },
+      { metric: "pregnancy_rate", title: "PC1 pregnancy rate", color: MEANING.positive },
       { metric: "blastocyst_rate", title: "Blastocyst Rate", color: MEANING.process },
     ],
     performanceDimensions: ["donor", "sire", "protocol", "technician"],

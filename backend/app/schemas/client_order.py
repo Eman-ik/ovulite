@@ -9,7 +9,9 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.services import semen
 from app.services.record_dates import check_record_date
+from app.services.semen import SortedSex
 
 Supplier = Literal["Client", "Programme"]
 Basis = Literal["First check", "Second check", "Days after"]
@@ -33,6 +35,8 @@ class ClientOrderCreate(BaseModel):
     recipients_supplied_by: Optional[Supplier] = None
     terms_recorded: Optional[str] = Field(None, max_length=20000)
     notes: Optional[str] = Field(None, max_length=5000)
+    # SRS FR3.18 (migration 047): the years the client's embryos are stored, from the order's terms.
+    storage_years: Optional[int] = Field(None, ge=1, le=30)
 
     @field_validator("order_date")
     @classmethod
@@ -65,6 +69,7 @@ class ClientOrderUpdate(BaseModel):
     notes: Optional[str] = Field(None, max_length=5000)
     status: Optional[OrderStatus] = None
     cancel_reason: Optional[str] = Field(None, min_length=3, max_length=500)
+    storage_years: Optional[int] = Field(None, ge=1, le=30)
 
 
 class OrderLineCreate(BaseModel):
@@ -77,8 +82,15 @@ class OrderLineCreate(BaseModel):
     sire_id: Optional[int] = None
     sire_recorded: Optional[str] = Field(None, max_length=500)
     semen_type: Optional[SemenType] = None
+    # SRS FR2.54, DR-7 (migration 047): the sex the semen was sorted to.
+    sorted_sex: Optional[SortedSex] = None
     quantity: Optional[int] = Field(None, ge=0, le=10000)
     notes: Optional[str] = Field(None, max_length=5000)
+
+    @model_validator(mode="after")
+    def _sorted_sex(self):
+        semen.check(self.semen_type, self.sorted_sex)
+        return self
 
 
 class OrderLineUpdate(OrderLineCreate):
@@ -172,6 +184,7 @@ class OrderFields(BaseModel):
     delivered_definition: Optional[str]
     delivered_basis: Optional[str]
     delivered_min_days: Optional[int]
+    storage_years: Optional[int] = None
     donor_supplied_by: Optional[str]
     semen_supplied_by: Optional[str]
     recipients_supplied_by: Optional[str]
@@ -208,6 +221,7 @@ class OrderLineDetail(BaseModel):
     sire_name: Optional[str]
     sire_recorded: Optional[str]
     semen_type: Optional[str]
+    sorted_sex: Optional[str] = None
     quantity: Optional[int]
     status_recorded: Optional[str]
     reported_pregnancies: Optional[int]

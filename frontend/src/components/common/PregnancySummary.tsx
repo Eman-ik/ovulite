@@ -5,12 +5,16 @@ import { cn } from "@/lib/utils";
 /** Below this many resolved transfers a rate is withheld, as the API's donor summary does. */
 export const MIN_RATE_N = 5;
 
-/** "40.0% (4 of 10)", or N/A with the reason when there are too few results. */
+/** "40.0% (4 of 10)"; "—" with "no data", or with "too few results", when it cannot be a rate (FR7.21). */
 export function RateValue({ k, n, minN = MIN_RATE_N, className }: { k: number; n: number; minN?: number; className?: string }) {
+  // SRS FR7.21: nothing to count is "—" with "no data"; a few results are named as too few, never a rate.
+  if (n === 0) {
+    return <span className={cn("text-[#3F4758]", className)} title="No transfer here has a result yet." data-no-data>— <span className="text-xs">(no data)</span></span>;
+  }
   if (n < minN) {
     return (
       <span className={cn("text-[#3F4758]", className)} title={`A rate needs at least ${minN} resolved results; there ${n === 1 ? "is" : "are"} ${n}.`}>
-        N/A <span className="text-xs">({n} resolved)</span>
+        — <span className="text-xs">(too few results: {n} resolved)</span>
       </span>
     );
   }

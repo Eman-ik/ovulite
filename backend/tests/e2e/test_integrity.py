@@ -22,7 +22,7 @@ def test_sec14_an_update_meets_the_rules_of_a_new_record(client, headers):
     lab = headers["embryologist"]
     donor = client.post("/donors/", headers=lab, json={"tag_id": unique("QA-D")}).json()
     assert client.put(f"/donors/{donor['donor_id']}", headers=lab, json={"tag_id": None}).status_code == 422
-    embryo = client.post("/embryos/", headers=lab, json={"donor_id": donor["donor_id"], "stage": 7, "grade": 1})
+    embryo = client.post("/embryos/", headers=lab, json={"origin": "Brought in", "donor_id": donor["donor_id"], "stage": 7, "grade": 1})
     assert embryo.status_code == 201, embryo.text
     refused = client.put(f"/embryos/{embryo.json()['embryo_id']}", headers=lab, json={"stage": 99})
     assert refused.status_code == 422, "an edit used to reach the database's own check and answer 500"
@@ -32,7 +32,7 @@ def test_fr10_11_fr10_7_an_export_describes_itself_and_runs_no_formula(client, h
     lab = headers["embryologist"]
     tag = unique("=QA")
     donor = client.post("/donors/", headers=lab, json={"tag_id": tag}).json()
-    assert client.post("/embryos/", headers=lab, json={"donor_id": donor["donor_id"], "stage": 7}).status_code == 201
+    assert client.post("/embryos/", headers=lab, json={"origin": "Brought in", "donor_id": donor["donor_id"], "stage": 7}).status_code == 201
     exported = client.get("/reports/export/embryos", headers=lab)
     assert exported.status_code == 200
     lines = exported.text.splitlines()

@@ -6,6 +6,9 @@ import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useUnsavedWork } from "@/lib/unsavedWork";
+import { CycleLinks } from "./CycleLinks";
+import { CycleCalving } from "./CycleCalving";
+import { SortedSexSelect } from "@/components/common/SortedSexSelect";
 import { useAllClients, useAllProtocols, useAllRecipients, useAllSires, useAllTechnicians } from "@/lib/resources";
 
 /**
@@ -18,13 +21,18 @@ interface Cycle {
   cycle_id: number;
   code: string | null;
   animal_tag: string;
+  client_id?: number | null;
   client: string | null;
+  farm_id?: number | null;
+  farm?: string | null;
   decision: string;
   decision_reason: string | null;
   insemination_date: string | null;
   insemination_time: string | null;
   sire: string | null;
   semen_type: string | null;
+  /** SRS FR4.31, DR-7 (migration 047). */
+  sorted_sex?: string | null;
   straw_batch: string | null;
   technician: string | null;
   status: string;
@@ -52,6 +60,20 @@ interface CycleDetail extends Cycle {
   source_reference: string | null;
   treatments: { step: number; treatment_date: string; treatment_time: string | null; treatment: string; protocol_step_id: number | null }[];
   checks: { check_id: number; check_date: string | null; result: string; notes: string | null }[];
+  /** SRS FR4.32 (migration 047): the calving or loss, once recorded. */
+  calving?: Calving | null;
+}
+
+export interface Calving {
+  calving_id: number; outcome: string; calving_date: string | null; date_basis: string; recorded_as: string | null;
+  calf_sex: string | null; gestation_days: number | null; notes: string | null;
+}
+
+/** How a straw's semen reads: "Sexed · sorted to female", "Conventional · not sorted". */
+function semenText(type: string | null, sex: string | null | undefined): string | null {
+  if (!type) return null;
+  if (!sex) return type;
+  return `${type} · ${sex === "Not sorted" ? "not sorted" : `sorted to ${sex.toLowerCase()}`}`;
 }
 
 interface CycleList { items: Cycle[]; total: number; awaiting: number; overdue: number }
@@ -163,7 +185,7 @@ export default function InseminationPage() {
                     <tr key={c.cycle_id} data-cycle-id={c.cycle_id} onClick={() => setSelected(c.cycle_id)}
                       className={`cursor-pointer border-t border-[var(--border)] hover:bg-black/[0.03] ${selected === c.cycle_id ? "bg-black/[0.04]" : ""}`}>
                       <td className="px-3 py-2 font-medium dash-heading">{c.animal_tag}{c.code ? <span className="ml-1 text-xs dash-muted">{c.code}</span> : null}</td>
-                      <td className="px-3 py-2 dash-muted-strong">{c.client ?? "—"}</td>
+                      <td className="px-3 py-2 dash-muted-strong">{c.client ?? <span className="dash-muted">Client not recorded</span>}</td>
                       <td className="whitespace-nowrap px-3 py-2">{c.insemination_date ?? <span className="dash-muted">{c.decision}</span>}</td>
                       <td className="px-3 py-2 dash-muted-strong">{[c.sire, c.semen_type].filter(Boolean).join(" · ") || "—"}</td>
                       <td className="whitespace-nowrap px-3 py-2">
@@ -205,7 +227,7 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
   const [stepForm, setStepForm] = useState(blankStep);
   const stepUnsaved = useUnsavedWork({ form: `insemination-step-${cycleId}`, values: stepForm, initial: blankStep(),
     onRestore: setStepForm, ready: cycle !== null });
-  const blankDecision = () => ({ decision: "", insemination_date: "", sire_id: "", semen_type: "", straw_batch: "", decision_reason: "" });
+  const blankDecision = () => ({ decision: "", insemination_date: "", sire_id: "", semen_type: "", sorted_sex: "", straw_batch: "", decision_reason: "" });
   const [decision, setDecision] = useState(blankDecision);
   const decisionUnsaved = useUnsavedWork({ form: `insemination-decision-${cycleId}`, values: decision, initial: blankDecision(),
     onRestore: setDecision, ready: cycle !== null });
@@ -263,6 +285,7 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
         insemination_date: inseminated ? decision.insemination_date || null : null,
         sire_id: inseminated && decision.sire_id ? Number(decision.sire_id) : null,
         semen_type: inseminated && decision.semen_type ? decision.semen_type : null,
+        sorted_sex: inseminated && decision.semen_type && decision.sorted_sex ? decision.sorted_sex : null,
         straw_batch: inseminated ? decision.straw_batch.trim() || null : null,
       });
       setCycle(data);
@@ -282,8 +305,9 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
   const facts: [string, string | number | null][] = [
     ["Decision", cycle.decision + (cycle.decision_reason ? `: ${cycle.decision_reason}` : "")],
     ["Inseminated", cycle.insemination_date ? `${cycle.insemination_date}${cycle.insemination_time ? ` ${cycle.insemination_time}` : ""}` : null],
-    ["Sire", cycle.sire], ["Semen", cycle.semen_type], ["Straw batch", cycle.straw_batch], ["Technician", cycle.technician],
-    ["Client", cycle.client],
+    ["Sire", cycle.sire], ["Semen", semenText(cycle.semen_type, cycle.sorted_sex)], ["Straw batch", cycle.straw_batch], ["Technician", cycle.technician],
+    ["Client", cycle.client ?? "Client not recorded"],
+    ["Farm", cycle.farm ?? "Farm not recorded"],
     ["Protocol", cycle.protocol_name ? `${cycle.protocol_name}${cycle.protocol_start_date ? `, from ${cycle.protocol_start_date}` : ""}` : null],
     ["Follicle check", cycle.follicle_check_date ? [cycle.follicle_check_date, cycle.follicle_side, cycle.follicle_size_mm != null ? `${cycle.follicle_size_mm} mm` : null, cycle.follicle_finding].filter(Boolean).join(" · ") : null],
     ["Notes", cycle.notes], ["Source", cycle.source_reference],
@@ -299,6 +323,9 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
           <div key={k} className="contents"><dt className="dash-muted">{k}</dt><dd className="dash-heading">{v}</dd></div>
         ))}
       </dl>
+      {/* SRS FR2.52, FR4.30: the client and farm, linked once known. */}
+      {canWrite && <CycleLinks key={`${cycle.cycle_id}-${cycle.client_id}-${cycle.farm_id}`} cycle={cycle}
+        onSaved={(updated) => { setCycle(updated); onChanged(); }} />}
       {cycle.schedule.length > 0 && (
         <div data-cycle-schedule>
           <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Protocol schedule</p>
@@ -356,9 +383,13 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
                   </select>
                 </label>
                 <label className="text-[11px] dash-muted">Semen
-                  <select id="dec_semen" value={decision.semen_type} onChange={(e) => setDecision({ ...decision, semen_type: e.target.value })} className={input}>
+                  <select id="dec_semen" value={decision.semen_type} onChange={(e) => setDecision({ ...decision, semen_type: e.target.value, sorted_sex: "" })} className={input}>
                     <option value="">Not recorded</option><option>Conventional</option><option>Sexed</option>
                   </select>
+                </label>
+                <label className="text-[11px] dash-muted">Sorted to
+                  <SortedSexSelect id="dec_sorted_sex" semenType={decision.semen_type} value={decision.sorted_sex}
+                    onChange={(v) => setDecision({ ...decision, sorted_sex: v })} className={input} />
                 </label>
               </>
             )}
@@ -405,6 +436,11 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
           </button>
         </div>
       )}
+      {/* SRS FR4.32: the calving or loss, by the rules a transfer's follows. */}
+      {cycle.decision === "Inseminated" && (
+        <CycleCalving cycleId={cycle.cycle_id} calving={cycle.calving ?? null} canWrite={canWrite}
+          onSaved={(updated) => { setCycle(updated as CycleDetail); onChanged(); }} />
+      )}
       {error && <p role="alert" className="text-xs text-[#9d3730]">{error}</p>}
     </div>
   );
@@ -419,7 +455,7 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
   const blankCycle = () => ({
     recipient_id: "", client_id: "", protocol_id: "", protocol_start_date: "",
     decision: "Inseminated", decision_reason: "", insemination_date: localToday(),
-    insemination_time: "", sire_id: "", semen_type: "", straw_batch: "", technician_id: "", follicle_check_date: "",
+    insemination_time: "", sire_id: "", semen_type: "", sorted_sex: "", straw_batch: "", technician_id: "", follicle_check_date: "",
     follicle_side: "", follicle_size_mm: "", follicle_finding: "", notes: "",
   });
   const [form, setForm] = useState(blankCycle);
@@ -444,6 +480,7 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
         insemination_date: inseminated ? form.insemination_date : null,
         insemination_time: inseminated && form.insemination_time ? form.insemination_time : null,
         sire_id: inseminated ? num(form.sire_id) : null, semen_type: inseminated && form.semen_type ? form.semen_type : null,
+        sorted_sex: inseminated && form.semen_type && form.sorted_sex ? form.sorted_sex : null,
         straw_batch: inseminated ? form.straw_batch.trim() || null : null, technician_id: num(form.technician_id),
         follicle_check_date: form.follicle_check_date || null, follicle_side: form.follicle_side || null,
         follicle_size_mm: form.follicle_size_mm ? Number(form.follicle_size_mm) : null,
@@ -541,7 +578,7 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
       </div>
 
       {inseminated && (
-        <div className="grid gap-3 md:grid-cols-5">
+        <div className="grid gap-3 md:grid-cols-3">
           <label className="text-[11px] dash-muted">Date<input id="ins_date" type="date" value={form.insemination_date} onChange={set("insemination_date")} className={input} /></label>
           <label className="text-[11px] dash-muted">Time<input id="ins_time" type="time" value={form.insemination_time} onChange={set("insemination_time")} className={input} /></label>
           <label className="text-[11px] dash-muted">Sire
@@ -551,9 +588,14 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
             </select>
           </label>
           <label className="text-[11px] dash-muted">Semen
-            <select id="ins_semen" value={form.semen_type} onChange={set("semen_type")} className={input}>
+            <select id="ins_semen" value={form.semen_type} onChange={(e) => setForm({ ...form, semen_type: e.target.value, sorted_sex: "" })} className={input}>
               <option value="">Not recorded</option><option>Conventional</option><option>Sexed</option>
             </select>
+          </label>
+          {/* SRS FR4.31, DR-7: Female or Male for sexed semen, Not sorted for conventional. */}
+          <label className="text-[11px] dash-muted">Sorted to
+            <SortedSexSelect id="ins_sorted_sex" semenType={form.semen_type} value={form.sorted_sex}
+              onChange={(v) => setForm({ ...form, sorted_sex: v })} className={input} />
           </label>
           <label className="text-[11px] dash-muted">Straw batch<input id="ins_straw" value={form.straw_batch} onChange={set("straw_batch")} className={input} /></label>
         </div>

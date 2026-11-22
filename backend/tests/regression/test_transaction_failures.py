@@ -143,7 +143,7 @@ def _setup_transfer(client, h, embryo=True):
     recipient = client.post("/recipients/", headers=h, json={"tag_id": f"REL7-{next_et_number()}"}).json()["recipient_id"]
     body = {"et_number": next_et_number(), "et_date": (TODAY - timedelta(days=40)).isoformat(), "recipient_id": recipient}
     if embryo:
-        body["embryo_id"] = client.post("/embryos/", headers=h, json={
+        body["embryo_id"] = client.post("/embryos/", headers=h, json={"origin": "Brought in", 
             "stage": 7, "grade": 1, "status": "Transferable", "fresh_or_frozen": "Fresh"}).json()["embryo_id"]
     return body
 

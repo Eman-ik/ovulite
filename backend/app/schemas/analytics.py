@@ -31,6 +31,11 @@ class KPIResponse(BaseModel):
     pregnant: int
     open: int
     pregnancy_rate: float | None
+    # SRS FR7.23, FR4.20 (Phase 4e): the rate's name, and the transfers its denominator leaves out, each counted.
+    rate_name: str = "PC1 pregnancy rate"
+    recheck: int = 0
+    awaiting: int = 0
+    lost_to_follow_up: int = 0
     # SRS FR7.1: embryos transferred / embryos available, from the embryo records (None when none was available).
     embryo_utilization: float | None
     unique_embryos: int | None

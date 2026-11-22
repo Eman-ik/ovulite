@@ -63,7 +63,41 @@ def inputs_from_transfer(db: Session, transfer_id: int, organization_id: int) ->
     )
     if transfer is None:
         return None
-    embryo = transfer.embryo
+    return transfer, _inputs(transfer, transfer.embryo, transfer.protocol.name if transfer.protocol else None,
+                             transfer.technician.name if transfer.technician else None)
+
+
+def inputs_from_form(db: Session, organization_id: int, form: dict) -> dict:
+    """SRS FR5.6 (Phase 4e): the same inputs from a transfer being entered and not saved yet: what its form holds,
+    with its chosen embryo, protocol and technician read from their records. Nothing is stored. A record that is not
+    the organization's is a ValueError naming the field."""
+    from types import SimpleNamespace
+
+    from app.models.protocol import Protocol
+    from app.models.technician import Technician
+
+    def own(model, key, field):
+        if form.get(field) is None:
+            return None
+        query = db.query(model).filter(key == form[field], model.organization_id == organization_id)
+        if model is Embryo:
+            query = query.options(joinedload(Embryo.donor), joinedload(Embryo.sire), joinedload(Embryo.ivf_batch))
+        found = query.first()
+        if found is None:
+            raise ValueError(f"{field} does not identify a record in your organization")
+        return found
+
+    embryo = own(Embryo, Embryo.embryo_id, "embryo_id")
+    protocol = own(Protocol, Protocol.protocol_id, "protocol_id")
+    technician = own(Technician, Technician.technician_id, "technician_id")
+    entered_transfer = SimpleNamespace(**{key: form.get(key) for key in ("cl_measure_mm", "heat_day", "bc_score",
+                                                                         "cl_side", "et_date", "customer_id")})
+    return _inputs(entered_transfer, embryo, protocol.name if protocol else None,
+                   technician.name if technician else None)
+
+
+def _inputs(transfer, embryo, protocol_name: Optional[str], technician_name: Optional[str]) -> dict:
+    """The model's inputs from a transfer (saved, or as its form holds it) and its embryo."""
     donor = embryo.donor if embryo else None
     sire = embryo.sire if embryo else None
     batch = embryo.ivf_batch if embryo else None
@@ -75,9 +109,9 @@ def inputs_from_transfer(db: Session, transfer_id: int, organization_id: int) ->
         "heat_day": transfer.heat_day,
         "bc_score": _number(transfer.bc_score),
         "cl_side": transfer.cl_side,
-        "protocol_name": transfer.protocol.name if transfer.protocol else None,
+        "protocol_name": protocol_name,
         "fresh_or_frozen": embryo.fresh_or_frozen if embryo else None,
-        "technician_name": transfer.technician.name if transfer.technician else None,
+        "technician_name": technician_name,
         "donor_breed": donor.breed if donor else None,
         "semen_type": (batch.semen_type if batch and batch.semen_type else (sire.semen_type if sire else None)),
         "donor_bw_epd": _number(donor.birth_weight_epd) if donor else None,
@@ -87,4 +121,4 @@ def inputs_from_transfer(db: Session, transfer_id: int, organization_id: int) ->
     }
     if inputs["semen_type"] == "Unknown":
         inputs["semen_type"] = None
-    return transfer, inputs
+    return inputs

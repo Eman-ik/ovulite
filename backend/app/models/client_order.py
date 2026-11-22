@@ -19,6 +19,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 from app.models.mixins import OrganizationScopedMixin, VersionedMixin
+from app.services import semen
 
 if TYPE_CHECKING:
     from app.models.client import Client
@@ -35,6 +36,8 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     __table_args__ = (
         UniqueConstraint("organization_id", "code", name="uq_client_orders_org_code"),
         CheckConstraint("status IN ('New', 'In progress', 'Completed', 'Cancelled')", name="ck_client_orders_status"),
+        CheckConstraint("storage_years IS NULL OR storage_years BETWEEN 1 AND 30",
+                        name="ck_client_orders_storage_years"),
         CheckConstraint("status <> 'Cancelled' OR cancel_reason IS NOT NULL", name="ck_client_orders_cancel_reason"),
         CheckConstraint("pregnancies_ordered IS NULL OR pregnancies_ordered >= 0", name="ck_client_orders_ordered"),
         *(CheckConstraint(f"{column} IS NULL OR {column} IN ('Client', 'Programme')", name=f"ck_client_orders_{column}")
@@ -72,6 +75,9 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     reported_first_check: Mapped[Optional[int]] = mapped_column(Integer)
     reported_second_check: Mapped[Optional[int]] = mapped_column(Integer)
     reported_remaining: Mapped[Optional[int]] = mapped_column(Integer)
+    # SRS FR3.18 (migration 047): how long the client's embryos are stored, entered from the order's terms; the
+    # default (Appendix F) when empty.
+    storage_years: Mapped[Optional[int]] = mapped_column(SmallInteger)
     notes: Mapped[Optional[str]] = mapped_column(Text)
     source_reference: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -91,6 +97,8 @@ class ClientOrderLine(OrganizationScopedMixin, VersionedMixin, Base):
         CheckConstraint("semen_type IS NULL OR semen_type IN ('Conventional', 'Sexed')",
                         name="ck_client_order_lines_semen_type"),
         CheckConstraint("quantity IS NULL OR quantity >= 0", name="ck_client_order_lines_quantity"),
+        CheckConstraint(semen.SQL_VALUES, name="ck_client_order_lines_sorted_sex"),
+        CheckConstraint(semen.SQL_MATCHES, name="ck_client_order_lines_sorted_sex_semen"),
     )
 
     line_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -107,6 +115,8 @@ class ClientOrderLine(OrganizationScopedMixin, VersionedMixin, Base):
     sire_id: Mapped[Optional[int]] = mapped_column(ForeignKey("sires.sire_id"))
     sire_recorded: Mapped[Optional[str]] = mapped_column(Text)
     semen_type: Mapped[Optional[str]] = mapped_column(String(20))
+    # SRS FR2.54, DR-7 (migration 047): Female or Male for sexed semen, Not sorted for conventional.
+    sorted_sex: Mapped[Optional[str]] = mapped_column(String(12))
     quantity: Mapped[Optional[int]] = mapped_column(Integer)
     status_recorded: Mapped[Optional[str]] = mapped_column(String(120))
     reported_pregnancies: Mapped[Optional[int]] = mapped_column(Integer)

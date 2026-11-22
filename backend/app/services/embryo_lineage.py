@@ -73,3 +73,20 @@ def check(db: Session, values: dict, *, fill: bool) -> None:
                                      f"{_shown(field, inherited)} (BR3.4).")
         if fill and given is None and inherited is not None:
             values[field] = inherited
+
+
+ORIGINS = ("IVF", "MOET", "Brought in")
+
+
+def origin_for(ivf_batch_id, origin):
+    """SRS FR3.5, BR3.5 (Phase 4d): an embryo made here comes from its IVF batch (stages are not skipped); one from
+    elsewhere says so (MOET, or Brought in). Returns the origin to store, or refuses (422)."""
+    if ivf_batch_id is not None:
+        if origin not in (None, "IVF"):
+            raise HTTPException(422, f"An embryo from an IVF batch was made here (IVF); {origin} is for an embryo "
+                                     "with no IVF batch.")
+        return "IVF"
+    if origin in ("MOET", "Brought in"):
+        return origin
+    raise HTTPException(422, "An embryo made here needs its IVF batch: stages are not skipped (SRS BR3.5). An embryo "
+                             "from elsewhere gives its origin, MOET or Brought in.")

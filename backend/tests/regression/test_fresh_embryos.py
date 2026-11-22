@@ -128,5 +128,5 @@ def test_br3_4_an_embryo_linked_to_a_batch_cannot_carry_another_lineage(client, 
 
 
 def test_br3_4_an_embryo_with_no_batch_keeps_what_it_was_given(client, auth_headers, lab):
-    created = client.post("/embryos/", headers=auth_headers, json={"donor_id": lab["other_donor"].donor_id, "stage": 7})
+    created = client.post("/embryos/", headers=auth_headers, json={"origin": "Brought in", "donor_id": lab["other_donor"].donor_id, "stage": 7})
     assert created.status_code == 201 and created.json()["donor_id"] == lab["other_donor"].donor_id

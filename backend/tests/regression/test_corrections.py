@@ -145,7 +145,7 @@ def _ivf(client, h):
 
 
 def _embryo(client, h):
-    embryo = client.post("/embryos/", headers=h, json={"stage": 7, "grade": 1, "status": "Transferable",
+    embryo = client.post("/embryos/", headers=h, json={"origin": "Brought in", "stage": 7, "grade": 1, "status": "Transferable",
                                                        "opu_date": "2026-01-10"})
     assert embryo.status_code == 201, embryo.text
     return "PUT", f"/embryos/{embryo.json()['embryo_id']}", {"opu_date": "2026-01-09"}, embryo.json()["embryo_id"]

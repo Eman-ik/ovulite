@@ -111,7 +111,7 @@ export function ResultsPanel({ data, viewer = false }: { data: OutsiderResults; 
         <Tile id="first-check" label="First-check pregnancy rate" value={fc.hidden ? "Not shown" : pct(fc.rate_pct)}
           detail={rateDetail(fc, data.min_group)} />
         {viewer && retained ? (
-          <Tile id="retained" label="Still pregnant at the second check" value={retained.hidden ? "Not shown" : pct(retained.rate_pct)}
+          <Tile id="retained" label="Retained rate: still pregnant at the second check" value={retained.hidden ? "Not shown" : pct(retained.rate_pct)}
             detail={retained.hidden ? `${fmt(retained.pairs)} cows checked twice: fewer than ${data.min_group}`
               : `${fmt(retained.still_pregnant ?? 0)} of ${fmt(retained.pairs)} cows pregnant at the first check`
                 + (retained.not_pregnant_under_review ? `; ${fmt(retained.not_pregnant_under_review)} of those not pregnant are open questions with the vet team` : "")} />

@@ -25,7 +25,7 @@ import type { HomeItem, RoleHomeResponse } from "@/lib/types";
 /**
  * Each role's home (SRS FR7.11, FRONTEND_SPEC §3; DEC-107 step 12): the few figures that role looks at first, decided and
  * computed on the server (GET /dashboard/home, backend app/services/role_home.py). Each opens the records behind it. A
- * figure the server could not compute shows N/A with the reason, never 0. The filters below do not apply here: it is
+ * figure the server could not compute shows "—" and "no data" with the reason, never 0. The filters below do not apply here: it is
  * about today, or, for researchers, every record.
  */
 

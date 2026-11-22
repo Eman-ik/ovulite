@@ -62,7 +62,7 @@ export function GroupRateTable({
     <div>
       <p className="mb-3 text-sm text-[#3F4758]">
         Programme rate for these transfers:{" "}
-        <strong className="text-[var(--foreground)]">{rows.programme != null ? `${(rows.programme * 100).toFixed(1)}%` : "N/A"}</strong> of{" "}
+        <strong className="text-[var(--foreground)]">{rows.programme != null ? `${(rows.programme * 100).toFixed(1)}%` : "— (no data)"}</strong> of{" "}
         {rows.programmeN.toLocaleString("en-GB")} with a first-check result. A group is called clearly higher or lower only when its whole 95% interval sits on
         one side of that rate.
       </p>
@@ -85,7 +85,7 @@ export function GroupRateTable({
             header: "Rate",
             align: "right",
             value: (r) => (r.t.resolved ? r.t.pregnant / r.t.resolved : null),
-            cell: (r) => (r.t.resolved ? `${((r.t.pregnant / r.t.resolved) * 100).toFixed(1)}%` : "N/A"),
+            cell: (r) => (r.t.resolved ? `${((r.t.pregnant / r.t.resolved) * 100).toFixed(1)}%` : "— (no data)"),  // FR7.21
           },
           {
             key: "ci",

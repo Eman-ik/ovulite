@@ -17,6 +17,7 @@ from app.models.calving_record import CalvingRecord
 from app.models.embryo_bank import EmbryoMove, EmbryoThaw
 from app.models.et_transfer import ETTransfer
 from app.models.pregnancy_check import PregnancyCheck
+from app.services import pregnancy_course
 from app.models.review_flag import ReviewFlag
 from app.schemas.et_transfer import decimal_text  # 18 mm, not the column's 18.00
 
@@ -85,6 +86,14 @@ def events(db: Session, transfer: ETTransfer, org_id: int, metadata=None) -> lis
         out.append(_event("pregnancy_check", check.check_date,
                           f"Pregnancy check: {RESULT_TEXT.get(check.result, check.result)}", check.check_id,
                           " · ".join(d for d in details if d) or None, RESULT_TONE.get(check.result, "neutral")))
+    # SRS FR4.24 (Phase 4d): pregnant at one check and open at a later one is a loss between them; the earlier
+    # result stays as recorded. Only entered checks count: the imported PC1/PC2 pairs are review flags (FR2.48). A
+    # later "Lost" check names the loss itself, so only Open adds an event.
+    loss = pregnancy_course.lost_between((c.check_date, c.result) for c in checks)
+    if loss is not None and loss["ended_as"] == "Open":
+        out.append(_event("loss_between_checks", loss["ended_on"], "Pregnancy lost between checks", transfer.transfer_id,
+                          f"pregnant on {loss['pregnant_on']}, {RESULT_TEXT.get(loss['ended_as'], loss['ended_as']).lower()} "
+                          f"on {loss['ended_on']}", "danger"))
     if not checks:  # older records carry their checks only on the transfer
         for number, when, result in ((1, transfer.pc1_date, transfer.pc1_result), (2, transfer.pc2_date, transfer.pc2_result)):
             if when or result:

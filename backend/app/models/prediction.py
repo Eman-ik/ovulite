@@ -33,6 +33,8 @@ class Prediction(OrganizationScopedMixin, Base):
     )
     model_name: Mapped[str] = mapped_column(String(100), nullable=False)
     model_version: Mapped[Optional[str]] = mapped_column(String(50))
+    # SRS AIG-5 (migration 047): the SHA-256 of the model file that made it; null for earlier predictions.
+    model_sha256: Mapped[Optional[str]] = mapped_column(String(64))
     probability: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
     confidence_lower: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 4))
     confidence_upper: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 4))

@@ -119,7 +119,7 @@ function DonorProfile({ id }: { id: number }) {
         />
         <MetricCard label="Embryos" value={s?.embryos} loading={summary.loading} icon={Beaker} />
         <MetricCard
-          label="Pregnancy rate"
+          label="PC1 pregnancy rate"
           value={s?.pregnancy_rate_pct != null ? `${s.pregnancy_rate_pct.toFixed(1)}%` : s ? null : undefined}
           loading={summary.loading}
           icon={HeartPulse}

@@ -26,6 +26,7 @@ from app.database import get_db
 from app.models.prediction import Prediction
 from app.models.user import User
 from app.schemas.prediction import (
+    FormPredictionInputs,
     ModelMetricSet,
     ModelPerformanceResponse,
     ModelInfoResponse,
@@ -41,6 +42,7 @@ from app.schemas.prediction import (
 )
 from app.services.prediction_inputs import (
     INPUT_LABELS,
+    inputs_from_form,
     inputs_from_transfer,
     missing_inputs,
     missing_key_inputs,
@@ -164,6 +166,7 @@ def predict_pregnancy(
         organization_id=current_user.organization_id,
         model_name=result["model_name"],
         model_version=result["model_version"],
+        model_sha256=getattr(predictor, "model_sha256", None),  # AIG-5: the file that made it
         probability=result["probability"],
         confidence_lower=result["confidence_lower"],
         confidence_upper=result["confidence_upper"],
@@ -210,6 +213,7 @@ def predict_pregnancy(
         created_at=created_at,
         model_name=result["model_name"],
         model_version=result["model_version"],
+        model_sha256=prediction_record.model_sha256,
         shap_explanation=shap_explanation,
         prediction_id=prediction_record.prediction_id,
         is_retrospective=prediction_record.is_retrospective,
@@ -270,6 +274,33 @@ def _manifest_matches(artifact_dir: str) -> bool:
     return True
 
 
+@router.post("/form-inputs", response_model=TransferPredictionInputs)
+def form_inputs(payload: FormPredictionInputs, db: Session = Depends(get_db),
+                current_user: User = Depends(require_role(*PREDICTION_RUN_ROLES))):
+    """SRS FR5.6 (Phase 4e): the estimate's inputs from a new transfer's form before it is saved, with its chosen
+    embryo, protocol and technician read from their records. Nothing is stored; an estimate made from them is not
+    linked to a transfer, so it does not count in monitoring (FR5.21) until one is made from the saved transfer."""
+    try:
+        inputs = inputs_from_form(db, current_user.organization_id, payload.model_dump())
+    except ValueError as refused:  # the message names the field only (SEC-18)
+        raise HTTPException(status_code=422, detail=str(refused))
+    return TransferPredictionInputs(
+        transfer_id=None, transfer_label="the transfer being entered (not saved yet)", inputs=inputs,
+        missing_inputs=missing_inputs(inputs), missing_key_inputs=missing_key_inputs(inputs),
+        refusal=refusal_for(inputs),
+    )
+
+
+def _selected_by() -> str:
+    from ml.predict import MODEL_SETTING, configured_version
+
+    try:
+        return f"{MODEL_SETTING}={configured_version()}" if configured_version() else (
+            f"the latest complete model artifact ({MODEL_SETTING} is not set)")
+    except FileNotFoundError:
+        return f"{MODEL_SETTING} is set to a value that is not a model version name"
+
+
 @router.get("/model-info", response_model=ModelInfoResponse)
 def get_model_info(current_user: User = Depends(get_current_user)):
     """Return information about the currently loaded prediction model."""
@@ -283,6 +314,8 @@ def get_model_info(current_user: User = Depends(get_current_user)):
         best_model_key=metadata.get("best_model", "unknown"),
         feature_schema_version=metadata.get("feature_schema_version", "unknown"),
         artifact_integrity_verified=_manifest_matches(str(predictor.artifact_dir)),
+        selected_by=_selected_by(),
+        model_sha256=getattr(predictor, "model_sha256", None),
         training_split=metadata.get("split", {}),
         top_features=metadata.get("shap_top_features", []),
     )
@@ -317,6 +350,7 @@ def get_prediction_history(
             transfer_id=pred.transfer_id,
             model_name=pred.model_name,
             model_version=pred.model_version,
+            model_sha256=pred.model_sha256,
             probability=float(pred.probability),
             confidence_lower=float(pred.confidence_lower) if pred.confidence_lower else None,
             confidence_upper=float(pred.confidence_upper) if pred.confidence_upper else None,

@@ -2,9 +2,9 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Literal, Optional
 
-from pydantic import BaseModel, field_validator, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # Ordered as the embryo moves through the lab, which is also the order the
 # frontend offers them in.
@@ -34,6 +34,9 @@ class EmbryoBase(BaseModel):
     freezing_date: Optional[date] = None
     status: Optional[str] = None
     discarded_reason: Optional[str] = None
+    # SRS FR3.5 (migration 047): IVF (from its IVF batch), MOET or Brought in (from elsewhere, no batch).
+    origin: Optional[Literal["IVF", "MOET", "Brought in"]] = None
+    origin_note: Optional[str] = Field(None, max_length=500)
     notes: Optional[str] = None
     # The frozen embryo bank (migration 029, FR3.17, FR3.18). The place is set by a placement or move, not here.
     freezing_method: Optional[str] = None
@@ -97,6 +100,9 @@ class EmbryoUpdate(BaseModel):
     freezing_date: Optional[date] = None
     status: Optional[str] = None
     discarded_reason: Optional[str] = None
+    # SRS FR3.5 (migration 047): IVF (from its IVF batch), MOET or Brought in (from elsewhere, no batch).
+    origin: Optional[Literal["IVF", "MOET", "Brought in"]] = None
+    origin_note: Optional[str] = Field(None, max_length=500)
     notes: Optional[str] = None
     # The frozen embryo bank (migration 029, FR3.17, FR3.18). The place is set by a placement or move, not here.
     freezing_method: Optional[str] = None

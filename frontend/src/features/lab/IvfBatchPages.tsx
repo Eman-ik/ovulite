@@ -138,6 +138,8 @@ export function IvfBatchDetailPage() {
               { label: "From OPU session", value: <EntityLink to={paths.opu(b.opu_id)}>#{b.opu_id}{b.opu_date ? ` · ${fmtDate(b.opu_date)}` : ""}</EntityLink> },
               { label: "Donor", value: b.opu_donor_tag },
               { label: "Sire", value: b.sire_id ? <EntityLink to={paths.sire(b.sire_id)}>{b.sire_name ?? `Sire #${b.sire_id}`}</EntityLink> : null },
+              // SRS FR3.3, DR-7 (migration 047): what the straw was, as recorded.
+              { label: "Semen", value: b.semen_type ? `${b.semen_type}${b.sorted_sex ? ` · ${b.sorted_sex === "Not sorted" ? "not sorted" : `sorted to ${b.sorted_sex.toLowerCase()}`}` : ""}` : null },
               { label: "Embryologist", value: b.embryologist_name },
               { label: "Culture media", value: b.culture_media },
               { label: "Mature oocytes", value: b.mature_oocytes },

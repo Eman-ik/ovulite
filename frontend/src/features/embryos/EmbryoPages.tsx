@@ -149,6 +149,8 @@ export function EmbryoDetailPage() {
               { label: "OPU session", value: e.opu_id ? <EntityLink to={paths.opu(e.opu_id)}>#{e.opu_id}</EntityLink> : null },
               { label: "OPU date", value: e.opu_date ? fmtDate(e.opu_date) : null },
               { label: "IVF batch", value: e.ivf_batch_id ? <EntityLink to={paths.ivfBatch(e.ivf_batch_id)}>#{e.ivf_batch_id}</EntityLink> : null },
+              // SRS FR3.5 (migration 047): where it came from, as recorded; imported embryos have none.
+              { label: "Origin", value: e.origin ? `${e.origin === "IVF" ? "Made here (IVF)" : e.origin === "MOET" ? "MOET (flushed)" : "Brought in"}${e.origin_note ? `: ${e.origin_note}` : ""}` : null },
             ]}
           />
         </Panel>

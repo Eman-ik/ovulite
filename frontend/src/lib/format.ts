@@ -1,11 +1,11 @@
 /**
- * Display formatting. A value that was not recorded renders as "—" in a
- * table cell and "N/A" for a metric, never as 0, because a zero is a claim
- * about the animal and a gap is not.
+ * Display formatting. A value that was not recorded renders as "—", never as 0, because a zero is a claim about
+ * the animal and a gap is not. A rate with nothing to count is "—" with "no data" (SRS FR7.21, Phase 4e).
  */
 
 export const NOT_RECORDED = "—";
-export const NOT_AVAILABLE = "N/A";
+/** SRS FR7.21: a rate or metric with nothing to count. */
+export const NO_DATA = "— (no data)";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -40,19 +40,19 @@ export function fmtNumber(value: number | string | null | undefined, digits = 0)
 
 /** A rate held as a 0–1 fraction. */
 export function fmtFraction(value: number | null | undefined, digits = 1): string {
-  if (value == null || !Number.isFinite(value)) return NOT_AVAILABLE;
+  if (value == null || !Number.isFinite(value)) return NO_DATA;
   return `${(value * 100).toFixed(digits)}%`;
 }
 
 /** A rate held as 0–100. */
 export function fmtPercent(value: number | null | undefined, digits = 1): string {
-  if (value == null || !Number.isFinite(value)) return NOT_AVAILABLE;
+  if (value == null || !Number.isFinite(value)) return NO_DATA;
   return `${value.toFixed(digits)}%`;
 }
 
-/** "12 of 40" with the rate, or N/A when there is no denominator. */
+/** "12 of 40" with the rate, or "— (no data)" when there is no denominator. */
 export function fmtRatio(k: number, n: number, digits = 1): string {
-  if (n <= 0) return NOT_AVAILABLE;
+  if (n <= 0) return NO_DATA;
   return `${((k / n) * 100).toFixed(digits)}% (${k.toLocaleString("en-GB")} of ${n.toLocaleString("en-GB")})`;
 }
 

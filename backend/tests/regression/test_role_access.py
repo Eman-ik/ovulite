@@ -175,6 +175,7 @@ ACCESS = {
     "GET /predict/monitoring": "AEVR",  # the model on the cases it was used for (FR2.46, FR5.21; Phase 4b)
     "POST /predict/pregnancy": "AEV",
     "GET /predict/transfer-inputs/{transfer_id}": "AEV",
+    "POST /predict/form-inputs": "AEV",  # the new transfer form's estimate, before it is saved (FR5.6; Phase 4e)
     "PATCH /predict/{prediction_id}/outcome": "AV",
     "PATCH /predict/{prediction_id}/selection": "AV",
     "GET /protocol-logs/": "AEVR",
@@ -265,6 +266,8 @@ ACCESS = {
     "GET /inseminations/rate": "AVR",
     "GET /inseminations/{cycle_id}": "AVR",
     "POST /inseminations/": "AV",
+    "PATCH /inseminations/{cycle_id}": "AV",  # link a cycle to its client or farm later (FR2.52, FR4.30; Phase 4c)
+    "POST /inseminations/{cycle_id}/calving": "AV",  # an insemination's calving or loss (FR4.32; Phase 4d)
     "POST /inseminations/{cycle_id}/checks": "AV",
     "POST /inseminations/{cycle_id}/treatments": "AV",
     "POST /inseminations/{cycle_id}/decision": "AV",

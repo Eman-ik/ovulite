@@ -86,6 +86,11 @@ class ETTransfer(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
         ForeignKey("technicians.technician_id")
     )
     assistant_name: Mapped[Optional[str]] = mapped_column(String(100))
+    # SRS FR4.3 (migration 047): optional details of the transfer itself.
+    transfer_side: Mapped[Optional[str]] = mapped_column(String(10))
+    transfer_location: Mapped[Optional[str]] = mapped_column(String(100))
+    transfer_difficulty: Mapped[Optional[str]] = mapped_column(String(100))
+    notes: Mapped[Optional[str]] = mapped_column(Text)
 
     # Outcome (POST-TRANSFER — leakage risk!)
     pc1_date: Mapped[Optional[date]] = mapped_column(Date)
@@ -146,6 +151,8 @@ class ETTransfer(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     )
 
     __table_args__ = (
+        CheckConstraint("transfer_side IS NULL OR transfer_side IN ('Left', 'Right')",
+                        name="ck_et_transfers_transfer_side"),
         CheckConstraint(
             "pc1_result IN ('Pregnant', 'Open', 'Recheck') OR pc1_result IS NULL",
             name="ck_et_transfers_pc1_result",

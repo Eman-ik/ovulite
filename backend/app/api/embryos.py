@@ -108,6 +108,7 @@ def create_embryo(
         from app.services import lab_chain
 
         lab_chain.check_new_embryos(db, db.get(IVFBatch, values["ivf_batch_id"]), [values.get("stage")])
+    values["origin"] = embryo_lineage.origin_for(values.get("ivf_batch_id"), values.get("origin"))  # FR3.5
     check_status_change(SimpleNamespace(status=None), values.get("status"))
     e = Embryo(**values, organization_id=current_user.organization_id)
     check_freezing_date(db, e)
@@ -143,6 +144,12 @@ def update_embryo(
         # The lineage as the record would stand after this update (BR3.4); nothing unasked is filled in.
         standing = {field: getattr(e, field) for field in ("ivf_batch_id", *embryo_lineage.LINEAGE_FIELDS)}
         embryo_lineage.check(db, {**standing, **values}, fill=False)
+    if "ivf_batch_id" in values or "origin" in values:
+        # SRS FR3.5: a batch given makes it IVF; one taken away needs the origin it came from instead. An imported
+        # embryo with no origin recorded keeps none until one of the two is set.
+        batch = values.get("ivf_batch_id", e.ivf_batch_id)
+        asked = values.get("origin") if "origin" in values else (None if batch is not None else e.origin)
+        values["origin"] = embryo_lineage.origin_for(batch, asked)
     if "status" in values:
         check_status_change(e, values["status"])
     note_corrections(db, e, values, reason, current_user)

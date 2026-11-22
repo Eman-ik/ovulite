@@ -153,7 +153,7 @@ export default function PregnancyDiagnosisPage() {
                     <th className="pb-2 pr-4 font-medium">Stage</th>
                     <th className="pb-2 pr-4 font-medium">Diagnosed</th>
                     <th className="pb-2 pr-4 font-medium">Pregnant</th>
-                    <th className="pb-2 font-medium">Retained from previous</th>
+                    <th className="pb-2 font-medium">Retained rate from the previous stage</th>
                   </tr>
                 </thead>
                 <tbody>

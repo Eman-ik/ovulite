@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.14 |
-| **Date** | 21 November 2026 |
+| **Version** | 2.15 |
+| **Date** | 22 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -34,6 +34,7 @@
 | **2.12** | **20 November 2026** | FR3.14 is built (DEC-119): Appendix F gains its three proposed thresholds (a look's day equal to the days since the IVF date; a frozen embryo transferred at least 10 days after OPU; IVM 18 to 30 hours), and Appendix G gains OI-22 (30 imported transfers of frozen embryos 9 days after OPU). No requirement changes. |
 | **2.13** | **20 November 2026** | MAINT-8 is built (DEC-124): Appendix F says who changes each value (a release, a deployment setting, or not used yet), and its opening no longer says an administrator changes values on screen, which nothing offers. No requirement changes. |
 | **2.14** | **21 November 2026** | Phase 4b (DEC-131): Appendix F's import file limits are used (20 MB and 20,000 rows, changed by a release), and Appendix F gains the image archive limit (250 MB as uploaded and 1 GB expanded, each image within the image upload limit; proposed) for SEC-8. |
+| **2.15** | **22 November 2026** | Phase 4c to 4e (DEC-132): Appendix F gains "Prediction model served" (FR5.3: the latest complete model artifact unless a deployment setting names the approved version), and the grading low-confidence threshold becomes a deployment setting (FR6.4; the installed two-answer grader keeps 0.60 from its own test). No requirement's wording changes |
 
 ---
 
@@ -1780,7 +1781,8 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | Minimum outcomes for monitoring figures | 20 | FR5.14 | Not used yet |
 | Drift thresholds | Brier score +0.05; ROC-AUC −0.05; input-shift test at the 5% level (*proposed*) | FR5.15 | Not used yet |
 | New outcomes before another retrain request | 20 | FR5.15 | Not used yet |
-| Grading low-confidence threshold | 0.45 | FR6.4 | A release |
+| Prediction model served | The latest complete model artifact | FR5.3 | A deployment setting |
+| Grading low-confidence threshold | 0.45 (the installed two-answer grader uses 0.60 from its own test, DEC-112) | FR6.4 | A deployment setting |
 | Synchrony margin | 1 day | FR4.16 | Not used yet |
 | Expected PC1 window | 25 to 60 days after transfer | FR4.22 | A release |
 | Unresolved recheck overdue after | 21 days | FR4.21 | A release |

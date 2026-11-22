@@ -63,6 +63,11 @@ def _qc():
     return config
 
 
+def _prediction_model():
+    """FR5.3 (Phase 4e): the version the deployment names, or the default rule."""
+    return os.getenv("OVULITE_PREDICTION_MODEL") or "the latest complete model artifact"
+
+
 def _limits():
     from app.services import upload_limits
     return upload_limits
@@ -74,12 +79,14 @@ def _risk_bands():
 
 
 def _grader_low_confidence():
-    """The installed grader's own line, from its metadata (the model itself is not loaded); None with no grader."""
+    """The line in use: OVULITE_GRADER_LOW_CONFIDENCE, else the installed grader's own, from its metadata (the model
+    itself is not loaded); None with no grader."""
     import json
 
     try:
-        from ml.grading.option_a import ARTIFACT_DIR
-        return float(json.loads((ARTIFACT_DIR / "metadata.json").read_text(encoding="utf-8"))["low_confidence_below"])
+        from ml.grading.option_a import ARTIFACT_DIR, low_confidence_line
+        recorded = float(json.loads((ARTIFACT_DIR / "metadata.json").read_text(encoding="utf-8"))["low_confidence_below"])
+        return low_confidence_line(recorded)
     except Exception:  # noqa: BLE001 - no grader installed here: the value is the installed model's
         return None
 
@@ -134,10 +141,15 @@ SETTINGS: tuple[Setting, ...] = (
             note="Model monitoring is PLAN 6.1, not built"),
     Setting("New outcomes before another retrain request", "FR5.15", "20", NOT_USED, "—",
             note="Retraining requests are not built"),
-    Setting("Grading low-confidence threshold", "FR6.4", "0.45", RELEASE,
-            "ml/artifacts/grading/option_a_v1 metadata low_confidence_below", _grader_low_confidence,
-            note="The installed grader (option A, two answers) uses 0.60 from its own test (DEC-112); 0.45 was "
-                 "proposed for a model that gives grades. Empty where no grader is installed"),
+    Setting("Prediction model served", "FR5.3", "The latest complete model artifact", DEPLOYMENT,
+            "OVULITE_PREDICTION_MODEL (a version folder's name in ml/artifacts/)", _prediction_model,
+            note="Unset, the newest complete artifact is served, so a retrained candidate placed there would be "
+                 "served unasked: name the approved version (Phase 4e)"),
+    Setting("Grading low-confidence threshold", "FR6.4", "0.45", DEPLOYMENT,
+            "OVULITE_GRADER_LOW_CONFIDENCE, else the grader's metadata low_confidence_below", _grader_low_confidence,
+            note="The installed grader (option A, two answers) uses 0.60 from its own test (DEC-112) unless the "
+                 "setting gives another line above 0.5; 0.45 was proposed for a model that gives grades. Empty "
+                 "where no grader is installed"),
     Setting("Synchrony margin", "FR4.16", "1 day", NOT_USED, "—", note="Synchrony matching (FR4.16) is not built"),
     Setting("Expected PC1 window", "FR4.22", "25 to 60 days after transfer", RELEASE,
             "app/services/worklist.py FIRST_CHECK_FROM, FIRST_CHECK_UNTIL",
@@ -174,8 +186,8 @@ SETTINGS: tuple[Setting, ...] = (
             "ml/qc/config.py MIN_CHART_PERIODS", lambda: _qc().MIN_CHART_PERIODS,
             note="The control charts need 8 periods; the SRS's 12 operator-period observations is not applied as such"),
     Setting("QC minimum cases per operator, batch or lot", "FR8.13", "10 (proposed)", RELEASE,
-            "ml/qc/config.py MIN_TECH_TRANSFERS", lambda: _qc().MIN_TECH_TRANSFERS,
-            note="The QC detectors use 5 transfers per technician, not the proposed 10"),
+            "ml/qc/config.py MIN_GROUP_CASES", lambda: _qc().MIN_GROUP_CASES,
+            note="Technicians, protocols and technicians' months; smaller ones are listed as too few cases (Phase 4e)"),
     Setting("QC method settings (anomaly-detection contamination, EWMA weight, CUSUM limits, z-score threshold)",
             "FR8.2", "documented with the QC configuration", RELEASE, "ml/qc/config.py",
             lambda: {"contamination": _qc().IFOREST_CONTAMINATION, "ewma_weight": _qc().EWMA_LAMBDA,

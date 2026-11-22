@@ -75,7 +75,7 @@ def _at_once(bodies, headers, path="/transfers/"):
 
 def test_fr4_2_simultaneous_saves_take_an_embryo_and_a_recipient_once(client, headers, admin):
     """SRS FR4.2: two users cannot take the same embryo at the same moment; the recipient rule (FR4.15) holds too."""
-    embryo = client.post("/embryos/", headers=admin, json={"stage": 7, "grade": 1, "status": "Transferable"})
+    embryo = client.post("/embryos/", headers=admin, json={"origin": "Brought in", "stage": 7, "grade": 1, "status": "Transferable"})
     assert embryo.status_code == 201, embryo.text
     one_embryo = [{"et_date": str(TODAY), "et_number": next_et_number(), "embryo_id": embryo.json()["embryo_id"],
                    "recipient_id": fresh_recipient(client, headers)} for _ in range(6)]
@@ -89,7 +89,7 @@ def test_fr4_2_simultaneous_saves_take_an_embryo_and_a_recipient_once(client, he
 def test_fr4_19_simultaneous_plans_reserve_an_embryo_once(client, headers, admin):
     """SRS FR4.19 (migration 035): six people planning one embryo at once make one plan; the others are refused, and the
     plan that stands is the one the embryo is held for. The partial unique index does it, so it is checked on PostgreSQL."""
-    embryo = client.post("/embryos/", headers=admin, json={"stage": 7, "grade": 1, "status": "Transferable"})
+    embryo = client.post("/embryos/", headers=admin, json={"origin": "Brought in", "stage": 7, "grade": 1, "status": "Transferable"})
     assert embryo.status_code == 201, embryo.text
     embryo_id = embryo.json()["embryo_id"]
     plans = [{"recipient_id": fresh_recipient(client, headers), "embryo_id": embryo_id, "planned_date": str(TODAY)}

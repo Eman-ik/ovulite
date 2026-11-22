@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.12, 21 November 2026 |
+| **Version** | 1.13, 22 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. The demo stack (`docker-compose.demo.yml`) has run on this laptop since 17 November, and its backup and restore were tested on 19 November; the development and production compose files have not been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -48,6 +48,8 @@ Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.examp
 | `OVULITE_IDLE_TIMEOUT_MINUTES` | Minutes without activity before a session ends (SRS FR1.7) | 30 by default (DEC-91); the browser warns 2 minutes before. A refresh token lives this long plus 5 minutes |
 | `OVULITE_SIGN_IN_ATTEMPTS_PER_MINUTE` | Failed sign-ins allowed per address and per username in a minute (FR1.22) | 10 by default (DEC-91) |
 | `OVULITE_UPLOADS_DIR` | Where graded and uploaded embryo images are kept (SRS FR6.9) | `/app/uploads`, the uploads volume, in both compose files; unset, `uploads/` at the repository's root (development) |
+| `OVULITE_PREDICTION_MODEL` | The pregnancy model version served (SRS FR5.3, Appendix F): a folder's name in `ml/artifacts/`, such as `v20261018_023917` | Unset, the newest complete artifact is served, so a retrained candidate placed there would be served unasked: name the approved one. A name not installed answers "no trained model is installed" |
+| `OVULITE_GRADER_LOW_CONFIDENCE` | The embryo grader's low-confidence line (SRS FR6.4), above 0.5 and at most 1 | Unset, the grader's own 0.60 from its test; another line hides the test's figure, which was measured at 0.60 only |
 | `OVULITE_TRUSTED_PROXIES` | Comma-separated addresses whose `X-Forwarded-For` is believed | Set it to Caddy's address on the Docker network, or every client counts as the proxy's address; leave it empty when nothing sits in front of the backend |
 | `RATE_LIMIT_PER_MINUTE` | Requests per minute on `/predict`, `/grade`, `/analytics`, `/qc` | — |
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_RECYCLE`, `SQLALCHEMY_ECHO` | Database connections | — |

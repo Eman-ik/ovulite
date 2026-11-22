@@ -80,7 +80,7 @@ def test_only_administrators_see_voided_records(client, auth_headers, db_session
 
 def test_a_voided_transfer_frees_its_embryo_and_its_et_number_and_voids_its_checks(client, auth_headers, db_session):
     embryo = client.post("/embryos/", headers=auth_headers,
-                         json={"stage": 7, "grade": 1, "status": "Transferable"}).json()["embryo_id"]
+                         json={"origin": "Brought in", "stage": 7, "grade": 1, "status": "Transferable"}).json()["embryo_id"]
     t = _transfer(client, auth_headers, embryo_id=embryo)
     check = client.post(f"/vet/transfers/{t['transfer_id']}/pregnancy-checks", headers=auth_headers,
                         json={"check_date": (TODAY - timedelta(days=5)).isoformat(), "result": "Open"})

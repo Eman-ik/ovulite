@@ -52,7 +52,7 @@ def test_fr3_16_to_3_20_a_frozen_embryo_waits_in_one_straw_until_its_thaw(client
     straw = client.post("/storage-locations/", headers=lab, json={"tank": unique("QA-TANK"), "canister": "C1",
                                                                  "cane": "K1", "position": "1"})
     assert straw.status_code == 201, straw.text
-    embryos = [client.post("/embryos/", headers=lab, json={"stage": 7, "grade": 1, "fresh_or_frozen": "Frozen",
+    embryos = [client.post("/embryos/", headers=lab, json={"origin": "Brought in", "stage": 7, "grade": 1, "fresh_or_frozen": "Frozen",
                                                            "status": "Frozen"}).json()["embryo_id"] for _ in range(2)]
     day = (date.today() - timedelta(days=1)).isoformat()
     first = client.post(f"/embryos/{embryos[0]}/moves", headers=lab,

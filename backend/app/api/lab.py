@@ -801,7 +801,7 @@ def record_fresh_embryos(
         recorded.append(Embryo(
             organization_id=current_user.organization_id, ivf_batch_id=ivf_batch_id, opu_id=lineage["opu_id"],
             donor_id=lineage["donor_id"], sire_id=lineage["sire_id"], opu_date=lineage["opu_date"],
-            stage=item.stage, grade=item.grade, fresh_or_frozen="Fresh", status=item.status,
+            stage=item.stage, grade=item.grade, fresh_or_frozen="Fresh", status=item.status, origin="IVF",
             discarded_reason=(item.discarded_reason or "").strip() or None, notes=item.notes,
         ))
     lab_chain.check_new_embryos(db, batch, [e.stage for e in recorded])  # FR3.13: within the batch's counts

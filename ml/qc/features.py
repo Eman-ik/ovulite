@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import DATA_CSV, MIN_MONTHLY_RECORDS, MIN_TECH_TRANSFERS
+from .config import DATA_CSV, MIN_GROUP_CASES, MIN_MONTHLY_RECORDS
 
 logger = logging.getLogger(__name__)
 
@@ -146,8 +146,8 @@ def compute_technician_stats(df: pd.DataFrame) -> pd.DataFrame:
         "avg_heat_day": grouped["heat_day"].mean(),
     }).reset_index()
 
-    # Filter out technicians with too few transfers
-    stats = stats[stats["transfer_count"] >= MIN_TECH_TRANSFERS].copy()
+    # SRS FR8.13: technicians with too few transfers are left out (listed by too_few_cases()).
+    stats = stats[stats["transfer_count"] >= MIN_GROUP_CASES].copy()
 
     # Derived ratios
     global_preg_rate = df["pregnant"].mean()
@@ -171,7 +171,7 @@ def compute_protocol_stats(df: pd.DataFrame) -> pd.DataFrame:
         "avg_embryo_grade": grouped["embryo_grade"].mean(),
     }).reset_index()
 
-    stats = stats[stats["transfer_count"] >= MIN_TECH_TRANSFERS].copy()
+    stats = stats[stats["transfer_count"] >= MIN_GROUP_CASES].copy()  # FR8.13
 
     global_preg_rate = df["pregnant"].mean()
     stats["preg_rate_vs_mean"] = stats["pregnancy_rate"] - global_preg_rate
@@ -251,7 +251,7 @@ def compute_batch_features(df: pd.DataFrame) -> pd.DataFrame:
         "avg_embryo_grade": grouped["embryo_grade"].mean(),
     }).reset_index()
 
-    batch = batch[batch["transfer_count"] >= 2].copy()
+    batch = batch[batch["transfer_count"] >= MIN_GROUP_CASES].copy()  # FR8.13: smaller months are never flagged
 
     # Z-score normalization against global stats
     for col in ["pregnancy_rate", "avg_cl_measure", "avg_embryo_grade"]:
@@ -265,6 +265,23 @@ def compute_batch_features(df: pd.DataFrame) -> pd.DataFrame:
     batch["period"] = batch["year_month"].astype(str)
 
     return batch
+
+
+def too_few_cases(df: pd.DataFrame) -> dict:
+    """SRS FR8.13, AT-50: the technicians, protocols and technicians' months left out of the anomaly flags because
+    they have fewer than MIN_GROUP_CASES transfers, each with its count, so a screen lists them as "too few cases"
+    instead of leaving them silently out."""
+    def small(keys: list[str], name) -> list[dict]:
+        if df.empty or any(k not in df.columns for k in keys):
+            return []
+        sizes = df.dropna(subset=keys).groupby(keys).size()
+        return [{"name": name(key), "cases": int(n)} for key, n in sizes.items() if n < MIN_GROUP_CASES]
+    return {
+        "minimum": MIN_GROUP_CASES,
+        "technicians": small(["technician_name"], lambda k: str(k[0] if isinstance(k, tuple) else k)),
+        "protocols": small(["protocol_name"], lambda k: str(k[0] if isinstance(k, tuple) else k)),
+        "technician_months": small(["technician_name", "year_month"], lambda k: f"{k[0]}, {k[1]}"),
+    }
 
 
 def build_qc_feature_matrix(df: pd.DataFrame) -> pd.DataFrame:

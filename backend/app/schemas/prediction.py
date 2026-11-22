@@ -1,6 +1,6 @@
 """Pydantic schemas for pregnancy prediction API."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
 from pydantic import BaseModel, Field, ConfigDict
@@ -96,6 +96,7 @@ class PredictionOutput(BaseModel):
     created_at: datetime
     model_name: str = Field(..., description="Name of model used")
     model_version: str = Field(..., description="Model artifact version")
+    model_sha256: Optional[str] = Field(None, description="SHA-256 of the model file that made it (AIG-5)")
     shap_explanation: ShapExplanation = Field(
         default_factory=ShapExplanation,
         description="SHAP feature contributions",
@@ -110,10 +111,26 @@ class PredictionOutput(BaseModel):
     band_note: str = ""
 
 
-class TransferPredictionInputs(BaseModel):
-    """The estimate's inputs as a transfer records them (SRS FR5.6), and what is missing from them (FR5.22)."""
+class FormPredictionInputs(BaseModel):
+    """SRS FR5.6 (Phase 4e): what the new-transfer form holds, before it is saved. Every field optional."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
-    transfer_id: int
+    et_date: Optional[date] = None
+    embryo_id: Optional[int] = None
+    protocol_id: Optional[int] = None
+    technician_id: Optional[int] = None
+    cl_measure_mm: Optional[float] = Field(None, ge=0, le=50)
+    bc_score: Optional[float] = Field(None, ge=1, le=5)
+    heat_day: Optional[int] = Field(None, ge=-5, le=30)
+    cl_side: Optional[str] = Field(None, max_length=10)
+    customer_id: Optional[str] = Field(None, max_length=100)
+
+
+class TransferPredictionInputs(BaseModel):
+    """The estimate's inputs as a transfer records them (SRS FR5.6), and what is missing from them (FR5.22). A transfer
+    being entered and not saved has no transfer_id: an estimate made from it is not linked and does not count."""
+
+    transfer_id: Optional[int] = None
     transfer_label: str
     inputs: dict
     missing_inputs: list[str] = Field(default_factory=list)
@@ -130,6 +147,9 @@ class ModelInfoResponse(BaseModel):
     best_model_key: str
     feature_schema_version: str = "unknown"
     artifact_integrity_verified: bool = False
+    # SRS FR5.3 (Phase 4e): how this model came to be served, and the SHA-256 of its file (AIG-5).
+    selected_by: Optional[str] = None
+    model_sha256: Optional[str] = None
     training_split: dict = Field(default_factory=dict)
     top_features: list = Field(default_factory=list)
 
@@ -141,6 +161,7 @@ class PredictionHistoryItem(BaseModel):
     transfer_id: Optional[int] = None
     model_name: str
     model_version: Optional[str] = None
+    model_sha256: Optional[str] = None  # SRS AIG-5: null for estimates made before migration 047
     probability: float
     confidence_lower: Optional[float] = None
     confidence_upper: Optional[float] = None

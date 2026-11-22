@@ -234,13 +234,16 @@ def get_technician_stats(db: Session = Depends(get_db), current_user: User = Dep
         technicians=techs,
         total=len(techs),
         global_pregnancy_rate=_safe_float(result["summary"].get("global_pregnancy_rate")),
+        too_few_cases=(result.get("too_few_cases") or {}).get("technicians", []),
+        minimum_cases=(result.get("too_few_cases") or {}).get("minimum"),
     )
 
 
 @router.get("/summary", response_model=QCSummary)
 def get_summary(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get QC pipeline summary statistics for the user's organization."""
-    return QCSummary(**_organization_qc(db, current_user)["summary"])
+    result = _organization_qc(db, current_user)
+    return QCSummary(**{**result["summary"], "too_few_cases": result.get("too_few_cases")})
 
 
 @router.post("/run")

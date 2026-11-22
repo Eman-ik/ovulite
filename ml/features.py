@@ -27,6 +27,7 @@ _COL_MAP = {
     "Embryo Grade": "embryo_grade",
     "Heat day": "heat_day",
     "1st PC Result": "pc1_result",
+    "2nd PC Result": "pc2_result",
     "OPU Date": "opu_date",
     "Donor": "donor_tag",
     "Donor Breed": "donor_breed",
@@ -41,9 +42,61 @@ def load_raw_csv(csv_path: str | None = None) -> pd.DataFrame:
     return pd.read_csv(csv_path or DATA_CSV, dtype=str).dropna(how="all").reset_index(drop=True)
 
 
+# Whole values only, as app/services/pregnancy_results.py reads them: "Non Pregnant" is Open, never Pregnant.
+_RESULTS = {"pregnant": 1, "p": 1, "positive": 1, "open": 0, "o": 0, "negative": 0, "not pregnant": 0,
+            "non pregnant": 0, "nonpregnant": 0}
+_RECHECK = {"recheck", "re check", "pending", "r"}
+
+
+def _words(values: pd.Series) -> pd.Series:
+    return values.fillna("").astype(str).str.replace(r"[\s_-]+", " ", regex=True).str.strip().str.lower()
+
+
 def _target_from_result(values: pd.Series) -> pd.Series:
-    normalized = values.fillna("").astype(str).str.strip().str.lower()
-    return normalized.map({"pregnant": 1, "p": 1, "positive": 1, "open": 0, "o": 0, "negative": 0})
+    return _words(values).map(_RESULTS)
+
+
+def _present(values: pd.Series) -> pd.Series:
+    return values.notna() & (values.astype(str).str.strip() != "")
+
+
+def training_labels(df: pd.DataFrame) -> pd.Series:
+    """SRS FR5.16 (Phase 4e): the label of each row that may be trained on, NaN for the others.
+
+    Only a resolved outcome: the first check's Pregnant (1) or Open (0), or after a Recheck the second check's result.
+    A Recheck with no confirmed result, a row awaiting one, a transfer lost to follow-up, a voided record and a
+    synthetic one are left out; a row that is not a transfer (an insemination) is never used. A `target_pregnant`
+    column that disagrees with the recorded result is refused rather than trusted. The dataset the model is trained on
+    (docs/dataset/ovulite_cleaned_et_data.csv) holds transfers only, none voided, lost or synthetic; the markers are
+    read wherever a dataset carries them.
+    """
+    if "pc1_result" in df:
+        first = _target_from_result(df["pc1_result"])
+        second = _target_from_result(df["pc2_result"]) if "pc2_result" in df else pd.Series(np.nan, index=df.index)
+        target = first.where(~_words(df["pc1_result"]).isin(_RECHECK), second)
+        if "target_pregnant" in df:
+            given = pd.to_numeric(df["target_pregnant"], errors="coerce")
+            both = given.notna() & target.notna()
+            disagree = int((given[both] != target[both]).sum())
+            if disagree:
+                raise ValueError(f"target_pregnant disagrees with the recorded result in {disagree} rows")
+    elif "target_pregnant" in df:
+        target = pd.to_numeric(df["target_pregnant"], errors="coerce")
+    else:
+        raise ValueError("Dataset has neither target_pregnant nor 1st PC Result")
+    excluded = pd.Series(False, index=df.index)
+    for column in ("follow_up_lost_on", "voided_at"):
+        if column in df:
+            excluded |= _present(df[column])
+    for column in ("synthetic", "is_synthetic"):
+        if column in df:
+            excluded |= _words(df[column]).isin({"1", "true", "yes", "1.0"})
+    for column in ("provenance", "source_category", "data_origin"):
+        if column in df:
+            excluded |= _words(df[column]).str.contains("synthetic")
+    if "record_type" in df:
+        excluded |= _present(df["record_type"]) & (_words(df["record_type"]) != "transfer")
+    return target.where(~excluded)
 
 
 def build_feature_matrix(csv_path: str | None = None) -> pd.DataFrame:
@@ -61,13 +114,7 @@ def build_feature_matrix(csv_path: str | None = None) -> pd.DataFrame:
             df[column] = pd.NaT
         df[column] = pd.to_datetime(df[column], errors="coerce")
 
-    if "target_pregnant" in df:
-        target = pd.to_numeric(df["target_pregnant"], errors="coerce")
-    elif "pc1_result" in df:
-        target = _target_from_result(df["pc1_result"])
-    else:
-        raise ValueError("Dataset has neither target_pregnant nor 1st PC Result")
-    df[TARGET_COL] = target
+    df[TARGET_COL] = training_labels(df)  # SRS FR5.16: resolved outcomes only
     df = df[df[TARGET_COL].isin([0, 1]) & df["et_date"].notna()].copy()
     df[TARGET_COL] = df[TARGET_COL].astype(int)
 

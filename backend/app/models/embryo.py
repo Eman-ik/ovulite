@@ -32,6 +32,10 @@ class Embryo(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     )
     opu_id: Mapped[Optional[int]] = mapped_column(ForeignKey("opu_sessions.opu_id"))
     ivf_batch_id: Mapped[Optional[int]] = mapped_column(ForeignKey("ivf_batches.ivf_batch_id"))
+    # SRS FR3.5, BR3.5 (migration 047): IVF (made here, from its IVF batch), MOET or Brought in (from elsewhere, with
+    # no batch); empty for the imported embryos with no batch, whose origin was not recorded.
+    origin: Mapped[Optional[str]] = mapped_column(String(20))
+    origin_note: Mapped[Optional[str]] = mapped_column(Text)
     opu_date: Mapped[Optional[date]] = mapped_column(Date)
     stage: Mapped[Optional[int]] = mapped_column(Integer)
     grade: Mapped[Optional[int]] = mapped_column(Integer)
@@ -101,6 +105,10 @@ class Embryo(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
             "('In Culture', 'Transferable', 'Frozen', 'Thawed', 'Assigned', 'Transferred', 'Discarded')",
             name="ck_embryos_status",
         ),
+        CheckConstraint("origin IS NULL OR origin IN ('IVF', 'MOET', 'Brought in')", name="ck_embryos_origin"),
+        CheckConstraint("CASE WHEN origin = 'IVF' THEN ivf_batch_id IS NOT NULL "
+                        "WHEN origin IN ('MOET', 'Brought in') THEN ivf_batch_id IS NULL ELSE true END",
+                        name="ck_embryos_origin_batch"),
         CheckConstraint(
             "freezing_method IS NULL OR freezing_method IN "
             "('Slow freezing', 'Vitrification', 'Direct transfer', 'Other')",

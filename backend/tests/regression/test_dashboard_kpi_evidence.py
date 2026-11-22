@@ -81,13 +81,13 @@ def _alerts(client, headers):
 def test_a_drop_on_ten_results_each_raises_no_alert(client, auth_headers, db_session, admin_org_id):
     _transfers(db_session, admin_org_id, TODAY - timedelta(days=45), ["Pregnant"] * 5 + ["Open"] * 5)
     _transfers(db_session, admin_org_id, TODAY - timedelta(days=10), ["Pregnant"] * 2 + ["Open"] * 8)
-    assert not any("Pregnancy rate" in title for title in _alerts(client, auth_headers))
+    assert not any("pregnancy rate" in title for title in _alerts(client, auth_headers))
 
 
 def test_a_clear_drop_on_enough_results_raises_the_alert(client, auth_headers, db_session, admin_org_id):
     _transfers(db_session, admin_org_id, TODAY - timedelta(days=45), ["Pregnant"] * 24 + ["Open"] * 16)
     _transfers(db_session, admin_org_id, TODAY - timedelta(days=10), ["Pregnant"] * 8 + ["Open"] * 32)
-    assert "Pregnancy rate has dropped sharply" in _alerts(client, auth_headers)
+    assert "PC1 pregnancy rate has dropped sharply" in _alerts(client, auth_headers)
 
 
 def test_batches_in_culture_do_not_read_as_a_blastocyst_decline(client, auth_headers, db_session, admin_org_id):

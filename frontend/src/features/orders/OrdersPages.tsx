@@ -1,3 +1,4 @@
+import { SortedSexSelect } from "@/components/common/SortedSexSelect";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Hourglass, Pencil, Plus } from "lucide-react";
@@ -80,6 +81,8 @@ interface OrderFields {
   delivered_definition: string | null;
   delivered_basis: "First check" | "Second check" | "Days after" | null;
   delivered_min_days: number | null;
+  /** SRS FR3.18 (migration 047): years the client's embryos are stored, from the order's terms. */
+  storage_years?: number | null;
   donor_supplied_by: string | null;
   semen_supplied_by: string | null;
   recipients_supplied_by: string | null;
@@ -110,6 +113,8 @@ interface OrderLine {
   sire_name: string | null;
   sire_recorded: string | null;
   semen_type: string | null;
+  /** SRS FR2.54, DR-7 (migration 047): Female or Male for sexed semen, Not sorted for conventional. */
+  sorted_sex?: string | null;
   quantity: number | null;
   status_recorded: string | null;
   reported_pregnancies: number | null;
@@ -265,6 +270,7 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
     recipients_supplied_by: order?.recipients_supplied_by ?? "",
     terms_recorded: order?.terms_recorded ?? "",
     notes: order?.notes ?? "",
+    storage_years: order?.storage_years != null ? String(order.storage_years) : "",
   });
   const [v, setV] = useState(opened);
   // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
@@ -285,7 +291,7 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
       delivered_basis: v.delivered_basis || null, delivered_min_days: v.delivered_basis === "Days after" ? num(v.delivered_min_days) : null,
       delivered_definition: text(v.delivered_definition), donor_supplied_by: v.donor_supplied_by || null,
       semen_supplied_by: v.semen_supplied_by || null, recipients_supplied_by: v.recipients_supplied_by || null,
-      terms_recorded: text(v.terms_recorded), notes: text(v.notes),
+      terms_recorded: text(v.terms_recorded), notes: text(v.notes), storage_years: num(v.storage_years),
     };
     try {
       const saved = order
@@ -348,6 +354,10 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
         {supplier("semen_supplied_by", "Semen supplied by")}
         {supplier("recipients_supplied_by", "Recipients supplied by")}
       </div>
+      {/* SRS FR3.18: the storage period the terms give, as a number the bank uses (the terms are free text). */}
+      <Field label="Embryo storage, years" hint="From the terms; empty means the default of 2 years for this client's frozen embryos">
+        <input id="order_storage_years" type="number" min={1} max={30} className={control} value={v.storage_years} onChange={set("storage_years")} />
+      </Field>
       <Field label="Terms as written" hint="With any prices. Shown to administrators only.">
         <textarea className={`${control} h-20 py-2`} value={v.terms_recorded} onChange={set("terms_recorded")} maxLength={20000} />
       </Field>
@@ -414,7 +424,7 @@ export function OrderDetailPage() {
     { key: "type", header: "Type in the sheet", value: (l) => l.line_type_recorded },
     { key: "purpose", header: "For", value: (l) => l.purpose },
     { key: "pairing", header: "Pairing", value: (l) => pairing(l) },
-    { key: "semen", header: "Semen", value: (l) => l.semen_type },
+    { key: "semen", header: "Semen", value: (l) => [l.semen_type, l.sorted_sex].filter(Boolean).join(", ") },
     { key: "quantity", header: "Quantity", align: "right", value: (l) => l.quantity },
     { key: "linked", header: "Linked", align: "right", value: (l) => l.progress.linked },
     { key: "delivered", header: p.delivered == null ? "Pregnant (not counted)" : "Delivered", align: "right", value: (l) => (p.delivered == null ? l.progress.pregnant : l.progress.delivered) },
@@ -664,7 +674,7 @@ function LinePanel({ line, order, admin, seesInseminations, onClose, onChanged, 
         <DetailList
           columns={3}
           items={[
-            { label: "Semen", value: line.semen_type },
+            { label: "Semen", value: [line.semen_type, line.sorted_sex].filter(Boolean).join(", ") || null },
             { label: "Quantity", value: line.quantity },
             { label: "Type in the sheet", value: line.line_type_recorded },
             { label: "Sheet: pregnancies", value: line.reported_pregnancies },
@@ -718,6 +728,7 @@ function LineForm({ line, onSaved, onCancel, onError }: { line: OrderLine; onSav
   const [opened] = useState({
     purpose: line.purpose ?? "", donor_id: line.donor_id != null ? String(line.donor_id) : "",
     sire_id: line.sire_id != null ? String(line.sire_id) : "", semen_type: line.semen_type ?? "",
+    sorted_sex: line.sorted_sex ?? "",
     quantity: line.quantity != null ? String(line.quantity) : "", notes: line.notes ?? "",
   });
   const [v, setV] = useState(opened);
@@ -729,7 +740,8 @@ function LineForm({ line, onSaved, onCancel, onError }: { line: OrderLine; onSav
     try {
       await api.put(`/orders/lines/${line.line_id}`, {
         purpose: v.purpose || null, donor_id: v.donor_id ? Number(v.donor_id) : null, sire_id: v.sire_id ? Number(v.sire_id) : null,
-        semen_type: v.semen_type || null, quantity: v.quantity ? Number(v.quantity) : null, notes: v.notes.trim() || null,
+        semen_type: v.semen_type || null, sorted_sex: v.sorted_sex || null,
+        quantity: v.quantity ? Number(v.quantity) : null, notes: v.notes.trim() || null,
       }, { params: { version: line.version } });
       unsavedWork.saved();
       onSaved();
@@ -758,9 +770,14 @@ function LineForm({ line, onSaved, onCancel, onError }: { line: OrderLine; onSav
         </select>
       </Field>
       <Field label="Semen">
-        <select className={control} value={v.semen_type} onChange={set("semen_type")}>
+        <select className={control} value={v.semen_type} onChange={(e) => setV((s) => ({ ...s, semen_type: e.target.value, sorted_sex: "" }))}>
           <option value="">Not recorded</option><option value="Conventional">Conventional</option><option value="Sexed">Sexed</option>
         </select>
+      </Field>
+      {/* SRS FR2.54, DR-7: the sex the semen was sorted to; offered for the semen type chosen. */}
+      <Field label="Sorted sex">
+        <SortedSexSelect id="line_sorted_sex" className={control} semenType={v.semen_type} value={v.sorted_sex}
+          onChange={(value) => setV((s) => ({ ...s, sorted_sex: value }))} />
       </Field>
       <Field label="Quantity"><input type="number" min={0} className={control} value={v.quantity} onChange={set("quantity")} /></Field>
       <Field label="Notes"><input className={control} value={v.notes} onChange={set("notes")} maxLength={5000} /></Field>

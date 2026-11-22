@@ -17,7 +17,7 @@ pytestmark = pytest.mark.e2e
 def test_rel_9_presses_at_the_same_moment_save_one_record(client, headers):
     lab = headers["embryologist"]
     note = f"REL-9 live check {uuid.uuid4().hex[:10]}"
-    body = {"stage": 7, "grade": 2, "status": "In Culture", "fresh_or_frozen": "Fresh", "notes": note}
+    body = {"stage": 7, "grade": 2, "status": "In Culture", "fresh_or_frozen": "Fresh", "notes": note, "origin": "Brought in"}
     key = f"live-{uuid.uuid4().hex}"
     answers, start = [], threading.Barrier(6)
     total = lambda: client.get("/embryos/", headers=lab, params={"page_size": 1}).json()["total"]  # noqa: E731

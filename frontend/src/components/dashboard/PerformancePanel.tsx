@@ -117,7 +117,7 @@ export default function PerformancePanel({
                         fontSize={11}
                       />
                       <Tooltip
-                        formatter={((value: unknown) => [`${value}%`, "Pregnancy Rate"]) as (value: unknown) => [string, string]}
+                        formatter={((value: unknown) => [`${value}%`, "PC1 pregnancy rate"]) as (value: unknown) => [string, string]}
                         contentStyle={{
                           borderRadius: 14,
                           border: "1px solid rgba(46, 54, 69,0.1)",
@@ -162,7 +162,7 @@ export default function PerformancePanel({
                   <tr className="border-b border-[var(--border)] text-left text-[11px] uppercase tracking-wide dash-muted">
                     <th className="py-2 pr-3 font-medium">{DIMENSION_LABEL[d].slice(0, -1)}</th>
                     <th className="py-2 pr-3 font-medium">Transfers</th>
-                    <th className="py-2 pr-3 font-medium">Pregnancy Rate</th>
+                    <th className="py-2 pr-3 font-medium">PC1 pregnancy rate</th>
                   </tr>
                 </thead>
                 <tbody>

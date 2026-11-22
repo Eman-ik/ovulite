@@ -111,11 +111,27 @@ class TechnicianQCStats(BaseModel):
     preg_rate_vs_mean: float | None
 
 
+class FewCases(BaseModel):
+    """SRS FR8.13: a group left out of the anomaly flags, with its number of transfers."""
+    name: str
+    cases: int
+
+
+class TooFewCases(BaseModel):
+    """SRS FR8.13, AT-50: groups with fewer than `minimum` transfers: listed as too few cases, never flagged."""
+    minimum: int
+    technicians: list[FewCases] = []
+    protocols: list[FewCases] = []
+    technician_months: list[FewCases] = []
+
+
 class TechnicianStatsResponse(BaseModel):
     """Response for GET /qc/technicians."""
     technicians: list[TechnicianQCStats]
     total: int
     global_pregnancy_rate: float | None
+    too_few_cases: list[FewCases] = []  # SRS FR8.13: technicians not assessed
+    minimum_cases: int | None = None
 
 
 class QCSummary(BaseModel):
@@ -134,3 +150,5 @@ class QCSummary(BaseModel):
     transfers_with_result: int | None = None
     # What the figures were computed from, in words, so the page can say it.
     data_source: str | None = None
+    # SRS FR8.13 (Phase 4e): the groups too small to be flagged, listed.
+    too_few_cases: TooFewCases | None = None

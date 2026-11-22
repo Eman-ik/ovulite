@@ -28,9 +28,11 @@ interface Evaluation {
   poor_n: number;
   usable_found: number;
   usable_n: number;
+  /** SRS FR6.4: the line in use, and the one the test measured; the figure is null under another line. */
   low_confidence_below: number;
-  low_confidence_correct: number;
-  low_confidence_n: number;
+  low_confidence_measured_below?: number | null;
+  low_confidence_correct: number | null;
+  low_confidence_n: number | null;
   three_grade_correct: number;
   three_grade_n: number;
   three_grade_interval: [number, number];
@@ -322,8 +324,10 @@ export default function GradingPage() {
                 </div>
                 {result.low_confidence && (
                   <p role="note" data-grader="low-confidence" className="rounded-lg border border-[#7a5a12]/40 bg-[#7a5a12]/5 p-3 text-sm font-medium text-[#7a5a12]">
-                    Low confidence: below {pct(result.evaluation.low_confidence_below)}. In the test, answers this unsure were right{" "}
-                    {result.evaluation.low_confidence_correct} of {result.evaluation.low_confidence_n} times, close to a guess.
+                    Low confidence: below {pct(result.evaluation.low_confidence_below)}.{" "}
+                    {result.evaluation.low_confidence_correct != null && result.evaluation.low_confidence_n != null
+                      ? `In the test, answers this unsure were right ${result.evaluation.low_confidence_correct} of ${result.evaluation.low_confidence_n} times, close to a guess.`
+                      : `How often answers below this line are right was not measured: the test measured it below ${result.evaluation.low_confidence_measured_below != null ? pct(result.evaluation.low_confidence_measured_below) : "the model's own line"} only.`}
                   </p>
                 )}
                 <div className="space-y-2">
@@ -364,7 +368,7 @@ export default function GradingPage() {
                         <ul className="mt-2 space-y-1">
                           {comparison.ai_assessments.map((a) => (
                             <li key={a.assessment_id} className="text-muted-foreground">
-                              {a.answer ? ANSWER_WORD[a.answer] : `Grade ${a.predicted_grade}`} · {pct(a.confidence)} · {a.model_version.slice(0, 40)}
+                              {a.answer ? ANSWER_WORD[a.answer] : `Grade ${a.predicted_grade}`} · the model's own probability {pct(a.confidence)} · {a.model_version.slice(0, 40)}
                               {" · "}image #{a.image_id ?? "not kept"} · {a.assessed_by_name ?? "unrecorded user"} · {a.assessed_at ? new Date(a.assessed_at).toLocaleString() : "unrecorded time"}
                             </li>
                           ))}

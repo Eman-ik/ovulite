@@ -399,7 +399,7 @@ function RecordFrozenEmbryo({ onDone, onCancel }: { onDone: (id: number) => void
   const technicians = useAllTechnicians();
   const batches = useAllIvfBatches();
   const clients = useAllClients();
-  const blank = () => ({ donor_id: "", sire_id: "", ivf_batch_id: "", stage: "", grade: "", freezing_date: localToday(),
+  const blank = () => ({ origin: "", origin_note: "", donor_id: "", sire_id: "", ivf_batch_id: "", stage: "", grade: "", freezing_date: localToday(),
     freezing_method: "", frozen_by_technician_id: "", straw_label: "", owner_client_id: "", notes: "" });
   const [v, setV] = useState(blank);
   // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
@@ -411,7 +411,10 @@ function RecordFrozenEmbryo({ onDone, onCancel }: { onDone: (id: number) => void
     ev.preventDefault();
     try {
       const { data } = await api.post<Embryo>("/embryos/", {
-        fresh_or_frozen: "Frozen", status: "Frozen", donor_id: id(v.donor_id), sire_id: id(v.sire_id), ivf_batch_id: id(v.ivf_batch_id),
+        // SRS FR3.5 (Phase 4d): made here comes from its IVF batch; MOET or brought in has none.
+        origin: v.origin || null, origin_note: v.origin !== "IVF" ? v.origin_note.trim() || null : null,
+        fresh_or_frozen: "Frozen", status: "Frozen", donor_id: id(v.donor_id), sire_id: id(v.sire_id),
+        ivf_batch_id: v.origin === "IVF" ? id(v.ivf_batch_id) : null,
         stage: id(v.stage), grade: id(v.grade), freezing_date: v.freezing_date, freezing_method: v.freezing_method || null,
         frozen_by_technician_id: id(v.frozen_by_technician_id), straw_label: v.straw_label.trim() || null,
         owner_client_id: id(v.owner_client_id), notes: v.notes.trim() || null,
@@ -439,9 +442,23 @@ function RecordFrozenEmbryo({ onDone, onCancel }: { onDone: (id: number) => void
               {(sires.data ?? []).map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
             </select>
           </Field>
-          <Field label="IVF batch">
-            <select className={control} value={v.ivf_batch_id} onChange={set("ivf_batch_id")}>
-              <option value="">Not recorded</option>
+          <Field label="Where it came from" required hint="Stages are not skipped: an embryo made here needs its IVF batch (FR3.5).">
+            <select id="frz_origin" className={control} value={v.origin} onChange={set("origin")} required>
+              <option value="" disabled>Choose where it came from</option>
+              <option value="IVF">Made here (IVF)</option>
+              <option value="MOET">MOET (flushed)</option>
+              <option value="Brought in">Brought in from elsewhere</option>
+            </select>
+          </Field>
+          {v.origin !== "IVF" ? (
+            <Field label="Where from (optional)">
+              <input id="frz_origin_note" className={control} maxLength={500} value={v.origin_note} onChange={set("origin_note")}
+                placeholder="For example, the laboratory it came from" />
+            </Field>
+          ) : (
+          <Field label="IVF batch" required>
+            <select id="frz_batch" className={control} value={v.ivf_batch_id} onChange={set("ivf_batch_id")} required>
+              <option value="" disabled>Choose the IVF batch</option>
               {(batches.data ?? []).map((b) => (
                 <option key={b.ivf_batch_id} value={b.ivf_batch_id}>
                   #{b.ivf_batch_id} · {b.ivf_date ? fmtDate(b.ivf_date) : "date not recorded"}{b.opu_donor_tag ? ` · ${b.opu_donor_tag}` : ""}{b.sire_name ? ` × ${b.sire_name}` : ""}
@@ -449,6 +466,7 @@ function RecordFrozenEmbryo({ onDone, onCancel }: { onDone: (id: number) => void
               ))}
             </select>
           </Field>
+          )}
           <Field label="Stage / grade">
             <div className="flex gap-2">
               <input id="frz_stage" aria-label="Stage" type="number" min={1} max={9} placeholder="Stage" className={control} value={v.stage} onChange={set("stage")} />
