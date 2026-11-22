@@ -191,7 +191,7 @@ function FlagCard({ flag, canClose, onChanged }: { flag: Flag; canClose: boolean
 
 const RECORD_LABEL: Record<string, string> = {
   sire: "Sire", donor: "Donor", recipient: "Recipient", client: "Client", reported_figure: "Client report line",
-  treatment_cycle: "Treatment cycle", lab_sheet: "Lab sheet",
+  treatment_cycle: "Treatment cycle", lab_sheet: "Lab sheet", order_line: "Order line",
 };
 const RECORD_PATH: Record<string, (id: string) => string> = {
   sire: (id) => paths.sire(id), donor: (id) => paths.donor(id), recipient: (id) => paths.recipient(id),

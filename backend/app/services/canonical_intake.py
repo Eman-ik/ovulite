@@ -9,13 +9,21 @@ The import's own checks (Phase 1 steps 25 and 26):
 * FR2.30: a recipient or donor tag that differs from one already recorded (or from another in the file) only in
   spacing, letter case or punctuation is flagged as a possible duplicate; nothing is merged.
 * FR2.36: a row whose ET number is already recorded is returned with its record, for its differences to be shown.
+
+Phase 7b (DEC-139):
+* FR2.39: a column name the file repeats is read as `Heat (2)`; the person maps one, and each row where the other
+  (or a second column named for the field) says something else is flagged.
+* FR2.40: text in a number field is refused as such; a date in an identifier field or digits in a breed are flagged,
+  and a column where it happens is named.
+* FR2.41: CL is in mm or cm and BCS on the 1-5 or 1-9 scale, declared or named in the column's header (the
+  canonical name carries the canonical unit), converted to mm and 1-5; a column whose unit is not declared is refused.
 """
 import csv
 import io
 import re
 from collections import Counter
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Literal, Optional, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -172,6 +180,30 @@ class CanonicalET(BaseModel):
         return self
 
 
+REPEAT = re.compile(r"^(.*) \((\d+)\)$")
+
+
+def unique_headers(raw: list[str]) -> list[str]:
+    """FR2.39: a repeated column name becomes `Heat (2)`, `Heat (3)`, so both columns can be read."""
+    out: list[str] = []
+    for header in raw:
+        name, n = header, 1
+        while name in out or (n > 1 and name in raw):
+            n += 1
+            name = f"{header} ({n})"
+        out.append(name)
+    return out
+
+
+def repeated_columns(headers: list[str]) -> dict[str, list[str]]:
+    groups: dict[str, list[str]] = {}
+    for header in headers:
+        m = REPEAT.match(header)
+        if m and m.group(1) in headers:
+            groups.setdefault(m.group(1), [m.group(1)]).append(header)
+    return groups
+
+
 def read_csv(text):
     too_large = upload_limits.import_too_large(len(text.encode("utf-8")))  # SEC-8, Appendix F: 20 MB
     if too_large:
@@ -180,10 +212,12 @@ def read_csv(text):
         dialect = csv.Sniffer().sniff(text[:8192], delimiters=",;\t")
     except csv.Error:
         dialect = csv.excel
-    reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff")), dialect=dialect)
-    headers = reader.fieldnames or []
-    if not headers or len(headers) != len(set(headers)) or any(not h.strip() for h in headers):
-        raise ValueError("CSV must have non-empty, unique column names")
+    stream = io.StringIO(text.lstrip("\ufeff"))
+    first = next(csv.reader(stream, dialect=dialect), None)
+    if not first or any(not h.strip() for h in first):
+        raise ValueError("Every column needs a name in the first row")
+    headers = unique_headers(first)  # FR2.39: a repeated name is kept as a second column, not refused
+    reader = csv.DictReader(stream, fieldnames=headers, dialect=dialect)
     rows = list(reader)
     if not rows:
         raise ValueError("The file has no rows below its header")
@@ -243,6 +277,8 @@ def clean_value(name: str, raw: Optional[str], date_format: Optional[str] = None
     if kind == "date":
         return parse_date(value, date_format)
     if kind in ("int", "float"):
+        if re.search(r"[A-Za-z]", value):
+            return None, f"'{value}' is text in a number field: is the column mapped to the right field? (FR2.40)"
         if _RANGE.match(value):
             return None, f"'{value}' is a range: record one value at the source"
         if re.search(r"[,;/]", value):
@@ -281,8 +317,107 @@ def near_duplicates(values: list, existing: dict[str, set[str]]) -> list[dict]:
     return sorted(found, key=lambda f: (f["row"], f["field"]))
 
 
+IDENTIFIER_FIELDS = ("recipient_tag", "donor_tag", "embryo_identifier", "semen_batch", "sire_name")
+BREED_FIELDS = ("recipient_breed", "donor_breed", "sire_breed")
+UNIT_FIELDS = {"cl_measure_mm": ("mm", "cm"), "bc_score": ("1-5", "1-9"), "donor_bcs": ("1-5", "1-9")}
+CONVERSION = {"cm": "multiplied by 10 to mm", "1-9": "(x + 1) / 2 to the 1-5 scale"}
+
+
+def unit_in_header(field: str, header: str) -> Optional[str]:
+    """FR2.41: the unit a column's header names. The canonical name carries the canonical unit."""
+    h = header.strip().lower()
+    if h == field:
+        return UNIT_FIELDS[field][0]
+    if field == "cl_measure_mm":
+        for unit in ("cm", "mm"):
+            if re.search(rf"(?<![a-z]){unit}(?![a-z])", h):
+                return unit
+        return None
+    for top in ("9", "5"):
+        if re.search(rf"1\s*(?:-|\u2013|to)\s*{top}(?!\d)|(?:/|of)\s*{top}(?!\d)", h):
+            return f"1-{top}"
+    return None
+
+
+def declared_units(mapping: dict, units: dict) -> dict[str, str]:
+    if set(units) - set(UNIT_FIELDS):
+        raise ValueError("A unit is declared only for: " + ", ".join(UNIT_FIELDS))
+    out = {}
+    for field, allowed in UNIT_FIELDS.items():
+        if field not in mapping:
+            continue
+        header, given = mapping[field], units.get(field)
+        said = unit_in_header(field, header)
+        if given is not None and given not in allowed:
+            raise ValueError(f"The unit of {field} is {' or '.join(allowed)}")
+        if said and given and said != given:
+            raise ValueError(f"Column '{header}' says {said}, but {given} was declared for {field} (FR2.41)")
+        if not (given or said):
+            raise ValueError(f"Declare the unit of column '{header}' (mapped to {field}): {' or '.join(allowed)}. "
+                             "A column whose unit is not declared is refused (FR2.41)")
+        out[field] = given or said
+    return out
+
+
+def convert(value: str, unit: str) -> tuple[Optional[str], Optional[str]]:
+    """FR2.41: a value in the declared unit, in the canonical one."""
+    if unit not in CONVERSION:
+        return value, None
+    try:
+        number = Decimal(value)
+    except InvalidOperation:
+        return value, None  # not a number: the field's own rule refuses it
+    if unit == "cm":
+        return str(number * 10), None
+    converted = (number + 1) / 2
+    if (converted * 4) % 1:
+        return None, (f"BCS {value} on the 1-9 scale is {converted.normalize()} on the 1-5 scale, between quarter "
+                      "points: record it on the 1-5 scale (FR2.41)")
+    return str(converted), None
+
+
+def second_columns_for(headers: list[str], mapping: dict, second: dict) -> dict[str, list[str]]:
+    """FR2.39: each mapped field's other columns: the repeats of its column's name, and any named for it."""
+    repeats = repeated_columns(headers)
+    out: dict[str, list[str]] = {}
+    for field, column in second.items():
+        if field not in mapping or column not in headers or column == mapping[field]:
+            raise ValueError(f"A second column for {field} must be another column of the file, for a mapped field")
+        out.setdefault(field, []).append(column)
+    for field, column in mapping.items():
+        base = REPEAT.match(column).group(1) if REPEAT.match(column) and REPEAT.match(column).group(1) in repeats \
+            else column
+        for other in repeats.get(base, []):
+            if other != column and other not in mapping.values() and other not in out.get(field, []):
+                out.setdefault(field, []).append(other)
+    return out
+
+
+def _same(a: str, b: str) -> bool:
+    try:
+        return Decimal(a) == Decimal(b)
+    except InvalidOperation:
+        return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()
+
+
+def wrong_column(mapped: dict) -> list[tuple[str, str]]:
+    """FR2.40: values that look as if they were written in another field's column (flagged, never refused)."""
+    out = []
+    for field in IDENTIFIER_FIELDS:
+        value = mapped.get(field)
+        if value and (_ISO.match(value) or _SLASHED.match(value)):
+            out.append((field, f"{field} '{value}' looks like a date: is the column mapped to the right field? (FR2.40)"))
+    for field in BREED_FIELDS:
+        value = mapped.get(field)
+        if value and re.search(r"\d", value):
+            out.append((field, f"{field} '{value}' holds digits, like a tag: is the column mapped to the right "
+                               "field? (FR2.40)"))
+    return out
+
+
 def validate_csv(text: str, mapping: dict, existing: set[int], existing_embryos: set[str] | None = None,
-                 date_format: Optional[str] = None, existing_tags: Optional[dict[str, set[str]]] = None):
+                 date_format: Optional[str] = None, existing_tags: Optional[dict[str, set[str]]] = None,
+                 units: Optional[dict] = None, second: Optional[dict] = None):
     headers, rows = read_csv(text)
     unknown = set(mapping) - set(CanonicalET.model_fields)
     if unknown or any(source not in headers for source in mapping.values()):
@@ -292,15 +427,38 @@ def validate_csv(text: str, mapping: dict, existing: set[int], existing_embryos:
     required = {key for key, field in CanonicalET.model_fields.items() if field.is_required()}
     if not required <= mapping.keys():
         raise ValueError("Map required fields: " + ", ".join(sorted(required - mapping.keys())))
+    unit_of = declared_units(mapping, units or {})  # FR2.41
+    others = second_columns_for(headers, mapping, second or {})  # FR2.39
     values, results = [], []
     incomplete = 0
+    row_warnings: dict[int, list[str]] = {}
+    disagreements, misplaced, cl_values = [], Counter(), []
     for index, row in enumerate(rows, 2):
         mapped, problems = {}, []
         for key, source in mapping.items():
             cleaned, problem = clean_value(key, row[source], date_format)
+            if cleaned is not None and key in unit_of:
+                if key == "cl_measure_mm":
+                    cl_values.append(cleaned)
+                cleaned, problem = convert(cleaned, unit_of[key])
             mapped[key] = cleaned
             if problem:
                 problems.append(f"{key}: {problem}")
+                if "(FR2.40)" in problem:
+                    misplaced[key] += 1
+            for column in others.get(key, []):
+                other, trouble = clean_value(key, row[column], date_format)
+                if cleaned is not None and other is not None and not trouble and key in unit_of:
+                    other, trouble = convert(other, unit_of[key])
+                if cleaned is not None and other is not None and not trouble and not _same(cleaned, other):
+                    disagreements.append({"row": index, "field": key, "columns": [source, column],
+                                          "values": [row[source].strip(), row[column].strip()]})
+                    row_warnings.setdefault(index, []).append(
+                        f"{key}: column '{source}' says '{row[source].strip()}', '{column}' says "
+                        f"'{row[column].strip()}' (FR2.39)")
+        for key, warning in wrong_column(mapped):
+            misplaced[key] += 1
+            row_warnings.setdefault(index, []).append(warning)
         incomplete += any(mapped.get(key) is None for key in required)
         if problems:
             results.append({"row": index, "status": "rejected", "errors": problems})
@@ -327,16 +485,37 @@ def validate_csv(text: str, mapping: dict, existing: set[int], existing_embryos:
             accepted.append((index, value))
     flagged = near_duplicates(accepted, existing_tags or {})
     for result in results:
-        result["warnings"] = [f"{f['field']} '{f['value']}' may be {', '.join(repr(m) for m in f['matches'])} (FR2.30)"
-                              for f in flagged if f["row"] == result["row"]]
+        result["warnings"] = row_warnings.get(result["row"], []) + [
+            f"{f['field']} '{f['value']}' may be {', '.join(repr(m) for m in f['matches'])} (FR2.30)"
+            for f in flagged if f["row"] == result["row"]]
     summary = Counter(result["status"] for result in results)
-    return accepted, {"schema_version": "2.1", "total": len(rows), "accepted": summary["accepted"], "rejected": summary["rejected"], "duplicate": summary["duplicate"],
+    unit_warnings = []
+    if unit_of.get("cl_measure_mm") == "mm" and len(cl_values) >= 3 and all(
+            _number_at_most(v, 5) for v in cl_values):
+        unit_warnings.append(f"Every CL value in column '{mapping['cl_measure_mm']}' is 5 or less: if the column is in "
+                             "cm, declare cm (FR2.41)")
+    return accepted, {"schema_version": "2.2", "total": len(rows), "accepted": summary["accepted"], "rejected": summary["rejected"], "duplicate": summary["duplicate"],
                       "matches_existing": summary["matches_existing"], "near_duplicates": flagged,
                       "date_format": date_format, "_matching": matching,
                       "missing_by_field": {key: sum(not row.get(mapping.get(key), "").strip() for row in rows) for key in CanonicalET.model_fields},
                       "unmapped_columns": [header for header in headers if header not in mapping.values()],
                       "incomplete": incomplete,
+                      # Phase 7b (DEC-139): FR2.41 units, FR2.39 second columns, FR2.40 misplaced values.
+                      "units": {key: {"column": mapping[key], "unit": unit, "converted": CONVERSION.get(unit)}
+                                for key, unit in unit_of.items()},
+                      "unit_warnings": unit_warnings,
+                      "repeated_columns": repeated_columns(headers), "second_columns": others,
+                      "disagreements": disagreements,
+                      "wrong_column": [{"field": key, "column": mapping[key], "rows": n}
+                                       for key, n in sorted(misplaced.items())],
                       "rows": sorted(results, key=lambda result: result["row"])}
+
+
+def _number_at_most(value: str, top: int) -> bool:
+    try:
+        return Decimal(value) <= top
+    except InvalidOperation:
+        return False
 
 
 def near_duplicate_tag(db, model, organization_id: int, tag: str, confirmed: bool) -> None:

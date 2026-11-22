@@ -130,6 +130,8 @@ ACCESS = {
     "POST /intake/manual": "AEV",
     "POST /intake/preview": "A",
     "GET /intake/schema": "AEV",
+    "POST /intake/read": "A",
+    "GET /intake/template": "A",
     "GET /ivf-batches/": "AER",
     "POST /ivf-batches/": "AE",
     "DELETE /ivf-batches/{ivf_batch_id}": "AE",

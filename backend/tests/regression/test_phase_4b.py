@@ -328,7 +328,9 @@ def test_fr2_48_every_import_question_is_a_review_flag_on_its_record(imported, d
     assert by_type["reported_figure"] == 2 and by_type["transfer"] == 183 and "record" not in by_type
     # FR2.45: the three IVF batches that break a rule a new batch must meet, each a question on its batch.
     assert by_type["ivf_batch"] == 3
-    assert len(flags) == 365 and all(f.status == "Open" for f in flags)  # none resolved by the import
+    # FR2.59 (Phase 7b): the 32 order lines that record a transfer or report pregnancies but name no transfer.
+    assert by_type["order_line"] == 32
+    assert len(flags) == 397 and all(f.status == "Open" for f in flags)  # none resolved by the import
     sire_flag = next(f for f in flags if f.record_type == "sire")
     sire = db.get(Sire, int(sire_flag.record_key))  # on the sire itself
     assert sire is not None and sire.organization_id == org_id

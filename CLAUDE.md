@@ -101,6 +101,11 @@ entry to `.claude/launch.json` and use the preview tooling.
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
 
+- **Phase 7b (DEC-139).** Files reach the import through `POST /intake/read` (`app/services/spreadsheet_read.py`:
+  .csv, .xlsx, .ods with the standard library; a non-UTF-8 CSV answers 422 `encoding_unconfirmed` with samples).
+  A CL or BCS column needs its unit declared (`units`) or named by its header (`unit_in_header`); a repeated
+  column is `Heat (2)`. The intake limits are `upload_limits` (20 MB), never a literal. Unlinkable order lines are
+  `order_line_unlinked` flags (the importer).
 - **Phase 7a (migration 049, DEC-138).** `app/services/field_checks.py`: synchrony, CL side, first check's day and
   fetal sex against sorted sex are `field_warnings` on every transfer answer, never refused or stored; a CL of 0
   needs FR4.18's `override_reason`. Fetal sex only on a Pregnant result. Twins: `calving_records.calf_count` and
@@ -384,7 +389,8 @@ entry to `.claude/launch.json` and use the preview tooling.
 - **The import's checks (FR2.30, FR2.34, FR2.36, FR2.38, FR2.44; Phase 1 steps 25-26, DEC-125).**
   `app/services/canonical_intake.py` (`clean_value`, `parse_date`, `near_duplicates`, `near_duplicate_tag` on
   entry) and `app/services/import_review.py` (differences, side effects, `apply_update` with a reason). The
-  preview's report is schema 2.1; commit takes `confirm_near_duplicates` and `updates` {row: reason}.
+  preview's report is schema 2.2; commit takes `confirm_near_duplicates`, `updates` {row: reason} and
+  `require_no_errors`.
 - **Implausible timing (FR3.14, the Must gaps step 20b, DEC-119).** `app/services/lab_timing.py`: a look whose
   day is not the days since the IVF date, a frozen embryo transferred under 10 days after OPU, an IVM outside 18
   to 30 hours. Flagged (`timing_flags` on transfers, looks and IVM batches; `issues=timing`), never refused, never

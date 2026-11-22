@@ -56,6 +56,7 @@ RECORD_OF_KIND = {
     "client_report_unmatched": ("reported_figure", "reported_figures"),
     "treatment_cycle_unlinked": ("treatment_cycle", None),
     "lab_sheets_disagree": ("lab_sheet", None),
+    "order_line_unlinked": ("order_line", "client_order_lines"),  # SRS FR2.59 (Phase 7b)
 }
 # A value recorded differently names its record by the dataset's key: REC-DZF-113 is a recipient.
 RECORD_OF_PREFIX = {"REC": ("recipient", "recipients"), "DON": ("donor", "donors"), "SIR": ("sire", "sires"),
@@ -167,4 +168,5 @@ KIND_TEXT = {
     "treatment_cycle_unlinked": "A treatment cycle marked transferred links to no transfer, or to two",
     "lab_sheets_disagree": "Two lab sheets give different counts for one session",
     "breaks_entry_rule": "Imported as recorded, but breaks a rule a new record must meet",
+    "order_line_unlinked": "An order line that cannot be linked to a transfer",
 }

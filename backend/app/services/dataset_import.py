@@ -836,6 +836,17 @@ def _plan_orders(plan: ImportPlan, load) -> None:
         }, "client_order_lines.csv")
         if line["transfer_id"]:
             plan.line_of_transfer.setdefault(line["transfer_id"], lid)
+        elif purpose != "Insemination":
+            # SRS FR2.59 (Phase 7b, DEC-139): a line that records a transfer or reports pregnancies but names no
+            # transfer cannot be linked to one. Its figures stay reported, never counted, and the question is filed.
+            said = [f"recipient {line['recipient_tag'].strip()}" if line["recipient_tag"].strip() else None,
+                    f"ET date {line['et_date'].strip()}" if line["et_date"].strip() else None,
+                    f"{_int(line['pregnancies_reported'])} pregnancies reported"
+                    if (_int(line["pregnancies_reported"]) or 0) > 0 else None]
+            said = [s for s in said if s]
+            if said:
+                plan.flag("order_line_unlinked", lid, f"The line records {', '.join(said)} but names no transfer: it "
+                          "cannot be linked, so its figures stay reported and are not counted.")
 
 
 def _time(value: str) -> str | None:
@@ -1425,6 +1436,8 @@ FLAG_TEXT = {
                             "both recordings are in the notes or case metadata.",
     "donor_code_not_one_to_one": "Register donor code that pairs with more than one lab tag. Not linked.",
     "treatment_cycle_unlinked": "Treatment cycle marked transferred that links to no transfer, or to two.",
+    "order_line_unlinked": ("Order line that records a transfer or reports pregnancies but names no transfer (FR2.59). "
+                            "Not linked; its figures stay reported, never counted."),
     "lab_sheets_disagree": "Two lab sheets give different counts for one session (pooled sessions, held back).",
 }
 

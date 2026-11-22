@@ -1249,7 +1249,7 @@ writeFileSync(repeatFile, repeatCsv);
 await open("/data/import", /Import history/);
 {
   const { root } = (await send("DOM.getDocument")).result;
-  const input = (await send("DOM.querySelector", { nodeId: root.nodeId, selector: 'input[type="file"][accept=".csv,text/csv"]' })).result;
+  const input = (await send("DOM.querySelector", { nodeId: root.nodeId, selector: "#import_file" })).result;
   await send("DOM.setFileInputFiles", { nodeId: input.nodeId, files: [repeatFile] });
 }
 await until(async () => await evaluate(`!!document.querySelector('input[minlength="5"]')`), 15000);
@@ -1265,6 +1265,40 @@ check("a file imported before is stopped with the earlier import named, and impo
     && dialogs.slice(dialogsBefore).some((d) => /imported before/.test(d))
     && /Accepted: 0 · Rejected/.test(await text()),
   `${repeatStopped.status} ${JSON.stringify(repeatStopped.data).slice(0, 160)} | ${dialogs.slice(dialogsBefore).join(" | ")}`);
+
+// Phase 7b (SRS FR2.42, FR2.41, FR2.37; DEC-139): a file that is not UTF-8 is asked about, a CL column's unit is
+// declared and converted, and "import nothing unless every row is valid" holds the import while a row is refused.
+const latinCsv = `${syntheticFields.join(",")},CL\n${uniqueEt()},${iso(-30)},LAT-${uniqueEt()},Café Farm,6,1,1.5\n`
+  + `${uniqueEt()},${iso(-30)},LAT-${uniqueEt()},Café Farm,9,1,1.5\n`;
+const latinFile = join(OUT, "journey-latin.csv");
+writeFileSync(latinFile, Buffer.from(latinCsv, "latin1"));
+await open("/data/import", /Import history/);
+{
+  const { root } = (await send("DOM.getDocument")).result;
+  const input = (await send("DOM.querySelector", { nodeId: root.nodeId, selector: "#import_file" })).result;
+  await send("DOM.setFileInputFiles", { nodeId: input.nodeId, files: [latinFile] });
+}
+const asked = await until(async () => /Café/.test(await evaluate(`document.querySelector('[data-encoding-question]')?.innerText ?? ''`)), 15000);
+await evaluate(`document.querySelector('[data-encoding="windows-1252"]')?.click(); true`);
+check("a file that is not UTF-8 is asked about, its text shown under the likely encoding, and read once chosen (FR2.42)",
+  asked && await until(async () => /windows-1252/.test(await evaluate(`document.querySelector('[data-file-read]')?.innerText ?? ''`)), 15000),
+  await evaluate(`document.querySelector('[data-file-read]')?.innerText ?? 'not read'`));
+await setValue(`[...document.querySelectorAll('label')].find((l) => /^Cl Measure Mm/.test(l.textContent))?.querySelector('select')`, "CL");
+await until(async () => await evaluate(`!!${byId("unit_cl_measure_mm")}`), 5000);
+await setValue(`document.querySelector('input[minlength="5"]')`, "Journey fixture: units and encoding");
+const heldForUnit = await evaluate(`[...document.querySelectorAll('button')].find((b) => /^Validate and save preview$/.test(b.textContent))?.disabled === true`);
+await setValue(byId("unit_cl_measure_mm"), "cm");
+await until(async () => await clickButton("/^Validate and save preview$/"), 10000);
+const unitsText = () => evaluate(`document.querySelector('[data-import-units]')?.innerText ?? ''`);
+check("a CL column whose unit is not declared holds the preview; declared cm, it is converted to mm (FR2.41)",
+  heldForUnit && await until(async () => /multiplied by 10 to mm/.test(await unitsText()), 15000), `${heldForUnit} ${await unitsText()}`);
+await evaluate(`${byId("all_or_nothing")}?.click(); true`);
+check("asked to import nothing unless every row is valid, the import waits while a row is refused (FR2.37)",
+  await until(async () => /^Nothing can be imported: 1 row is not valid/.test(await evaluate(
+    `[...document.querySelectorAll('button')].find((b) => /Nothing can be imported/.test(b.textContent))?.textContent ?? ''`)), 5000)
+    && await evaluate(`[...document.querySelectorAll('button')].find((b) => /Nothing can be imported/.test(b.textContent))?.disabled === true`),
+  await text());
+await shot("4c_admin_import_units");
 
 // ── 4. The researcher ─────────────────────────────────────────────────────
 journey = "Researcher";

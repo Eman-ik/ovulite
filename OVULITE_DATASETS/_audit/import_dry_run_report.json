@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-05T21:05:19",
+ "generated_at": "2026-11-23T01:12:49",
  "mode": "offline",
  "database": null,
  "organization": null,
@@ -111,6 +111,9 @@
   "intake_batches": {
    "planned": 1
   },
+  "clients": {
+   "planned": 35
+  },
   "laboratories": {
    "planned": 11
   },
@@ -129,11 +132,20 @@
   "recipients": {
    "planned": 629
   },
+  "client_orders": {
+   "planned": 20
+  },
+  "client_order_lines": {
+   "planned": 379
+  },
   "opu_sessions": {
-   "planned": 137
+   "planned": 272
+  },
+  "opu_session_donors": {
+   "planned": 270
   },
   "ivf_batches": {
-   "planned": 27
+   "planned": 161
   },
   "embryos": {
    "planned": 931
@@ -151,7 +163,7 @@
    "planned": 959
   },
   "calving_records": {
-   "planned": 1
+   "planned": 23
   },
   "recipient_evaluations": {
    "planned": 1301
@@ -161,19 +173,89 @@
   },
   "protocol_logs": {
    "planned": 2551
+  },
+  "insemination_cycles": {
+   "planned": 38
+  },
+  "insemination_treatments": {
+   "planned": 120
+  },
+  "insemination_checks": {
+   "planned": 19
+  },
+  "reported_figures": {
+   "planned": 328
   }
  },
  "validation": {
   "errors": [],
-  "warnings": [],
-  "unchecked_constraints": {}
+  "warnings": [
+   {
+    "table": "ivf_batches",
+    "record_id": "IVF-EASTERN-20260404-04",
+    "column": "record",
+    "message": "API rule: blastocysts cannot exceed cleaved_embryos"
+   },
+   {
+    "table": "ivf_batches",
+    "record_id": "IVF-EASTERN-20260404-07",
+    "column": "record",
+    "message": "API rule: cleaved_embryos cannot exceed oocytes_used"
+   },
+   {
+    "table": "ivf_batches",
+    "record_id": "IVF-EASTERN-20260404-15",
+    "column": "record",
+    "message": "API rule: cleaved_embryos cannot exceed oocytes_used"
+   }
+  ],
+  "unchecked_constraints": {
+   "sires": [
+    "(CASE WHEN status = 'Active' THEN 1 WHEN status_date IS NOT NULL AND status_reason IS NOT NULL THEN 1 ELSE 0 END) = 1"
+   ],
+   "donors": [
+    "(CASE WHEN status = 'Active' THEN 1 WHEN status_date IS NOT NULL AND status_reason IS NOT NULL THEN 1 ELSE 0 END) = 1"
+   ],
+   "recipients": [
+    "(CASE WHEN status = 'Active' THEN 1 WHEN status_date IS NOT NULL AND status_reason IS NOT NULL THEN 1 ELSE 0 END) = 1"
+   ],
+   "client_orders": [
+    "status <> 'Cancelled' OR cancel_reason IS NOT NULL",
+    "CASE WHEN delivered_basis = 'Days after' THEN delivered_min_days IS NOT NULL AND delivered_min_days BETWEEN 1 AND 300 ELSE delivered_min_days IS NULL END"
+   ],
+   "client_order_lines": [
+    "CASE WHEN sorted_sex IN ('Female', 'Male') THEN semen_type = 'Sexed' WHEN sorted_sex = 'Not sorted' THEN semen_type = 'Conventional' ELSE true END"
+   ],
+   "ivf_batches": [
+    "CASE WHEN sorted_sex IN ('Female', 'Male') THEN semen_type = 'Sexed' WHEN sorted_sex = 'Not sorted' THEN semen_type = 'Conventional' ELSE true END"
+   ],
+   "embryos": [
+    "CASE WHEN origin = 'IVF' THEN ivf_batch_id IS NOT NULL WHEN origin IN ('MOET', 'Brought in') THEN ivf_batch_id IS NULL ELSE true END"
+   ],
+   "et_transfers": [
+    "(follow_up_lost_on IS NULL) = (follow_up_lost_reason IS NULL)"
+   ],
+   "transfer_provenance": [
+    "source_type <> 'synthetic_demo'"
+   ],
+   "case_metadata": [
+    "source_type <> 'synthetic_demo'"
+   ],
+   "calving_records": [
+    "CASE WHEN calf_count = 2 THEN TRUE ELSE second_calf_sex IS NULL AND second_calf_outcome IS NULL AND second_calf_weight_kg IS NULL END",
+    "(calving_date IS NOT NULL) = (date_basis = 'recorded')"
+   ],
+   "synchronization_enrollments": [
+    "CASE WHEN outcome IN ('Not transferred', 'Cancelled') THEN outcome_reason IS NOT NULL ELSE 1 = 1 END",
+    "CASE WHEN outcome IS NULL THEN status = 'Active' WHEN outcome = 'Cancelled' THEN status = 'Withdrawn' ELSE status = 'Completed' END"
+   ],
+   "insemination_cycles": [
+    "(decision = 'Inseminated') = (insemination_date IS NOT NULL)",
+    "CASE WHEN sorted_sex IN ('Female', 'Male') THEN semen_type = 'Sexed' WHEN sorted_sex = 'Not sorted' THEN semen_type = 'Conventional' ELSE true END"
+   ]
+  }
  },
  "held_back_summary": [
-  {
-   "dataset": "opu_sessions",
-   "reason": "Pooled session (…); opu_sessions.donor_id holds a single donor.",
-   "records": 135
-  },
   {
    "dataset": "opu_sessions",
    "reason": "No OPU date recorded; opu_sessions.opu_date is required.",
@@ -182,7 +264,7 @@
   {
    "dataset": "ivf_lab_batches",
    "reason": "Its OPU session <record> is held back.",
-   "records": 136
+   "records": 2
   },
   {
    "dataset": "synchronization_enrollments",
@@ -205,49 +287,19 @@
    "records": 1824
   },
   {
-   "dataset": "animals",
-   "reason": "Index of donors and recipients; both are imported from their own files.",
-   "records": 1057
-  },
-  {
-   "dataset": "clients",
-   "reason": "No client table. The client is kept on each transfer's case metadata as recorded.",
-   "records": 35
-  },
-  {
-   "dataset": "client_orders",
-   "reason": "No order table.",
-   "records": 20
-  },
-  {
-   "dataset": "client_order_lines",
-   "reason": "No order table.",
-   "records": 379
-  },
-  {
-   "dataset": "client_pregnancy_reports",
-   "reason": "No report table. Lines that differ from the register are flagged on the transfer.",
-   "records": 189
-  },
-  {
-   "dataset": "reported_summaries",
-   "reason": "Figures typed into client reports; no table, and they are not observations.",
-   "records": 139
-  },
-  {
    "dataset": "ai_records",
-   "reason": "No artificial insemination table.",
-   "records": 57
+   "reason": "Removed on the owner's answer (…): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 19
   },
   {
    "dataset": "ai_treatments",
-   "reason": "No artificial insemination table.",
-   "records": 201
+   "reason": "Removed on the owner's answer (…): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 81
   },
   {
-   "dataset": "opu_session_donors",
-   "reason": "Used to tell single-donor sessions from pooled ones.",
-   "records": 410
+   "dataset": "animals",
+   "reason": "Index of donors and recipients; both are imported from their own files.",
+   "records": 1057
   },
   {
    "dataset": "pregnancy_followups",
@@ -256,12 +308,6 @@
   }
  ],
  "held_back": [
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-20251105-612-2-4",
-   "reason": "Pooled session (612+2/4, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
   {
    "dataset": "opu_sessions",
    "record_id": "OPU-AZIZ-AMIN-NODATE-01",
@@ -275,810 +321,6 @@
    "records": 1
   },
   {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-01",
-   "reason": "Pooled session (2250+239, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-02",
-   "reason": "Pooled session (85+236, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-03",
-   "reason": "Pooled session (179+018, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-04",
-   "reason": "Pooled session (453+276, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-05",
-   "reason": "Pooled session (504+425, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-06",
-   "reason": "Pooled session (409+510, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-07",
-   "reason": "Pooled session (423+2191, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-08",
-   "reason": "Pooled session (267+2211, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-09",
-   "reason": "Pooled session (2257+311, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-10",
-   "reason": "Pooled session (232+362, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-11",
-   "reason": "Pooled session (53+88, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-12",
-   "reason": "Pooled session (98+2531, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-18",
-   "reason": "Pooled session (475+188, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-AZIZ-AMIN-20260418-20",
-   "reason": "Pooled session (247+2149, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-01",
-   "reason": "Pooled session (9840+9063, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-02",
-   "reason": "Pooled session (7535+9783, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-03",
-   "reason": "Pooled session (9649+8711, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-04",
-   "reason": "Pooled session (8875+9434, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-05",
-   "reason": "Pooled session (8950+6831, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-06",
-   "reason": "Pooled session (9384+9346, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-07",
-   "reason": "Pooled session (9600+9322, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-08",
-   "reason": "Pooled session (9307+7041, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-09",
-   "reason": "Pooled session (7600+7862, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-10",
-   "reason": "Pooled session (9644+6757, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-11",
-   "reason": "Pooled session (9197+7461, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-12",
-   "reason": "Pooled session (7842+5706, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-13",
-   "reason": "Pooled session (7729+7468, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-14",
-   "reason": "Pooled session (9023+9724, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-15",
-   "reason": "Pooled session (9516+9359, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-16",
-   "reason": "Pooled session (9412+8062, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-17",
-   "reason": "Pooled session (9591+7563, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-18",
-   "reason": "Pooled session (9163+9756, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-19",
-   "reason": "Pooled session (9047+9554, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-20",
-   "reason": "Pooled session (9203+7133, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-21",
-   "reason": "Pooled session (7530+8417, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-22",
-   "reason": "Pooled session (9493+6984, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-23",
-   "reason": "Pooled session (4734+7334, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-EASTERN-20260404-24",
-   "reason": "Pooled session (7522+9191, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-01",
-   "reason": "Pooled session (438+6031, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-03",
-   "reason": "Pooled session (6525+6684, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-04",
-   "reason": "Pooled session (6516+6648, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-05",
-   "reason": "Pooled session (266+6456, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-06",
-   "reason": "Pooled session (6045+596, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-07",
-   "reason": "Pooled session (6517+6397, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-08",
-   "reason": "Pooled session (6513+6621, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-10",
-   "reason": "Pooled session (226+6715, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-12",
-   "reason": "Pooled session (6151+6442, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-13",
-   "reason": "Pooled session (6149+6636, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-14",
-   "reason": "Pooled session (574+6197, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-15",
-   "reason": "Pooled session (528+6431, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-16",
-   "reason": "Pooled session (224+500, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-17",
-   "reason": "Pooled session (899+6594, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-18",
-   "reason": "Pooled session (6642+6612, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-19",
-   "reason": "Pooled session (6354+6131, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-20",
-   "reason": "Pooled session (599+427, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-21",
-   "reason": "Pooled session (6113+6209, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-22",
-   "reason": "Pooled session (254+817, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-23",
-   "reason": "Pooled session (6381+656, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-24",
-   "reason": "Pooled session (847+737, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260413-26",
-   "reason": "Pooled session (778+191, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-01",
-   "reason": "Pooled session (6536+217, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-02",
-   "reason": "Pooled session (833+6460, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-03",
-   "reason": "Pooled session (6146+6637, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-04",
-   "reason": "Pooled session (6527+6235, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-05",
-   "reason": "Pooled session (171+879, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-06",
-   "reason": "Pooled session (6297+6301, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-07",
-   "reason": "Pooled session (6541+255, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-08",
-   "reason": "Pooled session (109+6041, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-09",
-   "reason": "Pooled session (6558+6030, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-10",
-   "reason": "Pooled session (6050+6078, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-11",
-   "reason": "Pooled session (6732+6507, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-12",
-   "reason": "Pooled session (6590+271, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-13",
-   "reason": "Pooled session (6718+892, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-14",
-   "reason": "Pooled session (6156+6204, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-15",
-   "reason": "Pooled session (526+6213, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-16",
-   "reason": "Pooled session (6234+6272, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-17",
-   "reason": "Pooled session (1041+6537, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-18",
-   "reason": "Pooled session (130+611, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-19",
-   "reason": "Pooled session (6106+6480, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-20",
-   "reason": "Pooled session (6356+6449, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-21",
-   "reason": "Pooled session (6688+6734, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-22",
-   "reason": "Pooled session (903+6029, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-23",
-   "reason": "Pooled session (6119+1026, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-24",
-   "reason": "Pooled session (522+600, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-GHANI-20260414-25",
-   "reason": "Pooled session (6620+6650, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260415-01",
-   "reason": "Pooled session (18589+17506, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260415-02",
-   "reason": "Pooled session (17254+2401, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260415-03",
-   "reason": "Pooled session (11356+2701, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260415-04",
-   "reason": "Pooled session (2353+18561, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260415-07",
-   "reason": "Pooled session (119115+11620, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260415-08",
-   "reason": "Pooled session (16035+11132, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260415-12",
-   "reason": "Pooled session (2549+2733, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260415-13",
-   "reason": "Pooled session (2685+2643, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260415-14",
-   "reason": "Pooled session (2674+11074, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260415-15",
-   "reason": "Pooled session (11060+11360, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260415-17",
-   "reason": "Pooled session (2046+2597, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-01",
-   "reason": "Pooled session (1308+11332, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-02",
-   "reason": "Pooled session (19106+21429, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-03",
-   "reason": "Pooled session (2064+18453, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-04",
-   "reason": "Pooled session (16024+18511, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-05",
-   "reason": "Pooled session (10763+18545, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-06",
-   "reason": "Pooled session (2221+18585, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-07",
-   "reason": "Pooled session (33636+18564, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-08",
-   "reason": "Pooled session (33636+18565, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-10",
-   "reason": "Pooled session (11556+18699, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-11",
-   "reason": "Pooled session (1890+18507, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-12",
-   "reason": "Pooled session (2385+10668, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-13",
-   "reason": "Pooled session (1266+19186, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-14",
-   "reason": "Pooled session (15534+11625, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-15",
-   "reason": "Pooled session (17442+11275, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-16",
-   "reason": "Pooled session (2039+78359, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-18",
-   "reason": "Pooled session (11218+121126, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-19",
-   "reason": "Pooled session (18698+2107, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-20",
-   "reason": "Pooled session (11397+2092, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260416-21",
-   "reason": "Pooled session (16078+17202, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-01",
-   "reason": "Pooled session (10834+18510, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-02",
-   "reason": "Pooled session (2831+18621, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-03",
-   "reason": "Pooled session (18570+11584, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-04",
-   "reason": "Pooled session (2241+19169, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-05",
-   "reason": "Pooled session (10850+2283, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-07",
-   "reason": "Pooled session (2625+18195, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-08",
-   "reason": "Pooled session (19177+19588, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-09",
-   "reason": "Pooled session (19113+21221, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-10",
-   "reason": "Pooled session (78368+78360, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-11",
-   "reason": "Pooled session (75370+11131, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-12",
-   "reason": "Pooled session (78367+2270, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-13",
-   "reason": "Pooled session (26408+280, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-14",
-   "reason": "Pooled session (2759+11080, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-15",
-   "reason": "Pooled session (14787+19162, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-17",
-   "reason": "Pooled session (102+078, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-18",
-   "reason": "Pooled session (410+94, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-19",
-   "reason": "Pooled session (289+160, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-21",
-   "reason": "Pooled session (417+101, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
-   "dataset": "opu_sessions",
-   "record_id": "OPU-MATRIX-20260417-22",
-   "reason": "Pooled session (321+172, 2 donors); opu_sessions.donor_id holds a single donor.",
-   "records": 1
-  },
-  {
    "dataset": "ivf_lab_batches",
    "record_id": "IVF-AZIZ-AMIN-NODATE-01",
    "reason": "Its OPU session OPU-AZIZ-AMIN-NODATE-01 is held back.",
@@ -1088,810 +330,6 @@
    "dataset": "ivf_lab_batches",
    "record_id": "IVF-AZIZ-AMIN-NODATE-02",
    "reason": "Its OPU session OPU-AZIZ-AMIN-NODATE-02 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-01",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-01 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-02",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-02 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-03",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-03 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-04",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-04 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-05",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-05 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-06",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-06 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-07",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-07 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-08",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-08 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-09",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-09 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-10",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-10 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-11",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-11 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-12",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-12 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-18",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-18 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-AZIZ-AMIN-20260418-20",
-   "reason": "Its OPU session OPU-AZIZ-AMIN-20260418-20 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-01",
-   "reason": "Its OPU session OPU-EASTERN-20260404-01 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-02",
-   "reason": "Its OPU session OPU-EASTERN-20260404-02 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-03",
-   "reason": "Its OPU session OPU-EASTERN-20260404-03 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-04",
-   "reason": "Its OPU session OPU-EASTERN-20260404-04 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-05",
-   "reason": "Its OPU session OPU-EASTERN-20260404-05 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-06",
-   "reason": "Its OPU session OPU-EASTERN-20260404-06 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-07",
-   "reason": "Its OPU session OPU-EASTERN-20260404-07 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-08",
-   "reason": "Its OPU session OPU-EASTERN-20260404-08 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-09",
-   "reason": "Its OPU session OPU-EASTERN-20260404-09 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-10",
-   "reason": "Its OPU session OPU-EASTERN-20260404-10 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-11",
-   "reason": "Its OPU session OPU-EASTERN-20260404-11 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-12",
-   "reason": "Its OPU session OPU-EASTERN-20260404-12 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-13",
-   "reason": "Its OPU session OPU-EASTERN-20260404-13 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-14",
-   "reason": "Its OPU session OPU-EASTERN-20260404-14 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-15",
-   "reason": "Its OPU session OPU-EASTERN-20260404-15 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-16",
-   "reason": "Its OPU session OPU-EASTERN-20260404-16 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-17",
-   "reason": "Its OPU session OPU-EASTERN-20260404-17 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-18",
-   "reason": "Its OPU session OPU-EASTERN-20260404-18 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-19",
-   "reason": "Its OPU session OPU-EASTERN-20260404-19 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-20",
-   "reason": "Its OPU session OPU-EASTERN-20260404-20 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-21",
-   "reason": "Its OPU session OPU-EASTERN-20260404-21 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-22",
-   "reason": "Its OPU session OPU-EASTERN-20260404-22 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-23",
-   "reason": "Its OPU session OPU-EASTERN-20260404-23 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-EASTERN-20260404-24",
-   "reason": "Its OPU session OPU-EASTERN-20260404-24 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-01",
-   "reason": "Its OPU session OPU-GHANI-20260413-01 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-03",
-   "reason": "Its OPU session OPU-GHANI-20260413-03 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-04",
-   "reason": "Its OPU session OPU-GHANI-20260413-04 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-05",
-   "reason": "Its OPU session OPU-GHANI-20260413-05 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-06",
-   "reason": "Its OPU session OPU-GHANI-20260413-06 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-07",
-   "reason": "Its OPU session OPU-GHANI-20260413-07 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-08",
-   "reason": "Its OPU session OPU-GHANI-20260413-08 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-10",
-   "reason": "Its OPU session OPU-GHANI-20260413-10 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-12",
-   "reason": "Its OPU session OPU-GHANI-20260413-12 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-13",
-   "reason": "Its OPU session OPU-GHANI-20260413-13 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-14",
-   "reason": "Its OPU session OPU-GHANI-20260413-14 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-15",
-   "reason": "Its OPU session OPU-GHANI-20260413-15 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-16",
-   "reason": "Its OPU session OPU-GHANI-20260413-16 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-17",
-   "reason": "Its OPU session OPU-GHANI-20260413-17 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-18",
-   "reason": "Its OPU session OPU-GHANI-20260413-18 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-19",
-   "reason": "Its OPU session OPU-GHANI-20260413-19 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-20",
-   "reason": "Its OPU session OPU-GHANI-20260413-20 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-21",
-   "reason": "Its OPU session OPU-GHANI-20260413-21 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-22",
-   "reason": "Its OPU session OPU-GHANI-20260413-22 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-23",
-   "reason": "Its OPU session OPU-GHANI-20260413-23 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-24",
-   "reason": "Its OPU session OPU-GHANI-20260413-24 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260413-26",
-   "reason": "Its OPU session OPU-GHANI-20260413-26 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-01",
-   "reason": "Its OPU session OPU-GHANI-20260414-01 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-02",
-   "reason": "Its OPU session OPU-GHANI-20260414-02 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-03",
-   "reason": "Its OPU session OPU-GHANI-20260414-03 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-04",
-   "reason": "Its OPU session OPU-GHANI-20260414-04 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-05",
-   "reason": "Its OPU session OPU-GHANI-20260414-05 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-06",
-   "reason": "Its OPU session OPU-GHANI-20260414-06 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-07",
-   "reason": "Its OPU session OPU-GHANI-20260414-07 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-08",
-   "reason": "Its OPU session OPU-GHANI-20260414-08 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-09",
-   "reason": "Its OPU session OPU-GHANI-20260414-09 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-10",
-   "reason": "Its OPU session OPU-GHANI-20260414-10 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-11",
-   "reason": "Its OPU session OPU-GHANI-20260414-11 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-12",
-   "reason": "Its OPU session OPU-GHANI-20260414-12 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-13",
-   "reason": "Its OPU session OPU-GHANI-20260414-13 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-14",
-   "reason": "Its OPU session OPU-GHANI-20260414-14 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-15",
-   "reason": "Its OPU session OPU-GHANI-20260414-15 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-16",
-   "reason": "Its OPU session OPU-GHANI-20260414-16 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-17",
-   "reason": "Its OPU session OPU-GHANI-20260414-17 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-18",
-   "reason": "Its OPU session OPU-GHANI-20260414-18 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-19",
-   "reason": "Its OPU session OPU-GHANI-20260414-19 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-20",
-   "reason": "Its OPU session OPU-GHANI-20260414-20 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-21",
-   "reason": "Its OPU session OPU-GHANI-20260414-21 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-22",
-   "reason": "Its OPU session OPU-GHANI-20260414-22 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-23",
-   "reason": "Its OPU session OPU-GHANI-20260414-23 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-24",
-   "reason": "Its OPU session OPU-GHANI-20260414-24 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-GHANI-20260414-25",
-   "reason": "Its OPU session OPU-GHANI-20260414-25 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260415-01",
-   "reason": "Its OPU session OPU-MATRIX-20260415-01 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260415-02",
-   "reason": "Its OPU session OPU-MATRIX-20260415-02 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260415-03",
-   "reason": "Its OPU session OPU-MATRIX-20260415-03 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260415-04",
-   "reason": "Its OPU session OPU-MATRIX-20260415-04 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260415-07",
-   "reason": "Its OPU session OPU-MATRIX-20260415-07 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260415-08",
-   "reason": "Its OPU session OPU-MATRIX-20260415-08 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260415-12",
-   "reason": "Its OPU session OPU-MATRIX-20260415-12 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260415-13",
-   "reason": "Its OPU session OPU-MATRIX-20260415-13 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260415-14",
-   "reason": "Its OPU session OPU-MATRIX-20260415-14 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260415-15",
-   "reason": "Its OPU session OPU-MATRIX-20260415-15 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260415-17",
-   "reason": "Its OPU session OPU-MATRIX-20260415-17 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-01",
-   "reason": "Its OPU session OPU-MATRIX-20260416-01 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-02",
-   "reason": "Its OPU session OPU-MATRIX-20260416-02 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-03",
-   "reason": "Its OPU session OPU-MATRIX-20260416-03 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-04",
-   "reason": "Its OPU session OPU-MATRIX-20260416-04 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-05",
-   "reason": "Its OPU session OPU-MATRIX-20260416-05 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-06",
-   "reason": "Its OPU session OPU-MATRIX-20260416-06 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-07",
-   "reason": "Its OPU session OPU-MATRIX-20260416-07 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-08",
-   "reason": "Its OPU session OPU-MATRIX-20260416-08 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-10",
-   "reason": "Its OPU session OPU-MATRIX-20260416-10 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-11",
-   "reason": "Its OPU session OPU-MATRIX-20260416-11 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-12",
-   "reason": "Its OPU session OPU-MATRIX-20260416-12 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-13",
-   "reason": "Its OPU session OPU-MATRIX-20260416-13 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-14",
-   "reason": "Its OPU session OPU-MATRIX-20260416-14 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-15",
-   "reason": "Its OPU session OPU-MATRIX-20260416-15 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-16",
-   "reason": "Its OPU session OPU-MATRIX-20260416-16 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-18",
-   "reason": "Its OPU session OPU-MATRIX-20260416-18 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-19",
-   "reason": "Its OPU session OPU-MATRIX-20260416-19 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-20",
-   "reason": "Its OPU session OPU-MATRIX-20260416-20 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260416-21",
-   "reason": "Its OPU session OPU-MATRIX-20260416-21 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-01",
-   "reason": "Its OPU session OPU-MATRIX-20260417-01 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-02",
-   "reason": "Its OPU session OPU-MATRIX-20260417-02 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-03",
-   "reason": "Its OPU session OPU-MATRIX-20260417-03 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-04",
-   "reason": "Its OPU session OPU-MATRIX-20260417-04 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-05",
-   "reason": "Its OPU session OPU-MATRIX-20260417-05 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-07",
-   "reason": "Its OPU session OPU-MATRIX-20260417-07 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-08",
-   "reason": "Its OPU session OPU-MATRIX-20260417-08 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-09",
-   "reason": "Its OPU session OPU-MATRIX-20260417-09 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-10",
-   "reason": "Its OPU session OPU-MATRIX-20260417-10 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-11",
-   "reason": "Its OPU session OPU-MATRIX-20260417-11 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-12",
-   "reason": "Its OPU session OPU-MATRIX-20260417-12 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-13",
-   "reason": "Its OPU session OPU-MATRIX-20260417-13 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-14",
-   "reason": "Its OPU session OPU-MATRIX-20260417-14 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-15",
-   "reason": "Its OPU session OPU-MATRIX-20260417-15 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-17",
-   "reason": "Its OPU session OPU-MATRIX-20260417-17 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-18",
-   "reason": "Its OPU session OPU-MATRIX-20260417-18 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-19",
-   "reason": "Its OPU session OPU-MATRIX-20260417-19 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-21",
-   "reason": "Its OPU session OPU-MATRIX-20260417-21 is held back.",
-   "records": 1
-  },
-  {
-   "dataset": "ivf_lab_batches",
-   "record_id": "IVF-MATRIX-20260417-22",
-   "reason": "Its OPU session OPU-MATRIX-20260417-22 is held back.",
    "records": 1
   },
   {
@@ -16379,58 +14817,238 @@
    "records": 1
   },
   {
+   "dataset": "ai_records",
+   "record_id": "AI-001",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-001",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 2
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-021",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-021",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 5
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-022",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-022",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 5
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-023",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-023",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 5
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-024",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-024",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 5
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-025",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-025",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 5
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-026",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-026",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 5
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-027",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-027",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 5
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-039",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-039",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 4
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-041",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-041",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 4
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-042",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-042",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 4
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-043",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-043",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 4
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-044",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-044",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 4
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-047",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-047",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 4
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-048",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-048",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 4
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-051",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-051",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 4
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-052",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-052",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 4
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-053",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-053",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 4
+  },
+  {
+   "dataset": "ai_records",
+   "record_id": "AI-056",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 1
+  },
+  {
+   "dataset": "ai_treatments",
+   "record_id": "AI-056",
+   "reason": "Removed on the owner's answer (DEC-96, 15 November 2026): no technician, sire or result, and no other record of the same cow that day.",
+   "records": 4
+  },
+  {
    "dataset": "animals",
    "record_id": "(whole file)",
    "reason": "Index of donors and recipients; both are imported from their own files.",
    "records": 1057
-  },
-  {
-   "dataset": "clients",
-   "record_id": "(whole file)",
-   "reason": "No client table. The client is kept on each transfer's case metadata as recorded.",
-   "records": 35
-  },
-  {
-   "dataset": "client_orders",
-   "record_id": "(whole file)",
-   "reason": "No order table.",
-   "records": 20
-  },
-  {
-   "dataset": "client_order_lines",
-   "record_id": "(whole file)",
-   "reason": "No order table.",
-   "records": 379
-  },
-  {
-   "dataset": "client_pregnancy_reports",
-   "record_id": "(whole file)",
-   "reason": "No report table. Lines that differ from the register are flagged on the transfer.",
-   "records": 189
-  },
-  {
-   "dataset": "reported_summaries",
-   "record_id": "(whole file)",
-   "reason": "Figures typed into client reports; no table, and they are not observations.",
-   "records": 139
-  },
-  {
-   "dataset": "ai_records",
-   "record_id": "(whole file)",
-   "reason": "No artificial insemination table.",
-   "records": 57
-  },
-  {
-   "dataset": "ai_treatments",
-   "record_id": "(whole file)",
-   "reason": "No artificial insemination table.",
-   "records": 201
-  },
-  {
-   "dataset": "opu_session_donors",
-   "record_id": "(whole file)",
-   "reason": "Used to tell single-donor sessions from pooled ones.",
-   "records": 410
   },
   {
    "dataset": "pregnancy_followups",
@@ -16443,6 +15061,7 @@
   "possible_duplicate_sire": 18,
   "recorded_differently": 79,
   "donor_code_not_one_to_one": 2,
+  "order_line_unlinked": 32,
   "ambiguous_client": 6,
   "client_report_differs": 47,
   "pc1_pregnant_pc2_open": 46,
@@ -16941,6 +15560,198 @@
    "kind": "donor_code_not_one_to_one",
    "record_id": "DON-G2HF12",
    "detail": "Donor code does not pair one-to-one with a lab tag: 526+6213; 833+6460 / G2HF12; G2HF2 (Left unresolved).",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-ARSALAN-L003",
+   "detail": "The line records recipient DZ16 but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-ARSALAN-L004",
+   "detail": "The line records recipient DZ17 but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-SARDAR-FAHAD-L001",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-SARDAR-FAHAD-L002",
+   "detail": "The line records 3 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-SARDAR-FAHAD-L003",
+   "detail": "The line records 3 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-SARDAR-FAHAD-L004",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L019",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L020",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L022",
+   "detail": "The line records 2 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L023",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L025",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L026",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L027",
+   "detail": "The line records 4 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L029",
+   "detail": "The line records 2 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L034",
+   "detail": "The line records 2 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L035",
+   "detail": "The line records 2 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L037",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L038",
+   "detail": "The line records 3 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L039",
+   "detail": "The line records 2 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L040",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L041",
+   "detail": "The line records 2 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L042",
+   "detail": "The line records 2 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L044",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L046",
+   "detail": "The line records 5 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L047",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L048",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-PALARI-L050",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-AQ-L001",
+   "detail": "The line records 38 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-AQ-L002",
+   "detail": "The line records 5 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-AQ-L003",
+   "detail": "The line records 4 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-AQ-L004",
+   "detail": "The line records 1 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
+   "status": "awaiting veterinary confirmation"
+  },
+  {
+   "kind": "order_line_unlinked",
+   "record_id": "ORD-AQ-L005",
+   "detail": "The line records 4 pregnancies reported but names no transfer: it cannot be linked, so its figures stay reported and are not counted.",
    "status": "awaiting veterinary confirmation"
   },
   {
@@ -18188,119 +16999,9 @@
  ],
  "notes": [
   {
-   "dataset": "calving_records",
-   "record_id": "ET-0001",
-   "message": "Outcome 'Calved' recorded with no date; kept in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0007",
-   "message": "Outcome 'Calved' recorded with no date; kept in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0014",
-   "message": "Outcome 'Calved' recorded with no date; kept in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0017",
-   "message": "Outcome 'Stillbirth' recorded with no date; kept in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0020",
-   "message": "Outcome 'Calved' recorded with no date; kept in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0026",
-   "message": "Outcome 'Calved' recorded with no date; kept in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0028",
-   "message": "Outcome 'Calved' recorded with no date; kept in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0031",
-   "message": "Outcome 'Calved' recorded with no date; kept in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0032",
-   "message": "Outcome 'Calved' recorded with no date; kept in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0038",
-   "message": "Outcome 'Stillbirth' recorded with no date; kept in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0132",
-   "message": "Pregnancy loss with no loss date, found at a dated second check, imported as a 'Lost' check; the recorded text is in case metadata (calving_date is required)."
-  },
-  {
    "dataset": "pregnancy_checks",
    "record_id": "ET-0198-PC2",
    "message": "Second check dated but no result recorded; no check row."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0206",
-   "message": "Pregnancy loss with no loss date, found at a dated second check, imported as a 'Lost' check; the recorded text is in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0216",
-   "message": "Pregnancy loss with no loss date, found at a dated second check, imported as a 'Lost' check; the recorded text is in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0278",
-   "message": "Pregnancy loss with no loss date, written in the status column only (second check recorded 'Open'); the recorded text is in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0323",
-   "message": "Pregnancy loss with no loss date, found at a dated second check, imported as a 'Lost' check; the recorded text is in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0330",
-   "message": "Pregnancy loss with no loss date, found at a dated second check, imported as a 'Lost' check; the recorded text is in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0366",
-   "message": "Pregnancy loss with no loss date, written in the status column only (second check recorded 'Open'); the recorded text is in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0375",
-   "message": "Pregnancy loss with no loss date, found at a dated second check, imported as a 'Lost' check; the recorded text is in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0405",
-   "message": "Pregnancy loss with no loss date, found at a dated second check, imported as a 'Lost' check; the recorded text is in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0450",
-   "message": "Pregnancy loss with no loss date, found at a dated second check, imported as a 'Lost' check; the recorded text is in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0459",
-   "message": "Pregnancy loss with no loss date, found at a dated second check, imported as a 'Lost' check; the recorded text is in case metadata (calving_date is required)."
-  },
-  {
-   "dataset": "calving_records",
-   "record_id": "ET-0659",
-   "message": "Pregnancy loss with no loss date, found at a dated second check, imported as a 'Lost' check; the recorded text is in case metadata (calving_date is required)."
   },
   {
    "dataset": "pregnancy_checks",
@@ -18538,34 +17239,34 @@
  "stored_rounded": [],
  "mapping": {
   "intake_batches": "One row per distinct set of CSVs (manifest checksum); raw_csv holds the manifest.",
-  "laboratories": "farms.csv. DayZee Farms is the laboratory; every other farm is a Farm site.",
+  "clients": "clients.csv, names as recorded (migration 023). Clients that may be another client stay separate rows.",
+  "laboratories": "farms.csv. DayZee Farms is the laboratory; every other farm is a Farm site; client_id is the client that owns it (clients.csv).",
   "technicians": "ET technicians (embryo_transfers.et_technician) and the OPU technician of lab sessions.",
   "protocols": "embryo_transfers.protocol, names as recorded.",
   "sires": "sires.csv, names as recorded. Possible duplicates are noted, never merged.",
-  "donors": "donors.csv. Lab donors carry their farm in tag_id because donors has no farm column.",
+  "donors": "donors.csv. A lab donor's farm is its farm_location (migration 045); the tag is as written.",
   "recipients": "recipients.csv; laboratory_id is the farm site.",
-  "opu_sessions": "opu_sessions.csv, single-donor sessions with a date. Pooled sessions are held back.",
+  "opu_sessions": "opu_sessions.csv, sessions with a date, single-donor and pooled (migration 021, DEC-94).",
+  "opu_session_donors": "opu_session_donors.csv, the donors of each pooled session in the order recorded; a single-donor session gets its row from the session.",
   "ivf_batches": "ivf_lab_batches.csv, for lab sessions imported above.",
   "embryos": "embryos.csv, one per transfer; status Transferred.",
   "et_transfers": "embryo_transfers.csv. pc1/pc2 keep the recorded words (Open = not pregnant).",
   "transfer_provenance": "Workbook row of each transfer (ET Data sheet).",
   "case_metadata": "Values with no column, as recorded, plus review flags.",
   "pregnancy_checks": "Dated first and second checks. A recorded abortion at the second check is 'Lost'.",
-  "calving_records": "Only losses the register records with a date (outcome Abortion).",
+  "calving_records": "Losses (outcome Abortion) and calvings the register records; without a date when it gives none (date_basis not_recorded, migration 022). No date is estimated.",
   "recipient_evaluations": "CL checks from recipient_treatment_cycles.csv.",
   "synchronization_enrollments": "Treatment cycles linked to a transfer; protocol from that transfer.",
-  "protocol_logs": "recipient_treatments.csv steps of the enrolled cycles."
+  "protocol_logs": "recipient_treatments.csv steps of the enrolled cycles.",
+  "client_orders": "client_orders.csv (migration 025). The state is the sheet's (Completed, New Order, otherwise In progress), its words kept; the sheet's figures are reported, never progress.",
+  "client_order_lines": "client_order_lines.csv: pairings and single ordered pregnancies; a transfer the line names links to it (et_transfers.order_line_id).",
+  "insemination_cycles": "ai_records.csv (migration 024). Decision Inseminated only where an insemination is recorded, otherwise Not recorded; the cycles the owner removed are held back.",
+  "insemination_treatments": "ai_treatments.csv, the protocol steps of the cycles imported.",
+  "insemination_checks": "The pregnancy result of a cycle, where recorded (Open = not pregnant); no date is estimated.",
+  "reported_figures": "client_pregnancy_reports.csv and reported_summaries.csv (migration 046, FR2.50): each line and figure as the client report or summary sheet wrote it, with its client and the transfer it describes; never counted."
  },
  "not_imported": {
   "animals.csv": "Index of donors and recipients; both are imported from their own files.",
-  "clients.csv": "No client table. The client is kept on each transfer's case metadata as recorded.",
-  "client_orders.csv": "No order table.",
-  "client_order_lines.csv": "No order table.",
-  "client_pregnancy_reports.csv": "No report table. Lines that differ from the register are flagged on the transfer.",
-  "reported_summaries.csv": "Figures typed into client reports; no table, and they are not observations.",
-  "ai_records.csv": "No artificial insemination table.",
-  "ai_treatments.csv": "No artificial insemination table.",
-  "opu_session_donors.csv": "Used to tell single-donor sessions from pooled ones.",
   "pregnancy_followups.csv": "Its checks, losses and calvings are imported from the transfer columns."
  }
 }
