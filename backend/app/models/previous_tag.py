@@ -17,6 +17,8 @@ class PreviousTag(OrganizationScopedMixin, Base):
     record_type: Mapped[str] = mapped_column(String(20), nullable=False)
     record_id: Mapped[int] = mapped_column(Integer, nullable=False)
     tag: Mapped[str] = mapped_column(String(50), nullable=False)
+    # SRS FR2.29 (migration 050): the tag that replaced it; empty on the rows kept before.
+    new_tag: Mapped[Optional[str]] = mapped_column(String(50))
     replaced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     replaced_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id"))
 

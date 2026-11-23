@@ -22,6 +22,7 @@ import { ivfColumns, opuColumns } from "@/features/lab/labColumns";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
 import { etLabel } from "@/lib/etNumber";
 import { AnimalStatusBadge, AnimalStatusPanel } from "./AnimalStatusPanel";
+import { AnimalIdentity } from "./AnimalIdentity";
 
 /** /animals/:animalId for donors and sires. A recipient's profile is /recipients/:id. */
 export default function AnimalDetailPage() {
@@ -63,6 +64,8 @@ function DonorProfile({ id }: { id: number }) {
   const donor = useRecord<Donor>(`donor:${id}`, `/donors/${id}`);
   const lab = useCanViewLab();
   const labWrite = useCanEnterLab();
+  const { user } = useAuth();
+  const etWrite = getPermissions(user?.role).canEnterETData;  // a recipient record is the ET team's
   const summary = useDonorSummary(lab ? id : null);
   const opu = useFilteredList<OPUSession>(lab ? `opu:donor:${id}` : null, "/opu-sessions/", { donor_id: id });
   const embryos = useFilteredList<Embryo>(lab ? `embryos:donor:${id}` : null, "/embryos/", { donor_id: id });
@@ -154,6 +157,7 @@ function DonorProfile({ id }: { id: number }) {
                   {s?.note && <p className="mt-4 border-t border-[var(--border)] pt-3 text-xs text-[#3F4758]">{s.note}</p>}
                 </Panel>
                 <AnimalStatusPanel kind="donors" id={id} animal={d} canWrite={labWrite} onChanged={donor.reload} />
+                <AnimalIdentity kind="donor" id={id} canLink={etWrite} />
               </div>
             ),
           },

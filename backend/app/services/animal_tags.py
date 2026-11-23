@@ -44,4 +44,5 @@ def remember_previous_tag(db: Session, record_type: str, record, new_tag: Option
     if new_tag is None or not old or new_tag.strip() == old:
         return
     db.add(PreviousTag(organization_id=record.organization_id, record_type=record_type,
-                       record_id=getattr(record, f"{record_type}_id"), tag=old, replaced_by_user_id=user.user_id))
+                       record_id=getattr(record, f"{record_type}_id"), tag=old, new_tag=new_tag.strip(),
+                       replaced_by_user_id=user.user_id))  # FR2.29: the old tag and the new, with when

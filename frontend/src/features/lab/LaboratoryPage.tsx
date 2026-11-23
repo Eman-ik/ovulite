@@ -22,6 +22,7 @@ const STATUS_STYLE: Record<string, string> = {
   Assigned: "bg-[rgba(141,151,196,0.24)] text-[#465082]",
   Transferred: "bg-black/[0.05] dash-muted",
   Discarded: "bg-[rgba(185,142,168,0.24)] text-[#9d3730]",
+  Released: "bg-black/[0.05] dash-muted",
 };
 
 function todayISO() {
@@ -342,7 +343,8 @@ export default function LaboratoryPage() {
                           >
                             {EMBRYO_STATUSES.map((s) => (
                               // Thawed is set only by the thaw record (FR3.20), never chosen here.
-                              <option key={s} value={s} disabled={s === "Thawed" && r.status !== "Thawed"}>
+                              // Released is set only by the release, with its destination (FR3.15).
+                              <option key={s} value={s} disabled={(s === "Thawed" || s === "Released") && r.status !== s}>
                                 {s}
                               </option>
                             ))}

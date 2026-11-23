@@ -1300,6 +1300,38 @@ check("asked to import nothing unless every row is valid, the import waits while
   await text());
 await shot("4c_admin_import_units");
 
+// Phase 7c (SRS FR2.28, FR3.15, FR3.22; migration 050, DEC-140): one animal in two roles; an embryo released to a
+// client; the bank's summary and a stock count beside the records.
+const twoRoles = await api("POST", "/recipients/", { tag_id: `ROLES-${uniqueEt()}`, farm_location: "Journey Farm" });
+await open(`/recipients/${twoRoles.data?.recipient_id}`, /One animal, both roles/);
+await until(async () => await evaluate(`!!${byId("linkRoleBtn")}`), 15000);
+await evaluate(`${byId("linkRoleBtn")}.click(); true`);
+const identityText = () => evaluate(`document.querySelector('[data-animal-identity]')?.innerText ?? ''`);
+check("a recipient is recorded as a donor too, one animal with one history (FR2.28)",
+  await until(async () => /Also recorded as a donor/.test(await identityText()), 15000), await identityText());
+const toRelease = await api("POST", "/embryos/", { stage: 7, grade: 1, fresh_or_frozen: "Frozen", status: "Frozen",
+  origin: "Brought in", freezing_date: iso(-30) });
+await open(`/embryos/${toRelease.data?.embryo_id}`, /Release to a client or record it sold/);
+await setValue(byId("release_to"), "Journey Client");
+await until(async () => await evaluate(`!${byId("releaseBtn")}.disabled`), 5000);
+await evaluate(`${byId("releaseBtn")}.click(); true`);
+const releasedText = () => evaluate(`document.querySelector('[data-embryo-released]')?.innerText ?? ''`);
+check("an embryo released to a client leaves the inventory, final and not discarded (FR3.15)",
+  await until(async () => /Released to Journey Client/.test(await releasedText()), 15000)
+    && (await api("GET", `/embryos/${toRelease.data?.embryo_id}`)).data?.status === "Released", await releasedText());
+const countTank = `JT${uniqueEt()}`;
+await api("POST", "/storage-locations/", { tank: countTank, canister: "C1", cane: "K1", position: "1" });
+await open("/embryos/bank", /Stock counts/);
+await until(async () => await evaluate(`!!document.querySelector('[data-bank-summary]')`), 15000);
+await setValue(byId("count_tank"), countTank);
+await setValue(byId("count_straws"), "1");
+await until(async () => await evaluate(`!${byId("countSaveBtn")}.disabled`), 5000);
+await evaluate(`${byId("countSaveBtn")}.click(); true`);
+check("the bank is summarised, and a stock count is kept beside the records with its difference (FR3.22)",
+  await until(async () => new RegExp(`Tank ${countTank}[\\s\\S]*1 more than the records`).test(await text()), 15000),
+  (await text()).slice(0, 200));
+await shot("4d_admin_bank_and_animals");
+
 // ── 4. The researcher ─────────────────────────────────────────────────────
 journey = "Researcher";
 refused.length = 0;

@@ -4,6 +4,8 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.services.record_dates import check_record_date
+
 
 def _filled(value: str) -> str:
     cleaned = (value or "").strip()
@@ -114,3 +116,36 @@ class EmbryoBankRecord(BaseModel):
     storage_end_date: Optional[date] = None
     moves: list[EmbryoMoveResponse]
     thaw: Optional[EmbryoThawResponse] = None
+
+
+class EmbryoReleaseCreate(BaseModel):
+    """SRS FR3.15: the embryo released to a client or sold: when, and its destination."""
+    model_config = ConfigDict(extra="forbid")
+    released_on: date
+    released_to: str = Field(min_length=2, max_length=500)
+    notes: Optional[str] = Field(default=None, max_length=2000)
+
+    @field_validator("released_on")
+    @classmethod
+    def plausible(cls, value: date) -> date:
+        return check_record_date(value, "Release date")
+
+
+class BankStockCountCreate(BaseModel):
+    """SRS FR3.22: straws counted in a tank, or one canister of it."""
+    model_config = ConfigDict(extra="forbid")
+    tank: str = Field(min_length=1, max_length=40)
+    canister: Optional[str] = Field(default=None, max_length=40)
+    counted_on: date
+    straws_counted: int = Field(ge=0, le=100000)
+    notes: Optional[str] = Field(default=None, max_length=2000)
+
+    @field_validator("counted_on")
+    @classmethod
+    def plausible(cls, value: date) -> date:
+        return check_record_date(value, "Count date")
+
+    @field_validator("tank", "canister")
+    @classmethod
+    def trimmed(cls, value):
+        return value.strip() or None if isinstance(value, str) else value

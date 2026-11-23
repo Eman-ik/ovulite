@@ -70,6 +70,10 @@ ACCESS = {
     "DELETE /storage-locations/{location_id}": "AE",
     "GET /embryos/{embryo_id}/bank": "AEVR",
     "POST /embryos/{embryo_id}/moves": "AE",
+    "POST /embryos/{embryo_id}/release": "AE",
+    "GET /embryos/bank/summary": "AER",
+    "GET /embryos/bank/counts": "AER",
+    "POST /embryos/bank/counts": "AE",
     "POST /embryos/{embryo_id}/thaw": "AEV",
     # Consultation requests (FR1.25, migration 030): a prospective client asks; administrators handle them.
     "POST /consultations/": "W",
@@ -102,6 +106,8 @@ ACCESS = {
     "PUT /donors/{donor_id}": "AE",
     "POST /donors/{donor_id}/status": "AE",
     "GET /donors/{donor_id}/status-history": "AEVR",
+    "POST /donors/{donor_id}/as-recipient": "AV",
+    "GET /donors/{donor_id}/history": "AEVR",
     "GET /embryos/": "AEVR",
     "POST /embryos/": "AE",
     "DELETE /embryos/{embryo_id}": "AE",
@@ -204,6 +210,8 @@ ACCESS = {
     "GET /recipients/{recipient_id}": "AEVR",
     "POST /recipients/{recipient_id}/status": "AV",
     "GET /recipients/{recipient_id}/status-history": "AEVR",
+    "POST /recipients/{recipient_id}/as-donor": "AE",
+    "GET /recipients/{recipient_id}/history": "AEVR",
     "PUT /recipients/{recipient_id}": "AV",
     "GET /reports/client/{client_id}": "A",  # the client report, PDF or CSV (FR10.14, DEC-107 step 8)
     "GET /reports/client/{client_id}/history": "A",  # orders, records, every report kept (FR10.15)

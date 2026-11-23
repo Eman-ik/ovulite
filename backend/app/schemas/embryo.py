@@ -17,6 +17,8 @@ EMBRYO_STATUSES = (
     "Assigned",
     "Transferred",
     "Discarded",
+    # Set only by its release (migration 050, FR3.15): to a client or sold; final, not discarded.
+    "Released",
 )
 FREEZING_METHODS = ("Slow freezing", "Vitrification", "Direct transfer", "Other")
 
@@ -121,6 +123,9 @@ class EmbryoResponse(EmbryoBase):
     storage_location_label: Optional[str] = None
     ai_grade: Optional[int] = None
     ai_viability: Optional[Decimal] = None
+    # SRS FR3.15 (migration 050): released to a client or sold, when and where.
+    released_on: Optional[date] = None
+    released_to: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

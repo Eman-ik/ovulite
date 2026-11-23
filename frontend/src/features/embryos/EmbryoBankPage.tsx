@@ -19,6 +19,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { LoadingSkeleton } from "@/components/common/states";
+import { BankStock } from "./BankStock";
 
 /**
  * The frozen embryo bank (SRS FR3.16–FR3.21; migration 029, DEC-101; DEC-107 step 9). Where each frozen embryo is, how
@@ -212,6 +213,8 @@ export function EmbryoBankPage() {
       </Panel>
 
       <StorageMap places={active} canWrite={canWrite} onChanged={refresh} loading={places.loading && !places.data} error={places.error} />
+      {/* SRS FR3.22: the bank's summary and stock counts are the laboratory's (the veterinarian thaws, DEC-82). */}
+      {getPermissions(user?.role).canViewLab && <BankStock canWrite={canWrite} />}
     </div>
   );
 }

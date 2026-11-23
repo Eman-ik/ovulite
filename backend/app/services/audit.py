@@ -219,6 +219,7 @@ AUDITED_TABLES = {
     "storage_locations": "storage_location",
     "embryo_moves": "embryo_move",
     "embryo_thaws": "embryo_thaw",
+    "bank_stock_counts": "bank_stock_count",
     # Prospective clients' consultation requests (FR1.25, FR10.3; migration 030).
     "consultation_requests": "consultation_request",
     # QC alerts a person acknowledged or resolved (FR8.5, BR8.5; migration 031).

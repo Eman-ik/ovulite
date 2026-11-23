@@ -25,6 +25,7 @@ import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
 import { AnimalStatusBadge, AnimalStatusPanel } from "@/features/animals/AnimalStatusPanel";
+import { AnimalIdentity } from "@/features/animals/AnimalIdentity";
 
 const ELIGIBILITY_TONE: Record<string, Tone> = { Excellent: "positive", Acceptable: "info", "Not Recommended": "warning" };
 
@@ -135,6 +136,8 @@ export default function RecipientDetailPage() {
                   <p className="whitespace-pre-wrap text-sm text-[var(--foreground)]">{r.notes || <span className="text-[#3F4758]">No notes recorded.</span>}</p>
                 </Panel>
                 <AnimalStatusPanel kind="recipients" id={id} animal={r} canWrite={canWrite} onChanged={recipient.reload} />
+                {/* SRS FR2.28: a donor record is the laboratory's to make. */}
+                <AnimalIdentity kind="recipient" id={id} canLink={getPermissions(user?.role).canEnterLabData} />
               </div>
             ),
           },

@@ -24,7 +24,7 @@ from app.models.review_flag import ReviewFlag
 from app.models.insemination import InseminationCheck, InseminationCycle, InseminationTreatment
 from app.models.ivm_batch import IVMBatch
 from app.models.embryo_observation import EmbryoObservation
-from app.models.embryo_bank import EmbryoMove, EmbryoThaw, StorageLocation
+from app.models.embryo_bank import BankStockCount, EmbryoMove, EmbryoThaw, StorageLocation
 from app.models.opu_session import OPUSession
 from app.models.opu_session_donor import OPUSessionDonor
 from app.models.organization import Organization, OrganizationInvitation, OrganizationMembership
@@ -72,6 +72,7 @@ __all__ = [
     "EmbryoObservation",
     "EmbryoMove",
     "EmbryoThaw",
+    "BankStockCount",
     "AnimalStatusChange",
     "ClientReport",
     "ConfigurationSnapshot",

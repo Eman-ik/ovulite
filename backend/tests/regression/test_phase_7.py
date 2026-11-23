@@ -298,3 +298,173 @@ def test_fr2_59_order_lines_that_cannot_be_linked_are_flagged():
     lines = {f["record_id"] for f in flags}
     assert len(flags) == 32 and "ORD-ARSALAN-L003" in lines  # 2 name a recipient, 30 report pregnancies
     assert not any("ORD-SARDAR-FAHAD-L04" in line for line in lines)  # inseminations link to no transfer
+
+
+# ── Phase 7c: animals and the bank (SRS FR2.28, FR2.29, FR2.32, FR3.9, FR3.15, FR3.22; migration 050, DEC-140) ──
+
+TODAY = date.today()
+
+
+def _cow(client, h, **fields):
+    made = client.post("/recipients/", headers=h, json={"tag_id": f"P7C-{next_et_number()}", "farm_location": "Farm 7c",
+                                                        **fields})
+    assert made.status_code == 201, made.text
+    return made.json()
+
+
+def test_fr2_28_one_animal_in_two_roles_keeps_one_identity_and_history(client, auth_headers, db_session, admin_org_id):
+    from app.models.opu_session import OPUSession
+    h = auth_headers
+    cow = _cow(client, h)
+    made = client.post(f"/recipients/{cow['recipient_id']}/as-donor", headers=h).json()
+    assert made["created"] is True
+    again = client.post(f"/recipients/{cow['recipient_id']}/as-donor", headers=h)
+    assert again.status_code == 409, again.text
+    donor = client.get(f"/donors/{made['donor_id']}", headers=h).json()
+    assert (donor["tag_id"], donor["farm_location"]) == (cow["tag_id"], "Farm 7c")
+    # Her history is one list from both roles.
+    client.post("/transfers/", headers=h, json={"et_number": next_et_number(), "recipient_id": cow["recipient_id"],
+                                                "et_date": (TODAY - timedelta(days=400)).isoformat()}).raise_for_status()
+    db_session.add(OPUSession(organization_id=admin_org_id, donor_id=donor["donor_id"],
+                              opu_date=TODAY - timedelta(days=30), oocytes_recovered=12))
+    db_session.flush()
+    history = client.get(f"/recipients/{cow['recipient_id']}/history", headers=h).json()
+    assert history["donor_id"] == donor["donor_id"]
+    assert [e["role"] for e in history["events"] if e["kind"] in ("transfer", "OPU")] == ["Recipient", "Donor"]
+    assert client.get(f"/donors/{donor['donor_id']}/history", headers=h).json()["events"] == history["events"]
+    # A new tag and a status are the animal's: recorded on one role, both records carry them.
+    current = client.get(f"/recipients/{cow['recipient_id']}", headers=h).json()
+    new_tag = f"P7C-NEW-{next_et_number()}"
+    client.put(f"/recipients/{cow['recipient_id']}", headers=h, json={"tag_id": new_tag},
+               params={"version": current["version"]}).raise_for_status()
+    assert client.get(f"/donors/{donor['donor_id']}", headers=h).json()["tag_id"] == new_tag
+    current = client.get(f"/recipients/{cow['recipient_id']}", headers=h).json()
+    died = client.post(f"/recipients/{cow['recipient_id']}/status", headers=h, params={"version": current["version"]},
+                       json={"status": "Died", "status_date": TODAY.isoformat(), "reason": "Found dead"})
+    assert died.status_code == 200, died.text
+    assert client.get(f"/donors/{donor['donor_id']}", headers=h).json()["status"] == "Died"
+    # The other way round: a donor with a recipient record of her tag on her farm is linked to it, not duplicated.
+    other = _cow(client, h)
+    lab_donor = client.post("/donors/", headers=h, json={"tag_id": other["tag_id"], "farm_location": "Farm 7c"}).json()
+    linked = client.post(f"/donors/{lab_donor['donor_id']}/as-recipient", headers=h).json()
+    assert (linked["recipient_id"], linked["created"]) == (other["recipient_id"], False)
+
+
+def test_fr2_29_a_retag_keeps_both_tags_and_either_finds_the_animal(client, auth_headers, db_session):
+    from app.models.previous_tag import PreviousTag
+    h = auth_headers
+    cow = _cow(client, h)
+    old, new = cow["tag_id"], f"P7C-RT-{next_et_number()}"
+    client.put(f"/recipients/{cow['recipient_id']}", headers=h, json={"tag_id": new},
+               params={"version": cow["version"]}).raise_for_status()
+    kept = db_session.query(PreviousTag).filter_by(record_type="recipient", record_id=cow["recipient_id"]).one()
+    assert (kept.tag, kept.new_tag) == (old, new) and kept.replaced_at is not None
+    found = client.get("/recipients/", headers=h, params={"search": old}).json()["items"]
+    assert [r["recipient_id"] for r in found] == [cow["recipient_id"]]  # the old tag finds her
+    assert any(e["text"] == f"Re-tagged from {old} to {new}" for e in
+               client.get(f"/recipients/{cow['recipient_id']}/history", headers=h).json()["events"])
+    # Duplicate checks use the current tag: another cow may now carry the old one on that farm.
+    assert client.post("/recipients/", headers=h, json={"tag_id": old, "farm_location": "Farm 7c"}).status_code == 201
+
+
+def test_fr2_32_a_sire_may_be_a_semen_source(client, auth_headers):
+    h = auth_headers
+    client.post("/lists/semen_supplier", headers=h, json={"name": "Stud 7c"})  # FR2.12: from the list
+    name = f"Bull P7C {next_et_number()}"
+    refused = client.post("/sires/", headers=h, json={"name": name, "record_kind": "Semen source"})
+    assert refused.status_code == 422, refused.text
+    made = client.post("/sires/", headers=h, json={"name": name, "record_kind": "Semen source",
+                                                   "semen_supplier": "Stud 7c", "straw_batch": "LOT-12"})
+    assert made.status_code == 201, made.text
+    assert (made.json()["record_kind"], made.json()["straw_batch"], made.json()["breed"]) == \
+        ("Semen source", "LOT-12", None)
+    plain = client.post("/sires/", headers=h, json={"name": f"Bull P7C {next_et_number()}"}).json()
+    assert plain["record_kind"] == "Animal"
+
+
+def test_fr3_9_a_pooled_sessions_embryos_count_whole_for_each_donor(client, auth_headers, db_session, admin_org_id):
+    from app.models.embryo import Embryo
+    from app.models.opu_session import OPUSession
+    from app.models.opu_session_donor import OPUSessionDonor
+    h = auth_headers
+    a, b = (client.post("/donors/", headers=h, json={"tag_id": f"P7C-D{next_et_number()}"}).json() for _ in range(2))
+    org = admin_org_id
+    pooled = OPUSession(organization_id=org, opu_date=TODAY - timedelta(days=20), oocytes_recovered=18)
+    db_session.add(pooled)
+    db_session.flush()
+    db_session.add_all([OPUSessionDonor(organization_id=org, opu_id=pooled.opu_id, donor_id=d["donor_id"], position=i)
+                        for i, d in enumerate((a, b), 1)])
+    db_session.add_all([Embryo(organization_id=org, opu_id=pooled.opu_id, origin="Brought in", status="Transferable",
+                               fresh_or_frozen="Fresh") for _ in range(3)])
+    db_session.flush()
+    for d in (a, b):
+        summary = client.get(f"/lab/donors/{d['donor_id']}/summary", headers=h).json()
+        assert (summary["pooled_sessions"], summary["embryos"], summary["embryos_from_pooled_sessions"]) == (1, 3, 3)
+        assert "never split" in summary["note"] and "null for every batch" not in summary["note"]
+
+
+def _place_7c(client, h, tank, position):
+    made = client.post("/storage-locations/", headers=h, json={"tank": tank, "canister": "C1", "cane": "K1",
+                                                                "position": position})
+    assert made.status_code == 201, made.text
+    return made.json()
+
+
+def _frozen_7c(client, h, place=None, **fields):
+    made = client.post("/embryos/", headers=h, json={"stage": 7, "grade": 1, "fresh_or_frozen": "Frozen",
+                                                     "status": "Frozen", "origin": "Brought in",
+                                                     "freezing_date": (TODAY - timedelta(days=30)).isoformat(), **fields})
+    assert made.status_code == 201, made.text
+    embryo = made.json()
+    if place is not None:
+        client.post(f"/embryos/{embryo['embryo_id']}/moves", headers=h, json={
+            "to_location_id": place["location_id"], "moved_on": (TODAY - timedelta(days=20)).isoformat()}).raise_for_status()
+    return client.get(f"/embryos/{embryo['embryo_id']}", headers=h).json()
+
+
+def test_fr3_15_a_released_embryo_leaves_the_inventory_without_being_discarded(client, auth_headers, db_session):
+    from app.models.embryo import Embryo
+    h = auth_headers
+    place = _place_7c(client, h, f"T7C{next_et_number()}", "1")
+    embryo = _frozen_7c(client, h, place)
+    by_hand = client.put(f"/embryos/{embryo['embryo_id']}", headers=h, json={"status": "Released"},
+                         params={"version": embryo["version"]})
+    assert by_hand.status_code == 409, by_hand.text
+    discarded = db_session.query(Embryo).filter_by(status="Discarded").count()
+    released = client.post(f"/embryos/{embryo['embryo_id']}/release", headers=h, params={"version": embryo["version"]},
+                           json={"released_on": TODAY.isoformat(), "released_to": "Client 7c, Farm B"})
+    assert released.status_code == 200, released.text
+    body = released.json()
+    assert (body["status"], body["released_to"], body["storage_location_id"]) == ("Released", "Client 7c, Farm B", None)
+    assert db_session.query(Embryo).filter_by(status="Discarded").count() == discarded
+    again = client.post(f"/embryos/{embryo['embryo_id']}/release", headers=h, params={"version": body["version"]},
+                        json={"released_on": TODAY.isoformat(), "released_to": "Elsewhere"})
+    assert again.status_code == 409  # final
+    used = client.post("/transfers/", headers=h, json={"et_number": next_et_number(), "et_date": TODAY.isoformat(),
+                                                       "recipient_id": _cow(client, h)["recipient_id"],
+                                                       "embryo_id": embryo["embryo_id"]})
+    assert used.status_code == 409 and "released" in used.text, used.text
+
+
+def test_fr3_22_the_bank_summary_and_a_stock_count_with_its_difference(client, auth_headers):
+    h = auth_headers
+    tank = f"T7C{next_et_number()}"
+    places = [_place_7c(client, h, tank, str(i)) for i in (1, 2)]
+    sire = client.post("/sires/", headers=h, json={"name": f"Bull P7C {next_et_number()}"}).json()
+    donor = client.post("/donors/", headers=h, json={"tag_id": f"P7C-D{next_et_number()}"}).json()
+    stored = [_frozen_7c(client, h, place, donor_id=donor["donor_id"], sire_id=sire["sire_id"]) for place in places]
+    summary = client.get("/embryos/bank/summary", headers=h).json()
+    assert {"tank": tank, "label": tank, "embryos": 2} in summary["by_tank"]
+    assert {"donor_id": donor["donor_id"], "donor": donor["tag_id"], "sire_id": sire["sire_id"], "sire": sire["name"],
+            "embryos": 2} in summary["by_pairing"]
+    assert any(o["owner"] == "No owner recorded" for o in summary["by_owner"])
+    count = client.post("/embryos/bank/counts", headers=h, json={"tank": tank, "counted_on": TODAY.isoformat(),
+                                                                 "straws_counted": 1, "notes": "one straw missing"})
+    assert count.status_code == 201, count.text
+    counted = count.json()
+    assert (counted["straws_counted"], counted["straws_recorded"], counted["difference"]) == (1, 2, -1)
+    assert counted["recorded_embryo_ids"] == sorted(e["embryo_id"] for e in stored)  # which straws to look for
+    assert client.get("/embryos/bank/counts", headers=h).json()[0]["count_id"] == counted["count_id"]
+    unknown = client.post("/embryos/bank/counts", headers=h, json={"tank": "NO-SUCH-TANK", "straws_counted": 3,
+                                                                   "counted_on": TODAY.isoformat()})
+    assert unknown.status_code == 422, unknown.text

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from types import SimpleNamespace
 
-from app.auth.dependencies import ET_WRITE_ROLES, LAB_WRITE_ROLES, get_current_user, require_role
+from app.auth.dependencies import ET_WRITE_ROLES, LAB_READ_ROLES, LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
@@ -17,7 +17,9 @@ from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.embryo import EmbryoCreate, EmbryoResponse, EmbryoUpdate
-from app.schemas.embryo_bank import EmbryoBankRecord, EmbryoMoveCreate, EmbryoThawCreate
+from app.schemas.embryo_bank import (BankStockCountCreate, EmbryoBankRecord, EmbryoMoveCreate, EmbryoReleaseCreate,
+                                    EmbryoThawCreate)
+from app.services import embryo_bank
 from app.services.embryo_bank import (bank_record, check_freezing_date, check_owner, check_status_change,
                                       leave_bank_if_out, move, thaw)
 from app.services.corrections import CORRECTION_REASON, note_corrections
@@ -170,6 +172,40 @@ def _owned(db: Session, embryo_id: int, user: User) -> Embryo:
                                      Embryo.organization_id == user.organization_id).first()
     if embryo is None:
         raise HTTPException(status_code=404, detail="Embryo not found")
+    return embryo
+
+
+@router.get("/bank/summary")
+def bank_summary(db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_READ_ROLES))) -> dict:
+    """SRS FR3.22: the bank by tank, by owner and by donor x sire pairing."""
+    return embryo_bank.bank_summary(db, current_user.organization_id)
+
+
+@router.get("/bank/counts")
+def bank_counts(db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_READ_ROLES))) -> list[dict]:
+    """SRS FR3.22: the physical stock counts, newest first, each with its difference from the records."""
+    return embryo_bank.stock_counts(db, current_user.organization_id)
+
+
+@router.post("/bank/counts", status_code=status.HTTP_201_CREATED)
+def record_bank_count(payload: BankStockCountCreate, db: Session = Depends(get_db),
+                      current_user: User = Depends(require_role(*LAB_WRITE_ROLES))) -> dict:
+    """SRS FR3.22: record a physical count; the records' number for the same place is kept beside it."""
+    row = embryo_bank.record_count(db, current_user.organization_id, payload.tank, payload.canister,
+                                   payload.counted_on, payload.straws_counted, payload.notes, current_user)
+    db.commit()
+    return next(c for c in embryo_bank.stock_counts(db, current_user.organization_id) if c["count_id"] == row.count_id)
+
+
+@router.post("/{embryo_id}/release", response_model=EmbryoResponse)
+def release_embryo(embryo_id: int, payload: EmbryoReleaseCreate, version: int | None = EXPECTED_VERSION,
+                   db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+    """SRS FR3.15: release the embryo to a client or record it sold; final, out of the inventory, not discarded."""
+    embryo = _owned(db, embryo_id, current_user)
+    check_version(db, embryo, version)
+    embryo_bank.release(db, embryo, payload.released_on, payload.released_to, payload.notes)
+    db.commit()
+    db.refresh(embryo)
     return embryo
 
 

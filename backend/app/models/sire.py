@@ -24,6 +24,9 @@ class Sire(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, Versi
     # SRS FR2.12 (migration 045): chosen from the semen suppliers' controlled list.
     semen_supplier: Mapped[Optional[str]] = mapped_column(String(120))
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    # SRS FR2.32 (migration 050): a semen source (stud or supplier, bull name, straw batch) or a full animal record.
+    record_kind: Mapped[str] = mapped_column(String(20), nullable=False, default="Animal", server_default="Animal")
+    straw_batch: Mapped[Optional[str]] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now()
@@ -40,5 +43,8 @@ class Sire(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, Versi
         # name is unique per organization, not globally — two organizations
         # may each own a sire with the same name.
         UniqueConstraint("organization_id", "name", name="uq_sires_org_name"),
+        CheckConstraint("record_kind IN ('Animal', 'Semen source')", name="ck_sires_record_kind"),
+        CheckConstraint("CASE WHEN record_kind = 'Semen source' THEN semen_supplier IS NOT NULL ELSE TRUE END",
+                        name="ck_sires_semen_source_supplier"),
         *animal_status_checks("sires"),
     )

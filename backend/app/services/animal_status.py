@@ -113,6 +113,20 @@ def change(db: Session, animal, new_status: str, status_date: Optional[date], re
     db.add(AnimalStatusChange(organization_id=animal.organization_id, animal_kind=kind_of(animal),
                               animal_id=_key(animal), status=new_status, status_date=status_date, reason=reason,
                               changed_by_user_id=user.user_id))
+    # SRS FR2.28 (Phase 7c): the same animal in her other role takes the status too, by the same checks.
+    from app.services.animal_identity import same_animal
+
+    other = same_animal(db, animal)
+    if other is not None and (other.status, other.status_date) != (new_status, status_date):
+        later = _event_from(db, other, status_date) if new_status != "Active" else None
+        if later:
+            raise HTTPException(status.HTTP_409_CONFLICT,
+                                f"The same animal, as {label(other)}, has {later}, on or after "
+                                f"{status_date.isoformat()}: check the date (SRS FR2.27, FR2.28).")
+        other.status, other.status_date, other.status_reason = new_status, status_date, reason
+        db.add(AnimalStatusChange(organization_id=other.organization_id, animal_kind=kind_of(other),
+                                  animal_id=_key(other), status=new_status, status_date=status_date,
+                                  reason=reason, changed_by_user_id=user.user_id))
 
 
 def history(db: Session, animal) -> list[dict]:

@@ -6,7 +6,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_role
+from app.auth.dependencies import ET_WRITE_ROLES, LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.donor import Donor
 from app.models.user import User
@@ -15,6 +15,7 @@ from app.schemas.donor import DonorCreate, DonorResponse, DonorUpdate
 from app.schemas.animal_status import AnimalStatusChangeRequest, AnimalStatusChangeResponse
 from app.services import animal_status
 from app.services.animal_tags import refuse_duplicate_donor, remember_previous_tag
+from app.services import animal_identity
 from app.services.canonical_intake import near_duplicate_tag
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -36,6 +37,7 @@ def list_donors(
         q = q.filter(
             Donor.tag_id.ilike(f"%{search}%")
             | Donor.breed.ilike(f"%{search}%")
+            | Donor.donor_id.in_(animal_identity.tag_search(db, current_user.organization_id, "donor", search))
         )
     total = q.count()
     items = q.order_by(Donor.donor_id).offset((page - 1) * page_size).limit(page_size).all()
@@ -97,6 +99,7 @@ def update_donor(
         refuse_duplicate_donor(db, donor.organization_id, update_data.get("tag_id", donor.tag_id),
                                update_data.get("farm_location", donor.farm_location), exclude_id=donor.donor_id)
     remember_previous_tag(db, "donor", donor, update_data.get("tag_id"), current_user)  # FR2.7
+    animal_identity.follow_tag(db, donor, update_data.get("tag_id"), current_user)  # FR2.28
     for key, value in update_data.items():
         setattr(donor, key, value)
     db.commit()
@@ -128,6 +131,29 @@ def _owned_donor(db: Session, donor_id: int, organization_id: int) -> Donor:
     if found is None:
         raise HTTPException(status_code=404, detail="Donor not found")
     return found
+
+
+@router.post("/{donor_id}/as-recipient")
+def donor_as_recipient(donor_id: int, db: Session = Depends(get_db),
+                       current_user: User = Depends(require_role(*ET_WRITE_ROLES))):
+    """SRS FR2.28: record this donor as a recipient too, one animal in two roles."""
+    donor = db.query(Donor).filter(Donor.donor_id == donor_id,
+                                   Donor.organization_id == current_user.organization_id).first()
+    if donor is None:
+        raise HTTPException(status_code=404, detail="Donor not found")
+    recipient, created = animal_identity.as_recipient(db, donor, current_user)
+    db.commit()
+    return {"donor_id": donor.donor_id, "recipient_id": recipient.recipient_id, "created": created}
+
+
+@router.get("/{donor_id}/history")
+def donor_history(donor_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """SRS FR2.28, FR2.29: the animal's events from both her roles, and her re-tags, by date."""
+    donor = db.query(Donor).filter(Donor.donor_id == donor_id,
+                                   Donor.organization_id == current_user.organization_id).first()
+    if donor is None:
+        raise HTTPException(status_code=404, detail="Donor not found")
+    return animal_identity.history(db, donor)
 
 
 @router.post("/{donor_id}/status", response_model=DonorResponse)

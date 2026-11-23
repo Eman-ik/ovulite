@@ -6,11 +6,12 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import ET_WRITE_ROLES, get_current_user, require_role
+from app.auth.dependencies import ET_WRITE_ROLES, LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.recipient import Recipient
 from app.models.user import User
 from app.services.animal_tags import remember_previous_tag, same_farm
+from app.services import animal_identity
 from app.schemas.common import PaginatedResponse
 from app.schemas.recipient import RecipientCreate, RecipientResponse, RecipientUpdate
 from app.schemas.animal_status import AnimalStatusChangeRequest, AnimalStatusChangeResponse
@@ -32,8 +33,10 @@ def list_recipients(
 ):
     q = db.query(Recipient).filter(Recipient.organization_id == current_user.organization_id)
     if search:
-        q = q.filter(
+        q = q.filter(  # FR2.29: a tag it carried before finds it too
             Recipient.tag_id.ilike(f"%{search}%") | Recipient.farm_location.ilike(f"%{search}%")
+            | Recipient.recipient_id.in_(animal_identity.tag_search(db, current_user.organization_id, "recipient",
+                                                                    search))
         )
     total = q.count()
     items = q.order_by(Recipient.recipient_id).offset((page - 1) * page_size).limit(page_size).all()
@@ -98,6 +101,7 @@ def update_recipient(
         if clash is not None:
             raise HTTPException(status_code=409, detail=f"Recipient with tag '{tag}' already exists at that farm")
     remember_previous_tag(db, "recipient", r, changes.get("tag_id"), current_user)  # FR2.7
+    animal_identity.follow_tag(db, r, changes.get("tag_id"), current_user)  # FR2.28: the animal's new tag
     for key, value in changes.items():
         setattr(r, key, value)
     db.commit()
@@ -138,6 +142,24 @@ def change_recipient_status(
     db.commit()
     db.refresh(animal)
     return animal
+
+
+@router.post("/{recipient_id}/as-donor")
+def recipient_as_donor(recipient_id: int, db: Session = Depends(get_db),
+                       current_user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+    """SRS FR2.28: record this recipient as a donor too, one animal in two roles: the donor with her tag on her
+    farm, or a new donor record. From then on a tag or status recorded on either is recorded on both."""
+    animal = _owned_recipient(db, recipient_id, current_user.organization_id)
+    donor, created = animal_identity.as_donor(db, animal, current_user)
+    db.commit()
+    return {"recipient_id": animal.recipient_id, "donor_id": donor.donor_id, "created": created}
+
+
+@router.get("/{recipient_id}/history")
+def recipient_history(recipient_id: int, db: Session = Depends(get_db),
+                      current_user: User = Depends(get_current_user)):
+    """SRS FR2.28, FR2.29: the animal's events from both her roles, and her re-tags, by date."""
+    return animal_identity.history(db, _owned_recipient(db, recipient_id, current_user.organization_id))
 
 
 @router.get("/{recipient_id}/status-history", response_model=list[AnimalStatusChangeResponse])

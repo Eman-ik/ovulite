@@ -15,7 +15,7 @@ from typing import Optional
 from fastapi import HTTPException
 
 STORAGE_YEARS = int(os.environ.get("OVULITE_EMBRYO_STORAGE_YEARS", "2"))
-OUT_OF_BANK = ("Thawed", "Transferred", "Discarded")
+OUT_OF_BANK = ("Thawed", "Transferred", "Discarded", "Released")
 FAILED_THAW = "failed thaw"
 
 
@@ -30,7 +30,8 @@ def thaw_of(db, embryo):
                                        EmbryoThaw.organization_id == embryo.organization_id).first()
 
 
-FINAL = ("Transferred", "Discarded")
+FINAL = ("Transferred", "Discarded", "Released")  # FR3.7; Released FR3.15
+RELEASABLE = ("In Culture", "Transferable", "Frozen", "Assigned")
 
 
 def check_status_change(embryo, new_status: Optional[str]) -> None:
@@ -42,6 +43,9 @@ def check_status_change(embryo, new_status: Optional[str]) -> None:
         # SRS FR3.7 (Phase 4d): Transferred and Discarded are final. A transfer that is voided or moved frees its
         # embryo itself; nothing else changes them.
         raise HTTPException(409, f"The embryo is {old}, which is final (FR3.7).")
+    if new_status == "Released":
+        raise HTTPException(409, "An embryo becomes Released only by its release, which says when and where it went "
+                                 "(FR3.15).")
     if new_status == "Thawed":
         raise HTTPException(409, "An embryo becomes Thawed only by its thaw record, which says when, who and whether "
                                  "it survived (FR3.20).")
@@ -127,6 +131,112 @@ def thaw(db, embryo, thawed_at: datetime, survived: bool, technician_id, stage, 
     return record
 
 
+def release(db, embryo, released_on: date, released_to: str, notes: Optional[str]) -> None:
+    """SRS FR3.15: the embryo goes to a client or is sold. It leaves the inventory (and its straw) and is final, but is
+    not counted as discarded."""
+    from app.models.planned_transfer import PlannedTransfer
+
+    if embryo.status not in RELEASABLE:
+        why = ("a thawed embryo is transferred or discarded" if embryo.status == "Thawed"
+               else f"it is {embryo.status or 'of no recorded status'}")
+        raise HTTPException(409, f"Embryo {embryo.embryo_id} cannot be released: {why} (FR3.15).")
+    plan = db.query(PlannedTransfer.planned_id).filter(
+        PlannedTransfer.organization_id == embryo.organization_id,
+                                                    PlannedTransfer.embryo_id == embryo.embryo_id,
+                                                    PlannedTransfer.status == "Planned").first()
+    if plan is not None:
+        raise HTTPException(409, f"Embryo {embryo.embryo_id} is reserved by a planned transfer: cancel the plan first "
+                                 "(FR4.19, FR3.15).")
+    if embryo.freezing_date and released_on < embryo.freezing_date:
+        raise HTTPException(422, f"The release ({released_on}) is dated before the embryo's freezing "
+                                 f"({embryo.freezing_date}).")
+    embryo.status, embryo.released_on, embryo.released_to = "Released", released_on, released_to.strip()
+    embryo.storage_location_id = None
+    if notes and notes.strip():
+        embryo.notes = "\n".join(filter(None, [embryo.notes, f"Released {released_on}: {notes.strip()}"]))
+
+
+def _in_bank(db, organization_id: int, tank: Optional[str] = None, canister: Optional[str] = None):
+    """The embryos in the bank (Frozen: never thawed, released, transferred or discarded), with their tank and
+    canister, or None where no place is recorded."""
+    from app.models.embryo import Embryo
+    from app.models.embryo_bank import StorageLocation
+
+    q = (db.query(Embryo, StorageLocation.tank, StorageLocation.canister)
+         .outerjoin(StorageLocation, StorageLocation.location_id == Embryo.storage_location_id)
+         .filter(Embryo.organization_id == organization_id, Embryo.status == "Frozen"))
+    if tank is not None:
+        q = q.filter(StorageLocation.tank == tank)
+    if canister is not None:
+        q = q.filter(StorageLocation.canister == canister)
+    return q.all()
+
+
+def bank_summary(db, organization_id: int) -> dict:
+    """SRS FR3.22: the bank by tank, by owner and by donor x sire pairing, with the latest count of each tank."""
+    from collections import Counter
+
+    from app.models.client import Client
+    from app.models.donor import Donor
+    from app.models.sire import Sire
+
+    rows = _in_bank(db, organization_id)
+    tanks, owners, pairs = Counter(), Counter(), Counter()
+    for embryo, tank, _ in rows:
+        tanks[tank] += 1
+        owners[embryo.owner_client_id] += 1
+        pairs[(embryo.donor_id, embryo.sire_id)] += 1
+    clients = dict(db.query(Client.client_id, Client.name).filter(Client.organization_id == organization_id))
+    donors = dict(db.query(Donor.donor_id, Donor.tag_id).filter(Donor.organization_id == organization_id))
+    sires = dict(db.query(Sire.sire_id, Sire.name).filter(Sire.organization_id == organization_id))
+    order = lambda counter: sorted(counter.items(), key=lambda kv: (-kv[1], str(kv[0])))  # noqa: E731
+    return {
+        "in_bank": len(rows),
+        "by_tank": [{"tank": t, "label": t or "No place recorded", "embryos": n} for t, n in order(tanks)],
+        "by_owner": [{"client_id": c, "owner": clients.get(c) if c else "No owner recorded", "embryos": n}
+                     for c, n in order(owners)],
+        "by_pairing": [{"donor_id": d, "donor": donors.get(d) if d else "No single donor recorded",
+                        "sire_id": s, "sire": sires.get(s) if s else "No sire recorded", "embryos": n}
+                       for (d, s), n in order(pairs)],
+        "note": "In the bank: embryos recorded Frozen, never thawed, released, transferred or discarded. Owners "
+                "and pairings are as recorded on each embryo; nothing is inferred.",
+    }
+
+
+def record_count(db, organization_id: int, tank: str, canister: Optional[str], counted_on: date, counted: int,
+                 notes: Optional[str], user):
+    """SRS FR3.22: a physical count of a tank (or one canister), kept with the number the records hold there."""
+    from app.models.embryo_bank import BankStockCount, StorageLocation
+
+    places = db.query(StorageLocation.location_id).filter(StorageLocation.organization_id == organization_id,
+                                                          StorageLocation.tank == tank)
+    if canister is not None:
+        places = places.filter(StorageLocation.canister == canister)
+    if places.first() is None:
+        where = f"tank {tank}" + (f", canister {canister}" if canister else "")
+        raise HTTPException(422, f"No {where} is in the storage register: count a place the bank records.")
+    ids = sorted(e.embryo_id for e, _, _ in _in_bank(db, organization_id, tank, canister))
+    row = BankStockCount(organization_id=organization_id, tank=tank, canister=canister, counted_on=counted_on,
+                         straws_counted=counted, straws_recorded=len(ids), recorded_embryo_ids=ids,
+                         counted_by_user_id=user.user_id, notes=notes)
+    db.add(row)
+    return row
+
+
+def stock_counts(db, organization_id: int) -> list[dict]:
+    """Every count, newest first, with its difference from the records when it was counted."""
+    from app.models.embryo_bank import BankStockCount
+    from app.models.user import User
+
+    rows = (db.query(BankStockCount, User.username).outerjoin(User, User.user_id == BankStockCount.counted_by_user_id)
+            .filter(BankStockCount.organization_id == organization_id)
+            .order_by(BankStockCount.counted_on.desc(), BankStockCount.count_id.desc()).all())
+    return [{"count_id": c.count_id, "tank": c.tank, "canister": c.canister, "counted_on": c.counted_on,
+             "straws_counted": c.straws_counted, "straws_recorded": c.straws_recorded,
+             "difference": c.straws_counted - c.straws_recorded, "recorded_embryo_ids": c.recorded_embryo_ids,
+             "counted_by": username, "notes": c.notes} for c, username in rows]
+
+
 def check_transferable(db, embryo) -> None:
     """BR3.20: a frozen embryo is transferred only after its thaw is recorded; a Discarded one never is."""
     if embryo is None:
@@ -135,6 +245,9 @@ def check_transferable(db, embryo) -> None:
         # SRS FR4.2 (Phase 4d): an embryo is offered once the laboratory records it Transferable.
         raise HTTPException(409, f"Embryo {embryo.embryo_id} is still in culture: it is transferred once the "
                                  "laboratory records it Transferable (BR4.2).")
+    if embryo.status == "Released":
+        raise HTTPException(409, f"Embryo {embryo.embryo_id} was released to {embryo.released_to} on "
+                                 f"{embryo.released_on} and cannot be transferred (FR3.15).")
     if embryo.status == "Discarded":
         reason = f" ({embryo.discarded_reason})" if embryo.discarded_reason else ""
         raise HTTPException(409, f"Embryo {embryo.embryo_id} is Discarded{reason} and cannot be transferred.")

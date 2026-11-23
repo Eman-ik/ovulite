@@ -15,6 +15,9 @@ import type { Embryo, EmbryoTimeline, ETTransferDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { embryoColumns } from "./embryoColumns";
 import { EmbryoBankSummary } from "./EmbryoBankPage";
+import { EmbryoRelease } from "./EmbryoRelease";
+import { useAuth } from "@/contexts/auth";
+import { getPermissions } from "@/lib/roleRoutes";
 import { etLabel } from "@/lib/etNumber";
 
 /**
@@ -124,6 +127,8 @@ export function EmbryoDetailPage() {
   const embryo = useRecord<Embryo>(valid ? `embryo:${id}` : null, valid ? `/embryos/${id}` : null);
   const timeline = useRecord<EmbryoTimeline>(valid ? `embryo-timeline:${id}` : null, valid ? `/lab/embryos/${id}/timeline` : null);
   const ctx = useEmbryoContext();
+  const { user } = useAuth();
+  const labWrite = getPermissions(user?.role).canEnterLabData;
 
   if (!valid) return <ErrorState title="This is not an embryo address" />;
   if (embryo.error) return <ErrorState message={embryo.error} onRetry={embryo.reload} />;
@@ -169,6 +174,7 @@ export function EmbryoDetailPage() {
         </Panel>
       </div>
       {(e.fresh_or_frozen === "Frozen" || e.storage_location_id) && <EmbryoBankSummary embryoId={e.embryo_id} canOpenBank />}
+      <EmbryoRelease embryo={e} canWrite={labWrite} onSaved={embryo.reload} />
       <Panel title="Transfer" description="The transfer that used this embryo, when one is linked.">
         {t ? (
           <DetailList

@@ -37,6 +37,9 @@ export interface Sire {
   /** SRS FR2.12 (migration 045): from the semen suppliers' list. */
   semen_supplier?: string | null;
   notes: string | null;
+  /** SRS FR2.32 (migration 050): a full animal record, or a semen source (stud, bull name, straw batch). */
+  record_kind?: "Animal" | "Semen source";
+  straw_batch?: string | null;
   /** SRS FR2.27 (migration 038): Active, Sold or moved, Died or Culled; a date and reason for every one but Active. */
   active?: boolean;
   status?: string;
@@ -49,6 +52,8 @@ export interface Sire {
 
 export interface Recipient {
   recipient_id: number;
+  /** SRS FR2.28 (migration 050): the same animal's donor record. */
+  donor_id?: number | null;
   tag_id: string;
   farm_location: string | null;
   /** Site this record belongs to. `farm_location` is the imported free
@@ -195,6 +200,9 @@ export interface Embryo {
   freezing_date: string | null;
   /** In Culture, Transferable, Assigned, Transferred or Discarded. Saving a transfer sets Transferred (FR4.6). */
   status?: string | null;
+  /** SRS FR3.15 (migration 050): released to a client or sold. */
+  released_on?: string | null;
+  released_to?: string | null;
   /** Sent back as ?version= when saving (SRS REL-8, migration 028). */
   version?: number;
   // The frozen embryo bank (migration 029, FR3.16–FR3.18). The place is set only by placing or moving the embryo.
@@ -937,7 +945,9 @@ export type EmbryoStatus =
   | "Thawed"
   | "Assigned"
   | "Transferred"
-  | "Discarded";
+  | "Discarded"
+  /** Set only by its release (SRS FR3.15, migration 050): to a client or sold; final, not discarded. */
+  | "Released";
 
 export const EMBRYO_STATUSES: EmbryoStatus[] = [
   "In Culture",
@@ -947,6 +957,7 @@ export const EMBRYO_STATUSES: EmbryoStatus[] = [
   "Assigned",
   "Transferred",
   "Discarded",
+  "Released",
 ];
 
 export interface LabCount {

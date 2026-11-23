@@ -10,8 +10,8 @@ rules.
 from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import (Boolean, CheckConstraint, Date, DateTime, ForeignKey, SmallInteger, String, Text,
-                        UniqueConstraint, func)
+from sqlalchemy import (JSON, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, SmallInteger, String,
+                        Text, UniqueConstraint, func)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -83,4 +83,25 @@ class EmbryoThaw(OrganizationScopedMixin, Base):
     __table_args__ = (
         CheckConstraint("stage IS NULL OR stage BETWEEN 1 AND 9", name="ck_embryo_thaws_stage"),
         CheckConstraint("grade IS NULL OR grade BETWEEN 1 AND 4", name="ck_embryo_thaws_grade"),
+    )
+
+
+class BankStockCount(OrganizationScopedMixin, Base):
+    """SRS FR3.22 (migration 050): straws counted in a tank, or one canister of it, against the records then."""
+
+    __tablename__ = "bank_stock_counts"
+
+    count_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    tank: Mapped[str] = mapped_column(String(40), nullable=False)
+    canister: Mapped[Optional[str]] = mapped_column(String(40))
+    counted_on: Mapped[date] = mapped_column(Date, nullable=False)
+    straws_counted: Mapped[int] = mapped_column(Integer, nullable=False)
+    straws_recorded: Mapped[int] = mapped_column(Integer, nullable=False)  # the records' number when counted
+    recorded_embryo_ids: Mapped[list] = mapped_column(JSON, nullable=False)
+    counted_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id"))
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint("straws_counted >= 0 AND straws_recorded >= 0", name="ck_bank_stock_counts_numbers"),
     )

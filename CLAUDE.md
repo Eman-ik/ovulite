@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 049 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 050 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -101,6 +101,10 @@ entry to `.claude/launch.json` and use the preview tooling.
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
 
+- **Phase 7c (migration 050, DEC-140).** `app/services/animal_identity.py`: `recipients.donor_id` links one animal's
+  two records; `follow_tag()` and `animal_status.change()` carry a tag or status to the other; `history()` is both
+  roles' events. Released (FR3.15) is final and set only by `embryo_bank.release()`; the bank's summary and stock
+  counts are `bank_summary()`, `record_count()` (lab readers only). A sire's `record_kind` may be Semen source.
 - **Phase 7b (DEC-139).** Files reach the import through `POST /intake/read` (`app/services/spreadsheet_read.py`:
   .csv, .xlsx, .ods with the standard library; a non-UTF-8 CSV answers 422 `encoding_unconfirmed` with samples).
   A CL or BCS column needs its unit declared (`units`) or named by its header (`unit_in_header`); a repeated
@@ -352,9 +356,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   Monitoring is `GET /predict/monitoring`, worked out from the predictions that count.
 - **Phases 4c to 4e (migration 047, one for all three; DEC-132).** Sorted sex is `app/services/semen.py` (order
   lines, IVF batches, inseminations; `SortedSexSelect` on screen). An embryo's `origin` is IVF (needs its batch),
-  MOET or Brought in (`embryo_lineage.origin_for()`): every `POST /embryos/` in a test sends one. Transferred and
-  Discarded are final (`embryo_bank.FINAL`). A transfer's date follows its embryo's OPU, IVF, freezing and thaw
-  (`_check_freezing_before` in `api/transfers.py`), and date refusals name both dates. A loss between checks is
+  MOET or Brought in (`embryo_lineage.origin_for()`): every `POST /embryos/` in a test sends one. Transferred,
+  Discarded and Released (Phase 7c) are final (`embryo_bank.FINAL`). A transfer's date follows its embryo's OPU, IVF,
+  freezing and thaw (`_check_freezing_before` in `api/transfers.py`), and date refusals name both dates. A loss between checks is
   `pregnancy_course.lost_between()`; an insemination's calving is `insemination_calvings` and frees the cow. Rates
   are named and their left-out counts come from `app/services/outcome_counts.py`; QC's minimum is
   `MIN_GROUP_CASES` (10) with `too_few_cases`. `OVULITE_PREDICTION_MODEL` names the served model; each estimate

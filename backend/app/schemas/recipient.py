@@ -54,6 +54,8 @@ class RecipientResponse(RecipientBase, AnimalStatusFields):  # + status, its dat
     # False once deactivated: kept for the records that name it (FR2.13).
     active: bool = True
     recipient_id: int
+    # SRS FR2.28: the same animal's donor record, if she has one.
+    donor_id: Optional[int] = None
     # Derived from birth_date on read, so it can never be a stale stored value.
     age_years: Optional[float] = None
     created_at: datetime

@@ -24,7 +24,7 @@ SHARED = {
     "farms": {"lab/labColumns", "orders/OrdersPages", "recipients/recipientColumns", "transfers/transferColumns"},
     "lab": {"embryos/embryoColumns"},
     "opu": {"lab/labColumns"},
-    "recipients": {"animals/AnimalStatusPanel", "pregnancy/checks", "transfers/transferColumns"},
+    "recipients": {"animals/AnimalStatusPanel", "animals/AnimalIdentity", "pregnancy/checks", "transfers/transferColumns"},
     "transfers": {"pregnancy/checks"},
 }
 

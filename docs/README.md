@@ -15,9 +15,9 @@ in every document it affects, at the same time, and recorded in the [change log]
 | [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.16, 23 November 2026). Its open issues are in Appendix G. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 58 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.41, 22 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.2, 18 November 2026): part 1, the roles; the homes and menus in use for the demo (DEC-110). Part 2 after the per-role prototype |
-| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.66, 23 November 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.82, 23 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.91, 23 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
+| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.67, 23 November 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.83, 23 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v1.92, 23 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
 | [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.51, 22 November 2026) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.15, 22 November 2026) |
 | [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.21, 22 November 2026) |
@@ -27,7 +27,7 @@ in every document it affects, at the same time, and recorded in the [change log]
 | [USABILITY_TEST.md](USABILITY_TEST.md) | The usability test with people: who, the tasks per role, the sheet, and when each usability requirement passes | Current (v1.0, 22 November 2026) |
 | [evidence/v0.7.0/EVIDENCE.md](evidence/v0.7.0/EVIDENCE.md) | Release 0.7.0: every test it was put through on 21 November, on the demo stack and the QA app, each result and its log | Current (21 November 2026) |
 | [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | The final demo, role by role: what to show, in what order, what to say and what not to claim; preparing, rehearsing and restoring it | Current (v1.7, 23 November 2026) |
-| [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.47, 23 November 2026) |
+| [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.48, 23 November 2026) |
 | [CANONICAL_ET_DICTIONARY.md](CANONICAL_ET_DICTIONARY.md) | The standard 58-field embryo-transfer record | Current. Generated from the code by `backend/scripts/export_canonical_dictionary.py`; do not edit by hand. |
 
 ## Proposals and working records
@@ -162,6 +162,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-23 | Phase 7c: one animal in two roles with one history, re-tags found by either tag, sires as semen sources, embryos released to clients, the bank by tank, owner and pairing with stock counts; the donor summary counts pooled sessions' embryos | SRS FR2.28, FR2.29, FR2.32, FR3.9, FR3.15, FR3.22; DEC-140 | STATUS 1.83, DECISIONS 1.67, PLAN 1.92, CHECKING 1.48, `CLAUDE.md` | — |
 | 2026-11-23 | Phase 7b: the import reads .xlsx and .ods, asks for a CSV's encoding, takes declared units, compares repeated columns, flags misplaced values, can import nothing unless every row is valid, gives a blank template; order lines that cannot be linked are flagged | SRS FR2.25, FR2.37, FR2.39 to FR2.43, FR2.59; DEC-139 | STATUS 1.82, DECISIONS 1.66, PLAN 1.91, CHECKING 1.47, `CLAUDE.md` | The vet team: the BCS 1-9 conversion |
 | 2026-11-23 | Phase 7a: the transfer's warnings (synchrony, CL side, first check's day, fetal sex), the no-CL override, fetal sex only when pregnant, twins at calving | SRS FR4.16, FR4.17, FR4.22, FR4.25, FR4.26; DEC-138 | STATUS 1.81, SRS 2.16, DECISIONS 1.65, PLAN 1.90, CHECKING 1.46, `CLAUDE.md` | — |
 | 2026-11-23 | The demo moves to release 0.10.0 (Phases 5a to 6), rehearsed 40 of 40, a new clean backup | DEC-137 | DEMO_SCRIPT 1.7, RUNNING 1.19, DECISIONS 1.64, PLAN 1.89, `CLAUDE.md` | — |

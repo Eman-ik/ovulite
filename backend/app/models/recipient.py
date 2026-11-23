@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -49,6 +49,8 @@ class Recipient(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, 
     previous_et_count: Mapped[Optional[int]] = mapped_column(Integer)
 
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    # SRS FR2.28 (migration 050): the same animal recorded as a donor; one link per animal.
+    donor_id: Mapped[Optional[int]] = mapped_column(ForeignKey("donors.donor_id"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now()
@@ -78,6 +80,8 @@ class Recipient(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, 
             name="ck_recipients_cow_or_heifer",
         ),
         CheckConstraint("parity >= 0", name="ck_recipients_parity_non_negative"),
+        Index("uq_recipients_donor_id", "donor_id", unique=True, postgresql_where=text("donor_id IS NOT NULL"),
+              sqlite_where=text("donor_id IS NOT NULL")),
         CheckConstraint(
             "reproductive_status IN ('Cycling', 'Anestrus', 'Pregnant', 'Open', 'Culled')",
             name="ck_recipients_reproductive_status",

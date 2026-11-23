@@ -2,10 +2,10 @@
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Literal, Optional
 
 from app.schemas.animal_status import AnimalStatusFields
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class SireBase(BaseModel):
@@ -16,10 +16,20 @@ class SireBase(BaseModel):
     # SRS FR2.12 (migration 045): from the semen suppliers' list.
     semen_supplier: Optional[str] = None
     notes: Optional[str] = None
+    # SRS FR2.32 (migration 050): a semen source is the stud or supplier, the bull's name and the straw batch,
+    # without a full animal record.
+    record_kind: Literal["Animal", "Semen source"] = "Animal"
+    straw_batch: Optional[str] = Field(default=None, max_length=100)
 
 
 class SireCreate(SireBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+
+    @model_validator(mode="after")
+    def semen_source_names_its_supplier(self):
+        if self.record_kind == "Semen source" and not (self.semen_supplier or "").strip():
+            raise ValueError("A semen source names its stud or supplier (SRS FR2.32)")
+        return self
 
 
 class SireUpdate(BaseModel):
@@ -32,6 +42,8 @@ class SireUpdate(BaseModel):
     semen_type: Optional[str] = None
     semen_supplier: Optional[str] = None
     notes: Optional[str] = None
+    record_kind: Optional[Literal["Animal", "Semen source"]] = None
+    straw_batch: Optional[str] = Field(default=None, max_length=100)
 
 
 class SireResponse(SireBase, AnimalStatusFields):  # + status, its date and reason (FR2.27)

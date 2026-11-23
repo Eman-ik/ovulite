@@ -57,7 +57,8 @@ def test_the_key_fields_are_dates_outcomes_animal_links_and_the_et_number():
     assert key_fields(PregnancyCheck) == {"check_date", "result", "transfer_id"}
     assert key_fields(CalvingRecord) == {"calving_date", "outcome", "calf_sex", "transfer_id"}
     assert key_fields(Embryo) == {"donor_id", "sire_id", "opu_id", "ivf_batch_id", "opu_date", "freezing_date",
-                                  "storage_end_date"}  # the bank's end date, migration 029
+                                  "storage_end_date",  # the bank's end date, migration 029
+                                  "released_on"}  # the release, migration 050 (set only by the release)
     assert key_fields(OPUSession) == {"donor_id", "opu_date"}
     assert key_fields(IVFBatch) == {"ivf_date", "opu_id", "ivm_batch_id", "sire_id"}
     assert key_fields(IVMBatch) == {"ivm_date", "opu_id"}

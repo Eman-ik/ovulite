@@ -44,6 +44,8 @@ function validate(kind: AnimalKind, f: Form): Record<string, string> {
   const e: Record<string, string> = {};
   if (kind === "sire") {
     if (!f.name?.trim()) e.name = "A sire needs a name.";
+    // SRS FR2.32: a semen source is its stud or supplier, the bull's name and the straw batch.
+    if (f.record_kind === "Semen source" && !f.semen_supplier?.trim()) e.semen_supplier = "A semen source names its stud or supplier.";
   } else if (!f.tag_id?.trim()) e.tag_id = "A tag is required.";
   if (f.birth_weight_epd?.trim() && !Number.isFinite(Number(f.birth_weight_epd))) e.birth_weight_epd = "Enter a number, e.g. 1.5 or -0.8.";
   if (kind === "recipient") {
@@ -63,7 +65,8 @@ function payload(kind: AnimalKind, f: Form): Record<string, unknown> {
   const n = (k: string) => (f[k]?.trim() ? Number(f[k]) : null);
   // SRS FR2.1: a donor's farm; FR2.12: a sire's semen supplier, from its list.
   if (kind === "donor") return { tag_id: s("tag_id"), farm_location: s("farm_location"), breed: s("breed"), birth_weight_epd: n("birth_weight_epd"), notes: s("notes") };
-  if (kind === "sire") return { name: s("name"), breed: s("breed"), semen_type: s("semen_type"), semen_supplier: s("semen_supplier"), birth_weight_epd: n("birth_weight_epd"), notes: s("notes") };
+  if (kind === "sire") return { name: s("name"), breed: s("breed"), semen_type: s("semen_type"), semen_supplier: s("semen_supplier"), birth_weight_epd: n("birth_weight_epd"), notes: s("notes"),
+    record_kind: f.record_kind || "Animal", straw_batch: s("straw_batch") };
   return {
     tag_id: s("tag_id"),
     laboratory_id: n("laboratory_id"),
@@ -217,6 +220,19 @@ export default function RegisterAnimalPage() {
             </Field>
 
             {kind === "sire" && (
+              <Field label="Recorded as" hint="A semen source is the stud or supplier, the bull's name and the straw batch, without a full animal record (SRS FR2.32).">
+                <select id="sire_record_kind" className={inputCls} value={form.record_kind ?? "Animal"} onChange={set("record_kind")}>
+                  <option value="Animal">An animal (full record)</option>
+                  <option value="Semen source">A semen source (stud, bull, straw batch)</option>
+                </select>
+              </Field>
+            )}
+            {kind === "sire" && form.record_kind === "Semen source" && (
+              <Field label="Straw batch">
+                <input id="sire_straw_batch" className={inputCls} value={form.straw_batch ?? ""} onChange={set("straw_batch")} />
+              </Field>
+            )}
+            {kind === "sire" && (
               <Field label="Semen type">
                 <select className={inputCls} value={form.semen_type ?? ""} onChange={set("semen_type")}>
                   <option value="">Not recorded</option>
@@ -225,7 +241,7 @@ export default function RegisterAnimalPage() {
               </Field>
             )}
             {kind === "sire" && (
-              <Field label="Semen supplier" hint="From the list of semen suppliers (Settings, Lists); not typed.">
+              <Field label={form.record_kind === "Semen source" ? "Stud or supplier *" : "Semen supplier"} error={err("semen_supplier")} hint="From the list of semen suppliers (Settings, Lists); not typed.">
                 <ListSelect listName="semen_supplier" id="semen_supplier" className={inputCls} value={form.semen_supplier ?? ""}
                   onChange={(v) => setForm((f) => ({ ...f, semen_supplier: v }))} />
               </Field>

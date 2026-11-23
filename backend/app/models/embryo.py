@@ -63,6 +63,9 @@ class Embryo(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     storage_end_date: Mapped[Optional[date]] = mapped_column(Date)
 
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    # SRS FR3.15 (migration 050): released to a client or sold: when, and where it went.
+    released_on: Mapped[Optional[date]] = mapped_column(Date)
+    released_to: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now()
@@ -102,10 +105,12 @@ class Embryo(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
         ),
         CheckConstraint(
             "status IS NULL OR status IN "
-            "('In Culture', 'Transferable', 'Frozen', 'Thawed', 'Assigned', 'Transferred', 'Discarded')",
+            "('In Culture', 'Transferable', 'Frozen', 'Thawed', 'Assigned', 'Transferred', 'Discarded', 'Released')",
             name="ck_embryos_status",
         ),
         CheckConstraint("origin IS NULL OR origin IN ('IVF', 'MOET', 'Brought in')", name="ck_embryos_origin"),
+        CheckConstraint("CASE WHEN status = 'Released' THEN released_on IS NOT NULL AND released_to IS NOT NULL "
+                        "ELSE TRUE END", name="ck_embryos_released"),
         CheckConstraint("CASE WHEN origin = 'IVF' THEN ivf_batch_id IS NOT NULL "
                         "WHEN origin IN ('MOET', 'Brought in') THEN ivf_batch_id IS NULL ELSE true END",
                         name="ck_embryos_origin_batch"),

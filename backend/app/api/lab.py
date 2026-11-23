@@ -674,10 +674,21 @@ def donor_summary(
     embryos = (
         db.query(Embryo).filter(Embryo.organization_id == org_id, Embryo.donor_id == donor_id).all()
     )
+    # SRS FR3.9 (Phase 7c): an embryo from a pooled session has no single donor; it counts whole for each of the
+    # session's donors, flagged, never split.
+    pooled_ids = [s.opu_id for s in pooled]
+    pooled_embryos = (db.query(Embryo).filter(Embryo.organization_id == org_id, Embryo.donor_id.is_(None),
+                                              Embryo.opu_id.in_(pooled_ids)).all() if pooled_ids else [])
+    embryos = embryos + pooled_embryos
+    batches = (db.query(IVFBatch).filter(IVFBatch.organization_id == org_id,
+                                         IVFBatch.opu_id.in_([s.opu_id for s in sessions])).all()
+               if sessions else [])
+    with_blastocysts = [b for b in batches if b.blastocysts is not None]
     embryo_ids = [e.embryo_id for e in embryos]
     transfers = (
         db.query(ETTransfer).filter(ETTransfer.embryo_id.in_(embryo_ids)).all() if embryo_ids else []
     )
+    pooled_embryo_ids = {e.embryo_id for e in pooled_embryos}
     resolved = [t for t in transfers if (t.pc1_result or "").strip() in ("Pregnant", "Open")]
     pregnant = sum(1 for t in resolved if t.pc1_result == "Pregnant")
 
@@ -697,16 +708,23 @@ def donor_summary(
         "oocytes_recovered_sessions_with_data": len(recovered),
         "mean_oocytes_per_session": round(sum(recovered) / len(recovered), 1) if recovered else None,
         "embryos": len(embryos),
+        "embryos_from_pooled_sessions": len(pooled_embryos),
+        "ivf_batches": len(batches),
+        "blastocysts_recorded": sum(b.blastocysts for b in with_blastocysts) if with_blastocysts else None,
+        "batches_with_blastocyst_count": len(with_blastocysts),
+        "transfers_from_pooled_sessions": sum(1 for t in transfers if t.embryo_id in pooled_embryo_ids),
         "transfers": len(transfers),
         "transfers_with_outcome": len(resolved),
         "pregnancies": pregnant,
         "pregnancy_rate_pct": round(pregnant / len(resolved) * 100, 1) if len(resolved) >= 5 else None,
         "note": (
             "No composite score is reported: weighting recovery, blastocyst and pregnancy rates "
-            "into one number would be an invented metric, and blastocyst counts are null for "
-            "every batch in this dataset. Pregnancy rate is withheld below 5 resolved transfers."
-            + (f" {len(pooled)} of the OPU sessions were pooled with another donor: their oocytes are the whole "
-               "session's, counted for each of its donors, never split." if pooled else "")
+            "into one number would be an invented metric. "
+            + (f"Blastocysts are recorded for {len(with_blastocysts)} of the donor's {len(batches)} IVF batches. "
+               if batches else "No IVF batch is recorded from the donor's sessions. ")
+            + "Pregnancy rate is withheld below 5 resolved transfers."
+            + (f" {len(pooled)} of the OPU sessions were pooled with another donor: their oocytes, embryos and "
+               "transfers are the whole session's, counted for each of its donors, never split." if pooled else "")
         ),
     }
 
