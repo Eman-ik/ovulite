@@ -1,7 +1,8 @@
 """Organization-owned, attributable evidence for Literature Intelligence."""
-from datetime import datetime
+from datetime import date, datetime
+from typing import Optional
 
-from sqlalchemy import String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, Date, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -22,5 +23,10 @@ class LiteratureDocument(OrganizationScopedMixin, Base):
     checksum: Mapped[str] = mapped_column(String(64))
     created_by: Mapped[str] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # SRS FR9.16 (migration 054): a retracted paper is kept, marked, and answers nothing.
+    retracted_on: Mapped[Optional[date]] = mapped_column(Date)
+    retraction_note: Mapped[Optional[str]] = mapped_column(Text)
+    retraction_source: Mapped[Optional[str]] = mapped_column(String(2000))
 
-    __table_args__ = (UniqueConstraint("organization_id", "checksum", name="uq_literature_org_checksum"),)
+    __table_args__ = (UniqueConstraint("organization_id", "checksum", name="uq_literature_org_checksum"),
+                      CheckConstraint("retracted_on IS NULL OR retraction_note IS NOT NULL", name="ck_literature_retraction"))

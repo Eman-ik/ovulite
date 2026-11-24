@@ -209,6 +209,18 @@ def release_embryo(embryo_id: int, payload: EmbryoReleaseCreate, version: int | 
     return embryo
 
 
+@router.get("/{embryo_id}/description")
+def describe_embryo(embryo_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
+    """SRS FR6.20: one embryo described from its own records and the installed models' kept results, by its ID only."""
+    from app.services.embryo_description import describe
+
+    embryo = db.query(Embryo).filter(Embryo.embryo_id == embryo_id,
+                                     Embryo.organization_id == current_user.organization_id).first()
+    if embryo is None:
+        raise HTTPException(status_code=404, detail="Embryo not found")
+    return describe(db, current_user, embryo)
+
+
 @router.get("/{embryo_id}/bank", response_model=EmbryoBankRecord)
 def embryo_bank_record(embryo_id: int, db: Session = Depends(get_db),
                        current_user: User = Depends(get_current_user)) -> dict:

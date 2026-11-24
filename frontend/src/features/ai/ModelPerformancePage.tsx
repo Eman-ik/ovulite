@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, Brain, Info, TrendingUp } from "lucide-react";
 import api from "@/lib/api";
 import type { ModelPerformanceResponse } from "@/lib/types";
+import { ModelRegistryPanel, MonitoringPanel } from "./ModelLifecycle";
 
 /**
  * Model performance, straight from the trained artifact.
@@ -248,6 +249,8 @@ export default function ModelPerformancePage() {
       )}
 
       {!data && !error && <p className="text-sm dash-muted">Loading…</p>}
+      <MonitoringPanel />
+      <ModelRegistryPanel />
     </div>
   );
 }

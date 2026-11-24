@@ -5,6 +5,7 @@ import hashlib
 import logging
 import os
 import re
+import threading
 from pathlib import Path
 
 import joblib
@@ -13,6 +14,17 @@ import numpy as np
 from ml.config import ARTIFACTS_DIR, INPUT_LABELS, get_risk_band
 
 logger = logging.getLogger(__name__)
+
+
+def model_file_of(artifact_dir: Path, metadata: dict) -> tuple[Path, str]:
+    """The model file of a version and its SHA-256: the best model's, else any trained one."""
+    names = [f"{metadata.get('best_model', 'logistic')}_model.joblib", "logistic_model.joblib", "xgboost_model.joblib",
+             "tabpfn_model.joblib"]
+    for name in names:
+        path = artifact_dir / name
+        if path.exists():
+            return path, hashlib.sha256(path.read_bytes()).hexdigest()
+    raise FileNotFoundError(f"No trained model file found under {artifact_dir}. Expected one of: {', '.join(names[1:])}")
 
 
 class PregnancyPredictor:
@@ -42,26 +54,11 @@ class PregnancyPredictor:
         self._verify_manifest()
 
         best_key = self.metadata.get("best_model", "logistic")
-
-        # Load model (try calibrated first, then raw)
-        model_path = self.artifact_dir / f"{best_key}_model.joblib"
-        if not model_path.exists():
-            # Fallback to any available model
-            for fname in ("logistic_model.joblib", "xgboost_model.joblib", "tabpfn_model.joblib"):
-                candidate = self.artifact_dir / fname
-                if candidate.exists():
-                    model_path = candidate
-                    break
-        if not model_path.exists():
-            raise FileNotFoundError(
-                f"No trained model file found under {self.artifact_dir}. "
-                "Expected one of: logistic_model.joblib, xgboost_model.joblib, tabpfn_model.joblib"
-            )
-
+        model_path, digest = model_file_of(self.artifact_dir, self.metadata)
         self.model = joblib.load(model_path)
         # SRS AIG-5 (Phase 4e): every estimate is stored with the SHA-256 of the file that made it.
         self.model_file = model_path.name
-        self.model_sha256 = hashlib.sha256(model_path.read_bytes()).hexdigest()
+        self.model_sha256 = digest
         self.model_name = self.metadata.get("models", {}).get(best_key, {}).get("name", best_key)
         
         # Load background summary for SHAP
@@ -320,6 +317,7 @@ class PregnancyPredictor:
 
 # Module-level singleton (lazy loaded)
 _predictor: PregnancyPredictor | None = None
+_swap = threading.Lock()
 
 
 def _label(name: str) -> str:
@@ -348,10 +346,24 @@ def _unusual_reason(feature: str, features: dict) -> str:
 MODEL_SETTING = "OVULITE_PREDICTION_MODEL"
 
 
+_registry_says = None  # SRS FR5.23 (Phase 7g): a function naming the version the registry serves
+
+
+def served_version_from(source) -> None:
+    """Let the application's registry say which version is served (None: it says nothing, the latest artifact serves)."""
+    global _registry_says
+    _registry_says = source
+
+
 def configured_version() -> str | None:
-    """SRS FR5.3 (Phase 4e): the model version the deployment serves, OVULITE_PREDICTION_MODEL; None when it is not set,
-    and then the latest complete artifact is served. A value that is not a version folder's name (v...) is refused,
-    so it can never name a path outside ml/artifacts/."""
+    """SRS FR5.3, FR5.23: the version the deployment pins (OVULITE_PREDICTION_MODEL), else the one the registry serves,
+    else None: the latest complete artifact."""
+    return pinned_version() or (_registry_says() if _registry_says is not None else None)
+
+
+def pinned_version() -> str | None:
+    """SRS FR5.3 (Phase 4e): the model version OVULITE_PREDICTION_MODEL names; None when it is not set. A value that is
+    not a version folder's name (v...) is refused, so it can never name a path outside ml/artifacts/."""
     value = (os.getenv(MODEL_SETTING) or "").strip()
     if not value:
         return None
@@ -361,10 +373,20 @@ def configured_version() -> str | None:
 
 
 def get_predictor(version: str | None = None) -> PregnancyPredictor:
-    """Get or lazy-load the singleton predictor: the version asked for, else the configured one (FR5.3), else the
-    latest complete artifact."""
+    """Get or lazy-load the singleton predictor: the version asked for, else the configured one (FR5.3, FR5.23), else the
+    latest complete artifact.
+
+    A swap builds the new model whole and then replaces the old one in one step: a request already running holds the old
+    object and finishes with it (FR5.23). If the new one cannot be built, the old one keeps serving nothing new: the error
+    is the caller's."""
     global _predictor
     version = version or configured_version()
-    if _predictor is None or (version and _predictor.version != version):
-        _predictor = PregnancyPredictor(version=version)
-    return _predictor
+    current = _predictor
+    if current is not None and (not version or current.version == version):
+        return current
+    with _swap:
+        current = _predictor
+        if current is None or (version and current.version != version):
+            current = PregnancyPredictor(version=version)
+            _predictor = current
+    return current

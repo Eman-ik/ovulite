@@ -35,12 +35,27 @@ def outside_reason(embryo) -> Optional[str]:
     return None
 
 
+def refuse_if_stated_outside(stage: Optional[int], grade: Optional[int]) -> None:
+    """The same for what is entered with the image (FR6.6), when no embryo record says it."""
+    reason = None
+    if grade == DEGENERATE_GRADE:
+        reason = "it is entered as grade 4 (degenerate)"
+    elif stage is not None and stage not in BLASTOCYST_STAGES:
+        reason = f"it is entered at IETS stage {stage} ({_stage_label(stage)}), not a blastocyst stage (5 to 9)"
+    if reason:
+        _refuse(reason)
+
+
 def refuse_if_outside(embryo) -> None:
     """422 ``outside_model`` for an embryo the grader cannot assess, before any image is measured."""
     reason = outside_reason(embryo)
     if reason:
-        raise HTTPException(422, {
-            "code": OUTSIDE,
-            "message": f"Outside what the model can assess: {reason}. The grader was trained on blastocysts graded 1 to "
-                       "3; it gives no answer for this embryo, and the embryologist's grade stands.",
-        })
+        _refuse(reason)
+
+
+def _refuse(reason: str) -> None:
+    raise HTTPException(422, {
+        "code": OUTSIDE,
+        "message": f"Outside what the model can assess: {reason}. The grader was trained on blastocysts graded 1 to "
+                   "3; it gives no answer for this embryo, and the embryologist's grade stands.",
+    })

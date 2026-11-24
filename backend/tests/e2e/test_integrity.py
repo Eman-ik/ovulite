@@ -222,3 +222,49 @@ def test_rel8_the_second_of_two_saves_is_refused_with_who_and_when(client, heade
     detail = second.json()["detail"]
     assert detail["code"] == "changed_since_read" and detail["changed_at"] and detail["version"] == read + 1
     assert float(client.get(path, headers=vet).json()["cl_measure_mm"]) == 12
+
+
+def test_fr5_23_fr5_14_fr5_24_the_registry_and_monitoring_on_the_real_records(client, headers, admin):
+    """Phase 7g (DEC-145), on PostgreSQL: the version in use is registered as serving; only an administrator changes one;
+    monitoring says how many outcomes it has, and the training rate stands beside the programme's since."""
+    researcher = headers["researcher"]
+    registry = client.get("/predict/models", headers=researcher)
+    assert registry.status_code == 200, registry.text
+    serving = {v["kind"]: v for v in registry.json()["versions"] if v["status"] == "serving"}
+    if "pregnancy" in serving:
+        info = client.get("/predict/model-info", headers=admin).json()
+        assert info["model_version"] == serving["pregnancy"]["version"] and info["model_sha256"] == serving["pregnancy"]["sha256"]
+        rate = client.get("/predict/performance", headers=researcher).json()["training_rate"]
+        assert rate["training_n"] and "Trained on" in rate["statement"] and rate["programme_n"] > 0
+        again = client.post(f"/predict/models/{serving['pregnancy']['model_version_id']}/serve", headers=admin, json={"reason": "already"})
+        assert again.status_code == 409
+    for role in ("researcher", "veterinarian", "embryologist"):
+        assert client.post("/predict/retrain-requests/check", headers=headers[role]).status_code == 403
+    assert client.get("/predict/models", headers=headers["veterinarian"]).status_code == 403
+    body = client.get("/predict/monitoring", headers=researcher).json()
+    for window in body["windows"]:
+        for part in ("recent", "baseline"):
+            figures = window[part]
+            assert (figures["brier_score"] is None) == (figures["outcomes"] < figures["required"])
+    checked = client.post("/predict/retrain-requests/check", headers=admin)
+    assert checked.status_code == 200 and checked.json()["message"]
+
+
+def test_fr6_20_an_embryo_is_described_by_its_id_and_fr9_16_a_retracted_paper_is_marked(client, headers, admin):
+    lab = headers["embryologist"]
+    embryo = client.post("/embryos/", headers=lab, json={"origin": "Brought in", "stage": 7, "grade": 1}).json()
+    described = client.get(f"/embryos/{embryo['embryo_id']}/description", headers=headers["veterinarian"])
+    assert described.status_code == 200, described.text
+    parts = {x["title"]: x["text"] for x in described.json()["parts"]}
+    assert parts["AI grade (decision support)"] == "No AI grade: no image of this embryo has been graded."
+    assert "donor" in parts["Not recorded"]
+    text = ("The trial recorded quinoa husk bedding in recipients over two seasons and described the housing, the feeding and the "
+            "heat detection in detail. Quinoa husk bedding increased the pregnancy rate of recipients in this trial.")
+    paper = client.post("/literature/documents", headers=lab, json={"title": unique("QA paper"), "authors": "QA", "year": 2021,
+                        "source_url": "https://example.org/qa", "source_kind": "peer_reviewed", "rights": "QA only", "content": text + " " + unique("QA")})
+    assert paper.status_code == 201, paper.text
+    url = f"/literature/documents/{paper.json()['document_id']}/retraction"
+    assert client.put(url, headers=headers["veterinarian"], json={"retracted_on": "2026-01-05", "note": "QA notice"}).status_code == 403
+    assert client.put(url, headers=lab, json={"retracted_on": "2026-01-05", "note": "QA live check: retraction notice"}).status_code == 200
+    answer = client.post("/literature/query", headers=lab, json={"question": "Does quinoa husk bedding change the pregnancy rate?"}).json()
+    assert paper.json()["document_id"] not in {c["document_id"] for c in answer["citations"]}

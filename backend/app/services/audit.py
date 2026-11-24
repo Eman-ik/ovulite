@@ -243,6 +243,9 @@ AUDITED_TABLES = {
     "animal_status_changes": "animal_status_change",
     "controlled_list_items": "list_item",
     "literature_documents": "literature_document",
+    # The model registry and the retrain requests (FR5.15, FR5.23; migration 054).
+    "model_versions": "model_version",
+    "retrain_requests": "retrain_request",
 }
 
 # SRS FR10.3: an update keeps each changed field's value before and after, except these, which are never written.

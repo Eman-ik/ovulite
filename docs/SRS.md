@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.17 |
+| **Version** | 2.18 |
 | **Date** | 24 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -37,6 +37,7 @@
 | **2.15** | **22 November 2026** | Phase 4c to 4e (DEC-132): Appendix F gains "Prediction model served" (FR5.3: the latest complete model artifact unless a deployment setting names the approved version), and the grading low-confidence threshold becomes a deployment setting (FR6.4; the installed two-answer grader keeps 0.60 from its own test). No requirement's wording changes |
 | **2.16** | **23 November 2026** | Phase 7a (DEC-138): Appendix F's synchrony margin (1 day, FR4.16) is used, changed by a release |
 | **2.17** | **24 November 2026** | Phase 7f (DEC-144): Appendix F names quality control's baseline period and known seasons (FR8.15, deployment settings), and the monitoring windows, the minimum outcomes and the drift thresholds are in use (FR8.11, FR5.14). No requirement changes. |
+| **2.18** | **24 November 2026** | Phase 7g (DEC-145): Appendix F: the prediction model served is the registry's serving version unless the deployment pins one (FR5.23), and the outcomes between retrain requests are in use (FR5.15). No requirement changes. |
 
 ---
 
@@ -1782,8 +1783,8 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | Monitoring window / baseline window | 30 days / 180 days | FR5.14 | A release |
 | Minimum outcomes for monitoring figures | 20 | FR5.14 | A release |
 | Drift thresholds | Brier score +0.05; ROC-AUC −0.05; input-shift test at the 5% level (*proposed*) | FR5.15 | A release |
-| New outcomes before another retrain request | 20 | FR5.15 | Not used yet |
-| Prediction model served | The latest complete model artifact | FR5.3 | A deployment setting |
+| New outcomes before another retrain request | 20 | FR5.15 | A release |
+| Prediction model served | The registry's serving version (FR5.23); a deployment setting pins another | FR5.3 | A deployment setting |
 | Grading low-confidence threshold | 0.45 (the installed two-answer grader uses 0.60 from its own test, DEC-112) | FR6.4 | A deployment setting |
 | Synchrony margin | 1 day | FR4.16 | A release |
 | Expected PC1 window | 25 to 60 days after transfer | FR4.22 | A release |

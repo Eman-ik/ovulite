@@ -72,6 +72,7 @@ ACCESS = {
     "PUT /storage-locations/{location_id}": "AE",
     "DELETE /storage-locations/{location_id}": "AE",
     "GET /embryos/{embryo_id}/bank": "AEVR",
+    "GET /embryos/{embryo_id}/description": "AEVR",  # from its own records, by its ID (FR6.20)
     "POST /embryos/{embryo_id}/moves": "AE",
     "POST /embryos/{embryo_id}/release": "AE",
     "GET /embryos/bank/summary": "AER",
@@ -118,7 +119,10 @@ ACCESS = {
     "GET /embryos/{embryo_id}": "AEVR",
     "PUT /embryos/{embryo_id}": "AE",
     "POST /grade/embryo": "AE",
-    "POST /grade/embryo-with-heatmap": "AE",
+    "POST /grade/embryo/heatmap": "AE",  # the regions behind a kept answer (FR6.7; Phase 7g)
+    "GET /grade/agreement": "AER",  # the grader beside the embryologist (FR6.18)
+    "GET /grade/disagreements": "AER",
+    "POST /grade/disagreements/{flag_id}/answer": "AE",
     "POST /grade/embryo/{embryo_id}": "AE",
     "GET /grade/embryo/{embryo_id}/assessments": "AEVR",
     "GET /grade/model-info": "AEVR",
@@ -168,6 +172,7 @@ ACCESS = {
     "GET /literature/documents": "AEVR",
     "POST /literature/documents": "AE",
     "POST /literature/query": "AEVR",
+    "PUT /literature/documents/{document_id}/retraction": "AE",  # a retracted paper answers nothing (FR9.16)
     "POST /literature/seed": "AE",
     "GET /literature/status": "AEVR",
     "GET /metrics": "A",
@@ -188,6 +193,14 @@ ACCESS = {
     "POST /predict/pregnancy": "AEV",
     "GET /predict/transfer-inputs/{transfer_id}": "AEV",
     "POST /predict/form-inputs": "AEV",  # the new transfer form's estimate, before it is saved (FR5.6; Phase 4e)
+    # SRS FR5.15, FR5.23 (Phase 7g, UC-22): the registry and the retrain requests.
+    "GET /predict/models": "AR",
+    "POST /predict/models/{model_version_id}/approve": "A",
+    "POST /predict/models/{model_version_id}/serve": "A",
+    "POST /predict/models/{model_version_id}/retire": "A",
+    "GET /predict/retrain-requests": "AR",
+    "POST /predict/retrain-requests/check": "A",
+    "POST /predict/retrain-requests/{request_id}/acknowledge": "A",
     "PATCH /predict/{prediction_id}/outcome": "AV",
     "PATCH /predict/{prediction_id}/selection": "AV",
     "GET /protocol-logs/": "AEVR",
@@ -388,7 +401,8 @@ def test_viewers_reach_nothing_inside_the_programme():
 
 VET_IN_LAB = {"GET /embryos/", "GET /embryos/{embryo_id}", "GET /grade/embryo/{embryo_id}/assessments", "GET /grade/model-info",
               # The thaw at the transfer, and the frozen embryo's bank record it reads (SRS §3.3, migration 029).
-              "POST /embryos/{embryo_id}/thaw", "GET /embryos/{embryo_id}/bank"}
+              "POST /embryos/{embryo_id}/thaw", "GET /embryos/{embryo_id}/bank",
+              "GET /embryos/{embryo_id}/description"}
 
 
 def test_veterinarians_do_no_lab_work():
@@ -400,7 +414,7 @@ def test_veterinarians_do_no_lab_work():
 
 
 def test_embryo_grading_runs_only_in_the_lab():
-    for op in ("POST /grade/embryo", "POST /grade/embryo-with-heatmap", "POST /grade/upload", "POST /grade/embryo/{embryo_id}"):
+    for op in ("POST /grade/embryo", "POST /grade/embryo/heatmap", "POST /grade/upload", "POST /grade/embryo/{embryo_id}"):
         assert ACCESS[op] == "AE", op
 
 

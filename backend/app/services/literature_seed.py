@@ -24,3 +24,13 @@ def seed_corpus(db: Session, organization_id: int, username: str):
         inserted += 1
     db.commit()
     return {"inserted": inserted, "total": len(known), "scope": "Licensed paper text; not a formal evidence-quality appraisal", "retrieved_at": manifest["retrieved_at"]}
+
+
+def retraction_check() -> dict:
+    """SRS FR9.16: when the starter collection was last checked for retraction notices, and what was found
+    (backend/scripts/check_retractions.py writes it)."""
+    path = Path(__file__).resolve().parents[2] / "resources" / "literature_seed" / "retraction_check.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"checked_on": None, "papers": 0, "notices": []}

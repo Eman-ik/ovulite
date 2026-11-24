@@ -142,6 +142,9 @@ def follow_outcome(db, transfer, before: Optional[str], reason: Optional[str], u
         prediction.actual_outcome = outcome
         prediction.actual_outcome_recorded_at = datetime.now(timezone.utc)
         changed += 1
+    if changed:
+        from app.services import retrain_requests
+        retrain_requests.consider_quietly(db, transfer.organization_id)  # SRS FR5.15
     return changed
 
 

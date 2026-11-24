@@ -258,9 +258,9 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Embryo Image Grading",
         icon: Microscope,
         availability: "connected",
-        summary: "Grade a microscopy image with the CNN and a Grad-CAM heatmap, when a trained model is installed; Settings shows whether one is.",
+        summary: "Poor or usable from a blastocyst image, with the regions behind the answer, when a trained model is installed; Settings shows whether one is.",
         permission: "canGradeEmbryos",
-        keywords: ["image", "cnn", "grad-cam", "resnet"],
+        keywords: ["image", "grade", "heatmap", "blastocyst"],
       },
       {
         path: "/quality",

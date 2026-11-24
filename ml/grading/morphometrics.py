@@ -257,6 +257,12 @@ def extract_features_from_bytes(image_bytes: bytes) -> dict[str, float]:
     is right for what gets stored; it must not sit between the camera and the
     measurement.
     """
+    grey = prepare(image_bytes)
+    return features_of(grey, *locate_blastocyst(grey))
+
+
+def prepare(image_bytes: bytes) -> np.ndarray:
+    """The grey image at the working width, exactly as training saw it."""
     buffer = np.frombuffer(image_bytes, dtype=np.uint8)
     image = cv2.imdecode(buffer, cv2.IMREAD_COLOR)
     if image is None:
@@ -269,8 +275,12 @@ def extract_features_from_bytes(image_bytes: bytes) -> dict[str, float]:
             (WORKING_WIDTH, max(1, int(round(grey.shape[0] * scale)))),
             interpolation=cv2.INTER_AREA,
         )
+    return grey
 
-    cx, cy, radius = locate_blastocyst(grey)
+
+def features_of(grey: np.ndarray, cx: int, cy: int, radius: int) -> dict[str, float]:
+    """The 36 measurements of a prepared image whose blastocyst is already located (Phase 7g: the heatmap covers parts of
+    it without moving it)."""
     er = _disc(grey.shape, cx, cy, radius)
     inner = _disc(grey.shape, cx, cy, radius * RR_INNER_FRACTION)
     rr = er & ~inner                      # outer annulus

@@ -54,12 +54,13 @@ def keep_image(db: Session, user: User, stored_bytes: bytes, width: Optional[int
 
 def record(db: Session, user: User, *, model_name: str, model_version: str, measured_bytes: bytes,
            image: EmbryoImage, embryo_id: Optional[int] = None, predicted_grade: Optional[int] = None,
-           answer: Optional[str] = None, confidence: float, probabilities=None, features=None) -> EmbryoAIAssessment:
+           answer: Optional[str] = None, confidence: float, probabilities=None, features=None,
+           image_metadata: Optional[dict] = None, image_quality: Optional[dict] = None) -> EmbryoAIAssessment:
     """FR6.9: one grading result, with its model version, its image, the user and the time (set by the database)."""
     assessment = EmbryoAIAssessment(
         organization_id=user.organization_id, embryo_id=embryo_id, model_name=model_name,
         model_version=model_version, predicted_grade=predicted_grade, answer=answer, confidence=confidence,
-        probabilities=probabilities, features=features,
+        probabilities=probabilities, features=features, image_metadata=image_metadata, image_quality=image_quality,
         image_sha256=hashlib.sha256(measured_bytes).hexdigest(), image_id=image.image_id,
         assessed_by_user_id=user.user_id)
     db.add(assessment)

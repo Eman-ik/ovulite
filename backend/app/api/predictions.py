@@ -14,9 +14,12 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import (
+    ADMIN_ROLES,
+    ANALYTICS_ROLES,
     ET_WRITE_ROLES,
     PREDICTION_RUN_ROLES,
     get_current_user,
@@ -159,6 +162,12 @@ def predict_pregnancy(
     judged = verdict(getattr(predictor, "metadata", None))
     if judged["experimental"]:
         summary = f"{judged['statement']} {summary}"
+    # SRS FR5.24: the rate it was trained on beside the programme's since; a clear difference is said in what is stored.
+    from app.services import training_rate
+
+    rate = training_rate.compare(db, current_user.organization_id, getattr(predictor, "metadata", None))
+    if rate["differs"]:
+        summary += f" {rate['statement']}"
 
     # Persist prediction to DB
     prediction_record = Prediction(
@@ -221,6 +230,7 @@ def predict_pregnancy(
         experimental=judged["experimental"],
         evaluation_note=judged["statement"],
         band_note=judged["band_note"],
+        training_rate=rate,
     )
 
 
@@ -292,11 +302,13 @@ def form_inputs(payload: FormPredictionInputs, db: Session = Depends(get_db),
 
 
 def _selected_by() -> str:
-    from ml.predict import MODEL_SETTING, configured_version
+    from ml.predict import MODEL_SETTING, configured_version, pinned_version
 
     try:
-        return f"{MODEL_SETTING}={configured_version()}" if configured_version() else (
-            f"the latest complete model artifact ({MODEL_SETTING} is not set)")
+        if pinned_version():
+            return f"{MODEL_SETTING}={pinned_version()}"
+        return (f"the model registry ({configured_version()})" if configured_version() else
+                f"the latest complete model artifact ({MODEL_SETTING} is not set)")
     except FileNotFoundError:
         return f"{MODEL_SETTING} is set to a value that is not a model version name"
 
@@ -432,6 +444,9 @@ def record_prediction_outcome(prediction_id: int, payload: PredictionOutcomeInpu
     prediction = _owned_prediction(prediction_id, db, current_user)
     prediction.actual_outcome = payload.actual_outcome
     prediction.actual_outcome_recorded_at = datetime.now(timezone.utc)
+    db.flush()
+    from app.services import retrain_requests
+    retrain_requests.consider_quietly(db, current_user.organization_id)  # SRS FR5.15
     db.commit()
     db.refresh(prediction)
     return PredictionHistoryItem.model_validate(prediction, from_attributes=True)
@@ -445,7 +460,8 @@ from app.services.model_verdict import AUC_CHANCE_CEILING  # noqa: E402
 
 @router.get("/performance", response_model=ModelPerformanceResponse)
 def model_performance(
-    _current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> ModelPerformanceResponse:
     """Holdout metrics for the deployed artifact, as recorded at training time.
 
@@ -533,7 +549,14 @@ def model_performance(
         is_better_than_chance=better,
         interpretation=interpretation,
         **{k: v for k, v in _verdict_of(metadata).items() if k in ("experimental", "statement", "band_note")},
+        training_rate=_rate_of(db, current_user, metadata),
     )
+
+
+def _rate_of(db: Session, user: User, metadata: dict) -> dict:
+    from app.services import training_rate
+
+    return training_rate.compare(db, user.organization_id, metadata)
 
 
 def _verdict_of(metadata: dict) -> dict:
@@ -548,5 +571,100 @@ def model_monitoring(days: int | None = Query(None, ge=1, le=3650), db: Session 
     """SRS FR2.46, FR5.21 (Phase 4b): the model on the cases it was used for, with each outcome as now recorded, so a
     corrected outcome is in it at once. Computed on each request (app/services/model_monitoring.py)."""
     from app.services import model_monitoring as monitoring
+    from app.services import training_rate
 
-    return monitoring.summary(db, current_user.organization_id, days)
+    org = current_user.organization_id
+    return {**monitoring.summary(db, org, days), "windows": monitoring.windows(db, org),
+            "drift": monitoring.drift(db, org)["note"], "input_shift": monitoring.input_shift(db, org),
+            "training_rate": training_rate.current(db, org)}
+
+
+# ── SRS FR5.15, FR5.23 (Phase 7g): the registry and the retrain requests, for administrators and researchers (UC-22) ──
+
+class ModelReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    review: str = Field(max_length=4000)
+    owner_approval: str = Field(max_length=1000)
+
+
+class ModelReason(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: str = Field(max_length=2000)
+
+
+class RequestNote(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: str = Field(max_length=4000)
+
+
+def _registered(db: Session, row) -> dict:
+    from app.services import model_registry as registry
+
+    db.commit()
+    registry.forget_served()
+    return next(v for v in registry.listed(db) if v["model_version_id"] == row.model_version_id)
+
+
+@router.get("/models")
+def list_model_versions(db: Session = Depends(get_db), _user: User = Depends(require_role(*ANALYTICS_ROLES))) -> dict:
+    """Every registered model version with its evaluation, review and status (FR5.23); newly installed ones are added."""
+    from app.services import model_registry as registry
+
+    if registry.sync(db):
+        db.commit()
+        registry.forget_served()
+    return {"versions": registry.listed(db), "pinned": registry.pinned()}
+
+
+@router.post("/models/{model_version_id}/approve")
+def approve_model_version(model_version_id: int, payload: ModelReview, db: Session = Depends(get_db),
+                          current_user: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    """Candidate to approved: the review of its evaluation and the owner's approval, written down (BR5.15)."""
+    from app.services import model_registry as registry
+
+    return _registered(db, registry.approve(db, current_user, model_version_id, payload.review, payload.owner_approval))
+
+
+@router.post("/models/{model_version_id}/serve")
+def serve_model_version(model_version_id: int, payload: ModelReason, db: Session = Depends(get_db),
+                        current_user: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    """An approved version serves, or the previous one is restored; running requests finish with the model they have."""
+    from app.services import model_registry as registry
+
+    return _registered(db, registry.serve(db, current_user, model_version_id, payload.reason))
+
+
+@router.post("/models/{model_version_id}/retire")
+def retire_model_version(model_version_id: int, payload: ModelReason, db: Session = Depends(get_db),
+                         current_user: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    from app.services import model_registry as registry
+
+    return _registered(db, registry.retire(db, current_user, model_version_id, payload.reason))
+
+
+@router.get("/retrain-requests")
+def list_retrain_requests(db: Session = Depends(get_db),
+                          current_user: User = Depends(require_role(*ANALYTICS_ROLES))) -> list[dict]:
+    from app.services import retrain_requests
+
+    return retrain_requests.listed(db, current_user.organization_id)
+
+
+@router.post("/retrain-requests/check")
+def check_retrain(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    """Work out now whether FR5.15 asks for a request, and say why not when it does not."""
+    from app.services import retrain_requests
+
+    row, message = retrain_requests.consider(db, current_user.organization_id)
+    db.commit()
+    return {"request_id": None if row is None else row.request_id, "message": message}
+
+
+@router.post("/retrain-requests/{request_id}/acknowledge")
+def acknowledge_retrain(request_id: int, payload: RequestNote, db: Session = Depends(get_db),
+                        current_user: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    from app.services import retrain_requests
+
+    retrain_requests.acknowledge(db, current_user, request_id, payload.note)
+    db.commit()
+    return next(r for r in retrain_requests.listed(db, current_user.organization_id) if r["request_id"] == request_id)

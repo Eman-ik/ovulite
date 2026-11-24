@@ -455,13 +455,12 @@ def test_aig_5_each_estimate_keeps_the_model_file_hash_and_its_inputs(client, au
 
 def test_aig_5_the_predictor_hashes_the_model_file_it_loaded(tmp_path):
     import hashlib
-    import inspect
 
     import ml.predict
-    assert "self.model_sha256 = hashlib.sha256(model_path.read_bytes()).hexdigest()" in inspect.getsource(ml.predict)
     model = tmp_path / "logistic_model.joblib"
     model.write_bytes(b"model bytes")
-    assert hashlib.sha256(model.read_bytes()).hexdigest() == hashlib.sha256(b"model bytes").hexdigest()
+    path, digest = ml.predict.model_file_of(tmp_path, {"best_model": "logistic"})
+    assert path == model and digest == hashlib.sha256(b"model bytes").hexdigest()  # what the predictor loads and records
 
 
 def test_fr5_20_fr5_21_monitoring_counts_only_the_estimate_used_before_the_transfer(client, auth_headers, monkeypatch):
@@ -513,6 +512,7 @@ def test_fr5_6_the_new_transfer_form_fills_the_estimate_before_it_is_saved(clien
 def test_fr5_3_the_configured_model_is_served_and_a_missing_one_is_said_plainly(client, auth_headers, monkeypatch):
     import ml.predict
     monkeypatch.delenv(ml.predict.MODEL_SETTING, raising=False)
+    monkeypatch.setattr(ml.predict, "_registry_says", None)  # no registry here (FR5.23 is tested in Phase 7g)
     assert ml.predict.configured_version() is None  # unset: the latest complete artifact
     monkeypatch.setenv(ml.predict.MODEL_SETTING, "v20261018_023917")
     assert ml.predict.configured_version() == "v20261018_023917"

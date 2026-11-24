@@ -53,6 +53,10 @@ class EmbryoAIAssessment(OrganizationScopedMixin, Base):
     image_sha256: Mapped[Optional[str]] = mapped_column(String(64))
     image_id: Mapped[Optional[int]] = mapped_column(ForeignKey("embryo_images.image_id"))
 
+    # SRS FR6.6, FR6.15 (migration 054): what was entered with the image, and how it measured (sharpness, light, size).
+    image_metadata: Mapped[Optional[dict]] = mapped_column(JSON)
+    image_quality: Mapped[Optional[dict]] = mapped_column(JSON)
+
     assessed_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id"))
     assessed_at: Mapped[datetime] = mapped_column(server_default=func.now())
     notes: Mapped[Optional[str]] = mapped_column(Text)

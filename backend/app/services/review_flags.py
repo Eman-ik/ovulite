@@ -169,4 +169,5 @@ KIND_TEXT = {
     "lab_sheets_disagree": "Two lab sheets give different counts for one session",
     "breaks_entry_rule": "Imported as recorded, but breaks a rule a new record must meet",
     "order_line_unlinked": "An order line that cannot be linked to a transfer",
+    "grader_disagreement": "The grader and the embryologist differ by two grades",
 }

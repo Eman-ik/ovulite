@@ -133,6 +133,15 @@ async def lifespan(_: FastAPI):
         except Exception:  # noqa: BLE001 - never stop the start over the record; say so instead
             db.rollback()
             logger.exception("The configuration record could not be kept (migration 041 not applied?)")
+        # SRS FR5.23 (Phase 7g): the installed model versions are registered; the one in use the first time serves.
+        from app.services import model_registry
+        try:
+            model_registry.sync(db)
+            db.commit()
+        except Exception:  # noqa: BLE001
+            db.rollback()
+            logger.exception("The model versions could not be registered (migration 054 not applied?)")
+        model_registry.use_registry()
     finally:
         db.close()
     

@@ -118,7 +118,6 @@ def test_an_uploaded_image_is_recorded_for_its_organization(client, auth_headers
 
 def test_a_refused_grading_keeps_nothing(client, auth_headers, db_session):
     before = db_session.query(EmbryoAIAssessment).count()
-    response = client.post("/grade/embryo-with-heatmap", headers=auth_headers,
-                           files={"image": ("e.png", _png(), "image/png")})
-    assert response.status_code in (500, 503)  # no such model is installed
+    response = client.post("/grade/embryo", headers=auth_headers, files={"image": ("e.png", _png(), "image/png")})
+    assert response.status_code in (422, 503), response.text  # no blastocyst in a plain picture, or no model here
     assert db_session.query(EmbryoAIAssessment).count() == before

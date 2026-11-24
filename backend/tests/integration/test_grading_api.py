@@ -1,6 +1,6 @@
 """Integration tests for the embryo grading API endpoints.
 
-The classifier behind /grade/embryo and /grade/embryo-with-heatmap is trained on a published dataset (Rocha et al. 2017,
+The classifier behind /grade/embryo and /grade/embryo/heatmap is trained on a published dataset (Rocha et al. 2017,
 see docs/dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) by ml/grading/train_real_grading.py.
 """
 
@@ -75,9 +75,8 @@ def test_grade_embryo_with_real_image(client, auth_headers):
         assert 0.0 <= body["probability"] <= 1.0
         assert len(body["probabilities"]) == 2
         assert abs(sum(p["probability"] for p in body["probabilities"]) - 1.0) < 1e-3
-        # False by design: Grad-CAM belongs to the CNN. Advertising a heatmap
-        # this endpoint cannot produce would be a claim it cannot honour.
-        assert body["heatmap_available"] is False
+        # The heatmap comes from the model that answered (SRS FR6.7; Phase 7g), by its own endpoint.
+        assert body["heatmap_available"] is True
         assert len(body["caveats"]) > 0
 
 
@@ -90,37 +89,6 @@ def test_grade_embryo_rejects_invalid_image(client, auth_headers):
     response = client.post("/grade/embryo", files=files, headers=auth_headers)
     assert response.status_code == 400
     assert "invalid image" in response.text.lower()
-
-
-@pytest.mark.integration
-def test_grade_embryo_with_heatmap(client, auth_headers):
-    """Test POST /grade/embryo-with-heatmap returns a Grad-CAM overlay image."""
-    image_dir = Path(__file__).resolve().parents[3] / "docs" / "Blastocystimages" / "Blastocyst images"
-
-    if not image_dir.exists():
-        pytest.skip(f"Embryo images not found at {image_dir}")
-
-    images = list(image_dir.glob("*.jpg"))
-    if not images:
-        pytest.skip("No JPEG images found in Blastocyst images directory")
-
-    test_image = images[0]
-
-    with open(test_image, "rb") as f:
-        files = {"image": (test_image.name, f, "image/jpeg")}
-        response = client.post("/grade/embryo-with-heatmap", files=files, headers=auth_headers)
-
-    assert response.status_code in (200, 503), response.text
-
-    if response.status_code == 200:
-        import base64
-
-        body = response.json()
-        assert body["predicted_grade"] in (1, 2, 3)
-        heatmap_bytes = base64.b64decode(body["heatmap_image_base64"])
-        # JPEG magic bytes
-        assert heatmap_bytes[:2] == b"\xff\xd8"
-        assert len(heatmap_bytes) > 100
 
 
 @pytest.mark.integration

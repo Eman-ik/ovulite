@@ -39,9 +39,6 @@ class GradePredictionResponse(BaseModel):
     probabilities: list[GradeProbability]
     model_type: str = "efficientnet_b0_grade_classifier"
     model_version: str
-    heatmap_available: bool = Field(
-        ..., description="Whether a Grad-CAM heatmap can be requested via /grade/embryo-with-heatmap"
-    )
     caveats: list[str] = Field(
         default_factory=lambda: [
             "Experimental decision support, not a diagnosis. Trained on a small "
@@ -56,29 +53,13 @@ class GradePredictionResponse(BaseModel):
     )
 
 
-class GradePredictionWithHeatmapResponse(GradePredictionResponse):
-    """Same as GradePredictionResponse, plus a Grad-CAM visual explanation."""
-    heatmap_image_base64: str = Field(
-        ..., description="JPEG image (base64-encoded) — original image with Grad-CAM overlay"
-    )
-    assessment_id: int | None = Field(None, description="The kept result (FR6.9)")
-
-
-class GradingMetadata(BaseModel):
-    """Optional metadata to improve grading accuracy."""
-    embryo_stage: float | None = Field(None, ge=1, le=9, description="Embryo stage (4-8 typical)")
-    embryo_grade: float | None = Field(None, ge=1, le=4, description="Manual embryo grade")
-    donor_breed: str | None = Field(None, description="Donor breed")
-    fresh_or_frozen: str | None = Field(None, description="Fresh or Frozen")
-    technician_name: str | None = Field(None, description="ET technician name")
-
-
 class ImageUploadResponse(BaseModel):
     """Response from image upload endpoint."""
     image_id: int
     file_path: str
     width_px: int | None = None
     height_px: int | None = None
+    warnings: list[str] = []  # SRS FR6.17: the same file for another embryo
 
 
 # ── Option A: poor against usable (DEC-107 step 14; ml/grading/option_a.py) ──────────────────────────────────────────
@@ -132,7 +113,7 @@ class PoorUsableResponse(BaseModel):
     low_confidence: bool
     model_type: str = "option_a_poor_vs_usable"
     model_version: str
-    heatmap_available: bool = False
+    heatmap_available: bool = True  # POST /grade/embryo/heatmap (FR6.7)
     evaluation: GraderEvaluation
     caveats: list[str]
     # SRS FR6.9 (Phase 2 step 28): the answer as it was kept, with its image, who asked and when.
@@ -142,6 +123,27 @@ class PoorUsableResponse(BaseModel):
     image_sha256: str | None = None
     assessed_by: str | None = None
     assessed_at: datetime | None = None
+    # SRS FR6.6, FR6.15, FR6.17, FR6.18 (Phase 7g).
+    image_metadata: dict = {}
+    image_quality: dict | None = None
+    low_confidence_reasons: list[str] = []
+    warnings: list[str] = []
+    review_flag_id: int | None = None
+
+
+class GraderHeatmapResponse(BaseModel):
+    """Which regions the kept answer rests on, from the model that gave it (SRS FR6.7)."""
+    model_config = ConfigDict(protected_namespaces=())
+
+    assessment_id: int
+    answer: Literal["usable", "poor"]
+    probability: float
+    model_version: str
+    strongest: float
+    weakest: float
+    cells: int
+    heatmap_image_base64: str
+    note: str
 
 
 class GradingModelInfo(BaseModel):

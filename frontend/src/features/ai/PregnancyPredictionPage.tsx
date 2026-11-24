@@ -26,6 +26,8 @@ import {
 
 import { useAuth } from "@/contexts/auth";
 import api, { fetchAllPages } from "@/lib/api";
+import { keepResult, keptResult } from "@/lib/keptResult";
+import { TrainingRateNote, type TrainingRate } from "./ModelLifecycle";
 import { apiErrorDetail, apiErrorMessage, useApiQuery } from "@/lib/useApiQuery";
 import { getPermissions } from "@/lib/roleRoutes";
 import type { ModelPerformanceResponse, Protocol, Technician } from "@/lib/types";
@@ -103,6 +105,8 @@ interface PredictionResult {
   experimental?: boolean;
   evaluation_note?: string;
   band_note?: string;
+  /** SRS FR5.24: the rate the model was trained on beside the programme's since. */
+  training_rate?: TrainingRate | null;
 }
 
 interface ModelInfo {
@@ -389,7 +393,13 @@ export default function PredictionPage() {
   const formParam = searchParams.get("form");
   const [linkedTransfer, setLinkedTransfer] = useState<{ id: number; label: string; refusal: string | null } | null>(null);
   const [fromForm, setFromForm] = useState<{ refusal: string | null } | null>(null);
-  const [prediction, setPrediction] = useState<PredictionResult | null>(null);
+  // SRS FR5.11: the result stays until it is cleared or another is started, also after opening another page. One kept for
+  // another transfer is not shown beside this one.
+  const keptKey = `prediction:${user?.user_id ?? 0}`;
+  const [prediction, setPrediction] = useState<PredictionResult | null>(() => {
+    const kept = keptResult<PredictionResult>(keptKey);
+    return kept && (transferParam ? kept.transfer_id === Number(transferParam) : !formParam) ? kept : null;
+  });
   const [loading, setLoading] = useState(false);
   const [initLoading, setInitLoading] = useState(true);
   const [error, setError] = useState("");
@@ -604,6 +614,7 @@ export default function PredictionPage() {
 
     setLoading(true);
     setPrediction(null);
+    keepResult(keptKey, null);
 
     try {
       const payload = {
@@ -629,6 +640,7 @@ export default function PredictionPage() {
       const response = await api.post<PredictionResult>("/predict/pregnancy", payload);
       if (!isPredictionResult(response.data)) throw new Error("Prediction response has an unexpected format.");
       setPrediction(response.data);
+      keepResult(keptKey, response.data);
       // The new estimate joins the recent list, where it can be marked as the one that counts (FR5.21).
       setRecentRefreshKey((key) => key + 1);
     } catch (predictError: unknown) {
@@ -641,6 +653,7 @@ export default function PredictionPage() {
   const clearForm = () => {
     setForm(initialForm);
     setPrediction(null);
+    keepResult(keptKey, null);
     setError("");
     setLinkedTransfer(null);
   };
@@ -1069,6 +1082,7 @@ function ResultPanel({
                   <dt className="text-[var(--pp-muted)]">Prediction Band</dt>
                   <dd className="text-right font-medium text-[var(--pp-foreground)]">{prediction.risk_band ?? "—"}</dd>
                 </dl>
+                <TrainingRateNote rate={prediction.training_rate} />
                 {prediction.band_note ? <p data-ai="band-note" className="mt-2 text-xs text-[var(--pp-muted)]">{prediction.band_note}</p> : null}
                 {prediction.uncertainty_note ? (
                   <p className="mt-2 text-xs text-[var(--pp-muted)]">{prediction.uncertainty_note}</p>

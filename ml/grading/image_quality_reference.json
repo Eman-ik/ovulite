@@ -1,0 +1,35 @@
+{
+ "images": 407,
+ "measured_on": "2026-11-24",
+ "source": "the 407 published images the grader was fitted on (Rocha et al. 2017); the 72 locked images are not read",
+ "measures": {
+  "sharpness": {
+   "min": 1.2633,
+   "p0_5": 1.3191,
+   "median": 2.143,
+   "p99_5": 2.5275,
+   "max": 2.5654
+  },
+  "brightness": {
+   "min": 79.1212,
+   "p0_5": 81.518,
+   "median": 107.513,
+   "p99_5": 131.079,
+   "max": 131.6297
+  },
+  "contrast": {
+   "min": 11.4844,
+   "p0_5": 12.3134,
+   "median": 19.75,
+   "p99_5": 28.8964,
+   "max": 29.566
+  },
+  "size": {
+   "min": 0.1406,
+   "p0_5": 0.1503,
+   "median": 0.2344,
+   "p99_5": 0.3187,
+   "max": 0.3234
+  }
+ }
+}

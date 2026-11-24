@@ -119,9 +119,15 @@ class TestGradeOutput:
         assert graded["model_type"] == "option_a_poor_vs_usable"
         assert graded["model_version"]
 
-    def test_does_not_promise_a_heatmap_it_cannot_produce(self, graded):
-        """Grad-CAM belongs to the CNN, which no longer backs this endpoint."""
-        assert graded["heatmap_available"] is False
+    def test_its_heatmap_comes_from_the_model_that_answered(self, client, auth_headers, graded):
+        """SRS FR6.7 (Phase 7g): the regions behind this kept answer, from this model and this very image."""
+        assert graded["heatmap_available"] is True
+        made = client.post("/grade/embryo/heatmap", headers=auth_headers, data={"assessment_id": str(graded["assessment_id"])},
+                           files={"image": ("blq3.jpg", _blastocyst_image(), "image/jpeg")})
+        assert made.status_code == 200, made.text
+        body = made.json()
+        assert body["answer"] == graded["answer"] and body["model_version"] == graded["model_version"]
+        assert body["probability"] == pytest.approx(graded["probability"], abs=1e-3) and body["cells"] > 20
 
     def test_caveats_frame_it_as_experimental_decision_support(self, graded):
         joined = " ".join(graded["caveats"]).lower()
@@ -130,18 +136,6 @@ class TestGradeOutput:
         # The recorded test travels with every answer, and says what the images were (FR6.10, AIG-2).
         assert f"{graded['evaluation']['tested_correct']} right" in joined
         assert "bos indicus" in joined and "always answering usable" in joined
-
-
-class TestHeatmapEndpoint:
-    def test_heatmap_endpoint_still_returns_an_overlay(self, client: TestClient, auth_headers):
-        response = client.post(
-            "/grade/embryo-with-heatmap", headers=auth_headers,
-            files={"image": ("blq3.jpg", _blastocyst_image(), "image/jpeg")},
-        )
-        if response.status_code == 503:
-            pytest.skip("CNN artifact unavailable")
-        assert response.status_code == 200, response.text
-        assert response.json()["heatmap_image_base64"]
 
 
 # ── Separation of AI and manual assessment ────────────────────────────────

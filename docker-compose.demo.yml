@@ -41,7 +41,10 @@ services:
     ports:
       - "127.0.0.1:8000:8000"  # this machine only (SEC-19)
     volumes:
-      - ./ml:/app/ml:ro
+      # The models' code and files of the release the demo runs, not the code being worked on: scripts/demo.ps1 builds no
+      # ml into the image, so a change under ml/ reached a running demo at once (found 24 November). DEMO_ML_DIR in
+      # .env.demo names the release's own copy.
+      - ${DEMO_ML_DIR:-./ml}:/app/ml:ro
       - ./OVULITE_DATASETS:/app/OVULITE_DATASETS:ro
       - ./docs:/app/docs:ro
       - demo_uploads:/app/uploads

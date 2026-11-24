@@ -126,3 +126,127 @@ def drift(db: Session, organization_id: int, today: Optional[date] = None) -> di
     if not rows:
         notes.append("No prediction that counts has an outcome yet, so the model's performance cannot be followed.")
     return {"findings": findings, "note": " ".join(notes)}
+
+
+# ── Monitoring windows and the inputs' distribution (SRS FR5.14, FR5.15; Phase 7g, DEC-145) ──────────────────────────
+
+SHIFT_LEVEL = 0.05        # FR5.15 (proposed); divided by the inputs tested, so ten inputs are not ten chances
+MIN_NEW_OUTCOMES = 20     # FR5.15: since the last request
+CALIBRATION_GROUPS = 5
+NUMERIC_INPUTS = ("cl_measure_mm", "embryo_stage", "embryo_grade", "heat_day", "bc_score", "days_opu_to_et",
+                  "donor_bw_epd", "sire_bw_epd")
+
+
+def _average_precision(scores: list[tuple[float, int]]) -> Optional[float]:
+    """PR-AUC as average precision; estimates that tie are taken together. None without a pregnant case."""
+    positives = sum(y for _, y in scores)
+    if not positives:
+        return None
+    total, tp, seen, recall = 0.0, 0, 0, 0.0
+    ordered = sorted(scores, key=lambda s: -s[0])
+    i = 0
+    while i < len(ordered):
+        j = i
+        while j < len(ordered) and ordered[j][0] == ordered[i][0]:
+            tp += ordered[j][1]
+            seen += 1
+            j += 1
+        new_recall = tp / positives
+        total += (new_recall - recall) * tp / seen
+        recall, i = new_recall, j
+    return total
+
+
+def _calibration(scores: list[tuple[float, int]]) -> dict:
+    """The observed rate against the mean estimate, with the 95% interval of the difference, and by group of estimates."""
+    from app.services.comparisons import wilson
+
+    n = len(scores)
+    gaps = [y - p for p, y in scores]
+    gap = sum(gaps) / n
+    half = 1.96 * (sum((g - gap) ** 2 for g in gaps) / (n - 1) / n) ** 0.5 if n > 1 else 0.0
+    ordered = sorted(scores)
+    groups = []
+    for g in range(CALIBRATION_GROUPS):
+        part = ordered[n * g // CALIBRATION_GROUPS: n * (g + 1) // CALIBRATION_GROUPS]
+        if part:
+            k = sum(y for _, y in part)
+            low, high = wilson(k, len(part))
+            groups.append({"n": len(part), "mean_estimate": round(sum(p for p, _ in part) / len(part), 4),
+                           "observed": round(k / len(part), 4), "low": round(low, 4), "high": round(high, 4)})
+    return {"difference": round(gap, 4), "low": round(gap - half, 4), "high": round(gap + half, 4),
+            "clear": abs(gap) > half, "groups": groups}
+
+
+def _figures(scores: list[tuple[float, int]], days: str) -> dict:
+    """One window's figures; with too few outcomes, only how many there are (never a figure)."""
+    n = len(scores)
+    out = {"outcomes": n, "pregnant": sum(y for _, y in scores), "required": MIN_OUTCOMES, "days": days, "reason": None,
+           "mean_estimate": None, "observed_rate": None, "brier_score": None, "roc_auc": None, "pr_auc": None,
+           "calibration": None}
+    if n < MIN_OUTCOMES:
+        out["reason"] = f"Not yet enough outcomes: {n} of {MIN_OUTCOMES} needed."
+        return out
+    auc, ap = _auc(scores), _average_precision(scores)
+    out.update(mean_estimate=round(sum(p for p, _ in scores) / n, 4), observed_rate=round(out["pregnant"] / n, 4),
+               brier_score=round(sum((p - y) ** 2 for p, y in scores) / n, 4),
+               roc_auc=None if auc is None else round(auc, 4), pr_auc=None if ap is None else round(ap, 4),
+               calibration=_calibration(scores))
+    return out
+
+
+def windows(db: Session, organization_id: int, today: Optional[date] = None) -> list[dict]:
+    """FR5.14: per model, the last 30 days' outcomes beside the 180 before, always with their number."""
+    today = today or date.today()
+    start, earliest = today - timedelta(days=RECENT_DAYS), today - timedelta(days=RECENT_DAYS + BASELINE_DAYS)
+    rows = _resolved(db, organization_id)
+    out = []
+    for model in sorted({r[0] for r in rows}):
+        mine = [(d, p, y) for m, d, p, y in rows if m == model]
+        out.append({"model": model, "outcomes": len(mine),
+                    "recent": _figures([(p, y) for d, p, y in mine if start < d <= today], f"last {RECENT_DAYS} days"),
+                    "baseline": _figures([(p, y) for d, p, y in mine if earliest < d <= start],
+                                         f"the {BASELINE_DAYS} days before"),
+                    "note": "By the day each outcome was recorded; only the estimates marked used before their transfer count "
+                            "(FR5.21)."})
+    return out
+
+
+def ks_two_sample(left: list[float], right: list[float]) -> tuple[float, float]:
+    """The Kolmogorov-Smirnov distance between two samples and its p-value (the asymptotic form; with ties, as the whole
+    numbers here have, it errs towards no difference)."""
+    import numpy as np
+
+    a, b = np.sort(np.asarray(left, float)), np.sort(np.asarray(right, float))
+    both = np.concatenate([a, b])
+    d = float(np.max(np.abs(np.searchsorted(a, both, side="right") / len(a) - np.searchsorted(b, both, side="right") / len(b))))
+    en = (len(a) * len(b) / (len(a) + len(b))) ** 0.5
+    lam = (en + 0.12 + 0.11 / en) * d
+    if lam < 0.2:
+        return d, 1.0
+    p = 2 * sum((-1) ** (j - 1) * np.exp(-2 * j * j * lam * lam) for j in range(1, 101))
+    return d, float(min(1.0, max(0.0, p)))
+
+
+def input_shift(db: Session, organization_id: int, today: Optional[date] = None) -> dict:
+    """FR5.15: whether the inputs of the estimates that count changed: the last 30 days against the 180 before, per
+    numeric input with 20 values in each, at 5% divided by the inputs tested."""
+    today = today or date.today()
+    start, earliest = today - timedelta(days=RECENT_DAYS), today - timedelta(days=RECENT_DAYS + BASELINE_DAYS)
+    rows = [p for p in db.query(Prediction).filter(
+        Prediction.organization_id == organization_id, Prediction.selected_for_case.is_(True),
+        Prediction.is_retrospective.is_(False)).all() if p.counts_in_monitoring and p.predicted_at is not None]
+    tested = []
+    for name in NUMERIC_INPUTS:
+        values = [(p.predicted_at.date(), (p.feature_snapshot or {}).get(name)) for p in rows]
+        values = [(d, float(v)) for d, v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        recent = [v for d, v in values if start < d <= today]
+        earlier = [v for d, v in values if earliest < d <= start]
+        if len(recent) >= MIN_OUTCOMES and len(earlier) >= MIN_OUTCOMES:
+            d, p = ks_two_sample(recent, earlier)
+            tested.append({"input": name, "distance": round(d, 4), "p_value": round(p, 5), "recent": len(recent),
+                           "baseline": len(earlier)})
+    level = SHIFT_LEVEL / len(tested) if tested else None
+    return {"tested": tested, "level": None if level is None else round(level, 5),
+            "shifted": [t for t in tested if t["p_value"] < level] if tested else [],
+            "note": "" if tested else f"No input has {MIN_OUTCOMES} values in both windows yet."}

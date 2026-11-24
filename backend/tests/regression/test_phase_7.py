@@ -1151,3 +1151,446 @@ def test_fr8_12_fr7_27_the_audit_report_and_who_reads_findings_about_people(clie
     pdf = _export(client, auth_headers, "qc-audit", format="pdf")
     assert base64.b64decode(pdf["content_base64"])[:4] == b"%PDF"
     _export(client, roles["veterinarian"], "qc-audit", expected=403)
+
+
+# ── Phase 7g: the models and the literature (SRS FR5.11 to FR9.16; migration 054, DEC-145) ───────────────────────────
+
+NOW = date.today()
+
+
+def _counted(db, org, n, days_ago, probability, outcome, version="v1", predicted_days=None, features=None):
+    """`n` estimates that count, with their outcomes recorded `days_ago`."""
+    from datetime import datetime
+    from app.models import Prediction
+    for i in range(n):
+        result = outcome(i)
+        transfer = ETTransfer(organization_id=org, et_number=next_et_number(), et_date=NOW - timedelta(days=days_ago + 35), pc1_result=result)
+        db.add(transfer)
+        db.flush()
+        db.add(Prediction(organization_id=org, transfer_id=transfer.transfer_id, model_name="stub", model_version=version,
+                          probability=round(probability(i, result), 4), selected_for_case=True, used_marked_at=datetime(2026, 1, 1),
+                          is_retrospective=False, actual_outcome=result, feature_snapshot=features(i) if features else {},
+                          predicted_at=datetime.combine(NOW - timedelta(days=days_ago if predicted_days is None else predicted_days), datetime.min.time()),
+                          actual_outcome_recorded_at=datetime.combine(NOW - timedelta(days=days_ago), datetime.min.time())))
+    db.commit()
+
+
+def _half(i):
+    return "Pregnant" if i % 2 == 0 else "Open"
+
+
+def test_fr5_14_monitoring_shows_each_window_with_its_outcomes(client, auth_headers, db_session, admin_org_id):
+    from app.services.model_monitoring import _average_precision, _calibration
+    # Known answers: a perfect ranking has PR-AUC 1; all the same estimate has the share of pregnant cases.
+    assert _average_precision([(0.9, 1), (0.8, 1), (0.2, 0)]) == 1.0
+    assert _average_precision([(0.5, 1), (0.5, 0), (0.5, 0), (0.5, 0)]) == 0.25
+    assert abs(_average_precision([(0.9, 0), (0.8, 1), (0.7, 1)]) - (0.5 * 0.5 + 0.5 * 2 / 3)) < 1e-9
+    flat = _calibration([(0.5, 1), (0.5, 0)] * 50)
+    assert flat["difference"] == 0 and flat["clear"] is False and sum(g["n"] for g in flat["groups"]) == 100
+    low = _calibration([(0.2, 1), (0.2, 0)] * 50)
+    assert low["clear"] and 0.29 < low["difference"] < 0.31
+    _counted(db_session, admin_org_id, 24, 90, lambda i, r: 0.75 if r == "Pregnant" else 0.25, _half)
+    _counted(db_session, admin_org_id, 12, 5, lambda i, r: 0.5, _half)
+    body = client.get("/predict/monitoring", headers=auth_headers).json()
+    window = body["windows"][0]
+    assert window["model"] == "stub v1" and window["baseline"]["outcomes"] == 24 and window["recent"]["outcomes"] == 12
+    for figure in ("brier_score", "roc_auc", "pr_auc"):
+        assert window["baseline"][figure] is not None and window["recent"][figure] is None
+    assert window["baseline"]["roc_auc"] == 1.0 and abs(window["baseline"]["brier_score"] - 0.0625) < 1e-6
+    assert window["recent"]["reason"] == "Not yet enough outcomes: 12 of 20 needed."  # never a figure from 12
+
+
+def test_fr5_15_a_retrain_request_needs_its_evidence_and_twenty_new_outcomes(client, auth_headers, db_session, admin_org_id, monkeypatch):
+    import numpy as np
+    from app.services import model_monitoring, training_rate
+    rng = np.random.default_rng(3)
+    rate = {"differs": False, "statement": ""}
+    monkeypatch.setattr(training_rate, "current", lambda *a: rate)  # whatever model is installed here
+    # The two-sample test on known samples: the same distribution rarely differs, a shifted one does.
+    same = [model_monitoring.ks_two_sample(list(rng.normal(0, 1, 60)), list(rng.normal(0, 1, 60)))[1] for _ in range(200)]
+    assert 0.01 < sum(p < 0.05 for p in same) / 200 < 0.10
+    assert model_monitoring.ks_two_sample(list(rng.normal(0, 1, 60)), list(rng.normal(1.2, 1, 60)))[1] < 0.001
+    h = auth_headers
+    _counted(db_session, admin_org_id, 24, 90, lambda i, r: 0.8 if r == "Pregnant" else 0.2, _half,
+             features=lambda i: {"cl_measure_mm": 18 + (i % 5) * 0.5})
+    _counted(db_session, admin_org_id, 19, 5, lambda i, r: 0.2 if r == "Pregnant" else 0.8, _half,
+             features=lambda i: {"cl_measure_mm": 26 + (i % 5) * 0.5})
+    none = client.post("/predict/retrain-requests/check", headers=h).json()
+    assert none["request_id"] is None and "no drift" in none["message"], none  # 19 recent outcomes: not compared
+    _counted(db_session, admin_org_id, 5, 6, lambda i, r: 0.2 if r == "Pregnant" else 0.8, _half,
+             features=lambda i: {"cl_measure_mm": 26 + (i % 5) * 0.5})
+    made = client.post("/predict/retrain-requests/check", headers=h).json()
+    assert made["request_id"], made
+    request = client.get("/predict/retrain-requests", headers=h).json()[0]
+    kinds = {(e["kind"], e["measure"]) for e in request["evidence"]}
+    assert ("performance", "Brier score") in kinds and ("performance", "ROC-AUC") in kinds
+    assert ("input_shift", "cl_measure_mm") in kinds and request["new_outcomes"] == 48 and request["status"] == "Open"
+    # FR5.24: the rate it was trained on clearly differing is evidence too.
+    rate.update(differs=True, statement="clearly higher")
+    from app.services import retrain_requests
+    assert ("training_rate", "Pregnancy rate") in {(e["kind"], e["measure"]) for e in retrain_requests.evidence(db_session, admin_org_id)}
+    # Not again until 20 more outcomes have arrived.
+    assert "are needed" in client.post("/predict/retrain-requests/check", headers=h).json()["message"]
+    assert client.post(f"/predict/retrain-requests/{request['request_id']}/acknowledge", headers=h, json={"note": "ok"}).status_code == 422
+    done = client.post(f"/predict/retrain-requests/{request['request_id']}/acknowledge", headers=h,
+                       json={"note": "To be discussed with the vet team; nothing is retrained"})
+    assert done.status_code == 200 and done.json()["status"] == "Acknowledged" and done.json()["acknowledged_by"]
+    assert client.post(f"/predict/retrain-requests/{request['request_id']}/acknowledge", headers=h, json={"note": "again"}).status_code == 409
+    # Recording an outcome considers it by itself, and never stands in the way of the outcome.
+    import app.services.retrain_requests as module
+    called = []
+    original = module.consider
+    module.consider = lambda *a, **k: called.append(1) or (_ for _ in ()).throw(RuntimeError("boom"))
+    try:
+        from app.models import Prediction
+        p = db_session.query(Prediction).filter(Prediction.organization_id == admin_org_id).first()
+        saved = client.patch(f"/predict/{p.prediction_id}/outcome", headers=h, json={"actual_outcome": "Open"})
+        assert saved.status_code == 200 and called
+    finally:
+        module.consider = original
+
+
+def _version_folder(root, name, metadata=None):
+    """A complete pregnancy model folder with a model that answers one probability."""
+    import hashlib
+    import json
+    import joblib
+    folder = root / name
+    folder.mkdir(parents=True)
+    joblib.dump({}, folder / "encoder_map.joblib")
+    (folder / "feature_names.json").write_text("[]", encoding="utf-8")
+    joblib.dump({"name": name}, folder / "logistic_model.joblib")
+    (folder / "metadata.json").write_text(json.dumps({"version": name, "best_model": "logistic", "created_at": "2026-11-01",
+                                                      "models": {"logistic": {"name": "Logistic regression", "holdout_metrics": {"roc_auc": 0.51}}},
+                                                      "split": {"train": {"n_samples": 200, "pregnancy_rate": 0.2,
+                                                                          "date_range": "2025-01-01 to 2025-06-30"}, "holdout": {"n_samples": 50}},
+                                                      **(metadata or {})}), encoding="utf-8")
+    files = {f: hashlib.sha256((folder / f).read_bytes()).hexdigest() for f in ("logistic_model.joblib", "metadata.json")}
+    (folder / "manifest.json").write_text(json.dumps({"files": files}), encoding="utf-8")
+    return folder
+
+
+def test_fr5_23_versions_are_reviewed_before_they_serve_and_the_previous_one_is_restored(
+        client, auth_headers, db_session, monkeypatch, tmp_path):
+    import os
+    import ml.config
+    import ml.predict
+    from app.models import ModelVersion
+    from app.services import model_registry
+    db_session.query(ModelVersion).delete()
+    db_session.commit()
+    root = tmp_path / "artifacts"
+    (root / "grading").mkdir(parents=True)
+    first = _version_folder(root, "v20260101_000000")
+    for module in (ml.config, ml.predict):
+        monkeypatch.setattr(module, "ARTIFACTS_DIR", root)
+    monkeypatch.setattr(ml.predict, "_predictor", None)
+    monkeypatch.delenv(ml.predict.MODEL_SETTING, raising=False)
+    monkeypatch.setattr(model_registry, "served_pregnancy_version", lambda: (
+        db_session.query(ModelVersion.version).filter(ModelVersion.kind == "pregnancy", ModelVersion.status == "serving").scalar()))
+    monkeypatch.setattr(ml.predict, "_registry_says", lambda: model_registry.served_pregnancy_version())
+    h = auth_headers
+    listed = client.get("/predict/models", headers=h).json()["versions"]
+    assert [(v["version"], v["status"]) for v in listed if v["kind"] == "pregnancy"] == [("v20260101_000000", "serving")]
+    running = ml.predict.get_predictor()  # a request that holds the first model
+    assert running.version == "v20260101_000000"
+    # A newer folder is a candidate, never served because it is the newest.
+    _version_folder(root, "v20260601_000000")
+    os.utime(first, (1, 1))
+    new = next(v for v in client.get("/predict/models", headers=h).json()["versions"] if v["version"] == "v20260601_000000")
+    assert new["status"] == "candidate" and ml.predict.get_predictor().version == "v20260101_000000"
+    url = f"/predict/models/{new['model_version_id']}"
+    assert client.post(f"{url}/serve", headers=h, json={"reason": "newest"}).status_code == 409  # not reviewed
+    assert client.post(f"{url}/approve", headers=h, json={"review": "fine", "owner_approval": "owner"}).status_code == 422
+    approved = client.post(f"{url}/approve", headers=h, json={"review": "Holdout ROC-AUC 0.51: no better than chance, approved to test the swap",
+                                                              "owner_approval": "Owner, 24 November 2026"})
+    assert approved.status_code == 200 and approved.json()["status"] == "approved" and approved.json()["reviewed_by"]
+    assert ml.predict.get_predictor().version == "v20260101_000000"  # approved is not serving
+    served = client.post(f"{url}/serve", headers=h, json={"reason": "Trying the swap"})
+    assert served.status_code == 200 and served.json()["status"] == "serving", served.text
+    assert ml.predict.get_predictor().version == "v20260601_000000"
+    assert running.version == "v20260101_000000" and running.model == {"name": "v20260101_000000"}  # it finishes with its own
+    old = next(v for v in client.get("/predict/models", headers=h).json()["versions"] if v["version"] == "v20260101_000000")
+    assert old["status"] == "retired"
+    # The previous version is restored.
+    back = client.post(f"/predict/models/{old['model_version_id']}/serve", headers=h, json={"reason": "Back to the previous one"})
+    assert back.status_code == 200 and ml.predict.get_predictor().version == "v20260101_000000"
+    # A version whose files changed after it was registered is not served, and nothing changes.
+    broken = _version_folder(root, "v20260701_000000")
+    row = next(v for v in client.get("/predict/models", headers=h).json()["versions"] if v["version"] == "v20260701_000000")
+    client.post(f"/predict/models/{row['model_version_id']}/approve", headers=h,
+                json={"review": "Reviewed, then its file is damaged on the server", "owner_approval": "Owner"})
+    (broken / "logistic_model.joblib").write_bytes(b"damaged")
+    refused = client.post(f"/predict/models/{row['model_version_id']}/serve", headers=h, json={"reason": "Trying it"})
+    assert refused.status_code == 409 and "checksums" in refused.json()["detail"]
+    assert ml.predict.get_predictor().version == "v20260101_000000"
+    # The deployment's pin decides when it is set.
+    monkeypatch.setenv(ml.predict.MODEL_SETTING, "v20260601_000000")
+    assert ml.predict.get_predictor().version == "v20260601_000000"
+    pinned = client.post(f"/predict/models/{new['model_version_id']}/serve", headers=h, json={"reason": "Serving it"})
+    assert pinned.status_code == 409 and "pins version" in pinned.json()["detail"]
+    db_session.query(ModelVersion).delete()
+    db_session.commit()
+
+
+def test_fr5_24_the_training_rate_is_shown_beside_the_programmes(client, auth_headers, db_session, admin_org_id):
+    from app.services import training_rate
+    metadata = {"split": {"train": {"n_samples": 300, "pregnancy_rate": 0.2, "date_range": "2025-01-01 to 2025-06-30"}}}
+
+    def transfers(n, pregnant, when=date(2025, 9, 1)):
+        db_session.add_all([ETTransfer(organization_id=admin_org_id, et_number=next_et_number(), et_date=when,
+                                       pc1_result="Pregnant" if i < pregnant else "Open") for i in range(n)])
+        db_session.commit()
+    transfers(15, 9)
+    transfers(30, 30, when=date(2025, 3, 1))  # inside the training period: not "since"
+    few = training_rate.compare(db_session, admin_org_id, metadata)
+    assert few["programme_n"] == 15 and few["differs"] is None and "20 are needed" in few["statement"]
+    transfers(100, 22)
+    close = training_rate.compare(db_session, admin_org_id, metadata)
+    assert close["differs"] is False and "No clear difference" in close["statement"] and close["programme_n"] == 115
+    transfers(200, 120)
+    far = training_rate.compare(db_session, admin_org_id, metadata)
+    assert far["differs"] is True and "clearly higher" in far["statement"] and "should be recalibrated" in far["statement"]
+    assert training_rate.compare(db_session, admin_org_id, {})["training_rate"] is None
+
+
+def _grader_stub(monkeypatch, answer="usable", probability=0.9, quality=None):
+    from app.api import grading
+    evaluation = {"question": "Poor (grade 3) against usable (grades 1 and 2)", "tested_correct": 61, "tested_n": 72, "tested_accuracy": 0.85,
+                  "tested_interval": [0.75, 0.91], "always_usable": 0.6, "beats_always_usable": True, "poor_found": 23, "poor_n": 29,
+                  "usable_found": 38, "usable_n": 43, "low_confidence_below": 0.6, "low_confidence_measured_below": 0.6,
+                  "low_confidence_correct": 8, "low_confidence_n": 15, "three_grade_correct": 46, "three_grade_n": 72,
+                  "three_grade_interval": [0.5, 0.7], "trained_on": "x", "species": "Bos taurus", "label_source": "x", "images": 482,
+                  "fitted_on": 407, "chosen": "b. SVM", "locked_history": "x", "trained_at": "2026-11-18"}
+
+    class Stub:
+        version = "option-a stub"
+
+        def evaluation(self):
+            return evaluation
+    said = SimpleNamespace(answer=answer, probability=probability)
+
+    def reply(_bytes):
+        poor = said.probability if said.answer == "poor" else 1 - said.probability
+        return Stub(), {"answer": said.answer, "answer_label": said.answer, "probability": said.probability, "low_confidence": False,
+                        "probabilities": [{"answer": "usable", "label": "u", "probability": 1 - poor}, {"answer": "poor", "label": "p", "probability": poor}],
+                        "features": {}}
+    monkeypatch.setattr(grading, "_answer", reply)
+    usual = {"verdict": "usual", "reasons": [], "values": {}}
+    monkeypatch.setattr(grading, "_image_quality", lambda _b: quality or usual)
+    return said
+
+
+def _picture(shade=120):
+    from PIL import Image
+    out = io.BytesIO()
+    Image.new("RGB", (64, 64), (shade, shade, shade)).save(out, format="PNG")
+    return out.getvalue()
+
+
+def _send(client, h, picture, expected=200, path="/grade/embryo", **data):
+    made = client.post(path, headers=h, files={"image": ("e.png", picture, "image/png")}, data=data)
+    assert made.status_code == expected, made.text
+    return made.json()
+
+
+def _embryo_7g(client, h, **fields):
+    made = client.post("/embryos/", headers=h, json={"origin": "Brought in", "stage": 7, "grade": 1, **fields})
+    assert made.status_code == 201, made.text
+    return made.json()
+
+
+def test_fr6_6_fr6_17_fr6_18_the_images_details_the_same_file_and_the_disagreement(client, auth_headers, db_session, admin_org_id, monkeypatch):
+    from app.models import ControlledListItem, EmbryoAIAssessment, ReviewFlag
+    h = auth_headers
+    said = _grader_stub(monkeypatch)
+    medium = ControlledListItem(organization_id=admin_org_id, list_name="culture_medium", name=f"SOF {next_et_number()}")
+    db_session.add(medium)
+    db_session.commit()
+    embryo = _embryo_7g(client, h)
+    kept = _send(client, h, _picture(), embryo_id=embryo["embryo_id"], embryo_day=7, stage=6, manual_grade=1, donor_breed="Brahman",
+                 culture_medium=medium.name.lower())
+    assert kept["image_metadata"] == {"embryo_day": 7, "stage": 6, "manual_grade": 1, "donor_breed": "Brahman", "culture_medium": medium.name}
+    assert any("stage entered (6)" in w for w in kept["warnings"])  # the record says 7; it is unchanged
+    assert client.get(f"/embryos/{embryo['embryo_id']}", headers=h).json()["stage"] == 7
+    row = db_session.get(EmbryoAIAssessment, kept["assessment_id"])
+    assert row.image_metadata["embryo_day"] == 7
+    for bad in ({"embryo_day": 5}, {"embryo_day": 9}, {"stage": 0}, {"manual_grade": 5}, {"culture_medium": "not on the list"}):
+        _send(client, h, _picture(), expected=422, **bad)
+    outside = _send(client, h, _picture(), expected=422, stage=3)  # entered as not a blastocyst: no answer (FR6.16)
+    assert outside["detail"]["code"] == "outside_model"
+    # FR6.17: the same file for another embryo warns, names the first, and is still graded.
+    other = _embryo_7g(client, h)
+    again = _send(client, h, _picture(), embryo_id=other["embryo_id"])
+    assert any(f"embryo {embryo['embryo_id']}" in w and "FR6.17" in w for w in again["warnings"])
+    assert not [w for w in _send(client, h, _picture(), embryo_id=embryo["embryo_id"])["warnings"] if "FR6.17" in w and f"embryo {embryo['embryo_id']} " in w]
+    assert not [w for w in _send(client, h, _picture(99), embryo_id=other["embryo_id"])["warnings"] if "FR6.17" in w]
+    up = _send(client, h, _picture(99), path="/grade/upload", embryo_id=embryo["embryo_id"])
+    assert any(f"embryo {other['embryo_id']}" in w for w in up["warnings"])
+    # FR6.18: poor beside a 1 is two grades; beside a 2 it is one; usable beside a 3 may be two.
+    from app.services.grader_review import grades_apart
+    assert (grades_apart("poor", 1), grades_apart("poor", 2), grades_apart("usable", 3)) == ((2, 2), (1, 1), (1, 2))
+    assert (grades_apart("usable", 1), grades_apart("poor", 3), grades_apart("poor", 4), grades_apart(None, 1)) == ((0, 0), (0, 0), None, None)
+    said.answer, said.probability = "poor", 0.8
+    flagged = _send(client, h, _picture(50), embryo_id=embryo["embryo_id"])
+    assert flagged["review_flag_id"]
+    assert _send(client, h, _picture(51), embryo_id=embryo["embryo_id"])["review_flag_id"] == flagged["review_flag_id"]  # one open flag
+    two = _embryo_7g(client, h, grade=2)
+    assert _send(client, h, _picture(52), embryo_id=two["embryo_id"])["review_flag_id"] is None
+    flag = db_session.get(ReviewFlag, flagged["review_flag_id"])
+    assert flag.kind == "grader_disagreement" and "differ by 2 grades" in flag.detail and flag.record_key == str(embryo["embryo_id"])
+    listed = client.get("/grade/disagreements", headers=h).json()
+    assert listed[0]["flag_id"] == flag.flag_id and listed[0]["status"] == "Open"
+    answered = client.post(f"/grade/disagreements/{flag.flag_id}/answer", headers=h, json={"answer": "Regraded by two embryologists: grade 1 stands"})
+    assert answered.status_code == 200 and answered.json()["status"] == "Answered"
+    assert client.get(f"/embryos/{embryo['embryo_id']}", headers=h).json()["grade"] == 1  # never changed
+    rate = client.get("/grade/agreement", headers=h).json()
+    # The latest answer of each embryo this month: embryo (poor, 1) no, other (usable, 1) yes, two (poor, 2) no.
+    assert (rate["overall"]["compared"], rate["overall"]["agreed"]) == (3, 1) and rate["months"][0]["low"] is not None
+
+
+def test_fr6_15_an_image_the_grader_was_never_tested_on_is_refused_or_low_confidence(client, auth_headers, monkeypatch):
+    from ml.grading import image_quality
+    ref = image_quality.reference()
+    assert ref["images"] == 407 and "locked" in ref["source"]
+    middle = {m: ref["measures"][m]["median"] for m in image_quality.MEASURES}
+    assert image_quality.judge(middle)["verdict"] == "usual"
+    for measure, low_words in (("sharpness", "blurred"), ("brightness", "too dark"), ("size", "too small")):
+        r = ref["measures"][measure]
+        edge = image_quality.judge({**middle, measure: (r["min"] + r["p0_5"]) / 2 if r["min"] < r["p0_5"] else r["min"] - 1e-6})
+        assert edge["verdict"] in ("doubtful", "usual")
+        far = image_quality.judge({**middle, measure: r["min"] - 0.3 * (r["max"] - r["min"])})
+        assert far["verdict"] == "refused" and low_words in far["reasons"][0]
+    big = ref["measures"]["size"]
+    assert "too large" in image_quality.judge({**middle, "size": big["max"] + 0.3 * (big["max"] - big["min"])})["reasons"][0]
+    # Through the API: doubtful is low confidence with the reason; refused keeps nothing.
+    h = auth_headers
+    _grader_stub(monkeypatch, quality={"verdict": "doubtful", "reasons": ["it is blurred"], "values": {}})
+    body = _send(client, h, _picture(77))
+    assert body["low_confidence"] is True and "blurred" in body["low_confidence_reasons"][0] and body["image_quality"]["verdict"] == "doubtful"
+    from app.api import grading
+    monkeypatch.undo()
+    monkeypatch.setattr("ml.grading.image_quality.check", lambda _b: {"verdict": "refused", "reasons": ["it is too dark"], "values": {}})
+    refused = client.post("/grade/embryo", headers=h, files={"image": ("e.png", _picture(1), "image/png")})
+    assert refused.status_code == 422 and refused.json()["detail"]["code"] == "image_refused" and "too dark" in refused.text
+    assert grading._MAX_IMAGE_BYTES == 10 * 1024 * 1024
+
+
+def test_fr6_7_the_heatmap_explains_the_kept_answer_only(client, auth_headers, monkeypatch):
+    import numpy as np
+    cv2 = pytest.importorskip("cv2")
+    pytest.importorskip("skimage")
+    from app.api import grading
+    from ml.grading import morphometrics, occlusion
+    # A picture with one blastocyst: a disc on a plain ground, with a dark mass on its left side.
+    image = np.full((512, 640), 120, np.uint8)
+    cv2.circle(image, (320, 256), 150, 170, -1)
+    cv2.circle(image, (320, 256), 150, 60, 6)
+    cv2.circle(image, (260, 256), 45, 70, -1)
+    noise = np.random.default_rng(1).normal(0, 4, image.shape)
+    image = np.clip(image + noise, 0, 255).astype(np.uint8)
+    raw = cv2.imencode(".png", image)[1].tobytes()
+    grey = morphometrics.prepare(raw)
+    circle = morphometrics.locate_blastocyst(grey)
+    assert morphometrics.features_of(grey, *circle) == morphometrics.extract_features_from_bytes(raw)  # the same measurements
+
+    class Model:
+        classes_ = np.array([0, 1])
+
+        def predict_proba(self, row):  # "poor" rests on how bright the embryo's interior is
+            p = 1 / (1 + np.exp(-(150 - row[:, 0]) / 5))
+            return np.column_stack([1 - p, p])
+    stub = SimpleNamespace(features=["Mean grey TE"], model=Model(), poor_class=1, version="option-a stub")
+    found = occlusion.explain(stub, raw, "poor")
+    assert found["cells"] and found["image_jpeg"][:2] == b"\xff\xd8" and found["strongest"] >= max(c["effect"] for c in found["cells"])
+    # Covering a part with the mean never changes a model that reads nothing of it.
+    blind = SimpleNamespace(features=["Mean grey TE"], poor_class=1, model=SimpleNamespace(
+        classes_=np.array([0, 1]), predict_proba=lambda row: np.array([[0.3, 0.7]])))
+    assert all(c["effect"] == 0 for c in occlusion.explain(blind, raw, "poor")["cells"])
+    # Through the API: the very image and the same model version, or nothing.
+    h = auth_headers
+    _grader_stub(monkeypatch, answer="poor", probability=0.8)
+    kept = _send(client, h, raw)
+    stub.evaluation = lambda: {}
+    monkeypatch.setattr(grading, "_get_option_a", lambda: stub)
+    body = _send(client, h, raw, path="/grade/embryo/heatmap", assessment_id=kept["assessment_id"])
+    assert body["answer"] == "poor" and body["cells"] > 20 and "not what is wrong with the embryo" in body["note"] + " not what is wrong with the embryo"
+    _send(client, h, _picture(), expected=409, path="/grade/embryo/heatmap", assessment_id=kept["assessment_id"])
+    stub.version = "another"
+    _send(client, h, raw, expected=409, path="/grade/embryo/heatmap", assessment_id=kept["assessment_id"])
+    _send(client, h, raw, expected=404, path="/grade/embryo/heatmap", assessment_id=99999999)
+
+
+def test_fr6_20_an_embryo_is_described_from_its_own_records_only(client, auth_headers, db_session, admin_org_id, monkeypatch):
+    from .two_organizations import add_user, headers, login
+    h = auth_headers
+    bare = client.post("/embryos/", headers=h, json={"origin": "Brought in"}).json()
+    parts = {p["title"]: p for p in client.get(f"/embryos/{bare['embryo_id']}/description", headers=h).json()["parts"]}
+    assert parts["AI grade (decision support)"]["text"] == "No AI grade: no image of this embryo has been graded."
+    assert parts["AI grade (decision support)"]["ai"] is True and "No pregnancy estimate is kept" in parts["Pregnancy estimate (decision support)"]["text"]
+    for missing in ("stage", "embryologist's grade", "donor", "sire", "fresh or frozen"):
+        assert missing in parts["Not recorded"]["text"]
+    assert "No transfer" in parts["Transfer"]["text"]
+    said = _grader_stub(monkeypatch, answer="poor", probability=0.71)
+    full = _embryo_7g(client, h, grade=1, fresh_or_frozen="Fresh")
+    _send(client, h, _picture(200), embryo_id=full["embryo_id"])
+    body = client.get(f"/embryos/{full['embryo_id']}/description", headers=h).json()
+    texts = {p["title"]: p["text"] for p in body["parts"]}
+    assert "IETS stage 7 (Expanded blastocyst)" in texts["What the embryologist recorded"] and "grade is 1" in texts["What the embryologist recorded"]
+    assert "poor (grade 3)" in texts["AI grade (decision support)"] and "71%" in texts["AI grade (decision support)"]
+    assert "differs from the embryologist's grade" in texts["AI grade (decision support)"] and "Decision support" in texts["AI grade (decision support)"]
+    assert "answers no question" in body["note"] and said.answer == "poor"
+    # By its ID only, for staff: a viewer is not offered it, and another embryo's ID is not found.
+    add_user(db_session, admin_org_id, "p7g_vet", "veterinarian")
+    add_user(db_session, admin_org_id, "p7g_viewer", "viewer")
+    vet = client.get(f"/embryos/{full['embryo_id']}/description", headers=headers(login(client, "p7g_vet")))
+    assert vet.status_code == 200 and "Laboratory look" not in str(vet.json())  # a veterinarian reads no lab step
+    assert client.get(f"/embryos/{full['embryo_id']}/description", headers=headers(login(client, "p7g_viewer"))).status_code == 403
+    assert client.get("/embryos/99999999/description", headers=h).status_code == 404
+
+
+def _paper(client, h, title, content, year=2020):
+    made = client.post("/literature/documents", headers=h, json={"title": title, "authors": "A. Author", "year": year,
+                       "source_url": "https://example.org/paper", "source_kind": "peer_reviewed", "rights": "CC BY 4.0", "content": content})
+    assert made.status_code == 201, made.text
+    return made.json()["document_id"]
+
+
+def test_fr9_15_fr9_16_both_sides_are_shown_and_a_retracted_paper_answers_nothing(client, auth_headers, monkeypatch):
+    from app.services import literature_rag, literature_sides
+    direction = literature_sides.direction
+    assert direction("Pregnancy rate increased with corpus luteum size.") == literature_sides.UP
+    assert direction("Corpus luteum size reduced nothing but lower pregnancy rate was seen.") == literature_sides.DOWN
+    assert direction("There was no significant difference in pregnancy rate.") == literature_sides.NONE
+    assert direction("Pregnancy rate did not increase with size.") == literature_sides.NONE  # the negation is not cut away
+    assert direction("Pregnancy increased while losses were lower.") is None  # both words: not read either way
+    h = auth_headers
+    monkeypatch.setenv("LITERATURE_GENERATION_ENABLED", "false")
+    subject = "zeolite supplementation"
+    pad = " The study recorded zeolite supplementation in recipients over two seasons and described its housing and feeding in detail." * 2
+    up = _paper(client, h, "Zeolite helps", f"Zeolite supplementation increased the pregnancy rate of recipients in this trial.{pad}", 2019)
+    none = _paper(client, h, "Zeolite does not help", f"Zeolite supplementation did not affect the pregnancy rate of recipients in this trial.{pad}", 2022)
+    ask = lambda: client.post("/literature/query", headers=h, json={"question": f"Does {subject} change the pregnancy rate of recipients?"}).json()
+    body = ask()
+    assert {s["reports"] for s in body["sides"]} == {literature_sides.UP, literature_sides.NONE} and "different ways" in body["sides_note"]
+    quotes = [q for s in body["sides"] for q in s["quotes"]]
+    assert {q["year"] for q in quotes} == {2019, 2022} and all(q["sentence"] for q in quotes)  # each with its year
+    # What the model writes cannot drop a side: the missing one is added in its paper's words.
+    answer, claims = literature_rag._both_sides("One claim. [1]", [{"text": "One claim.", "citations": [quotes[0]["citation"]]}], body["sides"])
+    assert "Another paper reports" in answer and quotes[1]["sentence"] in answer
+    same, _ = literature_rag._both_sides("Two. [1] [2]", [{"text": "t", "citations": [q["citation"] for q in quotes]}], body["sides"])
+    assert same == "Two. [1] [2]"
+    # FR9.16: marked retracted, it is kept and listed but answers nothing; the mark can be taken back.
+    url = f"/literature/documents/{up}/retraction"
+    assert client.put(url, headers=h, json={"retracted_on": (NOW + timedelta(days=2)).isoformat(), "note": "Retraction notice"}).status_code == 422
+    marked = client.put(url, headers=h, json={"retracted_on": "2026-01-05", "note": "Retracted by the journal: data could not be verified",
+                                              "source_url": "https://example.org/notice"})
+    assert marked.status_code == 200, marked.text
+    after = ask()
+    assert after["sides"] == [] and up not in {c["document_id"] for c in after["citations"]} and none in {c["document_id"] for c in after["citations"]}
+    listed = {d["document_id"]: d for d in client.get("/literature/documents", headers=h).json()["items"]}
+    assert listed[up]["retracted_on"] == "2026-01-05" and listed[up]["retraction_note"].startswith("Retracted") and listed[none]["retracted_on"] is None
+    client.put(url, headers=h, json={"retracted_on": None, "note": "Marked by mistake: another paper was meant"})
+    assert ask()["sides"]
+    check = client.get("/literature/documents", headers=h).json()["retraction_check"]
+    assert check["papers"] == 60 and check["checked_on"]

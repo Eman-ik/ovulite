@@ -109,6 +109,8 @@ class PredictionOutput(BaseModel):
     experimental: bool = True
     evaluation_note: str = ""
     band_note: str = ""
+    # SRS FR5.24: the rate it was trained on beside the programme's since (app/services/training_rate.py).
+    training_rate: Optional[dict] = None
 
 
 class FormPredictionInputs(BaseModel):
@@ -239,6 +241,7 @@ class ModelPerformanceResponse(BaseModel):
     experimental: Optional[bool] = None
     statement: Optional[str] = None
     band_note: Optional[str] = None
+    training_rate: Optional[dict] = None  # SRS FR5.24
 
     # Honest interpretation, computed rather than asserted.
     discrimination_vs_chance_pct: Optional[float] = None

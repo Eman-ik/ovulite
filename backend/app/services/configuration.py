@@ -78,7 +78,12 @@ def _monitoring():
 
 def _prediction_model():
     """FR5.3 (Phase 4e): the version the deployment names, or the default rule."""
-    return os.getenv("OVULITE_PREDICTION_MODEL") or "the latest complete model artifact"
+    from ml.predict import configured_version
+
+    try:
+        return configured_version() or "the latest complete model artifact"
+    except FileNotFoundError:
+        return os.getenv("OVULITE_PREDICTION_MODEL")
 
 
 def _limits():
@@ -155,11 +160,12 @@ SETTINGS: tuple[Setting, ...] = (
             "app/services/model_monitoring.py MIN_OUTCOMES", lambda: _monitoring().MIN_OUTCOMES,
             note="In each window, for quality control's drift finding (FR8.11)"),
     Setting("Drift thresholds", "FR5.15", "Brier +0.05; ROC-AUC -0.05; 5% input shift (proposed)", RELEASE,
-            "app/services/model_monitoring.py BRIER_DRIFT, AUC_DRIFT",
-            lambda: [_monitoring().BRIER_DRIFT, _monitoring().AUC_DRIFT], note="The input-shift test is not built"),
-    Setting("New outcomes before another retrain request", "FR5.15", "20", NOT_USED, "—",
-            note="Retraining requests are not built"),
-    Setting("Prediction model served", "FR5.3", "The latest complete model artifact", DEPLOYMENT,
+            "app/services/model_monitoring.py BRIER_DRIFT, AUC_DRIFT, SHIFT_LEVEL",
+            lambda: [_monitoring().BRIER_DRIFT, _monitoring().AUC_DRIFT, _monitoring().SHIFT_LEVEL],
+            note="The 5% is divided by the inputs tested"),
+    Setting("New outcomes before another retrain request", "FR5.15", "20", RELEASE,
+            "app/services/model_monitoring.py MIN_NEW_OUTCOMES", lambda: _monitoring().MIN_NEW_OUTCOMES),
+    Setting("Prediction model served", "FR5.3", "The registry's serving version (FR5.23)", DEPLOYMENT,
             "OVULITE_PREDICTION_MODEL (a version folder's name in ml/artifacts/)", _prediction_model,
             note="Unset, the newest complete artifact is served, so a retrained candidate placed there would be "
                  "served unasked: name the approved version (Phase 4e)"),

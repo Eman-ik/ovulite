@@ -85,7 +85,7 @@ NOT_OUTPUTS = {
         "used_marked_at", "used_marked_by_user_id", "transfer", "used_marked_by"},
     "backend/app/models/embryo_ai_assessment.py": {
         "assessment_id", "embryo_id", "model_name", "model_version", "features", "image_sha256", "image_id",
-        "assessed_by_user_id", "assessed_at", "notes", "embryo", "assessed_by", "image"},
+        "assessed_by_user_id", "assessed_at", "notes", "embryo", "assessed_by", "image", "image_metadata", "image_quality"},
     "backend/app/models/anomaly.py": {
         "anomaly_id", "entity_type", "entity_id", "detected_at", "fingerprint", "metric", "period", "status", "run_key",
         "assigned_to_user_id", "acknowledged_by_user_id", "acknowledged_at", "acknowledgement_note",

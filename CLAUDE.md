@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 053 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 054 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -101,6 +101,14 @@ entry to `.claude/launch.json` and use the preview tooling.
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
 
+- **Phase 7g (migration 054, DEC-145).** The served pregnancy model is the registry's (`app/services/model_registry.py`,
+  `model_versions`), not the newest folder; `ml.predict.get_predictor()` swaps in one step. Never approve or serve a
+  version, recalibrate or train without the owner. Monitoring, input shift and retrain requests: `model_monitoring.py`,
+  `retrain_requests.py` (`consider_quietly()` after every outcome). Grading: `image_quality.py` (limits from the 407
+  fitted images; re-run `measure_image_quality` only there, never on the 72 locked), `occlusion.py` (the heatmap),
+  `grader_review.py` (same image, two grades apart, agreement). `morphometrics.prepare()` and `features_of()` must give
+  the recorded measurements. `embryo_description.py` states records only. `literature_sides.py` finds papers that
+  differ; retracted ones are left out (`scripts/check_retractions.py`, by hand).
 - **Phase 7f (migration 053, DEC-144).** Quality control is `ml/qc/detect.py` (observations, three methods, alerts) fed by
   `app/services/qc_data.py` and `lab_qc.observations()`; settings in `ml/qc/config.py` (`load_settings()` reads the
   deployment's). A run under 12 operator months stops (`.devdb` has 11): show no figure then, never 0

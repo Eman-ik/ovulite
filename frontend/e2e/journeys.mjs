@@ -236,7 +236,7 @@ if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
   await setValue(byId("embryo-id"), gradedEmbryo.data?.embryo_id);
   await until(async () => await evaluate(`!${byId("gradeBtn")}.disabled`), 10000);
   const gradingProgress = await progressWhileHeld("*/grade/embryo", () => evaluate(`${byId("gradeBtn")}.click(); true`));
-  check("while the image is graded the page says so (PER-6)", /Measuring the image and grading it/.test(gradingProgress), gradingProgress);
+  check("while the image is graded the page says so (PER-6)", /Uploading the image|Measuring the image and grading it/.test(gradingProgress), gradingProgress);
   const shown = async () => evaluate(`document.querySelector('[data-grader="answer"]')?.dataset.answer ?? ''`);
   await until(async () => (await shown()) !== "" && await evaluate(`!!document.querySelector('[data-grader="comparison"]')`), 30000);
   const form = new FormData();
@@ -258,6 +258,30 @@ if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
       && direct.assessment_id > 0 && direct.embryo_id === null && direct.image_id > 0 && direct.assessed_by === "qa_lab",
     `${keptNote.slice(0, 200)} | ${JSON.stringify(keptRows[0] ?? {}).slice(0, 160)}`);
   await shot("1b_embryologist_grading");
+  // The models (Phase 7g, DEC-145): the upload confirmed, the regions behind the answer, the same file for another embryo.
+  check("the page confirms the image was uploaded and kept (FR6.11)",
+    /Uploaded and kept/.test(await evaluate(`document.querySelector('[data-upload]')?.innerText ?? ''`)));
+  await clickButton("/Show the regions behind the answer/");
+  check("shows the regions behind the answer, from the model that gave it (FR6.7)",
+    await until(async () => /covered in turn|no region is marked/.test(await evaluate(`document.querySelector('[data-grader="heatmap"]')?.innerText ?? ''`)), 60000)
+    && await evaluate(`!!document.querySelector('img[alt="Embryo with the regions behind the answer"]')`),
+    await evaluate(`document.querySelector('[data-grader="heatmap"]')?.innerText ?? document.querySelector('[role="alert"]')?.innerText ?? ''`));
+  await shot("1c_embryologist_heatmap");
+  await clickButton("/Hide the regions behind the answer/");
+  check("and hides them again (FR6.7)", await until(async () => await evaluate(`!document.querySelector('[data-grader="heatmap"]')`), 5000));
+  const twinEmbryo = await api("POST", "/embryos/", { origin: "Brought in", stage: 7, grade: 2, fresh_or_frozen: "Fresh", status: "In Culture" }, lab);
+  await setValue(byId("embryo-id"), twinEmbryo.data?.embryo_id);
+  await setValue(`document.querySelector('select[aria-label="Embryo day"]')`, "7");
+  await setValue(`document.querySelector('select[aria-label="Your grade"]')`, "2");
+  await evaluate(`${byId("gradeBtn")}.click(); true`);
+  const graderWarning = () => evaluate(`document.querySelector('[data-grader="warning"]')?.innerText ?? ''`);
+  check("the same image file for another embryo is warned about, naming the first (FR6.17)",
+    await until(async () => new RegExp(`embryo ${gradedEmbryo.data?.embryo_id}\\b`).test(await graderWarning()), 30000), await graderWarning());
+  const keptDetails = ((await api("GET", `/grade/embryo/${twinEmbryo.data?.embryo_id}/assessments`, undefined, lab)).data?.ai_assessments ?? []).length;
+  check("the details entered with the image are sent and the answer is kept on that embryo (FR6.6)", keptDetails === 1, keptDetails);
+  check("the page says how often the grader and the embryologist agree (FR6.18)",
+    await until(async () => /Agreement in all: \d+ of \d+/.test(await evaluate(`document.querySelector('[data-grader-agreement]')?.innerText ?? ''`)), 15000),
+    (await evaluate(`document.querySelector('[data-grader-agreement]')?.innerText ?? ''`)).slice(0, 160));
   // Outside what the grader can assess (SRS FR6.16): a degenerate embryo gets the server's sentence, never an answer.
   const deadEmbryo = await api("POST", "/embryos/", {"origin": "Brought in",  stage: 7, grade: 4, fresh_or_frozen: "Fresh", status: "In Culture" }, lab);
   await setValue(byId("embryo-id"), deadEmbryo.data?.embryo_id);
@@ -272,6 +296,12 @@ if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
     && (deadAssessments?.ai_assessments ?? [null]).length === 0, (await outsideNote()).slice(0, 200));
   // That refusal was asked for; every other request of the laboratory's screens must still pass.
   for (let i = refused.length - 1; i >= 0; i--) if (/^422 \/grade\/embryo$/.test(refused[i])) refused.splice(i, 1);
+  await open(`/embryos/${gradedEmbryo.data?.embryo_id}`, /Describe this embryo/);
+  await clickButton("/Describe this embryo/");
+  const description = () => evaluate(`document.querySelector('[data-embryo-description]')?.innerText ?? ''`);
+  check("describes the embryo from its records, the AI part labelled and what is missing said (FR6.20)",
+    await until(async () => /The grader answered/.test(await description()), 15000)
+    && /AI grade \(decision support\)/.test(await description()) && /Not recorded for this embryo/.test(await description()), (await description()).slice(0, 300));
 } else {
   notRun.push(`Embryo grading: ${existsSync(GRADE_IMAGE) ? "no grader installed" : "the Rocha images are not unpacked"} here`);
 }
@@ -688,6 +718,16 @@ if (modelInstalled) {
       || (await evaluate(`!!document.querySelector('[data-ai="experimental"]')`)
         && /proposed and not yet agreed/.test(await evaluate(`document.querySelector('[data-ai="band-note"]')?.innerText ?? ''`))),
     await evaluate(`document.querySelector('[data-ai="experimental"]')?.innerText ?? 'no banner'`));
+
+  // FR5.24, FR5.11 (Phase 7g): the rate it was trained on beside the programme's; the result stays until it is cleared.
+  check("the result shows the rate the model was trained on beside the programme's since (FR5.24)",
+    /Trained on \d+ transfers/.test(await evaluate(`document.querySelector('[data-training-rate]')?.innerText ?? ''`)),
+    await evaluate(`document.querySelector('[data-training-rate]')?.innerText ?? ''`));
+  await evaluate(`[...document.querySelectorAll('nav a')].find((a) => /^Embryo transfers$/.test(a.textContent.trim()))?.click(); true`);
+  await until(async () => !/pregnancy-prediction/.test(await path()), 10000);
+  await evaluate("history.back(); true");
+  check("the result is still there after opening another page and coming back (FR5.11)",
+    await waitText(new RegExp(`Stored against ET ${etNumber}`), 20000), await path());
 
   // The estimate that counts (SRS FR5.21, migration 031) is chosen before the transfer: not for this one, 30 days ago.
   const recentRows = "[...([...document.querySelectorAll('section')].find((s) => /Recent Pregnancy Predictions/.test(s.querySelector('h2')?.textContent ?? ''))?.querySelectorAll('tbody tr') ?? [])]";
@@ -1458,6 +1498,39 @@ check("while the papers are searched the page says so (PER-6)", /Searching the p
 check("a dose question is answered from the 60 papers' passages, with the notice that it is not a prescription (FR9.10, FR9.14)",
   doseQuestion.mode === "extractive_retrieval" && doseQuestion.notice && /Searched 60 documents/.test(doseQuestion.text)
   && /\[1\]/.test(doseQuestion.text), JSON.stringify(doseQuestion).slice(0, 300));
+// When the papers point different ways both sides are shown; a retracted paper answers nothing (FR9.15, FR9.16; Phase 7g).
+const paperText = (says) => `The trial recorded sorghum silage feeding in recipients over two seasons and described the housing, the feeding and the heat detection. ${says} ${uniqueEt()}`;
+const paperFor = await api("POST", "/literature/documents", { title: `Journey paper A ${uniqueEt()}`, authors: "A. Author", year: 2018, source_url: "https://example.org/a",
+  source_kind: "peer_reviewed", rights: "Journey only", content: paperText("Sorghum silage feeding increased the pregnancy rate of recipients.") });
+const paperAgainst = await api("POST", "/literature/documents", { title: `Journey paper B ${uniqueEt()}`, authors: "B. Author", year: 2023, source_url: "https://example.org/b",
+  source_kind: "peer_reviewed", rights: "Journey only", content: paperText("Sorghum silage feeding did not affect the pregnancy rate of recipients.") });
+const bothSides = await askLiterature("Does sorghum silage feeding change the pregnancy rate of recipients?");
+const sidesText = () => evaluate(`document.querySelector('[data-literature-sides]')?.innerText ?? ''`);
+check("papers that differ are shown on both sides, each with its year (FR9.15, FR9.16)",
+  paperFor.status === 201 && paperAgainst.status === 201 && /may point different ways/.test(await sidesText())
+  && /increased the pregnancy rate/.test(await sidesText()) && /did not affect/.test(await sidesText()) && /2018/.test(await sidesText()) && /2023/.test(await sidesText()),
+  `${bothSides.mode} | ${(await sidesText()).slice(0, 200)}`);
+await api("PUT", `/literature/documents/${paperFor.data?.document_id}/retraction`, { retracted_on: "2026-01-05", note: "Journey: the journal's retraction notice" });
+const afterRetraction = await askLiterature("Does sorghum silage feeding change the pregnancy rate of recipients?");
+check("a retracted paper is marked on the list and answers nothing (FR9.16)",
+  (await sidesText()) === "" && !new RegExp("Journey paper A").test(afterRetraction.text)
+  && /Retracted 2026-01-05/.test(await evaluate(`document.querySelector('[data-retracted]')?.innerText ?? ''`)), afterRetraction.text.slice(0, 160));
+check("the page says when the collection was last checked for retractions (FR9.16)",
+  /60 papers were last checked for retraction notices on 2026-/.test(await evaluate(`document.querySelector('[data-retraction-check]')?.innerText ?? ''`)));
+// The model's versions, its monitoring and the retrain requests (FR5.14, FR5.15, FR5.23; Phase 7g).
+await open("/ai/model-performance", /Model versions/);
+const registryText = () => evaluate(`document.querySelector('[data-model-registry]')?.innerText ?? ''`);
+check("the model versions are listed with their evaluation and the one that serves (FR5.23)",
+  !modelInstalled || await until(async () => /serving/i.test(await registryText()) && /v\d{8}_\d{6}/.test(await registryText()), 15000), (await registryText()).slice(0, 200));
+check("monitoring shows its outcomes, or that there are none yet, and never a figure from too few (FR5.14)",
+  await until(async () => /No estimate that counts has an outcome yet|Not yet enough outcomes|Brier score/.test(
+    await evaluate(`document.querySelector('[data-monitoring]')?.innerText ?? ''`)), 15000),
+  (await evaluate(`document.querySelector('[data-monitoring]')?.innerText ?? ''`)).slice(0, 200));
+check("the retrain requests are listed, and a researcher is offered no action on them (FR5.15)",
+  /No request has been made|new outcomes/.test(await evaluate(`document.querySelector('[data-retrain-requests]')?.innerText ?? ''`))
+  && !(await evaluate(`[...document.querySelectorAll('[data-retrain-requests] button, [data-model-registry] td button')].length`)),
+  await evaluate(`JSON.stringify([document.querySelector('[data-retrain-requests]')?.innerText, [...document.querySelectorAll('[data-retrain-requests] button, [data-model-registry] td button')].map((b) => b.textContent)])`));
+await shot("5b_researcher_models");
 await open("/analytics", /Transfer Funnel/);
 check("reads the analytics", /Transfer Funnel/.test(await text()));
 // Phase 7e (SRS FR7.13, FR7.14, FR7.25, FR7.27; DEC-143): comparisons that say what they cannot support.

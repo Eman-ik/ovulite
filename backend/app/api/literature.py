@@ -1,6 +1,7 @@
 import logging
 import hashlib
-from typing import Literal
+from datetime import date
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
@@ -29,6 +30,14 @@ class DocumentInput(BaseModel):
     content: str = Field(min_length=100, max_length=200000)
 
 
+class Retraction(BaseModel):
+    """SRS FR9.16: the date and the notice; a null date takes a wrong mark back, with the reason in the note."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    retracted_on: Optional[date] = None
+    note: str = Field(min_length=5, max_length=2000)
+    source_url: Optional[HttpUrl] = None
+
+
 class Question(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     question: str = Field(min_length=3, max_length=2000)
@@ -43,8 +52,9 @@ def organization(user: User) -> int:
 @router.get("/documents")
 def documents(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     rows = db.query(LiteratureDocument).filter_by(organization_id=organization(user)).order_by(LiteratureDocument.document_id.desc()).all()
-    return {"total": len(rows), "target": 50, "items": [
-        {key: getattr(row, key) for key in ("document_id", "title", "authors", "year", "source_url", "source_kind", "rights", "created_by", "created_at")}
+    from app.services.literature_seed import retraction_check
+    return {"total": len(rows), "target": 50, "retraction_check": retraction_check(), "items": [
+        {key: getattr(row, key) for key in ("document_id", "retracted_on", "retraction_note", "retraction_source", "title", "authors", "year", "source_url", "source_kind", "rights", "created_by", "created_at")}
         for row in rows]}
 
 
@@ -67,9 +77,26 @@ def add_document(payload: DocumentInput, db: Session = Depends(get_db),
     return {"document_id": row.document_id, "title": row.title}
 
 
+@router.put("/documents/{document_id}/retraction")
+def mark_retraction(document_id: int, payload: Retraction, db: Session = Depends(get_db),
+                    user: User = Depends(require_role("admin", "organization_admin", "embryologist"))):
+    """SRS FR9.16: mark a paper retracted (with its notice), so it answers nothing, or take a wrong mark back. Audited."""
+    row = db.query(LiteratureDocument).filter_by(organization_id=organization(user), document_id=document_id).first()
+    if row is None:
+        raise HTTPException(404, "Document not found")
+    if payload.retracted_on is not None and payload.retracted_on > date.today():
+        raise HTTPException(422, "The retraction date is in the future.")
+    row.retracted_on, row.retraction_note = payload.retracted_on, payload.note
+    row.retraction_source = str(payload.source_url)[:2000] if payload.source_url else None
+    db.commit()
+    return {"document_id": row.document_id, "retracted_on": row.retracted_on, "retraction_note": row.retraction_note}
+
+
 @router.post("/query")
 def query(payload: Question, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    rows = db.query(LiteratureDocument).filter_by(organization_id=organization(user)).all()
+    # SRS FR9.16: a retracted paper answers nothing; it stays on the list, marked.
+    rows = db.query(LiteratureDocument).filter_by(organization_id=organization(user)).filter(
+        LiteratureDocument.retracted_on.is_(None)).all()
     try:
         return answer_question(db, payload.question, rows)
     except ValueError:

@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Microscope, Sparkles, Upload } from "lucide-react";
 import Working from "@/components/common/Working";
+import { useControlledList } from "@/lib/resources";
+import { GraderAgreement } from "./GraderAgreement";
 
 /**
  * Embryo grading, option A (DEC-107 step 14): a blastocyst image in, "poor" (grade 3) or "usable" (grade 1 or 2) out.
@@ -73,7 +75,14 @@ interface GradeAnswer {
   image_sha256: string | null;
   assessed_by: string | null;
   assessed_at: string | null;
+  /** SRS FR6.15, FR6.17, FR6.18 (Phase 7g). */
+  low_confidence_reasons?: string[];
+  warnings?: string[];
+  review_flag_id?: number | null;
+  image_metadata?: Record<string, string | number>;
 }
+
+interface Heatmap { heatmap_image_base64: string; note: string; strongest: number }
 
 interface AIAssessment {
   assessment_id: number;
@@ -149,10 +158,25 @@ export default function GradingPage() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   // SRS FR6.16: an embryo recorded as degenerate or not a blastocyst gets no answer, only the server's sentence.
   const [outside, setOutside] = useState<string | null>(null);
+  // SRS FR6.15: an image too blurred, dark or wrongly magnified is refused with the reason, and nothing is kept.
+  const [refusedImage, setRefusedImage] = useState<string | null>(null);
+  // SRS FR6.6: optional details of the image. SRS FR6.11: how much of it is sent. SRS FR6.7: the heatmap, on or off.
+  const [meta, setMeta] = useState<Record<string, string>>({});
+  const [uploaded, setUploaded] = useState<number | null>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [heatmap, setHeatmap] = useState<Heatmap | null>(null);
+  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [heatmapBusy, setHeatmapBusy] = useState(false);
+  const [graded, setGraded] = useState(0);
+  const media = useControlledList("culture_medium");
 
   const handleFile = useCallback((file: File) => {
     setResult(null);
     setOutside(null);
+    setRefusedImage(null);
+    setHeatmap(null);
+    setShowHeatmap(false);
+    setUploaded(null);
     setError(null);
     setUnavailable(null);
     setComparison(null);
@@ -182,6 +206,10 @@ export default function GradingPage() {
     setError(null);
     setUnavailable(null);
     setOutside(null);
+    setRefusedImage(null);
+    setHeatmap(null);
+    setShowHeatmap(false);
+    setUploaded(0);
     setResult(null);
     setComparison(null);
     setSavedNotice(null);
@@ -189,10 +217,16 @@ export default function GradingPage() {
     form.append("image", imageFile);
     // Named first, so an embryo outside what the grader can assess is refused before the image is measured.
     if (embryoId.trim()) form.append("embryo_id", embryoId.trim());
+    for (const [key, value] of Object.entries(meta)) if (value.trim()) form.append(key, value.trim());
     try {
       // SRS FR6.9: the server keeps every answer, with the model's version, the image, who asked and when; with an
       // embryo named, beside the embryologist's grade, which is never written. One request: the image is graded once.
-      const { data } = await api.post<GradeAnswer>("/grade/embryo", form, { headers: { "Content-Type": "multipart/form-data" } });
+      const { data } = await api.post<GradeAnswer>("/grade/embryo", form, {
+        headers: { "Content-Type": "multipart/form-data" },
+        onUploadProgress: (e) => setUploaded(e.total ? Math.round((e.loaded / e.total) * 100) : 100),
+      });
+      setUploaded(100);
+      setGraded((n) => n + 1);
       setResult(data);
       const when = data.assessed_at ? new Date(data.assessed_at).toLocaleString() : "an unrecorded time";
       setSavedNotice(`Kept as assessment #${data.assessment_id}${data.embryo_id ? ` on embryo ${data.embryo_id}` : " (no embryo named)"}: `
@@ -203,7 +237,8 @@ export default function GradingPage() {
       }
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: { code?: string; message?: string } } } })?.response?.data?.detail;
-      if (detail && typeof detail === "object" && detail.code === "outside_model") setOutside(detail.message ?? "Outside what the model can assess.");
+      if (detail && typeof detail === "object" && detail.code === "image_refused") setRefusedImage(detail.message ?? "This image cannot be graded.");
+      else if (detail && typeof detail === "object" && detail.code === "outside_model") setOutside(detail.message ?? "Outside what the model can assess.");
       else if (apiErrorStatus(err) === 503) setUnavailable(apiErrorDetail(err) || "The grader is not available here.");
       else setError(apiErrorDetail(err) || "Grading failed. Please try again.");
     } finally {
@@ -211,7 +246,35 @@ export default function GradingPage() {
     }
   };
 
+  // SRS FR6.7: the regions behind the kept answer, from the model that gave it; asked for once, then switched on and off.
+  const toggleHeatmap = async () => {
+    if (heatmap) {
+      setShowHeatmap((on) => !on);
+      return;
+    }
+    if (!imageFile || !result?.assessment_id) return;
+    setHeatmapBusy(true);
+    setError(null);
+    const form = new FormData();
+    form.append("image", imageFile);
+    form.append("assessment_id", String(result.assessment_id));
+    try {
+      const { data } = await api.post<Heatmap>("/grade/embryo/heatmap", form, { headers: { "Content-Type": "multipart/form-data" } });
+      setHeatmap(data);
+      setShowHeatmap(true);
+    } catch (err: unknown) {
+      setError(apiErrorDetail(err) || "The heatmap could not be made.");
+    } finally {
+      setHeatmapBusy(false);
+    }
+  };
+
   const reset = () => {
+    setRefusedImage(null);
+    setHeatmap(null);
+    setShowHeatmap(false);
+    setUploaded(null);
+    setMeta({});
     setImageFile(null);
     setImagePreview(null);
     setResult(null);
@@ -266,8 +329,14 @@ export default function GradingPage() {
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
                 {imagePreview ? (
                   <div className="space-y-3">
-                    <img src={imagePreview} alt="Embryo" className="mx-auto max-h-64 rounded-lg shadow-md" />
-                    <p className="text-sm text-muted-foreground">{imageFile?.name} ({((imageFile?.size ?? 0) / 1024).toFixed(1)} KB)</p>
+                    <img src={showHeatmap && heatmap ? `data:image/jpeg;base64,${heatmap.heatmap_image_base64}` : imagePreview}
+                      alt={showHeatmap && heatmap ? "Embryo with the regions behind the answer" : "Embryo"} className="mx-auto max-h-64 rounded-lg shadow-md"
+                      onLoad={(e) => { if (!showHeatmap) setSize({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight }); }} />
+                    {/* SRS FR6.11: the chosen image, then that it was received. */}
+                    <p className="text-sm text-[#3F4758]" data-upload={result ? "received" : loading ? "sending" : "ready"}>
+                      {imageFile?.name} ({((imageFile?.size ?? 0) / 1024).toFixed(1)} KB{size ? `, ${size.width} by ${size.height} pixels` : ""}).{" "}
+                      {result ? "Uploaded and kept." : loading ? `Uploading: ${uploaded ?? 0}%` : "Ready to grade."}
+                    </p>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -283,13 +352,28 @@ export default function GradingPage() {
             <CardHeader>
               <CardTitle className="text-lg">Keep it on the record</CardTitle>
               <CardDescription>
-                Give an embryo's ID to keep the answer beside that embryo's own grade. Without one, the answer is shown
-                but not kept. It never changes the embryologist's grade.
+                Give an embryo's ID to keep the answer beside that embryo's own grade. Every answer is kept with its image;
+                without an ID it belongs to no embryo. It never changes the embryologist's grade.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               <Label htmlFor="embryo-id">Embryo ID</Label>
               <Input id="embryo-id" inputMode="numeric" placeholder="Optional" value={embryoId} onChange={(e) => setEmbryoId(e.target.value)} />
+              {/* SRS FR6.6: optional details kept with the image. Nothing is chosen in advance. */}
+              <div className="grid grid-cols-2 gap-2 pt-2" data-grader="metadata">
+                {([["embryo_day", "Embryo day", ["6", "7", "8"]], ["stage", "Stage (IETS)", ["5", "6", "7", "8", "9", "4", "3", "2", "1"]], ["manual_grade", "Your grade", ["1", "2", "3", "4"]]] as [string, string, string[]][]).map(([key, label, options]) => (
+                  <label key={key} className="text-xs text-[#3F4758]">{label}
+                    <select aria-label={label} value={meta[key] ?? ""} onChange={(e) => setMeta({ ...meta, [key]: e.target.value })} className="mt-1 block h-9 w-full rounded-lg border border-[var(--border)] bg-white px-2 text-sm">
+                      <option value="">Not given</option>{options.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select></label>
+                ))}
+                <label className="text-xs text-[#3F4758]">Culture medium
+                  <select aria-label="Culture medium" value={meta.culture_medium ?? ""} onChange={(e) => setMeta({ ...meta, culture_medium: e.target.value })} className="mt-1 block h-9 w-full rounded-lg border border-[var(--border)] bg-white px-2 text-sm">
+                    <option value="">Not given</option>{(media.data ?? []).map((m) => <option key={m.item_id} value={m.name}>{m.name}</option>)}
+                  </select></label>
+                <label className="col-span-2 text-xs text-[#3F4758]">Donor breed
+                  <Input aria-label="Donor breed" maxLength={80} placeholder="Optional" value={meta.donor_breed ?? ""} onChange={(e) => setMeta({ ...meta, donor_breed: e.target.value })} /></label>
+              </div>
             </CardContent>
           </Card>
 
@@ -299,11 +383,18 @@ export default function GradingPage() {
             </Button>
             <Button variant="outline" onClick={reset}>Reset</Button>
           </div>
-          {loading && <Working label="Measuring the image and grading it…" />}
+          {loading && <Working label={uploaded != null && uploaded < 100 ? `Uploading the image: ${uploaded}%` : "Measuring the image and grading it…"} />}
+          {heatmapBusy && <Working label="Covering each part of the embryo and asking the grader again…" />}
           {error && <div role="alert" className="rounded-md border border-[#9d3730]/30 bg-[#9d3730]/10 p-3 text-sm text-[#9d3730]">{error}</div>}
         </div>
 
         <div className="space-y-4">
+          {refusedImage && (
+            <div role="status" data-grader="refused" className="rounded-lg border-2 border-[#7a5a12]/50 bg-[#f8f1e3] p-4 text-[#7a5a12]">
+              <p className="text-lg font-semibold">This image cannot be graded</p>
+              <p className="mt-1 text-sm">{refusedImage}</p>
+            </div>
+          )}
           {outside && (
             <div role="status" data-grader="outside" className="rounded-lg border-2 border-[#7a5a12]/50 bg-[#f8f1e3] p-4 text-[#7a5a12]">
               <p className="text-lg font-semibold">Outside what the model can assess</p>
@@ -330,6 +421,13 @@ export default function GradingPage() {
                       : `How often answers below this line are right was not measured: the test measured it below ${result.evaluation.low_confidence_measured_below != null ? pct(result.evaluation.low_confidence_measured_below) : "the model's own line"} only.`}
                   </p>
                 )}
+                {(result.low_confidence_reasons ?? []).map((r) => <p key={r} role="note" data-grader="image-doubtful" className="rounded-lg border border-[#7a5a12]/40 bg-[#fbf3e0] p-3 text-sm text-[#5c440d]">Low confidence. {r}</p>)}
+                {(result.warnings ?? []).map((w) => <p key={w} role="note" data-grader="warning" className="rounded-lg border border-[#7a5a12]/40 bg-[#fbf3e0] p-3 text-sm text-[#5c440d]">{w}</p>)}
+                {result.review_flag_id != null && <p role="note" data-grader="flagged" className="rounded-lg border border-[#7a5a12]/40 bg-[#fbf3e0] p-3 text-sm text-[#5c440d]">The two grades differ, or may differ, by two: the embryo is flagged for review.</p>}
+                <div className="space-y-1">
+                  <Button variant="outline" size="sm" aria-pressed={showHeatmap} disabled={heatmapBusy || !imageFile} onClick={() => void toggleHeatmap()}>{showHeatmap ? "Hide the regions behind the answer" : "Show the regions behind the answer"}</Button>
+                  {showHeatmap && heatmap && <p data-grader="heatmap" className="text-xs text-[#3F4758]">{heatmap.note}</p>}
+                </div>
                 <div className="space-y-2">
                   {result.probabilities.map((p) => (
                     <div key={p.answer} className="space-y-1">
@@ -404,6 +502,7 @@ export default function GradingPage() {
           )}
         </div>
       </div>
+      <GraderAgreement reloadKey={graded} />
     </div>
   );
 }

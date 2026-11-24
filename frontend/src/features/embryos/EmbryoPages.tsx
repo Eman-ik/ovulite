@@ -15,6 +15,7 @@ import type { Embryo, EmbryoTimeline, ETTransferDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { embryoColumns } from "./embryoColumns";
 import { EmbryoBankSummary } from "./EmbryoBankPage";
+import { EmbryoDescription } from "./EmbryoDescription";
 import { EmbryoRelease } from "./EmbryoRelease";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
@@ -175,6 +176,7 @@ export function EmbryoDetailPage() {
       </div>
       {(e.fresh_or_frozen === "Frozen" || e.storage_location_id) && <EmbryoBankSummary embryoId={e.embryo_id} canOpenBank />}
       <EmbryoRelease embryo={e} canWrite={labWrite} onSaved={embryo.reload} />
+      <EmbryoDescription embryoId={e.embryo_id} />
       <Panel title="Transfer" description="The transfer that used this embryo, when one is linked.">
         {t ? (
           <DetailList
