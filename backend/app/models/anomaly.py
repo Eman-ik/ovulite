@@ -39,6 +39,7 @@ class Anomaly(OrganizationScopedMixin, Base):
     period: Mapped[Optional[str]] = mapped_column(String(50))
     status: Mapped[str] = mapped_column(String(15), nullable=False, default="Acknowledged",
                                         server_default="Acknowledged")
+    run_key: Mapped[Optional[str]] = mapped_column(String(20))  # the run that found it (FR8.7, migration 053)
     snapshot: Mapped[Optional[Any]] = mapped_column(JSON)  # the alert as the run reported it
     assigned_to_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id"))
     acknowledged_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id"), nullable=False)

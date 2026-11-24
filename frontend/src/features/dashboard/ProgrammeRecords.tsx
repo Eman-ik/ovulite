@@ -40,7 +40,7 @@ export default function ProgrammeRecords({ showQc, showChecksDue }: { showQc: bo
   const ops = useApiQuery<DashboardOperationsResponse>(showChecksDue ? `dashboard/operations:${farm ?? ""}` : null, (signal) =>
     api.get<DashboardOperationsResponse>("/dashboard/operations", { params: { farm_location: farm }, signal }).then((r) => r.data)
   );
-  const qc = useApiQuery<{ total_alerts: number }>(showQc ? "qc/summary" : null, (signal) => api.get("/qc/summary", { signal }).then((r) => r.data));
+  const qc = useApiQuery<{ total_alerts: number; status?: string }>(showQc ? "qc/summary" : null, (signal) => api.get("/qc/summary", { signal }).then((r) => r.data));
 
   const k = charts.data?.kpis;
   const tLoading = charts.loading && !charts.data;
@@ -108,7 +108,7 @@ export default function ProgrammeRecords({ showQc, showChecksDue }: { showQc: bo
             to="/pregnancy?status=due"
           />
         )}
-        {showQc && <MetricCard label="QC alerts" value={qc.data?.total_alerts} loading={qc.loading} icon={ShieldAlert} detail="Lab quality-control flags" to="/quality" />}
+        {showQc && <MetricCard label="QC alerts" value={qc.data?.status === "stopped" ? null : qc.data?.total_alerts} loading={qc.loading} icon={ShieldAlert} detail={qc.data?.status === "stopped" ? "Quality control stopped: too little data" : "Quality-control findings"} to="/quality" />}
       </div>
       {charts.error && <p className="mt-2 text-sm text-[#9d3730]">Transfer counts could not be loaded: {charts.error}</p>}
     </section>

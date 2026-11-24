@@ -421,10 +421,7 @@ def test_fr8_13_a_group_with_too_few_cases_is_listed_never_flagged(client, auth_
     listed = {g["name"]: g["cases"] for g in summary["too_few_cases"]["technicians"]}
     assert summary["too_few_cases"]["minimum"] == 10
     assert listed.get(few.name) == 3 and many.name not in listed  # SRS AT-50
-    techs = _ok(client.get("/qc/technicians", headers=auth_headers), 200)
-    names = {t["technician_name"] for t in techs["technicians"]}
-    assert few.name not in names and many.name in names
-    assert few.name in {g["name"] for g in techs["too_few_cases"]}
+    assert summary["technicians_analyzed"] == 1  # the many, assessed; the few are not (Phase 7f: no unadjusted list)
     alerts = _ok(client.get("/qc/anomalies", headers=auth_headers), 200)["alerts"]
     assert not [a for a in alerts if few.name in str(a)]  # never flagged
 

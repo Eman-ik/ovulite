@@ -95,7 +95,7 @@ export const useDonorSummary = (donorId: number | null) =>
   useRecord<DonorSummary>(donorId ? `donor-summary:${donorId}` : null, donorId ? `/lab/donors/${donorId}/summary` : null);
 
 /** SRS FR2.12 (migration 045): an entry of a controlled list. */
-export interface ListItem { item_id: number; list_name: string; name: string; active: boolean }
+export interface ListItem { item_id: number; list_name: string; name: string; active: boolean; merged_into_id?: number | null; merged_reason?: string | null }
 export type ListName = "culture_medium" | "semen_supplier";
 
 /** The active entries of a controlled list, for a form's choices; the server refuses a value not on it. */

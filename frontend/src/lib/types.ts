@@ -81,6 +81,10 @@ export interface Recipient {
 }
 
 export interface Technician {
+  version?: number;
+  /** SRS FR8.16: the record this one's work is counted with (an operator renamed). */
+  same_person_as_id?: number | null;
+  same_person_reason?: string | null;
   technician_id: number;
   name: string;
   role: string | null;

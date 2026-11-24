@@ -265,7 +265,8 @@ def export(
     given = {"farm": farm, "client_id": client_id, "donor_id": donor_id, "sire_id": sire_id,
              "technician_id": technician_id, "status": status_filter, "result": result}
     filters = report_datasets.check_filters(spec, {k: v for k, v in given.items() if v not in (None, "")})
-    rows, notes = spec.build(db, current_user.organization_id, date_from, date_to, filters)
+    reader = {"user": current_user} if spec.for_user else {}
+    rows, notes = spec.build(db, current_user.organization_id, date_from, date_to, filters, **reader)
     applied = report_datasets.filters_text(spec, date_from, date_to, filters)
     if chosen is not None:
         notes = [f"Template: {chosen.title}", *notes]

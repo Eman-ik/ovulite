@@ -86,7 +86,7 @@ function transferIssues(rows: ETTransferDetail[]): Issue[] {
   return out;
 }
 
-interface QcAlert { alert_type: string; entity_type: string; entity_id: string; severity: string; metric: string; description: string }
+interface QcAlert { period: string | null; alert_type: string; entity_type: string; entity_id: string; severity: string; metric: string; description: string }
 
 export default function QualityIssuesPage() {
   const { user } = useAuth();
@@ -113,7 +113,7 @@ export default function QualityIssuesPage() {
       if (looksLikeDate(d.tag_id))
         out.push({ key: `dtag-${d.donor_id}`, severity: "low", kind: "Ambiguous ID", record: `Donor ${d.tag_id}`, href: paths.donor(d.donor_id), detail: "The tag looks like a date; it may have been reformatted by a spreadsheet. Kept as recorded." });
     for (const a of qc.data?.alerts ?? [])
-      out.push({ key: `qc-${a.alert_type}-${a.entity_id}-${a.metric}`, severity: a.severity === "critical" ? "high" : a.severity === "warning" ? "medium" : "low", kind: "Anomalous lab trend", record: `${a.entity_type} ${a.entity_id}`, href: null, detail: a.description });
+      out.push({ key: `qc-${a.entity_id}-${a.metric}-${a.period}`, severity: a.severity === "critical" ? "high" : a.severity === "warning" ? "medium" : "low", kind: "Anomalous lab trend", record: `${a.entity_type} ${a.entity_id}`, href: null, detail: a.description });
     return out;
   }, [transfers.data, recipients.data, donors.data, qc.data]);
 

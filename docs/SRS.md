@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.16 |
-| **Date** | 23 November 2026 |
+| **Version** | 2.17 |
+| **Date** | 24 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -36,6 +36,7 @@
 | **2.14** | **21 November 2026** | Phase 4b (DEC-131): Appendix F's import file limits are used (20 MB and 20,000 rows, changed by a release), and Appendix F gains the image archive limit (250 MB as uploaded and 1 GB expanded, each image within the image upload limit; proposed) for SEC-8. |
 | **2.15** | **22 November 2026** | Phase 4c to 4e (DEC-132): Appendix F gains "Prediction model served" (FR5.3: the latest complete model artifact unless a deployment setting names the approved version), and the grading low-confidence threshold becomes a deployment setting (FR6.4; the installed two-answer grader keeps 0.60 from its own test). No requirement's wording changes |
 | **2.16** | **23 November 2026** | Phase 7a (DEC-138): Appendix F's synchrony margin (1 day, FR4.16) is used, changed by a release |
+| **2.17** | **24 November 2026** | Phase 7f (DEC-144): Appendix F names quality control's baseline period and known seasons (FR8.15, deployment settings), and the monitoring windows, the minimum outcomes and the drift thresholds are in use (FR8.11, FR5.14). No requirement changes. |
 
 ---
 
@@ -1778,9 +1779,9 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | Likelihood-band thresholds | 30% and 60% (*proposed*, OI-7) | FR5.4 | A release |
 | High-uncertainty interval width | 30 percentage points | FR5.8 | Not used yet |
 | Missing key inputs before refusing a prediction | 2 of CL size, embryo stage, fresh or frozen, protocol, heat day (*proposed*) | FR5.22 | A release |
-| Monitoring window / baseline window | 30 days / 180 days | FR5.14 | Not used yet |
-| Minimum outcomes for monitoring figures | 20 | FR5.14 | Not used yet |
-| Drift thresholds | Brier score +0.05; ROC-AUC −0.05; input-shift test at the 5% level (*proposed*) | FR5.15 | Not used yet |
+| Monitoring window / baseline window | 30 days / 180 days | FR5.14 | A release |
+| Minimum outcomes for monitoring figures | 20 | FR5.14 | A release |
+| Drift thresholds | Brier score +0.05; ROC-AUC −0.05; input-shift test at the 5% level (*proposed*) | FR5.15 | A release |
 | New outcomes before another retrain request | 20 | FR5.15 | Not used yet |
 | Prediction model served | The latest complete model artifact | FR5.3 | A deployment setting |
 | Grading low-confidence threshold | 0.45 (the installed two-answer grader uses 0.60 from its own test, DEC-112) | FR6.4 | A deployment setting |
@@ -1797,6 +1798,8 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | Trend period incomplete while its outcomes may still arrive | A transfer from the last 60 days with no result (the first-check window); an IVF batch from the last 7 days not counted yet (fixed; changed only by a release) | FR7.22 | A release |
 | Hold on a recipient recorded pregnant with no calving or loss | 300 days after the transfer (fixed; changed only by a release until the vet team confirms it, OI-21) | FR4.15 | A release |
 | QC minimum observations for a run | 12 operator-period observations | FR8.8 | A release |
+| QC baseline period | Every month on record | FR8.15 | A deployment setting |
+| QC known seasons | None declared | FR8.15 | A deployment setting |
 | QC minimum cases per operator, batch or lot | 10 (*proposed*) | FR8.13 | A release |
 | QC method settings (anomaly-detection contamination, EWMA weight, CUSUM limits, z-score threshold) | Documented with the QC configuration and recorded with each run | FR8.2 | A release |
 | Literature generation time limit | 120 seconds | FR9.17 | A deployment setting |

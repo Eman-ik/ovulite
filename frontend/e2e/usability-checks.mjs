@@ -29,7 +29,7 @@ for (const file of files) {
     if (/usability-ok:/.test(near(1))) return;
 
     // USE-11: removing, deactivating, voiding, discarding, approving or running QC asks first.
-    if (/api\.delete\(|\/qc\/run|\/approve`|\/reject`/.test(line) && !/^\s*\/\//.test(raw)
+    if (/api\.delete\(|\/qc\/run(?!s)|\/approve`|\/reject`/.test(line) && !/^\s*\/\//.test(raw)
         && !/confirmAction\(|confirmOrStop\(|window\.confirm\(|window\.prompt\(/.test(near(8))) {
       add("USE-11", file, i + 1, raw);
     }

@@ -63,6 +63,19 @@ def _qc():
     return config
 
 
+def _qc_settings(read):
+    """A deployment's quality-control setting, or why it cannot be read (the run stops with the same words)."""
+    try:
+        return read(_qc().load_settings())
+    except _qc().SettingsError as error:
+        return str(error)
+
+
+def _monitoring():
+    from app.services import model_monitoring
+    return model_monitoring
+
+
 def _prediction_model():
     """FR5.3 (Phase 4e): the version the deployment names, or the default rule."""
     return os.getenv("OVULITE_PREDICTION_MODEL") or "the latest complete model artifact"
@@ -134,12 +147,16 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("Missing key inputs before refusing a prediction", "FR5.22", "2 of 5 (proposed)", RELEASE,
             "app/services/prediction_inputs.py MAX_MISSING_KEY_INPUTS",
             lambda: __import__("app.services.prediction_inputs", fromlist=["x"]).MAX_MISSING_KEY_INPUTS),
-    Setting("Monitoring window / baseline window", "FR5.14", "30 days / 180 days", NOT_USED, "—",
-            note="Model monitoring is PLAN 6.1, not built"),
-    Setting("Minimum outcomes for monitoring figures", "FR5.14", "20", NOT_USED, "—",
-            note="Model monitoring is PLAN 6.1, not built"),
-    Setting("Drift thresholds", "FR5.15", "Brier +0.05; ROC-AUC -0.05; 5% input shift (proposed)", NOT_USED, "—",
-            note="Model monitoring is PLAN 6.1, not built"),
+    Setting("Monitoring window / baseline window", "FR5.14", "30 days / 180 days", RELEASE,
+            "app/services/model_monitoring.py RECENT_DAYS, BASELINE_DAYS",
+            lambda: [_monitoring().RECENT_DAYS, _monitoring().BASELINE_DAYS],
+            note="Used by quality control's drift finding (FR8.11)"),
+    Setting("Minimum outcomes for monitoring figures", "FR5.14", "20", RELEASE,
+            "app/services/model_monitoring.py MIN_OUTCOMES", lambda: _monitoring().MIN_OUTCOMES,
+            note="In each window, for quality control's drift finding (FR8.11)"),
+    Setting("Drift thresholds", "FR5.15", "Brier +0.05; ROC-AUC -0.05; 5% input shift (proposed)", RELEASE,
+            "app/services/model_monitoring.py BRIER_DRIFT, AUC_DRIFT",
+            lambda: [_monitoring().BRIER_DRIFT, _monitoring().AUC_DRIFT], note="The input-shift test is not built"),
     Setting("New outcomes before another retrain request", "FR5.15", "20", NOT_USED, "—",
             note="Retraining requests are not built"),
     Setting("Prediction model served", "FR5.3", "The latest complete model artifact", DEPLOYMENT,
@@ -185,8 +202,14 @@ SETTINGS: tuple[Setting, ...] = (
             "app/services/recipient_availability.py GESTATION_HOLD_DAYS",
             lambda: __import__("app.services.recipient_availability", fromlist=["x"]).GESTATION_HOLD_DAYS),
     Setting("QC minimum observations for a run", "FR8.8", "12 operator-period observations", RELEASE,
-            "ml/qc/config.py MIN_CHART_PERIODS", lambda: _qc().MIN_CHART_PERIODS,
-            note="The control charts need 8 periods; the SRS's 12 operator-period observations is not applied as such"),
+            "ml/qc/config.py MIN_OBSERVATIONS", lambda: _qc().MIN_OBSERVATIONS,
+            note="An operator's month with at least the minimum cases; with fewer of them a run stops and says so"),
+    Setting("QC baseline period", "FR8.15", "every month on record", DEPLOYMENT,
+            "OVULITE_QC_BASELINE_FROM, OVULITE_QC_BASELINE_TO (ml/qc/config.py)",
+            lambda: _qc_settings(lambda s: s.baseline_text())),
+    Setting("QC known seasons", "FR8.15", "none declared", DEPLOYMENT, "OVULITE_QC_SEASONS (ml/qc/config.py)",
+            lambda: _qc_settings(lambda s: s.seasons_text()),
+            note="A known season is compared with its own baseline once that holds it in 2 different years"),
     Setting("QC minimum cases per operator, batch or lot", "FR8.13", "10 (proposed)", RELEASE,
             "ml/qc/config.py MIN_GROUP_CASES", lambda: _qc().MIN_GROUP_CASES,
             note="Technicians, protocols and technicians' months; smaller ones are listed as too few cases (Phase 4e)"),
@@ -194,8 +217,9 @@ SETTINGS: tuple[Setting, ...] = (
             "FR8.2", "documented with the QC configuration", RELEASE, "ml/qc/config.py",
             lambda: {"contamination": _qc().IFOREST_CONTAMINATION, "ewma_weight": _qc().EWMA_LAMBDA,
                      "ewma_sigma": _qc().EWMA_SIGMA_MULTIPLIER, "cusum_k": _qc().CUSUM_ALLOWANCE,
-                     "cusum_h": _qc().CUSUM_THRESHOLD},
-            note="No z-score threshold is used"),
+                     "cusum_h": _qc().CUSUM_THRESHOLD, "robust_z": _qc().ROBUST_Z_THRESHOLD,
+                     "critical_from_methods": _qc().CRITICAL_METHODS},
+            note="Every run keeps the settings it used (qc_runs)"),
     Setting("Literature generation time limit", "FR9.17", "120 seconds", DEPLOYMENT,
             "LITERATURE_GENERATION_TIMEOUT_SECONDS (app/services/literature_rag.py)",
             lambda: __import__("app.services.literature_rag", fromlist=["x"])._timeout()),

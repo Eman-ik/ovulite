@@ -4,9 +4,10 @@ import { useState, useEffect, useCallback } from "react";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
-import { QcAlertState, type AlertState, type StaffMember } from "./QcAlertState";
+import type { StaffMember } from "./QcAlertState";
+import { Panel } from "@/components/common/Panel";
+import Working from "@/components/common/Working";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -14,47 +15,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Shield,
-  AlertTriangle,
-  AlertCircle,
-  Info,
-  Activity,
-  Users,
-  RefreshCw,
-  Loader2,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-} from "lucide-react";
+import { AlertCircle, AlertTriangle, Activity, RefreshCw, Loader2 } from "lucide-react";
+import { TechnicianFairUse } from "@/features/analytics/FairComparisons";
+import { QcAlertsTable, type QCAlert } from "./QcAlertsTable";
+import { QcRunsPanel, RunSettings } from "./QcRunsPanel";
 
 /* ─── Types ─────────────────────────────────────────────── */
-
-interface QCAlert extends AlertState {
-  alert_type: string;
-  entity_type: string;
-  entity_id: string;
-  severity: string;
-  metric: string;
-  metric_value: number | null;
-  baseline_value: number | null;
-  description: string;
-  period: string | null;
-  timestamp: string | null;
-}
 
 interface QCSummary {
   total_records: number;
   total_batches: number;
-  anomalous_batches: number;
+  /** Null for a reader who does not see operators' figures (SRS FR7.27). */
+  anomalous_batches: number | null;
   anomaly_rate: number | null;
   chart_alerts: number;
   total_alerts: number;
@@ -70,21 +42,26 @@ interface QCSummary {
     technicians: FewCases[];
     protocols: FewCases[];
     technician_months: FewCases[];
+    laboratory_operator_months?: FewCases[];
+    media_months?: FewCases[];
   } | null;
+  /** The run itself (SRS FR8.2, FR8.7, FR8.8) and what it was measured against (FR8.15, FR8.17, FR8.11). */
+  status?: "complete" | "stopped";
+  reason?: string | null;
+  run_key?: string | null;
+  observations?: number;
+  observations_required?: number;
+  critical_alerts?: number;
+  settings?: Record<string, unknown>;
+  baseline?: string | null;
+  seasons?: string | null;
+  notes?: string[];
+  confound?: { group: string; v: number | null; strong: boolean; text: string }[];
+  model_drift?: string | null;
+  operators_hidden?: boolean;
 }
 
 interface FewCases { name: string; cases: number }
-
-interface TechnicianStats {
-  technician_name: string;
-  transfer_count: number;
-  pregnancy_rate: number | null;
-  avg_cl_measure: number | null;
-  std_cl_measure: number | null;
-  avg_embryo_grade: number | null;
-  avg_bc_score: number | null;
-  preg_rate_vs_mean: number | null;
-}
 
 interface EWMAPoint {
   value: number;
@@ -116,25 +93,14 @@ interface ControlChart {
   periods_required?: number | null;
 }
 
-/* ─── Constants ─────────────────────────────────────────── */
-
-const SEVERITY_CONFIG: Record<
-  string,
-  { icon: typeof AlertCircle; color: string; badge: "destructive" | "default" | "secondary" }
-> = {
-  critical: { icon: AlertCircle, color: "text-[#9d3730]", badge: "destructive" },
-  warning: { icon: AlertTriangle, color: "text-yellow-500", badge: "default" },
-  info: { icon: Info, color: "text-[#1f5468]", badge: "secondary" },
-};
-
 /* ─── Page Component ────────────────────────────────────── */
 
 export default function QCDashboardPage() {
   const [summary, setSummary] = useState<QCSummary | null>(null);
   const [alerts, setAlerts] = useState<QCAlert[]>([]);
-  const [technicians, setTechnicians] = useState<TechnicianStats[]>([]);
+  const [hiddenAlerts, setHiddenAlerts] = useState(false);
+  const [runsRead, setRunsRead] = useState(0);
   const [charts, setCharts] = useState<ControlChart[]>([]);
-  const [globalPregRate, setGlobalPregRate] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -144,6 +110,8 @@ export default function QCDashboardPage() {
   // Only administrators acknowledge and resolve alerts (SRS FR8.6, FR8.7; migration 031).
   const { user } = useAuth();
   const canActOnAlerts = getPermissions(user?.role).canManageUsers;
+  // SRS FR7.27: operators are compared for administrators and researchers only, adjusted for their cases.
+  const seesOperators = getPermissions(user?.role).canViewAnalytics;
   const [staff, setStaff] = useState<StaffMember[]>([]);
 
   /* ── Data fetching ────────────────────────────────────── */
@@ -152,10 +120,9 @@ export default function QCDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [sumRes, alertRes, techRes, chartRes] = await Promise.all([
+      const [sumRes, alertRes, chartRes] = await Promise.all([
         api.get("/qc/summary"),
         api.get("/qc/anomalies"),
-        api.get("/qc/technicians"),
         api.get("/qc/charts"),
       ]);
 
@@ -169,16 +136,7 @@ export default function QCDashboardPage() {
           ? (alertRes.data as { alerts: QCAlert[] }).alerts
           : []
       );
-      setTechnicians(
-        Array.isArray((techRes.data as { technicians?: unknown }).technicians)
-          ? (techRes.data as { technicians: TechnicianStats[] }).technicians
-          : []
-      );
-      setGlobalPregRate(
-        typeof (techRes.data as { global_pregnancy_rate?: unknown }).global_pregnancy_rate === "number"
-          ? (techRes.data as { global_pregnancy_rate: number }).global_pregnancy_rate
-          : null
-      );
+      setHiddenAlerts((alertRes.data as { operator_alerts_hidden?: boolean }).operator_alerts_hidden === true);
       setCharts(
         Array.isArray((chartRes.data as { charts?: unknown }).charts)
           ? (chartRes.data as { charts: ControlChart[] }).charts
@@ -219,11 +177,12 @@ export default function QCDashboardPage() {
     async (withSynthetic: boolean = false) => {
       // SRS USE-11: running quality control is recorded in the audit trail; it asks first.
       if (!confirmAction(withSynthetic ? "Run the synthetic self-test? The figures shown stay as they are."
-        : "Run quality control on the current records now? The run is recorded in the audit trail.")) return;
+        : "Run quality control on the current records now? The run is kept with its settings and recorded in the audit trail.")) return;
       setRunning(true);
       try {
         const res = await api.post<{ note?: string }>(`/qc/run?with_synthetic=${withSynthetic}`);
-        setSelfTest(withSynthetic ? res.data.note ?? "Synthetic self-test complete; the figures shown are unchanged." : null);
+        setSelfTest(res.data.note ?? (withSynthetic ? "Synthetic self-test complete; the figures shown are unchanged." : "The run is kept."));
+        setRunsRead((n) => n + 1);
         await fetchAll();
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Pipeline failed";
@@ -237,20 +196,8 @@ export default function QCDashboardPage() {
 
   /* ── Helpers ──────────────────────────────────────────── */
 
-  const fmt = (v: number | null | undefined, decimals = 1) =>
-    v != null ? v.toFixed(decimals) : "—";
-
   const pct = (v: number | null | undefined) =>
     v != null ? `${(v * 100).toFixed(1)}%` : "—";
-
-  const trendIcon = (val: number | null) => {
-    if (val == null) return <Minus className="h-3 w-3 text-muted-foreground" />;
-    if (val > 0.02)
-      return <TrendingUp className="h-3 w-3 text-green-500" />;
-    if (val < -0.02)
-      return <TrendingDown className="h-3 w-3 text-[#9d3730]" />;
-    return <Minus className="h-3 w-3 text-muted-foreground" />;
-  };
 
   /* ── Loading state ────────────────────────────────────── */
 
@@ -294,7 +241,7 @@ export default function QCDashboardPage() {
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Lab QC & Anomaly Detection</h2>
           <p className="text-muted-foreground">
-            Monitor quality control metrics, detect anomalies, and track technician performance
+            Months that are unlike the records' own baseline, seen by three methods. A finding says what is unusual, never why.
           </p>
           {summary?.data_source && <p className="mt-1 text-xs text-muted-foreground">Computed from {summary.data_source}</p>}
         </div>
@@ -303,14 +250,15 @@ export default function QCDashboardPage() {
             <RefreshCw className={`mr-2 h-4 w-4 ${running ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-          <Button size="sm" onClick={() => runPipeline(false)} disabled={running}>
+          {canActOnAlerts && <Button variant="outline" size="sm" onClick={() => runPipeline(true)} disabled={running}>Self-test</Button>}
+          {canActOnAlerts && <Button size="sm" onClick={() => runPipeline(false)} disabled={running}>
             {running ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
               <Activity className="mr-2 h-4 w-4" />
             )}
-            Run Pipeline
-          </Button>
+            Run quality control
+          </Button>}
         </div>
       </div>
 
@@ -326,6 +274,16 @@ export default function QCDashboardPage() {
         </div>
       )}
 
+      {running && <Working label="Reading the records and running the three methods" />}
+      {/* SRS FR8.8: a run with too little data stops, and says why. */}
+      {summary?.status === "stopped" && (
+        <div role="status" data-qc="stopped" className="rounded-lg border border-[#7a5a12]/40 bg-[#fbf3e0] p-4 text-sm text-[#5c440d]">
+          <p className="font-semibold">Quality control stopped</p>
+          <p className="mt-1">{summary.reason}</p>
+          <p className="mt-1">The charts and the laboratory's rates below are shown for reading; no alert is raised from them.</p>
+        </div>
+      )}
+
       {/* Summary Cards */}
       {summary && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -336,50 +294,44 @@ export default function QCDashboardPage() {
             </CardHeader>
             <CardContent>
               <p className="text-xs text-muted-foreground">
-                {summary.total_batches} batches analyzed
+                {summary.total_batches} operator months with enough cases, of {summary.observations_required ?? 12} needed
               </p>
             </CardContent>
           </Card>
 
           <Card className="ov-reveal ov-stagger-2 ov-hover-lift">
             <CardHeader className="pb-2">
-              <CardDescription>Anomalies Detected</CardDescription>
-              <CardTitle className="text-3xl text-destructive">
-                {summary.anomalous_batches}
+              <CardDescription>Operator months flagged</CardDescription>
+              <CardTitle className="text-3xl">
+                {summary.operators_hidden || summary.status === "stopped" ? "—" : summary.anomalous_batches}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-xs text-muted-foreground">
                 {/* SRS AIG-4: the rate with what it is out of. */}
-                {pct(summary.anomaly_rate)} of {summary.total_batches} technician-months assessed
+                {summary.operators_hidden ? "For administrators and researchers (FR7.27)"
+                  : summary.status === "stopped" ? "Nothing was assessed: the run stopped"
+                    : `${pct(summary.anomaly_rate)} of ${summary.total_batches} operator months assessed`}
               </p>
             </CardContent>
           </Card>
 
           <Card className="ov-reveal ov-stagger-3 ov-hover-lift">
             <CardHeader className="pb-2">
-              <CardDescription>Active Alerts</CardDescription>
+              <CardDescription>Alerts</CardDescription>
               <CardTitle className="text-3xl">{summary.total_alerts}</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex gap-2">
-                {alerts.filter((a) => a.severity === "critical").length > 0 && (
-                  <Badge variant="destructive">
-                    {alerts.filter((a) => a.severity === "critical").length} critical
-                  </Badge>
-                )}
-                {alerts.filter((a) => a.severity === "warning").length > 0 && (
-                  <Badge>
-                    {alerts.filter((a) => a.severity === "warning").length} warning
-                  </Badge>
-                )}
-              </div>
+              <p className="text-xs text-muted-foreground">
+                {alerts.filter((a) => a.severity === "critical").length} critical,{" "}
+                {alerts.filter((a) => a.severity === "warning").length} warning
+              </p>
             </CardContent>
           </Card>
 
           <Card className="ov-reveal ov-stagger-4 ov-hover-lift">
             <CardHeader className="pb-2">
-              <CardDescription>Technicians</CardDescription>
+              <CardDescription>Operators assessed</CardDescription>
               <CardTitle className="text-3xl">{summary.technicians_analyzed}</CardTitle>
             </CardHeader>
             <CardContent>
@@ -389,6 +341,19 @@ export default function QCDashboardPage() {
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {summary && (
+        <Panel title="What this is measured against" description={summary.run_key ? `Run key ${summary.run_key}: the same records under the same settings have the same key.` : undefined}>
+          <div className="space-y-2 text-sm text-[#2E3645]" data-qc="measured-against">
+            <p>Baseline: {summary.baseline ?? "not stated"}. Known seasons: {summary.seasons ?? "none declared"}.</p>
+            {(summary.confound ?? []).map((c) => <p key={c.group} data-qc-confound={c.strong ? "strong" : "weak"}>Before any alert about an operator ({c.group}): {c.text}</p>)}
+            {summary.model_drift && <p data-qc="model-drift">Pregnancy estimate: {summary.model_drift}</p>}
+            {(summary.notes ?? []).map((n) => <p key={n} className="text-xs text-[#3F4758]">{n}</p>)}
+            <details className="text-xs"><summary className="cursor-pointer text-[#3F4758]">Thresholds and model settings</summary>
+              <div className="mt-2"><RunSettings settings={summary.settings ?? {}} /></div></details>
+          </div>
+        </Panel>
       )}
 
       {/* Control Charts Section */}
@@ -402,7 +367,7 @@ export default function QCDashboardPage() {
                   Control Charts
                 </CardTitle>
                 <CardDescription>
-                  EWMA and CUSUM statistical process control
+                  The programme's months in order: EWMA for gradual drift, CUSUM for small sustained shifts
                 </CardDescription>
               </div>
               <div className="flex flex-wrap gap-1">
@@ -461,7 +426,7 @@ export default function QCDashboardPage() {
                           <div
                             className={`w-3 rounded-t transition-colors ${
                               point.out_of_control
-                                ? "bg-red-500"
+                                ? "bg-[#9d3730]"
                                 : "bg-primary opacity-70"
                             }`}
                             style={{ height: `${normalizedHeight}px` }}
@@ -519,13 +484,13 @@ export default function QCDashboardPage() {
                         >
                           <div
                             className={`w-1.5 rounded-t ${
-                              point.shift_detected ? "bg-red-500" : "bg-blue-400"
+                              point.shift_detected ? "bg-[#9d3730]" : "bg-[#35748a]"
                             }`}
                             style={{ height: `${Math.max(2, posH)}px` }}
                           />
                           <div
                             className={`w-1.5 rounded-b ${
-                              point.shift_detected ? "bg-orange-500" : "bg-blue-300"
+                              point.shift_detected ? "bg-[#7a5a12]" : "bg-[#94A9BE]"
                             }`}
                             style={{ height: `${Math.max(2, negH)}px` }}
                           />
@@ -551,134 +516,15 @@ export default function QCDashboardPage() {
         </Card>
       )}
 
-      {/* Alerts Table */}
-      <Card className="ov-reveal ov-stagger-5 ov-hover-lift">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Shield className="h-5 w-5" />
-            QC Alerts
-          </CardTitle>
-          <CardDescription>
-            Anomalies detected by Isolation Forest and control chart violations. An alert stays Open until an
-            administrator acknowledges it; a new run replaces only Open alerts.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {alerts.length === 0 ? (
-            <p className="py-8 text-center text-muted-foreground">
-              No alerts detected. Run the QC pipeline to analyze data.
-            </p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[100px]">Severity</TableHead>
-                  <TableHead>Source</TableHead>
-                  <TableHead>Entity</TableHead>
-                  <TableHead>Period</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="text-right">Value</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {alerts.slice(0, 50).map((alert, i) => {
-                  const sev = SEVERITY_CONFIG[alert.severity] ?? SEVERITY_CONFIG.info;
-                  const SevIcon = sev.icon;
-                  return (
-                    <TableRow key={alert.fingerprint ?? i}>
-                      <TableCell>
-                        <Badge variant={sev.badge} className="gap-1">
-                          <SevIcon className="h-3 w-3" />
-                          {alert.severity}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs font-mono">
-                        {alert.alert_type.replace(/_/g, " ")}
-                      </TableCell>
-                      <TableCell className="font-medium">{alert.entity_id}</TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {alert.period ?? "—"}
-                      </TableCell>
-                      <TableCell className="max-w-xs truncate text-sm">
-                        {alert.description}
-                      </TableCell>
-                      <TableCell className="text-right font-mono">
-                        {alert.metric_value != null ? alert.metric_value.toFixed(3) : "—"}
-                      </TableCell>
-                      <TableCell>
-                        <QcAlertState alert={alert} canAct={canActOnAlerts} staff={staff} onChanged={() => void reloadAlerts()} />
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Technician Stats */}
-      <Card className="ov-reveal ov-stagger-5 ov-hover-lift">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
-            Technician Performance
-          </CardTitle>
-          <CardDescription>
-            Per-technician QC metrics compared to global average
-            {globalPregRate != null && (
-              <span className="ml-2 font-medium">
-                (PC1 pregnancy rate over every transfer with a result: {pct(globalPregRate)}
-                {summary?.transfers_with_result != null ? `, n=${summary.transfers_with_result}` : ""})
-              </span>
-            )}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {technicians.length === 0 ? (
-            <p className="py-8 text-center text-muted-foreground">
-              No technician data available.
-            </p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Technician</TableHead>
-                  <TableHead className="text-right">Transfers</TableHead>
-                  <TableHead className="text-right">Preg. Rate</TableHead>
-                  <TableHead className="text-right">vs Mean</TableHead>
-                  <TableHead className="text-right">Avg CL (mm)</TableHead>
-                  <TableHead className="text-right">Std CL</TableHead>
-                  <TableHead className="text-right">Avg Grade</TableHead>
-                  <TableHead className="text-right">Avg BC</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {technicians.map((tech) => (
-                  <TableRow key={tech.technician_name}>
-                    <TableCell className="font-medium">{tech.technician_name}</TableCell>
-                    <TableCell className="text-right">{tech.transfer_count}</TableCell>
-                    <TableCell className="text-right">{pct(tech.pregnancy_rate)}</TableCell>
-                    <TableCell className="text-right">
-                      <span className="inline-flex items-center gap-1">
-                        {trendIcon(tech.preg_rate_vs_mean)}
-                        {tech.preg_rate_vs_mean != null
-                          ? `${(tech.preg_rate_vs_mean * 100).toFixed(1)}pp`
-                          : "—"}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right">{fmt(tech.avg_cl_measure)}</TableCell>
-                    <TableCell className="text-right">{fmt(tech.std_cl_measure, 2)}</TableCell>
-                    <TableCell className="text-right">{fmt(tech.avg_embryo_grade)}</TableCell>
-                    <TableCell className="text-right">{fmt(tech.avg_bc_score)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      <QcAlertsTable alerts={alerts} hidden={hiddenAlerts} canAct={canActOnAlerts} staff={staff} stopped={summary?.status === "stopped"}
+        onChanged={() => void reloadAlerts()} />
+      {/* SRS FR8.4, FR7.27: operators beside what their own cases predict, for administrators and researchers only. */}
+      {seesOperators ? <TechnicianFairUse /> : (
+        <Panel title="Operators">
+          <p className="text-sm text-[#3F4758]" data-qc="operators-hidden">Operators are compared for administrators and researchers only, adjusted for the cases each had (SRS FR7.27).</p>
+        </Panel>
+      )}
+      <QcRunsPanel reloadKey={runsRead} />
       {summary?.too_few_cases && <TooFewCases few={summary.too_few_cases} />}
       {/* SRS FR8.1 (Phase 6): the laboratory's own rates, beside the transfers' quality control. */}
       <LabQualityPanel />
@@ -689,7 +535,8 @@ export default function QCDashboardPage() {
 /** SRS FR8.13, AT-50: what was too small to judge is named, so its absence from the flags is not read as "fine". */
 function TooFewCases({ few }: { few: NonNullable<QCSummary["too_few_cases"]> }) {
   const groups: [string, FewCases[]][] = [["Technicians", few.technicians], ["Protocols", few.protocols],
-    ["A technician's month", few.technician_months]];
+    ["A technician's month", few.technician_months], ["A laboratory operator's month", few.laboratory_operator_months ?? []],
+    ["A culture medium's month", few.media_months ?? []]];
   const any = groups.some(([, list]) => list.length > 0);
   return (
     <Card data-qc="too-few-cases">

@@ -28,7 +28,7 @@ MODEL_OUTPUTS = frozenset({
     # The embryo grader (app/models/embryo_ai_assessment.py, /grade answers)
     "predicted_grade", "predicted_label", "answer", "answer_label", "confidence", "probabilities", "low_confidence",
     "latest_ai_grade", "latest_ai_answer",
-    # The quality-control detectors (ml/qc/anomaly_detector.py, app/models/anomaly.py)
+    # The quality-control detectors (ml/qc/detect.py, app/models/anomaly.py)
     "anomaly_score", "anomaly_label", "anomaly_severity", "is_anomaly", "composite_anomaly_score", "metric_value",
     "baseline_value", "severity", "description", "snapshot",
 })

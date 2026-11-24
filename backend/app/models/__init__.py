@@ -26,6 +26,7 @@ from app.models.ivm_batch import IVMBatch
 from app.models.embryo_observation import EmbryoObservation
 from app.models.embryo_bank import BankStockCount, EmbryoMove, EmbryoThaw, StorageLocation
 from app.models.public_page_visit import PublicPageVisit
+from app.models.qc_run import QCRun
 from app.models.opu_session import OPUSession
 from app.models.opu_session_donor import OPUSessionDonor
 from app.models.organization import Organization, OrganizationInvitation, OrganizationMembership
@@ -75,6 +76,7 @@ __all__ = [
     "EmbryoThaw",
     "BankStockCount",
     "PublicPageVisit",
+    "QCRun",
     "AnimalStatusChange",
     "ClientReport",
     "ConfigurationSnapshot",

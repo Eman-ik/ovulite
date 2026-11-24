@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 052 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 053 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -101,6 +101,12 @@ entry to `.claude/launch.json` and use the preview tooling.
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
 
+- **Phase 7f (migration 053, DEC-144).** Quality control is `ml/qc/detect.py` (observations, three methods, alerts) fed by
+  `app/services/qc_data.py` and `lab_qc.observations()`; settings in `ml/qc/config.py` (`load_settings()` reads the
+  deployment's). A run under 12 operator months stops (`.devdb` has 11): show no figure then, never 0
+  (`qc_alerts.stopped_reason()`). A finding's fingerprint is subject|id|measure|month, with the technician's id. Alerts
+  about people go through `qc_alerts.visible()` (administrators and researchers). Runs: `keep_run()`, `qc_runs`.
+  One history: `app/services/one_history.py`; group by `operators()` and `media()`, never by a stored name.
 - **Phase 7e (migration 052, DEC-143).** Comparisons are `app/services/comparisons.py` (`cases()` counts first checks as
   `outcome_counts.first_check` does): a step the records cannot support gives its reason, never a number. Technicians
   are compared there only, never under `TECHNICIAN_MIN_RESULTS`, for administrators and researchers; filtering a

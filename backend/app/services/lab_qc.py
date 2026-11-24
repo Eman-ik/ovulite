@@ -58,8 +58,11 @@ def _measure(key: str, label: str, of: str, rows: list[tuple[Optional[int], Opti
                 group["verdict"] = "too few cases"
             else:
                 low, high = group["interval"] = _wilson(k, n)
-                group["verdict"] = "higher" if low > result["rate"] else "lower" if high < result["rate"] else \
-                    "no clear difference"
+                off = low > result["rate"] or high < result["rate"]
+                if grouping == "operator":  # SRS FR7.27: a person is "worth reviewing", and the cases are not adjusted
+                    group["verdict"] = "worth reviewing" if off else "no clear difference"
+                else:
+                    group["verdict"] = "higher" if low > result["rate"] else "lower" if off else "no clear difference"
             groups.append(group)
         result["groups"][grouping] = {"title": title, "groups": groups}
     return result
@@ -69,34 +72,79 @@ def _month(value) -> Optional[str]:
     return value.strftime("%Y-%m") if value else None
 
 
-def lab_quality(db: Session, organization_id: int) -> dict:
-    """Every laboratory rate FR8.1 names, for one organization (voided records are left out by the data layer)."""
-    from ml.qc.config import MIN_GROUP_CASES  # FR8.13's minimum, the one QC uses
+def _records(db: Session, organization_id: int) -> list[tuple]:
+    """(measure, group of operators, numerator, denominator, operator record, medium, date) of every record, an operator and a
+    medium under the name their history is counted with (FR8.16)."""
+    from app.services import one_history
 
-    def name(person) -> Optional[str]:
-        return person.name if person is not None else None
-
+    people, names = one_history.operators(db, organization_id), one_history.media(db, organization_id)
     opu = db.query(OPUSession).filter(OPUSession.organization_id == organization_id).all()
     ivm = db.query(IVMBatch).filter(IVMBatch.organization_id == organization_id).all()
     ivf = db.query(IVFBatch).filter(IVFBatch.organization_id == organization_id).all()
-    by_operator = {"operator": "Operator", "period": "Month"}
-    by_lab = {"operator": "Embryologist", "medium": "Culture medium", "period": "Month"}
-    measures = [
-        _measure("opu_recovery", "OPU recovery rate", "oocytes recovered per follicle aspirated",
-                 [(s.oocytes_recovered, s.total_follicles, {"operator": name(s.technician), "period": _month(s.opu_date)})
-                  for s in opu], by_operator, MIN_GROUP_CASES),
-        _measure("maturation", "Maturation rate", "mature oocytes per oocyte put to IVM",
-                 [(b.mature_oocytes_out, b.oocytes_in, {"operator": name(b.embryologist), "period": _month(b.ivm_date)})
-                  for b in ivm], by_operator, MIN_GROUP_CASES),
-        _measure("cleavage", "Cleavage rate", "cleaved embryos per oocyte put to IVF",
-                 [(b.cleaved_embryos, b.oocytes_used, {"operator": name(b.embryologist), "medium": b.culture_media,
-                                                        "period": _month(b.ivf_date)}) for b in ivf], by_lab,
-                 MIN_GROUP_CASES),
-        _measure("blastocyst", "Blastocyst rate", "blastocysts per oocyte put to IVF",
-                 [(b.blastocysts, b.oocytes_used, {"operator": name(b.embryologist), "medium": b.culture_media,
-                                                    "period": _month(b.ivf_date)}) for b in ivf], by_lab,
-                 MIN_GROUP_CASES),
-    ]
+    rows = [("opu_recovery", s.oocytes_recovered, s.total_follicles, people.get(s.technician_id), None, s.opu_date) for s in opu]
+    rows += [("maturation", b.mature_oocytes_out, b.oocytes_in, people.get(b.embryologist_id), None, b.ivm_date) for b in ivm]
+    for measure, field in (("cleavage", "cleaved_embryos"), ("blastocyst", "blastocysts")):
+        rows += [(measure, getattr(b, field), b.oocytes_used, people.get(b.embryologist_id),
+                  one_history.medium_name(b.culture_media, names), b.ivf_date) for b in ivf]
+    return rows
+
+
+GROUPS = {"opu_recovery": "OPU, by operator", "maturation": "culture, by operator", "cleavage": "culture, by operator",
+          "blastocyst": "culture, by operator"}
+MEDIA_GROUP = "culture, by medium"
+
+
+def observations(db: Session, organization_id: int) -> tuple[list, dict]:
+    """The laboratory's observations for quality control (Phase 7f): an operator's month and a medium's month, each with at
+    least `MIN_GROUP_CASES` records holding both numbers; and the months left out, listed (FR8.13)."""
+    from ml.qc.config import MIN_GROUP_CASES
+    from ml.qc.detect import MEDIUM, OPERATOR, Observation
+
+    cells: dict = defaultdict(lambda: [0, 0, 0])
+    for measure, k, n, person, medium, when in _records(db, organization_id):
+        if k is None or not n or not 0 <= k <= n or when is None:
+            continue
+        subjects = []
+        if person is not None:
+            subjects.append((GROUPS[measure], OPERATOR, f"technician:{person.technician_id}", person.name))
+        if medium is not None:
+            subjects.append((MEDIA_GROUP, MEDIUM, f"medium:{medium.lower()}", medium))
+        for subject in subjects:
+            cell = cells[(*subject, measure, _month(when))]
+            cell[0] += k
+            cell[1] += n
+            cell[2] += 1
+    found, few = [], {"laboratory_operator_months": {}, "media_months": {}}
+    for (group, kind, key, name, measure, period), (k, n, records) in sorted(cells.items()):
+        if records >= MIN_GROUP_CASES:
+            found.append(Observation(group, kind, key, name, measure, period, k / n, n, records))
+        else:
+            listed = few["laboratory_operator_months" if kind == OPERATOR else "media_months"]
+            listed[f"{name}, {period}"] = max(records, listed.get(f"{name}, {period}", 0))
+    return found, {k: [{"name": n, "cases": c} for n, c in v.items()] for k, v in few.items()}
+
+
+def lab_quality(db: Session, organization_id: int, operators: bool = True) -> dict:
+    """Every laboratory rate FR8.1 names, for one organization (voided records are left out by the data layer). The groups by
+    operator only for a reader who may see them (FR7.27); theirs is "worth reviewing", never higher or lower."""
+    from ml.qc.config import MIN_GROUP_CASES  # FR8.13's minimum, the one QC uses
+
+    records = _records(db, organization_id)
+    shown = {"operator": "Operator"} if operators else {}
+    by_operator, by_lab = {**shown, "period": "Month"}, {**shown, "medium": "Culture medium", "period": "Month"}
+
+    def rows(measure: str) -> list:
+        return [(k, n, {"operator": person.name if person else None, "medium": medium, "period": _month(when)})
+                for m, k, n, person, medium, when in records if m == measure]
+
+    measures = [_measure(key, label, of, rows(key), groupings, MIN_GROUP_CASES) for key, label, of, groupings in (
+        ("opu_recovery", "OPU recovery rate", "oocytes recovered per follicle aspirated", by_operator),
+        ("maturation", "Maturation rate", "mature oocytes per oocyte put to IVM", by_operator),
+        ("cleavage", "Cleavage rate", "cleaved embryos per oocyte put to IVF", by_lab),
+        ("blastocyst", "Blastocyst rate", "blastocysts per oocyte put to IVF", by_lab))]
     return {"minimum": MIN_GROUP_CASES, "measures": measures,
             "note": "A group is higher or lower only when its whole 95% interval lies above or below the laboratory's "
-                    "own rate; under the minimum it is listed as too few cases, never judged."}
+                    "own rate; under the minimum it is listed as too few cases, never judged. "
+                    + ("Operators are not adjusted for the cases they had: \"worth reviewing\" is a question, not a "
+                       "finding." if operators else
+                       "Figures by operator are for administrators and researchers (SRS FR7.27).")}

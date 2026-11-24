@@ -83,13 +83,17 @@ def _qc_open(db: Session, user: User) -> dict:
     """Open lab QC alerts, as the QC page counts them (computed on the records; acted-on ones kept, migration 031)."""
     from app.services import qc_alerts
     try:
-        alerts = qc_alerts.with_states(db, user.organization_id, qc_alerts.current_alerts(db, user.organization_id))
+        alerts = qc_alerts.visible(qc_alerts.with_states(db, user.organization_id,
+                                                         qc_alerts.current_alerts(db, user.organization_id)), user)
+        stopped = qc_alerts.stopped_reason(db, user.organization_id)
     except Exception:  # QC answers 503 on its own page; here the figure is simply not available
         logger.exception("QC alerts could not be computed for the home page")
         return _item("qc_alerts_open", "Lab QC alerts open", None, "/quality",
                      "Quality control could not be computed just now; the QC page says why")
     open_ = sum(1 for a in alerts if a.get("status") == qc_alerts.OPEN)
     acknowledged = sum(1 for a in alerts if a.get("status") == qc_alerts.ACKNOWLEDGED)
+    if stopped:  # SRS FR8.8 (Phase 7f): nothing was assessed, so there is no figure; 0 would read as "no alert"
+        return _item("qc_alerts_open", "Lab QC alerts open", None, "/quality", stopped)
     return _item("qc_alerts_open", "Lab QC alerts open", open_, "/quality",
                  f"{acknowledged} acknowledged, not yet resolved" if acknowledged else "None acknowledged and waiting",
                  attention=True)

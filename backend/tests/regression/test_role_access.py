@@ -66,6 +66,7 @@ ACCESS = {
     "GET /reported-figures/": "AEVR",  # what client reports and summary sheets wrote (FR2.50, migration 046)
     "POST /lists/{list_name}": "AE",
     "PATCH /lists/{list_name}/{item_id}": "AE",
+    "POST /lists/{list_name}/{item_id}/merge": "AE",  # merged media lots, one history (FR8.16)
     "GET /storage-locations/": "AER",
     "POST /storage-locations/": "AE",
     "PUT /storage-locations/{location_id}": "AE",
@@ -206,7 +207,7 @@ ACCESS = {
     "POST /qc/run": "A",
     "GET /qc/summary": "AER",
     "GET /qc/lab": "AER",  # the laboratory's own rates (FR8.1; Phase 6)
-    "GET /qc/technicians": "AER",
+    "GET /qc/runs": "AER",  # the runs kept (FR8.7; Phase 7f); /qc/technicians, unadjusted, is gone (FR7.27)
     "GET /recipients/": "AEVR",
     "POST /recipients/": "AV",
     "DELETE /recipients/{recipient_id}": "AV",
@@ -249,6 +250,7 @@ ACCESS = {
     "DELETE /technicians/{technician_id}": "AV",
     "GET /technicians/{technician_id}": "AEVR",
     "PUT /technicians/{technician_id}": "AV",
+    "POST /technicians/{technician_id}/same-person": "A",  # one history for a renamed operator (FR8.16)
     "GET /transfers/": "AEVR",
     "POST /transfers/": "AV",
     "DELETE /transfers/{transfer_id}": "AV",

@@ -213,6 +213,11 @@ const labMenu = await menuLabels();
 check("the home is today in the laboratory, with the lab's own menu and nothing of the field's or the administrator's (FR7.11, FR1.17)",
   /Today in the laboratory/.test(await text()) && ["Frozen bank", "Grading", "Lab quality"].every((l) => labMenu.includes(l))
   && !labMenu.some((l) => /Synchronization|Users|Audit|Client orders/.test(l)), labMenu.join(" | "));
+// Quality control (SRS FR7.27, Phase 7f): an embryologist reads it, without the comparison of people.
+await open("/quality", /QC Alerts/);
+check("reads quality control without any comparison of people (FR7.27, FR8.4)",
+  await waitText(/Operators are compared for administrators and researchers only/, 15000)
+  && !(await evaluate("!!document.querySelector('[data-technicians]')")));
 // The embryo grader, option A (SRS FR6.4, FR6.5, FR6.10; DEC-107 step 14): poor or usable, with its own recorded test.
 const GRADE_IMAGE = join(import.meta.dirname, "..", "..", "docs", "Blastocystimages", "Blastocyst images", "blq3.jpg");
 const graderInfo = (await api("GET", "/grade/model-info", undefined, lab)).data;
@@ -1068,8 +1073,43 @@ await shot("7_admin_analytics");
 await open("/clients", /Clients/);
 check("lists the clients by name, linked from their transfers (FR2.51)",
   await waitText(/Ghani Dairies[\s\S]*DayZee Farms|DayZee Farms[\s\S]*Ghani Dairies/, 15000));
-// QC alerts (SRS FR8.6, migration 031): the administrator acknowledges an Open alert, assigns it, and resolves it.
+// Quality control (SRS FR8.2 to FR8.17, Phase 7f, DEC-144): with one operator month too few the run stops and says why; a
+// twelfth, every CL measured twice the others', is found by two methods, and the run is kept with its settings.
+const qcBefore = (await api("GET", "/qc/summary")).data;
 await open("/quality", /QC Alerts/);
+check("with too few operator months the run stops, saying why (FR8.8)",
+  qcBefore?.status === "stopped" ? await waitText(/Quality control stopped[\s\S]*12 are needed/, 15000) : qcBefore?.observations >= 12,
+  `${qcBefore?.status} ${qcBefore?.observations}`);
+check("the page says what the figures are measured against, with every threshold (FR8.2, FR8.15)",
+  await waitText(/Baseline: every month on record\. Known seasons: none declared/, 10000) && /robust z/.test(await text()));
+const qcOperator = (await api("POST", "/technicians/", { name: `QA operator ${Date.now() % 1000000}` })).data;
+let qcMade = 0;
+for (let day = 1; day <= 12; day += 1) {
+  const cow = await api("POST", "/recipients/", { tag_id: `QA-QC-${Date.now() % 1000000}-${day}` });
+  const made = await api("POST", "/transfers/", { et_number: Number(uniqueEt()), et_date: `2026-01-${String(day).padStart(2, "0")}`,
+    recipient_id: cow.data?.recipient_id, technician_id: qcOperator?.technician_id, cl_measure_mm: 34, pc1_result: "Open", pc1_date: "2026-02-25" });
+  qcMade += made.status === 201 ? 1 : 0;
+}
+await open("/quality", /QC Alerts/);
+await clickButton("/^\\s*Run quality control\\s*$/");
+check("the administrator runs quality control, and the run is kept with its settings (FR8.2, FR8.7)",
+  qcMade === 12 && await waitText(/Run QC-[0-9A-F]{10}: \d+ alerts?, \d+ not raised by an earlier run/, 30000), `${qcMade} transfers`);
+const qcRow = `[...document.querySelectorAll('tr')].find((r) => r.textContent.includes(${JSON.stringify(qcOperator?.name ?? "?")}) && /Mean CL size/.test(r.textContent))`;
+const qcRowText = () => evaluate(`${qcRow}?.textContent ?? ''`);
+check("the month is Critical: value, expected range, the methods that agree, and no cause (FR8.3)",
+  await until(async () => /Critical/.test(await qcRowText()), 20000)
+  && /34\.00/.test(await qcRowText()) && /\d+\.\d\d to \d+\.\d\d/.test(await qcRowText()) && /of 3/.test(await qcRowText())
+  && /does not say why/.test(await qcRowText()), (await qcRowText()).slice(0, 300));
+check("the alert says the difference may be timing, not the person (FR8.17)",
+  /Operators worked in different months \(association 0\.\d\d/.test(await qcRowText()) && /Worth reviewing/.test(await qcRowText()));
+const runsText = () => evaluate("document.querySelector('[data-qc=\"runs\"]')?.textContent ?? ''");
+check("the run is listed with who made it (FR8.7)", await until(async () => /QC-[0-9A-F]{10}[\s\S]*not raised by an earlier run/.test(await runsText()), 10000),
+  (await runsText()).slice(0, 200));
+await clickButton("/Audit report \\(PDF\\)/");
+check("downloads the quality control audit report (FR8.12)",
+  await until(async () => readdirSync(DOWNLOADS).some((name) => /^ovulite-qc-audit-[\d-]+\.pdf$/.test(name)), 20000));
+await shot("7b_admin_qc_run");
+// QC alerts (SRS FR8.6, migration 031): the administrator acknowledges an Open alert, assigns it, and resolves it.
 await until(async () => await evaluate("document.querySelectorAll('[data-alert-status]').length > 0"), 20000);
 const alertKey = await evaluate("document.querySelector('[data-alert-status=\"Open\"][data-fingerprint]')?.dataset.fingerprint ?? ''");
 if (!alertKey) {
@@ -1094,7 +1134,25 @@ if (!alertKey) {
   check("resolves it, saying how; the alert shows who resolved it and how (FR8.6)",
     await until(async () => /^Resolved[\s\S]*Journey: reviewed, no action needed/.test(await cellText()), 10000), await cellText());
   await shot("7b_admin_qc_alert");
+  // FR8.14: the same records run again raise nothing again. A second press within 10 seconds is answered with the first
+  // run's answer (REL-9), so this one waits until it is a new submission.
+  await sleep(11_000);
+  await clickButton("/^\\s*Run quality control\\s*$/");
+  check("the same finding is not raised again by the next run (FR8.14)",
+    await waitText(/Run QC-[0-9A-F]{10}: \d+ alerts?, 0 not raised by an earlier run/, 30000));
 }
+// One history for a person recorded twice (SRS FR8.16).
+const qcTwice = (await api("POST", "/technicians/", { name: `QA renamed ${Date.now() % 1000000}` })).data;
+await open("/settings", /One history/);
+const historyBox = `document.querySelector('[data-one-history="technicians"]')`;
+await until(async () => await evaluate(`${historyBox}?.textContent.includes(${JSON.stringify(qcTwice?.name)})`), 15000);
+await setValue(`${historyBox}.querySelectorAll('select')[0]`, qcTwice?.technician_id);
+await setValue(`${historyBox}.querySelectorAll('select')[1]`, qcOperator?.technician_id);
+await setValue(`${historyBox}.querySelector('input')`, "Journey: the same person under a new name");
+await evaluate(`[...${historyBox}.querySelectorAll('button')].find((b) => /Count together/.test(b.textContent))?.click(); true`);
+check("counts a person recorded twice as one history, with the reason (FR8.16)",
+  await until(async () => new RegExp(`${qcTwice?.name} is counted with ${qcOperator?.name}`).test(await evaluate(`${historyBox}?.textContent ?? ''`)), 10000),
+  await evaluate(`${historyBox}?.textContent ?? ''`));
 // Review flags (SRS FR2.48, migration 032): the administrator records the vet team's answer, then closes the flag.
 await open("/data/review-flags", /Review Flags/);
 await until(async () => await evaluate("!!document.querySelector('[data-flag-status=\"Open\"]')"), 15000);

@@ -60,8 +60,10 @@ def cases(db: Session, organization_id: int) -> list[Case]:
     awaiting, recheck and lost to follow-up are left out."""
     from app.models.embryo import Embryo
     from app.models.et_transfer import ETTransfer
+    from app.services import one_history
 
     found = []
+    people = one_history.operators(db, organization_id)  # one history for a renamed operator (FR8.16)
     rows = (db.query(ETTransfer).options(joinedload(ETTransfer.protocol), joinedload(ETTransfer.technician),
                                          joinedload(ETTransfer.recipient), joinedload(ETTransfer.embryo).load_only(
                                              Embryo.embryo_id, Embryo.fresh_or_frozen, Embryo.ivf_batch_id))
@@ -73,7 +75,7 @@ def cases(db: Session, organization_id: int) -> list[Case]:
         frozen = None if t.embryo is None or t.embryo.fresh_or_frozen is None else int(t.embryo.fresh_or_frozen == "Frozen")
         kind = t.recipient.cow_or_heifer if t.recipient else None
         found.append(Case(int(result == "Pregnant"), t.protocol.name if t.protocol else None,
-                          t.technician.name if t.technician else None, frozen,
+                          people[t.technician_id].name if t.technician_id in people else None, frozen,
                           None if t.cl_measure_mm is None else float(t.cl_measure_mm),
                           None if t.bc_score is None else float(t.bc_score),
                           None if t.heat_day is None else float(t.heat_day),

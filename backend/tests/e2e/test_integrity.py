@@ -63,28 +63,66 @@ def test_fr8_7_only_administrators_run_qc(client, headers):
     assert client.post("/qc/run", headers=headers["admin"]).status_code == 200
 
 
-def test_fr8_6_a_qc_alert_is_acknowledged_then_resolved(client, headers, admin):
-    """Migration 031 (DEC-103), on PostgreSQL: an administrator acknowledges an Open alert from the real records and
-    resolves it, saying how; the lab sees it Resolved. Only administrators act (FR8.7)."""
-    listed = client.get("/qc/anomalies", headers=admin)
-    assert listed.status_code == 200, listed.text
-    open_alerts = [a for a in listed.json()["alerts"] if a["status"] == "Open" and a["fingerprint"]]
-    if not open_alerts:
-        pytest.skip("this database's records raise no Open QC alert to act on")
-    alert = open_alerts[0]
+def test_fr8_2_fr8_6_fr8_8_fr8_14_a_strange_month_is_found_raised_once_and_resolved(client, headers, admin):
+    """Phase 7f (DEC-144), on PostgreSQL: the real records hold 11 operator months, one short, so the run stops and says
+    why (FR8.8). A twelfth, with every CL measured twice the others', is Critical; an administrator acknowledges and
+    resolves it (FR8.6); later runs do not raise it again (FR8.14). Only administrators act; an embryologist reads no
+    alert about a person (FR7.27). Its transfers are voided at the end, and leave quality control with them."""
+    vet = headers["veterinarian"]
+    before = client.get("/qc/summary", headers=admin).json()
+    if before["observations"] < before["observations_required"]:
+        stopped = client.post("/qc/run", headers=admin).json()
+        assert stopped["stopped"] is True and "12 are needed" in stopped["reason"], stopped
+        assert client.get("/qc/anomalies", headers=admin, params={"status": "Open"}).json()["alerts"] == []
+    operator = client.post("/technicians/", headers=vet, json={"name": unique("QA operator")}).json()
+    made = []
+    for day in range(1, 13):
+        cow = client.post("/recipients/", headers=vet, json={"tag_id": unique("QA-QC")}).json()
+        transfer = client.post("/transfers/", headers=vet, json={
+            "et_number": next_et_number(), "et_date": f"2026-01-{day:02d}", "recipient_id": cow["recipient_id"],
+            "technician_id": operator["technician_id"], "cl_measure_mm": 34, "pc1_result": "Open", "pc1_date": "2026-02-25"})
+        assert transfer.status_code == 201, transfer.text
+        made.append(transfer.json())
+    run = client.post("/qc/run", headers=admin).json()
+    assert run["stopped"] is False and run["new_alerts"] >= 1, run
+    subject = f"technician:{operator['technician_id']}"
+    alerts = client.get("/qc/anomalies", headers=admin).json()["alerts"]
+    alert = next(a for a in alerts if a["entity_id"] == subject and a["metric"] == "avg_cl_measure")
+    assert alert["severity"] == "critical" and alert["metric_value"] > alert["expected_high"], alert
+    assert any("Operators worked in different months" in c for c in alert["cautions"])  # FR8.17, on the real records
     lab = headers["embryologist"]
+    theirs = client.get("/qc/anomalies", headers=lab).json()
+    assert theirs["operator_alerts_hidden"] is True and not [a for a in theirs["alerts"] if a["entity_type"] == "operator"]
     assert client.post("/qc/alerts", headers=lab, json={"fingerprint": alert["fingerprint"]}).status_code == 403
-    acknowledged = client.post("/qc/alerts", headers=admin, json={"fingerprint": alert["fingerprint"],
-                                                                  "note": "QA live check"})
+    acknowledged = client.post("/qc/alerts", headers=admin, json={"fingerprint": alert["fingerprint"], "note": "QA live check"})
     assert acknowledged.status_code == 201 and acknowledged.json()["status"] == "Acknowledged", acknowledged.text
     assert client.post("/qc/alerts", headers=admin, json={"fingerprint": alert["fingerprint"]}).status_code == 409
-    alert_id = acknowledged.json()["alert_id"]
-    resolved = client.post(f"/qc/alerts/{alert_id}/resolve", headers=admin,
+    resolved = client.post(f"/qc/alerts/{acknowledged.json()['alert_id']}/resolve", headers=admin,
                            json={"resolution": "QA live check: reviewed, no action needed"})
     assert resolved.status_code == 200 and resolved.json()["status"] == "Resolved", resolved.text
-    seen = {a["fingerprint"]: a for a in client.get("/qc/anomalies", headers=lab).json()["alerts"]}
-    assert seen[alert["fingerprint"]]["status"] == "Resolved"
-    assert seen[alert["fingerprint"]]["resolution"] == "QA live check: reviewed, no action needed"
+    again = client.post("/qc/run", headers=admin).json()
+    assert again["new_alerts"] == 0 and again["run_key"] == run["run_key"], again
+    seen = {a["fingerprint"]: a for a in client.get("/qc/anomalies", headers=headers["researcher"]).json()["alerts"]}
+    assert seen[alert["fingerprint"]]["status"] == "Resolved" and seen[alert["fingerprint"]]["first_run_key"] == run["run_key"]
+    report = client.get("/reports/export/qc-audit", headers=admin)
+    assert report.status_code == 200 and run["run_key"] in report.text and "reviewed" in report.text, report.text[:300]
+    for transfer in made:
+        voided = client.delete(f"/transfers/{transfer['transfer_id']}", headers=vet, params={"reason": "QA live check"})
+        assert voided.status_code == 204, voided.text
+    after = client.get("/qc/summary", headers=admin).json()
+    assert after["observations"] == before["observations"]
+
+
+def test_fr8_16_one_history_for_a_person_recorded_twice(client, headers, admin):
+    vet = headers["veterinarian"]
+    old, new = (client.post("/technicians/", headers=vet, json={"name": unique("QA twice")}).json() for _ in range(2))
+    url = f"/technicians/{old['technician_id']}/same-person"
+    body = {"same_person_as_id": new["technician_id"], "reason": "QA: the same person under a new name"}
+    assert client.post(url, headers=vet, json=body).status_code == 403  # administrators only
+    linked = client.post(url, headers=admin, json=body, params={"version": old["version"]})
+    assert linked.status_code == 200 and linked.json()["same_person_as_id"] == new["technician_id"], linked.text
+    assert client.post(url, headers=admin, json=body, params={"version": old["version"]}).status_code == 409  # a stale screen
+    assert client.post(url, headers=admin, json={"same_person_as_id": None}).json()["same_person_as_id"] is None
 
 
 def test_fr2_48_an_imported_question_is_answered_then_closed(client, headers, admin):

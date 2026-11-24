@@ -39,8 +39,7 @@ const GRAIN_OPTIONS: { value: Grain; label: string }[] = [
 
 type QCSummary = {
   total_alerts: number;
-  anomalous_batches: number;
-  anomaly_rate: number;
+  critical_alerts?: number;
 };
 
 type RoleConfig = {
@@ -239,7 +238,7 @@ export default function HomepageDashboard() {
       ? [
           {
             title: "Lab QC alerts",
-            detail: `${qcSummary.total_alerts} QC alert(s) across ${qcSummary.anomalous_batches} anomalous batch(es) (${(qcSummary.anomaly_rate * 100).toFixed(1)}% anomaly rate).`,
+            detail: `${qcSummary.total_alerts} quality control alert${qcSummary.total_alerts === 1 ? "" : "s"}, ${qcSummary.critical_alerts ?? 0} critical (two of the three methods agree).`,
           },
         ]
       : [];

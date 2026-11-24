@@ -11,6 +11,7 @@ from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_rol
 from app.database import get_db
 from app.models.controlled_list import ControlledListItem
 from app.models.user import User
+from app.services import one_history
 
 router = APIRouter()
 ListName = Literal["culture_medium", "semen_supplier"]
@@ -27,12 +28,21 @@ class ItemChange(BaseModel):
     active: Optional[bool] = None
 
 
+class ItemMerge(BaseModel):
+    """SRS FR8.16: the entry this one's history is counted with; null takes the link back."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    into_item_id: Optional[int] = None
+    reason: Optional[str] = Field(None, max_length=300)
+
+
 class ItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     item_id: int
     list_name: str
     name: str
     active: bool
+    merged_into_id: Optional[int] = None
+    merged_reason: Optional[str] = None
 
 
 def _clash(db: Session, user: User, list_name: str, name: str, exclude: Optional[int] = None) -> None:
@@ -81,6 +91,21 @@ def change_item(list_name: ListName, item_id: int, payload: ItemChange, db: Sess
         if payload.active is None:
             raise HTTPException(status_code=422, detail="'active' is true or false.")
         item.active = payload.active
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@router.post("/{list_name}/{item_id}/merge", response_model=ItemOut)
+def merge_item(list_name: ListName, item_id: int, payload: ItemMerge, db: Session = Depends(get_db),
+               user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+    """SRS FR8.16: merged media lots keep one history: this entry's records are counted with another's. Audited."""
+    item = db.query(ControlledListItem).filter(ControlledListItem.item_id == item_id,
+                                               ControlledListItem.organization_id == user.organization_id,
+                                               ControlledListItem.list_name == list_name).first()
+    if item is None:
+        raise HTTPException(status_code=404, detail="Not on that list")
+    one_history.merge_item(db, item, payload.into_item_id, payload.reason)
     db.commit()
     db.refresh(item)
     return item

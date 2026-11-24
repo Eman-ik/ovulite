@@ -45,6 +45,7 @@ function ListEditor({ name, title, usedBy }: { name: ListName; title: string; us
         {(items.data ?? []).map((item) => (
           <li key={item.item_id} className="flex items-center justify-between gap-2">
             <span className={item.active ? "text-[#2E3645]" : "text-[#3F4758] line-through"}>{item.name}</span>
+            {item.merged_into_id != null && <span className="text-xs text-[#3F4758]">counted with {(items.data ?? []).find((o) => o.item_id === item.merged_into_id)?.name}</span>}
             <button type="button" disabled={busy} className="rounded-lg px-2 py-1 text-xs font-medium text-[#3F4758] hover:bg-black/[0.04]"
               onClick={() => void run(() => api.patch(`/lists/${name}/${item.item_id}`, { active: !item.active }))}>
               {item.active ? "Retire" : "Bring back"}

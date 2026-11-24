@@ -488,7 +488,7 @@ def test_fr10_1_every_area_has_a_report_and_each_role_gets_only_its_own(client, 
     from tests.regression.two_organizations import add_user, headers, login
     keys = {d["key"] for d in client.get("/reports/datasets", headers=auth_headers).json()["datasets"]}
     assert keys == {"transfers", "pregnancy-checks", "inseminations", "embryos", "bank", "opu-sessions", "ivf-batches",
-                    "predictions", "grading", "analytics"}
+                    "predictions", "grading", "analytics", "qc-audit"}
     for key in keys:  # each one produces a file for the administrator
         assert _export(client, auth_headers, key)["filename"].startswith(f"ovulite-{key}")
     add_user(db_session, admin_org_id, "reports_vet", "veterinarian")
@@ -799,3 +799,355 @@ def test_fr7_34_public_visits_are_counted_by_page_and_day_and_name_nobody(client
     answer = client.get("/admin/page-visits", headers=auth_headers, params={"period": "day"}).json()
     assert answer["totals"]["home"] == 2 and "identifier" in answer["note"]
     assert client.get("/admin/page-visits").status_code == 401
+
+
+# ── Phase 7f: quality control (SRS FR8.2, FR8.3, FR8.8, FR8.11, FR8.12, FR8.14 to FR8.17; migration 053, DEC-144) ─────
+
+def _months(n, first=date(2024, 1, 1)):
+    return [date(first.year + (first.month - 1 + i) // 12, (first.month - 1 + i) % 12 + 1, 10) for i in range(n)]
+
+
+def _qc_records(rng, operators=4, months=6, per=30, rate=0.4, cl=18.0, first=date(2024, 1, 1), wrong=None):
+    """Transfers of `operators` in `months`, from one known rate and CL size; `wrong` = {(operator, month): {...}}."""
+    records = []
+    for m, when in enumerate(_months(months, first)):
+        for o in range(operators):
+            change = (wrong or {}).get((o, m), {})
+            for i in range(change.get("per", per)):
+                p = change.get("rate", rate)
+                records.append({"et_date": when, "technician_key": o + 1, "technician_name": f"Op {o + 1}",
+                                "protocol_name": "P", "pc1_result": "Pregnant" if rng.random() < p else "Open",
+                                "cl_measure_mm": float(rng.normal(change.get("cl", cl), 3.0)),
+                                "embryo_grade": float(rng.choice([1.0, 1.0, 2.0]))})
+    return records
+
+
+def _qc(records, settings=None, confound=None):
+    from ml.qc.config import Settings
+    from ml.qc.features import frame_from_records
+    from ml.qc.run_pipeline import run_qc_pipeline
+    return run_qc_pipeline(df=frame_from_records(records), persist=False, settings=settings or Settings(), confound=confound)
+
+
+def test_fr8_2_fr8_3_three_methods_and_critical_only_when_two_agree():
+    import numpy as np
+    rng = np.random.default_rng(5)
+    result = _qc(_qc_records(rng, months=10, wrong={(2, 7): {"rate": 0.0, "per": 60}}))
+    found = {(a["entity_id"], a["period"], a["metric"]): a for a in result["alerts"]}
+    bad = found[("technician:3", "2024-08", "pregnancy_rate")]
+    assert bad["severity"] == "critical" and len(bad["methods"]) >= 2
+    assert {"robust z-score", "Isolation Forest"} <= set(bad["methods"])
+    # FR8.3: entity, metric, value, expected range and period; never a cause, never blame.
+    assert bad["metric_value"] == 0.0 and 0.0 < bad["expected_low"] < 0.4 < bad["expected_high"] < 1.0
+    assert bad["cases"] == 60 and "Op 3, 2024-08" in bad["description"] and "does not say why" in bad["description"]
+    assert "below the expected range" in bad["description"] and "Worth reviewing" in bad["description"]
+    assert not any(word in bad["description"].lower() for word in ("caused", "because", "fault", "poor", "bad "))
+    assert {a["severity"] for a in result["alerts"]} <= {"critical", "warning"}
+    for a in result["alerts"]:
+        assert (a["severity"] == "critical") == (len(a["methods"]) >= 2)
+    # The control charts' own find: a small sustained fall of the programme, no month of it outside one month's range.
+    drift = {(o, m): {"rate": 0.27} for o in range(4) for m in range(12, 24)}
+    shifted = _qc(_qc_records(np.random.default_rng(8), months=24, per=25, wrong=drift),
+                  __import__("ml.qc.config", fromlist=["x"]).Settings(baseline_to="2024-12"))
+    charted = [a for a in shifted["alerts"] if a["entity_type"] == "programme" and a["metric"] == "pregnancy_rate"
+               and "control chart" in a["methods"]]
+    assert charted and charted[0]["period"] >= "2025-01"
+    # FR8.14: the excursion is one alert at its first month, not one per month.
+    assert len([a for a in charted if a["methods"] == ["control chart"]]) <= 1
+    assert any(a["continues_to"] for a in charted)
+
+
+def test_fr8_2_ordinary_records_rarely_alert():
+    """The methods' false alarms on records with one known rate: measured, and bounded."""
+    import numpy as np
+    critical = warned = runs = 0
+    for seed in range(40):
+        result = _qc(_qc_records(np.random.default_rng(1000 + seed), months=10, per=20))
+        assert result["summary"]["status"] == "complete" and result["summary"]["observations"] == 40
+        runs += 1
+        critical += any(a["severity"] == "critical" for a in result["alerts"])
+        warned += len(result["alerts"])
+    assert critical / runs <= 0.15, critical
+    assert warned / runs <= 1.5, warned
+
+
+def test_fr8_8_a_run_with_too_little_data_stops_and_says_why(client, auth_headers, db_session, admin_org_id):
+    import numpy as np
+    few = _qc(_qc_records(np.random.default_rng(1), operators=1, months=11, wrong={(0, 3): {"rate": 0.0, "per": 80}}))
+    assert few["summary"]["status"] == "stopped" and few["alerts"] == []
+    assert "11 operator-period observations" in few["summary"]["reason"] and "12 are needed" in few["summary"]["reason"]
+    assert few["summary"]["anomaly_rate"] is None
+    enough = _qc(_qc_records(np.random.default_rng(1), operators=1, months=12, wrong={(0, 3): {"rate": 0.0, "per": 80}}))
+    assert enough["summary"]["status"] == "complete" and enough["alerts"]
+    # What these records can show is said: from what size a month with no pregnancy can be told from an ordinary one.
+    note = next(n for n in enough["summary"]["notes"] if "no pregnancy at all" in n)
+    assert 10 <= int(note.split("range from ")[1].split(" ")[0]) <= 80, note
+    # A month under the minimum cases is not an observation (FR8.13).
+    thin = _qc(_qc_records(np.random.default_rng(1), operators=3, months=12, per=9))
+    assert thin["summary"]["observations"] == 0 and thin["summary"]["status"] == "stopped"
+    body = client.post("/qc/run", headers=auth_headers).json()
+    assert body["stopped"] is True and "operator-period observation" in body["reason"]
+    # Nothing was assessed: the home page shows no figure and the reason, never 0.
+    home = next(i for i in client.get("/dashboard/home", headers=auth_headers).json()["items"] if i["key"] == "qc_alerts_open")
+    assert home["value"] is None and "operator-period observation" in str(home)
+    kept = client.get("/qc/runs", headers=auth_headers).json()[0]
+    assert kept["status"] == "stopped" and kept["reason"] == body["reason"] and kept["run_key"] == body["run_key"]
+    # FR8.2, BR8.2: every threshold and model setting is kept with the run.
+    for key in ("isolation_forest", "control_chart", "robust_z", "critical_from_methods", "minimum_cases",
+                "minimum_observations", "baseline", "seasons"):
+        assert key in kept["settings"], key
+
+
+def test_fr8_15_the_baseline_is_configurable_and_a_known_season_does_not_keep_alarming():
+    import numpy as np
+    from ml.qc.config import Settings, SettingsError, load_settings
+    # Two years; every June to August the rate falls, the same for everyone.
+    hot = {(o, m): {"rate": 0.12} for o in range(4) for m in range(36) if m % 12 in (5, 6, 7)}
+    records = _qc_records(np.random.default_rng(3), months=36, per=40, rate=0.5, wrong=hot)
+    plain = [a for a in _qc(records)["alerts"] if a["metric"] == "pregnancy_rate" and a["period"][5:] in ("06", "07", "08")]
+    known = _qc(records, Settings(seasons=(("hot", 6, 8),)))
+    season = [a for a in known["alerts"] if a["metric"] == "pregnancy_rate" and a["period"][5:] in ("06", "07", "08")]
+    assert len(plain) >= 6 and len(season) <= 2, (len(plain), len(season))
+    # Known in one year only: it cannot be told from a bad season, so it still alerts, and says so.
+    year = _qc(records[:4 * 40 * 12], Settings(seasons=(("hot", 6, 8),)))
+    said = [c for a in year["alerts"] if a["period"][5:] in ("06", "07", "08") for c in a["cautions"]]
+    assert any("known season" in c and "2 years" in c for c in said)
+    # The baseline period: a later year that is all lower is found only against the earlier one.
+    low = {(o, m): {"rate": 0.2} for o in range(4) for m in range(12, 24)}
+    shifted = _qc_records(np.random.default_rng(4), months=24, per=40, rate=0.5, wrong=low)
+    first_year = _qc(shifted, Settings(baseline_from="2024-01", baseline_to="2024-12"))
+    late = [a for a in first_year["alerts"] if a["period"] >= "2025-01" and a["metric"] == "pregnancy_rate"]
+    assert len(late) >= 8 and first_year["summary"]["baseline"] == "2024-01 to 2024-12"
+    settings = load_settings({"OVULITE_QC_BASELINE_FROM": "2025-05", "OVULITE_QC_SEASONS": "hot:5-9;cold:12-2"})
+    assert settings.in_baseline("2025-05") and not settings.in_baseline("2025-04")
+    assert settings.season("2026-01") == ("cold", 2025) and settings.season("2026-07") == ("hot", 2026)
+    assert settings.season("2026-03") == (None, None)
+    for bad in ({"OVULITE_QC_BASELINE_FROM": "May 2025"}, {"OVULITE_QC_SEASONS": "hot=5-9"}, {"OVULITE_QC_SEASONS": "hot:5-13"},
+                {"OVULITE_QC_SEASONS": "a:5-9;b:9-10"},
+                {"OVULITE_QC_BASELINE_FROM": "2025-05", "OVULITE_QC_BASELINE_TO": "2025-04"}):
+        with pytest.raises(SettingsError):
+            load_settings(bad)
+
+
+def test_fr8_15_a_setting_that_cannot_be_read_stops_the_run(client, auth_headers, monkeypatch):
+    before = client.get("/qc/summary", headers=auth_headers).json()
+    monkeypatch.setenv("OVULITE_QC_BASELINE_FROM", "last year")
+    after = client.get("/qc/summary", headers=auth_headers).json()
+    assert after["status"] == "stopped" and "OVULITE_QC_BASELINE_FROM is not a month" in after["reason"]
+    assert after["run_key"] != before["run_key"]
+    from app.services import configuration
+    assert "OVULITE_QC_BASELINE_FROM" in configuration.current()["QC baseline period"]
+    monkeypatch.setenv("OVULITE_QC_BASELINE_FROM", "2025-05")
+    assert client.get("/qc/summary", headers=auth_headers).json()["baseline"] == "2025-05 to the last month"
+
+
+def test_fr8_9_the_self_test_finds_every_injected_month():
+    import numpy as np
+    from ml.qc.features import frame_from_records
+    from ml.qc.run_pipeline import run_qc_pipeline
+    for records in ([], _qc_records(np.random.default_rng(2), operators=2, months=3, per=12),
+                    _qc_records(np.random.default_rng(2), operators=4, months=10)):
+        found = run_qc_pipeline(df=frame_from_records(records), with_synthetic=True, persist=False)
+        detection = found["summary"]["synthetic_detection"]
+        assert (detection["batches_injected"], detection["batches_detected"]) == (4, 4), detection
+        assert detection["flagged_not_injected"] <= 2
+
+
+def _qc_org(db, org, rng, operators=4, months=4, per=12, wrong=None, names="Qop"):
+    """The same, saved: operators with their months, so a run has `operators` x `months` observations."""
+    from app.models.technician import Technician
+    people = [Technician(organization_id=org, name=f"{names} {i} {next_et_number()}") for i in range(operators)]
+    db.add_all(people)
+    db.flush()
+    for r in _qc_records(rng, operators, months, per, first=date(2026, 1, 1), wrong=wrong):
+        db.add(ETTransfer(organization_id=org, et_number=next_et_number(), et_date=r["et_date"], cl_measure_mm=round(r["cl_measure_mm"], 1),
+                          technician_id=people[r["technician_key"] - 1].technician_id, pc1_result=r["pc1_result"]))
+    db.commit()
+    return people
+
+
+def test_fr8_7_fr8_14_fr8_16_runs_are_identified_and_a_finding_is_raised_once_whatever_the_operator_is_called(
+        client, auth_headers, db_session, admin_org_id):
+    import numpy as np
+    people = _qc_org(db_session, admin_org_id, np.random.default_rng(6), wrong={(1, 2): {"cl": 34.0}})
+    bad = people[1]
+    run = client.post("/qc/run", headers=auth_headers).json()
+    assert run["stopped"] is False and run["new_alerts"] >= 1
+    listed = client.get("/qc/anomalies", headers=auth_headers).json()["alerts"]
+    alert = next(a for a in listed if a["entity_id"] == f"technician:{bad.technician_id}" and a["metric"] == "avg_cl_measure")
+    assert alert["entity"] == bad.name and alert["period"] == "2026-03" and alert["status"] == "Open"
+    assert alert["run_key"] == run["run_key"] == alert["first_run_key"]
+    # The same records: the same key, nothing raised again.
+    again = client.post("/qc/run", headers=auth_headers).json()
+    assert again["run_key"] == run["run_key"] and again["new_alerts"] == 0
+    # Acknowledged and resolved: later runs do not raise it again, under a new name either (FR8.16).
+    ack = client.post("/qc/alerts", headers=auth_headers, json={"fingerprint": alert["fingerprint"]}).json()
+    client.post(f"/qc/alerts/{ack['alert_id']}/resolve", headers=auth_headers, json={"resolution": "Scanner recalibrated"})
+    renamed = client.put(f"/technicians/{bad.technician_id}", headers=auth_headers, json={"name": f"{bad.name} (new name)"})
+    assert renamed.status_code == 200, renamed.text
+    third = client.post("/qc/run", headers=auth_headers).json()
+    assert third["run_key"] != run["run_key"] and third["new_alerts"] == 0
+    now = next(a for a in client.get("/qc/anomalies", headers=auth_headers).json()["alerts"]
+               if a["fingerprint"] == alert["fingerprint"])
+    assert now["status"] == "Resolved" and now["still_detected"] is True and now["entity"].endswith("(new name)")
+    # The dashboards count Open alerts only, so a resolved finding is not open again.
+    runs = client.get("/qc/runs", headers=auth_headers).json()
+    assert [r["run_key"] for r in runs[:3]] == [third["run_key"], run["run_key"], run["run_key"]]
+
+
+def test_fr8_16_a_second_record_of_the_same_person_or_a_merged_medium_is_one_history(
+        client, auth_headers, db_session, admin_org_id):
+    import numpy as np
+    from app.models import ControlledListItem, IVFBatch, IVMBatch, OPUSession
+    from app.services import comparisons
+    people = _qc_org(db_session, admin_org_id, np.random.default_rng(9), operators=4, months=2, names="Twice")
+    old, new, other = people[0], people[1], people[2]
+    url = f"/technicians/{old.technician_id}/same-person"
+    for body, status in (({"same_person_as_id": new.technician_id}, 422), ({"same_person_as_id": old.technician_id, "reason": "same"}, 422),
+                         ({"same_person_as_id": 999999, "reason": "same person"}, 422)):
+        assert client.post(url, headers=auth_headers, json=body).status_code == status, body
+    linked = client.post(url, headers=auth_headers, json={"same_person_as_id": new.technician_id, "reason": "Married name"})
+    assert linked.status_code == 200 and linked.json()["same_person_as_id"] == new.technician_id, linked.text
+    # No chains: the record others are counted with is not itself linked, and no one is linked to a linked record.
+    assert client.post(f"/technicians/{new.technician_id}/same-person", headers=auth_headers,
+                       json={"same_person_as_id": other.technician_id, "reason": "chain"}).status_code == 409
+    assert client.post(f"/technicians/{other.technician_id}/same-person", headers=auth_headers,
+                       json={"same_person_as_id": old.technician_id, "reason": "chain"}).status_code == 409
+    from app.services import qc_data
+    records = qc_data.organization_qc_records(db_session, admin_org_id)
+    together = [r for r in records if r["technician_key"] == new.technician_id]
+    assert len(together) == 48 and {r["technician_name"] for r in together} == {new.name}  # 24 + 24 transfers, one history
+    assert not [c for c in comparisons.cases(db_session, admin_org_id) if c.technician == old.name]
+    undone = client.post(url, headers=auth_headers, json={"same_person_as_id": None})
+    assert undone.json()["same_person_as_id"] is None
+    assert len([r for r in qc_data.organization_qc_records(db_session, admin_org_id)
+                if r["technician_key"] == new.technician_id]) == 24
+
+    lots = [ControlledListItem(organization_id=admin_org_id, list_name="culture_medium", name=f"Lot {n} {next_et_number()}")
+            for n in "AB"]
+    session = OPUSession(organization_id=admin_org_id, opu_date=date(2026, 3, 2), technician_id=new.technician_id)
+    db_session.add_all([*lots, session])
+    db_session.flush()
+    ivm = IVMBatch(organization_id=admin_org_id, opu_id=session.opu_id, ivm_date=date(2026, 3, 2))
+    db_session.add(ivm)
+    db_session.flush()
+    for lot in lots:
+        db_session.add_all([IVFBatch(organization_id=admin_org_id, opu_id=session.opu_id, ivm_batch_id=ivm.ivm_batch_id,
+                                     ivf_date=date(2026, 3, 3), oocytes_used=20, cleaved_embryos=12, blastocysts=6,
+                                     culture_media=lot.name) for _ in range(6)])
+    db_session.commit()
+
+    def media():
+        measures = {m["measure"]: m for m in client.get("/qc/lab", headers=auth_headers).json()["measures"]}
+        return {g["name"]: g["records"] for g in measures["blastocyst"]["groups"]["medium"]["groups"]}
+    assert media()[lots[0].name] == 6
+    merged = client.post(f"/lists/culture_medium/{lots[0].item_id}/merge", headers=auth_headers,
+                         json={"into_item_id": lots[1].item_id, "reason": "The supplier merged the lots"})
+    assert merged.status_code == 200, merged.text
+    assert media().get(lots[0].name) is None and media()[lots[1].name] == 12
+    few = client.get("/qc/summary", headers=auth_headers).json()["too_few_cases"]
+    assert not any(lots[0].name in g["name"] for g in few["media_months"])  # 12 together: no longer too few
+    from app.models import AuditEvent
+    kinds = {e.target_type for e in db_session.query(AuditEvent).filter(AuditEvent.event_type == "record.updated").all()}
+    assert {"technician", "list_item"} <= kinds
+
+
+def test_fr8_17_operator_alerts_say_when_timing_may_explain_them(client, auth_headers, db_session, admin_org_id):
+    import numpy as np
+    from app.services import qc_data
+    from ml.qc.features import TRANSFERS, frame_from_records
+    rng = np.random.default_rng(12)
+    same = _qc_records(rng, operators=4, months=6)
+    weak = qc_data._confound(frame_from_records(same), [])[TRANSFERS]
+    assert weak["v"] is not None and weak["v"] < 0.3 and weak["strong"] is False
+    apart = [r for r in same if (r["technician_key"] - 1) == (r["et_date"].month - 1) % 4]
+    strong = qc_data._confound(frame_from_records(apart), [])[TRANSFERS]
+    assert strong["v"] > 0.9 and strong["strong"] and "timing or case mix" in strong["text"]
+    alone = qc_data._confound(frame_from_records([r for r in same if r["technician_key"] == 1]), [])[TRANSFERS]
+    assert alone["v"] is None and "could not be measured" in alone["text"]
+    # Measured before any operator-level alert is raised, and said on each.
+    _qc_org(db_session, admin_org_id, rng, wrong={(1, 2): {"cl": 34.0}}, names="Conf")
+    body = client.get("/qc/anomalies", headers=auth_headers).json()["alerts"]
+    operators = [a for a in body if a["entity_type"] == "operator"]
+    assert operators and all(any("Operators worked in" in c for c in a["cautions"]) for a in operators)
+
+
+def test_fr8_11_a_fall_in_the_models_performance_is_a_finding(db_session, admin_org_id):
+    import numpy as np
+    from datetime import datetime
+    from app.models import Prediction
+    from app.services import model_monitoring
+    today = date.today()
+
+    def predictions(n, days_ago, good, version="v1"):
+        rng = np.random.default_rng(days_ago)
+        for i in range(n):
+            pregnant = i % 2 == 0
+            p = (0.75 if pregnant else 0.2) if good else (0.25 if pregnant else 0.8)
+            transfer = ETTransfer(organization_id=admin_org_id, et_number=next_et_number(), et_date=today - timedelta(days=days_ago + 35),
+                                  pc1_result="Pregnant" if pregnant else "Open")
+            db_session.add(transfer)
+            db_session.flush()
+            db_session.add(Prediction(organization_id=admin_org_id, transfer_id=transfer.transfer_id, model_name="stub", model_version=version,
+                                      probability=round(p + float(rng.uniform(-0.05, 0.05)), 4), selected_for_case=True,
+                                      used_marked_at=datetime(2026, 1, 1), is_retrospective=False,
+                                      actual_outcome="Pregnant" if pregnant else "Open",
+                                      actual_outcome_recorded_at=datetime.combine(today - timedelta(days=days_ago), datetime.min.time())))
+        db_session.commit()
+    assert model_monitoring.drift(db_session, admin_org_id)["findings"] == []
+    predictions(24, 90, good=True)
+    predictions(19, 5, good=False)
+    short = model_monitoring.drift(db_session, admin_org_id)
+    assert short["findings"] == [] and "19 outcomes" in short["note"] and "20 in each are needed" in short["note"]
+    predictions(6, 6, good=False)
+    found = {f["metric"]: f for f in model_monitoring.drift(db_session, admin_org_id)["findings"]}
+    assert set(found) == {"brier_score", "roc_auc"} and found["brier_score"]["severity"] == "warning"
+    assert found["brier_score"]["metric_value"] > found["brier_score"]["expected_high"]
+    assert found["roc_auc"]["metric_value"] < found["roc_auc"]["expected_low"]
+    assert "more than chance" in found["brier_score"]["cautions"][0] and "does not say why" in found["brier_score"]["description"]
+    # The model that did not change is not one of them.
+    predictions(24, 90, good=True, version="v2")
+    predictions(24, 5, good=True, version="v2")
+    assert {f["entity_id"] for f in model_monitoring.drift(db_session, admin_org_id)["findings"]} == {"stub v1"}
+
+
+def test_fr8_12_fr7_27_the_audit_report_and_who_reads_findings_about_people(client, auth_headers, db_session, admin_org_id):
+    import numpy as np
+    from .two_organizations import add_user, headers, login
+    _qc_org(db_session, admin_org_id, np.random.default_rng(21), wrong={(1, 2): {"cl": 34.0}, (2, 3): {"cl": 34.0}}, names="Aud")
+    roles = {}
+    for role in ("embryologist", "researcher", "veterinarian"):
+        add_user(db_session, admin_org_id, f"qc7f_{role}", role)
+        roles[role] = headers(login(client, f"qc7f_{role}"))
+    client.post("/qc/run", headers=auth_headers)
+    mine = client.get("/qc/anomalies", headers=auth_headers).json()
+    people = [a for a in mine["alerts"] if a["entity_type"] == "operator"]
+    assert people and mine["operator_alerts_hidden"] is False
+    seen = client.get("/qc/anomalies", headers=roles["researcher"]).json()
+    assert [a for a in seen["alerts"] if a["entity_type"] == "operator"]
+    lab = client.get("/qc/anomalies", headers=roles["embryologist"]).json()
+    assert not [a for a in lab["alerts"] if a["entity_type"] == "operator"] and lab["operator_alerts_hidden"] is True
+    summary = client.get("/qc/summary", headers=roles["embryologist"]).json()
+    assert summary["anomalous_batches"] is None and summary["anomaly_rate"] is None and summary["confound"] == []
+    assert summary["total_alerts"] == len([a for a in lab["alerts"] if a["still_detected"]])
+    by_operator = lambda h: [m for m in client.get("/qc/lab", headers=h).json()["measures"] if "operator" in m["groups"]]
+    assert by_operator(roles["embryologist"]) == []
+    home = client.get("/dashboard/home", headers=roles["embryologist"]).json()
+    item = next(i for i in home["items"] if i["key"] == "qc_alerts_open")
+    assert item["value"] == len([a for a in lab["alerts"] if a["status"] == "Open"])
+    assert client.get("/qc/technicians", headers=auth_headers).status_code in (404, 405)  # unadjusted rates are gone (FR7.27)
+    # FR8.12: the audit report, for those who read quality control, with what each may read.
+    made = _rows(_export(client, auth_headers, "qc-audit"))
+    admin_rows, lab_rows = made["rows"], _rows(_export(client, roles["embryologist"], "qc-audit"))["rows"]
+    assert len(admin_rows) == len(mine["alerts"]) and len(lab_rows) == len(lab["alerts"]) < len(admin_rows)
+    row = admin_rows[0]
+    for column in ("state", "severity", "subject", "measure", "month", "value", "expected_low", "expected_high", "methods",
+                   "run", "first_raised_by_run", "acknowledged_by", "resolved_by", "resolution"):
+        assert column in row, column
+    text = " ".join(made["description"])
+    for line in ("Baseline:", "Known seasons:", "Runs kept: QC-", "robust_z", "No finding says why"):
+        assert line in text, line
+    import base64
+    pdf = _export(client, auth_headers, "qc-audit", format="pdf")
+    assert base64.b64decode(pdf["content_base64"])[:4] == b"%PDF"
+    _export(client, roles["veterinarian"], "qc-audit", expected=403)

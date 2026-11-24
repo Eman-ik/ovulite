@@ -42,7 +42,7 @@ def _columns(model_file: str) -> set[str]:
 
 def test_every_script_that_fits_a_model_checks_its_inputs():
     scripts = list(_fitting_scripts())
-    assert len(scripts) >= 8, [p.name for p, _ in scripts]
+    assert len(scripts) >= 7, [p.name for p, _ in scripts]
     assert [p.relative_to(ROOT).as_posix() for p, t in scripts if "check_training_inputs(" not in t] == []
 
 
@@ -87,7 +87,7 @@ NOT_OUTPUTS = {
         "assessment_id", "embryo_id", "model_name", "model_version", "features", "image_sha256", "image_id",
         "assessed_by_user_id", "assessed_at", "notes", "embryo", "assessed_by", "image"},
     "backend/app/models/anomaly.py": {
-        "anomaly_id", "entity_type", "entity_id", "detected_at", "fingerprint", "metric", "period", "status",
+        "anomaly_id", "entity_type", "entity_id", "detected_at", "fingerprint", "metric", "period", "status", "run_key",
         "assigned_to_user_id", "acknowledged_by_user_id", "acknowledged_at", "acknowledgement_note",
         "resolved_by_user_id", "resolved_at", "resolution", "assigned_to", "acknowledged_by", "resolved_by"},
 }

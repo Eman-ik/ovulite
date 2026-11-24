@@ -41,6 +41,7 @@ class Dataset:
     date_field: str
     filters: tuple = ()
     build: Callable = field(default=None, compare=False)
+    for_user: bool = False  # the rows depend on the reader's role
 
 
 def _range(query, column, date_from, date_to):
@@ -271,6 +272,51 @@ def _analytics(db, org, date_from, date_to, f):
                   "95% Wilson interval; a month with few results has a wide interval and proves little"]
 
 
+def _qc_audit(db, org, date_from, date_to, f, user):
+    """SRS FR8.12 (Phase 7f): quality control's findings with the run that raised each, its state, who acted and how it was
+    resolved; the settings and the runs in the opening lines. Alerts about operators as the reader may see them (FR7.27)."""
+    from app.services import qc_alerts
+    from app.services.qc_data import run_organization_qc
+
+    result = run_organization_qc(db, org)
+    summary = result["summary"]
+    alerts = qc_alerts.with_states(db, org, [qc_alerts.normalize(a) for a in result["alerts"]])
+    rows = []
+    for a in qc_alerts.visible(alerts, user):
+        month = a.get("period") or ""
+        if (date_from and month < date_from.strftime("%Y-%m")) or (date_to and month > date_to.strftime("%Y-%m")):
+            continue
+        if f.get("status") and a["status"] != f["status"]:
+            continue
+        rows.append({
+            "state": a["status"], "severity": a["severity"], "subject": a.get("entity") or a["entity_id"],
+            "measure": a.get("metric_label") or a["metric"], "month": month, "continues_to": a.get("continues_to"),
+            "value": a.get("metric_value"), "expected_low": a.get("expected_low"),
+            "expected_high": a.get("expected_high"), "cases": a.get("cases"), "methods": ", ".join(a.get("methods") or []),
+            "still_detected": a.get("still_detected"), "run": a.get("run_key"), "first_raised_by_run": a.get("first_run_key"),
+            "first_raised_at": a.get("first_raised_at"), "acknowledged_by": a.get("acknowledged_by"),
+            "acknowledged_at": a.get("acknowledged_at"), "assigned_to": a.get("assigned_to"),
+            "note": a.get("acknowledgement_note"), "resolved_by": a.get("resolved_by"), "resolved_at": a.get("resolved_at"),
+            "resolution": a.get("resolution"), "cautions": " ".join(a.get("cautions") or []),
+        })
+    runs = qc_alerts.runs(db, user, 10)
+    few = result["too_few_cases"]
+    notes = [
+        f"Run {summary['run_key']}: {summary['observations']} operator-period observations; {summary['observations_required']} "
+        "are needed" + (f". STOPPED: {summary['reason']}" if summary["status"] == "stopped" else ""),
+        f"Baseline: {summary['baseline']}. Known seasons: {summary['seasons']}",
+        "Severity: critical when at least 2 of the 3 methods agree; warning when one signals. No finding says why",
+        f"Left out with fewer than {few['minimum']} cases: {len(few['technician_months'])} operators' months; "
+        f"{len(few['laboratory_operator_months'])} laboratory operators' months; {len(few['media_months'])} media months",
+        "Runs kept: " + ("; ".join(f"{r['run_key']} on {r['run_at']:%Y-%m-%d %H:%M} by {r['run_by']} ({r['status']}; "
+                                   f"{r['alerts']} alerts)" for r in runs) or "none"),
+        "Settings: " + "; ".join(f"{k} = {v}" for k, v in summary["settings"].items()),
+    ]
+    if not qc_alerts.sees_operators(user):
+        notes.append("Alerts about operators are for administrators and researchers and are not in this file (SRS FR7.27)")
+    return rows, notes
+
+
 DATASETS: dict[str, Dataset] = {d.key: d for d in (
     Dataset("transfers", "Embryo transfers (cases) with recipient, donor, sire and outcome", EXPORT_ROLES,
             "transfer date", ("farm", "client_id", "donor_id", "sire_id", "technician_id", "result"), _transfers),
@@ -292,6 +338,8 @@ DATASETS: dict[str, Dataset] = {d.key: d for d in (
             _grading),
     Dataset("analytics", "First-check pregnancy rate by month, with its 95% interval", ANALYTICS_ROLES,
             "transfer date", ("farm",), _analytics),
+    Dataset("qc-audit", "Quality control audit: every alert with its run, state and resolution", LAB_READ_ROLES,
+            "alert month", ("status",), _qc_audit, for_user=True),
 )}
 FILTER_TYPES = {"farm": str, "client_id": int, "donor_id": int, "sire_id": int, "technician_id": int, "status": str,
                 "result": str}

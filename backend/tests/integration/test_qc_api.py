@@ -96,7 +96,7 @@ def test_qc_anomalies_contract_and_filtering(client, auth_headers):
     assert "total" in body
     assert "critical_count" in body
     assert "warning_count" in body
-    assert "info_count" in body
+    assert "info_count" not in body  # there is no "Info" severity (SRS BR8.3)
 
     if body["alerts"]:
         a = body["alerts"][0]
@@ -108,6 +108,9 @@ def test_qc_anomalies_contract_and_filtering(client, auth_headers):
             "severity",
             "metric",
             "description",
+            "expected_low",
+            "expected_high",
+            "methods",
         ]:
             assert key in a
 
@@ -154,28 +157,14 @@ def test_qc_charts_contract_matches_frontend_expectations(client, auth_headers):
 
 
 @pytest.mark.integration
-def test_qc_technicians_retrievable_contract(client, auth_headers):
-    response = client.get("/qc/technicians", headers=auth_headers)
-    assert response.status_code == 200, response.text
-
-    body = response.json()
-    assert "technicians" in body and isinstance(body["technicians"], list)
-    assert "total" in body
-    assert "global_pregnancy_rate" in body
-
-    if body["technicians"]:
-        t = body["technicians"][0]
-        for key in [
-            "technician_name",
-            "transfer_count",
-            "pregnancy_rate",
-            "avg_cl_measure",
-            "std_cl_measure",
-            "avg_embryo_grade",
-            "avg_bc_score",
-            "preg_rate_vs_mean",
-        ]:
-            assert key in t
+def test_qc_runs_contract_and_the_unadjusted_technician_rates_are_gone(client, auth_headers):
+    assert client.post("/qc/run", headers=auth_headers).status_code == 200
+    runs = client.get("/qc/runs", headers=auth_headers)
+    assert runs.status_code == 200, runs.text
+    for key in ("run_key", "status", "run_at", "run_by", "records", "observations", "settings", "software_version"):
+        assert key in runs.json()[0]
+    # SRS FR7.27: technicians are compared, adjusted for their cases, on /research/technicians only.
+    assert client.get("/qc/technicians", headers=auth_headers).status_code in (404, 405)
 
 
 @pytest.mark.integration
@@ -185,7 +174,7 @@ def test_qc_technicians_retrievable_contract(client, auth_headers):
         ("/qc/summary", "get"),
         ("/qc/anomalies", "get"),
         ("/qc/charts", "get"),
-        ("/qc/technicians", "get"),
+        ("/qc/runs", "get"),
         ("/qc/run", "post"),
     ],
 )

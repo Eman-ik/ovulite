@@ -13,6 +13,7 @@ import { useApiQuery } from "@/lib/useApiQuery";
 import { ConfigurationPanel } from "./ConfigurationPanel";
 import { ControlledListsPanel } from "./ControlledListsPanel";
 import { VoidedRecordsPanel } from "./VoidedRecordsPanel";
+import { OneHistoryPanel } from "./OneHistoryPanel";
 import { PublicVisitsPanel } from "./PublicVisitsPanel";
 
 interface Organization { name: string; organization_type: string | null; country: string | null; time_zone?: string | null; primary_species?: string | null }
@@ -121,6 +122,8 @@ export default function SettingsPage() {
       </Panel>
 
       {permissions.canManageUsers && <ConfigurationPanel />}
+      {/* SRS FR8.16 (Phase 7f): a renamed operator's, or merged media lots', history is one. */}
+      {permissions.canManageUsers && <OneHistoryPanel />}
       {/* SRS FR7.34 (Phase 7e): the administrator's counts. */}
       {permissions.canManageUsers && <PublicVisitsPanel />}
       {/* SRS FR2.47 (Phase 4b): voided records stay visible to administrators. */}

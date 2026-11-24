@@ -70,7 +70,8 @@ def test_fr8_1_the_laboratory_is_judged_on_its_own_rates(client, auth_headers, d
     measures = {m["measure"]: m for m in body.json()["measures"]}
     cleavage = measures["cleavage"]
     verdicts = {g["name"]: g["verdict"] for g in cleavage["groups"]["operator"]["groups"]}
-    assert verdicts[good.name] == "higher" and verdicts[poor.name] == "lower"
+    # A person is "worth reviewing", never higher or lower (SRS FR7.27; Phase 7f): both lie off the laboratory's rate.
+    assert verdicts[good.name] == "worth reviewing" and verdicts[poor.name] == "worth reviewing"
     assert verdicts[rare.name] == "too few cases"  # 3 batches: listed, never judged (FR8.13)
     assert {g["name"]: g["verdict"] for g in cleavage["groups"]["medium"]["groups"]}["not recorded"] == "not recorded"
     assert cleavage["rate"] is not None and cleavage["interval"][0] < cleavage["rate"] < cleavage["interval"][1]

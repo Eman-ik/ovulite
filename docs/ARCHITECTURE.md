@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.41, 22 November 2026 |
+| **Version** | 1.42, 24 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -128,7 +128,7 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 | P8 | Matching and decision support | Ranks recipients for an embryo | Not built. The general agent was removed (DEC-07) |
 | P9 | Literature | Passages with their sources | Built; the collection is not loaded |
 | P10 | Analytics | Rates by protocol, donor, technician and date, with intervals | Built, computed from the database |
-| P11 | Lab quality control | Isolation Forest, EWMA and CUSUM; alerts | Built, computed from the database |
+| P11 | Lab quality control | Robust z-score, EWMA and CUSUM, Isolation Forest; alerts and runs | Built, computed from the database |
 | P12 | Reports, export and audit | Reports, export, audit history for the administrator | Partly |
 
 ### 5.3 Data stores (report Table 3.24)
@@ -152,10 +152,11 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **58**, created by 48 migrations; Alembic's head is
-`048_phase_4f`. Every table except `revoked_tokens`, `configuration_snapshots` and `submission_keys` carries
+The report shows 20 tables (§3.4). The code has **61**, created by 53 migrations; Alembic's head is
+`053_phase_7f`. Every table except `revoked_tokens`, `configuration_snapshots`, `submission_keys` and
+`public_page_visits` carries
 `organization_id` (§8). The diagram was drawn at 037: `animal_status_changes` (038), `client_reports` (040),
-`configuration_snapshots` (041), `submission_keys` (044), `previous_tags` and `controlled_list_items` (045) `reported_figures` (046) and `insemination_calvings` (047) came later.
+`configuration_snapshots` (041), `submission_keys` (044), `previous_tags` and `controlled_list_items` (045) `reported_figures` (046), `insemination_calvings` (047), `bank_stock_counts` (050), `public_page_visits` (052) and `qc_runs` (053) came later.
 
 The diagram is generated from the code's table definitions. Links to `organizations` are left out, because every table
 has one.
@@ -297,7 +298,7 @@ More in [SECURITY_REVIEW.md](SECURITY_REVIEW.md) and [DATA_PROTECTION.md](DATA_P
 |---|---|---|
 | Pregnancy estimate | Trained by `ml/run_training.py` from `docs/dataset/ovulite_cleaned_et_data.csv`. Each run writes a versioned folder in `ml/artifacts/`; the backend loads the newest | Trained on 476 transfers, before the workbook's 931 existed. Holdout ROC-AUC 0.49, which is chance. [Model card](models/PREGNANCY_MODEL_CARD.md) |
 | Embryo grading | `ml/grading/` measures 36 features of a blastocyst image; option A (`option_a.py`) answers poor or usable, refused if its file differs from the one its figures describe | Trained and tested on another study's *Bos indicus* images only (DEC-112). [Dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) |
-| Lab quality control | `ml/qc/` detectors (Isolation Forest, EWMA, CUSUM) on each organization's transfers, cached until the records change | Built |
+| Lab quality control | `ml/qc/detect.py`: the robust z-score, EWMA and CUSUM, and an Isolation Forest of ordinary months, on each organization's transfers and laboratory records (`app/services/qc_data.py`), cached until the records or a setting change; runs kept in `qc_runs` | Built |
 | Analytics | Rates with 95% Wilson intervals, computed from the database | Built |
 | Literature assistant | Passages from 60 openly licensed papers, worded by a local model (Ollama) when one runs; the server's own rules (`literature_guard.py`) decline case questions, keep text addressed to the model from it, refuse a claim its passages do not carry, and add the treatment notice | The model is small (1.5B, CPU): about a minute an answer, and short claims |
 
