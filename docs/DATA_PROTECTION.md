@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.21, 22 November 2026 |
+| **Version** | 1.22, 23 November 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -24,6 +24,7 @@
 | Staff accounts: username, full name, email, role, last sign-in, password hash (argon2) | `users` | Yes |
 | Sign-up requests from prospective clients: name, email, phone, farm or business, the reason as written, and the administrator's note on approving or refusing it | `users` (pending until approved; phone, business and reason since migration 030) and `organization_memberships` (the note, who decided and when, migration 045), read by administrators | Yes |
 | Consultation requests: who asked, when, the message, Open or Handled | `consultation_requests` (migration 030): the viewer reads their own, administrators all | Yes |
+| A client's research consent: given or not, its date, a note, who recorded it (Phase 7d, FR10.13) | `clients.research_consent*` (migration 051); the research export holds only consenting clients' transfers, identifiers replaced by HMAC codes | No (a business's decision); the export it allows is anonymised |
 | Audit trail: who did what, their role, **IP address and browser**, request id | `audit_events` | Yes |
 | Laboratory and farm sites: address, **contact name, phone and email** | `laboratories` | Yes |
 | Technician names | `technicians` | Yes |
@@ -34,6 +35,7 @@
 | Reported figures: what client reports and summary sheets wrote (recipient tags, results, the client) | `reported_figures` (migration 046), read by the staff who read transfers | Business-confidential |
 | Free-text notes on a transfer, an embryo's origin and an insemination's calving (migration 047) | `et_transfers.notes`, `embryos.origin_note`, `insemination_calvings.notes`, read by the staff who read those records | Business-confidential; free text, so it could name a person: no form asks for one |
 | The audit trail's values: each changed field's value before and after (Phase 4f, FR10.3); never a password, token or hash, long values cut at 200 characters | `audit_events.detail`, read by administrators only (`/audit/events`) | The records' own classification: what a record holds, its trail shows of a change |
+| The audit trail's hash chain: each entry's hash and the one before it (Phase 7d, FR10.12) | `audit_events.chain_seq`, `prev_hash`, `entry_hash`, set by the database; checked from the audit page | No: hashes of the entries |
 | QC alerts acted on: who acknowledged, assigned and resolved each, when, and the note and resolution as written; who marked an estimate as the one that counts | `anomalies` and `predictions` (migration 031), read by those who read QC and predictions | Business-confidential; names staff |
 | Review flags: the import's questions (some name clients), the vet team's answers as written, who answered and closed each and why | `review_flags` (migration 032), read by veterinarians and administrators | Business-confidential; names staff |
 | Lost to follow-up: when a recipient could not be checked, why (sold, died, moved, other) and a note | `et_transfers` (migration 033) | Business-confidential |
@@ -54,7 +56,7 @@ The server enforces the access matrix in [SRS.md](SRS.md) §2.3.1; the screens f
 |---|---|
 | Administrator | All of it, including the audit trail |
 | Embryologist, veterinarian | The records their work needs; not accounts, audit or client terms |
-| Researcher | All records, read-only; no accounts, audit or client prices; exports for outside partners are anonymized |
+| Researcher | All records, read-only; no accounts, audit or client prices. Data for an outside partner leaves only as the administrator's anonymised research export (FR10.13) |
 | Viewer, public | Totals only: `/public/results` and `/viewer/results` (17 November), computed on the server; a group under 20 checked transfers hidden, with the group that would reveal it (FR7.32) |
 
 ## 4. Where the data lives
@@ -71,8 +73,6 @@ The server enforces the access matrix in [SRS.md](SRS.md) §2.3.1; the screens f
 | Gap | Fix | PLAN |
 |---|---|---|
 | No backups | Daily backups with a tested restore | [DEPLOYMENT.md](DEPLOYMENT.md) |
-| No anonymized export for research partners | FR10.13 | 5.9 |
-| No record of client consent for research use | A consent field per client, with its date | 3.2, 5.2 |
 | No retention period for accounts, audit rows or client records | The owner decides one | — |
 | Visitor counting is not built, and nothing records consent for a visitor's name | FR7.34 | 5.1 |
 

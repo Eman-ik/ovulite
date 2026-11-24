@@ -468,3 +468,120 @@ def test_fr3_22_the_bank_summary_and_a_stock_count_with_its_difference(client, a
     unknown = client.post("/embryos/bank/counts", headers=h, json={"tank": "NO-SUCH-TANK", "straws_counted": 3,
                                                                    "counted_on": TODAY.isoformat()})
     assert unknown.status_code == 422, unknown.text
+
+
+# ── Phase 7d: reports (SRS FR10.1, FR10.5, FR10.8, FR10.9, FR10.12, FR10.13, FR10.16; migration 051, DEC-141) ──────
+
+def _export(client, h, dataset, expected=200, **params):
+    made = client.get(f"/reports/export/{dataset}", headers=h, params={"format": "json", "delivery": "json", **params})
+    assert made.status_code == expected, made.text
+    return made.json()
+
+
+def _rows(answer):
+    import base64
+    import json
+    return json.loads(base64.b64decode(answer["content_base64"]))
+
+
+def test_fr10_1_every_area_has_a_report_and_each_role_gets_only_its_own(client, auth_headers, db_session, admin_org_id):
+    from tests.regression.two_organizations import add_user, headers, login
+    keys = {d["key"] for d in client.get("/reports/datasets", headers=auth_headers).json()["datasets"]}
+    assert keys == {"transfers", "pregnancy-checks", "inseminations", "embryos", "bank", "opu-sessions", "ivf-batches",
+                    "predictions", "grading", "analytics"}
+    for key in keys:  # each one produces a file for the administrator
+        assert _export(client, auth_headers, key)["filename"].startswith(f"ovulite-{key}")
+    add_user(db_session, admin_org_id, "reports_vet", "veterinarian")
+    vet = headers(login(client, "reports_vet"))
+    vet_keys = {d["key"] for d in client.get("/reports/datasets", headers=vet).json()["datasets"]}
+    assert vet_keys == {"transfers", "pregnancy-checks", "inseminations", "embryos", "predictions"}  # no lab work
+    refused = client.get("/reports/export/opu-sessions", headers=vet)
+    assert refused.status_code == 403 and "BR10.1" in refused.text  # it was open to every exporting role
+
+
+def test_fr10_5_reports_filter_by_date_and_their_entities(client, auth_headers):
+    h = auth_headers
+    farm = f"Farm 7d {next_et_number()}"
+    for f_, day in ((farm, 40), ("Elsewhere 7d", 40), (farm, 900)):
+        client.post("/transfers/", headers=h, json={"et_number": next_et_number(), "farm_location": f_,
+                                                    "recipient_id": _cow(client, h)["recipient_id"],
+                                                    "et_date": (TODAY - timedelta(days=day)).isoformat()}).raise_for_status()
+    answer = _export(client, h, "transfers", farm=farm, date_from=(TODAY - timedelta(days=100)).isoformat())
+    rows = _rows(answer)["rows"]
+    assert len(rows) == 1 and rows[0]["farm_location"] == farm
+    assert any("farm = " in line for line in _rows(answer)["description"])  # the file says what it holds
+    wrong = _export(client, h, "transfers", expected=422, status="Frozen")
+    assert "does not filter by status" in str(wrong)
+
+
+def test_fr10_8_fr10_9_templates_run_and_every_report_is_kept_in_the_history(client, auth_headers):
+    h = auth_headers
+    templates = {t["key"]: t for t in client.get("/reports/templates", headers=h).json()["templates"]}
+    chosen = templates["outcomes-last-90-days"]
+    assert chosen["dataset"] == "transfers" and chosen["date_to"] == TODAY.isoformat()
+    run = _export(client, h, "transfers", template="outcomes-last-90-days", date_from=chosen["date_from"],
+                  date_to=chosen["date_to"])
+    assert any(line.startswith("Template: ") for line in _rows(run)["description"])
+    _export(client, h, "embryos", expected=422, template="outcomes-last-90-days")  # a template is for its dataset
+    kept = client.get("/reports/history", headers=h).json()["exports"][0]
+    assert (kept["report"], kept["template"], kept["format"]) == ("transfers", "outcomes-last-90-days", "json")
+    assert kept["by"] and kept["produced_at"] and "transfer date from" in kept["filters"]
+
+
+def test_fr10_12_the_chain_is_checked_on_postgresql_only(client, auth_headers):
+    answer = client.get("/audit/verify", headers=auth_headers).json()
+    assert answer["available"] is False and "PostgreSQL" in answer["reason"]  # the tests' SQLite keeps no chain
+
+
+def test_fr10_13_research_export_only_with_consent_and_with_codes(client, auth_headers, db_session):
+    h = auth_headers
+    made = client.post("/clients/", headers=h, json={"name": f"Research Client {next_et_number()}"}).json()
+    cow = _cow(client, h)
+    client.post("/transfers/", headers=h, json={"et_number": next_et_number(), "recipient_id": cow["recipient_id"],
+                                                "client_id": made["client_id"], "farm_location": "Farm Secret",
+                                                "et_date": (TODAY - timedelta(days=30)).isoformat()}).raise_for_status()
+
+    def export():
+        return _rows(client.get("/reports/research-export", headers=h,
+                                params={"format": "json", "delivery": "json"}).json())
+
+    before = export()
+    assert not any(r["client_code"] for r in before["rows"] if r["client_code"] and "Farm Secret" in str(r))
+    undated = client.post(f"/clients/{made['client_id']}/research-consent", headers=h, json={"given": True},
+                          params={"version": made["version"]})
+    assert undated.status_code == 422, undated.text
+    client.post(f"/clients/{made['client_id']}/research-consent", headers=h, params={"version": made["version"]},
+                json={"given": True, "consent_on": TODAY.isoformat(), "note": "Signed form"}).raise_for_status()
+    first, second = export(), export()
+    mine = [r for r in first["rows"] if r["recipient_code"]]
+    assert len(first["rows"]) == len(before["rows"]) + 1
+    assert first["rows"] == second["rows"]  # stable codes
+    text = str(first["rows"])
+    assert cow["tag_id"] not in text and "Farm Secret" not in text and made["name"] not in text
+    assert all(r["client_code"].startswith("CL-") for r in mine)
+
+
+def test_fr10_16_a_correction_after_a_sent_report_is_listed_against_it(client, auth_headers, db_session):
+    from app.models.client_report import ClientReport
+    h = auth_headers
+    made = client.post("/clients/", headers=h, json={"name": f"Report Client {next_et_number()}"}).json()
+    transfer = client.post("/transfers/", headers=h, json={
+        "et_number": next_et_number(), "recipient_id": _cow(client, h)["recipient_id"], "client_id": made["client_id"],
+        "et_date": (TODAY - timedelta(days=40)).isoformat()}).json()
+    produced = client.get(f"/reports/client/{made['client_id']}", headers=h,
+                          params={"format": "csv", "delivery": "json"}).json()
+    client.post(f"/reports/kept/{produced['report_id']}/sent", headers=h,
+                json={"sent_to": "the client by email"}).raise_for_status()
+    kept = db_session.get(ClientReport, produced["report_id"])
+    kept.sent_at = kept.sent_at - timedelta(minutes=5)  # sent before the correction, whatever the clock's resolution
+    db_session.flush()
+    fixed = client.put(f"/transfers/{transfer['transfer_id']}", headers=h,
+                       json={"et_date": (TODAY - timedelta(days=41)).isoformat()},
+                       params={"version": transfer["version"], "reason": "date read wrongly from the sheet"})
+    assert fixed.status_code == 200, fixed.text
+    history = client.get(f"/reports/client/{made['client_id']}/history", headers=h).json()
+    report = next(r for r in history["reports"] if r["report_id"] == produced["report_id"])
+    assert [(c["et_number"], c["field"]) for c in report["corrected_after_sending"]] == [(transfer["et_number"], "et_date")]
+    assert history["reports_corrected_after_sending"] == 1
+    summary = client.get("/reports/history", headers=h).json()["client_reports"]
+    assert summary["corrected_after_sending"] >= 1 and summary["sent"] >= 1

@@ -8,6 +8,8 @@ import math
 from collections import defaultdict
 from typing import Optional
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -18,7 +20,7 @@ from app.models.client import Client
 from app.models.et_transfer import ETTransfer
 from app.models.laboratory import Laboratory
 from app.models.user import User
-from app.schemas.client import ClientCreate, ClientResponse, ClientUpdate
+from app.schemas.client import ClientCreate, ClientResponse, ClientUpdate, ResearchConsent
 from app.schemas.common import PaginatedResponse
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -97,6 +99,27 @@ def create_client(payload: ClientCreate, db: Session = Depends(get_db),
     _code_free(db, payload.code, current_user)
     client = Client(**payload.model_dump(), organization_id=current_user.organization_id)
     db.add(client)
+    db.commit()
+    db.refresh(client)
+    return _answers(db, [client], current_user)[0]
+
+
+@router.post("/{client_id}/research-consent", response_model=ClientResponse)
+def record_research_consent(client_id: int, payload: ResearchConsent, version: int | None = EXPECTED_VERSION,
+                            db: Session = Depends(get_db),
+                            current_user: User = Depends(require_role(*ADMIN_ROLES))):
+    """SRS FR10.13: record that the client consented to research use (with the date), or withdrew it. Only then do
+    their transfers go into an anonymised research export; audited."""
+    client = _owned(db, client_id, current_user)
+    check_version(db, client, version)
+    if payload.given and payload.consent_on is None:
+        raise HTTPException(422, "Give the date the client consented (SRS FR10.13).")
+    if payload.consent_on and payload.consent_on > date.today():
+        raise HTTPException(422, "The consent date cannot be in the future.")
+    client.research_consent = payload.given
+    client.research_consent_on = payload.consent_on if payload.given else None
+    client.research_consent_note = (payload.note or "").strip() or None
+    client.research_consent_by_user_id = current_user.user_id
     db.commit()
     db.refresh(client)
     return _answers(db, [client], current_user)[0]

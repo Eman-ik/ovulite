@@ -28,6 +28,9 @@ interface KeptReport {
   sent_at: string | null;
   sent_to: string | null;
   sent_by: string | null;
+  /** SRS FR10.16: corrections to its records made after it was sent, so the client can be told. */
+  corrected_after_sending?: { correction_id: number; et_number: number | null; field: string; old_value: string | null;
+    new_value: string | null; reason: string; corrected_at: string; corrected_by: string | null }[];
 }
 interface History {
   orders: { order_id: number; code: string }[];
@@ -35,6 +38,7 @@ interface History {
   inseminations: number;
   embryos_in_storage: number;
   reports: KeptReport[];
+  reports_corrected_after_sending?: number;
 }
 
 const control = "h-8 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 text-xs text-[var(--foreground)]";
@@ -99,6 +103,11 @@ export function ClientHistoryPanel({ clientId }: { clientId: number }) {
           {h.embryos_in_storage} embryo{h.embryos_in_storage === 1 ? "" : "s"} in storage
         </p>
       )}
+      {h && (h.reports_corrected_after_sending ?? 0) > 0 && (
+        <p role="status" data-corrected-after-sending className="mb-3 rounded-lg border border-[#7a5a12]/40 bg-[#fbf3e0] p-2 text-sm text-[#5c440d]">
+          {h.reports_corrected_after_sending} sent report{h.reports_corrected_after_sending === 1 ? " has" : "s have"} records corrected since; tell the client (SRS FR10.16).
+        </p>
+      )}
       <DataTable
         caption="Reports produced"
         rows={h?.reports}
@@ -116,6 +125,13 @@ export function ClientHistoryPanel({ clientId }: { clientId: number }) {
             cell: (r) => `${fmtDate(r.produced_at)}${r.produced_by ? ` by ${r.produced_by}` : ""} (release ${r.release})` },
           { key: "sent", header: "Sent", value: (r) => r.sent_at, className: "whitespace-normal",
             cell: (r) => <SentCell report={r} onSent={q.reload} /> },
+          { key: "corrected", header: "Corrected since sending", value: (r) => r.corrected_after_sending?.length ?? 0,
+            className: "whitespace-normal",
+            cell: (r) => (r.corrected_after_sending?.length ? (
+              <ul className="text-xs">{r.corrected_after_sending.map((c) => (
+                <li key={c.correction_id}>ET {c.et_number ?? "?"}: {c.field.replaceAll("_", " ")} {c.old_value ?? "blank"} → {c.new_value ?? "blank"} on {fmtDate(c.corrected_at)} ({c.reason})</li>
+              ))}</ul>
+            ) : r.sent_at ? "None" : "Not sent") },
           { key: "copy", header: "", value: () => null,
             cell: (r) => <button type="button" className={button} data-report-copy={r.number} onClick={() => void copy(r)}>This copy</button> },
         ]}

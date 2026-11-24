@@ -92,3 +92,12 @@ def event_types(
     """Event types actually present, so a filter offers only real options."""
     rows = db.query(AuditEvent.event_type).distinct().all()
     return sorted(r[0] for r in rows)
+
+
+@router.get("/verify")
+def verify_chain(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    """SRS FR10.12: recompute every audit entry's hash and its link to the entry before; any entry changed, removed or
+    slipped in is named. Administrators only."""
+    from app.services.audit_chain import verify
+
+    return verify(db)

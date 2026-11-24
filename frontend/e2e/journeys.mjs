@@ -1132,6 +1132,29 @@ const exported = file ? readFileSync(join(DOWNLOADS, file), "utf8") : "";
 check("the file, saved in the run's own folder, says what it holds and how many rows (FR10.7)",
   /^# Ovulite export: transfers/.test(exported) && new RegExp(`^# Rows: ${transferTotal}$`, "m").test(exported), file ?? "no file");
 check("no request was refused", refused.length === 0, refused.join(", "));
+// Phase 7d (SRS FR10.8, FR10.9, FR10.12, FR10.13; migration 051, DEC-141): a template, the history of reports, the
+// research export only with consent, and the audit trail's tamper check.
+await evaluate(`document.querySelector('[data-template="outcomes-last-90-days"]')?.click(); true`);
+const historyText = () => evaluate(`document.querySelector('[data-report-history]')?.innerText ?? ''`);  // not by its header: CSS shows it in capitals
+check("runs a predefined report, and the history keeps it with its template and filters (FR10.8, FR10.9)",
+  await until(async () => /outcomes-last-90-days/.test(await historyText()) && /transfer date from/.test(await historyText()), 20000),
+  (await historyText()).slice(0, 200));
+const consentClient = await api("POST", "/clients/", { name: `Journey Research ${uniqueEt()}` });
+await open(`/clients/${consentClient.data?.client_id}`, /Research consent/);
+await until(async () => await evaluate(`!!${byId("consentSaveBtn")}`), 15000);
+await evaluate(`${byId("consentSaveBtn")}.click(); true`);
+check("records a client's research consent with its date (FR10.13)",
+  await until(async () => /Given on/.test(await evaluate(`document.querySelector('[data-research-consent]')?.innerText ?? ''`)), 15000),
+  await evaluate(`document.querySelector('[data-research-consent]')?.innerText ?? ''`));
+await open("/reports", /Research export/);
+await evaluate(`document.querySelector('[data-research-export]')?.click(); true`);
+check("downloads the anonymised research export (FR10.13)",
+  await waitText(/Downloaded ovulite-research-[\d-]+\.csv/, 20000), (await text()).slice(0, 160));
+await open("/audit", /Tamper check/);
+await evaluate(`${byId("chainCheckBtn")}.click(); true`);
+const chainText = () => evaluate(`document.querySelector('[data-chain-check]')?.innerText ?? ''`);
+check("the audit trail's hash chain is checked, entry by entry, and is intact (FR10.12)",
+  await until(async () => /Intact: all [\d,]+ entries/.test(await chainText()), 30000), await chainText());
 
 // Client orders (SRS FR2.53–FR2.56, §3.12.9; DEC-107 step 7, DEC-108), after the check above: completing the order is
 // refused on purpose. An order recorded on screen, a line added, the veterinarian's transfer linked by its ET number.

@@ -18,6 +18,7 @@ import type { ETTransferDetail } from "@/lib/types";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
 import { ClientOrdersPanel, ClientReportButtons } from "@/features/orders/OrdersPages";
 import { ClientHistoryPanel } from "./ClientHistoryPanel";
+import { ResearchConsentPanel } from "./ResearchConsentPanel";
 import { ClientForm } from "./ClientForm";
 import { DetailList } from "@/components/common/Panel";
 import { useAuth } from "@/contexts/auth";
@@ -214,6 +215,7 @@ export function ClientDetailPage() {
       {/* The client's orders are not limited by the topbar's farm or dates: an order is the client's as a whole. */}
       {record && <ClientOrdersPanel clientId={record.client_id} />}
       {admin && record && <ClientHistoryPanel clientId={record.client_id} />}
+      {admin && record && <ResearchConsentPanel client={record} onSaved={records.reload} />}
       {client.transfers.length === 0 ? (
         <div className="dash-card">
           <EmptyState

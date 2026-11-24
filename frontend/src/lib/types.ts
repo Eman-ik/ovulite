@@ -112,6 +112,10 @@ export interface Client {
   contact_email: string | null;
   transfers: number;
   farms: string[];
+  /** SRS FR10.13 (migration 051): consent to research use, with its date. */
+  research_consent?: boolean;
+  research_consent_on?: string | null;
+  research_consent_note?: string | null;
 }
 
 export interface OPUSessionDonor {

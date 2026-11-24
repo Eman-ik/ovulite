@@ -26,28 +26,18 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 
-from app.services.pregnancy_results import normalize_pregnancy_result as _clean_pregnancy_result
 from app.auth.dependencies import ADMIN_ROLES, EXPORT_ROLES, require_role
 from app.database import get_db
-from app.models.embryo import Embryo
-from app.models.et_transfer import ETTransfer
-from app.models.opu_session import OPUSession
 from app.models.user import User
-from app.schemas.et_transfer import decimal_text
 from app.models.audit_event import EXPORT_PRODUCED
-from app.services import client_report, export_render, report_archive
+from app.services import client_report, export_render, report_archive, report_datasets
 from app.services.export_render import FORMULA_START, _plain, safe_cell  # noqa: F401
 from app.services.audit import record
 
 router = APIRouter()
 
-DATASETS = {
-    "transfers": "Embryo transfers with recipient, donor, sire and outcome",
-    "embryos": "Embryo bank with donor, sire, grade and status",
-    "opu-sessions": "Ovum pick-up sessions with recovery and oocyte grading",
-}
 
 
 
@@ -63,7 +53,7 @@ def _description(dataset: str, rows: int, user: User, filters: str, notes: list[
     """The lines that open the file (FR10.7)."""
     organization = user.organization.name if user.organization else f"organization {user.organization_id}"
     lines = [
-        f"Ovulite export: {dataset} - {DATASETS[dataset]}",
+        f"Ovulite export: {dataset} - {report_datasets.DATASETS[dataset].description}",
         f"Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')} (UTC) by {user.username} ({user.role})",
         f"Source: the Ovulite database of {organization}",
         f"Filters: {filters}",
@@ -196,9 +186,47 @@ def report_sent(report_id: int, payload: ReportSent, db: Session = Depends(get_d
 
 
 @router.get("/datasets")
-def list_datasets(_current_user: User = Depends(require_role(*EXPORT_ROLES))) -> dict:
-    """What can be exported, so the UI offers only real options."""
-    return {"datasets": [{"key": k, "description": v} for k, v in DATASETS.items()]}
+def list_datasets(current_user: User = Depends(require_role(*EXPORT_ROLES))) -> dict:
+    """What the requester's role may export (BR10.1), with the date each range applies to and its filters (FR10.5)."""
+    return {"datasets": [{"key": d.key, "description": d.description, "date_field": d.date_field,
+                          "filters": list(d.filters)} for d in report_datasets.available(current_user)]}
+
+
+@router.get("/templates")
+def list_templates(current_user: User = Depends(require_role(*EXPORT_ROLES))) -> dict:
+    """SRS FR10.8: the predefined reports the requester may run, with today's dates for each period."""
+    return {"templates": report_datasets.templates_for(current_user)}
+
+
+@router.get("/history")
+def report_history(db: Session = Depends(get_db), current_user: User = Depends(require_role(*EXPORT_ROLES))) -> dict:
+    """SRS FR10.9: the reports produced (type, parameters, requester, time): the requester's own, or the organization's
+    for an administrator, who also sees how many client reports were corrected after they were sent (FR10.16)."""
+    answer = {"exports": report_datasets.history(db, current_user)}
+    if current_user.role in ADMIN_ROLES:
+        answer["client_reports"] = report_archive.sent_summary(db, current_user)
+    return answer
+
+
+@router.get("/research-export")
+def research_export(request: Request, fmt: Literal["csv", "json"] = Query("csv", alias="format"),
+                    delivery: Literal["file", "json"] = DELIVERY, db: Session = Depends(get_db),
+                    current_user: User = Depends(require_role(*ADMIN_ROLES))):
+    """SRS FR10.13: the transfers of clients who consented, for an outside research partner, with client, farm, staff
+    and animal identifiers replaced by stable codes. Administrators only; recorded in the audit trail."""
+    rows, notes = report_datasets.research_rows(db, current_user)
+    description = [_plain(line) for line in [
+        "Ovulite research export: transfers of consenting clients with identifiers replaced by stable codes",
+        f"Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')} (UTC) by {current_user.username}",
+        f"Rows: {len(rows)}", *notes]]
+    record(db, EXPORT_PRODUCED, actor=current_user, target_type="export", target_id="research-export", request=request,
+           detail={"dataset": "research-export", "format": fmt, "rows": len(rows), "filters": "consenting clients"})
+    db.commit()
+    name = f"ovulite-research-{date.today().isoformat()}.{fmt}"
+    if fmt == "csv":
+        return _deliver(_csv_text(rows, description).encode("utf-8"), "text/csv", name, delivery, rows=len(rows))
+    return _deliver(export_render.as_json("research-export", description, rows), "application/json", name, delivery,
+                    rows=len(rows))
 
 
 @router.get("/export/{dataset}")
@@ -209,137 +237,51 @@ def export(
     date_to: date | None = Query(None),
     fmt: Literal["csv", "pdf", "json"] = Query("csv", alias="format"),
     delivery: Literal["file", "json"] = DELIVERY,
+    template: str | None = Query(None, max_length=60),
+    farm: str | None = Query(None, max_length=200),
+    client_id: int | None = Query(None),
+    donor_id: int | None = Query(None),
+    sire_id: int | None = Query(None),
+    technician_id: int | None = Query(None),
+    status_filter: str | None = Query(None, alias="status", max_length=40),
+    result: str | None = Query(None, max_length=40),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*EXPORT_ROLES)),
 ):
-    """Export one dataset as CSV, PDF or JSON (SRS FR10.2), scoped to the caller's organization. Each export is
-    recorded in the audit trail with its dataset, format, filters and number of rows (FR10.3)."""
-    if dataset not in DATASETS:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            f"Unknown dataset '{dataset}'. Available: {', '.join(DATASETS)}",
-        )
-    org_id = current_user.organization_id
-    stamp = date.today().isoformat()
-
-    def _stream(rows: list[dict], filename: str, description: list[str]):
-        """The rows in the format asked for, after recording the export (Phase 4f)."""
-        record(db, EXPORT_PRODUCED, actor=current_user, target_type="export", target_id=dataset, request=request,
-               detail={"dataset": dataset, "format": fmt, "rows": len(rows),
-                       "filters": f"{date_from or ''}..{date_to or ''}"})
-        db.commit()
-        if fmt == "csv" and delivery == "file":
-            return _csv_stream(rows, filename, description)
-        base = filename.rsplit(".", 1)[0]
-        if fmt == "csv":
-            return _deliver(_csv_text(rows, description).encode("utf-8"), "text/csv", filename, delivery, rows=len(rows))
-        if fmt == "pdf":
-            return _deliver(export_render.as_pdf(f"Ovulite export: {DATASETS[dataset]}", description, rows),
-                            "application/pdf", f"{base}.pdf", delivery, rows=len(rows))
-        return _deliver(export_render.as_json(dataset, description, rows), "application/json", f"{base}.json",
-                        delivery, rows=len(rows))
-
-    def range_text(field: str) -> str:
-        if not (date_from or date_to):
-            return "none: every record"
-        return (f"{field} from {date_from.isoformat() if date_from else 'the first record'} "
-                f"to {date_to.isoformat() if date_to else 'the last record'}")
-
-    if dataset == "transfers":
-        query = (
-            db.query(ETTransfer)
-            .options(
-                joinedload(ETTransfer.recipient),
-                joinedload(ETTransfer.protocol),
-                joinedload(ETTransfer.technician),
-                joinedload(ETTransfer.embryo).joinedload(Embryo.donor),
-                joinedload(ETTransfer.embryo).joinedload(Embryo.sire),
-            )
-            .filter(ETTransfer.organization_id == org_id)
-        )
-        if date_from:
-            query = query.filter(ETTransfer.et_date >= date_from)
-        if date_to:
-            query = query.filter(ETTransfer.et_date <= date_to)
-        rows = [
-            {
-                "transfer_id": t.transfer_id,
-                "et_number": t.et_number,
-                "et_date": t.et_date,
-                "farm_location": t.farm_location,
-                "recipient_tag": t.recipient.tag_id if t.recipient else None,
-                "donor_tag": t.embryo.donor.tag_id if t.embryo and t.embryo.donor else None,
-                "sire_name": t.embryo.sire.name if t.embryo and t.embryo.sire else None,
-                "embryo_stage": t.embryo.stage if t.embryo else None,
-                "embryo_grade": t.embryo.grade if t.embryo else None,
-                "fresh_or_frozen": t.embryo.fresh_or_frozen if t.embryo else None,
-                "protocol": t.protocol.name if t.protocol else None,
-                "technician": t.technician.name if t.technician else None,
-                "bc_score": t.bc_score,
-                "cl_side": t.cl_side,
-                "cl_measure_mm": None if t.cl_measure_mm is None else decimal_text(t.cl_measure_mm),
-                # The normalised value, so an export cannot disagree with what
-                # the app shows. Raw values that do not resolve become blank.
-                "pc1_result": _clean_pregnancy_result(t.pc1_result),
-                "pc1_date": t.pc1_date,
-            }
-            for t in query.order_by(ETTransfer.et_date.desc()).all()
-        ]
-        return _stream(rows, f"ovulite-transfers-{stamp}.csv", _description(
-            dataset, len(rows), current_user, range_text("transfer date"),
-            ["Pregnancy results as the app shows them: Pregnant or Open (not pregnant); blank is no result yet",
-             "Sorted by transfer date, newest first"]))
-
-    if dataset == "embryos":
-        # The date range applies to the embryo's OPU date; an embryo without one is left out of a dated export.
-        embryos = db.query(Embryo).options(joinedload(Embryo.donor), joinedload(Embryo.sire)).filter(
-            Embryo.organization_id == org_id)
-        if date_from:
-            embryos = embryos.filter(Embryo.opu_date >= date_from)
-        if date_to:
-            embryos = embryos.filter(Embryo.opu_date <= date_to)
-        rows = [
-            {
-                "embryo_id": e.embryo_id,
-                "donor_tag": e.donor.tag_id if e.donor else None,
-                "sire_name": e.sire.name if e.sire else None,
-                "opu_date": e.opu_date,
-                "stage": e.stage,
-                "grade": e.grade,
-                "fresh_or_frozen": e.fresh_or_frozen,
-                "cane_number": e.cane_number,
-                "freezing_date": e.freezing_date,
-                "status": e.status,
-            }
-            for e in embryos.order_by(Embryo.embryo_id.desc()).all()
-        ]
-        return _stream(rows, f"ovulite-embryos-{stamp}.csv", _description(
-            dataset, len(rows), current_user, range_text("OPU date"),
-            ["Sorted by embryo id, newest first"]))
-
-    sessions = db.query(OPUSession).options(joinedload(OPUSession.donor)).filter(OPUSession.organization_id == org_id)
-    if date_from:
-        sessions = sessions.filter(OPUSession.opu_date >= date_from)
-    if date_to:
-        sessions = sessions.filter(OPUSession.opu_date <= date_to)
-
-    rows = [
-        {
-            "opu_id": s.opu_id,
-            "opu_date": s.opu_date,
-            "donor_tag": s.donor_label,
-            "pooled": "yes" if s.pooled else "no",
-            "farm_location": s.farm_location,
-            "total_follicles": s.total_follicles,
-            "oocytes_recovered": s.oocytes_recovered,
-            "viable_oocytes": s.viable_oocytes,
-            "grade_a_oocytes": s.grade_a_oocytes,
-            "grade_b_oocytes": s.grade_b_oocytes,
-            "grade_c_oocytes": s.grade_c_oocytes,
-            "degenerated_oocytes": s.degenerated_oocytes,
-        }
-        for s in sessions.order_by(OPUSession.opu_date.desc()).all()
-    ]
-    return _stream(rows, f"ovulite-opu-sessions-{stamp}.csv", _description(
-        dataset, len(rows), current_user, range_text("OPU date"),
-        ["Sorted by OPU date, newest first"]))
+    """Export one dataset as CSV, PDF or JSON (SRS FR10.1, FR10.2), only for a role that may read it (BR10.1), within
+    the caller's organization, by date range and the dataset's own filters (FR10.5). Each export is recorded in the
+    audit trail with its dataset, format, filters, template and number of rows (FR10.3, FR10.9)."""
+    spec = report_datasets.DATASETS.get(dataset)
+    if spec is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND,
+                            f"Unknown dataset '{dataset}'. Available: {', '.join(report_datasets.DATASETS)}")
+    if not report_datasets.may_read(current_user, dataset):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f"Your role does not read the {dataset} report (SRS BR10.1).")
+    chosen = None
+    if template is not None:
+        chosen = report_datasets.TEMPLATES.get(template)
+        if chosen is None or chosen.dataset != dataset:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"No {dataset} template is called '{template}'.")
+    given = {"farm": farm, "client_id": client_id, "donor_id": donor_id, "sire_id": sire_id,
+             "technician_id": technician_id, "status": status_filter, "result": result}
+    filters = report_datasets.check_filters(spec, {k: v for k, v in given.items() if v not in (None, "")})
+    rows, notes = spec.build(db, current_user.organization_id, date_from, date_to, filters)
+    applied = report_datasets.filters_text(spec, date_from, date_to, filters)
+    if chosen is not None:
+        notes = [f"Template: {chosen.title}", *notes]
+    description = _description(dataset, len(rows), current_user, applied, notes)
+    record(db, EXPORT_PRODUCED, actor=current_user, target_type="export", target_id=dataset, request=request,
+           detail={"dataset": dataset, "format": fmt, "rows": len(rows), "filters": applied,
+                   "template": chosen.key if chosen else None})
+    db.commit()
+    filename = f"ovulite-{dataset}-{date.today().isoformat()}.csv"
+    if fmt == "csv" and delivery == "file":
+        return _csv_stream(rows, filename, description)
+    base = filename.rsplit(".", 1)[0]
+    if fmt == "csv":
+        return _deliver(_csv_text(rows, description).encode("utf-8"), "text/csv", filename, delivery, rows=len(rows))
+    if fmt == "pdf":
+        return _deliver(export_render.as_pdf(f"Ovulite export: {spec.description}", description, rows),
+                        "application/pdf", f"{base}.pdf", delivery, rows=len(rows))
+    return _deliver(export_render.as_json(dataset, description, rows), "application/json", f"{base}.json",
+                    delivery, rows=len(rows))

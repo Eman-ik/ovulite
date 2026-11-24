@@ -1,5 +1,5 @@
 """Pydantic schemas for clients (migration 023, SRS FR2.51)."""
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -55,5 +55,17 @@ class ClientResponse(ClientFields):
     contact_email: Optional[str] = None
     transfers: int = 0
     farms: list[str] = []
+    # SRS FR10.13 (migration 051): consent to research use, with its date.
+    research_consent: bool = False
+    research_consent_on: Optional[date] = None
+    research_consent_note: Optional[str] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+
+
+class ResearchConsent(BaseModel):
+    """SRS FR10.13: the client's consent to research use, given or withdrawn, with its date."""
+    model_config = ConfigDict(extra="forbid")
+    given: bool
+    consent_on: Optional[date] = None
+    note: Optional[str] = Field(default=None, max_length=2000)

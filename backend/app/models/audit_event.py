@@ -24,7 +24,7 @@ Design choices worth stating:
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import ForeignKey, Index, String, Text, func
+from sqlalchemy import BigInteger, ForeignKey, Index, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
@@ -92,6 +92,10 @@ class AuditEvent(Base):
 
     # Field names and counts only — never values. See the module docstring.
     detail: Mapped[Optional[dict]] = mapped_column(_JSON_TYPE)
+    # SRS FR10.12 (migration 051): set by the database's trigger on every insert (PostgreSQL), never by the code.
+    chain_seq: Mapped[Optional[int]] = mapped_column(BigInteger, unique=True)
+    prev_hash: Mapped[Optional[str]] = mapped_column(String(64))
+    entry_hash: Mapped[Optional[str]] = mapped_column(String(64))
     message: Mapped[Optional[str]] = mapped_column(Text)
 
     actor: Mapped[Optional["User"]] = relationship()

@@ -106,6 +106,50 @@ export default function AuditLogPage() {
           ]}
         />
       </Panel>
+      <ChainCheckPanel />
     </div>
+  );
+}
+
+type ChainCheck = { available: boolean; reason?: string; entries?: number; unchained?: number; problems?: number; intact?: boolean;
+  checked_at: string; note?: string; first_problems?: { chain_seq: number; audit_id: number; problem: string }[] };
+
+/** SRS FR10.12 (Phase 7d, migration 051): recompute every entry's hash and its link to the one before. */
+function ChainCheckPanel() {
+  const [result, setResult] = useState<ChainCheck | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const check = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      setResult((await api.get<ChainCheck>("/audit/verify")).data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The check failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Panel title="Tamper check" description="Each entry carries a hash of itself and of the entry before it, set by the database when it is written. An entry changed, removed or slipped in breaks the chain (SRS FR10.12).">
+      <button id="chainCheckBtn" type="button" disabled={busy} onClick={() => void check()}
+        className="h-9 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-semibold disabled:opacity-40">
+        {busy ? "Checking every entry…" : "Check the audit trail"}
+      </button>
+      {result && (
+        <div className="mt-3 text-sm" data-chain-check>
+          {!result.available ? <p>{result.reason}</p> : result.intact ? (
+            <p>Intact: all {result.entries?.toLocaleString("en-GB")} entries match their hashes and links.</p>
+          ) : (
+            <div role="alert" className="text-[#9d3730]">
+              <p>{result.problems} entr{result.problems === 1 ? "y does" : "ies do"} not match, and {result.unchained} {result.unchained === 1 ? "is" : "are"} outside the chain.</p>
+              <ul className="mt-1 list-disc pl-5">{(result.first_problems ?? []).map((p) => <li key={p.chain_seq}>Entry {p.audit_id}: {p.problem}</li>)}</ul>
+            </div>
+          )}
+          {result.note && <p className="mt-1 text-xs text-[#3F4758]">{result.note}</p>}
+        </div>
+      )}
+      {error && <p role="alert" className="mt-2 text-xs text-[#9d3730]">{error}</p>}
+    </Panel>
   );
 }

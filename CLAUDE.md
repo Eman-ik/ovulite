@@ -71,7 +71,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 050 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 051 (below); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -101,6 +101,10 @@ entry to `.claude/launch.json` and use the preview tooling.
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
 
+- **Phase 7d (migration 051, DEC-141).** Reports are `app/services/report_datasets.py` (`DATASETS` with roles and
+  filters, `TEMPLATES`, `history()` from the audit trail, `research_rows()`): a new report names its roles there.
+  The audit chain is the PostgreSQL trigger `trg_audit_chain` (`audit_entry_text()`); `audit_chain.verify()` uses
+  the same SQL. Never insert audit rows around it. A client's `research_consent` (dated) gates the research export.
 - **Phase 7c (migration 050, DEC-140).** `app/services/animal_identity.py`: `recipients.donor_id` links one animal's
   two records; `follow_tag()` and `animal_status.change()` carry a tag or status to the other; `history()` is both
   roles' events. Released (FR3.15) is final and set only by `embryo_bank.release()`; the bank's summary and stock

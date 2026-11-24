@@ -8,10 +8,10 @@ until the review answers are applied (PLAN 5.4). A client is not the register's 
 
 Contact details are personal data: only administrators read them (DATA_PROTECTION.md).
 """
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Boolean, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, Date, ForeignKey, String, Text, UniqueConstraint, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -36,6 +36,11 @@ class Client(OrganizationScopedMixin, VersionedMixin, Base):
     contact_email: Mapped[Optional[str]] = mapped_column(String(200))
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    # SRS FR10.13 (migration 051): consent to research use, recorded before any anonymised export includes them.
+    research_consent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    research_consent_on: Mapped[Optional[date]] = mapped_column(Date)
+    research_consent_note: Mapped[Optional[str]] = mapped_column(Text)
+    research_consent_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 

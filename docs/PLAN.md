@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The order in which Ovulite is cleaned up, repaired and completed. |
-| **Version** | 1.92, 23 November 2026 |
+| **Version** | 1.93, 23 November 2026 |
 | **Based on** | [STATUS.md](STATUS.md) 1.71 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.11, [DECISIONS.md](DECISIONS.md) |
 | **Approved** | Sequence approved by the owner on 1 November 2026 (DEC-57). Each step still needs the owner's go-ahead before it starts. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The progress log (§3) is updated at the end of every step. |
@@ -141,6 +141,7 @@ What needs the owner, by the day given, or it cannot be final: people for the us
 
 | Date | Step | Result | STATUS / documents |
 |---|---|---|---|
+| 2026-11-23 | Phase 7d: reports (FR10.1, FR10.5, FR10.8, FR10.9, FR10.12, FR10.13, FR10.16) | Done 23 November (migration 051, DEC-141): all seven Built; migration 051 and the chain checked on a copy of `.devdb` (two writers, an entry changed and one removed), an empty database and down and up, then applied to `.devdb` (8,185 entries chained, intact). Found and fixed: a veterinarian could export OPU sessions. Tests: `test_phase_7.py`, the journeys | STATUS 1.84, DATA_PROTECTION 1.22, DECISIONS 1.68, CHECKING 1.49, `CLAUDE.md` |
 | 2026-11-23 | Phase 7c: animals and the bank (FR2.28, FR2.29, FR2.32, FR3.9, FR3.15, FR3.22) | Done 23 November (migration 050, DEC-140): all six Built; migration 050 checked on a copy of `.devdb`, an empty database and down and up, then applied to `.devdb`. Found and fixed: the donor summary left a pooled session's embryos out and said no batch records blastocysts. Tests: `test_phase_7.py`, the journeys | STATUS 1.83, DECISIONS 1.67, CHECKING 1.48, `CLAUDE.md` |
 | 2026-11-23 | Phase 7b: the import (FR2.25, FR2.37, FR2.39 to FR2.43, FR2.59) | Done 23 November (DEC-139): all eight Built; a 20,000-row file (2.0 MB) on the QA copy, on this laptop: read 0.1 s, inspected 0.1 s, previewed 3.1 s, committed 244.4 s (20,000 transfers in one transaction). Found and fixed: the screen and the API refused import text over 5 MB, under Appendix F's 20 MB. The order-line flags applied to `.devdb` (32). Tests: `test_phase_7.py`, the journeys | STATUS 1.82, DECISIONS 1.66, CHECKING 1.47, `CLAUDE.md` |
 | 2026-11-23 | Phase 7a: field and pregnancy checks (FR4.16, FR4.17, FR4.22, FR4.25, FR4.26) | Done 23 November (migration 049, DEC-138): all five Built; migration 049 checked on a copy of `.devdb`, an empty database and down and up, then applied to `.devdb`. Tests: `test_phase_7.py`, the journeys | STATUS 1.81, SRS 2.16, DECISIONS 1.65, CHECKING 1.46, `CLAUDE.md` |
