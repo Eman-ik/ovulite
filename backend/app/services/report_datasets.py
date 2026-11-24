@@ -244,31 +244,30 @@ def _grading(db, org, date_from, date_to, f):
 
 def _analytics(db, org, date_from, date_to, f):
     from collections import defaultdict
+    from app.services import outcome_counts
     from app.services.lab_qc import _wilson
-    q = db.query(ETTransfer.et_date, ETTransfer.pc1_result).filter(ETTransfer.organization_id == org,
-                                                                    ETTransfer.et_date.isnot(None))
+    q = db.query(ETTransfer).filter(ETTransfer.organization_id == org, ETTransfer.et_date.isnot(None))
     if f.get("farm"):
         q = q.filter(_farm(ETTransfer.farm_location, f["farm"]))
     q = _range(q, ETTransfer.et_date, date_from, date_to)
-    months: dict = defaultdict(lambda: [0, 0, 0])
-    for day, result in q.all():
-        m = months[day.strftime("%Y-%m")]
-        m[0] += 1
-        clean = normalize_pregnancy_result(result)
-        if clean in ("Pregnant", "Open"):
-            m[1] += 1
-            m[2] += clean == "Pregnant"
+    months: dict = defaultdict(list)
+    for t in q.all():
+        months[t.et_date.strftime("%Y-%m")].append(t)
     rows = []
     for month in sorted(months):
-        n, with_result, pregnant = months[month]
+        # SRS FR7.24: the same counts as the dashboard, the analytics and the public page (outcome_counts).
+        counts = outcome_counts.first_check(months[month])
+        n, with_result, pregnant = counts["transfers"], counts["with_result"], counts["pregnant"]
         low, high = _wilson(pregnant, with_result) if with_result else (None, None)
-        rows.append({"month": month, "transfers": n, "with_a_result": with_result, "awaiting_or_unresolved": n - with_result,
+        rows.append({"month": month, "transfers": n, "with_a_result": with_result, "recheck": counts["recheck"],
+                     "awaiting": counts["awaiting"], "lost_to_follow_up": counts["lost_to_follow_up"],
                      "pregnant": pregnant,
                      "first_check_rate_pct": round(pregnant / with_result * 100, 1) if with_result else None,
                      "ci95_low_pct": None if low is None else round(low * 100, 1),
                      "ci95_high_pct": None if high is None else round(high * 100, 1)})
     return rows, ["First-check pregnancy rate by month of transfer: pregnant over transfers with a result (Pregnant or "
-                  "Open); a transfer awaiting its check is left out of the rate, never counted as not pregnant",
+                  "Open); a transfer awaiting its check, to be checked again or lost to follow-up is left out of the "
+                  "rate, never counted as not pregnant",
                   "95% Wilson interval; a month with few results has a wide interval and proves little"]
 
 

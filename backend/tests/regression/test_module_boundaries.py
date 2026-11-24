@@ -24,6 +24,7 @@ SHARED = {
     "farms": {"lab/labColumns", "orders/OrdersPages", "recipients/recipientColumns", "transfers/transferColumns"},
     "lab": {"embryos/embryoColumns"},
     "opu": {"lab/labColumns"},
+    "quality": {"analytics/FairComparisons"},  # the completeness view beside the data issues (FR7.25)
     "recipients": {"animals/AnimalStatusPanel", "animals/AnimalIdentity", "pregnancy/checks", "transfers/transferColumns"},
     "transfers": {"pregnancy/checks"},
 }

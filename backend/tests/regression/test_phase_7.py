@@ -585,3 +585,217 @@ def test_fr10_16_a_correction_after_a_sent_report_is_listed_against_it(client, a
     assert history["reports_corrected_after_sending"] == 1
     summary = client.get("/reports/history", headers=h).json()["client_reports"]
     assert summary["corrected_after_sending"] >= 1 and summary["sent"] >= 1
+
+
+# ── Phase 7e: analytics (SRS FR7.13 to FR7.15, FR7.17, FR7.19, FR7.24, FR7.25, FR7.27, FR7.34; migration 052, DEC-143) ──
+
+def _sim(rng, n, strength):
+    """Cases whose true rates are known: protocol A is chosen more for large CLs and in later quarters (confounding)."""
+    import numpy as np
+    from app.services.comparisons import Case
+    cl, frozen, q = rng.normal(14, 3, n), rng.integers(0, 2, n), rng.integers(0, 4, n)
+    a = rng.random(n) < 1 / (1 + np.exp(-(strength * (cl - 14) / 3 + strength * (q - 1.5))))
+    base = -1.0 + 0.5 * (cl - 14) / 3 - 0.3 * frozen + 0.3 * (q - 1.5)
+    chance = 1 / (1 + np.exp(-base))
+    y = rng.random(n) < chance
+    months = ("2025-02", "2025-05", "2025-08", "2025-11")
+    rows = [Case(int(y[i]), "A" if a[i] else "B", None, int(frozen[i]), float(cl[i]), None, None, None, months[int(q[i])])
+            for i in range(n)]
+    return rows, {"A": float(chance.mean()), "B": float(chance.mean())}
+
+
+def test_fr7_14_the_ladder_recovers_known_rates_and_refuses_what_it_cannot_support():
+    import numpy as np
+    from app.services.comparisons import protocol_ladder
+    rng = np.random.default_rng(5)
+    covered = {"raw": [], "ipw": [], "aipw": []}
+    for _ in range(60):
+        rows, truth = _sim(rng, 900, 0.4)
+        for r in protocol_ladder(rows)["rows"]:
+            t = truth[r["protocol"]] * 100
+            covered["raw"].append(r["raw_low_pct"] <= t <= r["raw_high_pct"])
+            covered["ipw"].append(r["ipw"]["low_pct"] <= t <= r["ipw"]["high_pct"])
+            covered["aipw"].append(r["aipw"]["low_pct"] <= t <= r["aipw"]["high_pct"])
+    assert np.mean(covered["raw"]) < 0.85, "confounded raw rates do not cover the truth: why the ladder exists"
+    assert np.mean(covered["ipw"]) > 0.88 and np.mean(covered["aipw"]) > 0.88
+    # Protocols chosen almost only by the period: too thin to adjust, so no number is given (FR7.14).
+    refused = [r for _ in range(20) for r in protocol_ladder(_sim(rng, 900, 1.6)[0])["rows"] if r["aipw"] is None]
+    assert len(refused) > 35 and all(r["aipw_reason"].startswith("Cannot be estimated") for r in refused)
+    few = protocol_ladder(_sim(rng, 24, 0.4)[0])
+    assert all(r["too_few"] for r in few["rows"] if r["n"] < 20)
+    ladder = protocol_ladder(_sim(rng, 900, 0.4)[0])
+    assert ladder["confounding"]["cramers_v_period"] is not None and ladder["factors"] and "association" in ladder["note"]
+    assert protocol_ladder([])["available"] is False
+
+
+SIZES = (("T1", 420), ("T2", 90), ("T3", 60), ("T4", 45), ("T5", 12))
+
+
+def _staff(rng, penalty=0.0):
+    import numpy as np
+    from app.services.comparisons import Case
+    rows = []
+    for k, (name, n) in enumerate(SIZES):
+        cl, frozen = rng.normal(14 + (k - 2) * 0.8, 3, n), (rng.random(n) < 0.2 + 0.15 * k).astype(int)
+        prot = rng.random(n) < 0.2 + 0.15 * k
+        lin = -1.0 + 0.5 * (cl - 14) / 3 - 0.4 * frozen + 0.3 * prot - (penalty if name == "T3" else 0)
+        y = rng.random(n) < 1 / (1 + np.exp(-lin))
+        rows += [Case(int(y[i]), "A" if prot[i] else "B", name, int(frozen[i]), float(cl[i]), None, None, None,
+                      f"2025-{1 + i % 12:02d}") for i in range(n)]
+    return rows
+
+
+def test_fr7_27_technicians_are_compared_fairly_hidden_under_the_minimum_and_never_blamed():
+    import numpy as np
+    from app.services.comparisons import technicians
+    rng = np.random.default_rng(3)
+    alarms = [r["worth_reviewing"] not in (None, "no") for _ in range(60) for r in technicians(_staff(rng))["rows"]]
+    assert np.mean(alarms) < 0.12  # nobody differs: about 5% by design
+    found = [any(r["technician"] == "T3" and r["worth_reviewing"].startswith("lower")
+                 for r in technicians(_staff(rng, 2.0))["rows"]) for _ in range(20)]
+    assert np.mean(found) > 0.9  # a real difference is found
+    answer = technicians(_staff(rng))
+    assert "T5" not in {r["technician"] for r in answer["rows"]} and answer["hidden_below_minimum"] == 1  # 12 results
+    words = str(answer).lower()
+    assert not any(w in words for w in ("blame", "poor performance", "worst", "best technician", "underperform"))
+    assert all(r["n"] >= 20 for r in answer["rows"]) and "worth reviewing" in answer["note"].lower()
+
+
+def test_fr7_15_interaction_only_where_enough_cases_allow_it():
+    import numpy as np
+    from app.services.comparisons import Case, interaction
+    rng = np.random.default_rng(9)
+    thin = interaction([Case(1, "A", "T1", 0, 14, None, None, None, "2025-01") for _ in range(40)])
+    assert thin["available"] is False and thin["reason"].startswith("Cannot be estimated")
+    rows = []
+    for tech, proto, rate, n in (("T1", "A", 0.5, 60), ("T1", "B", 0.15, 60), ("T2", "A", 0.15, 60), ("T2", "B", 0.5, 60)):
+        rows += [Case(int(rng.random() < rate), proto, tech, 0, 14.0, None, None, None, "2025-01") for _ in range(n)]
+    answer = interaction(rows)
+    assert answer["available"] and answer["p_value"] < 0.01 and "depends on who" in answer["conclusion"]
+    assert len(answer["cells"]) == 4 and all(c["n"] >= 20 for c in answer["cells"])
+
+
+def test_fr7_13_the_p4_bands_appear_only_once_p4_is_recorded():
+    from app.services.comparisons import Case, bands
+    rows = [Case(i % 2, "A", "T", 0, 8.0 + i % 12, None, None, None, "2025-01") for i in range(120)]
+    none = bands(rows, [])
+    assert none["p4"] is None and "No progesterone" in none["p4_reason"]  # no empty P4 chart
+    assert sum(b["n"] for b in none["cl"]) == 120
+    assert all(b["low_pct"] <= b["rate_pct"] <= b["high_pct"] for b in none["cl"])
+    some = bands(rows, [(0.5, 0)] * 12 + [(1.5, 1)] * 25)
+    assert [b["band"] for b in some["p4"]] == ["under 1 ng/ml", "1 to 2 ng/ml"] and some["p4"][0]["too_few"]
+
+
+def test_fr7_17_trends_by_batch_and_by_operator():
+    from app.services.comparisons import Case, batch_trend, operator_trend
+    batches = [SimpleNamespace(ivf_batch_id=i, ivf_date=date(2025, 1, i), cleaved_embryos=10, blastocysts=3 + i % 3)
+               for i in range(1, 13)]
+    batches.append(SimpleNamespace(ivf_batch_id=99, ivf_date=date(2025, 2, 1), cleaved_embryos=None, blastocysts=2))
+    trend = batch_trend(batches)
+    assert len(trend["rows"]) == 12 and trend["batches_without_counts"] == 1
+    assert trend["rows"][-1]["rolling_pct"] == float(sum(3 + i % 3 for i in range(3, 13)))  # the last ten: out of 100
+    cases = [Case(int(i % 3 == 0), "A", "T1", 0, 14, None, None, None, "2025-02") for i in range(30)]
+    cases += [Case(1, "A", "T2", 0, 14, None, None, None, "2025-02") for _ in range(19)]
+    ops = operator_trend(cases)
+    assert [r["technician"] for r in ops["rows"]] == ["T1"] and ops["hidden_below_minimum"] == 1
+
+
+def test_fr7_19_every_significant_shift_is_found_and_no_shift_is_invented():
+    import random
+    from app.services.attribution import Observation, analyse_shifts
+    rng = random.Random(1)
+
+    def series(rates):
+        return [Observation(f"2025-{m:02d}", rng.random() < r, {"protocol": "A", "fresh_or_frozen": "Fresh"})
+                for m, r in enumerate(rates, 1) for _ in range(90)]
+
+    assert analyse_shifts(series([0.3] * 12), ["protocol"]) == []
+    stepped = analyse_shifts(series([0.15] * 4 + [0.5] * 4 + [0.2] * 4), ["protocol"])
+    assert len(stepped) >= 2 and all(c.permutation_p < 0.05 for c in stepped)
+    for c in stepped:
+        for d in c.decompositions:  # a change in case mix and a change in group rates, which sum to the change
+            assert abs(d.mix_pp + d.rate_pp - c.delta_pp) <= 0.2
+
+
+def test_fr7_24_the_same_figure_everywhere(client, auth_headers, db_session, admin_org_id):
+    from app.models.recipient import Recipient
+    from app.services import comparisons
+    from app.services.outcome_counts import first_check
+    h = auth_headers
+    day = TODAY - timedelta(days=80)
+    cow = Recipient(organization_id=admin_org_id, tag_id=f"P7E-{next_et_number()}")
+    db_session.add(cow)
+    db_session.flush()
+    mix = ["Pregnant"] * 7 + ["Open"] * 13 + ["Recheck"] * 3 + [None] * 4
+    made = [ETTransfer(organization_id=admin_org_id, et_number=next_et_number(), recipient_id=cow.recipient_id, et_date=day,
+                       pc1_result=r, pc1_date=day + timedelta(days=35) if r else None) for r in mix]
+    lost = [ETTransfer(organization_id=admin_org_id, et_number=next_et_number(), recipient_id=cow.recipient_id, et_date=day,
+                       pc1_result=None, follow_up_lost_on=TODAY, follow_up_lost_reason="Sold") for _ in range(2)]
+    db_session.add_all(made + lost)
+    db_session.flush()
+    window = {"date_from": (TODAY - timedelta(days=400)).isoformat(), "date_to": TODAY.isoformat()}
+    kpis = client.get("/dashboard/kpis", headers=h, params=window).json()["kpis"]
+    dashboard = next(k for k in kpis if k["key"] == "pregnancy_rate")
+    report = _rows(_export(client, h, "analytics"))["rows"]
+    total = {k: sum(r[k] for r in report) for k in ("with_a_result", "pregnant", "awaiting", "recheck", "lost_to_follow_up")}
+    assert total["lost_to_follow_up"] == 2, "a lost transfer is not awaiting a result"  # 7d counted it so
+    counts = first_check(db_session.query(ETTransfer).filter_by(organization_id=admin_org_id))
+    assert (counts["with_result"], counts["pregnant"], counts["recheck"], counts["awaiting"], counts["lost_to_follow_up"]) \
+        == (total["with_a_result"], total["pregnant"], total["recheck"], total["awaiting"], total["lost_to_follow_up"])
+    assert dashboard["n"] == counts["with_result"]
+    assert dashboard["value"] == round(counts["pregnant"] / counts["with_result"] * 100, 1)
+    rows = comparisons.cases(db_session, admin_org_id)
+    assert (len(rows), sum(c.pregnant for c in rows)) == (counts["with_result"], counts["pregnant"])
+
+
+def test_fr7_25_completeness_by_field_month_farm_and_technician(client, auth_headers, db_session, admin_org_id):
+    from app.models import Technician
+    from app.models.recipient import Recipient
+    tech = Technician(organization_id=admin_org_id, name=f"P7E tech {next_et_number()}")
+    cow = Recipient(organization_id=admin_org_id, tag_id=f"P7E-{next_et_number()}")
+    db_session.add_all([tech, cow])
+    db_session.flush()
+    farm = f"P7E farm {next_et_number()}"
+    for i in range(21):
+        db_session.add(ETTransfer(organization_id=admin_org_id, et_number=next_et_number(), recipient_id=cow.recipient_id,
+                                  et_date=TODAY - timedelta(days=10 + i), technician_id=tech.technician_id,
+                                  farm_location=farm, cl_measure_mm=14 if i % 3 else None, heat_day=7))
+    db_session.flush()
+    answer = client.get("/research/completeness", headers=auth_headers).json()
+    mine = next(r for r in answer["by_technician"] if r["label"] == tech.name)
+    assert mine["n"] == 21 and mine["missing_pct"]["cl_measure_mm"] == round(7 / 21 * 100, 1)
+    assert mine["missing_pct"]["p4"] == 100.0 and mine["missing_pct"]["heat_day"] == 0.0
+    assert mine["missing_pct"]["freezing_date"] is None  # no frozen embryo here: it does not apply, and is not 0
+    assert next(r for r in answer["by_farm"] if r["label"] == farm)["n"] == 21 and answer["by_month"]
+
+
+def test_fr7_27_staff_results_are_for_administrators_and_researchers_only(client, auth_headers, db_session, admin_org_id):
+    from tests.regression.two_organizations import add_user, headers, login
+    roles = {}
+    for role in ("veterinarian", "embryologist", "researcher"):
+        add_user(db_session, admin_org_id, f"p7e_{role}", role)
+        roles[role] = headers(login(client, f"p7e_{role}"))
+    for path in ("/research/technicians", "/research/technician-protocol", "/research/completeness", "/research/trends"):
+        assert client.get(path, headers=roles["veterinarian"]).status_code == 403, path
+        assert client.get(path, headers=roles["embryologist"]).status_code == 403, path
+        assert client.get(path, headers=roles["researcher"]).status_code == 200, path
+    for role in ("veterinarian", "embryologist"):  # filtering a dashboard by a person shows that person's rates
+        for who in ("technician_id", "embryologist_id"):
+            assert client.get("/dashboard/kpis", headers=roles[role], params={who: 1}).status_code == 403, (role, who)
+    assert client.get("/dashboard/kpis", headers=roles["researcher"], params={"technician_id": 1}).status_code == 200
+    unfair = client.get("/dashboard/performance", headers=auth_headers, params={"dimension": "technician"})
+    assert unfair.status_code == 422  # the unadjusted comparison is gone
+
+
+def test_fr7_34_public_visits_are_counted_by_page_and_day_and_name_nobody(client, auth_headers, db_session):
+    from app.models.public_page_visit import PublicPageVisit
+    for page in ("home", "home", "results"):
+        assert client.post("/public/visit", json={"page": page}).status_code == 204  # no account needed
+    assert client.post("/public/visit", json={"page": "home", "visitor": "Ali", "ip": "10.0.0.1"}).status_code == 422
+    assert client.post("/public/visit", json={"page": "admin"}).status_code == 422
+    rows = {r.page: r.visits for r in db_session.query(PublicPageVisit).filter_by(day=TODAY)}
+    assert rows["home"] == 2 and rows["results"] == 1
+    assert {c.name for c in PublicPageVisit.__table__.columns} == {"day", "page", "visits"}  # nothing about a visitor
+    answer = client.get("/admin/page-visits", headers=auth_headers, params={"period": "day"}).json()
+    assert answer["totals"]["home"] == 2 and "identifier" in answer["note"]
+    assert client.get("/admin/page-visits").status_code == 401

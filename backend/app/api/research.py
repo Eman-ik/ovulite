@@ -29,9 +29,11 @@ Statistical discipline, applied consistently:
 """
 
 import math
+from collections import Counter
 from dataclasses import asdict
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.services.pregnancy_results import normalize_pregnancy_result as _clean_pregnancy_result
@@ -39,8 +41,10 @@ from app.auth.dependencies import get_current_user
 from app.database import get_db
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
+from app.models.ivf_batch import IVFBatch
 from app.models.user import User
-from app.services.attribution import Observation, analyse
+from app.services.attribution import Observation, analyse, analyse_shifts
+from app.services import comparisons
 from app.schemas.research import (
     AttributionResponse,
     ChangePointOut,
@@ -275,6 +279,8 @@ def donor_sire_matrix(
         )
 
     cells.sort(key=lambda c: (-c.n, c.donor_tag))
+    batches, with_counts = db.query(func.count(IVFBatch.ivf_batch_id), func.count(IVFBatch.blastocysts)).filter(
+        IVFBatch.organization_id == current_user.organization_id).one()
     return DonorSireResponse(
         min_sample_size=min_n,
         donors=[names.get(f"d{d}", str(d)) for d in top_donors],
@@ -284,8 +290,9 @@ def donor_sire_matrix(
         note=(
             "Pregnancy rate at PC1 for each donor × sire pair, over the busiest "
             f"{len(top_donors)} donors and {len(top_sires)} sires. Pairs with fewer than "
-            f"{min_n} transfers show no rate. Blastocyst rate per pair is not available: "
-            "every oocyte and cleavage count in ivf_batches is null in this dataset."
+            f"{min_n} transfers show no rate. A blastocyst rate per pair is not shown: "
+            f"{with_counts} of {batches} IVF batches record blastocysts, and no transferred embryo is linked "
+            "to a batch, so a pair's batches cannot be followed to its transfers."
         ),
     )
 
@@ -532,6 +539,12 @@ def outcome_factors(
 # Dimensions worth decomposing over: each is recorded per transfer and could
 # plausibly shift in composition between periods. Ordered most to least likely
 # to be the operational lever.
+def _shown_technician(t: ETTransfer, shown: set) -> str | None:
+    if t.technician is None:
+        return None
+    return t.technician.name if t.technician.name in shown else "Technicians with fewer than 20 results"
+
+
 ATTRIBUTION_DIMENSIONS = [
     "protocol",
     "farm",
@@ -556,6 +569,9 @@ def change_attribution(
     is never reported as a change in *how well* it was done.
     """
     transfers = _resolved_transfers(db, current_user.organization_id)
+    # FR7.27: a technician with too few results is not named here either.
+    counts = Counter(t.technician.name for t in transfers if t.technician)
+    shown = {name for name, n in counts.items() if n >= comparisons.TECHNICIAN_MIN_RESULTS}
 
     observations = [
         Observation(
@@ -564,7 +580,7 @@ def change_attribution(
             groups={
                 "protocol": t.protocol.name if t.protocol else None,
                 "farm": t.farm_location,
-                "technician": t.technician.name if t.technician else None,
+                "technician": _shown_technician(t, shown),
                 "donor_breed": t.embryo.donor.breed if t.embryo and t.embryo.donor else None,
                 "fresh_or_frozen": t.embryo.fresh_or_frozen if t.embryo else None,
                 "embryo_stage": (
@@ -577,6 +593,7 @@ def change_attribution(
     ]
 
     change = analyse(observations, ATTRIBUTION_DIMENSIONS)
+    shifts = analyse_shifts(observations, ATTRIBUTION_DIMENSIONS)
 
     month_totals: dict[str, list[int]] = {}
     for t in transfers:
@@ -589,6 +606,7 @@ def change_attribution(
 
     return AttributionResponse(
         change_point=None if change is None else ChangePointOut(**asdict(change)),
+        shifts=[ChangePointOut(**asdict(c)) for c in shifts],
         series=series,
         dimensions_tested=ATTRIBUTION_DIMENSIONS,
         note=(
@@ -602,3 +620,51 @@ def change_attribution(
             "one makes the nominal p-value far too generous."
         ),
     )
+
+
+# ── Phase 7e: the ladder, technicians, bands, trends, completeness (DEC-143) ──────────────────────────────────────
+
+
+@router.get("/protocol-ladder")
+def protocol_ladder(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
+    """SRS FR7.14: raw rates, the confounding check, weighted and doubly robust rates, and the model's factors. A step
+    that cannot be supported says so instead of giving a number."""
+    return comparisons.protocol_ladder(comparisons.cases(db, current_user.organization_id))
+
+
+@router.get("/technicians")
+def technician_comparison(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
+    """SRS FR7.27 (administrators and researchers, as the whole router is): each technician's results beside what their
+    own cases predict; none under the minimum is shown."""
+    return comparisons.technicians(comparisons.cases(db, current_user.organization_id))
+
+
+@router.get("/technician-protocol")
+def technician_protocol(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
+    """SRS FR7.15: the interaction of technician and protocol, where enough cases allow it."""
+    return comparisons.interaction(comparisons.cases(db, current_user.organization_id))
+
+
+@router.get("/bands")
+def rate_bands(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
+    """SRS FR7.13: the rate by CL-size band, and by progesterone band once any value is recorded."""
+    org = current_user.organization_id
+    return comparisons.bands(comparisons.cases(db, org), comparisons.p4_values(db, org))
+
+
+@router.get("/trends")
+def success_trends(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
+    """SRS FR7.17: success by operator over quarters (FR7.27's minimum), and blastocysts by IVF batch."""
+    org = current_user.organization_id
+    batches = db.query(IVFBatch).filter(IVFBatch.organization_id == org).all()
+    return {"operators": comparisons.operator_trend(comparisons.cases(db, org)),
+            "batches": comparisons.batch_trend(batches),
+            "embryologists": {"available": False, "reason": "Cannot be shown: "
+                              f"{sum(1 for b in batches if b.embryologist_id is not None)} of {len(batches)} IVF batches "
+                              "name their embryologist."}}
+
+
+@router.get("/completeness")
+def data_completeness(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
+    """SRS FR7.25: how much of each important field is missing, over time, by technician and by farm."""
+    return comparisons.completeness(db, current_user.organization_id)

@@ -50,7 +50,7 @@ type RoleConfig = {
   operationsTiles?: OperationsTile[];
   pipelineStages?: DashboardPipelineRow["stage"][];
   trendMetrics: { metric: string; title: string; color: string }[];
-  performanceDimensions: ("donor" | "sire" | "protocol" | "technician")[];
+  performanceDimensions: ("donor" | "sire" | "protocol")[];
   showIntelligence: boolean;
   filterFields?: Array<keyof DashboardFilterValues>;
   alertFilter?: (metricKey: string) => boolean;
@@ -72,7 +72,7 @@ function buildRoleConfig(role: CanonicalRole, canViewAnalytics: boolean): RoleCo
       trendMetrics: [{ metric: "cleavage_rate", title: "Cleavage Rate", color: MEANING.process }],
       performanceDimensions: [],
       showIntelligence: canViewAnalytics,
-      filterFields: ["date_from", "date_to", "farm_location", "breed", "donor_id", "sire_id", "embryologist_id", "fresh_or_frozen"],
+      filterFields: ["date_from", "date_to", "farm_location", "breed", "donor_id", "sire_id", "fresh_or_frozen"],  // staff filters are the administrator's and researcher's (FR7.27)
       alertFilter: (key) => ["blastocyst_rate", "predictions_pending_outcome"].includes(key),
     };
   }
@@ -85,7 +85,7 @@ function buildRoleConfig(role: CanonicalRole, canViewAnalytics: boolean): RoleCo
       trendMetrics: [{ metric: "pregnancy_rate", title: "PC1 pregnancy rate", color: MEANING.positive }],
       performanceDimensions: [],
       showIntelligence: canViewAnalytics,
-      filterFields: ["date_from", "date_to", "farm_location", "technician_id", "protocol_id", "fresh_or_frozen"],
+      filterFields: ["date_from", "date_to", "farm_location", "protocol_id", "fresh_or_frozen"],  // staff filters are the administrator's and researcher's (FR7.27)
       alertFilter: (key) => ["pregnancy_rate", "pregnancy_checks_due"].includes(key),
     };
   }
@@ -107,7 +107,7 @@ function buildRoleConfig(role: CanonicalRole, canViewAnalytics: boolean): RoleCo
         { metric: "pregnancy_rate", title: "PC1 pregnancy rate", color: MEANING.positive },
         { metric: "blastocyst_rate", title: "Blastocyst Rate", color: MEANING.process },
       ],
-      performanceDimensions: ["donor", "sire", "protocol", "technician"],
+      performanceDimensions: ["donor", "sire", "protocol"],
       showIntelligence: true,
     };
   }
@@ -117,7 +117,7 @@ function buildRoleConfig(role: CanonicalRole, canViewAnalytics: boolean): RoleCo
       { metric: "pregnancy_rate", title: "PC1 pregnancy rate", color: MEANING.positive },
       { metric: "blastocyst_rate", title: "Blastocyst Rate", color: MEANING.process },
     ],
-    performanceDimensions: ["donor", "sire", "protocol", "technician"],
+    performanceDimensions: ["donor", "sire", "protocol"],
     showIntelligence: canViewAnalytics,
   };
 }

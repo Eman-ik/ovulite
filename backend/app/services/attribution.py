@@ -307,6 +307,28 @@ def _summarise(change: ChangePoint) -> str:
     return " ".join(parts)
 
 
+MAX_SHIFTS = 3  # segments searched; each test's p-value is multiplied by this (Bonferroni)
+SIGNIFICANT = 0.05
+
+
+def analyse_shifts(observations: list[Observation], dimensions: list[str]) -> list[ChangePoint]:
+    """SRS FR7.19: every significant step change, the strongest first, each within the stretch of records that holds
+    it. The permutation null already accounts for searching every split of a stretch; searching several stretches is
+    allowed for by multiplying each p-value by MAX_SHIFTS."""
+    found, waiting = [], [sorted(observations, key=lambda o: o.period)]
+    while waiting and len(found) < MAX_SHIFTS:
+        stretch = waiting.pop(0)
+        change = analyse(stretch, dimensions)
+        if change is None or min(1.0, change.permutation_p * MAX_SHIFTS) >= SIGNIFICANT:
+            continue
+        change.permutation_p = round(min(1.0, change.permutation_p * MAX_SHIFTS), 4)
+        change.summary = _summarise(change)
+        found.append(change)
+        split = next(i for i, o in enumerate(stretch) if o.period == change.period)
+        waiting += [stretch[:split], stretch[split:]]
+    return found
+
+
 def analyse(observations: list[Observation], dimensions: list[str]) -> ChangePoint | None:
     """Detect the strongest change point and attribute it across dimensions."""
     split, z, p_value = detect_change_point(observations)

@@ -1153,6 +1153,13 @@ check("downloads the anonymised research export (FR10.13)",
 await open("/audit", /Tamper check/);
 await evaluate(`${byId("chainCheckBtn")}.click(); true`);
 const chainText = () => evaluate(`document.querySelector('[data-chain-check]')?.innerText ?? ''`);
+await open("/settings", /Visits to the public pages/);
+check("the public pages' visits are counted by page, naming nobody (FR7.34)",
+  await until(async () => /no name, address, browser or identifier/i.test(await evaluate(`document.querySelector('[data-page-visits]')?.innerText ?? ''`)), 15000)
+    && ((await api("GET", "/admin/page-visits?period=day")).data?.totals?.login ?? 0) > 0,
+  JSON.stringify((await api("GET", "/admin/page-visits?period=day")).data?.totals ?? {}));
+await open("/audit", /Tamper check/);
+await evaluate(`${byId("chainCheckBtn")}.click(); true`);
 check("the audit trail's hash chain is checked, entry by entry, and is intact (FR10.12)",
   await until(async () => /Intact: all [\d,]+ entries/.test(await chainText()), 30000), await chainText());
 
@@ -1395,6 +1402,27 @@ check("a dose question is answered from the 60 papers' passages, with the notice
   && /\[1\]/.test(doseQuestion.text), JSON.stringify(doseQuestion).slice(0, 300));
 await open("/analytics", /Transfer Funnel/);
 check("reads the analytics", /Transfer Funnel/.test(await text()));
+// Phase 7e (SRS FR7.13, FR7.14, FR7.25, FR7.27; DEC-143): comparisons that say what they cannot support.
+const partText = (name) => evaluate(`document.querySelector('[data-${name}]')?.innerText ?? ''`);
+await open("/analytics/technicians", /Technicians/);
+check("technicians stand beside what their own cases predict, never ranked, and the few-results ones are not shown (FR7.27)",
+  await until(async () => /not shown/i.test(await partText("technicians")) && /(No clear difference|Worth reviewing)/i.test(await partText("technicians")), 20000)
+    && !/assistant/i.test(await partText("technicians")), (await partText("technicians")).slice(0, 200));
+check("technician and protocol together say when they cannot be estimated (FR7.15)",
+  await until(async () => /cannot be estimated|depends on who|no clear interaction/i.test(await partText("interaction")), 15000),
+  (await partText("interaction")).slice(0, 160));
+await open("/analytics/research", /Protocols, step by step/);
+check("the protocol ladder names the confounding and gives no number where the records cannot support one (FR7.14)",
+  await until(async () => /Cramer's V/.test(await partText("protocol-ladder")) && /Cannot be estimated/.test(await partText("protocol-ladder")), 20000),
+  (await partText("protocol-ladder")).slice(0, 200));
+await open("/analytics/pregnancy", /by CL size/);
+check("the CL-size bands are shown with intervals, and no empty P4 chart (FR7.13)",
+  await until(async () => /13 to 16 mm/.test(await partText("bands")) && /No progesterone \(P4\) value is recorded/.test(await partText("bands")), 20000),
+  (await partText("bands")).slice(0, 160));
+await open("/quality/issues", /How much is missing/i);
+check("what is missing is counted over time, by farm and by technician (FR7.25)",
+  await until(async () => /DayZee Farms/.test(await partText("completeness")) && /2025-\d\d/.test(await partText("completeness")), 20000),
+  (await partText("completeness")).slice(0, 160));
 await open("/analytics/lab", /Donor production/);
 check("donor production counts a pooled session for each donor and says so (FR3.9, DEC-94)",
   await waitText(/\d+ \(\d+ pooled\)/, 15000));

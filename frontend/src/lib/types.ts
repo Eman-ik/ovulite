@@ -624,7 +624,7 @@ export interface DashboardPerformanceRow {
 }
 
 export interface DashboardPerformanceResponse {
-  dimension: "donor" | "sire" | "protocol" | "technician";
+  dimension: "donor" | "sire" | "protocol";
   rows: DashboardPerformanceRow[];
 }
 
@@ -775,6 +775,8 @@ export interface ChangePoint {
 
 export interface AttributionResponse {
   change_point: ChangePoint | null;
+  /** SRS FR7.19 (Phase 7e): every significant shift. */
+  shifts?: ChangePoint[];
   series: PeriodRate[];
   dimensions_tested: string[];
   note: string;

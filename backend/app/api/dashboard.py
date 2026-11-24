@@ -186,7 +186,13 @@ def get_dashboard_filters(
     technician_id: Optional[int] = Query(None),
     protocol_id: Optional[int] = Query(None),
     fresh_or_frozen: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
 ) -> DashboardFilterValues:
+    # SRS FR7.27: filtering by a technician or embryologist shows that person's rates, so only administrators and
+    # researchers may.
+    if (technician_id is not None or embryologist_id is not None) and current_user.role not in ANALYTICS_ROLES:
+        raise HTTPException(403,
+                            "Only administrators and researchers filter results by staff member (SRS FR7.27).")
     return DashboardFilterValues(
         date_from=date_from, date_to=date_to, farm_location=farm_location, breed=breed,
         donor_id=donor_id, sire_id=sire_id, embryologist_id=embryologist_id,
@@ -1336,7 +1342,7 @@ def get_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_c
 
 @router.get("/performance", response_model=PerformanceResponse)
 def get_performance(
-    dimension: str = Query(..., pattern="^(donor|sire|protocol|technician)$"),
+    dimension: str = Query(..., pattern="^(donor|sire|protocol)$"),
     limit: int = Query(10, ge=1, le=50),
     filters: DashboardFilterValues = Depends(get_dashboard_filters),
     db: Session = Depends(get_db),
@@ -1360,14 +1366,10 @@ def get_performance(
             if t.embryo and t.embryo.sire_id:
                 key = t.embryo.sire_id
                 label = t.embryo.sire.name if t.embryo.sire else None
-        elif dimension == "protocol":
+        else:
             if t.protocol_id:
                 key = t.protocol_id
                 label = t.protocol.name if t.protocol else None
-        else:
-            if t.technician_id:
-                key = t.technician_id
-                label = t.technician.name if t.technician else None
         if key is None:
             continue
         groups[key].append(t)

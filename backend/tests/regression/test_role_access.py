@@ -21,6 +21,7 @@ SYNONYMS = {"organization_admin": "admin", "et team": "veterinarian"}
 
 ACCESS = {
     "GET /admin/configuration": "A",  # every configurable value and its changes (MAINT-8)
+    "GET /admin/page-visits": "A",
     "GET /admin/roles": "A",
     "GET /admin/users": "A",
     "GET /admin/voided": "A",  # voided records, for administrators only (FR2.47, migration 026)
@@ -227,6 +228,12 @@ ACCESS = {
     "GET /reports/export/{dataset}": "AEVR",
     "POST /reports/export-note": "AEVR",  # a screen's table export, recorded in the audit trail (FR10.3; Phase 4f)
     "GET /research/attribution": "AR",
+    "GET /research/protocol-ladder": "AR",
+    "GET /research/technicians": "AR",
+    "GET /research/technician-protocol": "AR",
+    "GET /research/bands": "AR",
+    "GET /research/trends": "AR",
+    "GET /research/completeness": "AR",
     "GET /research/donor-sire": "AR",
     "GET /research/outcome-factors": "AR",
     "GET /research/protocols": "AR",
@@ -278,6 +285,7 @@ ACCESS = {
     "POST /vet/transfers/{transfer_id}/lost-to-follow-up": "AV",  # migration 033, FR4.20
     "DELETE /vet/transfers/{transfer_id}/lost-to-follow-up": "A",  # a correction (FR2.46)
     "GET /public/results": "public",  # outsiders, totals only (FR7.30, SEC-17)
+    "POST /public/visit": "public",  # counts a visit, the page only (FR7.34)
     "GET /viewer/results": "AW",  # approved viewers; administrators preview it (FR7.31)
     "GET /inseminations/": "AVR",  # artificial insemination (FR4.30–FR4.36, DEC-106)
     "GET /inseminations/rate": "AVR",
@@ -423,7 +431,7 @@ def test_only_sign_in_and_the_health_check_need_no_account():
     # An invitation link is opened by someone who has no account yet (FR1.19, PLAN step 2.5); the public results page
     # shows totals only (FR7.30, SEC-17; demo critical path item 3).
     assert {op for op, roles in ACCESS.items() if roles == "public"} == {
-        "GET /public/results", "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
+        "GET /public/results", "POST /public/visit", "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
         "POST /auth/seed", "POST /auth/google", "POST /auth/google/mock", "GET /health",
         "GET /auth/invitations/{token}", "POST /auth/invitations/{token}/accept",
     }
@@ -489,8 +497,10 @@ def test_each_role_gets_its_own_dashboard(client, role_headers):
     assert tiles["opu_sessions_today"] is None and tiles["pregnancy_checks_due"] is not None
 
     assert get("embryologist", "/dashboard/performance?dimension=donor").status_code == 403
-    assert get("veterinarian", "/dashboard/performance?dimension=technician").status_code == 403
-    assert get("researcher", "/dashboard/performance?dimension=technician").status_code == 200
+    assert get("veterinarian", "/dashboard/performance?dimension=donor").status_code == 403
+    assert get("researcher", "/dashboard/performance?dimension=donor").status_code == 200
+    # A technician's unadjusted rate is on no dashboard (FR7.27, Phase 7e): app/services/comparisons.py.
+    assert get("researcher", "/dashboard/performance?dimension=technician").status_code == 422
     assert get("researcher", "/dashboard/operations").status_code == 403
     assert get("researcher", "/dashboard/pipeline").status_code == 403
     assert get("embryologist", "/dashboard/trends?metric=pregnancy_rate").status_code == 403

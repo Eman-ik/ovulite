@@ -20,7 +20,7 @@ of who did what.
 """
 
 import math
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -430,3 +430,12 @@ def list_voided(db: Session = Depends(get_db), actor: User = Depends(require_rol
     items.sort(key=lambda item: item["voided_at"], reverse=True)
     return {"items": items, "total": len(items)}
 
+
+@router.get("/page-visits")
+def page_visit_counts(period: Literal["day", "week", "month"] = Query("week"), date_from: date | None = Query(None),
+                      date_to: date | None = Query(None), db: Session = Depends(get_db),
+                      current_user: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    """SRS FR7.34: how the public pages are used, as counts by page and period. Administrators only; no visitor is named."""
+    from app.services import page_visits
+
+    return page_visits.summary(db, date_from, date_to, period)

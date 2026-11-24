@@ -152,6 +152,7 @@ class ChangePointOut(BaseModel):
 
 class AttributionResponse(BaseModel):
     change_point: ChangePointOut | None
+    shifts: list[ChangePointOut] = []  # SRS FR7.19: every significant shift
     series: list[PeriodRate]
     dimensions_tested: list[str]
     note: str

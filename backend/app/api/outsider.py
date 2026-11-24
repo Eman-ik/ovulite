@@ -7,14 +7,14 @@ rate-limited (app/middleware/rate_limiter.py).
 """
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, Query, Response
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import ADMIN_ROLES, require_role
 from app.database import get_db
 from app.models.user import User
-from app.services import outsider_results
+from app.services import outsider_results, page_visits
 
 public_router = APIRouter()
 viewer_router = APIRouter()
@@ -99,3 +99,16 @@ def viewer_results(from_month: Optional[str] = Query(None, pattern=MONTH),
     """Everything on the public page, plus the retained rate and recorded losses, over whole months, by breed and
     fresh or frozen (FR7.31)."""
     return ViewerResults(**outsider_results.viewer_results(db, from_month, to_month, breed, fresh_or_frozen))
+
+
+class Visit(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # nothing but the page is accepted (SEC-14, BR7.34)
+    page: Literal["home", "results", "login", "signup"]
+
+
+@public_router.post("/visit", status_code=204)
+def public_visit(payload: Visit, db: Session = Depends(get_db)) -> Response:
+    """SRS FR7.34: one more visit to a public page. Only the page and the day are kept: no name, address, browser or
+    identifier of the visitor. Rate-limited like the other public routes."""
+    page_visits.count(db, payload.page)
+    return Response(status_code=204)

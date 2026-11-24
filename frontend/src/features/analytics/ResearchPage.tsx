@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Activity, FlaskConical, GitCompare, Grid3x3, Info } from "lucide-react";
 import AttributionPanel from "@/components/research/AttributionPanel";
+import { ProtocolLadderPanel } from "./FairComparisons";
 import api from "@/lib/api";
 import type {
   AttributionResponse,
@@ -205,6 +206,9 @@ export default function ResearchPage() {
         </p>
         <AttributionPanel data={attribution} />
       </div>
+
+      {/* SRS FR7.14 (Phase 7e): the ladder, before the unadjusted comparison. */}
+      <ProtocolLadderPanel />
 
       {/* ── Protocol comparison ── */}
       <div className="dash-card">

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { usePublicVisit } from "@/lib/publicVisit";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
@@ -11,6 +12,7 @@ const inputClass =
   "placeholder:text-[#4A6272] shadow-sm outline-none transition focus:bg-white/80 focus:ring-4 focus:ring-[#1F5468]/20";
 
 export function LoginPage() {
+  usePublicVisit("login");  // SRS FR7.34: counted by page only
   const navigate = useNavigate();
   const { user, login, isLoading: authLoading } = useAuth();
   // Set when the session ended after the idle period (FR1.7, PLAN step 2.5).

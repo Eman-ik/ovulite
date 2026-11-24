@@ -15,6 +15,7 @@ import { readPregnancy } from "@/lib/pregnancy";
 import { useAllIvfBatches, useAllOpuSessions, useAllTransfers } from "@/lib/resources";
 import type { ETTransferDetail } from "@/lib/types";
 import { LabFunnel } from "@/features/lab/IvfBatchPages";
+import { BandsPanel, TechnicianFairUse, TechnicianProtocolPanel, TrendsPanel } from "./FairComparisons";
 
 const SOURCE = "Computed in this browser from individual transfer records under the topbar filters.";
 
@@ -116,6 +117,7 @@ export function PregnancyAnalyticsPage() {
           ]}
         />
       </Panel>
+      <BandsPanel />
       <Panel title="By month of transfer">
         <GroupRateTable caption="PC1 pregnancy rate by month" groupHeader="Month" groups={groupBy(rows, (t) => t.et_date?.slice(0, 7))} loading={loading} error={error} exportName="ovulite-rate-month" />
       </Panel>
@@ -139,21 +141,17 @@ export function FarmAnalyticsPage() {
 }
 
 export function TechnicianAnalyticsPage() {
-  const { rows, loading, error } = useScoped();
   return (
     <div className="space-y-5">
       <PageHeader
         eyebrow="Analytics"
-        title="Technician performance"
-        description={`${SOURCE} Rates are shown with their denominator and interval and are never ranked by raw pregnancy count. Differences between technicians also reflect which recipients, embryos and farms each one worked with.`}
-        scope={{ farm: true, dates: true }}
+        title="Technicians"
+        description="Each technician beside what their own cases predict, never ranked. Seen by administrators and researchers only (SRS FR7.27)."
+        scope={{ farm: "The comparison uses every transfer with a result", dates: "The comparison uses every transfer with a result" }}
       />
-      <Panel title="ET technician">
-        <GroupRateTable caption="PC1 pregnancy rate by ET technician" groupHeader="Technician" groups={groupBy(rows, (t) => t.technician_name)} loading={loading} error={error} exportName="ovulite-rate-technician" />
-      </Panel>
-      <Panel title="Assistant">
-        <GroupRateTable caption="PC1 pregnancy rate by assistant" groupHeader="Assistant" groups={groupBy(rows, (t) => t.assistant_name)} loading={loading} error={error} />
-      </Panel>
+      <TechnicianFairUse />
+      <TechnicianProtocolPanel />
+      <TrendsPanel />
     </div>
   );
 }

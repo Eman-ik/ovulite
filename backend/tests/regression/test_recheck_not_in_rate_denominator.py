@@ -40,10 +40,9 @@ def test_trend_rate_excludes_rechecks(client, auth_headers, admin_org_id, db_ses
     assert [(p["value"], p["n"]) for p in points] == [(50.0, 6)]
 
 
-def test_performance_rate_excludes_rechecks(client, auth_headers, admin_org_id, db_session):
+def test_technician_cases_exclude_rechecks(client, auth_headers, admin_org_id, db_session):
+    """FR7.27 (Phase 7e): technicians are compared by app/services/comparisons.py, which counts as the KPI does."""
+    from app.services import comparisons
     tech = seed(db_session, admin_org_id)
-    response = client.get("/dashboard/performance", params={**RANGE, "dimension": "technician"}, headers=auth_headers)
-    assert response.status_code == 200, response.text
-    row = next(r for r in response.json()["rows"] if r["id"] == tech.technician_id)
-    assert row["n_transfers"] == 8
-    assert row["pregnancy_rate"] == 50.0
+    mine = [c for c in comparisons.cases(db_session, admin_org_id) if c.technician == tech.name]
+    assert (len(mine), sum(c.pregnant for c in mine)) == (6, 3)  # 8 transfers, 2 rechecks, 50%

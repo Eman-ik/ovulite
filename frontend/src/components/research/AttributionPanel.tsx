@@ -169,6 +169,10 @@ export default function AttributionPanel({ data }: { data: AttributionResponse |
       </div>
 
       <p className="mt-4 text-sm leading-relaxed dash-heading">{c.summary}</p>
+      {/* SRS FR7.19 (Phase 7e): the other significant shifts, each tested within its own stretch of records. */}
+      {(data.shifts ?? []).filter((s) => s.period !== c.period).map((s) => (
+        <p key={s.period} className="mt-2 text-sm leading-relaxed dash-heading" data-shift>{s.summary}</p>
+      ))}
 
       <div className="mt-5 grid grid-cols-[8.5rem_1fr_4rem_1fr_4rem_1.25rem] gap-3 border-b border-[var(--border)] pb-2 text-[10px] uppercase tracking-wide dash-muted">
         <span>Dimension</span>

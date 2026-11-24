@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.22, 23 November 2026 |
+| **Version** | 1.23, 24 November 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -36,6 +36,7 @@
 | Free-text notes on a transfer, an embryo's origin and an insemination's calving (migration 047) | `et_transfers.notes`, `embryos.origin_note`, `insemination_calvings.notes`, read by the staff who read those records | Business-confidential; free text, so it could name a person: no form asks for one |
 | The audit trail's values: each changed field's value before and after (Phase 4f, FR10.3); never a password, token or hash, long values cut at 200 characters | `audit_events.detail`, read by administrators only (`/audit/events`) | The records' own classification: what a record holds, its trail shows of a change |
 | The audit trail's hash chain: each entry's hash and the one before it (Phase 7d, FR10.12) | `audit_events.chain_seq`, `prev_hash`, `entry_hash`, set by the database; checked from the audit page | No: hashes of the entries |
+| Visits to the public pages (Phase 7e, FR7.34) | `public_page_visits`: a day, a page and a count; no name, address, browser, cookie or identifier | No |
 | QC alerts acted on: who acknowledged, assigned and resolved each, when, and the note and resolution as written; who marked an estimate as the one that counts | `anomalies` and `predictions` (migration 031), read by those who read QC and predictions | Business-confidential; names staff |
 | Review flags: the import's questions (some name clients), the vet team's answers as written, who answered and closed each and why | `review_flags` (migration 032), read by veterinarians and administrators | Business-confidential; names staff |
 | Lost to follow-up: when a recipient could not be checked, why (sold, died, moved, other) and a note | `et_transfers` (migration 033) | Business-confidential |
@@ -74,7 +75,6 @@ The server enforces the access matrix in [SRS.md](SRS.md) §2.3.1; the screens f
 |---|---|---|
 | No backups | Daily backups with a tested restore | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | No retention period for accounts, audit rows or client records | The owner decides one | — |
-| Visitor counting is not built, and nothing records consent for a visitor's name | FR7.34 | 5.1 |
 
 ## 6. If data leaks
 

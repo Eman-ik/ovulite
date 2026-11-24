@@ -11,7 +11,6 @@ const DIMENSION_LABEL: Record<Dimension, string> = {
   donor: "Donors",
   sire: "Sires",
   protocol: "Protocols",
-  technician: "Technicians",
 };
 
 /** The dashboard filter each dimension slices by. Row ids are the entity ids those filters take. */
@@ -19,7 +18,6 @@ const DIMENSION_FILTER: Record<Dimension, keyof DashboardFilterValues> = {
   donor: "donor_id",
   sire: "sire_id",
   protocol: "protocol_id",
-  technician: "technician_id",
 };
 
 export default function PerformancePanel({

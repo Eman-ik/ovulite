@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { usePublicVisit } from "@/lib/publicVisit";
 import { useNavigate } from "react-router-dom";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import {
@@ -68,6 +69,7 @@ const NAV = [
 ];
 
 export default function OvuliteLandingPage() {
+  usePublicVisit("home");  // SRS FR7.34: counted by page only
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);

@@ -14,6 +14,9 @@ import { useAllDonors, useAllRecipients, useAllTransfers } from "@/lib/resources
 import { useSkippedRecords } from "@/lib/skippedRecords";
 import type { ETTransferDetail } from "@/lib/types";
 import { useApiQuery } from "@/lib/useApiQuery";
+import { useAuth } from "@/contexts/auth";
+import { getPermissions } from "@/lib/roleRoutes";
+import { CompletenessPanel } from "@/features/analytics/FairComparisons";
 import { cn } from "@/lib/utils";
 import { etLabel } from "@/lib/etNumber";
 
@@ -86,6 +89,8 @@ function transferIssues(rows: ETTransferDetail[]): Issue[] {
 interface QcAlert { alert_type: string; entity_type: string; entity_id: string; severity: string; metric: string; description: string }
 
 export default function QualityIssuesPage() {
+  const { user } = useAuth();
+  const seesStaffData = getPermissions(user?.role).canViewAnalytics;  // FR7.27: administrators and researchers
   const transfers = useAllTransfers();
   const recipients = useAllRecipients();
   const donors = useAllDonors();
@@ -162,6 +167,7 @@ export default function QualityIssuesPage() {
           ]}
         />
       </Panel>
+      {seesStaffData && <CompletenessPanel />}
     </div>
   );
 }

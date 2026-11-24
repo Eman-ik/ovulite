@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { usePublicVisit } from "@/lib/publicVisit";
 import { Link } from "react-router-dom";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import api from "@/lib/api";
@@ -10,6 +11,7 @@ import { ResultsPanel, type OutsiderResults } from "./ResultsPanel";
  * from /public/results; the landing page links here and itself shows no figure.
  */
 export default function PublicResultsPage() {
+  usePublicVisit("results");  // SRS FR7.34: counted by page only
   const [data, setData] = useState<OutsiderResults | null>(null);
   const [error, setError] = useState("");
 

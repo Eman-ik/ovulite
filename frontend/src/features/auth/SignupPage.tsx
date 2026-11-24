@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { usePublicVisit } from "@/lib/publicVisit";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Building2, CheckCircle, Eye, EyeOff, Lock, Mail, MessageSquare, Phone, User } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
@@ -12,6 +13,7 @@ const inputClass =
   "placeholder:text-[#4A6272] shadow-sm outline-none transition focus:bg-white/80 focus:ring-4 focus:ring-[#1F5468]/20";
 
 export function SignupPage() {
+  usePublicVisit("signup");  // SRS FR7.34: counted by page only
   const navigate = useNavigate();
   const { user } = useAuth();
   const [fullName, setFullName] = useState("");
