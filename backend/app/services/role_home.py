@@ -123,11 +123,14 @@ def waiting_for_admin(db: Session, org_id: int) -> dict[str, int]:
     """What waits for an administrator: sign-ups to approve, and viewers' messages not handled (SRS FR1.25, CI-9). The
     home page and the bell read it here."""
     from app.models.consultation import ConsultationRequest
+    from app.models.public_inquiry import PublicInquiry
 
+    asked = db.query(func.count(PublicInquiry.inquiry_id)).filter(
+        PublicInquiry.organization_id == org_id, PublicInquiry.status == "Open").scalar() or 0
     return {"sign_ups": db.query(func.count(OrganizationMembership.membership_id)).filter(
                 OrganizationMembership.organization_id == org_id, OrganizationMembership.status == "pending").scalar() or 0,
-            "messages": db.query(func.count(ConsultationRequest.request_id)).filter(
-                ConsultationRequest.organization_id == org_id, ConsultationRequest.status == "Open").scalar() or 0}
+            "messages": (db.query(func.count(ConsultationRequest.request_id)).filter(
+                ConsultationRequest.organization_id == org_id, ConsultationRequest.status == "Open").scalar() or 0) + asked}
 
 
 def _admin(db: Session, user: User, today: date) -> list[dict]:
@@ -145,7 +148,7 @@ def _admin(db: Session, user: User, today: date) -> list[dict]:
                                           ClientOrder.status.in_(("New", "In progress"))).all()
     undefined = sum(1 for o in orders if not o.delivered_basis)
     return [
-        _item("messages_waiting", "Messages from viewers", waits["messages"], "/messages",
+        _item("messages_waiting", "Messages from visitors", waits["messages"], "/messages",
               "Answer each and mark it handled" if waits["messages"] else "No message is waiting", attention=True),
         _item("signups_waiting", "Sign-ups waiting for approval", waiting, "/settings/users",
               "Approve or reject each in Users & approvals" if waiting else "Nobody is waiting", attention=True),

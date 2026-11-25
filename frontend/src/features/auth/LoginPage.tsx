@@ -5,6 +5,7 @@ import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
 import { getRoleLandingPath } from "@/lib/roleRoutes";
 import { apiErrorDetail } from "@/lib/useApiQuery";
+import { ASK_PATH, useSignupOpen } from "@/lib/publicOptions";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 
 const inputClass =
@@ -13,6 +14,7 @@ const inputClass =
 
 export function LoginPage() {
   usePublicVisit("login");  // SRS FR7.34: counted by page only
+  const signup = useSignupOpen();
   const navigate = useNavigate();
   const { user, login, isLoading: authLoading } = useAuth();
   // Set when the session ended after the idle period (FR1.7, PLAN step 2.5).
@@ -78,10 +80,10 @@ export function LoginPage() {
           <h1 className="text-[36px] font-medium tracking-tight text-[#0F1B24]">Log in</h1>
           <button
             type="button"
-            onClick={() => navigate("/signup")}
+            onClick={() => navigate(signup.open ? "/signup" : ASK_PATH)}
             className="text-[15px] font-semibold text-[#1F5468] hover:underline"
           >
-            Sign up
+            {signup.open ? "Sign up" : "Ask us"}
           </button>
         </div>
 

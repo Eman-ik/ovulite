@@ -1657,7 +1657,7 @@ check("a viewer's message reaches the administrator's home (FR1.25, CI-9)",
   await until(async () => /Needs attention/.test(await homeCard("messages_waiting")), 15000), await homeCard("messages_waiting"));
 await evaluate(`[...document.querySelectorAll('button[aria-label^="Alerts"]')][0]?.click(); true`);
 check("and the bell names it, with a link that opens Messages (CI-9)",
-  await until(async () => /message[s]? from viewers/.test(await text()), 10000)
+  await until(async () => /message[s]? from visitors/.test(await text()), 10000)
   && await evaluate(`[...document.querySelectorAll('header a')].some((a) => a.getAttribute('href') === '/messages')`));
 await open("/messages", /Messages/);
 const at150 = (await api("GET", "/transfers/?et_number=150")).data?.items?.[0];
@@ -1675,6 +1675,41 @@ check("an administrator sees who asked and marks it handled; the viewer sees Han
   seenByAdmin && /QA Viewer/.test(adminText) && /qa_viewer@ovulite-qa\.org/.test(adminText) && markedHandled
   && await until(async () => /^Handled/.test(await evaluate(myRequest)), 10000),
   adminText.slice(0, 200));
+
+// ── 4b. A visitor with no account (owner, 25 November; SRS FR1.25; DEC-150) ──
+journey = "A visitor with no account";
+refused.length = 0;
+await forgetSession();
+await open("/", /Ovulite/);
+const landingSuccess = await until(async () => /% of the transfers we checked were pregnant at the first check/.test(await evaluate(`document.querySelector('[data-success]')?.innerText ?? ''`)), 15000);
+await open("/results#ask", /The programme's results/);
+const publicRate = (await (await fetch(`${API}/public/results`)).json()).first_check;
+check("reads the programme's success with no sign-in, the rate the server computed (FR7.30, FR7.33)", landingSuccess
+  && await until(async () => (await evaluate(`document.querySelector('[data-success]')?.innerText ?? ''`)).startsWith(`${publicRate.rate_pct.toFixed(1)}%`), 15000),
+  await evaluate(`document.querySelector('[data-success]')?.innerText ?? ''`));
+const ASKED = `QA journey: how many heifers can you take? ${uniqueEt()}`;
+await setValue(byId("ask_name"), "QA Visitor");
+await setValue(byId("ask_email"), "qa_visitor@ovulite-qa.org");
+await setValue(byId("ask_phone"), "12345");
+await setValue(byId("ask_message"), ASKED);
+await evaluate(`document.querySelector('[data-ask-form] button[type=submit]').click(); true`);
+check("a number that cannot be reached is refused, and the page says which to give", await waitText(/Give a phone number we can reach/, 10000), (await text()).slice(-300));
+refused.length = 0;  // the refusal above was the point
+await setValue(byId("ask_phone"), "0300-1234567");
+await evaluate(`(() => { const f = document.querySelector('[data-ask-form]'); f.requestSubmit(); f.requestSubmit(); return true; })()`);
+check("sends the question with a name, an email and a number (FR1.25)", await until(async () => await evaluate("!!document.querySelector('[data-ask-sent]')"), 10000), (await text()).slice(-300));
+await shot("8a_visitor_asks");
+await signIn("admin", ADMIN_PASSWORD);
+await open("/messages", /From the public page/);
+const askedCards = `[...document.querySelectorAll('[data-inquiry]')].filter((d) => d.textContent.includes(${JSON.stringify(ASKED)}))`;
+await until(async () => (await evaluate(`${askedCards}.length`)) > 0, 10000);
+const askedCard = await evaluate(`(() => { const c = ${askedCards}; const d = c[0]; return { count: c.length, text: d?.textContent ?? '', links: [...(d?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('href')) }; })()`);
+check("it reaches the administrator once, with WhatsApp and email to answer (FR1.25, REL-9)", askedCard.count === 1 && /QA Visitor/.test(askedCard.text)
+  && askedCard.links.includes("https://wa.me/923001234567") && askedCard.links.some((h) => h.startsWith("mailto:qa_visitor@ovulite-qa.org")), JSON.stringify(askedCard));
+await shot("8a_admin_messages");
+await evaluate(`[...${askedCards}[0].querySelectorAll('button')].find((b) => /Mark handled/.test(b.textContent)).click(); true`);
+check("and the administrator marks it handled", await until(async () => /Handled by/.test(await evaluate(`${askedCards}[0]?.textContent ?? ''`)), 10000));
+check("no request was refused", refused.length === 0, refused.join(", "));
 
 // ── 5a0. Entering results (owner, 25 November, DEC-146) ──
 journey = "Entering results";

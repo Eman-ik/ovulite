@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. This is the single source of truth for what Ovulite is, why it exists and who it is for. |
-| **Version** | 2.5, 9 November 2026 |
+| **Version** | 2.6, 25 November 2026 |
 | **Replaces** | The earlier idea draft (22 October 2026), and the idea sections of the original SRS and of the 60% report. The old documents are in [archive/](archive/). |
 | **Detail** | What the system must do, requirement by requirement, is in [SRS.md](SRS.md). |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -219,8 +219,8 @@ The system stores two names for the administrator role, `admin` and `organizatio
 
 | User | How they get in | What they see |
 |---|---|---|
-| **Public visitor** | No account | A public results page: transfers performed, the pregnancy rate at the first check with the counts behind it, a monthly trend, fresh vs frozen embryos, and the number of farms served |
-| **Prospective client (viewer)** | Signs up with name, email, phone, farm or business, and a reason for signing up. An administrator approves or rejects the request. | Everything on the public page, plus the rate at the second check and recorded pregnancy losses, trends over a chosen period, and the same figures by recipient breed. A "Request a consultation" button notifies an administrator. |
+| **Public visitor** | No account | A public results page: transfers performed, the pregnancy rate at the first check with the counts behind it, a monthly trend, fresh vs frozen embryos, and the number of farms served. A form takes their question, with name, email and number; an administrator answers by WhatsApp or email (DEC-150) |
+| **Prospective client (viewer)**, where sign-up is open (closed since 25 November, DEC-150) | Signs up with name, email, phone, farm or business, and a reason for signing up. An administrator approves or rejects the request. | Everything on the public page, plus the rate at the second check and recorded pregnancy losses, trends over a chosen period, and the same figures by recipient breed. A "Request a consultation" button notifies an administrator. |
 
 A viewer is external, so Ovulite does not trust them with the programme's data. They see a small set of
 outcome figures, all totals, and **never**:
@@ -332,7 +332,8 @@ Failed journeys are recorded too, because they are some of the most useful data 
 ### 8.4 A prospective client
 
 1. A farm manager finds Ovulite and opens the **public results page**.
-2. To see more, they **sign up** and say why.
+2. They **ask a question** there, with their name, email and number; an administrator answers by WhatsApp or email
+   (DEC-150). The steps below apply only where sign-up is opened: to see more, they **sign up** and say why.
 3. An administrator reads the reason and **approves or rejects** the request.
 4. Once approved, the **viewer** sees the extra results described in section 6, and nothing private.
 5. If they want to work with the programme, they **request a consultation**, and an administrator follows up.

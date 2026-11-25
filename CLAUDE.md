@@ -50,6 +50,10 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
   `ENVIRONMENT=production` no first admin is created unless `OVULITE_INITIAL_ADMIN_PASSWORD` (12+ characters) is set,
   and `/auth/seed` and `/auth/google/mock` are refused. `/auth/google/mock` has no button and is off everywhere
   unless `OVULITE_ENABLE_DEMO_GOOGLE=true`.
+- **A visitor has no account (DEC-150, migration 055).** `signup_open()` (`app/auth/signup.py`, `OVULITE_PUBLIC_SIGNUP`, closed unless
+  `true`) gates sign-up, a first Google sign-in and a viewer's sign-in and refresh; the tests, the QA app and CI's live job set it true.
+  `POST /public/inquiries` keeps a visitor's question (`public_inquiries`); administrators answer on **Messages**
+  (WhatsApp, email). `waiting_for_admin()` counts both kinds. The landing page shows one figure, `/public/results`' rate.
 - Accounts and access (owner decisions, 2026-11-01):
   - `/auth/register` (and a first Google or demo-Google sign-in) makes an **inactive viewer awaiting approval** in the
     default organization (`organization_memberships.status = "pending"`). Login answers 403 "waiting for an
@@ -75,7 +79,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 054 (below); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 055; its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed

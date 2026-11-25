@@ -222,6 +222,8 @@ AUDITED_TABLES = {
     "bank_stock_counts": "bank_stock_count",
     # Prospective clients' consultation requests (FR1.25, FR10.3; migration 030).
     "consultation_requests": "consultation_request",
+    # Visitors' questions from the public page (FR1.25; migration 055).
+    "public_inquiries": "public_inquiry",
     # QC alerts a person acknowledged or resolved (FR8.5, BR8.5; migration 031).
     "anomalies": "qc_alert",
     # Review flags answered and closed (FR2.48, migration 032).

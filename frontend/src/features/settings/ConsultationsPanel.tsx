@@ -17,7 +17,7 @@ interface ConsultationRow {
 }
 
 /** Prospective clients' consultation requests (SRS FR1.25, migration 030): open ones first; handling changes nothing else. */
-export function ConsultationsPanel() {
+export function ConsultationsPanel({ hideEmpty = false }: { hideEmpty?: boolean }) {
   const [rows, setRows] = useState<ConsultationRow[] | null>(null);
   const [error, setError] = useState("");
   const load = useCallback(() => {
@@ -36,8 +36,10 @@ export function ConsultationsPanel() {
     }
   };
 
+  if (hideEmpty && !error && rows !== null && rows.length === 0) return null;
   return (
     <div className="dash-card space-y-3 p-4" aria-label="Consultation requests">
+      {hideEmpty && <h2 className="text-base font-semibold dash-heading">From accounts made before</h2>}
       {error && <p className="text-sm text-[#9d3730]">{error}</p>}
       {rows !== null && rows.length === 0 && <p className="text-sm dash-muted">No consultation requests yet.</p>}
       {rows?.map((c) => (

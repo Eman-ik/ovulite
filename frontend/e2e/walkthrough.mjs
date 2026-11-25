@@ -216,8 +216,8 @@ if (/Google \(Demo\)/i.test(signedOut.find((r) => r.route === "/signup").text ??
   failures.push("FR1.23 demonstration Google sign-in on the public sign-up page");
 }
 const signedOutText = (route) => signedOut.find((r) => r.route === route).text ?? "";
-// FR7.33: no percentage on the public page, and none of the claims it used to make up.
-const invented = signedOutText("/").match(/\d\s?%|4,400|Grade A|\bconf\b|Hayat|Testimonial|Request Demo|2-min Demo|Learn more|Recipient Matching|Continuous Learning|TabPFN|ResNet18/);
+// FR7.33: no percentage on the public page but the first-check rate the server computed (below), and none of the claims it used to make up.
+const invented = signedOutText("/").replace(/(\d+\.\d)% of the transfers we checked were pregnant at the first check/, "").match(/\d\s?%|4,400|Grade A|\bconf\b|Hayat|Testimonial|Request Demo|2-min Demo|Learn more|Recipient Matching|Continuous Learning|TabPFN|ResNet18/);
 if (invented) failures.push(`FR7.33 landing page shows "${invented[0]}"`);
 // FR7.30, FR7.33 (DEC-107 step 4): the public results page shows only rates the server computed, with their counts.
 // A plain request with no kept-alive connection: a fetch() socket left open at process.exit() crashes Node on Windows
@@ -234,6 +234,8 @@ const shownRates = [...signedOutText("/results").matchAll(/(\d+(?:\.\d+)?)%/g)].
 // The chart's rate axis prints 0%, 25%, 50%, 75% and 100% as ticks: those are scale, not figures.
 const notComputed = shownRates.filter((r) => Number(r) % 25 !== 0 && !computed.has(r));
 if (notComputed.length) failures.push(`FR7.33 results page shows rates the server did not compute: ${notComputed.join(", ")}`);
+const landingRate = signedOutText("/").match(/(\d+\.\d)% of the transfers we checked/)?.[1];
+if (landingRate !== published.first_check.rate_pct?.toFixed(1)) failures.push(`FR7.33 the landing page's rate is ${landingRate}, the server computed ${published.first_check.rate_pct?.toFixed(1)}`);
 if (!shownRates.includes(published.first_check.rate_pct?.toFixed(1))) failures.push("FR7.30 results page does not show the first-check rate");
 if (/Forgot password/i.test(signedOutText("/login"))) failures.push("USE-13 dead Forgot password control");
 if (/Terms and Conditions/i.test(signedOutText("/signup"))) failures.push("USE-13 dead Terms and Conditions link");

@@ -1313,7 +1313,7 @@ def get_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_c
 
         waiting = waiting_for_admin(db, org_id)
         if waiting["messages"]:
-            alerts.append(AlertItem(severity="warning", title=f"{waiting['messages']} message{'' if waiting['messages'] == 1 else 's'} from viewers",
+            alerts.append(AlertItem(severity="warning", title=f"{waiting['messages']} message{'' if waiting['messages'] == 1 else 's'} from visitors",
                                     detail="Open the messages to answer and mark each handled.",
                                     metric_key="messages_waiting", link="/messages"))
         if waiting["sign_ups"]:

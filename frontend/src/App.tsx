@@ -7,6 +7,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import AppShell from "@/components/shell/AppShell";
 import { RequirePermission } from "@/app/RequirePermission";
 import { LegacyRedirect } from "@/app/LegacyRedirect";
+import { ASK_PATH, useSignupOpen } from "@/lib/publicOptions";
 import { RouteByPermission } from "@/app/RouteByPermission";
 import type { Permission } from "@/lib/roleRoutes";
 import { UnsavedWorkGuard } from "@/components/UnsavedWorkGuard";
@@ -88,6 +89,13 @@ function gate(node: ReactNode, permission: Permission, what: string) {
 }
 
 
+/** Outsiders make no account unless the deployment opens it (DEC-150): the page they ask on instead. */
+function SignupIfOpen() {
+  const { open, known } = useSignupOpen();
+  if (!known) return <FullPageFallback />;
+  return open ? <SignupPage /> : <Navigate to={ASK_PATH} replace />;
+}
+
 function FullPageFallback() {
   return (
     <div className="flex h-screen items-center justify-center" role="status">
@@ -110,7 +118,7 @@ function AppRoutes() {
                 {/* The programme's results for anyone, without signing in (SRS FR7.30, DEC-107 step 4). */}
                 <Route path="/results" element={<PublicResultsPage />} />
                 <Route path="/login" element={<LoginPage />} />
-                <Route path="/signup" element={<SignupPage />} />
+                <Route path="/signup" element={<SignupIfOpen />} />
                 <Route path="/invite/:token" element={<AcceptInvitationPage />} />
 
                 {/* Every pre-restructure URL lands on its new home. */}

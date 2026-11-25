@@ -20,6 +20,7 @@ from app.models.laboratory import Laboratory
 from app.models.client import Client
 from app.models.client_order import ClientOrder, ClientOrderLine
 from app.models.consultation import ConsultationRequest
+from app.models.public_inquiry import PublicInquiry
 from app.models.review_flag import ReviewFlag
 from app.models.insemination import InseminationCheck, InseminationCycle, InseminationTreatment
 from app.models.ivm_batch import IVMBatch
@@ -68,6 +69,7 @@ __all__ = [
     "ClientOrder",
     "ClientOrderLine",
     "ConsultationRequest",
+    "PublicInquiry",
     "ReviewFlag",
     "InseminationCycle",
     "InseminationTreatment",

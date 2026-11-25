@@ -157,6 +157,7 @@ jobs:
           DATABASE_URL: postgresql://ovulite_dev:ci_only_password@localhost:5432/ovulite_qa
           # The live checks send deliberate wrong passwords as other addresses (FR1.22), as on the QA app.
           OVULITE_TRUSTED_PROXIES: 127.0.0.1
+          OVULITE_PUBLIC_SIGNUP: "true"
         run: |
           nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/backend.log" 2>&1 &
           for attempt in $(seq 1 60); do

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.9, 25 November 2026 |
+| **Version** | 1.10, 25 November 2026 |
 | **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0 (Phases 4a to 7d, DEC-133, DEC-135, DEC-137 and DEC-142; release 0.7.0 before 22 November). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -25,8 +25,8 @@
    transfer, an estimate, a check), so then:
 5. **Restore:** `scripts\demo.ps1 restore -From backups\demo\<time>`. It refuses a dump whose SHA-256 differs from its
    manifest and fails if any counted table differs afterwards. The demo then holds exactly what the backup held.
-6. **Passwords** are in `.env.demo` (git-ignored): `DEMO_ADMIN_PASSWORD` for `admin`, `DEMO_VIEWER_PASSWORD` for `demo_viewer`, `DEMO_STAFF_PASSWORD` for the
-   others. Type them; never show the file on the projector.
+6. **Passwords** are in `.env.demo` (git-ignored): `DEMO_ADMIN_PASSWORD` for `admin`, `DEMO_STAFF_PASSWORD` for the
+   others (a visitor has no login, DEC-150). Type them; never show the file on the projector.
 7. **On the laptop:** the projector at 1280 × 720 or more (every page was checked at that size); Internet Download
    Manager may stay installed (the report button does not depend on it); open `http://localhost:5174`, not
    127.0.0.1.
@@ -38,7 +38,7 @@ About 27 minutes. Each role signs in from the same browser window: sign out, the
 | # | Who | Login | Shows | Minutes |
 |---|---|---|---|---|
 | 1 | Anyone, signed out | — | The programme's results, computed from the records | 2 |
-| 2 | An outsider who signed up | `demo_viewer` | Results only; no staff records | 1 |
+| 2 | A visitor | — | Asks a question; it reaches the administrator | 1 |
 | 3 | The administrator | `admin` | The programme today, approvals, orders and a client's report kept on its history, the audit trail, a file imported twice | 5 |
 | 4 | The embryologist | `demo_lab` | OPU to IVF to fresh embryos with their lineage, saved once though pressed twice; the grader; the frozen bank | 6 |
 | 5 | The veterinarian | `demo_vet` | The worklist, a transfer, the estimate that says what it is worth, a check, the safety rule, a recipient sold | 8 |
@@ -54,11 +54,11 @@ Open `http://localhost:5174`, then **Our results**.
   A group with fewer than 20 results is hidden, and the page says so.
 - Do not say: that the rate is good or bad compared with anyone else; nothing here compares with other programmes.
 
-## 4. The viewer (`demo_viewer`)
+## 4. A visitor's question (no login)
 
-- Sign in: the viewer lands on **Welcome**, with the same results and a filter by breed.
-- Say: a person who signs up waits for an administrator's approval and then sees only these totals. Show that the
-  menu has no records: a viewer's request for staff data is refused by the server, not only hidden on the screen.
+- At the foot of the results page, **Ask us**: a name, an email, a number and a question, then **Send**.
+- Say: a visitor needs no account and sees totals only; staff data is refused by the server. The question reaches the
+  administrator: in the next part, **Messages** lists it with **Answer on WhatsApp** and **Answer by email**.
 
 ## 5. The administrator (`admin`)
 

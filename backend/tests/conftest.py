@@ -18,6 +18,8 @@ from fastapi.testclient import TestClient
 
 # The API refuses to start without a stated ENVIRONMENT; the suite runs as "test" unless the caller says otherwise.
 os.environ.setdefault("ENVIRONMENT", "test")
+# Outsiders' sign-up is closed unless a deployment opens it (DEC-150); the suite tests it open, and closed where it says so.
+os.environ.setdefault("OVULITE_PUBLIC_SIGNUP", "true")
 
 # Nothing is written outside the repository (DEC-93), not even the system temp folder: every temporary file the suite
 # makes, through tempfile or pytest's tmp_path, goes in backend/.test-tmp/ (ignored by git).

@@ -6,7 +6,7 @@
 
 Runs against the demo stack only (http://127.0.0.1:8000 with the logins in .env.demo, which it reads and never prints;
 the development app's passwords are not those, so it stops at the first sign-in there). As each role it does what the
-demo shows: the outsider's results, the viewer's welcome, the administrator's home and a client's report (kept on the
+demo shows: the outsider's results and question, the administrator's home and a client's report (kept on the
 client's history) and a file imported twice, the laboratory recording fresh embryos (once, though sent twice) and
 grading an image, the veterinarian's transfer, estimate and check and a recipient sold, the researcher's analytics and
 a literature question answered by the local model (Phase 3b added the four of Phase 1 and 2). Every step says pass or FAIL; the exit
@@ -108,12 +108,14 @@ def main() -> int:
         print(f"      {public['transfers_total']} transfers, {public['farms_served']} farms, first check "
               f"{first.get('rate_pct')}% ({first.get('pregnant')} of {first.get('with_result')})")
 
-    # ── The viewer: results only (DEC-85) ──────────────────────────────────────────────────────────────────────────
-    role = "viewer"
-    viewer = sign_in("demo_viewer", env.get("DEMO_VIEWER_PASSWORD", staff).strip())
-    if viewer:
-        check("reads the viewer's results", call("GET", "/viewer/results", token=viewer)[0] == 200)
-        check("is refused the records", call("GET", "/transfers/", token=viewer)[0] == 403)
+    # ── A visitor: no account, a question (DEC-150) ────────────────────────────────────────────────────────────────
+    role = "visitor"
+    check("sign-up is closed", call("GET", "/public/options")[1] == {"signup": False})
+    check("is refused the records", call("GET", "/transfers/")[0] == 401)
+    asked = f"{tag}: how many heifers can you take?"
+    status, answer = call("POST", "/public/inquiries", {"name": "Rehearsal Visitor", "email": "rehearsal@example.com",
+                                                        "phone": "0300-1234567", "message": asked})
+    check("asks a question with no account", status == 201, f"{status} {str(answer)[:120]}")
 
     # ── The administrator: home, users, a client's report (FR10.14) ────────────────────────────────────────────────
     role = "admin"
@@ -121,6 +123,8 @@ def main() -> int:
     if admin:
         status, home = call("GET", "/dashboard/home", token=admin)
         check("opens the programme's home", status == 200 and bool(home.get("items")), f"{status}")
+        status, questions = call("GET", "/consultations/inquiries", token=admin)
+        check("reads the visitor's question", status == 200 and any(q["message"] == asked for q in questions), f"{status}")
         check("lists the accounts", call("GET", "/admin/users?page_size=100", token=admin)[0] == 200)
         status, orders = call("GET", "/orders/?page_size=100", token=admin)
         order = (orders.get("items") or [None])[0] if status == 200 else None

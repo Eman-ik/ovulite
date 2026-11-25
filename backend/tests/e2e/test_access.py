@@ -6,7 +6,7 @@ from tests.e2e.helpers import PASSWORD, login, unique
 pytestmark = pytest.mark.e2e
 
 # Read endpoints that answer without signing in, on purpose; the public results carry totals only (FR7.30).
-PUBLIC_READS = {"/", "/health", "/public/results"}
+PUBLIC_READS = {"/", "/health", "/public/options", "/public/results"}
 
 # Staff data an outsider must never read (SEC-17). Today every one of them answers a viewer.
 STAFF_READS = ["/transfers/", "/cases/", "/donors/", "/recipients/", "/sires/", "/embryos/", "/opu-sessions/",

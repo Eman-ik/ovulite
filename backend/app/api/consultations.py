@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import ADMIN_ROLES, require_role
 from app.database import get_db
 from app.models.consultation import ConsultationRequest
+from app.models.public_inquiry import PublicInquiry
 from app.models.user import User
 
 router = APIRouter()
@@ -103,3 +104,49 @@ def handle_consultation(request_id: int, payload: ConsultationUpdate, db: Sessio
     db.commit()
     db.refresh(row)
     return _response(row, db.get(User, row.requester_user_id))
+
+
+# ── Visitors' questions from the public page (migration 055, DEC-150) ──
+
+class InquiryResponse(BaseModel):
+    inquiry_id: int
+    name: str
+    email: str
+    phone: str
+    message: str
+    status: str
+    created_at: datetime
+    handled_at: Optional[datetime] = None
+    handled_by: Optional[str] = None
+
+
+def _inquiry(db: Session, row: PublicInquiry) -> InquiryResponse:
+    handler = db.get(User, row.handled_by_user_id) if row.handled_by_user_id else None
+    return InquiryResponse(inquiry_id=row.inquiry_id, name=row.name, email=row.email, phone=row.phone, message=row.message,
+                           status=row.status, created_at=row.created_at, handled_at=row.handled_at,
+                           handled_by=(handler.full_name or handler.username) if handler else None)
+
+
+@router.get("/inquiries", response_model=list[InquiryResponse])
+def list_inquiries(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ADMIN_ROLES))) -> list[InquiryResponse]:
+    """Every visitor's question, the new ones first."""
+    rows = (db.query(PublicInquiry).filter(PublicInquiry.organization_id == current_user.organization_id)
+            .order_by((PublicInquiry.status == "Handled"), PublicInquiry.created_at.desc(), PublicInquiry.inquiry_id.desc()).limit(500).all())
+    return [_inquiry(db, r) for r in rows]
+
+
+@router.patch("/inquiries/{inquiry_id}", response_model=InquiryResponse)
+def handle_inquiry(inquiry_id: int, payload: ConsultationUpdate, db: Session = Depends(get_db),
+                   current_user: User = Depends(require_role(*ADMIN_ROLES))) -> InquiryResponse:
+    """Mark a visitor's question handled (or open again). Nothing else changes."""
+    row = db.query(PublicInquiry).filter(PublicInquiry.inquiry_id == inquiry_id,
+                                         PublicInquiry.organization_id == current_user.organization_id).first()
+    if row is None:
+        raise HTTPException(404, "Message not found")
+    row.status = payload.status
+    row.handled_by_user_id = current_user.user_id if payload.status == "Handled" else None
+    row.handled_at = datetime.now(timezone.utc) if payload.status == "Handled" else None
+    db.commit()
+    db.refresh(row)
+    return _inquiry(db, row)
+

@@ -59,6 +59,7 @@ $backendCommand = @"
 `$env:OVULITE_IDLE_TIMEOUT_MINUTES = '$IdleTimeoutMinutes'
 # The live API checks stand in for other client addresses through this machine (PLAN step 2.5, FR1.22).
 `$env:OVULITE_TRUSTED_PROXIES = '127.0.0.1'
+`$env:OVULITE_PUBLIC_SIGNUP = 'true'
 `$env:DATABASE_URL = 'postgresql://ovulite_dev:' + (Get-Content '$devdb\app.pw' -Raw).Trim() + '@127.0.0.1:15460/ovulite_qa'
 `$Host.UI.RawUI.WindowTitle = 'Ovulite backend (QA copy) - close to stop'
 .\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000

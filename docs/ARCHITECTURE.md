@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.44, 25 November 2026 |
+| **Version** | 1.45, 25 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -152,11 +152,11 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **63**, created by 54 migrations; Alembic's head is
-`054_phase_7g`. Every table except `revoked_tokens`, `configuration_snapshots`, `submission_keys`,
+The report shows 20 tables (§3.4). The code has **64**, created by 55 migrations; Alembic's head is
+`055_public_inquiries`. Every table except `revoked_tokens`, `configuration_snapshots`, `submission_keys`,
 `public_page_visits` and `model_versions` carries
 `organization_id` (§8). The diagram was drawn at 037: `animal_status_changes` (038), `client_reports` (040),
-`configuration_snapshots` (041), `submission_keys` (044), `previous_tags` and `controlled_list_items` (045) `reported_figures` (046), `insemination_calvings` (047), `bank_stock_counts` (050), `public_page_visits` (052), `qc_runs` (053), `model_versions` and `retrain_requests` (054) came later.
+`configuration_snapshots` (041), `submission_keys` (044), `previous_tags` and `controlled_list_items` (045) `reported_figures` (046), `insemination_calvings` (047), `bank_stock_counts` (050), `public_page_visits` (052), `qc_runs` (053), `model_versions` and `retrain_requests` (054), `public_inquiries` (055) came later.
 
 The diagram is generated from the code's table definitions. Links to `organizations` are left out, because every table
 has one.
@@ -371,7 +371,7 @@ flowchart TB
 | Part | What it does | Requirements | PLAN |
 |---|---|---|---|
 | **Outsider pages** | A public results page, and a viewer page with a little more. Both receive only totals computed on the server, never a record or a name; groups under 20 results are hidden | FR7.30–FR7.33, SEC-17 | 2.1, 5.1 |
-| **Sign-up and consultation requests** | A prospective client signs up with a reason; an administrator approves or rejects; an approved viewer can ask for a consultation | FR1.12, FR1.18, FR1.25 | 5.1 |
+| **Questions, sign-up and consultation requests** | A visitor asks from the public results page with no account; an administrator answers by WhatsApp or email (DEC-150). Where sign-up is open, a prospective client signs up with a reason; an administrator approves or rejects; an approved viewer can ask for a consultation | FR1.12, FR1.18, FR1.25 | 5.1 |
 | **Public visits, with consent** | The administrator sees how the public page is used, in counts only; a visitor is named only if they agree to be | FR7.34 (DEC-82) | 5.1 |
 | **Administrator sees every role's screens** | The administrator can open the application as any staff role or as a viewer, read-only, to check what each one sees | FR1.26 (DEC-82) | 4.2 |
 | **Screens per role** | Each role has its own home and menu ([FRONTEND_SPEC.md](FRONTEND_SPEC.md)) | §2.3.1, DEC-82 | Phase 4 |

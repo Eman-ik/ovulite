@@ -83,8 +83,10 @@ ACCESS = {
     "POST /embryos/{embryo_id}/thaw": "AEV",
     # Consultation requests (FR1.25, migration 030): a prospective client asks; administrators handle them.
     "POST /consultations/": "W",
+    "GET /consultations/inquiries": "A",  # visitors' questions (FR1.25, DEC-150)
     "GET /consultations/mine": "W",
     "GET /consultations/": "A",
+    "PATCH /consultations/inquiries/{inquiry_id}": "A",
     "PATCH /consultations/{request_id}": "A",
     "GET /cases/": "AEV",
     "GET /cases/{transfer_id}": "AEV",
@@ -304,7 +306,9 @@ ACCESS = {
     "POST /vet/transfers/{transfer_id}/pregnancy-checks": "AV",
     "POST /vet/transfers/{transfer_id}/lost-to-follow-up": "AV",  # migration 033, FR4.20
     "DELETE /vet/transfers/{transfer_id}/lost-to-follow-up": "A",  # a correction (FR2.46)
+    "GET /public/options": "public",  # whether sign-up is open (DEC-150)
     "GET /public/results": "public",  # outsiders, totals only (FR7.30, SEC-17)
+    "POST /public/inquiries": "public",  # a visitor's question, kept for administrators (FR1.25, DEC-150)
     "POST /public/visit": "public",  # counts a visit, the page only (FR7.34)
     "GET /viewer/results": "AW",  # approved viewers; administrators preview it (FR7.31)
     "GET /inseminations/": "AV",  # artificial insemination (FR4.30–FR4.36, DEC-106)
@@ -471,7 +475,7 @@ def test_only_sign_in_and_the_health_check_need_no_account():
     # An invitation link is opened by someone who has no account yet (FR1.19, PLAN step 2.5); the public results page
     # shows totals only (FR7.30, SEC-17; demo critical path item 3).
     assert {op for op, roles in ACCESS.items() if roles == "public"} == {
-        "GET /public/results", "POST /public/visit", "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
+        "GET /public/options", "GET /public/results", "POST /public/inquiries", "POST /public/visit", "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
         "POST /auth/seed", "POST /auth/google", "POST /auth/google/mock", "GET /health",
         "GET /auth/invitations/{token}", "POST /auth/invitations/{token}/accept",
     }

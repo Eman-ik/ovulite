@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.19 |
-| **Date** | 24 November 2026 |
+| **Version** | 2.20 |
+| **Date** | 25 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -39,6 +39,7 @@
 | **2.17** | **24 November 2026** | Phase 7f (DEC-144): Appendix F names quality control's baseline period and known seasons (FR8.15, deployment settings), and the monitoring windows, the minimum outcomes and the drift thresholds are in use (FR8.11, FR5.14). No requirement changes. |
 | **2.18** | **24 November 2026** | Phase 7g (DEC-145): Appendix F: the prediction model served is the registry's serving version unless the deployment pins one (FR5.23), and the outcomes between retrain requests are in use (FR5.15). No requirement changes. |
 | **2.19** | **25 November 2026** | The owner's feedback (DEC-146): the researcher reads analyses and no record (§2.3, the access matrix, BR8.4, FR7.27); the dashboards' own contents (FR7.11); what waits for an administrator is on their home and bell (CI-9, FR1.25). |
+| **2.20** | **25 November 2026** | A visitor needs no account (DEC-150): the public page takes a question, answered by WhatsApp or email (FR1.25, UC-26, UI-13, CI-9); sign-up and a viewer's sign-in are closed unless the deployment opens them (FR1.12, FR1.18, FR7.31, §2.3.2). |
 
 ---
 
@@ -347,7 +348,8 @@ the transfers with codes instead of names only (DEC-146).
 Outsiders are not trusted with the programme's data (ID §6). They see **only programme-wide totals** computed on
 the server (FR7.30–FR7.33). They never see an individual record, any lab data, any client, farm, donor, sire or
 staff identity, any per-client or per-technician figure, protocol comparisons, AI tools, data issues, the audit
-trail or exports. A group with fewer than 20 transfers with a result is hidden from them, together with any
+trail or exports. They need no account: sign-up and a viewer's sign-in are closed unless the deployment opens them
+(DEC-150). A group with fewer than 20 transfers with a result is hidden from them, together with any
 figure from which a hidden group could be worked out by subtraction.
 
 ### 2.4 Operating environment
@@ -442,20 +444,20 @@ Outsiders apply for a viewer account and are approved or rejected. **Actors:** a
 | FR1.9 | M | Passwords shall have at least 10 characters, on every path that sets one (sign-up, staff creation, invitation, reset, change). The system should also refuse very common passwords. | A password that fails is rejected with the reason shown. | SRS FR-1.1; SR P8 |
 | FR1.10 | S | An administrator shall be able to reset a staff member's password, after which the user sets a new one at the next sign-in. When an email service is configured, users should be able to reset their own password through a single-use link that expires (default 60 minutes). | Until self-service reset exists, the sign-in screen shows no "Forgot password?" control (USE-13). | SRS FR-1.2; AU F-06; AM B8-02 |
 | FR1.11 | M | The system shall validate email addresses, and email addresses shall be unique regardless of letter case. | `abc@gmail.com` is accepted; `abc.gmail.com` and an empty string are rejected; `ABC@gmail.com` is a duplicate of it. | SDS UT-1; AU S-12 |
-| FR1.12 | M | **Self sign-up is only for prospective clients.** The sign-up form shall ask for full name, email, phone, farm or business name, a **reason for signing up** (required), and a password. A sign-up creates a *pending request*: the account cannot sign in until an administrator approves it. | BR1.12: a sign-up can never create a staff account, choose a role, or choose an organization. A request without a reason is refused. | ID §6, §8.4; OD; SDS BR1.2 |
+| FR1.12 | M | **Self sign-up is only for prospective clients.** The sign-up form shall ask for full name, email, phone, farm or business name, a **reason for signing up** (required), and a password. A sign-up creates a *pending request*: the account cannot sign in until an administrator approves it. Sign-up is closed unless the deployment opens it (`OVULITE_PUBLIC_SIGNUP`, DEC-150); closed, the request is refused and the pages offer the question of FR1.25 instead. | BR1.12: a sign-up can never create a staff account, choose a role, or choose an organization. A request without a reason is refused. | ID §6, §8.4; OD; SDS BR1.2 |
 | FR1.13 | M | **One organization.** Every user and record shall belong to the programme's single organization. The system shall offer no way to create a second organization. | BR1.13: any request to create an organization is refused. The organization column on records stays as a safeguard (DR-15). | OD; AU S-01, S-03 |
 | FR1.14 | M | The system shall prevent an administrator from deactivating their own account or removing the last active administrator, including when the "active" value in the request is missing or empty. | The request is refused with an explanation. | CUR; AM B5-06 |
 | FR1.15 | M | Sign-in errors shall not reveal whether an account exists. After a correct password, a pending or rejected account shall be told its status. | The same message is shown for an unknown user and a wrong password. | SDS UI-1; OD |
 | FR1.16 | M | The system shall record successful and failed sign-ins in the audit trail. | See FR10.3. | SDS 3.4.6 |
 | FR1.17 | M | The interface shall show only the navigation entries and actions the user's role permits. A deep link outside the role shall show an access-denied panel whose wording matches what the server enforces. | Hidden controls are not a substitute for FR1.4. A viewer's deep link to a staff screen leads to the viewer results page. | SDS 3.5.1, 3.5.3; AU F-07 |
-| FR1.18 | M | **Approval queue.** Administrators shall see pending sign-up requests with the applicant's details and reason, and a count of waiting requests. They shall approve or reject each one, optionally with a note. | BR1.18: approval grants only the `viewer` role. Approval and rejection are audited. | OD; ID §8.4 |
+| FR1.18 | M | **Approval queue.** Administrators shall see pending sign-up requests with the applicant's details and reason, and a count of waiting requests. They shall approve or reject each one, optionally with a note. Requests arrive only while sign-up is open (FR1.12). | BR1.18: approval grants only the `viewer` role. Approval and rejection are audited. | OD; ID §8.4 |
 | FR1.19 | M | **Staff accounts come only from an administrator:** created directly, or by an invitation with the role preset, sent as a single-use link that expires (default 7 days). | BR1.19: giving a staff role to a viewer is a separate, explicit role change by an administrator, and is audited. | AM B8-03 (modified); ID |
 | FR1.20 | M | A role change or deactivation shall take effect at the user's next request, and a deactivated user's existing sessions shall be ended. | A demoted user's next restricted request is refused. | AM B8-01 |
 | FR1.21 | M | A password change or reset shall end all the user's other sessions. | A session from before the change is refused afterwards. | AM B8-02; AU S-05 |
 | FR1.22 | S | Sign-in, sign-up and password-reset requests shall be throttled per source address and per username, with increasing delays after repeated failures. Administrators should be alerted to repeated lockouts. The client address shall be taken from forwarding headers only when they come from a configured proxy. | Deliberate failed logins cannot lock a real user out indefinitely. | AM B8-04; SR P4; AU S-08 |
 | FR1.23 | S | A prospective client may sign up with a Google account. The contact details and the reason are still required, and the request still needs approval. Any demonstration sign-in shall be off unless explicitly enabled, and shall never work in production. | | CUR; SR P3 |
 | FR1.24 | S | When an email service is configured, the system should verify a sign-up's email address before the request reaches the approval queue. | | AU (Phase 2) |
-| FR1.25 | M | **Consultation request.** A viewer shall be able to send a request for a consultation with a short message. The request shall be stored (requester, time, message, status Open or Handled), shown to administrators in the application, and its status shown to the viewer. | Handling a request changes no other record. | ID §6, §8.4 |
+| FR1.25 | M | **Questions and consultation requests.** Anyone shall be able to send a question from the public results page without an account, giving a name, an email, a phone number that can be reached and the question; administrators shall see it in the application with both ways to answer (WhatsApp and email) and mark it Handled. A viewer, where sign-up is open, shall be able to send a request for a consultation with a short message. The request shall be stored (requester, time, message, status Open or Handled), shown to administrators in the application, and its status shown to the viewer. | Handling a request changes no other record. A visitor's answer says only that the question was received; questions are limited per address, and the same one sent twice is kept once. | ID §6, §8.4 |
 | FR1.26 | S | **View as a role.** An administrator shall be able to open the application as any staff role or as a viewer, read-only, and see exactly what that role sees. | BR1.26: nothing can be changed while viewing as another role, and each use is audited. | OD (DEC-82) |
 
 ### 3.2 Module 2 — Core case, animal and client data
@@ -753,7 +755,7 @@ priority M.
 | ID | P | Requirement | Business rule / acceptance | Source |
 |---|---|---|---|---|
 | FR7.30 | M | **Public results page.** Without signing in, anyone shall be able to see: transfers performed (total and per month), the PC1 pregnancy rate with the counts behind it and the number still awaiting a check, a monthly trend, fresh vs frozen rates, and the number of farms served, with an "as of" date. | The page is updated at least daily. | ID §6, C9; OD |
-| FR7.31 | M | **Viewer results page.** An approved viewer shall see everything on the public page, plus the retained rate and recorded pregnancy losses, trends over a chosen period (whole months), and the same figures by recipient breed, with the "Request a consultation" action (FR1.25). | | ID §6; OD |
+| FR7.31 | M | **Viewer results page.** Where sign-up is open (FR1.12), an approved viewer shall see everything on the public page, plus the retained rate and recorded pregnancy losses, trends over a chosen period (whole months), and the same figures by recipient breed, with the "Request a consultation" action (FR1.25). | | ID §6; OD |
 | FR7.32 | M | **Outsider data rules.** Outsider pages shall receive only totals computed on the server. No response to an outsider shall contain an individual record or an identity of a client, farm, animal, donor, sire or staff member. Groups with fewer than 20 transfers with a result shall be hidden, with any figure from which a hidden group could be worked out by subtraction. Filters for outsiders are limited to period and, for viewers, breed and fresh or frozen. | BR7.32: no lab data, protocol comparison, per-client or per-technician figure, AI output, data issue or export is ever shown to an outsider. | ID §6; AM B8-08 |
 | FR7.33 | M | Outsider pages shall use the same definitions and verdict rules as staff pages, define every figure in plain language, show the counts behind every rate, and show no promotional or invented figure. | The landing page shows no example grades, confidences or scores that the system did not compute. | ID §9 principle 2; HS; AU |
 | FR7.34 | S | **Public page visits.** The administrator shall see how the public pages are used, as counts by page and period. A visitor shall be named only if they choose to give their name, for example when requesting access. | BR7.34: nothing that identifies a visitor (name, account, tracking identifier) is stored unless the visitor agrees. | OD (DEC-82) |
@@ -1188,8 +1190,8 @@ summarizes it and lists the changes this edition requires.
 | UI-10 | **Reports and audit:** report selection, filtering, generation and export; audit history for administrators only. | SDS UI-10 |
 | UI-11 | **Matching:** embryo, candidate pool, ranked recommendations, limitations and explicit approval. | SDS UI-11 |
 | UI-12 | Status badges carry both a colour and a text label. Results stay visible until the user clears them. Non-blocking confirmations appear as transient notifications. | SDS 3.5.3 |
-| UI-13 | **Public results page:** reachable without signing in, linked from the landing page, with totals, counts, definitions and an "as of" date (FR7.30). | ID C9 |
-| UI-14 | **Viewer results page:** the viewer's results, period and breed choices, and the consultation request (FR7.31, FR1.25). | ID §6 |
+| UI-13 | **Public results page:** reachable without signing in, linked from the landing page, with totals, counts, definitions and an "as of" date (FR7.30), and the form for a question (FR1.25). | ID C9 |
+| UI-14 | **Viewer results page** (where sign-up is open)**:** the viewer's results, period and breed choices, and the consultation request (FR7.31, FR1.25). | ID §6 |
 | UI-15 | **Embryo bank:** inventory by location and owner, freezing, moves, thaws, storage-end list. | ID C3 |
 | UI-16 | **Clients and orders:** client and farm registers, orders with lines and computed progress beside reported figures, client reports and their history. | ID C6 |
 | UI-17 | **Insemination:** cycle entry with treatment steps, follicle check and decision, and pregnancy checks. | ID C5 |
@@ -1232,7 +1234,7 @@ summarizes it and lists the changes this edition requires.
 | CI-6 | Any external language-model service uses an authenticated, protected channel. | SDS CI-6 |
 | CI-7 | When a required service is unavailable, the system returns a clear error (§6.5). | SDS CI-7 |
 | CI-8 | A connection failure never corrupts stored records. | SDS CI-8 |
-| CI-9 | Notifications (QC alerts, sign-up requests, consultation requests, storage ends, overdue checks) are shown in the application. Email is used only for password reset and email verification, when configured. SMS is out of scope. | SRS CI-2; ID |
+| CI-9 | Notifications (QC alerts, sign-up requests, visitors' questions, consultation requests, storage ends, overdue checks) are shown in the application. Email is used only for password reset and email verification, when configured. SMS is out of scope. | SRS CI-2; ID |
 
 ### 6.5 Error-handling catalogue
 
@@ -1282,7 +1284,7 @@ Every error the system reports falls into one of these categories, and is shown 
 | UC-23 | Sign up as a prospective client | Prospective client | FR1.12, FR1.23, FR1.24 |
 | UC-24 | Approve or reject a sign-up | Administrator | FR1.18 |
 | UC-25 | View results as an outsider | Public visitor, viewer | FR7.30–FR7.33 |
-| UC-26 | Request a consultation | Viewer; administrator handles it | FR1.25 |
+| UC-26 | Ask a question or request a consultation | Public visitor, viewer; administrator handles it | FR1.25 |
 | UC-27 | Manage clients, farms and orders | Administrator | FR2.51–FR2.59 |
 | UC-28 | Produce a client report | Administrator | FR10.14–FR10.16 |
 | UC-29 | Record an insemination and its outcome | Veterinarian | FR4.30–FR4.36 |

@@ -31,6 +31,7 @@ from app.auth.security import (
     verify_password,
     verify_token,
 )
+from app.auth.signup import SIGNUP_CLOSED, VIEWER_SIGN_IN_CLOSED, signup_open
 from app.auth.throttle import note_attempt, refuse_if_throttled
 from app.database import get_db
 from app.models.token_blacklist import RevokedToken
@@ -239,8 +240,9 @@ def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    if not user.active:
-        reason = _inactive_reason(user)
+    closed = user.role == "viewer" and not signup_open()  # said only after the right password, so it reveals nothing (DEC-150)
+    if closed or not user.active:
+        reason = VIEWER_SIGN_IN_CLOSED if closed else _inactive_reason(user)
         record_auth(
             SessionLocal,
             AUTH_LOGIN_FAILURE,
@@ -376,7 +378,7 @@ def refresh_access_token(
         jti, sid = token_payload.get("jti"), token_payload.get("sid")
         username = token_payload.get("sub") or ""
         user = db.query(User).filter(func.lower(User.username) == func.lower(username)).first()
-        if user is None or not user.active or not jti:
+        if user is None or not user.active or not jti or (user.role == "viewer" and not signup_open()):
             raise refused
         require_live_session(token_payload, user)
         if is_revoked(db, sid):
@@ -437,6 +439,8 @@ def register(
     # Every sign-up counts against this address (FR1.22): each one creates an account request for an administrator.
     refuse_if_throttled(request, "sign-up")
     note_attempt(request, "sign-up")
+    if not signup_open():  # a visitor needs no account (DEC-150)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=SIGNUP_CLOSED)
     if payload.role != "viewer" or payload.organization_id is not None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -477,6 +481,8 @@ def register(
 def _pending_sign_up(db: Session, *, username: str, password_hash: str, full_name: str | None,
                      email: str | None) -> User:
     """A viewer in the default organization that can neither log in nor read anything until an admin approves it."""
+    if not signup_open():  # a first Google sign-in makes no account either (DEC-150)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=SIGNUP_CLOSED)
     organization = ensure_default_organization(db)
     user = User(organization_id=organization.organization_id, username=username, password_hash=password_hash,
                 role="viewer", full_name=full_name, email=email, active=False)
@@ -672,6 +678,8 @@ def google_login(
                                 full_name=claims.get("name") or email, email=email)
         logger.info("Provisioned new user '%s' via Google Sign-In; awaits approval", user.username)
 
+    if user.role == "viewer" and not signup_open():
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=VIEWER_SIGN_IN_CLOSED)
     if not user.active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_inactive_reason(user))
 
@@ -704,6 +712,8 @@ def google_login_mock(request: Request, response: Response, db: Session = Depend
         # The demo account is a sign-up too: it waits for approval, like every other new account.
         user = _pending_sign_up(db, username="google_demo", password_hash=hash_password(secrets.token_urlsafe(32)),
                                 full_name="Google Demo User", email="google-demo@ovulite.local")
+    if user.role == "viewer" and not signup_open():
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=VIEWER_SIGN_IN_CLOSED)
     if not user.active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_inactive_reason(user))
 

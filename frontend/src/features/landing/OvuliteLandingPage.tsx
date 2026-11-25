@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import api from "@/lib/api";
+import { ASK_PATH, useSignupOpen } from "@/lib/publicOptions";
+import type { OutsiderResults } from "./ResultsPanel";
 import { usePublicVisit } from "@/lib/publicVisit";
 import { useNavigate } from "react-router-dom";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
@@ -722,6 +725,7 @@ function Header({
   mobileOpen: boolean;
   setMobileOpen: (v: boolean) => void;
 }) {
+  const signup = useSignupOpen();
   return (
     <motion.header
       initial={{ y: -40, opacity: 0 }}
@@ -786,7 +790,7 @@ function Header({
             Sign in
           </button>
           <button
-            onClick={() => navigate("/signup")}
+            onClick={() => navigate(signup.open ? "/signup" : ASK_PATH)}
             className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold transition-all duration-200 hover:-translate-y-0.5"
             style={{
               background: "linear-gradient(135deg, #D6E2EB 0%, #FFFFFF 100%)",
@@ -796,7 +800,7 @@ function Header({
                 "0 10px 24px -10px rgba(46, 54, 69, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
             }}
           >
-            Request access
+            {signup.open ? "Request access" : "Ask us"}
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -845,10 +849,10 @@ function Header({
                 Sign in
               </button>
               <button
-                onClick={() => navigate("/signup")}
+                onClick={() => navigate(signup.open ? "/signup" : ASK_PATH)}
                 className="ov-btn-primary flex-1 rounded-full py-2.5 text-sm font-semibold"
               >
-                Request access
+                {signup.open ? "Request access" : "Ask us"}
               </button>
             </div>
           </motion.div>
@@ -888,9 +892,28 @@ function Logo() {
 /* -----------------------------------------------------------
    HERO — animated SVG biology scene + parallax
    ----------------------------------------------------------- */
+/** The programme's first-check rate as the public results page gives it; nothing until the server answers (SRS FR7.33). */
+function usePublicSuccess() {
+  const [success, setSuccess] = useState<{ rate: string; pregnant: string; checked: string } | null>(null);
+  useEffect(() => {
+    let stale = false;
+    api.get<OutsiderResults>("/public/results", { params: { months: 12 } })
+      .then(({ data }) => {
+        const c = data.first_check;
+        if (!stale && !c.hidden && c.rate_pct != null && c.pregnant != null)
+          setSuccess({ rate: c.rate_pct.toFixed(1), pregnant: c.pregnant.toLocaleString("en-US"), checked: c.with_result.toLocaleString("en-US") });
+      })
+      .catch(() => undefined);
+    return () => { stale = true; };
+  }, []);
+  return success;
+}
+
 type LandingIcon = ComponentType<{ className?: string; style?: CSSProperties }>;
 
 function Hero({ navigate }: { navigate: (p: string) => void }) {
+  const signup = useSignupOpen();
+  const success = usePublicSuccess();
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y1 = useTransform(scrollYProgress, [0, 1], [0, -80]);
@@ -1022,6 +1045,12 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
             programs: one traceable record through the IVF–ET cycle, and estimates that
             support a person's decision rather than replace it.
           </motion.p>
+          {success && (
+            <p data-success className="max-w-xl text-[17px]" style={{ color: "#000000" }}>
+              <strong>{success.rate}%</strong> of the transfers we checked were pregnant at the first check ({success.pregnant} of {success.checked}).{" "}
+              <button type="button" onClick={() => navigate("/results")} className="font-semibold underline underline-offset-4">See our results</button>
+            </p>
+          )}
 
           <motion.div
             initial={{ opacity: 0, y: 14 }}
@@ -1030,10 +1059,10 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
             className="flex flex-wrap items-center gap-3 pt-2"
           >
             <button
-              onClick={() => navigate("/signup")}
+              onClick={() => navigate(signup.open ? "/signup" : ASK_PATH)}
               className="ov-btn-primary group inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold"
             >
-              Request access
+              {signup.open ? "Request access" : "Ask us"}
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </button>
             <button

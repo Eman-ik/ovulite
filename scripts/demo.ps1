@@ -10,8 +10,8 @@ The demo stack in Docker on this laptop (docker-compose.demo.yml; DEC-107).
     scripts\demo.ps1 restore -From backups\demo\<time>   # put that backup back, replacing what the demo holds
 
 The first `up` writes .env.demo (git-ignored) with generated passwords and the secret key. The logins are admin,
-demo_lab, demo_vet, demo_research and demo_viewer: the administrator's password is DEMO_ADMIN_PASSWORD there, the
-staff's DEMO_STAFF_PASSWORD and the viewer's DEMO_VIEWER_PASSWORD. The app is at http://localhost:5174. The development servers (ports 8000 and 5174) must
+demo_lab, demo_vet and demo_research: the administrator's password is DEMO_ADMIN_PASSWORD there, the staff's
+DEMO_STAFF_PASSWORD. A visitor has no login (DEC-150; demo_viewer is kept, and refused while sign-up is closed). The app is at http://localhost:5174. The development servers (ports 8000 and 5174) must
 be stopped first. The literature model (about 1.3 GB) downloads on the first `up` and survives a reset.
 
 `up` and `reset` build the images from the code checked out now, and the backend migrates the demo database to it
@@ -247,7 +247,7 @@ switch ($Action) {
         Invoke-Seed
         Write-Host ""
         Write-Host "Ovulite demo: http://localhost:5174"
-        Write-Host "Logins: admin, demo_lab, demo_vet, demo_research, demo_viewer (passwords in .env.demo)."
+        Write-Host "Logins: admin, demo_lab, demo_vet, demo_research (passwords in .env.demo). A visitor needs none."
     }
     "reset" {
         if (-not $Build) {

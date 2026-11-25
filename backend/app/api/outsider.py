@@ -3,16 +3,22 @@
 Separate from every staff endpoint. `/public/results` needs no sign-in; `/viewer/results` is for approved viewers
 (prospective clients), and administrators may preview it. Both return only the totals in
 app/services/outsider_results.py, through response models that list every field, so nothing else can leak. Both are
-rate-limited (app/middleware/rate_limiter.py).
+rate-limited (app/middleware/rate_limiter.py). `POST /public/inquiries` takes a visitor's question and answers only
+that it was received; administrators read it (app/api/consultations.py).
 """
+import re
+from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, ConfigDict
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import ADMIN_ROLES, require_role
+from app.auth.signup import signup_open
+from app.auth.throttle import note_attempt, refuse_if_throttled
 from app.database import get_db
+from app.models.public_inquiry import PublicInquiry
 from app.models.user import User
 from app.services import outsider_results, page_visits
 
@@ -112,3 +118,77 @@ def public_visit(payload: Visit, db: Session = Depends(get_db)) -> Response:
     identifier of the visitor. Rate-limited like the other public routes."""
     page_visits.count(db, payload.page)
     return Response(status_code=204)
+
+
+# ── A visitor's question, with no account (SRS FR1.25; migration 055, DEC-150) ──
+
+class PublicOptions(BaseModel):
+    signup: bool
+
+
+@public_router.get("/options", response_model=PublicOptions)
+def public_options() -> PublicOptions:
+    """Whether outsiders may make accounts: no, unless the deployment opens it."""
+    return PublicOptions(signup=signup_open())
+
+
+def phone_with_country(value: str) -> str:
+    """A number that can be called or messaged, with its country: "0300-1234567" and "+92 300 1234567" are the same."""
+    digits = re.sub(r"[\s().-]", "", value.strip())
+    if not re.fullmatch(r"(\+|00)?\d{10,15}", digits):
+        raise ValueError("Give a phone number we can reach, such as 0300-1234567 or +92 300 1234567")
+    if digits.startswith("+"):
+        digits = digits[1:]
+    elif digits.startswith("00"):
+        digits = digits[2:]
+    elif digits.startswith("0"):  # a local number; the programme is in Pakistan
+        digits = "92" + digits[1:]
+    if not 11 <= len(digits) <= 15 or len(set(digits)) < 4:
+        raise ValueError("Give a phone number we can reach, such as 0300-1234567 or +92 300 1234567")
+    return "+" + digits
+
+
+class InquiryCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    name: str = Field(min_length=2, max_length=120)
+    email: EmailStr = Field(max_length=200)
+    phone: str = Field(max_length=25)  # its own rule says what to give
+    message: str = Field(min_length=5, max_length=2000)
+    website: str = Field("", max_length=200)  # hidden on the page: an automatic sender fills it
+
+    @field_validator("name", "message")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        if len(value.strip()) < 2:
+            raise ValueError("Write a little more")
+        return value.strip()
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, value: str) -> str:
+        return phone_with_country(value)
+
+
+class InquiryReceived(BaseModel):
+    received: bool
+
+
+@public_router.post("/inquiries", response_model=InquiryReceived, status_code=status.HTTP_201_CREATED)
+def ask(payload: InquiryCreate, request: Request, db: Session = Depends(get_db)) -> InquiryReceived:
+    """Keep a visitor's question for the administrators. Limited per address, like the sign-ins (FR1.22)."""
+    refuse_if_throttled(request, "inquiry")
+    note_attempt(request, "inquiry")
+    if payload.website.strip():  # an automatic sender: answered alike, nothing kept
+        return InquiryReceived(received=True)
+    org_id = outsider_results.organization_id(db)
+    if org_id is None:
+        raise HTTPException(503, "Messages cannot be taken just now.")
+    email = str(payload.email).lower()
+    sent_again = (db.query(PublicInquiry.inquiry_id)
+                  .filter(PublicInquiry.organization_id == org_id, PublicInquiry.email == email, PublicInquiry.message == payload.message,
+                          PublicInquiry.created_at >= datetime.now(timezone.utc) - timedelta(minutes=10)).first())
+    if sent_again is None:  # the same question pressed twice is kept once (REL-9)
+        db.add(PublicInquiry(organization_id=org_id, name=payload.name, email=email, phone=payload.phone, message=payload.message))
+        db.commit()
+    return InquiryReceived(received=True)
+
