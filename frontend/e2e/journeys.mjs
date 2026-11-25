@@ -219,7 +219,8 @@ check("the home is today in the laboratory, with the lab's own menu and nothing 
   /Today in the laboratory/.test(await text()) && ["Frozen bank", "Grading", "Lab quality"].every((l) => labMenu.includes(l))
   && !labMenu.some((l) => /Synchronization|Users|Audit|Client orders/.test(l)), labMenu.join(" | "));
 // Quality control (SRS FR7.27, Phase 7f): an embryologist reads it, without the comparison of people.
-await open("/quality", /QC Alerts/);
+await open("/quality", /What needs an answer/);
+await evaluate("document.querySelector('[data-qc=details]') && (document.querySelector('[data-qc=details]').open = true); true");
 check("reads quality control without any comparison of people (FR7.27, FR8.4)",
   await waitText(/Operators are compared for administrators only/, 15000)
   && !(await evaluate("!!document.querySelector('[data-technicians]')")));
@@ -1129,7 +1130,8 @@ check("lists the clients by name, linked from their transfers (FR2.51)",
 // Quality control (SRS FR8.2 to FR8.17, Phase 7f, DEC-144): with one operator month too few the run stops and says why; a
 // twelfth, every CL measured twice the others', is found by two methods, and the run is kept with its settings.
 const qcBefore = (await api("GET", "/qc/summary")).data;
-await open("/quality", /QC Alerts/);
+await open("/quality", /What needs an answer/);
+await evaluate("document.querySelector('[data-qc=details]') && (document.querySelector('[data-qc=details]').open = true); true");
 check("with too few operator months the run stops, saying why (FR8.8)",
   qcBefore?.status === "stopped" ? await waitText(/Quality control stopped[\s\S]*12 are needed/, 15000) : qcBefore?.observations >= 12,
   `${qcBefore?.status} ${qcBefore?.observations}`);
@@ -1143,7 +1145,8 @@ for (let day = 1; day <= 12; day += 1) {
     recipient_id: cow.data?.recipient_id, technician_id: qcOperator?.technician_id, cl_measure_mm: 34, pc1_result: "Open", pc1_date: "2026-02-25" });
   qcMade += made.status === 201 ? 1 : 0;
 }
-await open("/quality", /QC Alerts/);
+await open("/quality", /What needs an answer/);
+await evaluate("document.querySelector('[data-qc=details]') && (document.querySelector('[data-qc=details]').open = true); true");
 await clickButton("/^\\s*Run quality control\\s*$/");
 check("the administrator runs quality control, and the run is kept with its settings (FR8.2, FR8.7)",
   qcMade === 12 && await waitText(/Run QC-[0-9A-F]{10}: \d+ alerts?, \d+ not raised by an earlier run/, 30000), `${qcMade} transfers`);
@@ -1173,20 +1176,33 @@ if (!alertKey) {
   const cellText = () => evaluate(`${cell}?.textContent ?? ''`);
   const clickIn = (label) => evaluate(`[...(${cell}?.querySelectorAll('button') ?? [])].find((b) => ${label}.test(b.textContent))?.click(); true`);
   const qaLab = ((await api("GET", "/admin/users?search=qa_lab")).data?.items ?? []).find((u) => u.username === "qa_lab");
-  await clickIn("/^Acknowledge$/");
+  await clickIn("/^I am looking at it$/");
   await until(async () => await evaluate(`!!${cell}?.querySelector('select')`), 5000);
   await setValue(`${cell}.querySelector('select')`, qaLab?.user_id ?? "");
   await setValue(`${cell}.querySelector('input')`, "Journey: checking the batches");
-  await clickIn("/^Confirm$/");
-  check("acknowledges an Open QC alert and assigns it to the lab (FR8.6)",
-    await until(async () => /^Acknowledged[\s\S]*assigned to qa_lab/.test(await cellText()), 10000), await cellText());
-  await clickIn("/^Resolve$/");
+  await clickIn("/^Save$/");
+  check("the administrator takes a new quality alert and gives it to the lab (FR8.6)",
+    await until(async () => /^Being looked at[\s\S]*assigned to qa_lab/.test(await cellText()), 10000), await cellText());
+  await clickIn("/^Close it$/");
   await until(async () => await evaluate(`!!${cell}?.querySelector('input')`), 5000);
   await setValue(`${cell}.querySelector('input')`, "Journey: reviewed, no action needed");
-  await clickIn("/^Mark resolved$/");
-  check("resolves it, saying how; the alert shows who resolved it and how (FR8.6)",
-    await until(async () => /^Resolved[\s\S]*Journey: reviewed, no action needed/.test(await cellText()), 10000), await cellText());
+  await clickIn("/^Close it$/");
+  check("closes it, saying what was done; the alert shows who closed it and how (FR8.6)",
+    await until(async () => /^Closed[\s\S]*Journey: reviewed, no action needed/.test(await cellText()), 10000), await cellText());
   await shot("7b_admin_qc_alert");
+  check("the page answers in words: the four numbers, how sure and where to look (DEC-149)",
+    /things? needs? an answer|Nothing needs an answer/.test(await evaluate(`document.querySelector('[data-qc="headline"]')?.innerText ?? ''`))
+    && /How sure/.test(await evaluate(`document.querySelector('[data-qc="answers"]')?.innerText ?? ''`)) && /Where to look/.test(await evaluate(`document.querySelector('[data-qc="answers"]')?.innerText ?? ''`))
+    && (await evaluate(`document.querySelectorAll('[data-measure]').length`)) === 4);
+  await evaluate(`[...document.querySelectorAll('button[aria-label^="Alerts"]')][0]?.click(); true`);
+  const bell = () => evaluate(`document.querySelector('[data-bell-qc]')?.innerText ?? ''`);
+  check("the bell lists the quality alerts and takes an answer there (FR8.6, DEC-149)",
+    await until(async () => /I am looking at it/.test(await bell()), 15000), (await bell()).slice(0, 160));
+  await evaluate(`[...document.querySelectorAll('[data-bell-qc] button')].find((b) => /I am looking at it/.test(b.textContent))?.click(); true`);
+  await until(async () => await evaluate("!!document.querySelector('[data-bell-qc] form')"), 5000);
+  await evaluate("document.querySelector('[data-bell-qc] form').requestSubmit(); true");
+  check("and Enter in the bell keeps it as being looked at (DEC-149)", await until(async () => /Being looked at/.test(await bell()), 15000), (await bell()).slice(0, 160));
+  await evaluate(`[...document.querySelectorAll('button[aria-label^="Alerts"]')][0]?.click(); true`);
   // FR8.14: the same records run again raise nothing again. A second press within 10 seconds is answered with the first
   // run's answer (REL-9), so this one waits until it is a new submission.
   await sleep(11_000);

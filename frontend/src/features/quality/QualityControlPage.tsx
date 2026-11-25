@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
-import type { StaffMember } from "./QcAlertState";
+import type { StaffMember } from "@/components/common/QcAlertState";
 import { Panel } from "@/components/common/Panel";
 import Working from "@/components/common/Working";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import { AlertCircle, AlertTriangle, Activity, RefreshCw, Loader2 } from "lucide-react";
 import { TechnicianFairUse } from "@/features/analytics/FairComparisons";
+import { QcAlertCards } from "./QcAlertCards";
 import { QcAlertsTable, type QCAlert } from "./QcAlertsTable";
 import { QcRunsPanel, RunSettings } from "./QcRunsPanel";
 
@@ -228,6 +229,12 @@ export default function QCDashboardPage() {
     );
   }
 
+  const toAnswer = alerts.filter((a) => a.status !== "Resolved");
+  const serious = toAnswer.filter((a) => a.severity === "critical").length;
+  const headline = summary?.status === "stopped" ? "Quality control could not judge the records; the reason is below."
+    : toAnswer.length === 0 ? "Nothing needs an answer. No month lies outside its usual range."
+      : `${toAnswer.length} ${toAnswer.length === 1 ? "thing needs" : "things need"} an answer: ${serious} serious, ${toAnswer.length - serious} worth a look.`;
+
   /* ── Active chart data ────────────────────────────────── */
 
   const currentChart = charts.find((c) => c.metric === activeChart) ?? charts[0];
@@ -239,9 +246,9 @@ export default function QCDashboardPage() {
       {/* Header */}
       <div className="ov-reveal ov-stagger-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Lab QC & Anomaly Detection</h2>
+          <h2 className="text-2xl font-bold tracking-tight">Lab quality</h2>
           <p className="text-muted-foreground">
-            Months that are unlike the records' own baseline, seen by three methods. A finding says what is unusual, never why.
+            <span className="text-base font-semibold text-[var(--foreground)]" data-qc="headline">{headline}</span>
           </p>
           {summary?.data_source && <p className="mt-1 text-xs text-muted-foreground">Computed from {summary.data_source}</p>}
         </div>
@@ -250,7 +257,6 @@ export default function QCDashboardPage() {
             <RefreshCw className={`mr-2 h-4 w-4 ${running ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-          {canActOnAlerts && <Button variant="outline" size="sm" onClick={() => runPipeline(true)} disabled={running}>Self-test</Button>}
           {canActOnAlerts && <Button size="sm" onClick={() => runPipeline(false)} disabled={running}>
             {running ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -284,6 +290,16 @@ export default function QCDashboardPage() {
         </div>
       )}
 
+      {/* SRS FR8.1 (Phase 6): the laboratory's own rates, first and in words; then what needs an answer (DEC-149). */}
+      <LabQualityPanel />
+      <QcAlertCards alerts={alerts} canAct={canActOnAlerts} staff={staff} stopped={summary?.status === "stopped"} onChanged={() => void reloadAlerts()} />
+      <details className="space-y-6" data-qc="details">
+        <summary className="cursor-pointer text-sm font-semibold text-[var(--foreground)]">The details: methods, control charts, every figure and the runs</summary>
+        <div className="mt-4 space-y-6">
+        <p className="text-sm text-[#3F4758]">
+          Months that are unlike the records' own baseline, seen by three methods: a robust z-score, EWMA with CUSUM, and an Isolation Forest. A finding says what is unusual, never why.
+        </p>
+        {canActOnAlerts && <Button variant="outline" size="sm" onClick={() => runPipeline(true)} disabled={running}>Self-test</Button>}
       {/* Summary Cards */}
       {summary && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -516,8 +532,7 @@ export default function QCDashboardPage() {
         </Card>
       )}
 
-      <QcAlertsTable alerts={alerts} hidden={hiddenAlerts} canAct={canActOnAlerts} staff={staff} stopped={summary?.status === "stopped"}
-        onChanged={() => void reloadAlerts()} />
+      <QcAlertsTable alerts={alerts} hidden={hiddenAlerts} stopped={summary?.status === "stopped"} />
       {/* SRS FR8.4, FR7.27: operators beside what their own cases predict, for administrators only. */}
       {seesOperators ? <TechnicianFairUse /> : (
         <Panel title="Operators">
@@ -526,8 +541,8 @@ export default function QCDashboardPage() {
       )}
       <QcRunsPanel reloadKey={runsRead} />
       {summary?.too_few_cases && <TooFewCases few={summary.too_few_cases} />}
-      {/* SRS FR8.1 (Phase 6): the laboratory's own rates, beside the transfers' quality control. */}
-      <LabQualityPanel />
+        </div>
+      </details>
     </div>
   );
 }

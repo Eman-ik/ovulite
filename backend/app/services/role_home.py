@@ -79,7 +79,7 @@ def _wilson(k: int, n: int, z: float = 1.96) -> tuple[Optional[float], Optional[
 
 # ── The parts several roles share ─────────────────────────────────────────────────────────────────────────────────
 
-def _qc_open(db: Session, user: User) -> dict:
+def quality_open(db: Session, user: User) -> dict:
     """Open lab QC alerts, as the QC page counts them (computed on the records; acted-on ones kept, migration 031)."""
     from app.services import qc_alerts
     try:
@@ -151,7 +151,7 @@ def _admin(db: Session, user: User, today: date) -> list[dict]:
               "Approve or reject each in Users & approvals" if waiting else "Nobody is waiting", attention=True),
         _item("review_flags_open", "Review flags open", flags.get("Open", 0), "/data/review-flags",
               f"{flags.get('Answered', 0)} answered by the vet team, waiting to be closed", attention=False),
-        _qc_open(db, user),
+        quality_open(db, user),
         _item("checks_overdue", "Pregnancy checks overdue", checks["overdue"], "/activity",
               f"{_plural(checks['due'], 'more check')} due now; {checks['second']} second checks to schedule",
               attention=True),
@@ -203,7 +203,7 @@ def _embryologist(db: Session, user: User, today: date) -> list[dict]:
               "recorded"),
         _item("storage_ending", f"Storage ending within {STORAGE_REMINDER_DAYS} days", len(ending), "/embryos/bank",
               f"{past} already past their storage end" if past else "None past its storage end", attention=True),
-        _qc_open(db, user),
+        quality_open(db, user),
     ]
 
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.53, 25 November 2026 |
+| **Version** | 1.54, 25 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -109,6 +109,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **Phase 7f** Quality control | A run that stops; a strange month; runs and the audit report; one history | As `admin`, **Quality control** says it stopped: 11 operator months, 12 are needed. Make a technician and record 12 transfers of theirs in January 2026 with a CL of 34 mm (a recipient each), then **Run quality control**: the month is Critical, with its value, the expected range, the methods and that operators worked in different months. Run again: 0 not raised before. **Audit report (PDF)** lists it. **Self-test** finds 4 of 4. As `qa_lab` no alert about a person is listed. **Settings › One history** counts a technician recorded twice as one. `npm run e2e:journeys` checks each of them |
 | **Phase 7g** The models | Grading; the description; the estimate; versions; monitoring; both sides of the evidence | As `qa_lab`, **Embryo grading**: grade an image, **Show the regions behind the answer** and hide them; grade the same file for another embryo: it names the first. Open the embryo, **Describe this embryo**. As `qa_vet`, make an estimate, open **Transfers** and come back: it is still there, with the rate the model was trained on. As `qa_research`, **Model performance** lists the versions, monitoring and retrain requests, with no button. As `admin`, **Research Assistant**: mark a paper retracted; it answers nothing. `npm run e2e:journeys` checks each of them |
 | **The owner's feedback of 25 November** | The researcher reads no record; messages; entering results; dashboards | As `qa_research`: the menu holds results, comparisons, models, files without names and literature; `/transfers`, `/clients` or `/ai/pregnancy-prediction` typed in the address says the role has no access; technicians read as ST- codes. As `qa_viewer`, send a consultation; as `admin`, the home counts it, the bell names it and **Messages** answers it. As `qa_vet`, **Enter results**: choose Recheck on a row, write a reason, press Enter; the case keeps the old value. As `admin`, the dashboard has no model tile and no chart gallery; **Analytics › Charts** has it |
+| **Lab quality in words (DEC-149)** | The four numbers; what needs an answer; the bell | As `admin`, **Quality control**: one sentence says how many things need an answer; each card says what is seen, the usual range, how sure and where to look; press **I am looking at it**, choose someone, Enter; then **Close it**, write what you did, Enter: it moves to **Closed** with your name. The same from the bell. **The details** holds the charts, the table and the runs. As `qa_lab` the same page without any person |
 
 ## 4. Let the computer check it
 

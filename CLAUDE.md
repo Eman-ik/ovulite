@@ -119,6 +119,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   (`qc_alerts.stopped_reason()`). A finding's fingerprint is subject|id|measure|month, with the technician's id. Alerts
   about people go through `qc_alerts.visible()` (administrators; the researcher reads no quality control). Runs: `keep_run()`, `qc_runs`.
   One history: `app/services/one_history.py`; group by `operators()` and `media()`, never by a stored name.
+- **Lab quality in words (DEC-149).** `frontend/src/lib/qcWords.ts` words a finding (never why; a person's month is "worth
+  reviewing"), `QcAlertCards` and the bell's `BellQcAlerts` answer it through `components/common/QcAlertState.tsx`. A new dashboard
+  alert names its page per role in `_ALERT_PAGES` (`app/api/dashboard.py`).
 - **Phase 7e (migration 052, DEC-143).** Comparisons are `app/services/comparisons.py` (`cases()` counts first checks as
   `outcome_counts.first_check` does): a step the records cannot support gives its reason, never a number. Technicians
   are compared there only, never under `TECHNICIAN_MIN_RESULTS`, for administrators, and for researchers as codes; filtering

@@ -1214,6 +1214,20 @@ def get_pipeline(
     )
 
 
+# The page where each alert is dealt with, for the roles that see it (owner, 25 November, DEC-149).
+_ALERT_PAGES = {
+    "pregnancy_rate": {"admin": "/analytics/pregnancy", "researcher": "/analytics/pregnancy", "veterinarian": "/pregnancy"},
+    "blastocyst_rate": {"admin": "/quality", "embryologist": "/quality", "researcher": "/analytics/lab"},
+    "pregnancy_checks_due": {"admin": "/activity", "veterinarian": "/activity"},
+    "predictions_pending_outcome": {"admin": "/pregnancy/diagnosis", "embryologist": "/ai/pregnancy-prediction"},
+    "accounts_locked": {"admin": "/settings/users"},
+}
+
+
+def _alert_page(role: Optional[str], metric_key: str) -> Optional[str]:
+    return _ALERT_PAGES.get(metric_key, {}).get(role or "")
+
+
 @router.get("/alerts", response_model=AlertsResponse)
 def get_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     org_id = current_user.organization_id
@@ -1326,7 +1340,18 @@ def get_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_c
                 metric_key="accounts_locked",
             ))
 
+    # SRS FR8.6 (DEC-149): the quality-control findings nobody has answered; the bell and the page answer them.
+    if canonical_role(current_user.role) == "admin":
+        from app.services.role_home import quality_open
+
+        waiting_qc = quality_open(db, current_user)["value"]
+        if waiting_qc:
+            alerts.append(AlertItem(severity="warning", title=f"{waiting_qc} quality alert{'' if waiting_qc == 1 else 's'} to answer",
+                                    detail="Say you are looking at it, then write what you found and did.",
+                                    metric_key="qc_alerts_open", link="/quality"))
     alerts = [a for a in alerts if _visible(current_user, "alerts", a.metric_key)]
+    for a in alerts:
+        a.link = a.link or _alert_page(canonical_role(current_user.role), a.metric_key)
     severity_order = {"critical": 0, "warning": 1, "info": 2}
     alerts.sort(key=lambda a: severity_order[a.severity])
     return AlertsResponse(alerts=alerts)

@@ -1,4 +1,5 @@
 import type { DashboardAlertItem } from "@/lib/types";
+import { Link } from "react-router-dom";
 import { AlertTriangle, AlertOctagon, Info, CheckCircle2 } from "lucide-react";
 
 const SEVERITY_STYLE: Record<DashboardAlertItem["severity"], { icon: typeof AlertTriangle; classes: string }> = {
@@ -32,7 +33,8 @@ export default function AlertsPanel({
             <Icon className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
               <p className="font-semibold">{a.title}</p>
-              <p className="mt-0.5 text-xs opacity-90">{a.detail}</p>
+              <p className="mt-0.5 text-xs">{a.detail}</p>
+              {a.link && <Link to={a.link} className="mt-1.5 inline-block rounded-md bg-[#2E3645] px-2.5 py-1 text-xs font-semibold text-[#EAF1F1]">Answer it</Link>}
             </div>
           </div>
         );

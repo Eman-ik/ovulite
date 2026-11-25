@@ -11,6 +11,7 @@ import { useTheme } from "@/contexts/theme";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { fmtDate, isoDaysAgo, todayIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { BellQcAlerts } from "./BellQcAlerts";
 import { useDismiss } from "./useDismiss";
 
 const CONTROL =
@@ -29,7 +30,7 @@ export function Topbar({ permissions, onOpenMenu }: { permissions: PermissionSet
           <DateRangeMenu />
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <NotificationsMenu />
+          <NotificationsMenu permissions={permissions} />
           <UserMenu />
         </div>
       </div>
@@ -302,7 +303,7 @@ const SEVERITY_TONE: Record<string, string> = {
   info: "text-[#35748a]",
 };
 
-function NotificationsMenu() {
+function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -335,9 +336,9 @@ function NotificationsMenu() {
         <div className="dash-card-tight absolute right-0 top-[calc(100%+0.4rem)] z-40 w-[min(22rem,calc(100vw-2rem))] !p-0">
           <div className="border-b border-[var(--border)] px-4 py-3">
             <p className="text-sm font-semibold text-[var(--foreground)]">Alerts</p>
-            <p className="text-xs text-[#3F4758]">Computed from current records across the whole programme.</p>
+            <p className="text-xs text-[#3F4758]">Computed from current records. Press Answer it to open the page that deals with it.</p>
           </div>
-          <div className="max-h-80 overflow-y-auto p-2">
+          <div className="max-h-[26rem] overflow-y-auto p-2">
             {loading && <p className="px-2 py-3 text-sm text-[#3F4758]">Loading…</p>}
             {error && <p className="px-2 py-3 text-sm text-[#9d3730]">{error}</p>}
             {!loading && !error && alerts.length === 0 && <p className="px-2 py-3 text-sm text-[#3F4758]">No alerts right now.</p>}
@@ -346,18 +347,22 @@ function NotificationsMenu() {
                 <AlertTriangle className={cn("mt-0.5 h-4 w-4 shrink-0", SEVERITY_TONE[a.severity])} aria-hidden />
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[var(--foreground)]">
-                    {a.link ? <Link to={a.link} onClick={() => setOpen(false)} className="underline underline-offset-4">{a.title}</Link> : a.title}
+                    {a.title}
                   </p>
                   <p className="text-xs text-[#3F4758]">{a.detail}</p>
+                  {a.link && a.metric_key !== "qc_alerts_open" && (
+                    <Link to={a.link} onClick={() => setOpen(false)} className="mt-1 inline-block rounded-md bg-[#2E3645] px-2.5 py-1 text-xs font-semibold text-[#EAF1F1]">Answer it</Link>
+                  )}
                 </div>
               </div>
             ))}
+            {permissions.canManageUsers && <BellQcAlerts onLeave={() => setOpen(false)} />}
           </div>
-          <div className="border-t border-[var(--border)] px-4 py-2.5">
+          {permissions.canViewRecords && <div className="border-t border-[var(--border)] px-4 py-2.5">
             <Link to="/activity" onClick={() => setOpen(false)} className="text-xs font-medium text-[var(--foreground)] underline underline-offset-4">
               Open activity & tasks
             </Link>
-          </div>
+          </div>}
         </div>
       )}
     </div>

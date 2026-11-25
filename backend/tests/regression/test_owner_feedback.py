@@ -54,6 +54,24 @@ def test_a_viewers_message_is_on_the_administrators_home_and_bell_and_nobody_els
         assert not theirs & {"messages_waiting", "signups_waiting", "accounts_locked"}, role
 
 
+def test_the_quality_alerts_are_in_the_administrators_bell_and_each_alert_names_its_page(client, auth_headers, db_session, admin_org_id, monkeypatch):
+    """DEC-149: an alert can be answered from where it is seen. Every alert a role may see names a page that role opens."""
+    from app.api.dashboard import _ALERT_PAGES, DASHBOARD_SCOPE
+    from app.services import role_home
+    monkeypatch.setattr(role_home, "quality_open", lambda db, user: {"value": 3})
+    bell = {a["metric_key"]: a for a in client.get("/dashboard/alerts", headers=auth_headers).json()["alerts"]}
+    assert bell["qc_alerts_open"]["link"] == "/quality" and bell["qc_alerts_open"]["title"] == "3 quality alerts to answer"
+    for role in ("embryologist", "veterinarian", "researcher"):
+        theirs = client.get("/dashboard/alerts", headers=_as(client, db_session, admin_org_id, role)).json()["alerts"]
+        assert "qc_alerts_open" not in {a["metric_key"] for a in theirs}, role
+    for role, scope in DASHBOARD_SCOPE.items():
+        for key in scope["alerts"] or ():
+            assert _ALERT_PAGES[key].get(role), (role, key)
+    assert all("admin" in pages for pages in _ALERT_PAGES.values())
+    assert not any(page.startswith(("/transfers", "/quality", "/activity")) for pages in _ALERT_PAGES.values()
+                   for role, page in pages.items() if role == "researcher")
+
+
 # ── dashboards ──
 
 def test_no_dashboard_shows_the_models_test(client, auth_headers, db_session, admin_org_id):

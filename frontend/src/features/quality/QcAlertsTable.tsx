@@ -3,7 +3,7 @@ import { DataTable, type Column } from "@/components/common/DataTable";
 import { Panel } from "@/components/common/Panel";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { fmtDate } from "@/lib/format";
-import { QcAlertState, type AlertState, type StaffMember } from "./QcAlertState";
+import { STATE_WORDS, type AlertState } from "@/components/common/QcAlertState";
 
 /** One finding (SRS FR8.3): its subject, measure, month, value and expected range, and the methods that signalled it. */
 export interface QCAlert extends AlertState {
@@ -50,9 +50,7 @@ function Severity({ value }: { value: string }) {
 }
 
 /** The sortable alerts table (SRS FR8.4). Every alert says what is expected and which methods saw it, never why. */
-export function QcAlertsTable({ alerts, hidden, canAct, staff, onChanged, stopped }: {
-  alerts: QCAlert[]; hidden: boolean; canAct: boolean; staff: StaffMember[]; onChanged: () => void; stopped: boolean;
-}) {
+export function QcAlertsTable({ alerts, hidden, stopped }: { alerts: QCAlert[]; hidden: boolean; stopped: boolean }) {
   const columns: Column<QCAlert>[] = [
     { key: "severity", header: "Severity", value: (a) => (a.severity === "critical" ? "0 Critical" : "1 Warning"), cell: (a) => <Severity value={a.severity} /> },
     { key: "entity", header: "Subject", value: (a) => a.entity ?? a.entity_id, cell: (a) => <span className="font-medium">{a.entity ?? a.entity_id}</span> },
@@ -77,13 +75,13 @@ export function QcAlertsTable({ alerts, hidden, canAct, staff, onChanged, stoppe
       ) },
     { key: "raised", header: "First raised", value: (a) => a.first_raised_at ?? "", className: "whitespace-normal",
       cell: (a) => (a.first_run_key ? `${fmtDate(a.first_raised_at)} (${a.first_run_key})` : "in no kept run yet") },
-    { key: "status", header: "Status", value: (a) => a.status ?? "Open",
-      cell: (a) => <QcAlertState alert={a} canAct={canAct} staff={staff} onChanged={onChanged} /> },
+    { key: "status", header: "Status", value: (a) => STATE_WORDS[a.status ?? "Open"],
+      cell: (a) => STATE_WORDS[a.status ?? "Open"] },
   ];
   return (
     <Panel
       title="QC Alerts"
-      description="Critical when at least two of the three methods agree, Warning when one signals. An alert stays Open until an administrator acknowledges it; a new run replaces only Open alerts and never raises the same finding twice."
+      description="Every finding with its figures. Critical when at least two of the three methods agree, Warning when one signals. They are answered above, under What needs an answer."
     >
       <DataTable caption="Quality control alerts" rows={alerts} columns={columns} rowKey={(a) => a.fingerprint ?? `${a.entity_id}-${a.metric}-${a.period}`}
         initialSort={{ key: "severity", dir: "asc" }} exportName="qc-alerts" pageSize={25}

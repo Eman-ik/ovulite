@@ -28,11 +28,6 @@ import { GrainPicker, type Grain } from "@/components/dashboard/GrainPicker";
 import AnalysisView from "@/components/dashboard/AnalysisView";
 import RoleHome from "./RoleHome";
 
-type QCSummary = {
-  total_alerts: number;
-  critical_alerts?: number;
-};
-
 type RoleConfig = {
   kpiKeys?: string[];
   funnelStages?: string[];
@@ -102,7 +97,6 @@ function WorkDashboard({ role }: { role: CanonicalRole }) {
   const { user } = useAuth();
   const permissions = getPermissions(user?.role);
   const roleConfig = useMemo(() => buildRoleConfig(role), [role]);
-  const admin = roleConfig.trendMetrics.length === 0;
   const { filters, setFilters } = useDashboardFilters();
   const [filterOptions, setFilterOptions] = useState<DashboardFilterOptions | null>(null);
   const [kpis, setKpis] = useState<DashboardKpiResponse | null>(null);
@@ -111,7 +105,6 @@ function WorkDashboard({ role }: { role: CanonicalRole }) {
   const [alerts, setAlerts] = useState<DashboardAlertsResponse | null>(null);
   const [trends, setTrends] = useState<Record<string, DashboardTrendResponse>>({});
   const [grain, setGrain] = useState<Grain>("auto");
-  const [qcSummary, setQcSummary] = useState<QCSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -148,13 +141,7 @@ function WorkDashboard({ role }: { role: CanonicalRole }) {
 
   useEffect(() => {
     api.get<DashboardAlertsResponse>("/dashboard/alerts").then((res) => setAlerts(res.data)).catch(() => setAlerts(null));
-    // Quality control is the lab's (DEC-82); a veterinarian's view does not ask for it.
-    if (!permissions.canViewLab) return;
-    api
-      .get<QCSummary>("/qc/summary")
-      .then((res) => setQcSummary(res.data))
-      .catch(() => setQcSummary(null));
-  }, [permissions.canViewLab]);
+  }, []);
 
   useEffect(() => {
     // A failed level (e.g. daily points over a long range) leaves that chart without data
@@ -177,16 +164,6 @@ function WorkDashboard({ role }: { role: CanonicalRole }) {
       ? alerts.alerts.filter((a) => roleConfig.alertFilter!(a.metric_key))
       : alerts.alerts
     : [];
-
-  const qcExtra =
-    admin && qcSummary && qcSummary.total_alerts > 0
-      ? [
-          {
-            title: "Lab QC alerts",
-            detail: `${qcSummary.total_alerts} quality control alert${qcSummary.total_alerts === 1 ? "" : "s"}, ${qcSummary.critical_alerts ?? 0} critical (two of the three methods agree).`,
-          },
-        ]
-      : [];
 
   return (
     <div className="dash-blue space-y-5">
@@ -220,7 +197,7 @@ function WorkDashboard({ role }: { role: CanonicalRole }) {
         </div>
         <div className="dash-card">
           <h3 className="mb-3 text-base font-semibold dash-heading">Attention Required</h3>
-          <AlertsPanel alerts={filteredAlerts} extra={qcExtra} />
+          <AlertsPanel alerts={filteredAlerts} />
         </div>
       </div>
 
