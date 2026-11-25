@@ -35,6 +35,7 @@ from app.api.storage_locations import router as storage_locations_router
 from app.api.controlled_lists import router as controlled_lists_router
 from app.api.reported_figures import router as reported_figures_router
 from app.api.consultations import router as consultations_router
+from app.api.result_entry import router as result_entry_router
 from app.api.review_flags import router as review_flags_router
 from app.api.inseminations import router as inseminations_router
 from app.api.client_orders import router as client_orders_router
@@ -52,7 +53,7 @@ from app.api.admin import router as admin_router
 from app.api.laboratories import router as laboratories_router
 from app.api.technicians import router as technicians_router
 from app.api.transfers import router as transfers_router
-from app.auth.dependencies import ANALYTICS_ROLES, LAB_READ_ROLES, STAFF_ROLES, require_role
+from app.auth.dependencies import ANALYTICS_ROLES, LAB_READ_ROLES, RECORD_ROLES, STAFF_ROLES, require_role
 from app.middleware import (
     error_handling_middleware,
     rate_limit_middleware,
@@ -156,54 +157,57 @@ register_exception_handlers(app)
 
 # Who may reach each router at all (SRS §2.3.1). A route's own role check still applies on top, so a router-level
 # rule only ever narrows. Outsiders reach nothing here but sign-in, their own account and the health check (SEC-17,
-# DEC-21); veterinarians do not reach lab work (DEC-82); research views are for administrators and researchers (DEC-24).
+# DEC-21); veterinarians do not reach lab work (DEC-82); research views are for administrators and researchers (DEC-24);
+# a researcher reads analyses and no record (DEC-146).
 # tests/regression/test_role_access.py holds the whole matrix and fails on any operation it does not list.
 STAFF_ONLY = [Depends(require_role(*STAFF_ROLES))]
+RECORDS_ONLY = [Depends(require_role(*RECORD_ROLES))]
 LAB_ONLY = [Depends(require_role(*LAB_READ_ROLES))]
 ANALYSTS_ONLY = [Depends(require_role(*ANALYTICS_ROLES))]
 
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
-app.include_router(cases_router, prefix="/cases", tags=["cases"], dependencies=STAFF_ONLY)
-app.include_router(clients_router, prefix="/clients", tags=["clients"], dependencies=STAFF_ONLY)
-app.include_router(donors_router, prefix="/donors", tags=["donors"], dependencies=STAFF_ONLY)
-app.include_router(sires_router, prefix="/sires", tags=["sires"], dependencies=STAFF_ONLY)
-app.include_router(recipients_router, prefix="/recipients", tags=["recipients"], dependencies=STAFF_ONLY)
-app.include_router(embryos_router, prefix="/embryos", tags=["embryos"], dependencies=STAFF_ONLY)
+app.include_router(cases_router, prefix="/cases", tags=["cases"], dependencies=RECORDS_ONLY)
+app.include_router(clients_router, prefix="/clients", tags=["clients"], dependencies=RECORDS_ONLY)
+app.include_router(donors_router, prefix="/donors", tags=["donors"], dependencies=RECORDS_ONLY)
+app.include_router(sires_router, prefix="/sires", tags=["sires"], dependencies=RECORDS_ONLY)
+app.include_router(recipients_router, prefix="/recipients", tags=["recipients"], dependencies=RECORDS_ONLY)
+app.include_router(embryos_router, prefix="/embryos", tags=["embryos"], dependencies=RECORDS_ONLY)
 app.include_router(opu_sessions_router, prefix="/opu-sessions", tags=["opu_sessions"], dependencies=LAB_ONLY)
 app.include_router(ivf_batches_router, prefix="/ivf-batches", tags=["ivf_batches"], dependencies=LAB_ONLY)
-app.include_router(transfers_router, prefix="/transfers", tags=["transfers"], dependencies=STAFF_ONLY)
-app.include_router(technicians_router, prefix="/technicians", tags=["technicians"], dependencies=STAFF_ONLY)
-app.include_router(laboratories_router, prefix="/laboratories", tags=["laboratories"], dependencies=STAFF_ONLY)
+app.include_router(transfers_router, prefix="/transfers", tags=["transfers"], dependencies=RECORDS_ONLY)
+app.include_router(technicians_router, prefix="/technicians", tags=["technicians"], dependencies=RECORDS_ONLY)
+app.include_router(laboratories_router, prefix="/laboratories", tags=["laboratories"], dependencies=RECORDS_ONLY)
 app.include_router(admin_router, prefix="/admin", tags=["admin"], dependencies=STAFF_ONLY)
-app.include_router(protocols_router, prefix="/protocols", tags=["protocols"], dependencies=STAFF_ONLY)
-app.include_router(protocol_logs_router, prefix="/protocol-logs", tags=["protocol_logs"], dependencies=STAFF_ONLY)
-app.include_router(import_router, prefix="/import", tags=["import"], dependencies=STAFF_ONLY)
+app.include_router(protocols_router, prefix="/protocols", tags=["protocols"], dependencies=RECORDS_ONLY)
+app.include_router(protocol_logs_router, prefix="/protocol-logs", tags=["protocol_logs"], dependencies=RECORDS_ONLY)
+app.include_router(import_router, prefix="/import", tags=["import"], dependencies=RECORDS_ONLY)
 app.include_router(predictions_router, prefix="/predict", tags=["predictions"], dependencies=STAFF_ONLY)
 app.include_router(grading_router, prefix="/grade", tags=["grading"], dependencies=STAFF_ONLY)
 app.include_router(qc_router, prefix="/qc", tags=["qc"], dependencies=LAB_ONLY)
 app.include_router(analytics_router, prefix="/analytics", tags=["analytics"], dependencies=STAFF_ONLY)
 app.include_router(dashboard_router, prefix="/dashboard", tags=["dashboard"], dependencies=STAFF_ONLY)
 app.include_router(research_router, prefix="/research", tags=["research"], dependencies=ANALYSTS_ONLY)
-app.include_router(vet_router, prefix="/vet", tags=["vet"], dependencies=STAFF_ONLY)
+app.include_router(vet_router, prefix="/vet", tags=["vet"], dependencies=RECORDS_ONLY)
+app.include_router(result_entry_router, prefix="/vet", tags=["vet"], dependencies=RECORDS_ONLY)
 app.include_router(lab_router, prefix="/lab", tags=["lab"], dependencies=LAB_ONLY)
 app.include_router(audit_router, prefix="/audit", tags=["audit"], dependencies=STAFF_ONLY)
 app.include_router(reports_router, prefix="/reports", tags=["reports"], dependencies=STAFF_ONLY)
 app.include_router(organizations_router)
 app.include_router(health_router, tags=["health"])
 app.include_router(literature_router, prefix="/literature", tags=["literature"], dependencies=STAFF_ONLY)
-app.include_router(canonical_intake_router, prefix="/intake", tags=["intake"], dependencies=STAFF_ONLY)
-app.include_router(case_timeline_router, prefix="/case-timeline", tags=["cases"], dependencies=STAFF_ONLY)
-app.include_router(corrections_router, prefix="/corrections", tags=["cases"], dependencies=STAFF_ONLY)
+app.include_router(canonical_intake_router, prefix="/intake", tags=["intake"], dependencies=RECORDS_ONLY)
+app.include_router(case_timeline_router, prefix="/case-timeline", tags=["cases"], dependencies=RECORDS_ONLY)
+app.include_router(corrections_router, prefix="/corrections", tags=["cases"], dependencies=RECORDS_ONLY)
 app.include_router(storage_locations_router, prefix="/storage-locations", tags=["lab"], dependencies=LAB_ONLY)
 # SRS FR2.12 (migration 045): culture media and semen suppliers, read by staff, kept by the laboratory.
-app.include_router(controlled_lists_router, prefix="/lists", tags=["lists"], dependencies=STAFF_ONLY)
-app.include_router(reported_figures_router, prefix="/reported-figures", tags=["reported figures"], dependencies=STAFF_ONLY)
+app.include_router(controlled_lists_router, prefix="/lists", tags=["lists"], dependencies=RECORDS_ONLY)
+app.include_router(reported_figures_router, prefix="/reported-figures", tags=["reported figures"], dependencies=RECORDS_ONLY)
 # Viewers send consultation requests; each route names its roles (FR1.25, migration 030).
 app.include_router(consultations_router, prefix="/consultations", tags=["consultations"])
 app.include_router(review_flags_router, prefix="/review-flags", tags=["review flags"])
-app.include_router(inseminations_router, prefix="/inseminations", tags=["inseminations"], dependencies=STAFF_ONLY)
+app.include_router(inseminations_router, prefix="/inseminations", tags=["inseminations"], dependencies=RECORDS_ONLY)
 # Client orders (FR2.53–FR2.58, DEC-107 step 6): staff read progress and pairings; administrators write and read terms.
-app.include_router(client_orders_router, prefix="/orders", tags=["orders"], dependencies=STAFF_ONLY)
+app.include_router(client_orders_router, prefix="/orders", tags=["orders"], dependencies=RECORDS_ONLY)
 # Outsiders (SEC-17): totals only, separate from every staff endpoint; the public one needs no sign-in.
 app.include_router(public_router, prefix="/public", tags=["public"])
 app.include_router(viewer_router, prefix="/viewer", tags=["viewer"])

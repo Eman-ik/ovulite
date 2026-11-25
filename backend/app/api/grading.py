@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import (
     LAB_READ_ROLES,
+    RECORD_ROLES,
     LAB_WRITE_ROLES,
     get_current_user,
     require_role,
@@ -425,7 +426,7 @@ async def grade_and_record(
 async def embryo_grade_comparison(
     embryo_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(*RECORD_ROLES)),
 ):
     """The embryologist's grade and every AI assessment, side by side.
 
@@ -478,7 +479,8 @@ class DisagreementAnswer(BaseModel):
 
 
 @router.get("/agreement")
-def grader_agreement(db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_READ_ROLES))) -> dict:
+def grader_agreement(db: Session = Depends(get_db),
+                     current_user: User = Depends(require_role(*LAB_READ_ROLES, "researcher"))) -> dict:
     """How often the grader and the embryologist agree, by month (FR6.18)."""
     return grader_review.agreement(db, current_user.organization_id)
 

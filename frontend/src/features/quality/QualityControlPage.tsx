@@ -110,7 +110,7 @@ export default function QCDashboardPage() {
   // Only administrators acknowledge and resolve alerts (SRS FR8.6, FR8.7; migration 031).
   const { user } = useAuth();
   const canActOnAlerts = getPermissions(user?.role).canManageUsers;
-  // SRS FR7.27: operators are compared for administrators and researchers only, adjusted for their cases.
+  // SRS FR7.27: operators are compared for administrators only, adjusted for their cases.
   const seesOperators = getPermissions(user?.role).canViewAnalytics;
   const [staff, setStaff] = useState<StaffMember[]>([]);
 
@@ -309,7 +309,7 @@ export default function QCDashboardPage() {
             <CardContent>
               <p className="text-xs text-muted-foreground">
                 {/* SRS AIG-4: the rate with what it is out of. */}
-                {summary.operators_hidden ? "For administrators and researchers (FR7.27)"
+                {summary.operators_hidden ? "For administrators (FR7.27)"
                   : summary.status === "stopped" ? "Nothing was assessed: the run stopped"
                     : `${pct(summary.anomaly_rate)} of ${summary.total_batches} operator months assessed`}
               </p>
@@ -518,10 +518,10 @@ export default function QCDashboardPage() {
 
       <QcAlertsTable alerts={alerts} hidden={hiddenAlerts} canAct={canActOnAlerts} staff={staff} stopped={summary?.status === "stopped"}
         onChanged={() => void reloadAlerts()} />
-      {/* SRS FR8.4, FR7.27: operators beside what their own cases predict, for administrators and researchers only. */}
+      {/* SRS FR8.4, FR7.27: operators beside what their own cases predict, for administrators only. */}
       {seesOperators ? <TechnicianFairUse /> : (
         <Panel title="Operators">
-          <p className="text-sm text-[#3F4758]" data-qc="operators-hidden">Operators are compared for administrators and researchers only, adjusted for the cases each had (SRS FR7.27).</p>
+          <p className="text-sm text-[#3F4758]" data-qc="operators-hidden">Operators are compared for administrators only, adjusted for the cases each had (SRS FR7.27).</p>
         </Panel>
       )}
       <QcRunsPanel reloadKey={runsRead} />

@@ -30,7 +30,14 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.services.pregnancy_results import normalize_pregnancy_result as _clean_pregnancy_result
 from app.services.transfer_labels import et_label
 from app.services import outcome_counts
-from app.auth.dependencies import ANALYTICS_ROLES, canonical_role, get_current_user, require_role
+from app.auth.dependencies import (
+    ADMIN_ROLES,
+    ANALYTICS_ROLES,
+    canonical_role,
+    get_current_user,
+    names_hidden,
+    require_role,
+)
 from app.database import get_db
 from app.models.audit_event import AUTH_ACCOUNT_LOCKED, AuditEvent
 from app.models.donor import Donor
@@ -89,7 +96,7 @@ router = APIRouter()
 # view as the screen. None means everything; an empty set means none of it.
 #
 # Comparisons by donor, sire, protocol or technician are programme analytics, for administrators and researchers
-# only (DEC-08, DEC-24); so is the model's AUC. Viewers never reach this router (app/main.py). The screen's own table
+# only (DEC-08, DEC-24). Viewers never reach this router (app/main.py). The screen's own table
 # is buildRoleConfig() in frontend/src/features/dashboard/DashboardPage.tsx; keep the two in step.
 # ─────────────────────────────────────────────────
 _NONE: frozenset = frozenset()
@@ -116,9 +123,9 @@ DASHBOARD_SCOPE: dict[str, dict[str, Optional[frozenset]]] = {
     },
     "researcher": {
         "kpis": frozenset({"oocytes_recovered", "blastocyst_rate", "transferable_embryos", "transfers_completed",
-                           "pregnancy_rate", "model_auc"}),
+                           "pregnancy_rate"}),
         "funnel": None, "operations": _NONE, "pipeline": _NONE,
-        "performance": None, "trends": None, "alerts": None,
+        "performance": None, "trends": None, "alerts": frozenset({"pregnancy_rate", "blastocyst_rate"}),
     },
 }
 
@@ -150,10 +157,6 @@ TRANSFERABLE_GRADES = (1, 2, 3)
 # result is not known yet; counting it would score every pending case as not pregnant.
 RESULTS = ("Pregnant", "Open")
 
-# Upper edge of the shuffled-label null for this dataset's size, measured by
-# permutation in ml/diagnose_split.py (null 0.501 ± 0.040, 95% range to 0.568).
-# An AUC below this is not evidence of any learned signal.
-from app.services.model_verdict import AUC_CHANCE_CEILING  # noqa: E402  one value, with the estimates' verdict
 DEFAULT_RANGE_DAYS = 90
 
 
@@ -188,11 +191,11 @@ def get_dashboard_filters(
     fresh_or_frozen: Optional[str] = Query(None),
     current_user: User = Depends(get_current_user),
 ) -> DashboardFilterValues:
-    # SRS FR7.27: filtering by a technician or embryologist shows that person's rates, so only administrators and
-    # researchers may.
-    if (technician_id is not None or embryologist_id is not None) and current_user.role not in ANALYTICS_ROLES:
-        raise HTTPException(403,
-                            "Only administrators and researchers filter results by staff member (SRS FR7.27).")
+    # SRS FR7.27: filtering by a technician or embryologist shows that person's rates, so only administrators may.
+    if (technician_id is not None or embryologist_id is not None) and current_user.role not in ADMIN_ROLES:
+        raise HTTPException(403, "Only administrators filter results by staff member (SRS FR7.27, DEC-146).")
+    if farm_location is not None and names_hidden(current_user):
+        raise HTTPException(403, "Results are not filtered by farm in the researcher's view (DEC-146).")
     return DashboardFilterValues(
         date_from=date_from, date_to=date_to, farm_location=farm_location, breed=breed,
         donor_id=donor_id, sire_id=sire_id, embryologist_id=embryologist_id,
@@ -504,20 +507,6 @@ def _build_kpi(key, label, value, prev_value, unit, comparison_label, sparkline_
     )
 
 
-def _model_auc_and_version():
-    try:
-        from ml.predict import get_predictor
-        predictor = get_predictor()
-        metadata = predictor.metadata or {}
-        best_key = metadata.get("best_model")
-        auc = None
-        if best_key and best_key in metadata.get("models", {}):
-            auc = metadata["models"][best_key].get("holdout_metrics", {}).get("roc_auc")
-        return auc, predictor.version
-    except Exception:
-        return None, None
-
-
 def _compute_operations(db: Session, org_id: int, f: DashboardFilterValues) -> dict:
     today = date.today()
 
@@ -607,6 +596,8 @@ def get_filter_options(db: Session = Depends(get_db), current_user: User = Depen
             ETTransfer.organization_id == org_id, ETTransfer.farm_location.isnot(None)
         ).distinct().all()
     ]
+    if names_hidden(current_user):  # no staff or farm name in the researcher's view (DEC-146)
+        technicians, farms = [], []
     return DashboardFilterOptions(
         donors=[LabeledOption(id=d.donor_id, label=d.tag_id) for d in donors],
         sires=[LabeledOption(id=s.sire_id, label=s.name) for s in sires],
@@ -722,37 +713,7 @@ def get_kpis(
         pregnancy.delta_clear = _clear_difference(k_now, n_now, k_prev, n_prev)
     kpis.append(pregnancy)
 
-    # 8. AI model metric (not date-scoped — the model is a single global artifact).
-    #
-    # Reported as discrimination above chance, not as "accuracy". ROC-AUC has a
-    # floor of 0.5, so rendering it as a bare percentage invites reading 48.8%
-    # as "about half right" when it actually means "no better than guessing".
-    # A permutation test (ml/diagnose_split.py) puts the current artifact
-    # squarely inside the shuffled-label null, so the label says so outright
-    # rather than implying a number that is merely low.
-    auc, version = _model_auc_and_version()
-    pending_predictions = db.query(Prediction).filter(
-        Prediction.organization_id == org_id, Prediction.actual_outcome.is_(None)
-    ).count()
-    if auc is None:
-        value, label, note = None, "Model Discrimination", "no model loaded"
-    else:
-        value = round((auc - 0.5) * 200, 1)  # 0.5 AUC -> 0%, 1.0 AUC -> 100%
-        label = "Model Discrimination (vs chance)"
-        note = (
-            f"AUC {auc:.3f} — not distinguishable from chance"
-            if auc < AUC_CHANCE_CEILING
-            else f"AUC {auc:.3f}"
-        )
-    kpis.append(KpiItem(
-        key="model_auc", label=label,
-        value=value,
-        unit="percent", delta_pct=None, delta_direction=None, sparkline=[],
-        comparison_label=(
-            f"{note} · {version or 'no version'} · {pending_predictions} predictions pending outcome"
-        ),
-    ))
-
+    # The model's own test is on Model performance only (owner, 25 November): on a dashboard "-2.5%" read as a result.
     kpis = [k for k in kpis if _visible(current_user, "kpis", k.key)]
     return KpiResponse(kpis=kpis, date_from=start, date_to=end)
 
@@ -843,20 +804,35 @@ def get_funnel(
         ("Ongoing Pregnancies", ongoing, False),
         ("Live Births", live_births, False),
     ]
+    # SRS FR7.21, FR7.22: a lab count that no record holds is not recorded, which is not zero: the stage is left out with
+    # the reason, and the stage after it is not compared across the gap.
+    unrecorded = {}
+    for name, rows, field, what in (("Mature Oocytes", ivf_rows, "mature_oocytes", "mature oocytes"),
+                                    ("Cleaved Embryos", ivf_rows, "cleaved_embryos", "cleaved embryos"),
+                                    ("Blastocysts", ivf_rows, "blastocysts", "blastocysts")):
+        if rows and all(getattr(r, field) is None for r in rows):
+            unrecorded[name] = f"Not recorded: none of the {len(rows)} IVF batches here holds its {what}."
+    after_gap = False
     first_value = raw_stages[0][1] or None
     prev_value: Optional[int] = None
     cohort_first: Optional[int] = first_value
     stages: list[FunnelStage] = []
     for name, value, is_break in raw_stages:
+        if name in unrecorded:
+            after_gap = True
+            continue
         if is_break:
             cohort_first = value or None
+        compared = not is_break and not after_gap
         stages.append(FunnelStage(
             name=name, value=value,
-            conversion_pct_from_previous=None if is_break else _rate(value, prev_value),
-            conversion_pct_from_first=_rate(value, cohort_first),
+            conversion_pct_from_previous=_rate(value, prev_value) if compared else None,
+            conversion_pct_from_first=_rate(value, cohort_first) if not after_gap else None,
             cohort_break=is_break,
-            cohort_note=COHORT_NOTE if is_break else None,
+            cohort_note=COHORT_NOTE if is_break else
+            "The stage before it is not recorded, so no share is given." if after_gap else None,
         ))
+        after_gap = False
         prev_value = value
 
     # Most calvings are never written down, so live births over pregnancies would read as losses. The stage gives the
@@ -867,7 +843,8 @@ def get_funnel(
                           "loss recorded; the others are not recorded, which is not the same as lost.")
 
     stages = [s for s in stages if _visible(current_user, "funnel", s.name)]
-    return FunnelResponse(stages=stages, omitted_stages=[])
+    return FunnelResponse(stages=stages, omitted_stages=[
+        {"name": name, "reason": reason} for name, reason in unrecorded.items() if _visible(current_user, "funnel", name)])
 
 
 @router.get("/trends", response_model=TrendResponse)
@@ -1315,6 +1292,21 @@ def get_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_c
             metric_key="predictions_pending_outcome",
         ))
 
+    # SRS CI-9: what waits for an administrator is in the application's own alerts (owner, 25 November: a viewer's message
+    # reached only the third tab of Users & approvals).
+    if canonical_role(current_user.role) == "admin":
+        from app.services.role_home import waiting_for_admin
+
+        waiting = waiting_for_admin(db, org_id)
+        if waiting["messages"]:
+            alerts.append(AlertItem(severity="warning", title=f"{waiting['messages']} message{'' if waiting['messages'] == 1 else 's'} from viewers",
+                                    detail="Open the messages to answer and mark each handled.",
+                                    metric_key="messages_waiting", link="/messages"))
+        if waiting["sign_ups"]:
+            alerts.append(AlertItem(severity="warning", title=f"{waiting['sign_ups']} sign-up{'' if waiting['sign_ups'] == 1 else 's'} waiting",
+                                    detail="Approve or reject each in Users & approvals.",
+                                    metric_key="signups_waiting", link="/settings/users"))
+
     # PLAN step 2.5 (FR1.22): accounts locked by failed sign-ins in the last day, for administrators only. One lock is
     # a forgotten password; several are worth a look.
     if canonical_role(current_user.role) == "admin":
@@ -1444,7 +1436,7 @@ def get_data_quality(db: Session = Depends(get_db), current_user: User = Depends
 
 
 @router.get("/ai-summary", response_model=AISummaryResponse)
-def get_ai_summary(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))):
+def get_ai_summary(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ADMIN_ROLES))):
     org_id = current_user.organization_id
     pending = db.query(Prediction).filter(
         Prediction.organization_id == org_id, Prediction.actual_outcome.is_(None)

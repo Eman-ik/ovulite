@@ -38,7 +38,9 @@ ACCESS = {
     "GET /analytics/donors": "AR",
     "GET /analytics/donors/trends": "AR",
     "GET /analytics/funnel": "AR",
+    "GET /analytics/groups": "AR",  # counts for the analysis pages: no record leaves (DEC-146)
     "GET /analytics/kpis": "AR",
+    "GET /analytics/laboratory": "AR",
     "GET /analytics/protocols": "AR",
     "GET /analytics/protocols/importance": "AR",
     "GET /analytics/protocols/regression": "AR",
@@ -59,24 +61,24 @@ ACCESS = {
     "POST /auth/register": "public",
     "POST /auth/register-organization": "public",
     "POST /auth/seed": "public",
-    "GET /case-timeline/{transfer_id}/timeline": "AEVR",
-    "GET /corrections/": "AEVR",  # corrections with their reasons; lab records only for lab readers (FR2.46, 027)
+    "GET /case-timeline/{transfer_id}/timeline": "AEV",
+    "GET /corrections/": "AEV",  # corrections with their reasons; lab records only for lab readers (FR2.46, 027)
     # The frozen embryo bank (migration 029): the lab keeps it; veterinarians thaw at the transfer (DEC-82).
-    "GET /lists/{list_name}": "AEVR",  # controlled lists: culture media, semen suppliers (FR2.12, migration 045)
-    "GET /reported-figures/": "AEVR",  # what client reports and summary sheets wrote (FR2.50, migration 046)
+    "GET /lists/{list_name}": "AEV",  # controlled lists: culture media, semen suppliers (FR2.12, migration 045)
+    "GET /reported-figures/": "AEV",  # what client reports and summary sheets wrote (FR2.50, migration 046)
     "POST /lists/{list_name}": "AE",
     "PATCH /lists/{list_name}/{item_id}": "AE",
     "POST /lists/{list_name}/{item_id}/merge": "AE",  # merged media lots, one history (FR8.16)
-    "GET /storage-locations/": "AER",
+    "GET /storage-locations/": "AE",
     "POST /storage-locations/": "AE",
     "PUT /storage-locations/{location_id}": "AE",
     "DELETE /storage-locations/{location_id}": "AE",
-    "GET /embryos/{embryo_id}/bank": "AEVR",
-    "GET /embryos/{embryo_id}/description": "AEVR",  # from its own records, by its ID (FR6.20)
+    "GET /embryos/{embryo_id}/bank": "AEV",
+    "GET /embryos/{embryo_id}/description": "AEV",  # from its own records, by its ID (FR6.20)
     "POST /embryos/{embryo_id}/moves": "AE",
     "POST /embryos/{embryo_id}/release": "AE",
-    "GET /embryos/bank/summary": "AER",
-    "GET /embryos/bank/counts": "AER",
+    "GET /embryos/bank/summary": "AE",
+    "GET /embryos/bank/counts": "AE",
     "POST /embryos/bank/counts": "AE",
     "POST /embryos/{embryo_id}/thaw": "AEV",
     # Consultation requests (FR1.25, migration 030): a prospective client asks; administrators handle them.
@@ -84,9 +86,9 @@ ACCESS = {
     "GET /consultations/mine": "W",
     "GET /consultations/": "A",
     "PATCH /consultations/{request_id}": "A",
-    "GET /cases/": "AEVR",
-    "GET /cases/{transfer_id}": "AEVR",
-    "GET /dashboard/ai-summary": "AR",
+    "GET /cases/": "AEV",
+    "GET /cases/{transfer_id}": "AEV",
+    "GET /dashboard/ai-summary": "A",
     "GET /dashboard/alerts": "AEVR",
     "GET /dashboard/charts": "AR",
     "GET /dashboard/data-quality": "AR",
@@ -99,32 +101,32 @@ ACCESS = {
     "GET /dashboard/pipeline": "AEVR",
     "GET /dashboard/trends": "AEVR",
     # Clients (migration 023): staff read them, administrators keep them; contact details only for administrators.
-    "GET /clients/": "AEVR",
+    "GET /clients/": "AEV",
     "POST /clients/": "A",
-    "GET /clients/{client_id}": "AEVR",
+    "GET /clients/{client_id}": "AEV",
     "PUT /clients/{client_id}": "A",
     "POST /clients/{client_id}/research-consent": "A",
-    "GET /donors/": "AEVR",
+    "GET /donors/": "AEV",
     "POST /donors/": "AE",
     "DELETE /donors/{donor_id}": "AE",
-    "GET /donors/{donor_id}": "AEVR",
+    "GET /donors/{donor_id}": "AEV",
     "PUT /donors/{donor_id}": "AE",
     "POST /donors/{donor_id}/status": "AE",
-    "GET /donors/{donor_id}/status-history": "AEVR",
+    "GET /donors/{donor_id}/status-history": "AEV",
     "POST /donors/{donor_id}/as-recipient": "AV",
-    "GET /donors/{donor_id}/history": "AEVR",
-    "GET /embryos/": "AEVR",
+    "GET /donors/{donor_id}/history": "AEV",
+    "GET /embryos/": "AEV",
     "POST /embryos/": "AE",
     "DELETE /embryos/{embryo_id}": "AE",
-    "GET /embryos/{embryo_id}": "AEVR",
+    "GET /embryos/{embryo_id}": "AEV",
     "PUT /embryos/{embryo_id}": "AE",
     "POST /grade/embryo": "AE",
     "POST /grade/embryo/heatmap": "AE",  # the regions behind a kept answer (FR6.7; Phase 7g)
     "GET /grade/agreement": "AER",  # the grader beside the embryologist (FR6.18)
-    "GET /grade/disagreements": "AER",
+    "GET /grade/disagreements": "AE",
     "POST /grade/disagreements/{flag_id}/answer": "AE",
     "POST /grade/embryo/{embryo_id}": "AE",
-    "GET /grade/embryo/{embryo_id}/assessments": "AEVR",
+    "GET /grade/embryo/{embryo_id}/assessments": "AEV",
     "GET /grade/model-info": "AEVR",
     "POST /grade/upload": "AE",
     "GET /health": "public",
@@ -146,29 +148,29 @@ ACCESS = {
     "GET /intake/schema": "AEV",
     "POST /intake/read": "A",
     "GET /intake/template": "A",
-    "GET /ivf-batches/": "AER",
+    "GET /ivf-batches/": "AE",
     "POST /ivf-batches/": "AE",
     "DELETE /ivf-batches/{ivf_batch_id}": "AE",
-    "GET /ivf-batches/{ivf_batch_id}": "AER",
+    "GET /ivf-batches/{ivf_batch_id}": "AE",
     "PUT /ivf-batches/{ivf_batch_id}": "AE",
-    "GET /lab/board": "AER",
-    "GET /lab/donors/{donor_id}/summary": "AER",
+    "GET /lab/board": "AE",
+    "GET /lab/donors/{donor_id}/summary": "AE",
     "POST /lab/embryos/{embryo_id}/observations": "AE",
     "PATCH /lab/embryos/{embryo_id}/status": "AE",
-    "GET /lab/embryos/{embryo_id}/timeline": "AER",
-    "GET /lab/inventory": "AER",
+    "GET /lab/embryos/{embryo_id}/timeline": "AE",
+    "GET /lab/inventory": "AE",
     "PATCH /lab/ivm-batches/{ivm_batch_id}": "AE",
     "PATCH /lab/observations/{observation_id}": "AE",
     "POST /lab/opu-sessions/{opu_id}/ivm-batches": "AE",
     "POST /lab/ivf-batches/{ivf_batch_id}/embryos": "AE",  # fresh embryos by hand (FR3.4, DEC-107 step 16)
     "PATCH /lab/opu-sessions/{opu_id}/oocyte-grades": "AE",
-    "GET /lab/opu-sessions/{opu_id}/processing": "AER",
-    "GET /laboratories/": "AEVR",
+    "GET /lab/opu-sessions/{opu_id}/processing": "AE",
+    "GET /laboratories/": "AEV",
     "POST /laboratories/": "A",
     "DELETE /laboratories/{laboratory_id}": "A",
-    "GET /laboratories/{laboratory_id}": "AEVR",
+    "GET /laboratories/{laboratory_id}": "AEV",
     "PUT /laboratories/{laboratory_id}": "A",
-    "GET /laboratories/{laboratory_id}/usage": "AEVR",
+    "GET /laboratories/{laboratory_id}/usage": "AEV",
     "GET /literature/documents": "AEVR",
     "POST /literature/documents": "AE",
     "POST /literature/query": "AEVR",
@@ -176,17 +178,17 @@ ACCESS = {
     "POST /literature/seed": "AE",
     "GET /literature/status": "AEVR",
     "GET /metrics": "A",
-    "GET /opu-sessions/": "AER",
+    "GET /opu-sessions/": "AE",
     "POST /opu-sessions/": "AE",
     "DELETE /opu-sessions/{opu_id}": "AE",
-    "GET /opu-sessions/{opu_id}": "AER",
+    "GET /opu-sessions/{opu_id}": "AE",
     "PUT /opu-sessions/{opu_id}": "AE",
     "GET /organizations/me": "AEVRW",
     "GET /organizations/{organization_id}/invitations": "A",
     "POST /organizations/{organization_id}/invitations": "A",
     "POST /organizations/{organization_id}/invitations/{invitation_id}/cancel": "A",
     "GET /organizations/{organization_id}/members": "A",
-    "GET /predict/history": "AEVR",
+    "GET /predict/history": "AEV",
     "GET /predict/model-info": "AEVR",
     "GET /predict/performance": "AEVR",
     "GET /predict/monitoring": "AEVR",  # the model on the cases it was used for (FR2.46, FR5.21; Phase 4b)
@@ -203,32 +205,32 @@ ACCESS = {
     "POST /predict/retrain-requests/{request_id}/acknowledge": "A",
     "PATCH /predict/{prediction_id}/outcome": "AV",
     "PATCH /predict/{prediction_id}/selection": "AV",
-    "GET /protocol-logs/": "AEVR",
+    "GET /protocol-logs/": "AEV",
     "POST /protocol-logs/": "AV",
     "DELETE /protocol-logs/{log_id}": "AV",
-    "GET /protocol-logs/{log_id}": "AEVR",
+    "GET /protocol-logs/{log_id}": "AEV",
     "PUT /protocol-logs/{log_id}": "AV",
-    "GET /protocols/": "AEVR",
+    "GET /protocols/": "AEV",
     "POST /protocols/": "AV",
     "DELETE /protocols/{protocol_id}": "AV",
-    "GET /protocols/{protocol_id}": "AEVR",
+    "GET /protocols/{protocol_id}": "AEV",
     "PUT /protocols/{protocol_id}": "AV",
-    "GET /qc/anomalies": "AER",
+    "GET /qc/anomalies": "AE",
     "POST /qc/alerts": "A",  # acknowledge (migration 031, FR8.6)
     "POST /qc/alerts/{alert_id}/resolve": "A",
-    "GET /qc/charts": "AER",
+    "GET /qc/charts": "AE",
     "POST /qc/run": "A",
-    "GET /qc/summary": "AER",
-    "GET /qc/lab": "AER",  # the laboratory's own rates (FR8.1; Phase 6)
-    "GET /qc/runs": "AER",  # the runs kept (FR8.7; Phase 7f); /qc/technicians, unadjusted, is gone (FR7.27)
-    "GET /recipients/": "AEVR",
+    "GET /qc/summary": "AE",
+    "GET /qc/lab": "AE",  # the laboratory's own rates (FR8.1; Phase 6)
+    "GET /qc/runs": "AE",  # the runs kept (FR8.7; Phase 7f); /qc/technicians, unadjusted, is gone (FR7.27)
+    "GET /recipients/": "AEV",
     "POST /recipients/": "AV",
     "DELETE /recipients/{recipient_id}": "AV",
-    "GET /recipients/{recipient_id}": "AEVR",
+    "GET /recipients/{recipient_id}": "AEV",
     "POST /recipients/{recipient_id}/status": "AV",
-    "GET /recipients/{recipient_id}/status-history": "AEVR",
+    "GET /recipients/{recipient_id}/status-history": "AEV",
     "POST /recipients/{recipient_id}/as-donor": "AE",
-    "GET /recipients/{recipient_id}/history": "AEVR",
+    "GET /recipients/{recipient_id}/history": "AEV",
     "PUT /recipients/{recipient_id}": "AV",
     "GET /reports/client/{client_id}": "A",  # the client report, PDF or CSV (FR10.14, DEC-107 step 8)
     "GET /reports/client/{client_id}/history": "A",  # orders, records, every report kept (FR10.15)
@@ -251,28 +253,28 @@ ACCESS = {
     "GET /research/donor-sire": "AR",
     "GET /research/outcome-factors": "AR",
     "GET /research/protocols": "AR",
-    "GET /sires/": "AEVR",
+    "GET /sires/": "AEV",
     "POST /sires/": "AE",
     "DELETE /sires/{sire_id}": "AE",
-    "GET /sires/{sire_id}": "AEVR",
+    "GET /sires/{sire_id}": "AEV",
     "PUT /sires/{sire_id}": "AE",
     "POST /sires/{sire_id}/status": "AE",
-    "GET /sires/{sire_id}/status-history": "AEVR",
-    "GET /technicians/": "AEVR",
+    "GET /sires/{sire_id}/status-history": "AEV",
+    "GET /technicians/": "AEV",
     "POST /technicians/": "AV",
     "DELETE /technicians/{technician_id}": "AV",
-    "GET /technicians/{technician_id}": "AEVR",
+    "GET /technicians/{technician_id}": "AEV",
     "PUT /technicians/{technician_id}": "AV",
     "POST /technicians/{technician_id}/same-person": "A",  # one history for a renamed operator (FR8.16)
-    "GET /transfers/": "AEVR",
+    "GET /transfers/": "AEV",
     "POST /transfers/": "AV",
     "DELETE /transfers/{transfer_id}": "AV",
-    "GET /transfers/{transfer_id}": "AEVR",
+    "GET /transfers/{transfer_id}": "AEV",
     "PUT /transfers/{transfer_id}": "AV",
-    "GET /vet/board": "AEVR",
+    "GET /vet/board": "AEV",
     "PATCH /vet/calving/{calving_id}": "AV",
     "POST /vet/enrollments": "AV",
-    "GET /vet/enrollments/{enrollment_id}": "AEVR",
+    "GET /vet/enrollments/{enrollment_id}": "AEV",
     "PATCH /vet/enrollments/{enrollment_id}": "AV",
     "POST /vet/enrollments/{enrollment_id}/treatments": "AV",
     "PATCH /vet/evaluations/{evaluation_id}": "AV",
@@ -280,31 +282,34 @@ ACCESS = {
     "PATCH /vet/pregnancy-checks/{check_id}": "AV",
     "DELETE /vet/protocol-steps/{step_id}": "AV",
     "PATCH /vet/protocol-steps/{step_id}": "AV",
-    "GET /vet/protocols/{protocol_id}/steps": "AEVR",
+    "GET /vet/protocols/{protocol_id}/steps": "AEV",
     "POST /vet/protocols/{protocol_id}/steps": "AV",
-    "GET /vet/recipients/{recipient_id}/evaluations": "AEVR",
+    "GET /vet/recipients/{recipient_id}/evaluations": "AEV",
     "POST /vet/recipients/{recipient_id}/evaluations": "AV",
-    "GET /vet/retention": "AEVR",
-    "GET /vet/schedule": "AEVR",
+    "GET /vet/retention": "AEV",
+    "GET /vet/schedule": "AEV",
     # The veterinarian's worklist (FR4.12, FR4.21, DEC-107 step 10); inseminations in it only for their readers.
-    "GET /vet/worklist": "AEVR",
+    "GET /vet/worklist": "AEV",
+    # Entering and correcting results on one page (owner, 25 November, DEC-146).
+    "GET /vet/results": "AV",
+    "POST /vet/results": "AV",
     # Planned transfers and the cycle's outcome (FR4.19, FR4.29, DEC-107 step 11).
-    "GET /vet/planned-transfers": "AEVR",
+    "GET /vet/planned-transfers": "AEV",
     "POST /vet/planned-transfers": "AV",
     "POST /vet/planned-transfers/{planned_id}/cancel": "AV",
     "POST /vet/enrollments/{enrollment_id}/end": "AV",
     "POST /vet/transfers/{transfer_id}/calving": "AV",
-    "GET /vet/transfers/{transfer_id}/outcome-chain": "AEVR",
-    "GET /vet/transfers/{transfer_id}/pregnancy-checks": "AEVR",
+    "GET /vet/transfers/{transfer_id}/outcome-chain": "AEV",
+    "GET /vet/transfers/{transfer_id}/pregnancy-checks": "AEV",
     "POST /vet/transfers/{transfer_id}/pregnancy-checks": "AV",
     "POST /vet/transfers/{transfer_id}/lost-to-follow-up": "AV",  # migration 033, FR4.20
     "DELETE /vet/transfers/{transfer_id}/lost-to-follow-up": "A",  # a correction (FR2.46)
     "GET /public/results": "public",  # outsiders, totals only (FR7.30, SEC-17)
     "POST /public/visit": "public",  # counts a visit, the page only (FR7.34)
     "GET /viewer/results": "AW",  # approved viewers; administrators preview it (FR7.31)
-    "GET /inseminations/": "AVR",  # artificial insemination (FR4.30–FR4.36, DEC-106)
-    "GET /inseminations/rate": "AVR",
-    "GET /inseminations/{cycle_id}": "AVR",
+    "GET /inseminations/": "AV",  # artificial insemination (FR4.30–FR4.36, DEC-106)
+    "GET /inseminations/rate": "AV",
+    "GET /inseminations/{cycle_id}": "AV",
     "POST /inseminations/": "AV",
     "PATCH /inseminations/{cycle_id}": "AV",  # link a cycle to its client or farm later (FR2.52, FR4.30; Phase 4c)
     "POST /inseminations/{cycle_id}/calving": "AV",  # an insemination's calving or loss (FR4.32; Phase 4d)
@@ -312,8 +317,8 @@ ACCESS = {
     "POST /inseminations/{cycle_id}/treatments": "AV",
     "POST /inseminations/{cycle_id}/decision": "AV",
     # Client orders (FR2.53–FR2.58, DEC-107 step 6): progress and pairings for staff, writes and terms for admins.
-    "GET /orders/": "AEVR",
-    "GET /orders/{order_id}": "AEVR",
+    "GET /orders/": "AEV",
+    "GET /orders/{order_id}": "AEV",
     "POST /orders/": "A",
     "PUT /orders/{order_id}": "A",
     "POST /orders/{order_id}/lines": "A",
@@ -418,7 +423,7 @@ def test_embryo_grading_runs_only_in_the_lab():
         assert ACCESS[op] == "AE", op
 
 
-ANALYSIS = {"GET /dashboard/charts", "GET /dashboard/data-quality", "GET /dashboard/ai-summary"}
+ANALYSIS = {"GET /dashboard/charts", "GET /dashboard/data-quality"}
 
 
 def test_programme_analytics_are_for_administrators_and_researchers():
@@ -437,8 +442,27 @@ RESEARCHER_WRITES = {"POST /auth/logout", "POST /auth/change-password", "POST /l
                      "POST /reports/export-note"}
 
 
+# SRS §2.3.1, DEC-146 (owner, 25 November): the researcher reads analyses. Anything that returns a record, a name, the
+# laboratory, quality control or a case's estimate is not theirs.
+RESEARCHER_READS = (
+    "/analytics/", "/research/", "/literature/", "/auth/", "/organizations/me",
+    "/dashboard/", "/grade/agreement", "/grade/model-info", "/predict/model-info", "/predict/models", "/predict/monitoring",
+    "/predict/performance", "/predict/retrain-requests", "/reports/datasets", "/reports/export/", "/reports/export-note",
+    "/reports/history", "/reports/templates")
+
+
+def test_the_researcher_reads_analyses_and_no_record():
+    reached = {op.split(" ", 1)[1] for op, roles in ACCESS.items() if "R" in roles}
+    outside = sorted(p for p in reached if not p.startswith(RESEARCHER_READS))
+    assert not outside, outside
+    for path in ("/transfers/", "/recipients/", "/donors/", "/sires/", "/embryos/", "/cases/", "/clients/", "/orders/", "/laboratories/",
+                 "/technicians/", "/opu-sessions/", "/ivf-batches/", "/lab/board", "/qc/anomalies", "/vet/worklist", "/inseminations/",
+                 "/predict/history", "/dashboard/ai-summary", "/corrections/"):
+        assert "R" not in ACCESS[f"GET {path}"], path
+
+
 def test_researchers_change_no_record():
-    """DEC-82: the researcher reads all of the project's records and changes none."""
+    """DEC-82: the researcher changes nothing."""
     writes = {op for op, roles in ACCESS.items() if not op.startswith("GET ") and "R" in roles}
     assert writes == RESEARCHER_WRITES
 

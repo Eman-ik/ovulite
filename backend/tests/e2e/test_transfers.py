@@ -193,8 +193,7 @@ def test_fr7_22_trends_survive_a_month_without_results(client, headers, transfer
 
 def test_fr7_21_empty_period_shows_no_rate(client, admin):
     kpis = client.get("/dashboard/kpis", headers=admin, params={"date_from": "2019-01-01", "date_to": "2019-02-01"}).json()
-    # model_auc describes the model, not the period, so it keeps its value
-    rates = [k["value"] for k in kpis["kpis"] if k["unit"] == "percent" and k["key"] != "model_auc"]
+    rates = [k["value"] for k in kpis["kpis"] if k["unit"] == "percent"]
     assert rates and all(value is None for value in rates)
 
 
@@ -234,9 +233,38 @@ def test_fr4_9_an_outcome_without_a_date_is_kept_as_written(client, headers, adm
 def test_fr2_51_clients_are_records_linked_from_their_transfers(client, headers, admin):
     """Migration 023 (DEC-94): the register's 35 clients are records; a transfer names its client, and only
     administrators read a client's contact details. ET 854 was done for Ghani Dairies (CL-GHANI)."""
-    clients = client.get("/clients/", headers=headers["researcher"], params={"search": "CL-GHANI"}).json()["items"]
+    clients = client.get("/clients/", headers=headers["veterinarian"], params={"search": "CL-GHANI"}).json()["items"]
     assert len(clients) == 1 and clients[0]["transfers"] >= 1 and clients[0]["contact_phone"] is None
     imported = client.get("/transfers/", headers=admin, params={"et_number": 854}).json()["items"]
     assert [t["client_id"] for t in imported] == [clients[0]["client_id"]] and imported[0]["client_name"]
     total = client.get("/clients/", headers=admin, params={"page_size": 100}).json()["total"]
     assert total >= 35
+
+
+def test_dec146_results_are_entered_and_corrected_on_one_page(client, headers, admin):
+    """Owner, 25 November: each transfer with both checks as recorded; a change is a correction, kept with its reason."""
+    vet = headers["veterinarian"]
+    listed = client.get("/vet/results", headers=vet)
+    assert listed.status_code == 200, listed.text[:200]
+    rows = listed.json()
+    total = client.get("/transfers/", headers=admin, params={"page_size": 1}).json()["total"]
+    assert len(rows) == total
+    for role in ("embryologist", "researcher", "viewer"):
+        assert client.get("/vet/results", headers=headers[role]).status_code == 403, role
+    row = next(r for r in rows if r["pc1_result"] == "Open" and r["pc1_date"] and not r["pc2_result"] and not r["lost_to_follow_up"])
+    change = {"transfer_id": row["transfer_id"], "version": row["version"], "pc1_result": "Recheck"}
+    assert client.post("/vet/results", headers=vet, json={"reason": "", "changes": [change]}).status_code == 422  # a reason
+    stale = client.post("/vet/results", headers=vet, json={"reason": "QA live check", "changes": [{**change, "version": row["version"] + 5}]}).json()
+    assert not stale["saved"] and "Changed by" in stale["refused"][0]["message"]
+    early = client.post("/vet/results", headers=vet, json={"reason": "QA live check", "changes": [{**change, "pc1_date": "2001-01-01"}]}).json()
+    assert not early["saved"] and "before its transfer" in early["refused"][0]["message"]
+    saved = client.post("/vet/results", headers=vet, json={"reason": "QA live check", "changes": [change]}).json()
+    assert saved == {"saved": [row["transfer_id"]], "refused": []}
+    now = client.get(f"/transfers/{row['transfer_id']}", headers=vet).json()
+    assert now["pc1_result"] == "Recheck"
+    kept = client.get("/corrections/", headers=vet, params={"transfer_id": row["transfer_id"]}).json()
+    kept = kept["items"] if isinstance(kept, dict) else kept
+    assert any(c["old_value"] == "Open" and c["new_value"] == "Recheck" and c["reason"] == "QA live check" for c in kept), kept[:3]
+    back = client.post("/vet/results", headers=vet, json={"reason": "QA live check: put back", "changes": [
+        {"transfer_id": row["transfer_id"], "pc1_result": "Open"}]}).json()
+    assert back["saved"] == [row["transfer_id"]], back

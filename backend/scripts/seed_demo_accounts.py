@@ -31,18 +31,22 @@ ACCOUNTS = (
 
 
 def main() -> None:
-    password = os.getenv("DEMO_STAFF_PASSWORD") or ""
-    if len(password) < 10:
-        raise SystemExit("DEMO_STAFF_PASSWORD must be set, 10 characters or more (SRS FR1.9).")
+    # The viewer is an outsider: their password is never the staff's (owner, 25 November).
+    staff, viewer = os.getenv("DEMO_STAFF_PASSWORD") or "", os.getenv("DEMO_VIEWER_PASSWORD") or ""
+    if len(staff) < 10 or len(viewer) < 10:
+        raise SystemExit("DEMO_STAFF_PASSWORD and DEMO_VIEWER_PASSWORD must be set, 10 characters or more (SRS FR1.9).")
+    if staff == viewer:
+        raise SystemExit("DEMO_VIEWER_PASSWORD must not be the staff's.")
     db = SessionLocal()
     try:
         added = ["admin"] if ensure_default_admin(db) else []
         organization = ensure_default_organization(db)
-        password_hash = hash_password(password)
+        hashes = {"viewer": hash_password(viewer)}
+        staff_hash = hash_password(staff)
         for username, role, full_name in ACCOUNTS:
             if db.query(User).filter(func.lower(User.username) == username).first() is None:
                 db.add(User(organization_id=organization.organization_id, username=username,
-                            password_hash=password_hash, role=role, full_name=full_name,
+                            password_hash=hashes.get(role, staff_hash), role=role, full_name=full_name,
                             email=f"{username}@ovulite-demo.local"))
                 added.append(username)
         db.commit()

@@ -55,6 +55,40 @@ The largest mean SHAP values are embryo stage (0.040), the CL on the right side 
 fresh or frozen (0.021). With a model at chance these are not findings about cattle, and the screen must not present
 them as reasons.
 
+## Every kind of model, 25 November 2026 (nothing installed)
+
+Asked for by the owner (DEC-148). 929 real transfers with a result (29.4% pregnant, the demo's records with the owner's corrections). 5 folds repeated 3
+times, a cow in one half only, the cut-off chosen on the training half; the counts are the first repeat's. "Later" trains before March 2026 and
+tests on March to May (441 transfers, 29.9% pregnant).
+
+| Model | AUC, folds | TP | FN | TN | FP | AUC, later |
+|---|---:|---:|---:|---:|---:|---:|
+| Random forest | 0.600 ± 0.008 | 130 | 143 | 422 | 234 | 0.502 |
+| Voting (LR + RF + XGB + CatBoost) | 0.599 ± 0.010 | 119 | 154 | 444 | 212 | 0.482 |
+| Bagged trees | 0.597 ± 0.013 | 132 | 141 | 427 | 229 | 0.512 |
+| XGBoost | 0.595 ± 0.013 | 145 | 128 | 401 | 255 | 0.506 |
+| Gradient boosting | 0.589 ± 0.011 | 134 | 139 | 424 | 232 | 0.502 |
+| Histogram boosting | 0.588 ± 0.013 | 150 | 123 | 363 | 293 | 0.516 |
+| CatBoost | 0.587 ± 0.010 | 124 | 149 | 441 | 215 | 0.504 |
+| Naive Bayes | 0.583 ± 0.005 | 176 | 97 | 327 | 329 | 0.468 |
+| Extra trees | 0.580 ± 0.009 | 119 | 154 | 430 | 226 | 0.479 |
+| Logistic Regression | 0.578 ± 0.010 | 181 | 92 | 326 | 330 | 0.454 |
+| Linear discriminant (LDA) | 0.577 ± 0.011 | 173 | 100 | 321 | 335 | 0.459 |
+| Quadratic discriminant (QDA) | 0.566 ± 0.003 | 121 | 152 | 415 | 241 | 0.468 |
+| Neural network (MLP) | 0.556 ± 0.012 | 139 | 134 | 352 | 304 | 0.463 |
+| Decision tree | 0.554 ± 0.008 | 204 | 69 | 209 | 447 | 0.483 |
+| AdaBoost | 0.552 ± 0.012 | 204 | 69 | 211 | 445 | 0.514 |
+| SVM (RBF) | 0.550 ± 0.004 | 137 | 136 | 393 | 263 | 0.443 |
+| Gaussian process | 0.547 ± 0.005 | 138 | 135 | 357 | 299 | 0.468 |
+| Nearest neighbours (k=25) | 0.509 ± 0.011 | 161 | 112 | 275 | 381 | 0.536 |
+| Always the commonest answer | 0.497 ± 0.000 | 0 | 273 | 656 | 0 | 0.500 |
+| Stacking (LR + RF + XGB, LR on top) | 0.400 ± 0.008 | 0 | 273 | 656 | 0 | 0.517 |
+
+**Reading.** In the folds the best reach 0.60, because the folds mix months and the practices of a good month go with its results. On later months
+every kind is at chance (0.44 to 0.54). No kind is better than the served one where it counts, so none is proposed. Adding generated records to the
+training does not help; what would is better records: the embryo's grade (930 of the 931 are grade 1), progesterone, the recipient's
+history and the second checks.
+
 ## Known problems
 
 | Problem | PLAN |

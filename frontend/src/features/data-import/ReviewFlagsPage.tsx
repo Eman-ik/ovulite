@@ -173,16 +173,16 @@ function FlagCard({ flag, canClose, onChanged }: { flag: Flag; canClose: boolean
       )}
       {unsavedWork.banner}
       {mode !== "idle" && (
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <input aria-label={label[mode]} placeholder={label[mode]} value={text} onChange={(e) => setText(e.target.value)}
+        <form className="flex flex-wrap items-center gap-2 pt-1" onSubmit={(e) => { e.preventDefault(); if (!busy && text.trim().length >= 3) void submit(); }}>
+          <input autoFocus aria-label={label[mode]} placeholder={`${label[mode]} (Enter saves)`} value={text} onChange={(e) => setText(e.target.value)}
             className="h-8 min-w-[16rem] flex-1 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 text-sm" />
-          <button type="button" disabled={busy || text.trim().length < 3} onClick={() => void submit()}
+          <button type="submit" disabled={busy || text.trim().length < 3}
             className="h-8 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--primary-foreground)] disabled:opacity-40">
             Save
           </button>
           <button type="button" onClick={() => { setMode("idle"); setText(""); setError(""); }}
             className="h-8 rounded-lg px-3 text-xs">Cancel</button>
-        </div>
+        </form>
       )}
       {error && <p role="alert" className="text-xs text-[#9d3730]">{error}</p>}
     </div>

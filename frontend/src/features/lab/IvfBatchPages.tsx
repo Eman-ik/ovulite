@@ -6,6 +6,7 @@ import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
+import { LabFunnelRows, STAGE_KEYS } from "@/components/common/LabFunnel";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, fmtFraction, inDateRange } from "@/lib/format";
@@ -17,53 +18,24 @@ import { RecordFreshEmbryos } from "./RecordFreshEmbryos";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
 
-type CountKey = "oocytes_used" | "mature_oocytes" | "cleaved_embryos" | "blastocysts";
-
-const STAGES: Array<{ key: CountKey; label: string }> = [
-  { key: "oocytes_used", label: "Oocytes used" },
-  { key: "mature_oocytes", label: "Mature" },
-  { key: "cleaved_embryos", label: "Cleaved" },
-  { key: "blastocysts", label: "Blastocysts" },
-];
-
 /**
  * Stage totals for a set of batches. Each stage's rate against oocytes used is
  * pooled only over batches that recorded both counts, and says how many did,
  * so a stage recorded in 3 batches is never divided by oocytes from 40.
  */
 export function LabFunnel({ batches }: { batches: IVFBatch[] }) {
-  const rows = STAGES.map((s) => {
-    const withBoth = batches.filter((b) => b[s.key] != null && b.oocytes_used != null && b.oocytes_used > 0);
-    const num = withBoth.reduce((n, b) => n + (b[s.key] ?? 0), 0);
-    const den = withBoth.reduce((n, b) => n + (b.oocytes_used ?? 0), 0);
-    const recordedIn = batches.filter((b) => b[s.key] != null).length;
-    const total = batches.reduce((n, b) => n + (b[s.key] ?? 0), 0);
-    return { ...s, recordedIn, total, rate: den > 0 ? num / den : null, rateBatches: withBoth.length };
+  const rows = STAGE_KEYS.map((key) => {
+    const withBoth = batches.filter((b) => b[key] != null && b.oocytes_used != null && b.oocytes_used > 0);
+    return {
+      key,
+      recorded_in: batches.filter((b) => b[key] != null).length,
+      total: batches.reduce((n, b) => n + (b[key] ?? 0), 0),
+      numerator: withBoth.reduce((n, b) => n + (b[key] ?? 0), 0),
+      denominator: withBoth.reduce((n, b) => n + (b.oocytes_used ?? 0), 0),
+      rate_batches: withBoth.length,
+    };
   });
-  const max = Math.max(1, ...rows.map((r) => r.total));
-  return (
-    <div className="space-y-3">
-      {rows.map((r) => (
-        <div key={r.key} className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-3 text-sm">
-          <span className="text-[var(--foreground)]">{r.label}</span>
-          <div className="h-3 overflow-hidden rounded-full bg-[#EEF3F6]" aria-hidden>
-            {r.recordedIn > 0 && <div className="h-full rounded-full bg-[#5f8fc4]" style={{ width: `${(r.total / max) * 100}%` }} />}
-          </div>
-          <span className="whitespace-nowrap text-right text-xs text-[#3F4758]">
-            {r.recordedIn ? (
-              <>
-                <span className="font-semibold text-[var(--foreground)]">{r.total.toLocaleString("en-GB")}</span> · in {r.recordedIn} of {batches.length} batches
-                {r.key !== "oocytes_used" && r.rate != null && ` · ${fmtFraction(r.rate)} of oocytes used (${r.rateBatches} batches)`}
-              </>
-            ) : (
-              "Not recorded in any batch"
-            )}
-          </span>
-        </div>
-      ))}
-      <p className="text-xs text-[#3F4758]">Batch totals, not individual embryos. Stages with nothing recorded are shown as such, not as zero.</p>
-    </div>
-  );
+  return <LabFunnelRows rows={rows} batches={batches.length} />;
 }
 
 export function IvfBatchesPage() {

@@ -55,7 +55,15 @@ class Case:
         return f"{year}-Q{(int(month) - 1) // 3 + 1}"
 
 
-def cases(db: Session, organization_id: int) -> list[Case]:
+def coded(kind: str, name: Optional[str], codes: bool) -> Optional[str]:
+    """A name, or its stable code where the reader gets no names (the researcher, DEC-146)."""
+    if not codes or name is None:
+        return name
+    from app.services.report_datasets import code
+    return code(kind, name)
+
+
+def cases(db: Session, organization_id: int, codes: bool = False) -> list[Case]:
     """Every transfer with a first-check result (Pregnant or Open), as `outcome_counts.first_check` counts them: voided,
     awaiting, recheck and lost to follow-up are left out."""
     from app.models.embryo import Embryo
@@ -75,7 +83,7 @@ def cases(db: Session, organization_id: int) -> list[Case]:
         frozen = None if t.embryo is None or t.embryo.fresh_or_frozen is None else int(t.embryo.fresh_or_frozen == "Frozen")
         kind = t.recipient.cow_or_heifer if t.recipient else None
         found.append(Case(int(result == "Pregnant"), t.protocol.name if t.protocol else None,
-                          people[t.technician_id].name if t.technician_id in people else None, frozen,
+                          coded("staff", people[t.technician_id].name, codes) if t.technician_id in people else None, frozen,
                           None if t.cl_measure_mm is None else float(t.cl_measure_mm),
                           None if t.bc_score is None else float(t.bc_score),
                           None if t.heat_day is None else float(t.heat_day),
@@ -568,7 +576,7 @@ FIELDS = (("cl_measure_mm", "CL size"), ("bc_score", "Body condition score"), ("
           ("p4", "Progesterone (P4)"), ("freezing_date", "Freezing date (frozen embryos)"))
 
 
-def completeness(db: Session, organization_id: int) -> dict:
+def completeness(db: Session, organization_id: int, codes: bool = False) -> dict:
     """SRS FR7.25: how much of each important field is missing, over time, by technician and by farm."""
     from app.models.case_metadata import CaseMetadata
     from app.models.embryo import Embryo
@@ -610,9 +618,9 @@ def completeness(db: Session, organization_id: int) -> dict:
     months, farms, people = defaultdict(list), defaultdict(list), defaultdict(list)
     for t in transfers:
         months[t.et_date.strftime("%Y-%m")].append(t)
-        farms[t.farm_location or "Farm not recorded"].append(t)
+        farms[coded("farm", t.farm_location, codes) or "Farm not recorded"].append(t)
         if t.technician:
-            people[t.technician.name].append(t)
+            people[coded("staff", t.technician.name, codes)].append(t)
     technician_rows, hidden = table(people, TECHNICIAN_MIN_RESULTS)
     whole, _ = table({"All transfers": transfers})
     return {"fields": [{"key": k, "label": label} for k, label in FIELDS], "overall": whole[0] if whole else None,

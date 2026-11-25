@@ -31,10 +31,10 @@ const ROUTES = ["/dashboard", "/activity", "/farms", "/farms/site-1", "/clients"
   "/opu/1", "/lab", "/lab/batches", "/lab/batches/1", "/lab/oocytes", "/lab/manage", "/embryos", "/embryos/1", "/embryos/bank",
   "/recipients", "/recipients/1", "/treatments", "/treatments/protocols", "/transfers", "/transfers/manage",
   "/transfers/new", "/transfers/by-et/1", "/transfers/1", "/transfers/1/edit", "/pregnancy", "/pregnancy/calendar",
-  "/pregnancy/diagnosis", "/pregnancy/1", "/ai/pregnancy-prediction", "/ai/model-performance", "/ai/embryo-grading",
-  "/quality", "/quality/issues", "/assistant", "/intelligence", "/analytics", "/analytics/research", "/analytics/lab",
+  "/pregnancy/diagnosis", "/pregnancy/results", "/pregnancy/1", "/ai/pregnancy-prediction", "/ai/model-performance", "/ai/embryo-grading",
+  "/quality", "/quality/issues", "/assistant", "/intelligence", "/analytics", "/analytics/charts", "/analytics/research", "/analytics/lab",
   "/analytics/et", "/analytics/pregnancy", "/analytics/farms", "/analytics/technicians", "/reports", "/data/import",
-  "/data/review-flags", "/settings", "/settings/users", "/audit"];
+  "/data/review-flags", "/settings", "/settings/users", "/messages", "/audit"];
 // SRS PORT-3: the field forms, at a phone's width as the veterinarian who uses them: the transfer (and its thaw), the
 // pregnancy check, the recipient's assessment, the insemination and its check and calving (Phase 4f adds the last
 // three).
@@ -245,6 +245,12 @@ if (landings.viewer && landings.viewer !== "/welcome") failures.push(`SEC-17 the
 for (const row of visits.filter((v) => v.role === "viewer" && v.path !== "/welcome")) {
   failures.push(`SEC-17 the viewer stayed on ${row.route} (at ${row.path})`);
 }
+// DEC-146 (owner, 25 November): the researcher opens no record, no laboratory screen and no estimate.
+const RECORD_SCREENS = ROUTES.filter((route) => /^\/(activity|farms|clients|animals|orders|insemination|opu|lab|embryos|recipients|treatments|transfers|pregnancy|quality)(\/|$)|^\/ai\/(pregnancy-prediction|embryo-grading)$|^\/analytics\/farms$|^\/data\/|^\/messages$|^\/audit$|^\/settings\/users$/.test(route));
+for (const route of RECORD_SCREENS) {
+  const row = visits.find((v) => v.role === "researcher" && v.route === route);
+  if (row && !row.denied) failures.push(`DEC-146 the researcher opened ${route}`);
+}
 for (const route of LAB_SCREENS) {
   const row = visits.find((v) => v.role === "veterinarian" && v.route === route);
   if (row && !row.denied) failures.push(`DEC-82 the veterinarian opened the lab screen ${route}`);
@@ -266,6 +272,8 @@ for (const [role, title] of Object.entries(HOMES)) {
   }
 }
 const menuOf = (role) => JSON.stringify(homes[role]?.links ?? []);
+// The model's test is on Model performance only (owner, 25 November): no dashboard shows it.
+for (const role of Object.keys(HOMES)) if (/Model Discrimination|vs chance/i.test(page(role, "/dashboard").text ?? "")) failures.push(`DEC-146 ${role}'s dashboard shows the model's test`);
 const roles = Object.keys(HOMES).filter((role) => homes[role]);
 for (const [i, a] of roles.entries()) for (const b of roles.slice(i + 1)) {
   if (menuOf(a) === menuOf(b)) failures.push(`FR7.11 ${a} and ${b} have the same menu`);

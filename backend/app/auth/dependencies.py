@@ -182,12 +182,21 @@ PREDICTION_RUN_ROLES = (
 # outside prospect and is shown only totals computed for outsiders (FR7.30 to FR7.33).
 STAFF_ROLES = (*ADMIN_ROLES, "embryologist", "veterinarian", "et team", "researcher")
 
-# Who may see lab work (OPU, maturation, fertilization, culture, the lab board, lab QC): the lab, the administrator,
-# and the researcher, who reads everything. Not the veterinarian: lab work belongs to the lab (DEC-82). A
-# veterinarian still lists embryos, through /embryos, to choose one for a transfer.
-LAB_READ_ROLES = (*ADMIN_ROLES, "embryologist", "researcher")
+# Who may read a record itself: a case, an animal, an embryo, a client, an order, an estimate. Not the researcher, who
+# reads analyses only (owner, 25 November, DEC-146): rates, comparisons, the model's test, files without names.
+RECORD_ROLES = (*ADMIN_ROLES, "embryologist", "veterinarian", "et team")
+
+# Who may see lab work (OPU, maturation, fertilization, culture, the lab board, lab QC): the lab and the administrator.
+# Not the veterinarian: lab work belongs to the lab (DEC-82). A veterinarian still lists embryos, through /embryos, to
+# choose one for a transfer. Not the researcher (DEC-146).
+LAB_READ_ROLES = (*ADMIN_ROLES, "embryologist")
 
 _SYNONYMS = {"organization_admin": "admin", "et team": "veterinarian"}
+
+
+def names_hidden(user: User) -> bool:
+    """Whether staff and farm names reach this person as codes only: the researcher's (DEC-146)."""
+    return canonical_role(user.role) == "researcher"
 
 
 def canonical_role(role: str | None) -> str | None:

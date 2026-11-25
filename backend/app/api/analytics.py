@@ -12,6 +12,8 @@ Provides:
 - GET /analytics/breeds       — breed-level stats
 - GET /analytics/biomarkers   — CL/BC/heat_day sweet-spot analysis
 - POST /analytics/run         — recompute now instead of reusing the cached result
+- GET /analytics/groups       — the counts behind the Transfers and Pregnancy pages (no record leaves)
+- GET /analytics/laboratory   — the counts behind the Lab page
 
 Analytics are for admins and researchers (ANALYTICS_ROLES). Every endpoint is computed from the signed-in user's
 organization's records in PostgreSQL
@@ -21,14 +23,16 @@ organization, so any organization could read another's donor tags and rates.
 
 import logging
 import sys
+from datetime import date
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import ADMIN_ROLES, ANALYTICS_ROLES, require_role
+from app.auth.dependencies import ADMIN_ROLES, ANALYTICS_ROLES, names_hidden, require_role
 from app.database import get_db
 from app.models.user import User
+from app.services import analysis_groups
 
 from app.schemas.analytics import (
     BiomarkersResponse,
@@ -169,6 +173,24 @@ def get_biomarkers(db: Session = Depends(get_db), current_user: User = Depends(r
             result[key] = BiomarkerResult(**data[key])
 
     return BiomarkersResponse(**result)
+
+
+# ── The analysis pages' counts (DEC-146) ─────────────────
+
+@router.get("/groups")
+def get_groups(date_from: date | None = Query(None), date_to: date | None = Query(None), farm: str | None = Query(None, max_length=200),
+               db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))) -> dict:
+    """Transfers counted by month, protocol, grade, sire and fresh or frozen, with each first-check result as recorded."""
+    if farm is not None and names_hidden(current_user):
+        raise HTTPException(403, "Results are not filtered by farm in the researcher's view (DEC-146).")
+    return analysis_groups.transfers(db, current_user.organization_id, date_from, date_to, farm)
+
+
+@router.get("/laboratory")
+def get_laboratory(date_from: date | None = Query(None), date_to: date | None = Query(None), db: Session = Depends(get_db),
+                   current_user: User = Depends(require_role(*ANALYTICS_ROLES))) -> dict:
+    """OPU sessions, IVF batches and donors, counted."""
+    return analysis_groups.laboratory(db, current_user.organization_id, date_from, date_to)
 
 
 # ── Pipeline Trigger ─────────────────────────────────────

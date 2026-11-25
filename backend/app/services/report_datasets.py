@@ -23,7 +23,7 @@ from typing import Callable, Optional
 from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload
 
-from app.auth.dependencies import ADMIN_ROLES, ANALYTICS_ROLES, EXPORT_ROLES, LAB_READ_ROLES
+from app.auth.dependencies import ADMIN_ROLES, ANALYTICS_ROLES, LAB_READ_ROLES, RECORD_ROLES
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
 from app.models.opu_session import OPUSession
@@ -313,18 +313,79 @@ def _qc_audit(db, org, date_from, date_to, f, user):
         "Settings: " + "; ".join(f"{k} = {v}" for k, v in summary["settings"].items()),
     ]
     if not qc_alerts.sees_operators(user):
-        notes.append("Alerts about operators are for administrators and researchers and are not in this file (SRS FR7.27)")
+        notes.append("Alerts about operators are for administrators and are not in this file (SRS FR7.27)")
     return rows, notes
 
 
+# ── FR10.13: the anonymised research export ──────────────────────────────────
+
+CODE_PREFIX = {"client": "CL", "farm": "FA", "staff": "ST", "recipient": "RE", "donor": "DO", "sire": "SI",
+               "transfer": "TR"}
+
+
+def code(kind: str, value) -> Optional[str]:
+    """A stable code for a name or record: the same input gives the same code in every export; without the server's
+    key it cannot be traced back."""
+    if value is None or str(value).strip() == "":
+        return None
+    from app.auth.security import SECRET_KEY
+    digest = hmac.new(SECRET_KEY.encode("utf-8"), f"research:{kind}:{str(value).strip().lower()}".encode("utf-8"),
+                      hashlib.sha256).hexdigest()
+    return f"{CODE_PREFIX[kind]}-{digest[:10]}"
+
+
+def _coded_row(t) -> dict:
+    """One transfer with codes instead of names (FR10.13, DEC-146)."""
+    from app.schemas.et_transfer import decimal_text
+    e = t.embryo
+    return {
+        "transfer_code": code("transfer", t.transfer_id), "et_date": t.et_date,
+        "client_code": code("client", t.client_id), "farm_code": code("farm", t.farm_location),
+        "recipient_code": code("recipient", t.recipient_id), "recipient_breed": t.recipient.breed if t.recipient else None,
+        "donor_code": code("donor", e.donor_id) if e else None, "sire_code": code("sire", e.sire_id) if e else None,
+        "technician_code": code("staff", t.technician.name if t.technician else None),
+        "embryo_stage": e.stage if e else None, "embryo_grade": e.grade if e else None,
+        "fresh_or_frozen": e.fresh_or_frozen if e else None, "protocol": t.protocol.name if t.protocol else None,
+        "bc_score": t.bc_score, "cl_measure_mm": None if t.cl_measure_mm is None else decimal_text(t.cl_measure_mm),
+        "cl_side": t.cl_side, "heat_day": t.heat_day,
+        "pc1_result": normalize_pregnancy_result(t.pc1_result),
+        "pc2_result": normalize_pregnancy_result(t.pc2_result),
+    }
+
+
+CODE_NOTE = ("Client, farm, staff, recipient, donor, sire and transfer identifiers are stable codes (HMAC under the "
+             "server's key): the same record has the same code in every export and cannot be traced back without the key")
+
+
+def _with_parts(db, org):
+    return (db.query(ETTransfer).options(joinedload(ETTransfer.recipient), joinedload(ETTransfer.protocol),
+                                         joinedload(ETTransfer.technician),
+                                         joinedload(ETTransfer.embryo).joinedload(Embryo.donor),
+                                         joinedload(ETTransfer.embryo).joinedload(Embryo.sire))
+            .filter(ETTransfer.organization_id == org))
+
+
+def _coded_transfers(db, org, date_from, date_to, f):
+    """Inside the programme, for its own researcher: no client's consent is needed, and no name is in the file. A file for
+    an outside partner is research_rows(), consenting clients only."""
+    rows = []
+    for t in _range(_with_parts(db, org), ETTransfer.et_date, date_from, date_to).order_by(ETTransfer.et_date).all():
+        row = _coded_row(t)
+        if f.get("result") and (row["pc1_result"] or "No result yet") != f["result"]:
+            continue
+        rows.append(row)
+    return rows, [CODE_NOTE, "For use inside the programme: an outside partner gets the research export, which holds consenting clients only",
+                  "Pregnancy results as the app shows them: Pregnant or Open (not pregnant); blank is no result yet"]
+
+
 DATASETS: dict[str, Dataset] = {d.key: d for d in (
-    Dataset("transfers", "Embryo transfers (cases) with recipient, donor, sire and outcome", EXPORT_ROLES,
+    Dataset("transfers", "Embryo transfers (cases) with recipient, donor, sire and outcome", RECORD_ROLES,
             "transfer date", ("farm", "client_id", "donor_id", "sire_id", "technician_id", "result"), _transfers),
-    Dataset("pregnancy-checks", "Transfer outcomes: every pregnancy check with its day and result", EXPORT_ROLES,
+    Dataset("pregnancy-checks", "Transfer outcomes: every pregnancy check with its day and result", RECORD_ROLES,
             "check date", ("farm", "client_id", "result"), _checks),
-    Dataset("inseminations", "Insemination cycles with their decision and latest check", EXPORT_ROLES,
+    Dataset("inseminations", "Insemination cycles with their decision and latest check", RECORD_ROLES,
             "insemination date", ("farm", "client_id", "status"), _inseminations),
-    Dataset("embryos", "Embryos with donor, sire, grade and status", EXPORT_ROLES, "OPU date",
+    Dataset("embryos", "Embryos with donor, sire, grade and status", RECORD_ROLES, "OPU date",
             ("donor_id", "sire_id", "status", "client_id"), _embryos),
     Dataset("bank", "The embryo bank: frozen embryos by place, owner, donor and sire", LAB_READ_ROLES,
             "freezing date", ("donor_id", "sire_id", "client_id"), _bank),
@@ -332,7 +393,7 @@ DATASETS: dict[str, Dataset] = {d.key: d for d in (
             ("donor_id", "farm"), _opu),
     Dataset("ivf-batches", "IVF batches with oocytes, cleavage, blastocysts and medium", LAB_READ_ROLES, "IVF date",
             ("sire_id",), _ivf),
-    Dataset("predictions", "Pregnancy estimates with the model that made them", EXPORT_ROLES, "estimate date", (),
+    Dataset("predictions", "Pregnancy estimates with the model that made them", RECORD_ROLES, "estimate date", (),
             _predictions),
     Dataset("grading", "Embryo grading runs with the grader's answer and model", LAB_READ_ROLES, "grading date", (),
             _grading),
@@ -340,6 +401,9 @@ DATASETS: dict[str, Dataset] = {d.key: d for d in (
             "transfer date", ("farm",), _analytics),
     Dataset("qc-audit", "Quality control audit: every alert with its run, state and resolution", LAB_READ_ROLES,
             "alert month", ("status",), _qc_audit, for_user=True),
+    # The researcher's file (DEC-146): every transfer, with codes where a client, a farm, a person or an animal is named.
+    Dataset("coded-transfers", "Transfers for analysis, with codes instead of client, farm, staff and animal names",
+            ANALYTICS_ROLES, "transfer date", ("result",), _coded_transfers),
 )}
 FILTER_TYPES = {"farm": str, "client_id": int, "donor_id": int, "sire_id": int, "technician_id": int, "status": str,
                 "result": str}
@@ -438,57 +502,21 @@ def history(db: Session, user: User, limit: int = 200) -> list[dict]:
             for e in rows]
 
 
-# ── FR10.13: the anonymised research export ──────────────────────────────────
-
-CODE_PREFIX = {"client": "CL", "farm": "FA", "staff": "ST", "recipient": "RE", "donor": "DO", "sire": "SI",
-               "transfer": "TR"}
-
-
-def code(kind: str, value) -> Optional[str]:
-    """A stable code for a name or record: the same input gives the same code in every export; without the server's
-    key it cannot be traced back."""
-    if value is None or str(value).strip() == "":
-        return None
-    from app.auth.security import SECRET_KEY
-    digest = hmac.new(SECRET_KEY.encode("utf-8"), f"research:{kind}:{str(value).strip().lower()}".encode("utf-8"),
-                      hashlib.sha256).hexdigest()
-    return f"{CODE_PREFIX[kind]}-{digest[:10]}"
-
-
 def research_rows(db: Session, user: User) -> tuple[list[dict], list[str]]:
     from app.models.client import Client
     org = user.organization_id
     consenting = {c.client_id for c in db.query(Client).filter(Client.organization_id == org,
                                                                 Client.research_consent.is_(True),
                                                                 Client.research_consent_on <= date.today())}
-    transfers = (db.query(ETTransfer).options(joinedload(ETTransfer.recipient), joinedload(ETTransfer.protocol),
-                                              joinedload(ETTransfer.technician),
-                                              joinedload(ETTransfer.embryo).joinedload(Embryo.donor),
-                                              joinedload(ETTransfer.embryo).joinedload(Embryo.sire))
-                 .filter(ETTransfer.organization_id == org).order_by(ETTransfer.et_date).all())
-    from app.schemas.et_transfer import decimal_text
+    transfers = _with_parts(db, org).order_by(ETTransfer.et_date).all()
     rows, left_out = [], 0
     for t in transfers:
         if t.client_id not in consenting:
             left_out += 1
             continue
-        e = t.embryo
-        rows.append({
-            "transfer_code": code("transfer", t.transfer_id), "et_date": t.et_date,
-            "client_code": code("client", t.client_id), "farm_code": code("farm", t.farm_location),
-            "recipient_code": code("recipient", t.recipient_id), "recipient_breed": t.recipient.breed if t.recipient else None,
-            "donor_code": code("donor", e.donor_id) if e else None, "sire_code": code("sire", e.sire_id) if e else None,
-            "technician_code": code("staff", t.technician.name if t.technician else None),
-            "embryo_stage": e.stage if e else None, "embryo_grade": e.grade if e else None,
-            "fresh_or_frozen": e.fresh_or_frozen if e else None, "protocol": t.protocol.name if t.protocol else None,
-            "bc_score": t.bc_score, "cl_measure_mm": None if t.cl_measure_mm is None else decimal_text(t.cl_measure_mm),
-            "cl_side": t.cl_side, "heat_day": t.heat_day,
-            "pc1_result": normalize_pregnancy_result(t.pc1_result),
-            "pc2_result": normalize_pregnancy_result(t.pc2_result),
-        })
+        rows.append(_coded_row(t))
     notes = [f"Clients with research consent recorded: {len(consenting)}; their transfers: {len(rows)}",
              f"Left out: {left_out} transfers whose client gave no consent or is not recorded",
-             "Client, farm, staff, recipient, donor, sire and transfer identifiers are stable codes (HMAC under the "
-             "server's key): the same record has the same code in every export and cannot be traced back without the key",
+             CODE_NOTE,
              "Pregnancy results as the app shows them: Pregnant or Open (not pregnant); blank is no result yet"]
     return rows, notes

@@ -38,7 +38,7 @@ RECHECK_OVERDUE_DAYS = 21  # an unresolved Recheck is overdue after 21 days (FR4
 FEWEST_RESULTS = 20        # below this, the screen says there are too few to state a rate (FR7.29)
 
 Decision = Literal["Inseminated", "Not inseminated", "Protocol stopped", "Natural breeding observed"]
-READ_ROLES = (*ET_WRITE_ROLES, "researcher")
+READ_ROLES = ET_WRITE_ROLES
 
 
 class TreatmentIn(BaseModel):

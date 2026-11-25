@@ -119,10 +119,21 @@ def _plans(db: Session, org_id: int, today: date) -> dict[str, int]:
 
 # ── Each role ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
+def waiting_for_admin(db: Session, org_id: int) -> dict[str, int]:
+    """What waits for an administrator: sign-ups to approve, and viewers' messages not handled (SRS FR1.25, CI-9). The
+    home page and the bell read it here."""
+    from app.models.consultation import ConsultationRequest
+
+    return {"sign_ups": db.query(func.count(OrganizationMembership.membership_id)).filter(
+                OrganizationMembership.organization_id == org_id, OrganizationMembership.status == "pending").scalar() or 0,
+            "messages": db.query(func.count(ConsultationRequest.request_id)).filter(
+                ConsultationRequest.organization_id == org_id, ConsultationRequest.status == "Open").scalar() or 0}
+
+
 def _admin(db: Session, user: User, today: date) -> list[dict]:
     org_id = user.organization_id
-    waiting = db.query(func.count(OrganizationMembership.membership_id)).filter(
-        OrganizationMembership.organization_id == org_id, OrganizationMembership.status == "pending").scalar() or 0
+    waits = waiting_for_admin(db, org_id)
+    waiting = waits["sign_ups"]
     flags = dict(db.query(ReviewFlag.status, func.count(ReviewFlag.flag_id))
                  .filter(ReviewFlag.organization_id == org_id).group_by(ReviewFlag.status).all())
     checks = _checks(db, org_id, today)
@@ -134,6 +145,8 @@ def _admin(db: Session, user: User, today: date) -> list[dict]:
                                           ClientOrder.status.in_(("New", "In progress"))).all()
     undefined = sum(1 for o in orders if not o.delivered_basis)
     return [
+        _item("messages_waiting", "Messages from viewers", waits["messages"], "/messages",
+              "Answer each and mark it handled" if waits["messages"] else "No message is waiting", attention=True),
         _item("signups_waiting", "Sign-ups waiting for approval", waiting, "/settings/users",
               "Approve or reject each in Users & approvals" if waiting else "Nobody is waiting", attention=True),
         _item("review_flags_open", "Review flags open", flags.get("Open", 0), "/data/review-flags",
@@ -245,9 +258,9 @@ def _researcher(db: Session, user: User, today: date) -> list[dict]:
               "Out of the transfers with a result (Pregnant or Open); Recheck is not a result" if with_result
               else "No transfer has a result yet",
               numerator=pregnant, denominator=with_result, ci_lower=low, ci_upper=high),
-        _item("awaiting_result", "Transfers awaiting a result", awaiting, "/transfers",
+        _item("awaiting_result", "Transfers awaiting a result", awaiting, "/analytics/pregnancy",
               "Left out of every rate until a result is recorded, never counted as not pregnant"),
-        _item("lost_to_follow_up", "Lost to follow-up", lost, "/transfers",
+        _item("lost_to_follow_up", "Lost to follow-up", lost, "/analytics/pregnancy",
               "Neither a result nor awaiting one; left out of the rates"),
         _item("blastocyst_rate", "Blastocysts from cleaved embryos", blasts, "/analytics/lab",
               (f"Out of the cleaved embryos, in {batches} IVF batches with both counted; no interval is given, as "

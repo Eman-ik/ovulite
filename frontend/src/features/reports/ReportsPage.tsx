@@ -7,6 +7,7 @@ import { Panel } from "@/components/common/Panel";
 import Working from "@/components/common/Working";
 import { saveBase64File, type Base64File } from "@/lib/download";
 import { fmtDate } from "@/lib/format";
+import { getPermissions } from "@/lib/roleRoutes";
 import { useAllClients, useAllDonors, useAllSires, useAllTechnicians } from "@/lib/resources";
 import { useApiQuery } from "@/lib/useApiQuery";
 
@@ -40,10 +41,12 @@ export default function ReportsExportPage() {
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const templates = useApiQuery<{ templates: Template[] }>("reports:templates", (signal) => api.get("/reports/templates", { signal }).then((r) => r.data));
   const history = useApiQuery<History>("reports:history", (signal) => api.get("/reports/history", { signal }).then((r) => r.data));
-  const clients = useAllClients();
-  const donors = useAllDonors();
-  const sires = useAllSires();
-  const technicians = useAllTechnicians();
+  // The lists behind the filters, for the roles that read records (DEC-146): a researcher's files hold no names.
+  const records = getPermissions(user?.role).canViewRecords;
+  const clients = useAllClients(records);
+  const donors = useAllDonors(records);
+  const sires = useAllSires(records);
+  const technicians = useAllTechnicians(records);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastExport, setLastExport] = useState<{ name: string; rows: number } | null>(null);
@@ -115,7 +118,7 @@ export default function ReportsExportPage() {
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-xs dash-muted">From<input id="report_from" type="date" value={range.date_from} onChange={(e) => setRange({ ...range, date_from: e.target.value })} className={control} /></label>
           <label className="text-xs dash-muted">To<input id="report_to" type="date" value={range.date_to} onChange={(e) => setRange({ ...range, date_to: e.target.value })} className={control} /></label>
-          {usedFilters.has("farm") && <label className="text-xs dash-muted">Farm<input id="report_farm" value={filters.farm ?? ""} onChange={set("farm")} className={control} /></label>}
+          {records && usedFilters.has("farm") && <label className="text-xs dash-muted">Farm<input id="report_farm" value={filters.farm ?? ""} onChange={set("farm")} className={control} /></label>}
           {usedFilters.has("client_id") && <label className="text-xs dash-muted">Client<select id="report_client" value={filters.client_id ?? ""} onChange={set("client_id")} className={control}><option value="">Any</option>{(clients.data ?? []).map((c) => <option key={c.client_id} value={c.client_id}>{c.name}</option>)}</select></label>}
           {usedFilters.has("donor_id") && <label className="text-xs dash-muted">Donor<select id="report_donor" value={filters.donor_id ?? ""} onChange={set("donor_id")} className={control}><option value="">Any</option>{(donors.data ?? []).map((d) => <option key={d.donor_id} value={d.donor_id}>{d.tag_id}</option>)}</select></label>}
           {usedFilters.has("sire_id") && <label className="text-xs dash-muted">Sire<select id="report_sire" value={filters.sire_id ?? ""} onChange={set("sire_id")} className={control}><option value="">Any</option>{(sires.data ?? []).map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}</select></label>}

@@ -91,6 +91,29 @@ def test_od_analytics_for_administrators_and_researchers_only(client, headers):
     assert client.get("/analytics/kpis", headers=headers["researcher"]).status_code == 200
 
 
+RECORD_READS = ["/transfers/", "/recipients/", "/donors/", "/embryos/", "/clients/", "/orders/", "/opu-sessions/", "/ivf-batches/", "/lab/board",
+                "/qc/summary", "/vet/worklist", "/inseminations/", "/predict/history", "/technicians/", "/laboratories/"]
+
+
+@pytest.mark.parametrize("path", RECORD_READS)
+def test_dec146_the_researcher_reads_no_record(client, headers, path):
+    assert client.get(path, headers=headers["researcher"]).status_code == 403
+    assert client.get(path, headers=headers["admin"]).status_code == 200
+
+
+def test_dec146_the_researcher_gets_codes_for_people_and_farms(client, headers):
+    names = {t["name"] for t in client.get("/technicians/", headers=headers["admin"], params={"page_size": 100}).json()["items"]}
+    sites = {t["name"] for t in client.get("/laboratories/", headers=headers["admin"], params={"page_size": 100}).json()["items"]}
+    for path in ("/research/technicians", "/research/technician-protocol", "/research/trends", "/research/completeness", "/research/attribution",
+                 "/dashboard/filters", "/analytics/groups", "/analytics/laboratory", "/reports/export/coded-transfers"):
+        answer = client.get(path, headers=headers["researcher"])
+        assert answer.status_code == 200, (path, answer.text[:200])
+        found = [n for n in names | sites if n and len(n) > 3 and f'"{n}"' in answer.text]
+        assert not found, (path, found[:3])
+    rows = client.get("/research/technicians", headers=headers["researcher"]).json()["rows"]
+    assert rows and all(r["technician"].startswith("ST-") for r in rows), rows[:2]
+
+
 def test_fr10_2_viewers_cannot_export(client, headers):
     assert client.get("/reports/export/transfers", headers=headers["viewer"]).status_code == 403
     assert client.get("/reports/export/transfers", headers=headers["veterinarian"]).status_code == 200
@@ -124,7 +147,7 @@ def test_fr7_11_each_role_gets_its_own_dashboard(client, headers):
     keys = lambda role: {k["key"] for k in client.get("/dashboard/kpis", headers=headers[role]).json()["kpis"]}
     assert keys("veterinarian") <= {"transferable_embryos", "transfers_completed", "pregnancy_rate"}
     assert keys("embryologist") <= {"oocytes_recovered", "maturation_rate", "cleavage_rate", "blastocyst_rate"}
-    assert "model_auc" in keys("admin") and "model_auc" not in keys("veterinarian")
+    assert all("model_auc" not in keys(role) for role in ("admin", "veterinarian", "embryologist", "researcher"))
     assert client.get("/dashboard/operations", headers=headers["researcher"]).status_code == 403
     assert client.get("/dashboard/charts", headers=headers["veterinarian"]).status_code == 403
     assert client.get("/dashboard/charts", headers=headers["researcher"]).status_code == 200

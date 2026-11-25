@@ -42,6 +42,7 @@ const DataImportPage = lazy(() => import("@/features/data-import/DataImportPage"
 const ReviewFlagsPage = lazy(() => import("@/features/data-import/ReviewFlagsPage"));
 const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"));
 const UsersSitesPage = lazy(() => import("@/features/settings/UsersSitesPage"));
+const MessagesPage = lazy(() => import("@/features/settings/MessagesPage"));
 const ActivityPage = lazy(() => import("@/features/activity/ActivityPage"));
 const FarmsPage = lazy(() => import("@/features/farms/FarmsPage"));
 const FarmDetailPage = lazy(() => import("@/features/farms/FarmDetailPage"));
@@ -62,6 +63,8 @@ const EmbryoDetailPage = lazy(() => import("@/features/embryos/EmbryoPages").the
 const EmbryoBankPage = lazy(() => import("@/features/embryos/EmbryoBankPage").then((m) => ({ default: m.EmbryoBankPage })));
 const PregnancyWorklistPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyWorklistPage })));
 const PregnancyCalendarPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyCalendarPage })));
+const ResultsEntryPage = lazy(() => import("@/features/pregnancy/ResultsEntryPage"));
+const ChartsPage = lazy(() => import("@/features/analytics/ChartsPage"));
 const PregnancyDetailPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyDetailPage })));
 const QualityIssuesPage = lazy(() => import("@/features/quality/QualityIssuesPage"));
 const TransferAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.TransferAnalyticsPage })));
@@ -125,14 +128,14 @@ function AppRoutes() {
                   <Route element={<AppShell />}>
                     {/* Overview */}
                     <Route path="/dashboard" element={<DashboardPage />} />
-                    <Route path="/activity" element={<ActivityPage />} />
+                    <Route path="/activity" element={gate(<ActivityPage />, "canViewRecords", "the worklist")} />
 
                     {/* Farm operations */}
-                    <Route path="/farms" element={<FarmsPage />} />
-                    <Route path="/farms/:farmId" element={<FarmDetailPage />} />
-                    <Route path="/clients" element={<ClientsPage />} />
-                    <Route path="/clients/:clientId" element={<ClientDetailPage />} />
-                    <Route path="/animals" element={<AnimalsPage />} />
+                    <Route path="/farms" element={gate(<FarmsPage />, "canViewRecords", "farms")} />
+                    <Route path="/farms/:farmId" element={gate(<FarmDetailPage />, "canViewRecords", "farms")} />
+                    <Route path="/clients" element={gate(<ClientsPage />, "canViewRecords", "clients")} />
+                    <Route path="/clients/:clientId" element={gate(<ClientDetailPage />, "canViewRecords", "clients")} />
+                    <Route path="/animals" element={gate(<AnimalsPage />, "canViewRecords", "animal records")} />
                     <Route
                       path="/animals/new"
                       element={
@@ -141,11 +144,11 @@ function AppRoutes() {
                         </RequirePermission>
                       }
                     />
-                    <Route path="/animals/:animalId" element={<AnimalDetailPage />} />
-                    <Route path="/orders" element={<OrdersPage />} />
-                    <Route path="/orders/:orderId" element={<OrderDetailPage />} />
-                    <Route path="/insemination" element={<RequirePermission any={["canEnterETData", "canViewAnalytics"]} what="insemination"><InseminationPage /></RequirePermission>} />
-                    <Route path="/insemination/:inseminationId" element={<RequirePermission any={["canEnterETData", "canViewAnalytics"]} what="insemination"><InseminationPage /></RequirePermission>} />
+                    <Route path="/animals/:animalId" element={gate(<AnimalDetailPage />, "canViewRecords", "animal records")} />
+                    <Route path="/orders" element={gate(<OrdersPage />, "canViewRecords", "client orders")} />
+                    <Route path="/orders/:orderId" element={gate(<OrderDetailPage />, "canViewRecords", "client orders")} />
+                    <Route path="/insemination" element={<RequirePermission permission="canEnterETData" what="insemination"><InseminationPage /></RequirePermission>} />
+                    <Route path="/insemination/:inseminationId" element={<RequirePermission permission="canEnterETData" what="insemination"><InseminationPage /></RequirePermission>} />
 
                     {/* Clinical & laboratory. The laboratory is for admins, embryologists and researchers;
                         veterinarians do no lab work (DEC-82). */}
@@ -164,20 +167,21 @@ function AppRoutes() {
                       <Route path="/quality" element={<RouteByPermission permission="canEnterLabData" otherwise="/quality/issues"><QualityControlPage /></RouteByPermission>} />
                       <Route path="/quality/issues" element={<QualityIssuesPage />} />
                     </Route>
-                    <Route path="/recipients" element={<RecipientsPage />} />
-                    <Route path="/recipients/:recipientId" element={<RecipientDetailPage />} />
+                    <Route path="/recipients" element={gate(<RecipientsPage />, "canViewRecords", "recipient records")} />
+                    <Route path="/recipients/:recipientId" element={gate(<RecipientDetailPage />, "canViewRecords", "recipient records")} />
                     <Route path="/treatments" element={gate(<SynchronizationPage />, "canEnterETData", "synchronisation")} />
                     <Route path="/treatments/protocols" element={gate(<ProtocolSchedulesPage />, "canEnterETData", "protocol schedules")} />
-                    <Route path="/transfers" element={<TransfersPage />} />
+                    <Route path="/transfers" element={gate(<TransfersPage />, "canViewRecords", "transfer records")} />
                     <Route path="/transfers/manage" element={gate(<ManageTransfersPage />, "canEnterETData", "editing transfer records")} />
                     <Route path="/transfers/new" element={gate(<TransferFormPage />, "canEnterETData", "recording transfers")} />
-                    <Route path="/transfers/by-et/:etNumber" element={<TransferByEtNumber />} />
-                    <Route path="/transfers/:id" element={<TransferDetailPage />} />
+                    <Route path="/transfers/by-et/:etNumber" element={gate(<TransferByEtNumber />, "canViewRecords", "transfer records")} />
+                    <Route path="/transfers/:id" element={gate(<TransferDetailPage />, "canViewRecords", "transfer records")} />
                     <Route path="/transfers/:id/edit" element={gate(<TransferFormPage />, "canEnterETData", "editing transfers")} />
-                    <Route path="/pregnancy" element={<PregnancyWorklistPage />} />
-                    <Route path="/pregnancy/calendar" element={<PregnancyCalendarPage />} />
+                    <Route path="/pregnancy" element={gate(<PregnancyWorklistPage />, "canViewRecords", "pregnancy records")} />
+                    <Route path="/pregnancy/calendar" element={gate(<PregnancyCalendarPage />, "canViewRecords", "pregnancy records")} />
                     <Route path="/pregnancy/diagnosis" element={gate(<PregnancyDiagnosisPage />, "canEnterETData", "recording pregnancy checks")} />
-                    <Route path="/pregnancy/:transferId" element={<PregnancyDetailPage />} />
+                    <Route path="/pregnancy/results" element={gate(<ResultsEntryPage />, "canEnterETData", "entering pregnancy results")} />
+                    <Route path="/pregnancy/:transferId" element={gate(<PregnancyDetailPage />, "canViewRecords", "pregnancy records")} />
 
                     {/* AI intelligence */}
                     <Route path="/ai/pregnancy-prediction" element={gate(<PregnancyPredictionPage />, "canViewPredictions", "pregnancy prediction")} />
@@ -189,10 +193,11 @@ function AppRoutes() {
                     {/* Insights */}
                     <Route path="/analytics" element={gate(<AnalyticsPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/analytics/research" element={gate(<ResearchPage />, "canViewResearch", "research analyses")} />
+                    <Route path="/analytics/charts" element={gate(<ChartsPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/analytics/lab" element={gate(<LabAnalyticsPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/analytics/et" element={gate(<TransferAnalyticsPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/analytics/pregnancy" element={gate(<PregnancyAnalyticsPage />, "canViewAnalytics", "analytics")} />
-                    <Route path="/analytics/farms" element={gate(<FarmAnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/farms" element={gate(<FarmAnalyticsPage />, "canViewRecords", "the farm comparison")} />
                     <Route path="/analytics/technicians" element={gate(<TechnicianAnalyticsPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/reports" element={gate(<ReportsPage />, "canExportReports", "reports")} />
                     <Route
@@ -208,6 +213,7 @@ function AppRoutes() {
                     {/* Administration */}
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="/settings/users" element={gate(<UsersSitesPage />, "canManageUsers", "user management")} />
+                    <Route path="/messages" element={gate(<MessagesPage />, "canManageUsers", "viewers' messages")} />
                     <Route path="/audit" element={gate(<AuditLogPage />, "canManageUsers", "the audit log")} />
                   </Route>
                   </Route>

@@ -5,8 +5,8 @@ import {
   BookOpen,
   Brain,
   CalendarHeart,
-  ClipboardList,
   ClipboardCheck,
+  ClipboardList,
   Dna,
   FileText,
   FlaskConical,
@@ -14,6 +14,8 @@ import {
   History,
   LayoutDashboard,
   Lightbulb,
+  LineChart,
+  MessageSquare,
   Microscope,
   PawPrint,
   Settings,
@@ -21,9 +23,9 @@ import {
   Snowflake,
   Syringe,
   Tractor,
+  type LucideIcon,
   Upload,
   Users,
-  type LucideIcon,
 } from "lucide-react";
 import type { CanonicalRole, Permission, PermissionSet } from "@/lib/roleRoutes";
 
@@ -33,10 +35,9 @@ import type { CanonicalRole, Permission, PermissionSet } from "@/lib/roleRoutes"
  * availability are stated once.
  *
  * Permissions mirror what the API allows each role (PLAN step 2.1). Viewers are
- * outside prospects and see no programme screen (canViewStaffData); the
- * laboratory is for admins, embryologists and researchers, not vets (canViewLab,
- * DEC-82); pages built around writing are limited to the roles the API lets
- * write. Hiding a link is a convenience; the API is what enforces access
+ * outside prospects and see no programme screen (canViewStaffData); a record is not for a researcher (canViewRecords,
+ * DEC-146); the laboratory is for admins and embryologists (canViewLab, DEC-82); pages built around writing are limited
+ * to the roles the API lets write. Hiding a link is a convenience; the API is what enforces access
  * (backend/tests/regression/test_role_access.py).
  */
 
@@ -94,7 +95,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Activity,
         availability: "connected",
         summary: "Due and overdue treatment steps, pending pregnancy checks and recent record changes.",
-        permission: "canViewStaffData",
+        permission: "canViewRecords",
         keywords: ["tasks", "todo", "schedule", "due"],
       },
     ],
@@ -108,7 +109,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Tractor,
         availability: "partial",
         summary: "Registered sites and recorded farm locations, with the records linked to each.",
-        permission: "canViewStaffData",
+        permission: "canViewRecords",
         tabs: [
           { path: "/farms", label: "Farms" },
           { path: "/clients", label: "Clients" },
@@ -121,7 +122,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: PawPrint,
         availability: "connected",
         summary: "Donors, sires and recipients, each with their reproductive history.",
-        permission: "canViewStaffData",
+        permission: "canViewRecords",
         tabs: [
           { path: "/animals", label: "Registry", end: true },
           { path: "/animals/new", label: "Register animal", permissionAny: ["canEnterLabData", "canEnterETData"] },
@@ -134,7 +135,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: ClipboardList,
         availability: "connected",
         summary: "What each client ordered and how far each order has got, counted from the linked transfers and inseminations.",
-        permission: "canViewStaffData",
+        permission: "canViewRecords",
         keywords: ["order", "request", "pairing", "progress", "delivered"],
       },
       {
@@ -143,7 +144,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Syringe,
         availability: "connected",
         summary: "Insemination cycles, their checks and the insemination rate, kept apart from embryo transfer.",
-        permissionAny: ["canEnterETData", "canViewAnalytics"],
+        permission: "canEnterETData",
         keywords: ["ai", "insemination", "semen", "breeding"],
       },
     ],
@@ -199,7 +200,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: CalendarHeart,
         availability: "connected",
         summary: "Recipient roster, evaluations, synchronisation enrolments and protocol schedules.",
-        permission: "canViewStaffData",
+        permission: "canViewRecords",
         tabs: [
           { path: "/recipients", label: "Recipients" },
           { path: "/treatments", label: "Synchronisation", permission: "canEnterETData", end: true },
@@ -213,7 +214,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: HeartPulse,
         availability: "connected",
         summary: "Every embryo transfer with its embryo, recipient, staff and latest pregnancy result.",
-        permission: "canViewStaffData",
+        permission: "canViewRecords",
         tabs: [
           { path: "/transfers", label: "Transfer records", end: true },
           { path: "/transfers/manage", label: "Edit records", permission: "canEnterETData" },
@@ -227,11 +228,12 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: Microscope,
         availability: "connected",
         summary: "Pregnancy-check worklist, calendar and per-transfer outcome history.",
-        permission: "canViewStaffData",
+        permission: "canViewRecords",
         tabs: [
           { path: "/pregnancy", label: "Worklist", end: true },
           { path: "/pregnancy/calendar", label: "Calendar" },
           { path: "/pregnancy/diagnosis", label: "Record checks", permission: "canEnterETData" },
+          { path: "/pregnancy/results", label: "Enter results", permission: "canEnterETData" },
         ],
         keywords: ["pc1", "pc2", "pregnancy check", "ultrasound", "diagnosis"],
       },
@@ -249,9 +251,17 @@ export const NAV_SECTIONS: NavSection[] = [
         permission: "canViewPredictions",
         tabs: [
           { path: "/ai/pregnancy-prediction", label: "Predict" },
-          { path: "/ai/model-performance", label: "Model performance", permission: "canViewResearch" },
         ],
         keywords: ["model", "probability", "shap", "ml"],
+      },
+      {
+        path: "/ai/model-performance",
+        label: "Model Performance",
+        icon: LineChart,
+        availability: "connected",
+        summary: "How the pregnancy model scored on cases it never saw, its versions and its monitoring.",
+        permission: "canViewResearch",
+        keywords: ["model", "auc", "registry", "monitoring"],
       },
       {
         path: "/ai/embryo-grading",
@@ -307,10 +317,11 @@ export const NAV_SECTIONS: NavSection[] = [
         permission: "canViewAnalytics",
         tabs: [
           { path: "/analytics", label: "Overview", end: true },
+          { path: "/analytics/charts", label: "Charts" },
           { path: "/analytics/lab", label: "Lab" },
           { path: "/analytics/et", label: "Transfers" },
           { path: "/analytics/pregnancy", label: "Pregnancy" },
-          { path: "/analytics/farms", label: "Farms" },
+          { path: "/analytics/farms", label: "Farms", permission: "canViewRecords" },
           { path: "/analytics/technicians", label: "Technicians" },
           { path: "/analytics/research", label: "Research", permission: "canViewResearch" },
         ],
@@ -348,6 +359,15 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     label: "Administration",
     items: [
+      {
+        path: "/messages",
+        label: "Messages",
+        icon: MessageSquare,
+        availability: "connected",
+        summary: "What viewers asked: answer each and mark it handled.",
+        permission: "canManageUsers",
+        keywords: ["message", "consultation", "viewer", "request"],
+      },
       {
         path: "/settings/users",
         label: "Users & Roles",
@@ -462,6 +482,7 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
       { path: "/treatments", label: "Synchronization", icon: Activity },
       { path: "/transfers", label: "Embryo transfers", icon: HeartPulse },
       { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope },
+      { path: "/pregnancy/results", label: "Enter results", icon: ClipboardCheck },
       { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain },
       { path: "/insemination", label: "Insemination", icon: Syringe },
     ] },
@@ -472,6 +493,7 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
     ] },
     { label: "Results", entries: [
       { path: "/analytics", label: "Analytics", icon: BarChart3 },
+      { path: "/ai/model-performance", label: "Model performance", icon: LineChart },
       { path: "/assistant", label: "Literature", icon: BookOpen },
     ] },
     { label: "Data", entries: [
@@ -479,6 +501,7 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
       { path: "/data/review-flags", label: "Review flags", icon: ClipboardCheck },
     ] },
     { label: "Administration", entries: [
+      { path: "/messages", label: "Messages", icon: MessageSquare },
       { path: "/settings/users", label: "Users & approvals", icon: Users },
       { path: "/audit", label: "Audit trail", icon: History },
       { path: "/settings", label: "Settings", icon: Settings },
@@ -523,6 +546,7 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
     { label: "Transfers", entries: [
       { path: "/transfers", label: "Embryo transfers", icon: HeartPulse },
       { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope },
+      { path: "/pregnancy/results", label: "Enter results", icon: ClipboardCheck },
       { path: "/insemination", label: "Insemination", icon: Syringe },
       { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain },
     ] },
@@ -535,23 +559,18 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
       { path: "/settings", label: "Settings", icon: Settings },
     ] },
   ],
+  // Analyses only (owner, 25 November, DEC-146): no record, no estimate, no client, farm or staff name.
   researcher: [
     { label: "Results", entries: [
       { path: "/dashboard", label: "Results", icon: LayoutDashboard },
       { path: "/analytics", label: "Comparisons", icon: BarChart3 },
-      { path: "/ai/model-performance", label: "Model performance", icon: Brain },
-      { path: "/quality/issues", label: "Data issues", icon: ShieldCheck },
+      { path: "/analytics/research", label: "Research analyses", icon: FlaskConical },
     ] },
-    { label: "Records (read-only)", entries: [
-      { path: "/transfers", label: "Embryo transfers", icon: HeartPulse },
-      { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope },
-      { path: "/insemination", label: "Insemination", icon: Syringe },
-      { path: "/embryos", label: "Embryos", icon: Beaker },
-      { path: "/lab/batches", label: "IVF batches", icon: FlaskConical },
-      { path: "/animals", label: "Animals", icon: PawPrint },
+    { label: "Models", entries: [
+      { path: "/ai/model-performance", label: "Model performance", icon: LineChart },
     ] },
     { label: "More", entries: [
-      { path: "/reports", label: "Exports", icon: FileText },
+      { path: "/reports", label: "Files without names", icon: FileText },
       { path: "/assistant", label: "Literature", icon: BookOpen },
       { path: "/settings", label: "Settings", icon: Settings },
     ] },

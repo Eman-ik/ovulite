@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.8, 24 November 2026 |
+| **Version** | 1.9, 25 November 2026 |
 | **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0 (Phases 4a to 7d, DEC-133, DEC-135, DEC-137 and DEC-142; release 0.7.0 before 22 November). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -25,7 +25,7 @@
    transfer, an estimate, a check), so then:
 5. **Restore:** `scripts\demo.ps1 restore -From backups\demo\<time>`. It refuses a dump whose SHA-256 differs from its
    manifest and fails if any counted table differs afterwards. The demo then holds exactly what the backup held.
-6. **Passwords** are in `.env.demo` (git-ignored): `DEMO_ADMIN_PASSWORD` for `admin`, `DEMO_STAFF_PASSWORD` for the
+6. **Passwords** are in `.env.demo` (git-ignored): `DEMO_ADMIN_PASSWORD` for `admin`, `DEMO_VIEWER_PASSWORD` for `demo_viewer`, `DEMO_STAFF_PASSWORD` for the
    others. Type them; never show the file on the projector.
 7. **On the laptop:** the projector at 1280 × 720 or more (every page was checked at that size); Internet Download
    Manager may stay installed (the report button does not depend on it); open `http://localhost:5174`, not
@@ -124,6 +124,9 @@ Open `http://localhost:5174`, then **Our results**.
 - Do not say: that the estimate helps decide a transfer. It does not, and every screen that shows it says so.
 
 ## 8. The researcher (`demo_research`)
+
+The demo holds sample records beside the programme's own since 25 November (DEC-147): say so to the panel. ET 2001 and above are sample;
+a rate shown there is not the programme's result.
 
 1. **The programme's results:** each rate with its count and 95% interval; a group is coloured only when its whole
    interval sits above or below the programme's rate, and groups under 20 results are flagged.

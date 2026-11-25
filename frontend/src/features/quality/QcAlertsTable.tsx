@@ -91,7 +91,7 @@ export function QcAlertsTable({ alerts, hidden, canAct, staff, onChanged, stoppe
         emptyDescription={stopped ? "The reason is above." : "No month lies outside what the records' own baseline makes ordinary."} />
       {hidden && (
         <p className="mt-2 text-xs text-[#3F4758]" data-qc-operators-hidden>
-          Alerts about a person's work are for administrators and researchers and are not listed here (SRS FR7.27).
+          Alerts about a person's work are for administrators and are not listed here (SRS FR7.27).
         </p>
       )}
     </Panel>

@@ -13,7 +13,7 @@ the alerts it raised; the same records under the same settings have the same run
 - POST /qc/alerts       — acknowledge an Open alert, optionally assigning it (migration 031, FR8.6)
 - POST /qc/alerts/{id}/resolve — resolve an acknowledged alert, saying how
 
-An alert about an operator is for administrators and researchers (SRS FR7.27): an embryologist reads the rest. The
+An alert about an operator is for administrators (SRS FR7.27): an embryologist reads the rest. The
 operators themselves are compared, adjusted for their cases, on /research/technicians only.
 """
 
@@ -173,7 +173,7 @@ def get_charts(
 def lab_quality(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
     """SRS FR8.1 (Phase 6): the laboratory's own rates (OPU recovery, maturation, cleavage, blastocyst), overall and
     by operator, culture medium and month, each group judged only on its whole 95% interval (app/services/lab_qc.py).
-    The groups by operator are for administrators and researchers (FR7.27)."""
+    The groups by operator are for administrators (FR7.27)."""
     from app.services import lab_qc
 
     return lab_qc.lab_quality(db, current_user.organization_id, operators=qc_alerts.sees_operators(current_user))

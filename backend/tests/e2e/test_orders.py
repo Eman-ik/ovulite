@@ -31,9 +31,10 @@ def test_fr2_56_the_imported_orders_count_their_linked_transfers_and_claim_no_de
 
 
 def test_fr2_58_terms_for_administrators_only_and_nothing_for_outsiders(client, headers):
-    for role in ("embryologist", "veterinarian", "researcher"):
+    for role in ("embryologist", "veterinarian"):
         assert all(o["terms_recorded"] is None for o in _all_orders(client, headers[role])["items"]), role
-    assert client.get("/orders/", headers=headers["viewer"]).status_code == 403
+    for role in ("viewer", "researcher"):
+        assert client.get("/orders/", headers=headers[role]).status_code == 403
     assert client.post("/orders/", headers=headers["veterinarian"], json={"client_id": 1}).status_code == 403
 
 

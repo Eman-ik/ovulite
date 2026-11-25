@@ -488,7 +488,7 @@ def test_fr10_1_every_area_has_a_report_and_each_role_gets_only_its_own(client, 
     from tests.regression.two_organizations import add_user, headers, login
     keys = {d["key"] for d in client.get("/reports/datasets", headers=auth_headers).json()["datasets"]}
     assert keys == {"transfers", "pregnancy-checks", "inseminations", "embryos", "bank", "opu-sessions", "ivf-batches",
-                    "predictions", "grading", "analytics", "qc-audit"}
+                    "predictions", "grading", "analytics", "qc-audit", "coded-transfers"}
     for key in keys:  # each one produces a file for the administrator
         assert _export(client, auth_headers, key)["filename"].startswith(f"ovulite-{key}")
     add_user(db_session, admin_org_id, "reports_vet", "veterinarian")
@@ -782,7 +782,9 @@ def test_fr7_27_staff_results_are_for_administrators_and_researchers_only(client
     for role in ("veterinarian", "embryologist"):  # filtering a dashboard by a person shows that person's rates
         for who in ("technician_id", "embryologist_id"):
             assert client.get("/dashboard/kpis", headers=roles[role], params={who: 1}).status_code == 403, (role, who)
-    assert client.get("/dashboard/kpis", headers=roles["researcher"], params={"technician_id": 1}).status_code == 200
+    # Nor does the researcher, who gets codes for people (owner, 25 November, DEC-146).
+    assert client.get("/dashboard/kpis", headers=roles["researcher"], params={"technician_id": 1}).status_code == 403
+    assert client.get("/dashboard/kpis", headers=auth_headers, params={"technician_id": 1}).status_code == 200
     unfair = client.get("/dashboard/performance", headers=auth_headers, params={"dimension": "technician"})
     assert unfair.status_code == 422  # the unadjusted comparison is gone
 
@@ -1123,8 +1125,7 @@ def test_fr8_12_fr7_27_the_audit_report_and_who_reads_findings_about_people(clie
     mine = client.get("/qc/anomalies", headers=auth_headers).json()
     people = [a for a in mine["alerts"] if a["entity_type"] == "operator"]
     assert people and mine["operator_alerts_hidden"] is False
-    seen = client.get("/qc/anomalies", headers=roles["researcher"]).json()
-    assert [a for a in seen["alerts"] if a["entity_type"] == "operator"]
+    assert client.get("/qc/anomalies", headers=roles["researcher"]).status_code == 403  # DEC-146
     lab = client.get("/qc/anomalies", headers=roles["embryologist"]).json()
     assert not [a for a in lab["alerts"] if a["entity_type"] == "operator"] and lab["operator_alerts_hidden"] is True
     summary = client.get("/qc/summary", headers=roles["embryologist"]).json()

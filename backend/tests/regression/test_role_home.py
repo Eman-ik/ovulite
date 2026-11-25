@@ -48,7 +48,7 @@ def _role_headers(client, db_session, org, role):
 def test_fr7_11_each_role_has_its_own_home_and_a_viewer_none(client, auth_headers, db_session, admin_org_id):
     org = admin_org_id
     expected = {
-        "admin": ("The programme today", {"signups_waiting", "review_flags_open", "qc_alerts_open", "checks_overdue",
+        "admin": ("The programme today", {"messages_waiting", "signups_waiting", "review_flags_open", "qc_alerts_open", "checks_overdue",
                                           "transfers_this_week", "plans_for_action", "orders_open"}),
         "embryologist": ("Today in the laboratory", {"opu_sessions_today", "batches_in_culture", "embryos_to_grade",
                                                      "embryos_transferable", "bank_places", "storage_ending",

@@ -50,7 +50,7 @@ class _Session:
 
 
 def sync(transfer, earliest):
-    from app.api.vet import _sync_pc1
+    from app.services.pregnancy_course import sync_first_check as _sync_pc1
 
     _sync_pc1(_Session(earliest), transfer)
     return transfer

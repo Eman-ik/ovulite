@@ -338,9 +338,9 @@ def get_prediction_history(
     transfer_id: int | None = Query(None, description="Filter by transfer ID"),
     limit: int = Query(50, ge=1, le=500, description="Maximum number of records"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(*PREDICTION_RUN_ROLES)),
 ):
-    """Retrieve prediction history, optionally filtered by transfer_id."""
+    """Retrieve prediction history, optionally filtered by transfer_id. Not for the researcher (DEC-146)."""
     query = db.query(Prediction).filter(Prediction.organization_id == current_user.organization_id)
     
     if transfer_id is not None:

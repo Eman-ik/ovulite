@@ -5,7 +5,6 @@ import {
   Sparkles,
   ArrowRightLeft,
   HeartPulse,
-  Brain,
 } from "lucide-react";
 import KpiCard, { type KpiColor } from "@/components/dashboard/KpiCard";
 import type { DashboardKpiItem } from "@/lib/types";
@@ -18,7 +17,6 @@ const ICONS: Record<string, React.ReactNode> = {
   transferable_embryos: <Dna className="h-5 w-5" strokeWidth={1.75} />,
   transfers_completed: <ArrowRightLeft className="h-5 w-5" strokeWidth={1.75} />,
   pregnancy_rate: <HeartPulse className="h-5 w-5" strokeWidth={1.75} />,
-  model_auc: <Brain className="h-5 w-5" strokeWidth={1.75} />,
 };
 
 const COLORS: Record<string, KpiColor> = {
@@ -29,7 +27,6 @@ const COLORS: Record<string, KpiColor> = {
   transferable_embryos: "volume",
   transfers_completed: "transfer",
   pregnancy_rate: "positive",
-  model_auc: "caution",
 };
 
 function formatValue(kpi: DashboardKpiItem): string {

@@ -28,7 +28,7 @@ from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import ADMIN_ROLES, EXPORT_ROLES, require_role
+from app.auth.dependencies import ADMIN_ROLES, EXPORT_ROLES, names_hidden, require_role
 from app.database import get_db
 from app.models.user import User
 from app.models.audit_event import EXPORT_PRODUCED
@@ -265,6 +265,8 @@ def export(
     given = {"farm": farm, "client_id": client_id, "donor_id": donor_id, "sire_id": sire_id,
              "technician_id": technician_id, "status": status_filter, "result": result}
     filters = report_datasets.check_filters(spec, {k: v for k, v in given.items() if v not in (None, "")})
+    if "farm" in filters and names_hidden(current_user):
+        raise HTTPException(403, "Reports are not filtered by farm in the researcher's view (DEC-146).")
     reader = {"user": current_user} if spec.for_user else {}
     rows, notes = spec.build(db, current_user.organization_id, date_from, date_to, filters, **reader)
     applied = report_datasets.filters_text(spec, date_from, date_to, filters)

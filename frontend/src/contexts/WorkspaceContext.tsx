@@ -1,4 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { useAuth } from "@/contexts/auth";
+import { getPermissions } from "@/lib/roleRoutes";
 
 /**
  * The topbar's farm and date-range selection. Screens that can honour it read
@@ -27,17 +29,21 @@ const WorkspaceContext = createContext<WorkspaceContextValue | undefined>(undefi
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [scope, setScope] = useState<WorkspaceScope>({});
+  const { user } = useAuth();
+  // A role without the records has no farm filter (DEC-146); one chosen by the person before is not kept for it.
+  const farmAllowed = getPermissions(user?.role).canViewRecords;
 
   const value = useMemo<WorkspaceContextValue>(
     () => ({
       ...scope,
+      farm: farmAllowed ? scope.farm : undefined,
       setFarm: (farm) => setScope((s) => ({ ...s, farm: farm || undefined })),
       setDateRange: (dateFrom, dateTo) =>
         setScope((s) => ({ ...s, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined })),
       clear: () => setScope({}),
-      isFiltered: Boolean(scope.farm || scope.dateFrom || scope.dateTo),
+      isFiltered: Boolean((farmAllowed && scope.farm) || scope.dateFrom || scope.dateTo),
     }),
-    [scope]
+    [scope, farmAllowed]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

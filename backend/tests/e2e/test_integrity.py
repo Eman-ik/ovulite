@@ -102,7 +102,7 @@ def test_fr8_2_fr8_6_fr8_8_fr8_14_a_strange_month_is_found_raised_once_and_resol
     assert resolved.status_code == 200 and resolved.json()["status"] == "Resolved", resolved.text
     again = client.post("/qc/run", headers=admin).json()
     assert again["new_alerts"] == 0 and again["run_key"] == run["run_key"], again
-    seen = {a["fingerprint"]: a for a in client.get("/qc/anomalies", headers=headers["researcher"]).json()["alerts"]}
+    seen = {a["fingerprint"]: a for a in client.get("/qc/anomalies", headers=admin).json()["alerts"]}
     assert seen[alert["fingerprint"]]["status"] == "Resolved" and seen[alert["fingerprint"]]["first_run_key"] == run["run_key"]
     report = client.get("/reports/export/qc-audit", headers=admin)
     assert report.status_code == 200 and run["run_key"] in report.text and "reviewed" in report.text, report.text[:300]

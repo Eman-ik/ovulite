@@ -124,6 +124,7 @@ class AlertItem(BaseModel):
     title: str
     detail: str
     metric_key: str
+    link: Optional[str] = None  # the page that answers it
 
 
 class AlertsResponse(BaseModel):

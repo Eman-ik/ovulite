@@ -10,14 +10,14 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import require_role
+from app.auth.dependencies import RECORD_ROLES, require_role
 from app.database import get_db
 from app.models.client import Client
 from app.models.reported_figure import ReportedFigure
 from app.models.user import User
 
 router = APIRouter()
-READERS = ("admin", "organization_admin", "embryologist", "veterinarian", "et team", "researcher")
+READERS = RECORD_ROLES
 
 
 class FigureOut(BaseModel):

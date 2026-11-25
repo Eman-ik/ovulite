@@ -5,7 +5,7 @@
  *   admin         → runs the platform          (Command Center)
  *   embryologist  → runs the IVF laboratory    (OPU → embryo → freeze)
  *   veterinarian  → runs recipients and ET     (sync → CL → transfer → PD)
- *   researcher    → analyses outcomes          (analytics, models, exports)
+ *   researcher    → analyses outcomes          (analytics, models, files without names; no record)
  *
  * Support roles: `organization_admin` (the same as admin) and `viewer` (an
  * outside prospect who reaches no record). `et team` is the legacy string for `veterinarian` — the ET
@@ -83,6 +83,11 @@ export type PermissionSet = {
    */
   canViewStaffData: boolean;
   /**
+   * Read a record itself: a case, an animal, an embryo, a client, an order. Not the researcher, who reads analyses
+   * only (owner, 25 November, DEC-146). Matches RECORD_ROLES in backend/app/auth/dependencies.py.
+   */
+  canViewRecords: boolean;
+  /**
    * Read the laboratory: OPU, IVF batches, the lab board, stock and quality
    * control. Veterinarians do no lab work (DEC-82); they still choose an
    * embryo for a transfer and see its grade. Matches LAB_READ_ROLES.
@@ -121,6 +126,7 @@ export type PermissionSet = {
 
 const VET_PERMISSIONS: PermissionSet = {
   canViewStaffData: true,
+  canViewRecords: true,
   canViewLab: false,
   canManageUsers: false,
   canViewAnalytics: false,
@@ -138,6 +144,7 @@ const VET_PERMISSIONS: PermissionSet = {
 
 const ADMIN_PERMISSIONS: PermissionSet = {
   canViewStaffData: true,
+  canViewRecords: true,
   canViewLab: true,
   canManageUsers: true,
   canViewAnalytics: true,
@@ -165,6 +172,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
 
   embryologist: {
     canViewStaffData: true,
+    canViewRecords: true,
     canViewLab: true,
     canManageUsers: false,
     canViewAnalytics: false,
@@ -185,15 +193,15 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
 
   veterinarian: VET_PERMISSIONS,
 
-  // Reads everything, writes nothing. The research role exists to analyse
-  // outcomes and evaluate models, not to edit clinical records — so every
-  // write flag is false while the analysis surfaces are all open.
+  // Reads analyses, and no record (owner, 25 November, DEC-146): rates, comparisons, the model's test, the literature and
+  // files without names. No pregnancy estimate, no lab or field screen, no client, farm or staff name.
   researcher: {
     canViewStaffData: true,
-    canViewLab: true,
+    canViewRecords: false,
+    canViewLab: false,
     canManageUsers: false,
     canViewAnalytics: true,
-    canViewAllData: true,
+    canViewAllData: false,
     canEnterLabData: false,
     canEnterETData: false,
     canGradeEmbryos: false,
@@ -201,7 +209,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
     canExportReports: true,
     canImportData: false,
     canViewResearch: true,
-    canViewPredictions: true,
+    canViewPredictions: false,
     // Read-only by definition: the research role analyses outcomes, it does
     // not create records of any kind.
     canRunPredictions: false,
@@ -211,6 +219,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
   // results page they will read is PLAN step 5.1.
   viewer: {
     canViewStaffData: false,
+    canViewRecords: false,
     canViewLab: false,
     canManageUsers: false,
     canViewAnalytics: false,

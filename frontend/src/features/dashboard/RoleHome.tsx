@@ -8,6 +8,7 @@ import {
   Dna,
   FlaskConical,
   HeartPulse,
+  MessageSquare,
   Microscope,
   ShieldAlert,
   Snowflake,
@@ -30,6 +31,7 @@ import type { HomeItem, RoleHomeResponse } from "@/lib/types";
  */
 
 const ICONS: Record<string, LucideIcon> = {
+  messages_waiting: MessageSquare,
   signups_waiting: UserPlus,
   review_flags_open: ClipboardCheck,
   qc_alerts_open: ShieldAlert,

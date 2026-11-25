@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft. **Part 1 (roles)** follows the owner's description of 9 November 2026 (DEC-82). **Part 2 (screens and look)** is written after the per-role prototype in PLAN step 4.1, and only with the owner's approval. |
-| **Version** | 0.2, 18 November 2026 |
+| **Version** | 0.3, 25 November 2026 |
 | **Replaces** | When complete, [FRONTEND_RESTRUCTURE.md](FRONTEND_RESTRUCTURE.md), which then moves to the archive. The owner's earlier reference images are withdrawn (DEC-83). |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The server enforces what each role may do ([SRS.md](SRS.md) §2.3.1); this document must never let a screen show more than the server allows. |
 
@@ -24,7 +24,7 @@ transfer list, which shows staff data (SEC-17). That is what this specification 
 | **Administrator** | Has control over everything | Everything any role can do. **Can open the application as any staff role or as a viewer**, read-only, to see what each one sees (FR1.26). Manages users, sign-up approvals, imports, clients, orders and client reports, review flags with the vet team, lab quality-control runs, the audit trail and model versions. Sees how the public page is used, **in counts only; a visitor is named only if they agree to be** (FR7.34) | A public visitor's identity without their consent |
 | **Embryologist** | **The central role.** Knows the animals, the embryos and the IVF work | Records OPU, maturation, fertilization, culture and freezing, and **chooses the culture media**. **Grades embryos.** **Asks for the pregnancy estimate.** Keeps the frozen bank. Watches lab quality | Users, approvals, audit, client terms |
 | **Veterinarian** | The field and transfer team | **Everything about transfers:** synchronization, recipient assessment, the transfer, pregnancy checks, losses and calvings, insemination, and **all transfer reports**. Sees the pregnancy estimate for a transfer | **Lab work** (OPU, culture, freezing, grading, lab quality): that belongs to the lab (DEC-82) |
-| **Researcher** | Internal analyst | **Reads all of the project's records**, studies results and comparisons, data completeness and model performance, exports data for analysis, uses the literature assistant | Never changes a record |
+| **Researcher** | Internal analyst | Studies results and comparisons, data completeness and model performance from totals, takes files with codes, uses the literature assistant (DEC-146) | Reads no single record; never changes one |
 | **Viewer** | An approved prospective client from outside | A limited set of totals, and a request for a consultation (FR7.31, FR1.25) | Any record, name or lab figure |
 | **Public** | Anyone, no account | The landing page and the public results page (FR7.30) | Everything inside |
 
@@ -39,7 +39,7 @@ Proposed from the roles above and the SRS access matrix. Confirmed or changed in
 | **Administrator** | The programme today: sign-ups waiting, review flags open, lab alerts, transfers and checks this week, orders behind schedule | Today · Animals · Laboratory · Transfers and pregnancy · Insemination · Clients and orders · Results · Quality control · Data (imports, review flags, corrections) · Reports · Administration (users, approvals, audit, models, **view as a role**) |
 | **Embryologist** | Today's lab: sessions to record, batches in culture by day, embryos ready to grade, freeze or send to transfer, bank space | Today · Donors and sires · Laboratory (OPU, maturation, fertilization, culture) · Embryos and grading · Frozen bank · Pregnancy estimate · Lab quality · Literature · Reports |
 | **Veterinarian** | Today in the field: transfers planned, pregnancy checks due and overdue, recipients in synchronization | Today · Recipients · Synchronization · Transfers · Pregnancy checks · Insemination · Pregnancy estimate · Transfer reports · Literature |
-| **Researcher** | Results: the programme's rates with their counts and intervals, and what changed | Results · Comparisons (protocols, donors, sires, technicians) · Data completeness · Model performance · Records (read-only) · Exports · Literature |
+| **Researcher** | Results: the programme's rates with their counts and intervals, and the charts | Results · Comparisons · Research analyses (with what is missing) · Model performance · Files without names · Literature |
 | **Viewer** | Results for outsiders | Results · Request a consultation |
 | **Public** | Landing page | Public results · Request access · Sign in |
 
@@ -72,6 +72,6 @@ Proposed from the roles above and the SRS access matrix. Confirmed or changed in
 |---|---|
 | May a veterinarian record a thaw, which the SRS allows, or is that lab work? | Yes, because the thaw happens at the transfer |
 | Does the embryologist see programme analytics? The SRS says no | No; lab results only |
-| Does the researcher see client prices and storage terms? | No; everything else, read-only |
+| Does the researcher see client prices and storage terms? | No, nor any client, order or record (DEC-146) |
 | The look: today's blue-grey, the brown and gold theme (DEC-73), or something new | Decided after the prototype |
 | Does "view as a role" let the administrator change anything? | No, read-only |

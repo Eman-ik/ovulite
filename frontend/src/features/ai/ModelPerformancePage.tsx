@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, Brain, Info, TrendingUp } from "lucide-react";
 import api from "@/lib/api";
 import type { ModelPerformanceResponse } from "@/lib/types";
+import IntelligencePanel from "@/components/dashboard/IntelligencePanel";
+import { useAuth } from "@/contexts/auth";
+import { getPermissions } from "@/lib/roleRoutes";
 import { ModelRegistryPanel, MonitoringPanel } from "./ModelLifecycle";
 
 /**
@@ -41,6 +44,8 @@ function Metric({ label, value, digits = 3 }: { label: string; value: number | n
 }
 
 export default function ModelPerformancePage() {
+  const { user } = useAuth();
+  const permissions = getPermissions(user?.role);
   const [data, setData] = useState<ModelPerformanceResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -249,6 +254,7 @@ export default function ModelPerformancePage() {
       )}
 
       {!data && !error && <p className="text-sm dash-muted">Loading…</p>}
+      {permissions.canViewPredictions && <div className="dash-card"><IntelligencePanel /></div>}
       <MonitoringPanel />
       <ModelRegistryPanel />
     </div>

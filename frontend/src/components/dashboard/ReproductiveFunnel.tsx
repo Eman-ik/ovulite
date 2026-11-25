@@ -5,9 +5,10 @@ import { ROLE, textOn, type Role } from "@/lib/chartPalette";
 /** Stage order is oocytes, mature, cleaved, blastocysts, transferable, transfers,
  *  pregnancies, ongoing, live births. Counts before transfer are volume; the
  *  transfer stage is the transfer role; outcome stages are positive. */
-const STAGE_ROLES: Role[] = ["volume", "volume", "volume", "volume", "volume", "transfer", "positive", "positive", "positive"];
-const STAGE_FILLS = STAGE_ROLES.map((r) => ROLE[r].fill);
-const STAGE_GRADIENTS = STAGE_FILLS.map((c) => `linear-gradient(90deg, ${c}, ${c})`);
+const STAGE_ROLE: Record<string, Role> = {
+  Transfers: "transfer", Pregnancies: "positive", "Ongoing Pregnancies": "positive", "Live Births": "positive",
+};
+const roleOf = (name: string): Role => STAGE_ROLE[name] ?? "volume";
 
 export default function ReproductiveFunnel({
   data,
@@ -50,7 +51,7 @@ export default function ReproductiveFunnel({
         ]}
       />
       {stages.map((stage, i) => {
-        const globalIndex = allStages.findIndex((s) => s.name === stage.name);
+        const role = ROLE[roleOf(stage.name)];
         const widthPct = Math.max(5, (stage.value / maxValue) * 100);
         return (
           <div key={stage.name} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
@@ -74,11 +75,9 @@ export default function ReproductiveFunnel({
                 className="flex h-9 items-center rounded-xl px-3 text-[13px] font-semibold transition-all"
                 style={{
                   width: `${widthPct}%`,
-                  background: STAGE_GRADIENTS[globalIndex % STAGE_GRADIENTS.length],
-                  color: textOn(STAGE_FILLS[globalIndex % STAGE_FILLS.length]),
-                  boxShadow: ROLE[STAGE_ROLES[globalIndex % STAGE_ROLES.length]].stroke
-                    ? `inset 0 0 0 1.25px ${ROLE[STAGE_ROLES[globalIndex % STAGE_ROLES.length]].stroke}`
-                    : undefined,
+                  background: role.fill,
+                  color: textOn(role.fill),
+                  boxShadow: role.stroke ? `inset 0 0 0 1.25px ${role.stroke}` : undefined,
                 }}
               >
                 {stage.value.toLocaleString()}

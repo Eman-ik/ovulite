@@ -7,7 +7,7 @@ Alerts a person acted on are listed whether or not the latest run still detects 
 
 Phase 7f (DEC-144): a finding is one subject's measure in one month, whatever methods see it and however the operator is
 named today (FR8.14, FR8.16); a run an administrator makes is kept with its settings and alerts (`keep_run`, FR8.2,
-FR8.7); operator-level alerts are for administrators and researchers (`visible`, FR7.27).
+FR8.7); operator-level alerts are for administrators (`visible`, FR7.27).
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def fingerprint(alert: dict) -> str:
 
 
 def sees_operators(user: User) -> bool:
-    """SRS FR7.27: figures about operators are for administrators and researchers."""
+    """SRS FR7.27: figures about operators are for administrators (the researcher reads no quality control, DEC-146)."""
     return user.role in ANALYTICS_ROLES
 
 

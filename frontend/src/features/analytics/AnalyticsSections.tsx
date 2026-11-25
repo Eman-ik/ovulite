@@ -8,16 +8,37 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { Panel } from "@/components/common/Panel";
 import { PregnancySummary } from "@/components/common/PregnancySummary";
 import { LoadingSkeleton } from "@/components/common/states";
+import api from "@/lib/api";
+import { useAuth } from "@/contexts/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
+import { useApiQuery } from "@/lib/useApiQuery";
 import { paths } from "@/lib/entityPaths";
 import { fmtFraction, fmtNumber, inDateRange } from "@/lib/format";
 import { readPregnancy } from "@/lib/pregnancy";
-import { useAllIvfBatches, useAllOpuSessions, useAllTransfers } from "@/lib/resources";
+import { getPermissions } from "@/lib/roleRoutes";
+import { useAllTransfers } from "@/lib/resources";
 import type { ETTransferDetail } from "@/lib/types";
-import { LabFunnel } from "@/features/lab/IvfBatchPages";
+import { LabFunnelRows, type StageCount } from "@/components/common/LabFunnel";
 import { BandsPanel, TechnicianFairUse, TechnicianProtocolPanel, TrendsPanel } from "./FairComparisons";
 
-const SOURCE = "Computed in this browser from individual transfer records under the topbar filters.";
+const SOURCE = "Counted on the server from the transfer records under the topbar filters.";
+
+type CountedGroup = { key: string; results: Record<string, number> };
+type Counts = { transfers: number; by_month: CountedGroup[]; by_fresh_or_frozen: CountedGroup[]; by_protocol: CountedGroup[]; by_grade: CountedGroup[];
+  by_sire: CountedGroup[]; second_checks: { first: string; second: string; transfers: number }[] };
+type LabCounts = { opu_sessions: number; ivf_batches: number; stages: StageCount[];
+  donors: { donor_id: number; tag: string; sessions: number; pooled: number; with_count: number; oocytes: number }[] };
+
+/** The counts behind a page: no record reaches the browser (DEC-146). */
+function useCounts() {
+  const { farm, dateFrom, dateTo } = useWorkspace();
+  return useApiQuery<Counts>(`analytics/groups:${farm ?? ""}:${dateFrom ?? ""}:${dateTo ?? ""}`, (signal) =>
+    api.get<Counts>("/analytics/groups", { params: { farm, date_from: dateFrom, date_to: dateTo }, signal }).then((r) => r.data), { staleMs: 60_000 });
+}
+
+/** Each recorded result as often as it was counted, for the tables and charts that read results. */
+const results = (g: CountedGroup) => Object.entries(g.results).flatMap(([result, n]) => Array<string | null>(n).fill(result || null));
+const groups = (list: CountedGroup[] | undefined): RateGroup[] => (list ?? []).map((g) => ({ key: g.key, label: g.key, results: results(g) }));
 
 function useScoped({ ignoreFarm = false }: { ignoreFarm?: boolean } = {}) {
   const { farm: selectedFarm, dateFrom, dateTo } = useWorkspace();
@@ -64,48 +85,45 @@ function groupBy(rows: ETTransferDetail[], key: (t: ETTransferDetail) => string 
 }
 
 export function TransferAnalyticsPage() {
-  const { rows, loading, error } = useScoped();
+  const q = useCounts();
+  const loading = q.loading && !q.data;
+  const months = (q.data?.by_month ?? []).flatMap((g) => results(g).map((r) => ({ et_date: `${g.key}-01`, pc1_result: r }))).filter((t) => /^\d{4}-\d{2}/.test(t.et_date));
   return (
     <div className="space-y-5">
       <PageHeader eyebrow="Analytics" title="Transfer analysis" description={SOURCE} scope={{ farm: true, dates: true }} />
-      <Panel title="Transfers per month">{loading ? <LoadingSkeleton rows={4} /> : <OutcomeByMonthChart transfers={rows} height={260} />}</Panel>
+      <Panel title="Transfers per month">{loading ? <LoadingSkeleton rows={4} /> : <OutcomeByMonthChart transfers={months} height={260} />}</Panel>
       <Panel title="Fresh or frozen">
-        <GroupRateTable caption="PC1 pregnancy rate by fresh or frozen" groupHeader="Embryo" groups={groupBy(rows, (t) => t.fresh_or_frozen)} loading={loading} error={error} exportName="ovulite-rate-fresh-frozen" />
+        <GroupRateTable caption="PC1 pregnancy rate by fresh or frozen" groupHeader="Embryo" groups={groups(q.data?.by_fresh_or_frozen)} loading={loading} error={q.error} exportName="ovulite-rate-fresh-frozen" />
       </Panel>
       <Panel title="Protocol">
-        <GroupRateTable caption="PC1 pregnancy rate by protocol" groupHeader="Protocol" groups={groupBy(rows, (t) => t.protocol_name)} loading={loading} error={error} exportName="ovulite-rate-protocol" />
+        <GroupRateTable caption="PC1 pregnancy rate by protocol" groupHeader="Protocol" groups={groups(q.data?.by_protocol)} loading={loading} error={q.error} exportName="ovulite-rate-protocol" />
       </Panel>
       <Panel title="Embryo grade">
-        <GroupRateTable caption="PC1 pregnancy rate by embryo grade" groupHeader="Grade" groups={groupBy(rows, (t) => (t.embryo_grade != null ? `Grade ${t.embryo_grade}` : null))} loading={loading} error={error} />
+        <GroupRateTable caption="PC1 pregnancy rate by embryo grade" groupHeader="Grade" groups={groups(q.data?.by_grade)} loading={loading} error={q.error} exportName="ovulite-rate-grade" />
       </Panel>
       <Panel title="Sire">
-        <GroupRateTable caption="PC1 pregnancy rate by sire" groupHeader="Sire" groups={groupBy(rows, (t) => t.sire_name)} loading={loading} error={error} exportName="ovulite-rate-sire" />
+        <GroupRateTable caption="PC1 pregnancy rate by sire" groupHeader="Sire" groups={groups(q.data?.by_sire)} loading={loading} error={q.error} exportName="ovulite-rate-sire" />
       </Panel>
     </div>
   );
 }
 
 export function PregnancyAnalyticsPage() {
-  const { rows, loading, error } = useScoped();
-  const pc2 = useMemo(() => {
-    const withPc2 = rows.filter((t) => t.pc2_result);
-    const cross = new Map<string, number>();
-    for (const t of withPc2) {
-      const k = `${readPregnancy(t.pc1_result).label}→${readPregnancy(t.pc2_result).label}`;
-      cross.set(k, (cross.get(k) ?? 0) + 1);
-    }
-    return { n: withPc2.length, rows: [...cross.entries()].map(([k, n]) => ({ k, pc1: k.split("→")[0], pc2: k.split("→")[1], n })) };
-  }, [rows]);
+  const q = useCounts();
+  const loading = q.loading && !q.data;
+  const all = (q.data?.by_month ?? []).flatMap(results);
+  const second = (q.data?.second_checks ?? []).map((r) => ({ k: `${r.first}→${r.second}`, pc1: readPregnancy(r.first || null).label, pc2: readPregnancy(r.second).label, n: r.transfers }));
+  const withSecond = second.reduce((n, r) => n + r.n, 0);
   return (
     <div className="space-y-5">
       <PageHeader eyebrow="Analytics" title="Pregnancy analysis" description={SOURCE} scope={{ farm: true, dates: true }} />
-      <Panel title="First check (PC1)">{loading ? <LoadingSkeleton rows={2} /> : <PregnancySummary results={rows.map((t) => t.pc1_result)} />}</Panel>
-      <Panel title="Second check (PC2) against PC1" description={`PC2 is recorded on ${pc2.n.toLocaleString("en-GB")} of ${rows.length.toLocaleString("en-GB")} transfers. Each row is how many moved from one first-check result to one second-check result. A positive first check is never rewritten by a later one.`}>
+      <Panel title="First check (PC1)">{loading ? <LoadingSkeleton rows={2} /> : <PregnancySummary results={all} />}</Panel>
+      <Panel title="Second check (PC2) against PC1" description={`PC2 is recorded on ${withSecond.toLocaleString("en-GB")} of ${(q.data?.transfers ?? 0).toLocaleString("en-GB")} transfers. Each row is how many transfers have that pair of results.`}>
         <DataTable
           caption="PC1 to PC2"
-          rows={loading ? undefined : pc2.rows}
+          rows={loading ? undefined : second}
           loading={loading}
-          error={error}
+          error={q.error}
           rowKey={(r) => r.k}
           searchable={false}
           initialSort={{ key: "n", dir: "desc" }}
@@ -119,7 +137,7 @@ export function PregnancyAnalyticsPage() {
       </Panel>
       <BandsPanel />
       <Panel title="By month of transfer">
-        <GroupRateTable caption="PC1 pregnancy rate by month" groupHeader="Month" groups={groupBy(rows, (t) => t.et_date?.slice(0, 7))} loading={loading} error={error} exportName="ovulite-rate-month" />
+        <GroupRateTable caption="PC1 pregnancy rate by month" groupHeader="Month" groups={groups(q.data?.by_month)} loading={loading} error={q.error} exportName="ovulite-rate-month" />
       </Panel>
     </div>
   );
@@ -146,7 +164,7 @@ export function TechnicianAnalyticsPage() {
       <PageHeader
         eyebrow="Analytics"
         title="Technicians"
-        description="Each technician beside what their own cases predict, never ranked. Seen by administrators and researchers only (SRS FR7.27)."
+        description="Each technician beside what their own cases predict, never ranked (SRS FR7.27). Outside the administrators, technicians are shown as codes."
         scope={{ farm: "The comparison uses every transfer with a result", dates: "The comparison uses every transfer with a result" }}
       />
       <TechnicianFairUse />
@@ -157,65 +175,46 @@ export function TechnicianAnalyticsPage() {
 }
 
 export function LabAnalyticsPage() {
+  const { user } = useAuth();
+  const records = getPermissions(user?.role).canViewRecords;
   const { dateFrom, dateTo } = useWorkspace();
-  const opuQ = useAllOpuSessions();
-  const ivfQ = useAllIvfBatches();
-  const opu = useMemo(() => (opuQ.data ?? []).filter((o) => inDateRange(o.opu_date, dateFrom, dateTo)), [opuQ.data, dateFrom, dateTo]);
-  const ivf = useMemo(() => (ivfQ.data ?? []).filter((b) => inDateRange(b.ivf_date ?? b.opu_date, dateFrom, dateTo)), [ivfQ.data, dateFrom, dateTo]);
-  const donors = useMemo(() => {
-    const m = new Map<number, { id: number; tag: string; sessions: number; pooled: number; withCount: number; oocytes: number }>();
-    for (const o of opu) {
-      // A pooled session counts whole for each of its donors, and is flagged (the owner's rule, DEC-94).
-      const owners = o.donors?.length ? o.donors : o.donor_id != null ? [{ donor_id: o.donor_id, tag_id: o.donor_tag }] : [];
-      for (const owner of owners) {
-        const d = m.get(owner.donor_id)
-          ?? { id: owner.donor_id, tag: owner.tag_id ?? `#${owner.donor_id}`, sessions: 0, pooled: 0, withCount: 0, oocytes: 0 };
-        d.sessions += 1;
-        if (o.pooled) d.pooled += 1;
-        if (o.oocytes_recovered != null) {
-          d.withCount += 1;
-          d.oocytes += o.oocytes_recovered;
-        }
-        m.set(owner.donor_id, d);
-      }
-    }
-    return [...m.values()];
-  }, [opu]);
-  const loading = (opuQ.loading && !opuQ.data) || (ivfQ.loading && !ivfQ.data);
-  const both = ivf.filter((b) => b.blastocysts != null && b.oocytes_used);
-  const yieldRate = both.length ? both.reduce((n, b) => n + (b.blastocysts ?? 0), 0) / both.reduce((n, b) => n + (b.oocytes_used ?? 0), 0) : null;
+  const q = useApiQuery<LabCounts>(`analytics/laboratory:${dateFrom ?? ""}:${dateTo ?? ""}`, (signal) =>
+    api.get<LabCounts>("/analytics/laboratory", { params: { date_from: dateFrom, date_to: dateTo }, signal }).then((r) => r.data), { staleMs: 60_000 });
+  const loading = q.loading && !q.data;
+  const blastocysts = q.data?.stages.find((s) => s.key === "blastocysts");
+  const yieldRate = blastocysts && blastocysts.denominator ? blastocysts.numerator / blastocysts.denominator : null;
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Analytics" title="Laboratory analysis" description="OPU sessions and IVF batches as recorded. Totals are batch-level; rates pool only the batches that recorded both counts." scope={{ farm: "Lab records carry no reliable farm; open a farm to see its sessions.", dates: true }} />
+      <PageHeader eyebrow="Analytics" title="Laboratory analysis" description="OPU sessions and IVF batches as recorded, counted on the server. Totals are batch-level; rates pool only the batches that recorded both counts." scope={{ farm: "IVF batches carry no farm", dates: true }} />
       <div className="grid gap-4 sm:grid-cols-3">
-        <MetricCard label="OPU sessions" value={loading ? undefined : opu.length} loading={loading} />
-        <MetricCard label="IVF batches" value={loading ? undefined : ivf.length} loading={loading} />
+        <MetricCard label="OPU sessions" value={loading ? undefined : q.data?.opu_sessions} loading={loading} />
+        <MetricCard label="IVF batches" value={loading ? undefined : q.data?.ivf_batches} loading={loading} />
         <MetricCard
           label="Embryo yield"
           value={loading ? undefined : yieldRate != null ? fmtFraction(yieldRate) : null}
           loading={loading}
-          detail={loading ? undefined : `Blastocysts ÷ oocytes used, over ${both.length} of ${ivf.length} batches recording both`}
+          detail={loading ? undefined : `Blastocysts ÷ oocytes used, over ${blastocysts?.rate_batches ?? 0} of ${q.data?.ivf_batches ?? 0} batches recording both`}
           definition="Blastocysts ÷ oocytes used, pooled over batches that recorded both counts."
         />
       </div>
-      <Panel title="Production stages">{loading ? <LoadingSkeleton rows={4} /> : <LabFunnel batches={ivf} />}</Panel>
-      <Panel title="Donor production" description="Oocytes per session averages only the sessions that recorded a count. A pooled session (two donors' oocytes collected together) counts whole for each of its donors: its totals are never split.">
+      <Panel title="Production stages">{loading ? <LoadingSkeleton rows={4} /> : <LabFunnelRows rows={q.data?.stages ?? []} batches={q.data?.ivf_batches ?? 0} />}</Panel>
+      <Panel title="Donor production" description="Oocytes per session averages only the sessions that recorded a count. A pooled session (two donors' oocytes collected together) counts whole for each of its donors and is named: its total is never split.">
         <DataTable
           caption="Donor production"
-          rows={loading ? undefined : donors}
+          rows={loading ? undefined : q.data?.donors}
           loading={loading}
-          error={opuQ.error}
-          rowKey={(d) => d.id}
-          rowHref={(d) => paths.donor(d.id)}
+          error={q.error}
+          rowKey={(d) => d.donor_id}
+          rowHref={records ? (d) => paths.donor(d.donor_id) : undefined}
           exportName="ovulite-donor-production"
           initialSort={{ key: "sessions", dir: "desc" }}
           emptyTitle="No OPU sessions in range"
           columns={[
-            { key: "donor", header: "Donor", value: (d) => d.tag, cell: (d) => <EntityLink mono to={paths.donor(d.id)}>{d.tag}</EntityLink> },
+            { key: "donor", header: "Donor", value: (d) => d.tag, cell: (d) => (records ? <EntityLink mono to={paths.donor(d.donor_id)}>{d.tag}</EntityLink> : <span className="font-mono">{d.tag}</span>) },
             { key: "sessions", header: "Sessions", align: "right", value: (d) => d.sessions, cell: (d) => (d.pooled ? `${d.sessions} (${d.pooled} pooled)` : d.sessions) },
-            { key: "oocytes", header: "Oocytes recovered", align: "right", value: (d) => (d.withCount ? d.oocytes : null) },
-            { key: "mean", header: "Per session", align: "right", value: (d) => (d.withCount ? d.oocytes / d.withCount : null), cell: (d) => (d.withCount ? `${fmtNumber(d.oocytes / d.withCount, 1)} (${d.withCount} counted)` : null) },
+            { key: "oocytes", header: "Oocytes recovered", align: "right", value: (d) => (d.with_count ? d.oocytes : null) },
+            { key: "mean", header: "Per session", align: "right", value: (d) => (d.with_count ? d.oocytes / d.with_count : null), cell: (d) => (d.with_count ? `${fmtNumber(d.oocytes / d.with_count, 1)} (${d.with_count} counted)` : null) },
           ]}
         />
       </Panel>

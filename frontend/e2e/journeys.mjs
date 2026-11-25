@@ -45,7 +45,12 @@ const adminToken = await login("admin", ADMIN_PASSWORD);
 if (!adminToken) throw new Error(`Could not sign in as admin at ${API}. Is the backend running on the QA copy?`);
 const admin = { Authorization: `Bearer ${adminToken}`, "Content-Type": "application/json" };
 const api = async (method, path, body, headers = admin) => {
-  const response = await fetch(`${API}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  let response = await fetch(`${API}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  // The idle-session steps shorten a session to 7 minutes, less than the whole run takes: the administrator signs in again.
+  if (response.status === 401 && headers === admin) {
+    admin.Authorization = `Bearer ${await login("admin", ADMIN_PASSWORD)}`;
+    response = await fetch(`${API}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  }
   const text = await response.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
@@ -216,7 +221,7 @@ check("the home is today in the laboratory, with the lab's own menu and nothing 
 // Quality control (SRS FR7.27, Phase 7f): an embryologist reads it, without the comparison of people.
 await open("/quality", /QC Alerts/);
 check("reads quality control without any comparison of people (FR7.27, FR8.4)",
-  await waitText(/Operators are compared for administrators and researchers only/, 15000)
+  await waitText(/Operators are compared for administrators only/, 15000)
   && !(await evaluate("!!document.querySelector('[data-technicians]')")));
 // The embryo grader, option A (SRS FR6.4, FR6.5, FR6.10; DEC-107 step 14): poor or usable, with its own recorded test.
 const GRADE_IMAGE = join(import.meta.dirname, "..", "..", "docs", "Blastocystimages", "Blastocyst images", "blq3.jpg");
@@ -1084,11 +1089,12 @@ check("the home is the programme today, and the menu holds every team's work and
   adminMenu.join(" | "));
 await waitText(/PC1 pregnancy rate/i, 20000);
 await until(async () => /with a result|No data for this selection/.test(await text()), 20000);
-await waitText(/Incomplete: some transfers from the last 60 days/, 20000);
 const dashboard = await text();
 check("the pregnancy rate shows its sample, never a bare figure (FR7.7)", /with a result/.test(dashboard));
-check("the trends key their incomplete periods (FR7.22)", /Incomplete: some transfers from the last 60 days/.test(dashboard));
-check("the gallery shows 'No result yet' apart from 'Not pregnant' (FR7.22)", /No result yet/.test(dashboard) && !/Not pregnant \/ no result yet/.test(dashboard));
+check("the dashboard is the day's work and the counts: no chart gallery, and no model figure (DEC-146)",
+  !(await evaluate("!!document.querySelector('[data-analysis-view]')")) && !/Model Discrimination|vs chance/i.test(dashboard));
+check("the home counts the viewers' messages and the menu opens them (FR1.25, CI-9)",
+  (await homeCard("messages_waiting")) !== "" && adminMenu.includes("Messages"), await homeCard("messages_waiting"));
 // Migration 022: most calvings are never recorded, so the funnel's live births say how many outcomes are recorded.
 check("the funnel says live births are recorded outcomes only, with no percentage (FR4.9)",
   await waitText(/Recorded outcomes only: \d+ of \d+ pregnancies/, 15000));
@@ -1102,6 +1108,13 @@ check("the case history runs from the OPU, linked to its session, to the undated
     && (await evaluate(`!!document.querySelector('[aria-label="Case history"] a[href^="/opu/"]')`)) === true,
   adminHistory.join(" | "));
 await shot("6_admin_dashboard");
+await open("/analytics/charts", /Programme charts/);
+await waitText(/Incomplete: some transfers from the last 60 days/, 20000);
+await until(async () => /No result yet/.test(await text()), 20000);
+const charts = await text();
+check("the trends key their incomplete periods (FR7.22)", /Incomplete: some transfers from the last 60 days/.test(charts));
+check("the gallery shows 'No result yet' apart from 'Not pregnant' (FR7.22)", /No result yet/.test(charts) && !/Not pregnant \/ no result yet/.test(charts));
+await shot("6b_admin_charts");
 await open("/analytics", /Transfer Funnel[\s\S]*Pregnant/);
 const analytics = await text();
 const shares = [...analytics.matchAll(/([\d.]+)% of previous stage/g)].map((m) => Number(m[1]));
@@ -1472,9 +1485,27 @@ const rateCard = await homeCard("pregnancy_first_check");
 check("the home gives the first-check rate with its counts and 95% interval, as the server computed it (FR7.11, FR7.7)",
   rateCard.includes(`${(100 * firstCheck?.numerator / firstCheck?.denominator).toFixed(1)}%`)
   && rateCard.includes(`${firstCheck?.numerator} of ${firstCheck?.denominator}; 95% interval`), rateCard);
-check("the menu reads records and offers no writing screen (FR1.17)",
-  ["Comparisons", "Model performance", "Exports"].every((l) => researchMenu.includes(l))
-  && !researchMenu.some((l) => /Imports|Review flags|Users|Synchronization/.test(l)), researchMenu.join(" | "));
+check("the menu holds analyses only: no record, no estimate, no client and no writing screen (FR1.17, DEC-146)",
+  ["Comparisons", "Model performance", "Files without names"].every((l) => researchMenu.includes(l))
+  && !researchMenu.some((l) => /Imports|Review flags|Users|Synchronization|transfers|Animals|Embryos|IVF|Insemination|estimate|Client|Farms|Data issues/i.test(l)), researchMenu.join(" | "));
+check("the researcher's dashboard is the programme's charts, with no farm filter (FR7.11, DEC-146)",
+  await until(async () => await evaluate("!!document.querySelector('[data-analysis-view]')"), 10000)
+  && !(await evaluate(`[...document.querySelectorAll('header select, header label')].some((e) => /All farms/.test(e.textContent))`)));
+const deniedTo = [];
+for (const route of ["/transfers", "/animals", "/recipients", "/embryos", "/orders", "/clients", "/pregnancy", "/insemination", "/ai/pregnancy-prediction", "/quality/issues", "/messages", "/pregnancy/results"]) {
+  await open(route, /does not have access|do not have access|don't have access/i);
+  if (!/(does not|do not|don't) have access/i.test(await text())) deniedTo.push(route);
+}
+check("a record, an estimate or a client opened by its address is refused (FR1.4, FR1.17, DEC-146)", deniedTo.length === 0, deniedTo.join(", "));
+const researchToken = (await (await fetch(`${API}/auth/login`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  body: new URLSearchParams({ username: "qa_research", password: PASSWORD }) })).json()).access_token;
+const closed = [];
+for (const path of ["/transfers/", "/recipients/", "/embryos/", "/clients/", "/orders/", "/predict/history", "/technicians/", "/qc/anomalies"]) {
+  const status = (await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${researchToken}` } })).status;
+  if (status !== 403) closed.push(`${path} ${status}`);
+}
+check("the server refuses the researcher the same records (FR1.4, SEC-17)", closed.length === 0, closed.join(", "));
+refused.length = 0;
 // The literature assistant (SRS FR9.10, FR9.13, FR9.14; DEC-107 step 13). The QA app runs without the local model, so
 // it shows passages; the demo stack's model was checked live (docs/STATUS.md).
 const askLiterature = async (question, watchProgress = false) => {
@@ -1536,6 +1567,8 @@ check("reads the analytics", /Transfer Funnel/.test(await text()));
 // Phase 7e (SRS FR7.13, FR7.14, FR7.25, FR7.27; DEC-143): comparisons that say what they cannot support.
 const partText = (name) => evaluate(`document.querySelector('[data-${name}]')?.innerText ?? ''`);
 await open("/analytics/technicians", /Technicians/);
+check("the researcher sees technicians as codes, never by name (DEC-146)",
+  await until(async () => /ST-[0-9a-f]{10}/.test(await partText("technicians")), 20000), (await partText("technicians")).slice(0, 200));
 check("technicians stand beside what their own cases predict, never ranked, and the few-results ones are not shown (FR7.27)",
   await until(async () => /not shown/i.test(await partText("technicians")) && /(No clear difference|Worth reviewing)/i.test(await partText("technicians")), 20000)
     && !/assistant/i.test(await partText("technicians")), (await partText("technicians")).slice(0, 200));
@@ -1550,21 +1583,15 @@ await open("/analytics/pregnancy", /by CL size/);
 check("the CL-size bands are shown with intervals, and no empty P4 chart (FR7.13)",
   await until(async () => /13 to 16 mm/.test(await partText("bands")) && /No progesterone \(P4\) value is recorded/.test(await partText("bands")), 20000),
   (await partText("bands")).slice(0, 160));
-await open("/quality/issues", /How much is missing/i);
-check("what is missing is counted over time, by farm and by technician (FR7.25)",
-  await until(async () => /DayZee Farms/.test(await partText("completeness")) && /2025-\d\d/.test(await partText("completeness")), 20000),
+await open("/analytics/research", /How much is missing/i);
+check("what is missing is counted over time, by farm and by technician, as codes for a researcher (FR7.25, DEC-146)",
+  await until(async () => /FA-[0-9a-f]{10}/.test(await partText("completeness")) && /2025-\d\d/.test(await partText("completeness"))
+    && !/DayZee Farms/.test(await partText("completeness")), 20000),
   (await partText("completeness")).slice(0, 160));
 await open("/analytics/lab", /Donor production/);
 check("donor production counts a pooled session for each donor and says so (FR3.9, DEC-94)",
   await waitText(/\d+ \(\d+ pooled\)/, 15000));
-await open(`/transfers/${saved?.transfer_id}`, new RegExp(`ET ${etNumber}`));
-const researcherView = await text();
-check("reads the transfer but is offered no edit and no estimate (reads all, changes none)",
-  new RegExp(`ET ${etNumber}`).test(researcherView) && !/Estimate pregnancy chance/.test(researcherView) && !/\bEdit\b/.test(researcherView));
 // CL to 0.01 mm (SRS DR-1, migration 020): the workbook recorded 10.25 mm for ET 150, which the database stored as 10.3.
-const et150 = (await api("GET", "/transfers/?et_number=150")).data?.items?.[0];
-await open(`/transfers/${et150?.transfer_id}`, /ET 150/);
-check("reads ET 150's CL size to 0.01 mm, as recorded (DR-1)", await waitText(/CL[\s\S]{0,40}10\.25 mm/, 15000), et150?.transfer_id);
 check("no request was refused", refused.length === 0, refused.join(", "));
 
 // ── 5. The viewer ─────────────────────────────────────────────────────────
@@ -1607,22 +1634,57 @@ const myRequest = `[...document.querySelectorAll('[aria-label="Your requests"] l
 check("sends a consultation request and sees it open (FR1.25)", await waitText(/Request sent/, 10000)
   && await until(async () => /^Open/.test(await evaluate(myRequest)), 10000), await evaluate(myRequest));
 await shot("8_viewer");
-// The administrator, on Administration › Users & Roles › Consultations: who asked, then Mark handled.
+// The administrator: the message is on the home and the bell, and Messages opens it (owner, 25 November, DEC-146).
 await signIn("admin", ADMIN_PASSWORD);
-await open("/settings/users", /Consultations/);
-await evaluate(`[...document.querySelectorAll('[role="tab"]')].find((t) => /Consultations/.test(t.textContent))?.click(); true`);
+await open("/dashboard", /The programme today/);
+check("a viewer's message reaches the administrator's home (FR1.25, CI-9)",
+  await until(async () => /Needs attention/.test(await homeCard("messages_waiting")), 15000), await homeCard("messages_waiting"));
+await evaluate(`[...document.querySelectorAll('button[aria-label^="Alerts"]')][0]?.click(); true`);
+check("and the bell names it, with a link that opens Messages (CI-9)",
+  await until(async () => /message[s]? from viewers/.test(await text()), 10000)
+  && await evaluate(`[...document.querySelectorAll('header a')].some((a) => a.getAttribute('href') === '/messages')`));
+await open("/messages", /Messages/);
+const at150 = (await api("GET", "/transfers/?et_number=150")).data?.items?.[0];
 const adminCard = `[...document.querySelectorAll('[aria-label="Consultation requests"] > div')].find((d) => d.textContent.includes(${JSON.stringify(CONSULT)}))`;
 const seenByAdmin = await until(async () => await evaluate(`!!${adminCard}`), 10000);
 const adminText = await evaluate(`${adminCard}?.textContent ?? ''`);
 await evaluate(`[...(${adminCard}?.querySelectorAll('button') ?? [])].find((b) => /Mark handled/.test(b.textContent))?.click(); true`);
 const markedHandled = await until(async () => /Reopen/.test(await evaluate(`${adminCard}?.textContent ?? ''`)), 10000);
 await shot("8_admin_consultations");
+await open(`/transfers/${at150?.transfer_id}`, /ET 150/);
+check("ET 150's CL size is read to 0.01 mm, as recorded (DR-1)", await waitText(/CL[\s\S]{0,40}10\.25 mm/, 15000), at150?.transfer_id);
 await signIn("qa_viewer", PASSWORD);
 await open("/welcome", /Request a consultation/);
-check("an administrator sees who asked on the Consultations tab and marks it handled; the viewer sees Handled",
+check("an administrator sees who asked and marks it handled; the viewer sees Handled",
   seenByAdmin && /QA Viewer/.test(adminText) && /qa_viewer@ovulite-qa\.org/.test(adminText) && markedHandled
   && await until(async () => /^Handled/.test(await evaluate(myRequest)), 10000),
   adminText.slice(0, 200));
+
+// ── 5a0. Entering results (owner, 25 November, DEC-146) ──
+journey = "Entering results";
+refused.length = 0;
+await signIn("qa_vet", PASSWORD);
+await open("/pregnancy/results", /Enter results/);
+await until(async () => await evaluate("!!document.querySelector('[data-result-row]')"), 20000);
+const resultRow = () => evaluate(`(() => { const r = document.querySelector('[data-result-row]'); return r ? { et: r.dataset.resultRow, pc1: r.querySelector('[data-pc1]').innerText, pc2: r.querySelector('[data-pc2]').innerText } : null; })()`);
+const firstRow = await resultRow();
+check("each transfer is listed with its checks as recorded, and nothing is chosen in advance (FR4.13)",
+  /Open \(not pregnant\)/.test(firstRow?.pc1 ?? "") && (await evaluate(`[...document.querySelectorAll('[data-result-row] select')].every((s) => s.value === '')`)), JSON.stringify(firstRow));
+await evaluate(`(() => { const s = document.querySelector('[data-result-row] select'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(s, 'Recheck'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+await setValue("document.querySelector('[data-results-form] input[maxlength=\"500\"]')", "Journey: checked again");
+await evaluate(`document.querySelector('[data-results-form] input[maxlength="500"]').focus(); true`);
+await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+check("Enter saves, with no mouse, and says the old value is kept (FR2.46)",
+  await until(async () => /1 transfer saved/.test(await evaluate(`document.querySelector('[data-results-saved]')?.innerText ?? ''`)), 15000), (await text()).slice(0, 200));
+const changedCase = (await api("GET", `/transfers/?et_number=${firstRow?.et}`)).data?.items?.[0];
+const keptOf = (await api("GET", `/corrections/?transfer_id=${changedCase?.transfer_id}`)).data;
+check("the case holds the new result and the correction keeps the old one with the reason (FR2.46)",
+  changedCase?.pc1_result === "Recheck" && JSON.stringify(keptOf).includes("Journey: checked again") && JSON.stringify(keptOf).includes('"Open"'), JSON.stringify(keptOf).slice(0, 200));
+await shot("8b_enter_results");
+await sleep(11000);  // the client replays a same write within 10 s (REL-9)
+await api("POST", "/vet/results", { reason: "Journey: put back", changes: [{ transfer_id: changedCase?.transfer_id, pc1_result: "Open" }] });
+check("no request was refused", refused.length === 0, refused.join(", "));
 
 // ── 5a. Accounts and data entry (Phase 4a: SRS FR1.11, FR1.18, FR2.1, FR2.7, FR2.8, FR2.12) ──
 journey = "Accounts and data entry";
@@ -1747,7 +1809,7 @@ const protocolP4 = ((await api("GET", "/protocols/?page_size=100")).data?.items 
 const caseP4 = await api("POST", "/transfers/", { et_number: etP4, et_date: iso(-45), recipient_id: cowP4.data?.recipient_id,
   farm_location: farmP4, client_id: clientP4.data?.client_id, protocol_id: protocolP4?.protocol_id });
 const renamedCow = await api("PUT", `/recipients/${cowP4.data?.recipient_id}`, { tag_id: newTag });
-await signIn("qa_research", PASSWORD);
+await signIn("qa_vet", PASSWORD);
 await open("/transfers", /Embryo Transfers/);
 const rowsShown = () => evaluate("[...document.querySelectorAll('tbody tr')].map(r => r.innerText.replace(/\\s+/g, ' '))");
 const findCase = async (term) => {
@@ -1759,7 +1821,7 @@ const findCase = async (term) => {
   return { found: await evaluate("document.querySelector('[data-case-found]')?.innerText ?? ''"), rows: await rowsShown() };
 };
 const byOldTag = await findCase(oldTag.toLowerCase());
-check("the researcher finds the case by the recipient's earlier tag on the case list (FR2.7)",
+check("a case is found by the recipient's earlier tag on the case list (FR2.7)",
   caseP4.status === 201 && renamedCow.status === 200 && /^1 case matches/.test(byOldTag.found)
   && byOldTag.rows.length === 1 && byOldTag.rows[0].includes(String(etP4)) && byOldTag.rows[0].includes(newTag),
   `${caseP4.status} ${renamedCow.status} | ${byOldTag.found} | ${byOldTag.rows.join(" / ").slice(0, 200)}`);

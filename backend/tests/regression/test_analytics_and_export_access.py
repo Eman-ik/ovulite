@@ -31,10 +31,13 @@ def test_analytics_are_for_admins_and_researchers(client, role_headers, role, pa
 
 
 @pytest.mark.parametrize("role", ROLES)
-@pytest.mark.parametrize("path", ["/reports/datasets", "/reports/export/transfers"])
-def test_exports_are_for_everyone_but_viewers(client, role_headers, role, path):
-    status = client.get(path, headers=role_headers[role]).status_code
-    assert status == (200 if role in EXPORT else 403), (role, path, status)
+def test_exports_are_for_everyone_but_viewers(client, role_headers, role):
+    assert client.get("/reports/datasets", headers=role_headers[role]).status_code == (200 if role in EXPORT else 403)
+    # A record with names is not the researcher's (DEC-146); their file has codes instead.
+    records = client.get("/reports/export/transfers", headers=role_headers[role]).status_code
+    assert records == (200 if role in EXPORT - {"researcher"} else 403), (role, records)
+    coded = client.get("/reports/export/coded-transfers", headers=role_headers[role]).status_code
+    assert coded == (200 if role in ANALYTICS else 403), (role, coded)
 
 
 @pytest.mark.parametrize("role", ["admin", "organization_admin"])

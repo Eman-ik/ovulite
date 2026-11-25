@@ -62,6 +62,10 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
   - `admin` and `organization_admin` are the same role (`ADMIN_ROLES` in `app/auth/dependencies.py`).
   - Analytics (`/analytics/*`) and research views (`/research/*`) are for admins and researchers; exports (`/reports/*`)
     for every role but viewer (`ANALYTICS_ROLES`, `EXPORT_ROLES`), matching `frontend/src/lib/roleRoutes.ts`.
+  - **The researcher reads analyses and no record (DEC-146).** `RECORD_ROLES` guards every record router in
+    `app/main.py`; `names_hidden(user)` turns staff and farm names into codes (`comparisons.coded()`), refuses farm and staff
+    filters, and their files are `coded-transfers` and `analytics` only. On screen: `canViewRecords`. The analysis pages read
+    counts (`GET /analytics/groups`, `/analytics/laboratory`, `app/services/analysis_groups.py`), never lists of records.
   - PLAN 2.1 (DEC-85): viewers reach no staff endpoint (only `/auth/me`, `/auth/logout`, `/organizations/me`) and
     land on `/welcome`; veterinarians do no lab work (OPU, IVF, lab, QC, grading runs; they still read embryos to choose
     one). Routers are guarded by group in `app/main.py` (`STAFF_ROLES`, `LAB_READ_ROLES`, `ANALYTICS_ROLES`).
@@ -113,12 +117,12 @@ entry to `.claude/launch.json` and use the preview tooling.
   `app/services/qc_data.py` and `lab_qc.observations()`; settings in `ml/qc/config.py` (`load_settings()` reads the
   deployment's). A run under 12 operator months stops (`.devdb` has 11): show no figure then, never 0
   (`qc_alerts.stopped_reason()`). A finding's fingerprint is subject|id|measure|month, with the technician's id. Alerts
-  about people go through `qc_alerts.visible()` (administrators and researchers). Runs: `keep_run()`, `qc_runs`.
+  about people go through `qc_alerts.visible()` (administrators; the researcher reads no quality control). Runs: `keep_run()`, `qc_runs`.
   One history: `app/services/one_history.py`; group by `operators()` and `media()`, never by a stored name.
 - **Phase 7e (migration 052, DEC-143).** Comparisons are `app/services/comparisons.py` (`cases()` counts first checks as
   `outcome_counts.first_check` does): a step the records cannot support gives its reason, never a number. Technicians
-  are compared there only, never under `TECHNICIAN_MIN_RESULTS`, for administrators and researchers; filtering a
-  dashboard by a person is 403 for the rest. Never call a technician better or worse ("worth reviewing"). Public
+  are compared there only, never under `TECHNICIAN_MIN_RESULTS`, for administrators, and for researchers as codes; filtering
+  a dashboard by a person is 403 for everyone but administrators. Never call a technician better or worse ("worth reviewing"). Public
   page visits: `usePublicVisit()` sends no token, cookie or key; `public_page_visits` is a day, a page and a count.
 - **Phase 7d (migration 051, DEC-141).** Reports are `app/services/report_datasets.py` (`DATASETS` with roles and
   filters, `TEMPLATES`, `history()` from the audit trail, `research_rows()`): a new report names its roles there.
@@ -299,7 +303,9 @@ entry to `.claude/launch.json` and use the preview tooling.
 - **The demo (DEC-106, DEC-107).** Work follows the critical path in PLAN §3, one tested commit per item. The
   demo runs in Docker (`scripts/demo.ps1`, `docker-compose.demo.yml`), production mode, its own volumes; its
   secrets are in the git-ignored `.env.demo`. Stop the development servers before `start` or `up` (ports 8000, 5174).
-  The demo is on release 0.11.0 since 24 November (DEC-133, DEC-142; clean backup `backups\demo\2026-11-24_205703`):
+  Since 25 November the demo runs the code of that day over its own database plus sample records (DEC-147: ET 2001 and
+  above; backup `backups\demo\2026-11-25_035627`; the database before it is `ovulite_before_2026_11_25` in the same server and
+  `backups\demo\2026-11-25_031218`); its models are `backups/demo/ml-2026-11-25` (`DEMO_ML_DIR`). Never train on it:
   `scripts\demo.ps1 start` starts its containers as built; `up` and `reset` build from the code checked out and
   migrate the demo database, so they refuse without `-Build`.
   Pin a new Python package in `backend/requirements-demo.txt` too, or the demo image will not have it.
@@ -577,7 +583,10 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
   text. Never Cartilage `#757F99` as text. Never light text on Lymphatic or Neutrophils.
 - **Status colours keep their meaning** and are not part of the palette: danger `#9d3730`, warning
   `#7a5a12`, info `#35748a`. Do not recolour them to match the theme.
-- **Dashboard chart gallery:** `components/dashboard/ChartGallery.tsx` shows ten programme charts. Each has its
+- **Entering results (DEC-146).** `/pregnancy/results` and `app/services/result_entry.py`: both checks of every transfer, changes
+  saved as corrections with one reason; each refusal comes before anything is set. `sync_first_check()` is in `pregnancy_course.py`.
+- **Dashboard chart gallery:** it and the trends are `components/dashboard/AnalysisView.tsx`: the researcher's dashboard and
+  Analytics › Charts, not the administrator's dashboard (DEC-146). No dashboard shows the model's test. `components/dashboard/ChartGallery.tsx` shows ten programme charts. Each has its
   own controls (View, Measure, Period, Min transfers) and a "What it shows" takeaway computed from the rows it
   draws. Data comes from `GET /dashboard/charts` (`backend/app/api/dashboard.py`), computed from transfer records
   under the dashboard filters; with no date range it covers the whole programme. The `/analytics/*` endpoints are
@@ -652,7 +661,7 @@ separate piece of code. Login and signup use the shared `components/backdrop/Sil
 - **Frontend revamp** (DEC-82, DEC-83): **every role gets its own screens**, never one layout for all.
   `docs/FRONTEND_SPEC.md` §2 has the roles as the owner described them: the administrator sees everything and can view
   the app as any role; the embryologist is the central role (lab, grading, pregnancy estimate); the veterinarian has
-  everything about transfers and **no lab work**; the researcher reads all records and changes none. The owner's earlier
+  everything about transfers and **no lab work**; the researcher reads analyses and no record (DEC-146). The owner's earlier
   reference images are withdrawn. No frontend work until the owner restarts it; then each role's home is prototyped in
   the real app and approved before the rest. The rules above (blue-grey palette, landing page character) describe
   today's code and change at PLAN 4.1.

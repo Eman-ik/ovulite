@@ -37,7 +37,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.services.pregnancy_results import normalize_pregnancy_result as _clean_pregnancy_result
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, names_hidden
 from app.database import get_db
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
@@ -539,10 +539,16 @@ def outcome_factors(
 # Dimensions worth decomposing over: each is recorded per transfer and could
 # plausibly shift in composition between periods. Ordered most to least likely
 # to be the operational lever.
-def _shown_technician(t: ETTransfer, shown: set) -> str | None:
+def _shown_technician(t: ETTransfer, shown: set, codes: bool) -> str | None:
     if t.technician is None:
         return None
-    return t.technician.name if t.technician.name in shown else "Technicians with fewer than 20 results"
+    return (comparisons.coded("staff", t.technician.name, codes) if t.technician.name in shown
+            else "Technicians with fewer than 20 results")
+
+
+def _cases(db: Session, user: User) -> list:
+    """The comparisons' cases, with codes for staff where the reader gets no names (DEC-146)."""
+    return comparisons.cases(db, user.organization_id, names_hidden(user))
 
 
 ATTRIBUTION_DIMENSIONS = [
@@ -572,6 +578,7 @@ def change_attribution(
     # FR7.27: a technician with too few results is not named here either.
     counts = Counter(t.technician.name for t in transfers if t.technician)
     shown = {name for name, n in counts.items() if n >= comparisons.TECHNICIAN_MIN_RESULTS}
+    codes = names_hidden(current_user)
 
     observations = [
         Observation(
@@ -579,8 +586,8 @@ def change_attribution(
             success=_is_pregnant(t),
             groups={
                 "protocol": t.protocol.name if t.protocol else None,
-                "farm": t.farm_location,
-                "technician": _shown_technician(t, shown),
+                "farm": comparisons.coded("farm", t.farm_location, codes),
+                "technician": _shown_technician(t, shown, codes),
                 "donor_breed": t.embryo.donor.breed if t.embryo and t.embryo.donor else None,
                 "fresh_or_frozen": t.embryo.fresh_or_frozen if t.embryo else None,
                 "embryo_stage": (
@@ -636,13 +643,13 @@ def protocol_ladder(db: Session = Depends(get_db), current_user: User = Depends(
 def technician_comparison(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
     """SRS FR7.27 (administrators and researchers, as the whole router is): each technician's results beside what their
     own cases predict; none under the minimum is shown."""
-    return comparisons.technicians(comparisons.cases(db, current_user.organization_id))
+    return comparisons.technicians(_cases(db, current_user))
 
 
 @router.get("/technician-protocol")
 def technician_protocol(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
     """SRS FR7.15: the interaction of technician and protocol, where enough cases allow it."""
-    return comparisons.interaction(comparisons.cases(db, current_user.organization_id))
+    return comparisons.interaction(_cases(db, current_user))
 
 
 @router.get("/bands")
@@ -657,7 +664,7 @@ def success_trends(db: Session = Depends(get_db), current_user: User = Depends(g
     """SRS FR7.17: success by operator over quarters (FR7.27's minimum), and blastocysts by IVF batch."""
     org = current_user.organization_id
     batches = db.query(IVFBatch).filter(IVFBatch.organization_id == org).all()
-    return {"operators": comparisons.operator_trend(comparisons.cases(db, org)),
+    return {"operators": comparisons.operator_trend(_cases(db, current_user)),
             "batches": comparisons.batch_trend(batches),
             "embryologists": {"available": False, "reason": "Cannot be shown: "
                               f"{sum(1 for b in batches if b.embryologist_id is not None)} of {len(batches)} IVF batches "
@@ -667,4 +674,4 @@ def success_trends(db: Session = Depends(get_db), current_user: User = Depends(g
 @router.get("/completeness")
 def data_completeness(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
     """SRS FR7.25: how much of each important field is missing, over time, by technician and by farm."""
-    return comparisons.completeness(db, current_user.organization_id)
+    return comparisons.completeness(db, current_user.organization_id, names_hidden(current_user))

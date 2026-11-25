@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session, joinedload
 
+from app.services.pregnancy_course import sync_first_check as _sync_pc1  # the rule, shared with the results form
 from app.services.recipient_availability import recipient_availability
 from app.auth.dependencies import ADMIN_ROLES, ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
@@ -224,34 +225,6 @@ def _calving_gestation(transfer: ETTransfer, calving_date, gestation_days):
         raise HTTPException(422, f"A calving {days} days after the transfer is outside 150-330 days of gestation; "
                                  "if the pregnancy ended early, record a check of 'Lost' instead")
     return days
-
-
-def _sync_pc1(db: Session, transfer: ETTransfer) -> None:
-    """Mirror the earliest check onto the legacy pc1 columns.
-
-    Called after every write. Keeps the denormalised view consistent without
-    making callers of those columns aware the new table exists.
-    """
-    earliest = (
-        db.query(PregnancyCheck)
-        .filter(PregnancyCheck.transfer_id == transfer.transfer_id)
-        .order_by(PregnancyCheck.check_date)
-        .first()
-    )
-    if earliest is None:
-        # Deliberately leaves pc1_* alone rather than nulling it. Migration
-        # 013 could only backfill transfers that had a pc1_*date*, and 180 of
-        # this dataset's rows carry a pc1_result with no date — so "no checks"
-        # does not imply "no diagnosis was ever recorded". Clearing the column
-        # here would destroy those results the first time someone added and
-        # then removed a check.
-        return
-
-    transfer.pc1_date = earliest.check_date
-    # "Lost" has no legacy equivalent; the earliest check is never a loss in
-    # practice, but map it to Open rather than writing a value the legacy
-    # readers' normaliser would silently drop.
-    transfer.pc1_result = "Open" if earliest.result == "Lost" else earliest.result
 
 
 # ── Recipient evaluations ────────────────────────────────

@@ -49,9 +49,9 @@ export const useAllTransfers = () =>
     },
     { staleMs: LIST_STALE }
   );
-export const useAllDonors = () => useList<Donor>("list:donors", "/donors/");
-export const useAllClients = () => useList<Client>("list:clients", "/clients/");
-export const useAllSires = () => useList<Sire>("list:sires", "/sires/");
+export const useAllDonors = (enabled = true) => useList<Donor>(enabled ? "list:donors" : null, "/donors/");
+export const useAllClients = (enabled = true) => useList<Client>(enabled ? "list:clients" : null, "/clients/");
+export const useAllSires = (enabled = true) => useList<Sire>(enabled ? "list:sires" : null, "/sires/");
 export const useAllRecipients = () => useList<Recipient>("list:recipients", "/recipients/");
 export const useAllEmbryos = () => useList<Embryo>("list:embryos", "/embryos/");
 /**
@@ -60,7 +60,7 @@ export const useAllEmbryos = () => useList<Embryo>("list:embryos", "/embryos/");
  */
 export const useAllOpuSessions = (enabled = true) => useList<OPUSession>(enabled ? "list:opu" : null, "/opu-sessions/");
 export const useAllIvfBatches = (enabled = true) => useList<IVFBatch>(enabled ? "list:ivf" : null, "/ivf-batches/");
-export const useAllTechnicians = () => useList<Technician>("list:technicians", "/technicians/");
+export const useAllTechnicians = (enabled = true) => useList<Technician>(enabled ? "list:technicians" : null, "/technicians/");
 export const useAllProtocols = () => useList<Protocol>("list:protocols", "/protocols/");
 /** Every registered site, deactivated ones included, so old records still resolve their site. */
 export const useAllSites = () => useList<Laboratory>("list:sites", "/laboratories/", { include_inactive: true });

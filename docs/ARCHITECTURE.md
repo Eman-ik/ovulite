@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.43, 24 November 2026 |
+| **Version** | 1.44, 25 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -108,7 +108,7 @@ The report had five outside parties. The SRS has six roles; the owner described 
 | **Administrator** | Accounts, approvals, imports, reference data, quality-control runs | Everything any role sees, import reports, alerts, audit history, exports |
 | **Embryologist** | OPU, maturation, fertilization, culture and freezing records; embryo images; requests for a pregnancy estimate | Lab records and their status, embryo grades, pregnancy estimates, quality-control summaries |
 | **Veterinarian** | Synchronization, recipient assessments, transfers, pregnancy checks, losses, calvings | Transfer and pregnancy records and reports, pregnancy estimates, worklists |
-| **Researcher** | Questions and filters | Read access to the project's records, analytics, exports for analysis, literature passages |
+| **Researcher** | Questions and filters | Totals, comparisons and charts counted on the server (`app/services/analysis_groups.py`), the model's test, files with codes instead of names, literature passages; no record (DEC-146) |
 | **Viewer** (outside, approved) | Filters | Limited totals only (FR7.31, `/viewer/results`, since 17 November). Since PLAN 2.1 every staff endpoint and screen refuses them (SEC-17) |
 | **Public** (no account) | Page visits | The public results page (FR7.30, `/results`, since 17 November) |
 

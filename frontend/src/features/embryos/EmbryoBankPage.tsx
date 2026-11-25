@@ -26,7 +26,7 @@ import { BankStock } from "./BankStock";
  * it was frozen, whose it is and until when it is kept. The server holds every rule (`app/services/embryo_bank.py`):
  * a place is set only by placing or moving the embryo, one embryo per straw; an embryo leaves the bank only by its
  * thaw, recorded on the transfer form; a client's embryo keeps its order line and storage end date; nothing is
- * discarded automatically (BR3.21). The laboratory writes; administrators and researchers read with it.
+ * discarded automatically (BR3.21). The laboratory writes; administrators read with it.
  */
 
 interface Place {

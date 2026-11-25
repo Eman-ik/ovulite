@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.18 |
+| **Version** | 2.19 |
 | **Date** | 24 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -38,6 +38,7 @@
 | **2.16** | **23 November 2026** | Phase 7a (DEC-138): Appendix F's synchrony margin (1 day, FR4.16) is used, changed by a release |
 | **2.17** | **24 November 2026** | Phase 7f (DEC-144): Appendix F names quality control's baseline period and known seasons (FR8.15, deployment settings), and the monitoring windows, the minimum outcomes and the drift thresholds are in use (FR8.11, FR5.14). No requirement changes. |
 | **2.18** | **24 November 2026** | Phase 7g (DEC-145): Appendix F: the prediction model served is the registry's serving version unless the deployment pins one (FR5.23), and the outcomes between retrain requests are in use (FR5.15). No requirement changes. |
+| **2.19** | **25 November 2026** | The owner's feedback (DEC-146): the researcher reads analyses and no record (§2.3, the access matrix, BR8.4, FR7.27); the dashboards' own contents (FR7.11); what waits for an administrator is on their home and bell (CI-9, FR1.25). |
 
 ---
 
@@ -280,7 +281,7 @@ new modules (owner's decision, 1 November 2026).
 | **Embryologist / laboratory team** | `embryologist` | Records OPU, IVM, IVF, embryos, freezing and thawing; grades embryos; watches lab quality | Domain expert; moderate computer use |
 | **Veterinarian / ET team** (including ET technicians) | `veterinarian` | Runs synchronization, assesses recipients, records transfers and inseminations, records pregnancy checks, losses and calvings | Domain expert; moderate computer use, often on a phone at the farm |
 | **Administrator** | `admin` | Manages staff accounts, approves outside accounts, manages clients and orders, imports data, resolves data issues with the vet team, reviews the audit trail | High |
-| **Researcher / analyst** (internal staff only) | `researcher` | Analyses outcomes, protocols, donors and sires; evaluates the AI; uses the literature assistant; exports data. Changes nothing | High analytical skill |
+| **Researcher / analyst** (internal staff only) | `researcher` | Analyses outcomes, protocols, donors and sires from totals and comparisons; evaluates the AI; uses the literature assistant; takes files with codes instead of names. Reads no single record and changes nothing (DEC-146) | High analytical skill |
 
 The stored role names `organization_admin` and `et team` are synonyms of `admin` and `veterinarian` (OD).
 
@@ -304,30 +305,30 @@ it (FR1.17).
 |---|---|---|---|---|---|---|
 | Manage staff accounts, roles and invitations | ● | — | — | — | — | — |
 | Approve or reject sign-up requests; handle consultation requests | ● | — | — | — | — | — |
-| Animal, farm and case records | ● | ● | ● | ○ | — | — |
-| Laboratory workflow (OPU → embryo) | ● | ● | —⁴ | ○ | — | — |
-| Frozen embryo bank: freeze, move, discard | ● | ● | —⁴ | ○ | — | — |
+| Animal, farm and case records | ● | ● | ● | — | — | — |
+| Laboratory workflow (OPU → embryo) | ● | ● | —⁴ | — | — | — |
+| Frozen embryo bank: freeze, move, discard | ● | ● | —⁴ | — | — | — |
 | Record a thaw | ● | ● | ● | — | — | — |
-| Veterinary / ET workflow (synchronization, assessment, transfer, checks, loss, calving) | ● | ○ | ● | ○ | — | — |
-| Artificial insemination records | ● | ○ | ● | ○ | — | — |
+| Veterinary / ET workflow (synchronization, assessment, transfer, checks, loss, calving) | ● | ○ | ● | — | — | — |
+| Artificial insemination records | ● | ○ | ● | — | — | — |
 | Manual ET data entry | ● | — | ● | — | — | — |
 | Bulk import of historical data | ●¹ | — | — | — | — | — |
 | Resolve review flags (with the vet team's answer) | ● | — | ●² | — | — | — |
 | Run a pregnancy prediction | ● | ● | ● | — | — | — |
 | Mark the prediction used for a transfer; record an outcome against it | ● | — | ● | — | — | — |
 | Model performance, monitoring and retrain requests | ● | — | — | ○ | — | — |
-| Embryo grading | ● | ● | —⁴ | ○ | — | — |
+| Embryo grading | ● | ● | —⁴ | — | — | — |
 | Role dashboard (own module's work and counts) | ● | ● | ● | ● | — | — |
 | Programme analytics and comparisons, data-completeness view | ● | — | — | ● | — | — |
-| Lab QC: view | ● | ● | — | ○ | — | — |
+| Lab QC: view | ● | ● | — | — | — | — |
 | Lab QC: run, acknowledge, resolve alerts | ● | — | — | — | — | — |
 | Literature assistant | ● | ● | ● | ● | —³ | — |
 | Manage the literature collection | ● | — | — | — | — | — |
-| Clients and farms | ● | ○ | ○ | ○ | — | — |
-| Client orders: progress and pairings | ● | ○ | ○ | ○ | — | — |
+| Clients and farms | ● | ○ | ○ | — | — | — |
+| Client orders: progress and pairings | ● | ○ | ○ | — | — | — |
 | Client orders: terms (prices, storage terms) | ● | — | — | — | — | — |
 | Client reports: produce and send | ● | — | — | — | — | — |
-| Reports and export | ● | ● | ● | ● | — | — |
+| Reports and export | ● | ● | ● | ●⁵ | — | — |
 | Anonymized research export | ● | — | — | — | — | — |
 | Audit history | ● | — | — | — | — | — |
 | View the application as another role, read-only | ● | — | — | — | — | — |
@@ -338,7 +339,8 @@ it (FR1.17).
 
 ¹ Or staff an administrator authorizes as data managers (FR2.26). ² A veterinarian records the vet team's answer;
 an administrator closes the flag. ³ Not offered until the owner decides (Appendix G, OI-1). ⁴ Lab work belongs to
-the lab (DEC-82): a veterinarian sees the chosen embryo and its grade on the transfer, not the lab or grading screens.
+the lab (DEC-82): a veterinarian sees the chosen embryo and its grade on the transfer, not the lab or grading screens. ⁵ The monthly rates and
+the transfers with codes instead of names only (DEC-146).
 
 #### 2.3.2 Rules for outsiders
 
@@ -726,7 +728,7 @@ priority M.
 | FR7.8 | S | Each chart should state a finding computed from the data it shows, and say so when a difference is not clear. Comparisons across many groups should state how many apparent differences chance alone would produce (about 5% of the groups tested). | | HS |
 | FR7.9 | M | Missing data shall never be shown as zero or treated as a finding. | | HS |
 | FR7.10 | M | Every chart shall have a legend and show exact values on hover or tap. | | HS; SRS UI-5 |
-| FR7.11 | M | Dashboards shall depend on the role: an overview for administrators, a laboratory view for embryologists, a recipient and transfer view for veterinarians, and an analysis view for researchers. | Viewers have no staff dashboard; they see the viewer results page (FR7.31). | SDS M8 screen, FT-6 #4; ID |
+| FR7.11 | M | Dashboards shall depend on the role: an overview for administrators, a laboratory view for embryologists, a recipient and transfer view for veterinarians, and an analysis view for researchers. | Viewers have no staff dashboard; they see the viewer results page (FR7.31). No two roles share one: the administrator's is the day's work and counts, the researcher's the charts, with no record, staff or farm name (DEC-146). | SDS M8 screen, FT-6 #4; ID |
 | FR7.12 | M | All figures shall be computed from stored records, not entered by hand, and shall update when records are added or outcomes recorded. | Adding a transfer updates the counts; recording an outcome updates the rates. | SDS FT-6 #2, #3 |
 | FR7.13 | S | The system should show pregnancy rate by CL-size band. A P4 band view shall appear only once P4 is recorded. | No empty P4 chart is shown. | SRS M6 FE-1; AM C-03 |
 | FR7.14 | S | **Protocol comparisons** shall follow a ladder, each step labelled: (1) raw rates with intervals; (2) a confounding check, measuring the association between protocol and period (Cramér's V) and flagging a strong one; (3) inverse-probability-weighted rates; (4) doubly robust (AIPW) estimates; (5) the factors behind the outcome model. When adjustment changes the conclusion, the screen says so. | When data are too thin for a step, the step says it cannot be estimated, rather than showing a number. | RQ 4.4; SRS M5 FE-2; MS |
@@ -742,7 +744,7 @@ priority M.
 | FR7.24 | S | A figure shown on the dashboard, in a report and in an export shall come from the same calculation and match. | | AM B6-04 |
 | FR7.25 | S | **Data-completeness view:** for each important field (for example CL size, BCS, heat observed, P4, freezing date), the percentage missing over time, by technician and by farm. | | AM B6-05, A-06; ID C7 |
 | FR7.26 | M | If synthetic data is present in any view, the screen shall say so prominently. | | AM B6-06 |
-| FR7.27 | S | **Fair use of staff data.** Technician comparisons shall be adjusted for case mix (protocol, fresh or frozen, recipient factors), show sample sizes, hide technicians below a configurable minimum (default 20 transfers with a result), and use the wording "worth reviewing", never blame. | Visible to administrators and researchers only, and never to outsiders. | AM B6-07, A-07; ID §9 principle 8 |
+| FR7.27 | S | **Fair use of staff data.** Technician comparisons shall be adjusted for case mix (protocol, fresh or frozen, recipient factors), show sample sizes, hide technicians below a configurable minimum (default 20 transfers with a result), and use the wording "worth reviewing", never blame. | Visible to administrators; to researchers with codes instead of names (DEC-146); never to outsiders. | AM B6-07, A-07; ID §9 principle 8 |
 | FR7.28 | M | The default dashboard period shall end at the latest record dated on or before today, so a programme with no recent transfer still sees its last records (DEC-87). A record dated in the future never moves the default window. | | AU F-03 |
 | FR7.29 | M | Insemination figures shall be shown separately and never enter an embryo-transfer count or rate. The insemination pregnancy rate is pregnant ÷ inseminations with a result, shown with the number still without a result. Below 20 results the screen shall say there are too few to state a rate. | | DS; ID C5 |
 
@@ -767,7 +769,7 @@ explains, and tracks each finding to its resolution. **Actors:** administrator (
 | FR8.1 | S | The system shall analyse laboratory and reproductive performance by operator, media lot or batch, protocol and period: OPU recovery, maturation, cleavage and blastocyst rates, and pregnancy rate. | BR8.1: QC reads validated records from the database. Dates are read under FR2.34 and never guessed day-first. | SDS FR8.1, SD-3; AM B4-01 |
 | FR8.2 | S | The system shall detect anomalies with three independent methods: multivariate anomaly detection (for example Isolation Forest), control charts (EWMA for gradual drift and CUSUM for small sustained shifts), and a robust z-score rule. | BR8.2: thresholds and model settings are configurable and recorded with each run. | SDS FR8.2, AD-5; SRS FR-7.1, FR-7.2; MS |
 | FR8.3 | S | Each alert shall have a severity: **Critical** when at least 2 of the 3 methods agree, **Warning** when one signals. Each alert names its entity, metric, value, expected range and period. | BR8.3: alerts do not claim clinical causation. There is no "Info" level. | SDS FR8.3, AD-5; MS; AM D-08 |
-| FR8.4 | S | The QC dashboard shall show total records, anomaly rate, control charts with their limits and out-of-control points marked, a sortable alerts table, and an operator comparison under FR7.27. | BR8.4: visible to administrators, embryologists and researchers only. | SDS FR8.4; SRS FR-7.1–FR-7.4 |
+| FR8.4 | S | The QC dashboard shall show total records, anomaly rate, control charts with their limits and out-of-control points marked, a sortable alerts table, and an operator comparison under FR7.27. | BR8.4: visible to administrators and embryologists only (DEC-146). | SDS FR8.4; SRS FR-7.1–FR-7.4 |
 | FR8.5 | S | The system shall support review of QC findings. | BR8.5: review actions are audited. | SDS FR8.5 |
 | FR8.6 | S | Alerts shall follow the lifecycle in §3.12.10: Open → Acknowledged (optionally assigned to a person) → Resolved, with times and the resolution recorded. A new run replaces only alerts still Open. | | SDS STD-5; AU roadmap 5.5 |
 | FR8.7 | S | Only administrators shall run the analysis, after confirming. Each run is identified, and its alerts carry the run identifier. | | SDS SD-3, 3.5.3 |

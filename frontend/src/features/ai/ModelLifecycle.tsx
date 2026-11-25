@@ -128,11 +128,11 @@ function Request({ request: r, admin, onDone }: { request: RetrainRequest; admin
       <ul className="mt-1 list-disc pl-5 text-xs text-[#3F4758]">{r.evidence.map((e, i) => <li key={i}>{e.measure}: {e.detail}</li>)}</ul>
       {r.status === "Acknowledged" && <p className="mt-1 text-xs text-[#3F4758]">Acknowledged by {r.acknowledged_by}, {fmtDateTime(r.acknowledged_at)}: {r.acknowledgement}</p>}
       {r.status === "Open" && admin && (
-        <div className="mt-2 flex gap-2">
+        <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (note.trim().length >= 5) void acknowledge(); }}>
           <input aria-label="What is decided" placeholder="What is decided about it" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000}
             className="h-9 flex-1 rounded-xl border border-[var(--border)] bg-white px-3 text-sm" />
-          <button type="button" disabled={note.trim().length < 5} onClick={() => void acknowledge()} className="h-9 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium disabled:opacity-60">Acknowledge</button>
-        </div>
+          <button type="submit" disabled={note.trim().length < 5} className="h-9 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium disabled:opacity-60">Acknowledge</button>
+        </form>
       )}
       {error && <p role="alert" className="mt-1 text-xs text-[#9d3730]">{error}</p>}
     </li>

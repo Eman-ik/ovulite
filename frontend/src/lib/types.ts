@@ -613,6 +613,8 @@ export interface DashboardAlertItem {
   title: string;
   detail: string;
   metric_key: string;
+  /** The page that answers it. */
+  link?: string | null;
 }
 
 export interface DashboardAlertsResponse {

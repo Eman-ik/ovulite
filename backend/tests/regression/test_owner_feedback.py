@@ -1,0 +1,249 @@
+"""The owner's feedback of 25 November (DEC-146): messages reach the administrator, the model's test leaves the dashboards, a
+stage nobody recorded is not 0, the researcher reads analyses and no name, and results are entered on one page."""
+from datetime import date, timedelta
+
+import pytest
+
+from app.models.consultation import ConsultationRequest
+from app.models.donor import Donor
+from app.models.et_transfer import ETTransfer
+from app.models.ivf_batch import IVFBatch
+from app.models.opu_session import OPUSession
+from app.models.prediction import Prediction
+from app.models.pregnancy_check import PregnancyCheck
+from app.models.record_correction import RecordCorrection
+from app.models.recipient import Recipient
+from app.models.technician import Technician
+
+from ..et_numbers import next_et_number
+from .two_organizations import add_organization, add_user, headers, login
+
+TODAY = date.today()
+
+
+def ago(days):
+    return TODAY - timedelta(days=days)
+
+
+def _as(client, db, org, role):
+    add_user(db, org, f"of_{role}", role)
+    return headers(login(client, f"of_{role}"))
+
+
+def _transfer(db, org, **fields):
+    t = ETTransfer(organization_id=org, et_number=next_et_number(), et_date=fields.pop("et_date", ago(120)), **fields)
+    db.add(t)
+    db.flush()
+    return t
+
+
+# ── messages and the bell ──
+
+def test_a_viewers_message_is_on_the_administrators_home_and_bell_and_nobody_elses(client, auth_headers, db_session, admin_org_id):
+    add_user(db_session, admin_org_id, "of_asker", "viewer")
+    viewer = headers(login(client, "of_asker"))
+    sent = client.post("/consultations/", headers=viewer, json={"message": "How do I start?"})
+    assert sent.status_code == 201, sent.text
+    assert db_session.query(ConsultationRequest).filter_by(message="How do I start?").count() == 1
+    home = {i["key"]: i for i in client.get("/dashboard/home", headers=auth_headers).json()["items"]}
+    assert home["messages_waiting"]["value"] == 1 and home["messages_waiting"]["link"] == "/messages"
+    bell = {a["metric_key"]: a for a in client.get("/dashboard/alerts", headers=auth_headers).json()["alerts"]}
+    assert bell["messages_waiting"]["link"] == "/messages" and bell["messages_waiting"]["title"].startswith("1 message")
+    for role in ("embryologist", "veterinarian", "researcher"):
+        theirs = {a["metric_key"] for a in client.get("/dashboard/alerts", headers=_as(client, db_session, admin_org_id, role)).json()["alerts"]}
+        assert not theirs & {"messages_waiting", "signups_waiting", "accounts_locked"}, role
+
+
+# ── dashboards ──
+
+def test_no_dashboard_shows_the_models_test(client, auth_headers, db_session, admin_org_id):
+    for who in (auth_headers, _as(client, db_session, admin_org_id, "researcher")):
+        assert "model_auc" not in {k["key"] for k in client.get("/dashboard/kpis", headers=who).json()["kpis"]}
+
+
+def test_a_lab_stage_no_batch_records_is_left_out_with_the_reason_not_shown_as_0(client, auth_headers, db_session, admin_org_id):
+    donor = Donor(organization_id=admin_org_id, tag_id="OF-D")
+    db_session.add(donor)
+    db_session.flush()
+    opu = OPUSession(organization_id=admin_org_id, donor_id=donor.donor_id, opu_date=ago(20), oocytes_recovered=20)
+    db_session.add(opu)
+    db_session.flush()
+    db_session.add(IVFBatch(organization_id=admin_org_id, opu_id=opu.opu_id, ivf_date=ago(19), oocytes_used=20, cleaved_embryos=12, blastocysts=5))
+    db_session.flush()
+    answer = client.get("/dashboard/funnel", headers=auth_headers, params={"date_from": str(ago(40)), "date_to": str(TODAY)}).json()
+    stages = {s["name"]: s for s in answer["stages"]}
+    assert "Mature Oocytes" not in stages and stages["Cleaved Embryos"]["value"] == 12
+    assert stages["Cleaved Embryos"]["conversion_pct_from_previous"] is None
+    assert "not recorded" in stages["Cleaved Embryos"]["cohort_note"]
+    left = {o["name"]: o["reason"] for o in answer["omitted_stages"]}
+    assert "none of the 1 IVF batches" in left["Mature Oocytes"]
+
+
+# ── the researcher ──
+
+def test_the_researcher_gets_codes_for_people_and_farms(client, auth_headers, db_session, admin_org_id):
+    tech = Technician(organization_id=admin_org_id, name="Feedback Person", role="ET Technician")
+    db_session.add(tech)
+    db_session.flush()
+    for i in range(24):
+        _transfer(db_session, admin_org_id, technician_id=tech.technician_id, farm_location="Feedback Farm",
+                  pc1_result="Pregnant" if i % 3 == 0 else "Open")
+    research = _as(client, db_session, admin_org_id, "researcher")
+    for path in ("/research/technicians", "/research/technician-protocol", "/research/trends", "/research/completeness", "/research/attribution",
+                 "/dashboard/filters", "/analytics/groups", "/analytics/laboratory", "/reports/export/coded-transfers"):
+        theirs = client.get(path, headers=research)
+        assert theirs.status_code == 200, (path, theirs.text[:200])
+        assert "Feedback Person" not in theirs.text and "Feedback Farm" not in theirs.text, path
+    rows = client.get("/research/technicians", headers=research).json()["rows"]
+    assert rows and all(r["technician"].startswith("ST-") for r in rows)
+    assert "Feedback Person" in client.get("/research/technicians", headers=auth_headers).text
+    options = client.get("/dashboard/filters", headers=research).json()
+    assert options["technicians"] == [] and options["farm_locations"] == []
+    assert client.get("/dashboard/kpis", headers=research, params={"farm_location": "Feedback Farm"}).status_code == 403
+    assert client.get("/analytics/groups", headers=research, params={"farm": "Feedback Farm"}).status_code == 403
+    assert client.get("/reports/export/analytics", headers=research, params={"farm": "Feedback Farm"}).status_code == 403
+    assert client.get("/reports/export/coded-transfers", headers=research, params={"farm": "x"}).status_code == 422
+
+
+def test_the_researchers_files_are_the_coded_transfers_and_the_rates_only(client, db_session, admin_org_id):
+    research = _as(client, db_session, admin_org_id, "researcher")
+    keys = {d["key"] for d in client.get("/reports/datasets", headers=research).json()["datasets"]}
+    assert keys == {"analytics", "coded-transfers"}
+    for dataset in ("transfers", "embryos", "bank", "opu-sessions", "ivf-batches", "predictions", "grading", "inseminations", "qc-audit"):
+        assert client.get(f"/reports/export/{dataset}", headers=research).status_code == 403, dataset
+
+
+def test_the_researchers_home_links_open_for_them(client, db_session, admin_org_id):
+    items = client.get("/dashboard/home", headers=_as(client, db_session, admin_org_id, "researcher")).json()["items"]
+    assert items and all(i["link"].startswith("/analytics/") for i in items)
+
+
+def test_the_analysis_pages_counts_agree_with_the_records(client, auth_headers, db_session, admin_org_id):
+    for result in ("Pregnant", "Open", "Open", None):
+        _transfer(db_session, admin_org_id, pc1_result=result, pc2_result="Pregnant" if result == "Pregnant" else None, et_date=ago(90))
+    answer = client.get("/analytics/groups", headers=auth_headers).json()
+    month = next(g for g in answer["by_month"] if g["key"] == ago(90).strftime("%Y-%m"))
+    assert month["results"]["Pregnant"] >= 1 and month["results"]["Open"] >= 2 and month["results"][""] >= 1
+    for part in ("by_month", "by_protocol", "by_grade", "by_sire", "by_fresh_or_frozen"):
+        assert sum(sum(g["results"].values()) for g in answer[part]) == answer["transfers"], part
+    assert {"first": "Pregnant", "second": "Pregnant", "transfers": 1} in answer["second_checks"]
+
+
+# ── entering results ──
+
+@pytest.fixture
+def vet(client, db_session, admin_org_id):
+    return _as(client, db_session, admin_org_id, "veterinarian")
+
+
+def _save(client, who, *changes, reason="Checked against the farm's register"):
+    return client.post("/vet/results", headers=who, json={"reason": reason, "changes": list(changes)})
+
+
+def _corrections(db, t):
+    return {(c.record_type, c.field, c.old_value, c.new_value) for c in db.query(RecordCorrection).filter_by(transfer_id=t.transfer_id)}
+
+
+def test_every_transfer_is_listed_with_both_checks_as_recorded(client, vet, db_session, admin_org_id):
+    cow = Recipient(organization_id=admin_org_id, tag_id="OF-COW")
+    db_session.add(cow)
+    db_session.flush()
+    t = _transfer(db_session, admin_org_id, recipient_id=cow.recipient_id, pc1_result="Open", pc1_date=ago(90))
+    other = add_organization(db_session, "of-other")
+    _transfer(db_session, other.organization_id, pc1_result="Pregnant")
+    rows = client.get("/vet/results", headers=vet).json()
+    row = next(r for r in rows if r["transfer_id"] == t.transfer_id)
+    assert (row["recipient_tag"], row["pc1_result"], row["pc1_date"], row["pc2_result"], row["corrected"]) == \
+        ("OF-COW", "Open", str(ago(90)), None, False)
+    assert len(rows) == db_session.query(ETTransfer).filter_by(organization_id=admin_org_id).count()
+
+
+def test_a_change_without_a_check_row_corrects_the_register_and_reaches_the_prediction(client, vet, db_session, admin_org_id):
+    t = _transfer(db_session, admin_org_id, pc1_result="Open", pc1_date=ago(90))
+    made = Prediction(organization_id=admin_org_id, transfer_id=t.transfer_id, model_name="m", model_version="v", probability=0.3,
+                      actual_outcome="Open")
+    db_session.add(made)
+    db_session.flush()
+    answer = _save(client, vet, {"transfer_id": t.transfer_id, "version": t.version, "pc1_result": "Pregnant", "pc2_result": "Pregnant",
+                                 "pc2_date": str(ago(60))})
+    assert answer.json() == {"saved": [t.transfer_id], "refused": []}, answer.text
+    db_session.refresh(t)
+    db_session.refresh(made)
+    assert (t.pc1_result, t.pc1_date, t.pc2_result, t.pc2_date) == ("Pregnant", ago(90), "Pregnant", ago(60))
+    assert made.actual_outcome == "Pregnant"
+    assert ("transfer", "pc1_result", "Open", "Pregnant") in _corrections(db_session, t) or \
+        any(c[1:] == ("pc1_result", "Open", "Pregnant") for c in _corrections(db_session, t))
+    row = next(r for r in client.get("/vet/results", headers=vet).json() if r["transfer_id"] == t.transfer_id)
+    assert row["corrected"] is True and row["pc2_result"] == "Pregnant"
+
+
+def test_a_change_with_entered_checks_corrects_the_check_and_the_register_together(client, vet, db_session, admin_org_id):
+    t = _transfer(db_session, admin_org_id, pc1_result="Open", pc1_date=ago(90))
+    check = PregnancyCheck(organization_id=admin_org_id, transfer_id=t.transfer_id, check_date=ago(90), result="Open", days_post_transfer=30)
+    db_session.add(check)
+    db_session.flush()
+    answer = _save(client, vet, {"transfer_id": t.transfer_id, "pc1_result": "Pregnant", "pc2_result": "Open", "pc2_date": str(ago(60))})
+    assert answer.json()["saved"] == [t.transfer_id], answer.text
+    db_session.refresh(t)
+    db_session.refresh(check)
+    assert check.result == "Pregnant" and t.pc1_result == "Pregnant" and t.pc2_result == "Open"
+    rows = db_session.query(PregnancyCheck).filter_by(transfer_id=t.transfer_id).order_by(PregnancyCheck.check_date).all()
+    assert [(r.result, r.check_date, r.days_post_transfer) for r in rows][1] == ("Open", ago(60), 60)
+    fields = {c[1] for c in _corrections(db_session, t)}
+    assert {"result", "pc1_result"} <= fields
+    # and again, on the second check that is now an entered one
+    again = _save(client, vet, {"transfer_id": t.transfer_id, "pc2_result": "Pregnant"})
+    assert again.json()["saved"] == [t.transfer_id], again.text
+    db_session.refresh(t)
+    assert t.pc2_result == "Pregnant" and db_session.query(PregnancyCheck).filter_by(transfer_id=t.transfer_id).count() == 2
+
+
+def test_one_refused_row_says_why_and_the_others_are_saved(client, vet, db_session, admin_org_id):
+    good = _transfer(db_session, admin_org_id, pc1_result="Open", pc1_date=ago(90))
+    empty = _transfer(db_session, admin_org_id)
+    lost = _transfer(db_session, admin_org_id, follow_up_lost_on=ago(30), follow_up_lost_reason="Sold")
+    sexed = _transfer(db_session, admin_org_id, pc1_result="Pregnant", fetal_sexing="Female")
+    stale = _transfer(db_session, admin_org_id, pc1_result="Open")
+    other = add_organization(db_session, "of-refuse")
+    theirs = _transfer(db_session, other.organization_id, pc1_result="Open")
+    changes = [
+        {"transfer_id": good.transfer_id, "pc1_result": "Recheck"},
+        {"transfer_id": empty.transfer_id, "pc2_result": "Pregnant"},
+        {"transfer_id": lost.transfer_id, "pc1_result": "Open"},
+        {"transfer_id": sexed.transfer_id, "pc1_result": "Open"},
+        {"transfer_id": stale.transfer_id, "pc1_result": "Pregnant", "version": stale.version + 3},
+        {"transfer_id": theirs.transfer_id, "pc1_result": "Pregnant"},
+    ]
+    answer = _save(client, vet, *changes).json()
+    assert answer["saved"] == [good.transfer_id]
+    why = {r["transfer_id"]: r["message"] for r in answer["refused"]}
+    assert "first check before the second" in why[empty.transfer_id] and "lost to follow-up" in why[lost.transfer_id]
+    assert "fetal sex" in why[sexed.transfer_id] and "Changed by" in why[stale.transfer_id] and "not found" in why[theirs.transfer_id]
+    for t in (empty, lost, sexed, stale, theirs):
+        db_session.refresh(t)
+    assert empty.pc2_result is None and sexed.pc1_result == "Pregnant" and stale.pc1_result == "Open" and theirs.pc1_result == "Open"
+
+
+@pytest.mark.parametrize("change,message", [
+    ({"pc1_date": str(date(2001, 1, 1))}, "before its transfer"),
+    ({"pc2_result": "Pregnant"}, "not pregnant at the first check"),
+    ({"pc2_result": "Open", "pc2_date": str(ago(100))}, "must be after the first"),
+    ({}, "Nothing is changed"),
+])
+def test_what_cannot_be_is_refused(client, vet, db_session, admin_org_id, change, message):
+    t = _transfer(db_session, admin_org_id, pc1_result="Open", pc1_date=ago(90))
+    answer = _save(client, vet, {"transfer_id": t.transfer_id, **change}).json()
+    assert not answer["saved"] and message in answer["refused"][0]["message"], answer
+
+
+def test_results_need_a_reason_a_real_date_and_the_right_role(client, vet, auth_headers, db_session, admin_org_id):
+    t = _transfer(db_session, admin_org_id, pc1_result="Open")
+    change = {"transfer_id": t.transfer_id, "pc1_result": "Pregnant"}
+    assert _save(client, vet, change, reason="").status_code == 422
+    assert _save(client, vet, {**change, "pc1_date": str(TODAY + timedelta(days=2))}).status_code == 422
+    assert _save(client, vet, {**change, "pc1_result": "Perhaps"}).status_code == 422
+    assert _save(client, vet, change, change).status_code == 422  # listed twice
+    for role in ("embryologist", "researcher", "viewer"):
+        who = _as(client, db_session, admin_org_id, role)
+        assert client.get("/vet/results", headers=who).status_code == 403 and _save(client, who, change).status_code == 403, role
+    assert _save(client, auth_headers, change).json()["saved"] == [t.transfer_id]  # the administrator may too

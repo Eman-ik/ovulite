@@ -147,4 +147,4 @@ def lab_quality(db: Session, organization_id: int, operators: bool = True) -> di
                     "own rate; under the minimum it is listed as too few cases, never judged. "
                     + ("Operators are not adjusted for the cases they had: \"worth reviewing\" is a question, not a "
                        "finding." if operators else
-                       "Figures by operator are for administrators and researchers (SRS FR7.27).")}
+                       "Figures by operator are for administrators (SRS FR7.27).")}

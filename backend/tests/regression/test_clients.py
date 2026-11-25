@@ -19,8 +19,8 @@ def test_an_administrator_keeps_clients_and_only_they_see_contacts(client, auth_
     assert created.status_code == 201, created.text
     client_id = created.json()["client_id"]
     assert created.json()["contact_phone"] == "0300-0000000"
-    add_user(db_session, admin_org_id, "clients_research", "researcher")
-    research = headers(login(client, "clients_research"))
+    add_user(db_session, admin_org_id, "clients_vet", "veterinarian")
+    research = headers(login(client, "clients_vet"))
     seen = client.get(f"/clients/{client_id}", headers=research)
     assert seen.status_code == 200 and seen.json()["name"] == "Client A" and seen.json()["contact_phone"] is None
     listed = client.get("/clients/", headers=research, params={"search": "CL-TEST"}).json()["items"]

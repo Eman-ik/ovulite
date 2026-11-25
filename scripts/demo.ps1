@@ -11,7 +11,7 @@ The demo stack in Docker on this laptop (docker-compose.demo.yml; DEC-107).
 
 The first `up` writes .env.demo (git-ignored) with generated passwords and the secret key. The logins are admin,
 demo_lab, demo_vet, demo_research and demo_viewer: the administrator's password is DEMO_ADMIN_PASSWORD there, the
-others' DEMO_STAFF_PASSWORD. The app is at http://localhost:5174. The development servers (ports 8000 and 5174) must
+staff's DEMO_STAFF_PASSWORD and the viewer's DEMO_VIEWER_PASSWORD. The app is at http://localhost:5174. The development servers (ports 8000 and 5174) must
 be stopped first. The literature model (about 1.3 GB) downloads on the first `up` and survives a reset.
 
 `up` and `reset` build the images from the code checked out now, and the backend migrates the demo database to it
@@ -213,9 +213,15 @@ if (-not (Test-Path $EnvFile)) {
         "DEMO_DB_PASSWORD=$(New-Secret 24)",
         "DEMO_SECRET_KEY=$(New-Secret 48)",
         "DEMO_ADMIN_PASSWORD=$(New-Secret 16)",
-        "DEMO_STAFF_PASSWORD=$(New-Secret 14)"
+        "DEMO_STAFF_PASSWORD=$(New-Secret 14)",
+        "DEMO_VIEWER_PASSWORD=$(New-Secret 14)"
     ) | Set-Content -Path $EnvFile -Encoding ascii
     Write-Host "Wrote .env.demo with new passwords."
+}
+# The viewer is an outsider: their password is their own (owner, 25 November). An older .env.demo is given one.
+if (-not (Select-String -Path $EnvFile -Pattern "^DEMO_VIEWER_PASSWORD=" -Quiet)) {
+    Add-Content -Path $EnvFile -Value "DEMO_VIEWER_PASSWORD=$(New-Secret 14)" -Encoding ascii
+    Write-Host "Added DEMO_VIEWER_PASSWORD to .env.demo."
 }
 
 switch ($Action) {

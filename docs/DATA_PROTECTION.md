@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.25, 24 November 2026 |
+| **Version** | 1.26, 25 November 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -60,7 +60,7 @@ The server enforces the access matrix in [SRS.md](SRS.md) §2.3.1; the screens f
 |---|---|
 | Administrator | All of it, including the audit trail |
 | Embryologist, veterinarian | The records their work needs; not accounts, audit or client terms |
-| Researcher | All records, read-only; no accounts, audit or client prices. Data for an outside partner leaves only as the administrator's anonymised research export (FR10.13) |
+| Researcher | No record, client, order, farm or staff name (DEC-146): totals, comparisons with codes for people and farms, and files with codes. Data for an outside partner leaves only as the administrator's anonymised research export (FR10.13) |
 | Viewer, public | Totals only: `/public/results` and `/viewer/results` (17 November), computed on the server; a group under 20 checked transfers hidden, with the group that would reveal it (FR7.32) |
 
 ## 4. Where the data lives

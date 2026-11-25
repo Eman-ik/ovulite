@@ -104,7 +104,7 @@ export function QcAlertState({ alert, canAct, staff, onChanged }: {
         <Button size="sm" variant="outline" onClick={() => setMode("resolve")}>Resolve</Button>
       )}
       {mode !== "idle" && (
-        <div className="space-y-1">
+        <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); if (!busy && !(mode === "resolve" && text.trim().length < 3)) void submit(); }}>
           {mode === "acknowledge" && (
             <select aria-label="Assign to" value={assignee} onChange={(e) => setAssignee(e.target.value)}
               className="w-full rounded-md border border-[var(--border)] bg-[var(--card)] px-2 py-1">
@@ -117,12 +117,12 @@ export function QcAlertState({ alert, canAct, staff, onChanged }: {
             placeholder={mode === "acknowledge" ? "Note (optional)" : "How it was resolved"}
             className="w-full rounded-md border border-[var(--border)] bg-[var(--card)] px-2 py-1" />
           <div className="flex gap-1">
-            <Button size="sm" disabled={busy || (mode === "resolve" && text.trim().length < 3)} onClick={() => void submit()}>
+            <Button type="submit" size="sm" disabled={busy || (mode === "resolve" && text.trim().length < 3)}>
               {mode === "acknowledge" ? "Confirm" : "Mark resolved"}
             </Button>
-            <Button size="sm" variant="ghost" onClick={close}>Cancel</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={close}>Cancel</Button>
           </div>
-        </div>
+        </form>
       )}
       {error && <div role="alert" className="text-[#9d3730]">{error}</div>}
     </div>

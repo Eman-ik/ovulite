@@ -25,7 +25,7 @@ export function Topbar({ permissions, onOpenMenu }: { permissions: PermissionSet
         </button>
         <GlobalSearch permissions={permissions} />
         <div className="order-last flex w-full flex-wrap items-center gap-2 md:order-none md:w-auto">
-          <FarmSelector />
+          {permissions.canViewRecords && <FarmSelector />}
           <DateRangeMenu />
         </div>
         <div className="ml-auto flex items-center gap-2">
@@ -70,7 +70,7 @@ function GlobalSearch({ permissions }: { permissions: PermissionSet }) {
     // "et 123", "#123" or a bare number opens the transfer with that ET number. It is looked up, not used as the
     // database id, which is a different number for imported records.
     const et = /^(?:et\s*#?|#)?\s*(\d{1,7})$/.exec(needle)?.[1];
-    if (et) out.push({ key: `et-${et}`, label: `ET ${Number(et)}`, hint: "Open the transfer with this ET number", to: `/transfers/by-et/${Number(et)}` });
+    if (et && permissions.canViewRecords) out.push({ key: `et-${et}`, label: `ET ${Number(et)}`, hint: "Open the transfer with this ET number", to: `/transfers/by-et/${Number(et)}` });
     for (const section of NAV_SECTIONS) {
       for (const item of section.items) {
         if (item.availability === "planned" || !canSee(permissions, item)) continue;
@@ -102,7 +102,7 @@ function GlobalSearch({ permissions }: { permissions: PermissionSet }) {
         role="combobox"
         aria-expanded={open && results.length > 0}
         aria-controls="global-search-results"
-        aria-label="Search pages, or type a transfer number"
+        aria-label={permissions.canViewRecords ? "Search pages, or type a transfer number" : "Search pages"}
         onChange={(e) => {
           setQuery(e.target.value);
           setCursor(0);
@@ -123,7 +123,7 @@ function GlobalSearch({ permissions }: { permissions: PermissionSet }) {
             inputRef.current?.blur();
           }
         }}
-        placeholder="Search pages, or a transfer number…"
+        placeholder={permissions.canViewRecords ? "Search pages, or a transfer number…" : "Search pages…"}
         className="h-10 w-full rounded-xl border border-[var(--border)] bg-white pl-9 pr-14 text-sm text-[var(--foreground)] placeholder:text-[#3F4758]"
       />
       <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-md border border-[var(--border)] px-1.5 py-0.5 text-[10px] font-medium text-[#3F4758] sm:block">
@@ -345,7 +345,9 @@ function NotificationsMenu() {
               <div key={`${a.metric_key}-${i}`} className="flex gap-2.5 rounded-lg px-2 py-2">
                 <AlertTriangle className={cn("mt-0.5 h-4 w-4 shrink-0", SEVERITY_TONE[a.severity])} aria-hidden />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[var(--foreground)]">{a.title}</p>
+                  <p className="text-sm font-medium text-[var(--foreground)]">
+                    {a.link ? <Link to={a.link} onClick={() => setOpen(false)} className="underline underline-offset-4">{a.title}</Link> : a.title}
+                  </p>
                   <p className="text-xs text-[#3F4758]">{a.detail}</p>
                 </div>
               </div>

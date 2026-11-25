@@ -190,7 +190,7 @@ scripts\demo.ps1 restore -From backups\demo\<time>   # put that backup back exac
 
 A restore refuses a dump whose SHA-256 differs from its manifest and fails if any counted table differs afterwards. The rehearsal is a backup, `backend\venv\Scripts\python.exe scripts\demo_rehearsal.py` (the demo as each role, pass or FAIL per step), then a restore; the demo itself is [DEMO_SCRIPT.md](DEMO_SCRIPT.md). The backend runs with this laptop's UTC offset (`TZ`, set by the script), so its "today" is the browser's.
 
-The app is at http://localhost:5174. The logins are `admin`, `demo_lab`, `demo_vet`, `demo_research` and `demo_viewer`; their passwords are generated into `.env.demo` (git-ignored) on the first `up`: the administrator's is `DEMO_ADMIN_PASSWORD`, the others' `DEMO_STAFF_PASSWORD`. The stack runs in production mode and does not touch `.devdb`.
+The app is at http://localhost:5174. The logins are `admin`, `demo_lab`, `demo_vet`, `demo_research` and `demo_viewer`; their passwords are generated into `.env.demo` (git-ignored) on the first `up`: the administrator's is `DEMO_ADMIN_PASSWORD`, the viewer's `DEMO_VIEWER_PASSWORD`, the staff's `DEMO_STAFF_PASSWORD`. The stack runs in production mode and does not touch `.devdb`.
 
 ## 7. Optional: literature assistant
 

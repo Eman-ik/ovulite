@@ -60,11 +60,11 @@ function Flag({ flag: f, canAnswer, onDone }: { flag: Disagreement; canAnswer: b
       {f.answer && <p className="mt-1">Answer: {f.answer}</p>}
       {f.action_taken && <p className="mt-1">Closed: {f.action_taken}</p>}
       {f.status === "Open" && canAnswer && (
-        <div className="mt-2 flex gap-2">
+        <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (answer.trim().length >= 3) void send(); }}>
           <input aria-label={`Answer for embryo ${f.embryo_id}`} placeholder="What the laboratory decided" value={answer} maxLength={4000} onChange={(e) => setAnswer(e.target.value)}
             className="h-8 flex-1 rounded-lg border border-[var(--border)] bg-white px-2" />
-          <button type="button" disabled={answer.trim().length < 3} onClick={() => void send()} className="h-8 rounded-lg border border-[var(--border)] bg-white px-2 font-medium disabled:opacity-60">Answer</button>
-        </div>
+          <button type="submit" disabled={answer.trim().length < 3} className="h-8 rounded-lg border border-[var(--border)] bg-white px-2 font-medium disabled:opacity-60">Answer</button>
+        </form>
       )}
       {error && <p role="alert" className="mt-1 text-[#9d3730]">{error}</p>}
     </li>

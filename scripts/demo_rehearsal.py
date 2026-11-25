@@ -110,7 +110,7 @@ def main() -> int:
 
     # ── The viewer: results only (DEC-85) ──────────────────────────────────────────────────────────────────────────
     role = "viewer"
-    viewer = sign_in("demo_viewer", staff)
+    viewer = sign_in("demo_viewer", env.get("DEMO_VIEWER_PASSWORD", staff).strip())
     if viewer:
         check("reads the viewer's results", call("GET", "/viewer/results", token=viewer)[0] == 200)
         check("is refused the records", call("GET", "/transfers/", token=viewer)[0] == 403)
