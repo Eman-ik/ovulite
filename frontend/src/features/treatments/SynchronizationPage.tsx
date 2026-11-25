@@ -113,8 +113,8 @@ export default function SynchronizationPage() {
         )
       )
       .catch(() => setRecipients([]));
-    fetchAllPages<{ protocol_id: number; name: string }>("/protocols/")
-      .then((rows) => setProtocols(rows.map((p) => ({ id: p.protocol_id, label: p.name }))))
+    fetchAllPages<{ protocol_id: number; name: string; active?: boolean }>("/protocols/")
+      .then((rows) => setProtocols(rows.filter((p) => p.active !== false).map((p) => ({ id: p.protocol_id, label: p.name }))))
       .catch(() => setProtocols([]));
   }, []);
 

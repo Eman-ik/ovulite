@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is tested, what "everything passes" means, where it stands today, and how it gets there. |
-| **Version** | 1.53, 25 November 2026 |
+| **Version** | 1.54, 25 November 2026 |
 | **Commands** | [RUNNING.md](RUNNING.md) §5. Results per requirement are in [STATUS.md](STATUS.md). |
 | **Changes** | Updated whenever a test layer, a known gap or a result changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 

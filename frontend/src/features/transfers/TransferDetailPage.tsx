@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, Pencil, Printer, Sparkles, Stethoscope } from "lucide-react";
+import { CorrectRecord } from "@/components/common/CorrectRecord";
 import { DataTable } from "@/components/common/DataTable";
 import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -17,6 +18,7 @@ import { useAllDonors, useAllSires, useRecord } from "@/lib/resources";
 import type { ETTransferDetail, TransferOutcomeChain } from "@/lib/types";
 import { buildCheckRows, checkColumns, daysBetween, type CheckRow } from "@/features/pregnancy/checks";
 import { etLabel } from "@/lib/etNumber";
+import { invalidateQueries } from "@/lib/useApiQuery";
 import { ReportedFigures } from "./ReportedFigures";
 import { TransferCalving } from "./TransferCalving";
 
@@ -76,6 +78,7 @@ interface CaseTimelineResponse {
 
 export default function TransferDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const tid = Number(id);
   const valid = Number.isInteger(tid) && tid > 0;
   const { user } = useAuth();
@@ -292,6 +295,21 @@ export default function TransferDetailPage() {
           <TransferCalving transferId={tid} calving={chain.data.calving} canWrite={canWrite && everPositive}
             onSaved={() => { chain.reload(); timeline.reload(); }} />
         )}
+        {canWrite && <CorrectRecord name="check" title="Correct or void a check" url={(n) => `/vet/pregnancy-checks/${n}`} voidable="this check"
+          onDone={() => { chain.reload(); caseQ.reload(); full.reload(); timeline.reload(); }}
+          items={(chain.data?.checks ?? []).map((k) => ({ id: k.check_id, label: `${fmtDate(k.check_date)} · ${k.result}`, version: k.version, values: k }))}
+          fields={[{ key: "check_date", label: "Date", kind: "date", required: true }, { key: "result", label: "Result", kind: "choice", options: ["Pregnant", ["Open", "Open (not pregnant)"], "Recheck", "Lost"], required: true },
+            { key: "method", label: "Method", kind: "choice", options: ["Ultrasound", "Rectal Palpation", "Blood Test (PAG)", "Blood Test (P4)"] }, { key: "notes", label: "Notes" }]} />}
+        {canWrite && chain.data?.calving && <CorrectRecord name="calving" title="Correct the calving or loss" url={(n) => `/vet/calving/${n}`}
+          onDone={() => { chain.reload(); timeline.reload(); }}
+          items={[{ id: chain.data.calving.calving_id, label: chain.data.calving.outcome, version: chain.data.calving.version, values: chain.data.calving }]}
+          fields={[{ key: "outcome", label: "Outcome", kind: "choice", options: [["Live Birth", "Live birth"], "Stillbirth", ["Abortion", "Pregnancy lost (abortion)"]], required: true },
+            { key: "calving_date", label: "Date", kind: "date" }, { key: "recorded_as", label: "As written" },
+            { key: "calf_count", label: "Calves", kind: "number", min: "1", max: "2" }, { key: "calf_sex", label: "Calf's sex", kind: "choice", options: ["Female", "Male", "Unknown"] },
+            { key: "calf_weight_kg", label: "Birth weight (kg)", kind: "number", min: "0", max: "120", step: "0.01" }, { key: "assisted", label: "Difficult birth", kind: "yesno" },
+            { key: "second_calf_outcome", label: "Second calf", kind: "choice", options: [["Live Birth", "Live birth"], "Stillbirth"] },
+            { key: "second_calf_sex", label: "Second calf's sex", kind: "choice", options: ["Female", "Male", "Unknown"] },
+            { key: "second_calf_weight_kg", label: "Second calf's weight (kg)", kind: "number", min: "0", max: "120", step: "0.01" }, { key: "notes", label: "Notes" }]} />}
       </Panel>
 
       <div className="grid gap-5 xl:grid-cols-2">
@@ -411,6 +429,9 @@ export default function TransferDetailPage() {
           {timeline.data?.limitations && <p className="text-xs text-[#3F4758]">{timeline.data.limitations}</p>}
         </div>
       </details>
+      {canWrite && <CorrectRecord name="transfer" title="Void this transfer" url={(n) => `/transfers/${n}`} fields={[]} voidable="this transfer"
+        items={[{ id: tid, label: etLabel({ transfer_id: c.transfer_id, et_number: t?.et_number ?? c.et_number }), values: {} }]}
+        onDone={() => { invalidateQueries("list:transfers"); navigate("/transfers"); }} />}
     </div>
   );
 }

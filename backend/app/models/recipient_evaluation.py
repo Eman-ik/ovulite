@@ -67,7 +67,7 @@ class RecipientEvaluation(OrganizationScopedMixin, VersionedMixin, Base):
     # Optional lab value; most programmes will not have it for every animal.
     progesterone_ng_ml: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 3))
 
-    body_condition_score: Mapped[Optional[Decimal]] = mapped_column(Numeric(3, 1))
+    body_condition_score: Mapped[Optional[Decimal]] = mapped_column(Numeric(4, 2))  # quarter points (migration 058)
 
     eligibility: Mapped[Optional[str]] = mapped_column(String(20))
     notes: Mapped[Optional[str]] = mapped_column(Text)

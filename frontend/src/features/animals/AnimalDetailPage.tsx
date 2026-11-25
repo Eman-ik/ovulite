@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { Beaker, Dna, FlaskConical, HeartPulse } from "lucide-react";
+import { CorrectRecord } from "@/components/common/CorrectRecord";
 import { DataTable } from "@/components/common/DataTable";
 import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -151,6 +152,10 @@ function DonorProfile({ id }: { id: number }) {
                       { label: "Registered", value: fmtDate(d.created_at) },
                     ]}
                   />
+                  {labWrite && <CorrectRecord name="donor" title="Correct or complete her details" method="put" url={(n) => `/donors/${n}`} onDone={donor.reload}
+                    items={[{ id, label: d.tag_id, version: d.version, values: { ...d, active: d.active !== false } }]}
+                    fields={[{ key: "tag_id", label: "Tag", required: true }, { key: "farm_location", label: "Farm", kind: "farm" }, { key: "breed", label: "Breed" },
+                      { key: "birth_weight_epd", label: "Birth weight EPD", kind: "number", step: "0.01" }, { key: "notes", label: "Notes" }, { key: "active", label: "In use (offered on forms)", kind: "yesno", required: true }]} />}
                 </Panel>
                 <Panel title="Clinical notes">
                   <p className="whitespace-pre-wrap text-sm text-[var(--foreground)]">{d.notes || <span className="text-[#3F4758]">No notes recorded.</span>}</p>
@@ -253,6 +258,11 @@ function SireProfile({ id }: { id: number }) {
                     { label: "Registered", value: fmtDate(s.created_at) },
                   ]}
                 />
+                {labWrite && <CorrectRecord name="sire" title="Correct or complete his details" method="put" url={(n) => `/sires/${n}`} onDone={sire.reload}
+                  items={[{ id, label: s.name, version: s.version, values: { ...s, active: s.active !== false } }]}
+                  fields={[{ key: "name", label: "Name", required: true }, { key: "breed", label: "Breed" },
+                    { key: "semen_type", label: "Semen type", kind: "choice", options: ["Conventional", "Sexed", "Unknown"] }, { key: "semen_supplier", label: "Semen supplier", kind: "list", list: "semen_supplier" },
+                    { key: "straw_batch", label: "Straw batch" }, { key: "birth_weight_epd", label: "Birth weight EPD", kind: "number", step: "0.01" }, { key: "notes", label: "Notes" }, { key: "active", label: "In use (offered on forms)", kind: "yesno", required: true }]} />}
               </Panel>
               <AnimalStatusPanel kind="sires" id={id} animal={s} canWrite={labWrite} onChanged={sire.reload} />
               </div>

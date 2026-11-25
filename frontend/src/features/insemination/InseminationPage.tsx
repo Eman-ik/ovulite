@@ -515,7 +515,7 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
         <label className="text-[11px] dash-muted">Technician
           <select id="ins_technician" value={form.technician_id} onChange={set("technician_id")} className={input}>
             <option value="">Not recorded</option>
-            {(technicians.data ?? []).map((t) => <option key={t.technician_id} value={t.technician_id}>{t.name}</option>)}
+            {(technicians.data ?? []).filter((t) => t.active).map((t) => <option key={t.technician_id} value={t.technician_id}>{t.name}</option>)}
           </select>
         </label>
       </div>
@@ -524,7 +524,7 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
         <label className="text-[11px] dash-muted">Protocol (optional)
           <select id="ins_protocol" value={form.protocol_id} onChange={set("protocol_id")} className={input}>
             <option value="">None</option>
-            {(protocols.data ?? []).map((p) => <option key={p.protocol_id} value={p.protocol_id}>{p.name}</option>)}
+            {(protocols.data ?? []).filter((p) => p.active !== false).map((p) => <option key={p.protocol_id} value={p.protocol_id}>{p.name}</option>)}
           </select>
         </label>
         {form.protocol_id && (

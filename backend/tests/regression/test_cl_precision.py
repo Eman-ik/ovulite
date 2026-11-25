@@ -21,6 +21,7 @@ from .test_integrity_and_errors import _export
 MIGRATED = {
     ("et_transfers", "cl_measure_mm"): (5, 2),
     ("et_transfers", "bc_score"): (4, 2),
+    ("recipient_evaluations", "body_condition_score"): (4, 2),
     ("donors", "birth_weight_epd"): (6, 2),
     ("sires", "birth_weight_epd"): (6, 2),
     ("predictions", "probability"): (5, 4),

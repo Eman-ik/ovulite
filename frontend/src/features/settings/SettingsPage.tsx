@@ -12,6 +12,7 @@ import { getPermissions, getRoleDisplayName } from "@/lib/roleRoutes";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { ConfigurationPanel } from "./ConfigurationPanel";
 import { ControlledListsPanel } from "./ControlledListsPanel";
+import { TechniciansPanel } from "./TechniciansPanel";
 import { VoidedRecordsPanel } from "./VoidedRecordsPanel";
 import { OneHistoryPanel } from "./OneHistoryPanel";
 import { PublicVisitsPanel } from "./PublicVisitsPanel";
@@ -134,6 +135,7 @@ export default function SettingsPage() {
       {permissions.canManageUsers && <VoidedRecordsPanel />}
       {/* SRS FR2.12 (Phase 4a): the roles that write laboratory records keep the lists their forms choose from. */}
       {permissions.canEnterLabData && <ControlledListsPanel />}
+      {permissions.canEnterETData && <TechniciansPanel />}
 
       <Panel title="What is live" description="Every module, whether it reads the live API, and whether your role can open it.">
         <DataTable

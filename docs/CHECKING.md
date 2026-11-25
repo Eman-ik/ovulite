@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.57, 25 November 2026 |
+| **Version** | 1.58, 25 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -114,6 +114,7 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **Every field keeps a limit (DEC-151)** | A wrong value is refused, and the screen says which field and why | As `qa_vet`, a new transfer with heat day 99: refused, "Heat day: must be less than or equal to 30". As `qa_lab`, an OPU session next month: refused; an IVM batch with 1 oocyte put in and 6 mature: refused. As `qa_vet`, an estimate with body condition 99: refused. As `admin`, a client whose email is `ali-at-farm`: refused; with the email empty: saved |
 | **Matching (DEC-152)** | The eligible recipients; why there is no ranking | As `qa_vet`, **Matching**: the page says ranking is not offered and why (the model's test, AUC 0.49). Choose an embryo and a day, **List eligible recipients**: each with her CL, body condition, protocol and earlier results; **Left out** lists the others with the reason. There is no ranking button until a model beats chance |
 | **View as a role, status, accessibility (DEC-153)** | The application as another role; what is working; the keyboard | As `admin`, **Settings**: **What is working now** lists each part; **View as a role**, choose Veterinarian: the veterinarian's home and menu, a banner on every screen, and saving anything is refused; **Stop viewing** brings you back; the audit trail holds both. On any screen press Tab: the ring shows where you are, date fields too. `npm run e2e:a11y` and `npm run e2e:load` check every screen |
+| **Evaluations, corrections, voids, lists on screen (DEC-154)** | Every record can be recorded, corrected, voided or retired by the people whose record it is | As `qa_vet`, open a recipient, **Evaluations**: record one with CL 16.25 mm, P4 3.6 and body condition 3.25; it reads back as written. **Correct an evaluation** changes the P4. **Profile**: *Correct or complete her details*. Open a transfer: *Correct or void a check* (a result asks for the reason), and *Void this transfer* at the foot. **Protocol schedules**: add a protocol, retire it, and see that the transfer form no longer offers it. As `admin`, **Settings**: **Technicians**. As `qa_lab`, an embryo's page: *Correct an observation*, *Void this embryo*. Journeys: *Corrections on screen* |
 
 ## 4. Let the computer check it
 

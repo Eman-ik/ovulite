@@ -94,6 +94,10 @@ export interface Technician {
 
 export interface Protocol {
   protocol_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8). */
+  version?: number | null;
+  /** False once retired (SRS FR2.13): kept for the records that name it, offered on no form. */
+  active?: boolean;
   name: string;
   description: string | null;
   /** SRS FR4.10, FR4.27 (migration 039): natural heat has no hormone steps; a transfer on it records the estrus date. */
@@ -800,6 +804,8 @@ export type StepState = "Done" | "Overdue" | "Due today" | "Upcoming";
 
 export interface RecipientEvaluation {
   evaluation_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8). */
+  version?: number | null;
   recipient_id: number;
   recipient_tag: string | null;
   evaluation_date: string;
@@ -821,6 +827,8 @@ export interface RecipientEvaluation {
 
 export interface PregnancyCheck {
   check_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8). */
+  version?: number | null;
   transfer_id: number;
   check_date: string;
   days_post_transfer: number | null;
@@ -834,6 +842,8 @@ export interface PregnancyCheck {
 
 export interface CalvingRecord {
   calving_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8). */
+  version?: number | null;
   transfer_id: number;
   /** Null when the register gives no date (migration 022); no date is ever estimated. */
   calving_date: string | null;
@@ -880,6 +890,8 @@ export interface RetentionResponse {
 
 export interface ProtocolStep {
   step_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8). */
+  version?: number | null;
   protocol_id: number;
   /** Days from the enrollment start, zero-based: 0 is the start date. */
   day_offset: number;
@@ -1025,6 +1037,8 @@ export interface InventoryResponse {
 
 export interface EmbryoObservation {
   observation_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8). */
+  version?: number | null;
   embryo_id: number;
   observation_date: string;
   day_number: number;
@@ -1056,6 +1070,8 @@ export interface EmbryoTimeline {
 
 export interface IVMBatch {
   ivm_batch_id: number;
+  /** Sent back as ?version= when saving (SRS REL-8). */
+  version?: number | null;
   opu_id: number;
   ivm_date: string | null;
   medium: string | null;

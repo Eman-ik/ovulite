@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { CalendarHeart, ClipboardCheck, HeartPulse, Stethoscope } from "lucide-react";
 import api from "@/lib/api";
+import { CorrectRecord } from "@/components/common/CorrectRecord";
 import { DataTable } from "@/components/common/DataTable";
 import { EntityLink } from "@/components/common/EntityLink";
 import { MetricCard } from "@/components/common/MetricCard";
@@ -16,7 +17,7 @@ import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import { readPregnancy } from "@/lib/pregnancy";
 import { useAllDonors, useAllSires, useAllTransfers, useEnrollments, useRecord } from "@/lib/resources";
-import type { EnrollmentSchedule, PregnancyCheck, Recipient, RecipientEvaluation } from "@/lib/types";
+import type { EnrollmentSchedule, PaginatedResponse, PregnancyCheck, Recipient, RecipientEvaluation } from "@/lib/types";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { linkMaps, transferColumns } from "@/features/transfers/transferColumns";
 import { buildCheckRows, checkColumns, type CheckRow } from "@/features/pregnancy/checks";
@@ -26,7 +27,11 @@ import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
 import { AnimalStatusBadge, AnimalStatusPanel } from "@/features/animals/AnimalStatusPanel";
 import { AnimalIdentity } from "@/features/animals/AnimalIdentity";
+import { RecordEvaluation } from "./RecordEvaluation";
 
+/** A treatment given, as logged (SRS FR4.11). */
+interface TreatmentGiven { log_id: number; version?: number | null; step_name: string | null; step_date: string | null; drug_name: string | null; dosage: string | null; notes: string | null }
+const QUALITY = ["Good", "Fair", "Poor"];
 const ELIGIBILITY_TONE: Record<string, Tone> = { Excellent: "positive", Acceptable: "info", "Not Recommended": "warning" };
 
 export default function RecipientDetailPage() {
@@ -39,6 +44,8 @@ export default function RecipientDetailPage() {
   const { user } = useAuth();
   const canWrite = getPermissions(user?.role).canEnterETData;  // the roles that record transfers record her status
   const evaluations = useRecord<RecipientEvaluation[]>(valid ? `evaluations:${id}` : null, valid ? `/vet/recipients/${id}/evaluations` : null);
+  const given = useApiQuery<TreatmentGiven[]>(valid && canWrite ? `treatments-given:${id}` : null, (signal) =>
+    api.get<PaginatedResponse<TreatmentGiven>>("/protocol-logs/", { params: { recipient_id: id, page_size: 100 }, signal }).then((res) => res.data.items));
   const active = useEnrollments("Active");
   const completed = useEnrollments("Completed");
   const withdrawn = useEnrollments("Withdrawn");
@@ -131,6 +138,15 @@ export default function RecipientDetailPage() {
                       { label: "Previous ET (before this system)", value: r.previous_et_count },
                     ]}
                   />
+                  {canWrite && <CorrectRecord name="recipient" title="Correct or complete her details" method="put" url={(n) => `/recipients/${n}`} onDone={recipient.reload}
+                    items={[{ id, label: r.tag_id, version: r.version, values: { ...r, active: r.active !== false } }]}
+                    fields={[{ key: "tag_id", label: "Tag", required: true }, { key: "farm_location", label: "Farm", kind: "farm" },
+                      { key: "cow_or_heifer", label: "Cow or heifer", kind: "choice", options: ["Cow", "Heifer"] }, { key: "breed", label: "Breed" },
+                      { key: "birth_date", label: "Birth date", kind: "date" }, { key: "parity", label: "Parity (0 to 20)", kind: "number", min: "0", max: "20" },
+                      { key: "reproductive_status", label: "Reproductive status", kind: "choice", options: ["Cycling", "Anestrus", "Pregnant", ["Open", "Open (not pregnant)"], "Culled"] },
+                      { key: "previous_ai_count", label: "Previous AI (before this system)", kind: "number", min: "0", max: "50" },
+                      { key: "previous_et_count", label: "Previous ET (before this system)", kind: "number", min: "0", max: "50" },
+                      { key: "reproductive_disorders", label: "Reproductive disorders" }, { key: "notes", label: "Notes" }, { key: "active", label: "In use (offered on forms)", kind: "yesno", required: true }]} />}
                 </Panel>
                 <Panel title="Clinical notes">
                   <p className="whitespace-pre-wrap text-sm text-[var(--foreground)]">{r.notes || <span className="text-[#3F4758]">No notes recorded.</span>}</p>
@@ -147,6 +163,7 @@ export default function RecipientDetailPage() {
             count: evaluations.data?.length,
             content: () => (
               <Panel title="Recipient evaluations" description="CL, follicles, uterine tone and eligibility, as assessed before transfer.">
+                {canWrite && <div className="mb-4"><RecordEvaluation recipientId={id} onSaved={evaluations.reload} /></div>}
                 <DataTable
                   caption="Recipient evaluations"
                   rows={evaluations.data}
@@ -169,6 +186,15 @@ export default function RecipientDetailPage() {
                     { key: "transfer", header: "Transfer", value: (e) => (e.transfer_id ? etNumbers?.get(e.transfer_id) ?? null : null), cell: (e) => (e.transfer_id ? <EntityLink to={paths.transfer(e.transfer_id)}>{etLabelFor(e.transfer_id, etNumbers)}</EntityLink> : null) },
                   ]}
                 />
+                {canWrite && <CorrectRecord name="evaluation" title="Correct an evaluation" url={(n) => `/vet/evaluations/${n}`} onDone={evaluations.reload}
+                  items={(evaluations.data ?? []).map((e) => ({ id: e.evaluation_id, label: [fmtDate(e.evaluation_date), e.eligibility].filter(Boolean).join(" · "), version: e.version, values: e }))}
+                  fields={[{ key: "evaluation_date", label: "Date", kind: "date", required: true }, { key: "eligibility", label: "Decision", kind: "choice", options: ["Excellent", "Acceptable", "Not Recommended"] },
+                    { key: "cl_present", label: "CL present", kind: "yesno" }, { key: "cl_side", label: "CL side", kind: "choice", options: ["Left", "Right"] },
+                    { key: "cl_diameter_mm", label: "CL size (mm)", kind: "number", min: "0", max: "60", step: "0.01" }, { key: "cl_quality", label: "CL quality", kind: "choice", options: QUALITY },
+                    { key: "progesterone_ng_ml", label: "Progesterone, P4 (ng/mL)", kind: "number", min: "0", max: "100", step: "0.01" },
+                    { key: "body_condition_score", label: "Body condition (1 to 5, in quarters)", kind: "number", min: "1", max: "5", step: "0.25" },
+                    { key: "uterine_tone", label: "Uterine tone", kind: "choice", options: QUALITY }, { key: "follicle_count", label: "Follicles", kind: "number", min: "0", max: "100" },
+                    { key: "largest_follicle_mm", label: "Largest follicle (mm)", kind: "number", min: "0", max: "60", step: "0.01" }, { key: "notes", label: "Notes" }]} />}
               </Panel>
             ),
           },
@@ -196,6 +222,14 @@ export default function RecipientDetailPage() {
                     { key: "et_due", header: "Transfer due", value: (e) => e.transfer_due_date, cell: (e) => (e.transfer_due_date ? fmtDate(e.transfer_due_date) : null) },
                   ]}
                 />
+                {canWrite && <CorrectRecord name="enrolment" title="Correct an enrolment" url={(n) => `/vet/enrollments/${n}`}
+                  onDone={() => { active.reload(); completed.reload(); withdrawn.reload(); }}
+                  items={enrolments.map((e) => ({ id: e.enrollment_id, label: `${fmtDate(e.start_date)} · ${e.protocol_name ?? "protocol not recorded"}`, version: e.version, values: e }))}
+                  fields={[{ key: "start_date", label: "Started", kind: "date", required: true }, { key: "notes", label: "Notes" }]} />}
+                {canWrite && <CorrectRecord name="treatment" title="Correct or void a treatment given" method="put" url={(n) => `/protocol-logs/${n}`} voidable="this treatment"
+                  onDone={() => { given.reload(); active.reload(); completed.reload(); }}
+                  items={(given.data ?? []).map((g) => ({ id: g.log_id, label: [g.step_date ? fmtDate(g.step_date) : "date not recorded", g.step_name, g.drug_name].filter(Boolean).join(" · "), version: g.version, values: g }))}
+                  fields={[{ key: "step_date", label: "Given on", kind: "date" }, { key: "step_name", label: "Treatment" }, { key: "drug_name", label: "Drug" }, { key: "dosage", label: "Dose" }, { key: "notes", label: "Notes" }]} />}
               </Panel>
             ),
           },

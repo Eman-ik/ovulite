@@ -11,6 +11,7 @@ import { useAllClients, useAllDonors, useAllIvfBatches, useAllSires, useAllTechn
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import type { Embryo } from "@/lib/types";
+import { CorrectRecord } from "@/components/common/CorrectRecord";
 import { DataTable, type Column } from "@/components/common/DataTable";
 import { EntityLink } from "@/components/common/EntityLink";
 import { Field } from "@/components/common/FormField";
@@ -627,6 +628,9 @@ function StorageMap({ places, canWrite, onChanged, loading, error }: {
           ))}
         </div>
       )}
+      {canWrite && <CorrectRecord name="place" title="Correct a storage place" method="put" url={(n) => `/storage-locations/${n}`} onDone={onChanged}
+        items={places.map((p) => ({ id: p.location_id, label: p.label, version: p.version, values: p }))}
+        fields={[{ key: "tank", label: "Tank", required: true }, { key: "canister", label: "Canister", required: true }, { key: "cane", label: "Cane", required: true }, { key: "position", label: "Position", required: true }]} />}
     </Panel>
   );
 }

@@ -7,6 +7,7 @@ import { getPermissions } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import { TimingFlags } from "@/components/common/TimingFlags";
+import { CorrectRecord } from "@/components/common/CorrectRecord";
 import ListSelect from "@/components/common/ListSelect";
 import { useAllSites } from "@/lib/resources";
 import type { OocyteGradeSummary } from "@/lib/types";
@@ -327,6 +328,12 @@ export default function OocyteProcessingPage() {
                 </table>
               </div>
             )}
+            {canWrite && <CorrectRecord name="ivm" title="Correct an IVM batch" url={(n) => `/lab/ivm-batches/${n}`} onDone={() => { if (selected !== null) void load(selected); }}
+              items={summary.ivm_batches.map((b) => ({ id: b.ivm_batch_id, label: `${b.ivm_date ?? "date not recorded"} · ${b.oocytes_in ?? "?"} in`, version: b.version, values: b }))}
+              fields={[{ key: "ivm_date", label: "Date", kind: "date" }, { key: "medium", label: "Medium", kind: "list", list: "culture_medium" }, { key: "medium_lot", label: "Lot" },
+                { key: "incubation_hours", label: "Hours", kind: "number", min: "0", max: "96", step: "0.1" }, { key: "temperature_c", label: "Temperature (°C)", kind: "number", min: "30", max: "42", step: "0.1" },
+                { key: "co2_percent", label: "CO₂ (%)", kind: "number", min: "0", max: "20", step: "0.1" }, { key: "oocytes_in", label: "Oocytes in", kind: "number", min: "0", max: "500" },
+                { key: "mature_oocytes_out", label: "Mature oocytes out", kind: "number", min: "0", max: "500" }, { key: "notes", label: "Notes" }]} />}
 
             {canWrite && (
               <div className="mt-5 rounded-2xl bg-[#f6faf7] p-4">

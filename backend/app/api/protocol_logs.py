@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.protocol_log import ProtocolLog
+from app.models.synchronization_enrollment import SynchronizationEnrollment
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.protocol_log import ProtocolLogCreate, ProtocolLogResponse, ProtocolLogUpdate
@@ -26,15 +27,20 @@ def list_protocol_logs(
     page_size: int = Query(25, ge=1, le=100),
     transfer_id: Optional[int] = None,
     protocol_id: Optional[int] = None,
+    recipient_id: Optional[int] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """List protocol log entries, optionally filtered by transfer or protocol."""
+    """List protocol log entries, optionally filtered by transfer, protocol or the recipient treated."""
     q = db.query(ProtocolLog).filter(ProtocolLog.organization_id == current_user.organization_id)
     if transfer_id is not None:
         q = q.filter(ProtocolLog.transfer_id == transfer_id)
     if protocol_id is not None:
         q = q.filter(ProtocolLog.protocol_id == protocol_id)
+    if recipient_id is not None:
+        hers = db.query(SynchronizationEnrollment.enrollment_id).filter(
+            SynchronizationEnrollment.organization_id == current_user.organization_id, SynchronizationEnrollment.recipient_id == recipient_id)
+        q = q.filter(ProtocolLog.enrollment_id.in_(hers))
     total = q.count()
     items = q.order_by(ProtocolLog.log_id).offset((page - 1) * page_size).limit(page_size).all()
     return PaginatedResponse(

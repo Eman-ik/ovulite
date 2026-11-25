@@ -57,6 +57,9 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
   it does not expect (`system_status.refuse_unexpected_schema`): migrate `.devdb` (after a backup) when a migration is added. The browser checks run
   under production's CSP (`deploy/Caddyfile`, read by `serve-dist.mjs`); `e2e/a11y.mjs` and `e2e/load.mjs` check every screen. A chart row's verdict is
   `tone`, never `role`: Recharts puts `role` on the shape as ARIA.
+- **Each write has a screen (DEC-154, migration 058).** `test_every_write_has_a_screen.py` fails on a write operation no screen calls (or list it there
+  with the reason). A saved record is corrected or voided with `components/common/CorrectRecord.tsx` where it is shown (closed until opened; it sends
+  only what changed, with the version). A form offers no retired technician, protocol or animal. Never invent options for an empty list.
 - **Every written field keeps a limit (DEC-151).** Limits are `app/schemas/rules.py` (`Written`, `RecordDate`, `Count`, ...), on `*Create`/`*Base`,
   never on an answer; `app/services/column_limits.py` refuses on every flush what a column cannot hold; an uncaught `IntegrityError` or
   `DataError` answers 409 or 422, never 500. `test_input_rules.py` fails on a request text, date or number with no limit. A screen shows a
@@ -90,7 +93,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 057; its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 058; its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed

@@ -475,7 +475,7 @@ export default function TransferFormPage() {
                 onChange={set("technician_id")}
               >
                 <option value="">Select...</option>
-                {technicians.map((t) => (
+                {technicians.filter((t) => t.active || String(t.technician_id) === form.technician_id).map((t) => (
                   <option key={t.technician_id} value={t.technician_id}>
                     {t.name}
                   </option>
@@ -599,7 +599,7 @@ export default function TransferFormPage() {
                 onChange={set("protocol_id")}
               >
                 <option value="">Select...</option>
-                {protocols.map((p) => (
+                {protocols.filter((p) => p.active !== false || String(p.protocol_id) === form.protocol_id).map((p) => (
                   <option key={p.protocol_id} value={p.protocol_id}>
                     {p.name}
                   </option>

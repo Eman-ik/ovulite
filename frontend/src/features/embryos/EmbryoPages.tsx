@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Beaker, HeartPulse, Snowflake } from "lucide-react";
+import { CorrectRecord } from "@/components/common/CorrectRecord";
 import { DataTable, type Column } from "@/components/common/DataTable";
 import { EntityLink } from "@/components/common/EntityLink";
 import { MetricCard } from "@/components/common/MetricCard";
@@ -20,6 +21,7 @@ import { EmbryoRelease } from "./EmbryoRelease";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
 import { etLabel } from "@/lib/etNumber";
+import { invalidateQueries } from "@/lib/useApiQuery";
 
 /**
  * Embryos as individually recorded. Most embryo rows in this programme were
@@ -123,6 +125,7 @@ export function EmbryosPage() {
 
 export function EmbryoDetailPage() {
   const { embryoId } = useParams();
+  const navigate = useNavigate();
   const id = Number(embryoId);
   const valid = Number.isInteger(id) && id > 0;
   const embryo = useRecord<Embryo>(valid ? `embryo:${id}` : null, valid ? `/embryos/${id}` : null);
@@ -212,7 +215,14 @@ export function EmbryoDetailPage() {
             { key: "notes", header: "Notes", value: (o) => o.notes, hidden: true },
           ]}
         />
+        {labWrite && <CorrectRecord name="observation" title="Correct an observation" url={(n) => `/lab/observations/${n}`} onDone={timeline.reload}
+          items={(timeline.data?.observations ?? []).map((o) => ({ id: o.observation_id, label: `Day ${o.day_number} · ${fmtDate(o.observation_date)}`, version: o.version, values: o }))}
+          fields={[{ key: "observation_date", label: "Date", kind: "date", required: true }, { key: "stage", label: "Stage (IETS 1 to 9)", kind: "number", min: "1", max: "9" },
+            { key: "grade", label: "Grade (IETS 1 to 4)", kind: "number", min: "1", max: "4" }, { key: "cell_count", label: "Cells", kind: "number", min: "0", max: "500" },
+            { key: "is_arrested", label: "Arrested", kind: "yesno" }, { key: "morphology", label: "Morphology" }, { key: "notes", label: "Notes" }]} />}
       </Panel>
+      {labWrite && <CorrectRecord name="embryo" title="Void this embryo" url={(n) => `/embryos/${n}`} fields={[]} voidable="this embryo"
+        items={[{ id: e.embryo_id, label: `#${e.embryo_id}`, values: {} }]} onDone={() => { invalidateQueries("list:embryos"); navigate("/embryos"); }} />}
     </div>
   );
 }

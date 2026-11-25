@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to change the code safely: where each kind of change goes, what must change with it, and how to prove it works (SRS MAINT-4). |
-| **Version** | 1.2, 25 November 2026 |
+| **Version** | 1.3, 25 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Setup and every check: [RUNNING.md](RUNNING.md); how the parts fit: [ARCHITECTURE.md](ARCHITECTURE.md); the project's rules in detail: `CLAUDE.md` at the root. |
 | **Changes** | Updated when the way changes are made changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -31,7 +31,7 @@ Work from the database outwards. Each step names what fails if it is skipped.
 | 4. Organization scope | Every query filters `organization_id`, joins included | Writes are checked centrally (`app/services/tenancy.py`) | Another organization's records leak |
 | 5. The audit trail | A new table people change goes into `AUDITED_TABLES` (`app/services/audit.py`); an action that writes no record calls `record()` | — | FR10.3: the change has no who, when or values |
 | 6. Tests | `backend/tests/regression/`: the rule refused and accepted, by the API, and by the database where it holds the rule | A multi-record write goes into `test_transaction_failures.py` | — |
-| 7. The screen | `frontend/src/features/<module>/`; reads with `useApiQuery()`; a data-entry form uses `useUnsavedWork`; a slow operation shows `Working` | `src/app/navigation.ts` and `App.tsx` for a new screen, the roles' menus (`ROLE_MENUS`), `RequirePermission` | The walkthrough fails a screen a role cannot open; `check:controls` fails a button that does nothing |
+| 7. The screen | A write operation has a screen, or a reason in `test_every_write_has_a_screen.py`; a saved record is corrected or voided with `CorrectRecord` where it is shown; `frontend/src/features/<module>/`; reads with `useApiQuery()`; a data-entry form uses `useUnsavedWork`; a slow operation shows `Working` | `src/app/navigation.ts` and `App.tsx` for a new screen, the roles' menus (`ROLE_MENUS`), `RequirePermission` | The walkthrough fails a screen a role cannot open; `check:controls` fails a button that does nothing |
 | 8. The journey | `frontend/e2e/journeys.mjs`: the steps a person takes, with a check that the record holds what they did | `docs/CHECKING.md`: what to try by hand | — |
 | 9. The documents | STATUS row, and every document the change touches, at once, with the change log in [README.md](README.md) | A configurable value goes into SRS Appendix F and `app/services/configuration.py` together | `test_configuration.py`; the docs checker |
 

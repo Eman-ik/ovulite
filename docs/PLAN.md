@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The order in which Ovulite is cleaned up, repaired and completed. |
-| **Version** | 2.02, 25 November 2026 |
+| **Version** | 2.03, 25 November 2026 |
 | **Based on** | [STATUS.md](STATUS.md) 1.71 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.11, [DECISIONS.md](DECISIONS.md) |
 | **Approved** | Sequence approved by the owner on 1 November 2026 (DEC-57). Each step still needs the owner's go-ahead before it starts. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The progress log (§3) is updated at the end of every step. |
@@ -147,6 +147,7 @@ What needs the owner, by the day given, or it cannot be final: people for the us
 | 2026-11-25 | A visitor needs no account; the question form on the results page (DEC-150) | Done 25 November, in the existing look; the checks are in the commit's message |
 | 2026-11-25 | Every written field keeps a limit (DEC-151) | Done 25 November: 223 failures to 0. Open, for the owner: tests for the broken rules no test caught (RESULTS.md) |
 | 2026-11-25 | Module 11 (DEC-152), the rest of Module 1 and the quality requirements left (DEC-153) | Done 25 November. Open: what needs a person, an account or a server (docs/HANDOVER.md) |
+| 2026-11-25 | What the API lets a person write, a screen lets them write (DEC-154, migration 058) | Done 25 November |
 | 2026-11-24 | Phase 7f: quality control (FR8.2, FR8.3, FR8.8, FR8.11, FR8.12, FR8.14 to FR8.17) | Done 24 November (migration 053, DEC-144): all nine Built, and FR8.4, FR8.7 and FR8.9 corrected; migration 053 checked on a copy of `.devdb` with acted-on alerts in it, an empty database and down and up, then applied to `.devdb`. Found and fixed: the detector flagged a tenth of all months whatever they held; its self-test found one fault in three; an embryologist read unadjusted rates by technician. Not touched: the demo (release 0.11.0). Tests: `test_phase_7.py`, the live check, the journeys | STATUS 1.86, SRS 2.17, ARCHITECTURE 1.42, DEPLOYMENT 1.16, DATA_PROTECTION 1.24, DECISIONS 1.71, CHECKING 1.51, `CLAUDE.md` |
 | 2026-11-24 | Phase 7e: analytics (FR7.13 to FR7.15, FR7.17, FR7.19, FR7.24, FR7.25, FR7.27, FR7.34) | Done 24 November (migration 052, DEC-143): all nine Built; migration 052 checked on a copy of `.devdb`, an empty database and down and up, then applied to `.devdb`. Found and fixed: a veterinarian or embryologist could see one technician's rate through the dashboard filter; Phase 7d's monthly report counted lost to follow-up as awaiting; a stale note on `/research/donor-sire`. Not touched: the demo (release 0.11.0). Tests: `test_phase_7.py`, the journeys | STATUS 1.85, DATA_PROTECTION 1.23, DECISIONS 1.70, CHECKING 1.50, `CLAUDE.md` |
 | 2026-11-24 | The demo on release 0.11.0 (DEC-142) | Done 24 November: the 0.10.0 demo backed up and its images kept, the backend image built without the network, migrated to 051, rehearsed 40 of 40, restored; clean backup `backups\demo\2026-11-24_205703`; every role signed in and reached only its own | DEMO_SCRIPT 1.8, RUNNING 1.20, DECISIONS 1.69, `CLAUDE.md` |

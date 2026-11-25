@@ -153,6 +153,13 @@ def staff_action(rec: Recorder, http: httpx.Client, role: str, data: dict):
               "date_to": today.isoformat()}
     roll = random.random()
     heavy = {"veterinarian": ("PER-3",), "embryologist": ("PER-3", "PER-4"), "admin": ("PER-3",)}.get(role, ())
+    if role == "researcher":  # reads analyses and no record (DEC-146): records answered 403 and were counted as failures
+        label, path, params = random.choice([
+            ("GET /dashboard/home", "/dashboard/home", {}), ("GET /dashboard/kpis for a period", "/dashboard/kpis", period),
+            ("GET /dashboard/charts for a period", "/dashboard/charts", period),
+            ("GET /analytics/groups", "/analytics/groups", {}), ("GET /analytics/laboratory", "/analytics/laboratory", {})])
+        rec.timed(http, "PER-2", label, "GET", path, params=params)
+        return
     if heavy and roll < 0.12:
         kind = random.choice(heavy)
         if kind == "PER-3":
@@ -174,13 +181,11 @@ def staff_action(rec: Recorder, http: httpx.Client, role: str, data: dict):
                  ("GET /recipients/ searched", "/recipients/", {"search": str(random.randint(1, 99)), "page_size": 25}),
                  ("GET /dashboard/home", "/dashboard/home", {}),
                  ("GET /vet/worklist", "/vet/worklist", {})]
-        if role in ("admin", "researcher"):
+        if role == "admin":
             reads += [("GET /dashboard/kpis for a farm and period", "/dashboard/kpis", {**period, "farm_location": farm}),
                       ("GET /dashboard/charts for a period", "/dashboard/charts", period),
                       ("GET /dashboard/trends for a period", "/dashboard/trends",
                        {**period, "metric": random.choice(("pregnancy_rate", "cleavage_rate", "blastocyst_rate"))})]
-        if role == "researcher":
-            reads = [r for r in reads if r[1] != "/vet/worklist"]
         label, path, params = random.choice(reads)
         rec.timed(http, "PER-2", label, "GET", path, params={k: v for k, v in params.items() if v is not None})
 
@@ -195,7 +200,8 @@ def run(base: str, seconds: float, staff: int, viewers: int, public_per_minute: 
     rec, stop = Recorder(), time.monotonic() + seconds
 
     def staff_loop(n: int, role: str):
-        with httpx.Client(base_url=base, timeout=120,
+        # A connection idle longer than the server keeps one (5 s) is opened again, as a browser does.
+        with httpx.Client(base_url=base, timeout=120, limits=httpx.Limits(keepalive_expiry=3),
                           headers={**tokens[role], "X-Forwarded-For": address(100 + n)}) as http:
             time.sleep(random.uniform(0, 3))
             while time.monotonic() < stop:

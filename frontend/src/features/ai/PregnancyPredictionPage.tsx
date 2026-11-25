@@ -831,7 +831,7 @@ export default function PredictionPage() {
                     value={form.syncProtocol}
                     onValueChange={setField("syncProtocol")}
                     placeholder="Select protocol"
-                    options={protocols.length ? protocols.map((protocol) => protocol.name) : ["CIDR", "Ovsynch", "Natural Heat", "PGF", "Unknown"]}
+                    options={protocols.length ? protocols.map((protocol) => protocol.name) : ["Unknown"]}
                   />
                 </Field>
                 <Field label="Days Post Estrus">
@@ -899,7 +899,7 @@ export default function PredictionPage() {
                     value={form.technicianName}
                     onValueChange={setField("technicianName")}
                     placeholder="Select technician"
-                    options={technicians.length ? technicians.map((technician) => technician.name) : ["ET Team A", "ET Team B", "ET Team C", user?.full_name || user?.username || "Unknown"]}
+                    options={technicians.length ? technicians.map((technician) => technician.name) : ["Unknown"]}
                   />
                 </Field>
                 <Field label="Transfer Side">

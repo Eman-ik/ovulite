@@ -1742,6 +1742,100 @@ check("lists the eligible recipients with what is recorded, and everyone left ou
 await shot("8c_matching");
 check("no request was refused", refused.length === 0, refused.join(", "));
 
+// ── 4c-2. Recording, correcting, voiding and retiring on screen (SRS FR4.1, FR2.12, FR2.13, FR2.46, FR2.47, FR4.10; DEC-154) ──
+journey = "Corrections on screen";
+refused.length = 0;
+const fixBox = (name) => `document.querySelector('[data-correct="${name}"]')`;
+const openFix = async (name) => { await until(async () => await evaluate(`!!${fixBox(name)}`), 15000); await evaluate(`${fixBox(name)}.open = true; true`); await sleep(300); };
+const saveFix = async (name) => { await evaluate(`${fixBox(name)}.querySelector('[data-correct-save]').click(); true`); await sleep(1500); };
+const fixCow = (await api("POST", "/recipients/", { tag_id: `FIX-${uniqueEt()}` })).data.recipient_id;
+const fixTransfer = (await api("POST", "/transfers/", { et_number: uniqueEt(), et_date: iso(-40), recipient_id: fixCow })).data.transfer_id;
+await api("POST", `/vet/transfers/${fixTransfer}/pregnancy-checks`, { check_date: iso(-8), result: "Recheck", method: "Ultrasound" });
+await signIn("qa_vet", PASSWORD);
+await open(`/recipients/${fixCow}?tab=evaluations`, /Record an evaluation/i);
+check("nothing is chosen in advance, and an evaluation cannot be saved without its date and decision (FR4.1, USE-2)",
+  await evaluate(`${byId("evSaveBtn")}.disabled && ${byId("ev_date")}.value === '' && ${byId("ev_eligibility")}.value === ''`));
+for (const [field, value] of [["ev_date", iso(-41)], ["ev_eligibility", "Acceptable"], ["ev_cl", "present"]]) await setValue(byId(field), value);
+await until(async () => await evaluate(`!!${byId("ev_cl_mm")}`));
+for (const [field, value] of [["ev_cl_side", "Left"], ["ev_cl_mm", "16.25"], ["ev_cl_quality", "Good"], ["ev_p4", "3.6"], ["ev_bcs", "3.25"]]) await setValue(byId(field), value);
+await evaluate(`${byId("evSaveBtn")}.click(); true`);
+const evaluated = async () => (await api("GET", `/vet/recipients/${fixCow}/evaluations`)).data?.[0];
+await until(async () => Boolean(await evaluated()), 10000);
+let seen = await evaluated();
+check("the veterinarian records a recipient's evaluation, its progesterone and a quarter-point body condition kept as written (FR4.1)",
+  Number(seen?.body_condition_score) === 3.25 && Number(seen?.progesterone_ng_ml) === 3.6 && Number(seen?.cl_diameter_mm) === 16.25 && seen?.eligibility === "Acceptable", JSON.stringify(seen)?.slice(0, 200));
+check("and the list shows it with no reload", await waitText(/16\.25 mm/, 10000));
+await shot("8c2_evaluation");
+await openFix("evaluation");
+await setValue(byId("fix-evaluation-progesterone_ng_ml"), "4.2");
+await saveFix("evaluation");
+check("corrects it where it is shown (FR2.46)", await until(async () => Number((await evaluated())?.progesterone_ng_ml) === 4.2, 10000));
+await open(`/recipients/${fixCow}`, /Identity/);
+await openFix("recipient");
+await setValue(byId("fix-recipient-parity"), "3");
+await setValue(byId("fix-recipient-breed"), "Sahiwal");
+await saveFix("recipient");
+check("completes the recipient's own details (FR2.2)", await until(async () => { const r = (await api("GET", `/recipients/${fixCow}`)).data; return r?.parity === 3 && r?.breed === "Sahiwal"; }, 10000));
+await open(`/transfers/${fixTransfer}`, /Pregnancy follow-up/);
+await openFix("check");
+promptAnswers.push("Read again: the first reading was wrong");
+await setValue(byId("fix-check-result"), "Open");
+await saveFix("check");
+const checksOf = async () => (await api("GET", `/vet/transfers/${fixTransfer}/outcome-chain`)).data?.checks ?? [];
+check("corrects a pregnancy check, giving the reason the server asks for (FR2.46)", await until(async () => (await checksOf())[0]?.result === "Open", 10000), promptAnswers.join("|"));
+promptAnswers.length = 0;
+await open(`/transfers/${fixTransfer}`, /Pregnancy follow-up/);
+await openFix("check");
+promptAnswers.push("Entered for the wrong cow");
+await evaluate(`${fixBox("check")}.querySelector('[data-correct-void]').click(); true`);
+check("and voids one entered in error, with the reason (FR2.47)", await until(async () => (await checksOf()).length === 0, 10000));
+await openFix("transfer");
+promptAnswers.push("A transfer that was not done");
+await evaluate(`${fixBox("transfer")}.querySelector('[data-correct-void]').click(); true`);
+const voidedNow = async () => ((await api("GET", "/admin/voided?page_size=100")).data?.items ?? []).map((v) => JSON.stringify(v)).join(" ");
+check("voids a transfer entered in error; it leaves the list and stays for administrators (FR2.47)",
+  await until(async () => (await path()) === "/transfers", 10000) && /A transfer that was not done/.test(await voidedNow()) && /Entered for the wrong cow/.test(await voidedNow()));
+const protocolName = `Journey protocol ${uniqueEt()}`;
+await open("/treatments/protocols", /New protocol/);
+await setValue(byId("protocol_name"), protocolName);
+await setValue(byId("protocol_type"), "Natural heat");
+await evaluate(`document.querySelector('[data-new-protocol] button[type=submit]').click(); true`);
+const protocolNow = async () => { for (let page = 1; page < 4; page++) { const r = (await api("GET", `/protocols/?page=${page}&page_size=100`)).data; const p = r?.items?.find((x) => x.name === protocolName); if (p) return p; } return undefined; };
+check("the veterinarian adds a protocol (FR4.10)", await until(async () => (await protocolNow())?.protocol_type === "Natural heat", 10000));
+await openFix("protocol");
+await setValue(byId("fix-protocol-active"), "no");
+await saveFix("protocol");
+check("and retires it: it stays on record (FR2.13)", await until(async () => (await protocolNow())?.active === false, 10000));
+await open("/transfers/new", /Protocol/);
+await sleep(1500);
+check("a retired protocol is offered on no form", !(await evaluate(`[...document.querySelectorAll('option')].some((o) => o.textContent.trim() === ${JSON.stringify(protocolName)})`))
+  && await evaluate(`[...document.querySelectorAll('option')].length > 5`));
+check("no request was refused, but the correction that asked for its reason", refused.every((r) => /^422 \/vet\/pregnancy-checks\//.test(r)) && refused.length <= 1, refused.join(", "));
+refused.length = 0;
+await signIn("admin", ADMIN_PASSWORD);
+const technicianName = `Journey Technician ${uniqueEt()}`;
+await open("/settings", /Technicians/);
+await until(async () => await evaluate(`!!${byId("technician_name")}`));
+await setValue(byId("technician_name"), technicianName);
+await evaluate(`${byId("technician_name")}.form.requestSubmit(); true`);
+check("the administrator adds a technician (FR2.12)", await waitText(new RegExp(technicianName), 10000));
+await openFix("technician");
+const technicianId = await evaluate(`[...${byId("fix-technician-which")}.options].find((o) => o.textContent.startsWith(${JSON.stringify(technicianName)}))?.value ?? ''`);
+await setValue(byId("fix-technician-which"), technicianId);
+await sleep(300);
+await setValue(byId("fix-technician-active"), "no");
+await saveFix("technician");
+check("and retires them (FR2.13)", await until(async () => (await api("GET", `/technicians/${technicianId}`)).data?.active === false, 10000));
+await signIn("qa_lab", PASSWORD);
+const fixEmbryo = (await api("POST", "/embryos/", { origin: "Brought in", stage: 7, grade: 1, status: "Transferable", fresh_or_frozen: "Fresh", notes: "Journey: void" })).data.embryo_id;  // as the administrator: the lab's own token has been idle
+await open(`/embryos/${fixEmbryo}`, /Development observations/);
+await openFix("embryo");
+promptAnswers.push("Recorded twice in the journey");
+await evaluate(`${fixBox("embryo")}.querySelector('[data-correct-void]').click(); true`);
+check("the embryologist voids an embryo recorded twice (FR2.47)", await until(async () => (await path()) === "/embryos", 10000) && (await api("GET", `/embryos/${fixEmbryo}`)).status === 404, `embryo ${fixEmbryo}`);
+promptAnswers.length = 0;
+check("no request was refused", refused.length === 0, refused.join(", "));
+
 // ── 4d. Viewing as a role (SRS FR1.26; DEC-153) ──
 journey = "Viewing as a role";
 refused.length = 0;
