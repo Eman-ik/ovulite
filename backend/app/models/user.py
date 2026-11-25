@@ -40,6 +40,7 @@ class User(Base):
     # (`_bump_version` below), so an administrator's save over a newer change is refused. Not the mapper's version
     # counter: that would move on every sign-in and refuse every edit made while someone signed in.
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    viewing_as = None  # the role an administrator views the application as, on a request's own copy (SRS FR1.26)
     organization = relationship("Organization", back_populates="users")
     memberships = relationship("OrganizationMembership", back_populates="user",
                                foreign_keys="OrganizationMembership.user_id")
@@ -61,7 +62,7 @@ class User(Base):
         column of its own. Accounts an administrator created have no pending membership and count as approved.
         """
         for membership in self.memberships:
-            if membership.organization_id == self.organization_id and membership.status in ("pending", "rejected"):
+            if membership.organization_id == self.organization_id and membership.status in ("pending", "rejected", "unverified"):
                 return membership.status
         return "approved"
 

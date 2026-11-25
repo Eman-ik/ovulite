@@ -205,7 +205,7 @@ export default function LaboratoryPage() {
             </div>
 
             <h3 className="mt-6 text-sm font-semibold dash-heading">Production workflow</h3>
-            <div className="custom-scrollbar mt-3 overflow-x-auto">
+            <div className="custom-scrollbar mt-3 overflow-x-auto" role="region" aria-label="Laboratory board, scrolls sideways" tabIndex={0}>
               <div className="flex min-w-max items-stretch gap-0">
                 {board.workflow.map((w, i) => {
                   const unavailable = w.count === null;
@@ -265,6 +265,7 @@ export default function LaboratoryPage() {
             </h2>
           </div>
           <select
+            aria-label="Show embryos with this status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
@@ -336,6 +337,7 @@ export default function LaboratoryPage() {
                       <td className="py-2.5 pr-3">
                         {canWrite && !r.transfer_id ? (
                           <select
+                            aria-label={`Status of embryo ${r.embryo_id}`}
                             value={r.status ?? ""}
                             onChange={(e) => void changeStatus(r.embryo_id, e.target.value as EmbryoStatus)}
                             className={`rounded-full px-2 py-1 text-xs font-medium ${

@@ -224,6 +224,8 @@ AUDITED_TABLES = {
     "consultation_requests": "consultation_request",
     # Visitors' questions from the public page (FR1.25; migration 055).
     "public_inquiries": "public_inquiry",
+    # Matching recommendations and what was chosen (FR11.6; migration 056).
+    "match_recommendations": "match_recommendation",
     # QC alerts a person acknowledged or resolved (FR8.5, BR8.5; migration 031).
     "anomalies": "qc_alert",
     # Review flags answered and closed (FR2.48, migration 032).

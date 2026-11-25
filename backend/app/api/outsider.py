@@ -20,7 +20,7 @@ from app.auth.throttle import note_attempt, refuse_if_throttled
 from app.database import get_db
 from app.models.public_inquiry import PublicInquiry
 from app.models.user import User
-from app.services import outsider_results, page_visits
+from app.services import mailer, outsider_results, page_visits
 
 public_router = APIRouter()
 viewer_router = APIRouter()
@@ -124,12 +124,13 @@ def public_visit(payload: Visit, db: Session = Depends(get_db)) -> Response:
 
 class PublicOptions(BaseModel):
     signup: bool
+    password_reset: bool = False  # a reset link can be emailed (FR1.10)
 
 
 @public_router.get("/options", response_model=PublicOptions)
 def public_options() -> PublicOptions:
     """Whether outsiders may make accounts: no, unless the deployment opens it."""
-    return PublicOptions(signup=signup_open())
+    return PublicOptions(signup=signup_open(), password_reset=mailer.configured())
 
 
 def phone_with_country(value: str) -> str:

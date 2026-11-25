@@ -22,7 +22,7 @@ function heatRGB(pct: number | null): [number, number, number] {
   const stops: [number, [number, number, number]][] = [
     [0, [237, 246, 239]],
     [0.5, [168, 203, 180]],
-    [1, [95, 144, 124]],
+    [1, [128, 178, 156]],
   ];
   let [lo, hi] = [stops[0], stops[1]];
   if (t > 0.5) [lo, hi] = [stops[1], stops[2]];
@@ -42,7 +42,7 @@ function heatColor(pct: number | null): string {
  *
  * With the bounded scale above every cell sits in the dark-ink branch; the
  * light branch is the guard that keeps this correct if the stops are ever
- * changed. 0.23 is where #2E3645 stops reaching 4.5:1.
+ * changed. 0.342 is where #2E3645 stops reaching 4.5:1 (0.23 was written here, and six cells failed).
  */
 function heatInk(pct: number | null): string {
   const [r, g, b] = heatRGB(pct);
@@ -51,7 +51,7 @@ function heatInk(pct: number | null): string {
     return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   };
   const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return luminance > 0.23 ? "#2E3645" : "#FFFFFF";
+  return luminance > 0.342 ? "#2E3645" : "#FFFFFF";
 }
 
 function Rate({ cell }: { cell: RateCell }) {

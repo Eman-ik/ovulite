@@ -288,7 +288,7 @@ export function DataTable<T>({
                           c.align === "center" && "text-center"
                         )}
                       >
-                        {sortable ? (
+                        {sortable && c.header ? (
                           <button
                             type="button"
                             onClick={() => toggleSort(c.key)}

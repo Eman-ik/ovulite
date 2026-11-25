@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Current. The session script for testing Ovulite with the people who will use it (SRS USE-1, USE-2, USE-3, USE-6, USE-9, USE-10, USE-11; PLAN Phase 5, step 5e). |
-| **Version** | 1.0, 22 November 2026 |
+| **Status** | Current. The session script for testing Ovulite with the people who will use it (SRS USE-1, USE-2, USE-3, USE-6, USE-9, USE-10, USE-11; since 25 November USE-7, ACC-1 and ACC-2 too; PLAN Phase 5, step 5e). Not run yet. |
+| **Version** | 1.1, 25 November 2026 |
 | **Applies to** | Release 0.9.0 and later, on the QA app (a copy of the records, so nothing real changes). Sessions planned for 28 or 29 November 2026. |
 | **Changes** | Updated when a screen in a task changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -27,7 +27,7 @@ possible; the first three matter most.
 | P2 | Embryologist (`qa_lab`) | A member of the laboratory |
 | P3 | Administrator (`admin`) | Whoever runs the programme's office |
 | P4 | Researcher (`qa_research`) | Someone who reads results and compares groups |
-| P5 | Viewer (`qa_viewer`) | A prospective client, outside the programme |
+| P5 | A visitor, with no login (DEC-150) | A prospective client, outside the programme |
 
 Two people run each session: a **facilitator** who reads the script and never helps unless asked twice, and a
 **note-taker** who fills the sheet (§5). Ask each participant's consent to take notes; record their role only, never
@@ -59,6 +59,7 @@ Then the task's own question, if it has one.
 | V3 | "Record that this transfer's recipient was checked today and is not pregnant." *Then: "What does Open mean here?"* | Do they find the check? Do they read "Open" as not pregnant? | USE-1, USE-3 |
 | V4 | "This recipient was sold this morning. Record it." | Do they find the status? Do they understand what changes? | USE-3, USE-11 |
 | V5 | "Find the transfers due for a pregnancy check this week." | Do the menu's words lead them there? | USE-1 |
+| V6 | "Find the cow with this tag, and say when her last transfer was and how it ended." | The time from reading the task to the right answer, after the two-minute introduction: **at most 3 minutes** | USE-7 |
 
 ### P2, embryologist (USE-2, 3, 6, 9, 10, 11)
 
@@ -90,8 +91,18 @@ Then the task's own question, if it has one.
 
 | # | Task | What to watch | Requirement |
 |---|---|---|---|
-| W1 | "After signing in, what can you see about the programme's results?" *Then: "Why is a figure 'Not shown'?"* | Do they understand a small group is hidden, not zero? | USE-1, USE-9 |
-| W2 | "Ask the programme for a consultation." | Do they know it was sent? | USE-3 |
+| W1 | "Open the page without signing in. What can you see about the programme's results?" *Then: "Why is a figure 'Not shown'?"* | Do they understand a small group is hidden, not zero? | USE-1, USE-9 |
+| W2 | "Ask the programme a question." | Do they find the form, correct a refused number, and know it was sent? | USE-2, USE-3 |
+
+### P6, with a screen reader (ACC-1, ACC-2)
+
+NVDA (free, Windows) with the screen off and the keyboard only, 30 minutes, someone who uses a screen reader if one can be found.
+
+| # | Task | What to watch | Requirement |
+|---|---|---|---|
+| S1 | "Sign in, open a transfer from the list and say how it ended." | Every control read with its own name; the table's columns read with each value | ACC-1, ACC-2 |
+| S2 | "Record a pregnancy check." | Required fields said as required; a refusal read out; that it was saved read out | ACC-1, ACC-2 |
+| S3 | "Open the bell and answer an alert. Sign out." | The menu and dialog can be entered and left; where the focus goes after each | ACC-2 |
 
 **After the tasks (5 minutes), ask all participants:**
 1. "Was any word or label unclear? Which?" (USE-1)
@@ -120,6 +131,8 @@ finish, did something they did not mean, or trusted a figure wrongly.
 | USE-9 Plain, not overstated | No one reads an estimate, a grade or a rate as more certain than the screen says |
 | USE-10 Notices before actions | Everyone sees the limitation notice before the action it concerns (V1, V2, L3, R3) |
 | USE-11 Confirmation | No record changes by mistake; every question before a change is understood |
+| USE-7 Finding an animal | Everyone given V6 answers it within 3 minutes |
+| ACC-1, ACC-2 Screen reader and keyboard | S1 to S3 are finished with no help, and no control is read with no name or a wrong one (`npm run e2e:a11y` stays at 0) |
 
 ## 7. After the sessions
 

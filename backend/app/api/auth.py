@@ -14,7 +14,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user, is_revoked, oauth2_scheme, require_live_session
+from app.auth.dependencies import get_current_user, is_revoked, oauth2_scheme, require_live_session, require_role
 from app.auth.password_policy import password_problem
 from app.auth.security import invitation_token_digest
 from app.auth.security import (
@@ -49,6 +49,7 @@ from app.models.audit_event import (
     OUTCOME_FAILURE,
 )
 from app.models.user import User
+from app.services import account_links, mailer
 from app.services.audit import record, record_auth
 from app.services.user_email import TAKEN, refuse_if_taken
 from app.models.organization import Organization, OrganizationInvitation, OrganizationMembership
@@ -60,7 +61,7 @@ from app.schemas.auth import (
     RefreshTokenRequest,
     TokenResponse,
 )
-from app.schemas.user import UserCreate, UserResponse
+from app.schemas.user import ConfirmEmail, ForgotPassword, GoogleSignUp, ResetPassword, UserCreate, UserResponse, ViewAs
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 
@@ -473,8 +474,117 @@ def register(
     record(db, AUTH_SIGNUP_REQUESTED, actor_label=user.username, organization_id=user.organization_id,
            target_type="user", target_id=user.user_id, request=request)  # SRS FR10.3
     db.commit()
+    if mailer.configured() and user.email:
+        # SRS FR1.24: the request reaches the approval queue once its address is confirmed.
+        try:
+            with db.begin_nested():
+                for membership in user.memberships:
+                    membership.status = "unverified"
+                account_links.send(db, user, account_links.CONFIRM)
+        except mailer.NotSent:
+            logger.error("A sign-up's confirmation could not be sent; the request waits for an administrator unconfirmed")
+        db.commit()
     db.refresh(user)
     logger.info("User '%s' signed up and awaits approval", user.username)
+    return user
+
+
+@router.post("/confirm-email")
+def confirm_email(payload: ConfirmEmail, request: Request, db: Session = Depends(get_db)) -> dict:
+    """SRS FR1.24: the emailed link confirms a sign-up's address, and the request goes to the approval queue."""
+    refuse_if_throttled(request, "link")
+    user = account_links.use(db, payload.token, account_links.CONFIRM)
+    if user is None:
+        note_attempt(request, "link")
+        raise HTTPException(status_code=410, detail="This link is not valid, was used already, or has expired.")
+    for membership in user.memberships:
+        if membership.status == "unverified":
+            membership.status = "pending"
+    db.commit()
+    return {"message": "Your address is confirmed. An administrator will read your request."}
+
+
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+def forgot_password(payload: ForgotPassword, request: Request, db: Session = Depends(get_db)) -> dict:
+    """SRS FR1.10: a single-use link, where an email service is configured. The answer never says whether the account exists."""
+    if not mailer.configured():
+        raise HTTPException(status_code=404, detail="Password reset by email is not offered here. Ask an administrator.")
+    refuse_if_throttled(request, "link")
+    note_attempt(request, "link")
+    user = db.query(User).filter(func.lower(User.email) == str(payload.email).lower()).first()
+    if user is not None and user.active:
+        try:
+            with db.begin_nested():
+                account_links.send(db, user, account_links.RESET)
+                record(db, "auth.password_reset_requested", actor_label=user.username, organization_id=user.organization_id,
+                       target_type="user", target_id=user.user_id, request=request)
+        except mailer.NotSent:
+            logger.error("A password-reset link could not be sent")
+        db.commit()
+    return {"message": "If an account has this address, a link was sent to it. It works once, for 60 minutes."}
+
+
+@router.post("/reset-password")
+def reset_password(payload: ResetPassword, request: Request, db: Session = Depends(get_db)) -> dict:
+    """SRS FR1.10: a new password through the emailed link. Every earlier session of the account ends (its tokens carry the old one)."""
+    refuse_if_throttled(request, "link")
+    problem = password_problem(payload.new_password)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    user = account_links.use(db, payload.token, account_links.RESET)
+    if user is None or not user.active:
+        note_attempt(request, "link")
+        raise HTTPException(status_code=410, detail="This link is not valid, was used already, or has expired.")
+    user.password_hash = hash_password(payload.new_password)
+    user.must_change_password, user.failed_login_count, user.locked_until = False, 0, None
+    record(db, "auth.password_reset", actor_label=user.username, organization_id=user.organization_id, target_type="user",
+           target_id=user.user_id, request=request)
+    db.commit()
+    return {"message": "Your new password is set. Sign in with it."}
+
+
+@router.post("/view-as")
+def view_as_role(payload: ViewAs, request: Request, db: Session = Depends(get_db),
+                 current_user: User = Depends(require_role("admin", "organization_admin"))) -> dict:
+    """SRS FR1.26: an administrator starts (or, with no role, ends) viewing the application as a role, read-only. Audited."""
+    record(db, "auth.view_as", actor=current_user, target_type="user", target_id=current_user.user_id, request=request,
+           message=f"Viewing as {payload.role}" if payload.role else "Stopped viewing as another role")
+    db.commit()
+    return {"viewing_as": payload.role}
+
+
+def _new_google_account(claims: dict, db: Session) -> str:
+    """The verified address of a Google account that has none here."""
+    email = claims.get("email")
+    if not email:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Google account has no email")
+    if not claims.get("email_verified", False):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Google email is not verified")
+    return email
+
+
+@router.post("/google/sign-up", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def google_sign_up(payload: GoogleSignUp, request: Request, db: Session = Depends(get_db)) -> User:
+    """SRS FR1.23: a Google account's sign-up: its contact and reason, and an administrator's approval, like any other."""
+    if not GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Google Sign-In is not configured on this server.")
+    refuse_if_throttled(request, "sign-up")
+    note_attempt(request, "sign-up")
+    if not signup_open():
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=SIGNUP_CLOSED)
+    try:
+        claims = google_id_token.verify_oauth2_token(payload.token, google_requests.Request(), GOOGLE_CLIENT_ID)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google token")
+    email = _new_google_account(claims, db)
+    refuse_if_taken(db, email)
+    user = _pending_sign_up(db, username=email, password_hash=hash_password(secrets.token_urlsafe(32)), full_name=claims.get("name") or email, email=email)
+    user.phone, user.business_name, user.signup_reason = payload.phone, payload.business_name, payload.signup_reason
+    db.flush()
+    record(db, AUTH_SIGNUP_REQUESTED, actor_label=user.username, organization_id=user.organization_id, target_type="user",
+           target_id=user.user_id, request=request)
+    db.commit()
+    db.refresh(user)
     return user
 
 
@@ -499,6 +609,7 @@ def _inactive_reason(user: User) -> str:
     """Why an inactive account cannot log in. Only said after the right password, so it reveals nothing to others."""
     return {
         "pending": "Your account is waiting for an administrator's approval.",
+        "unverified": "Confirm your email address first: we sent you a link.",
         "rejected": "Your sign-up was not approved. Contact your organization's administrator.",
     }.get(user.approval_status, "Account is disabled")
 
@@ -673,10 +784,11 @@ def google_login(
 
     user = db.query(User).filter(func.lower(User.email) == func.lower(email)).first()
     if user is None:
-        # A first Google sign-in is a sign-up like any other: it waits for an administrator's approval.
-        user = _pending_sign_up(db, username=email, password_hash=hash_password(secrets.token_urlsafe(32)),
-                                full_name=claims.get("name") or email, email=email)
-        logger.info("Provisioned new user '%s' via Google Sign-In; awaits approval", user.username)
+        if not signup_open():
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=SIGNUP_CLOSED)
+        # SRS FR1.23: a Google account's sign-up asks for the contact and the reason, as any sign-up does.
+        raise HTTPException(status_code=409, detail={"code": "google_details_required", "email": email, "name": claims.get("name"),
+                                                     "message": "Finish signing up: give a phone, a farm or business and why."})
 
     if user.role == "viewer" and not signup_open():
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=VIEWER_SIGN_IN_CLOSED)

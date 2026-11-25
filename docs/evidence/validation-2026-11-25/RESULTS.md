@@ -41,17 +41,18 @@ Files: `every-field-failures-before.csv` (the 223 failures), `input-checks.csv` 
 
 ## Rules broken on purpose
 
-50 rules were broken one at a time in a copy; its own tests were run, and the whole backend suite for those they missed. 43 were caught. Not caught:
+50 rules were broken one at a time in a copy; its own tests were run, and the whole backend suite for those they missed. 43 were caught. The other seven each have a test now, and each was broken again
+to see it fail: **50 of 50** are caught.
 
-| Module | Rule broken | |
+| Module | Rule broken | Test since |
 |---|---|---|
-| 4 | Edge: a cow on exactly day 300 is free | no test yet |
-| 4 | Edge: a first check on day 60 is called overdue | no test yet |
+| 4 | Edge: a cow on exactly day 300 is free | caught since: `test_fr4_35_a_cow_pregnant_from_an_insemination_is_held_to_her_300th_day` |
+| 4 | Edge: a first check on day 60 is called overdue | caught since: `test_fr4_22_a_first_check_is_overdue_after_its_last_day_not_on_it` |
 | 4 | A transfer is planned in the past | caught since: `test_a_transfer_is_planned_from_today_to_a_year_ahead` |
-| 5 | Every estimate counts in monitoring, used or not | no test yet |
-| 5 | Edge: a model at exactly the line is called experimental | no test yet |
-| 8 | One method alone makes an alert Critical | no test yet |
-| 10 | A changed audit entry is not noticed | no test yet |
+| 5 | Every estimate counts in monitoring, used or not | caught since: `test_fr5_20_only_a_used_estimate_counts` |
+| 5 | Edge: a model at exactly the line is called experimental | caught since: `test_aig_8_a_model_exactly_at_the_chance_line_is_not_under_it` |
+| 8 | One method alone makes an alert Critical | caught since: `test_fr8_3_one_method_alone_is_a_warning_and_two_are_critical` |
+| 10 | A changed audit entry is not noticed | caught since: `test_fr10_4_a_changed_or_missing_audit_entry_is_found` |
 
 `broken-rules.csv` names the test that caught each.
 

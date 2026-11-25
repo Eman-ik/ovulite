@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.21 |
+| **Version** | 2.22 |
 | **Date** | 25 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -41,6 +41,7 @@
 | **2.19** | **25 November 2026** | The owner's feedback (DEC-146): the researcher reads analyses and no record (§2.3, the access matrix, BR8.4, FR7.27); the dashboards' own contents (FR7.11); what waits for an administrator is on their home and bell (CI-9, FR1.25). |
 | **2.20** | **25 November 2026** | A visitor needs no account (DEC-150): the public page takes a question, answered by WhatsApp or email (FR1.25, UC-26, UI-13, CI-9); sign-up and a viewer's sign-in are closed unless the deployment opens them (FR1.12, FR1.18, FR7.31, §2.3.2). |
 | **2.21** | **25 November 2026** | Every written field keeps a limit and a value the database cannot hold is refused in words (SEC-14, FR4.28; DEC-151). |
+| **2.22** | **25 November 2026** | Appendix F: the matching shortlist and the evaluation a match uses (FR11.8, DEC-152); the password-reset link is used where an email service is configured (FR1.10, DEC-153). |
 
 ---
 
@@ -1773,7 +1774,7 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | Lockout period | 15 minutes | FR1.6 | A deployment setting |
 | Inactivity timeout | 30 minutes, with a warning 2 minutes before (DEC-91) | FR1.7 | A deployment setting |
 | Minimum password length | 10 characters (fixed; changed only by a release) | FR1.9 | A release |
-| Password-reset link lifetime | 60 minutes | FR1.10 | Not used yet |
+| Password-reset link lifetime | 60 minutes | FR1.10 | A release |
 | Invitation lifetime | 7 days | FR1.19 | A release |
 | Sign-in throttle | 10 failed attempts a minute per address and per username; an address that reaches it again within 15 minutes waits twice as long, up to 15 minutes; a username waits at most a minute (DEC-91) | FR1.22 | A deployment setting |
 | General request rate limit | 120 requests a minute per client | SEC-12 | A deployment setting |
@@ -1795,6 +1796,8 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | Expected PC1 window | 25 to 60 days after transfer | FR4.22 | A release |
 | Unresolved recheck overdue after | 21 days | FR4.21 | A release |
 | Stale embryo reservation after | 2 days | FR4.19 | A release |
+| Matching shortlist | 5 recipients | FR11.8 | A release |
+| Evaluation a match uses | at most 7 days before the day (*proposed*) | FR11.8 | A release |
 | Default storage period for client embryos | 2 years (*proposed*, from the order sheets) | FR3.18 | A deployment setting |
 | Storage-end reminder | 60 days before the end | FR3.21 | A release |
 | A look's day, flagged when it does not fit | The days since the IVF date (day 0), exactly (*proposed*) | FR3.14 | A release |

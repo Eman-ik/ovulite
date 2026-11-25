@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 import time
 import uuid
@@ -43,6 +44,7 @@ from app.api.outsider import public_router, viewer_router
 from app.api.ivf_batches import router as ivf_batches_router
 from app.api.opu_sessions import router as opu_sessions_router
 from app.api.organizations import router as organizations_router
+from app.api.matching import router as matching_router
 from app.api.predictions import router as predictions_router
 from app.api.protocol_logs import router as protocol_logs_router
 from app.api.protocols import router as protocols_router
@@ -69,7 +71,7 @@ logger = logging.getLogger(__name__)
 
 
 from app.database import Base, engine, SessionLocal
-from app.services import configuration
+from app.services import configuration, system_status
 
 
 def init_db():
@@ -111,6 +113,7 @@ async def lifespan(_: FastAPI):
     """Lifespan context for the FastAPI app."""
     init_db()
     _create_schema_if_unmanaged()
+    system_status.refuse_unexpected_schema(engine)  # SRS REL-14
     logger.info("Ovulite API started")
 
     # Seed the default admin for local/dev databases when no users exist.
@@ -182,6 +185,7 @@ app.include_router(protocols_router, prefix="/protocols", tags=["protocols"], de
 app.include_router(protocol_logs_router, prefix="/protocol-logs", tags=["protocol_logs"], dependencies=RECORDS_ONLY)
 app.include_router(import_router, prefix="/import", tags=["import"], dependencies=RECORDS_ONLY)
 app.include_router(predictions_router, prefix="/predict", tags=["predictions"], dependencies=STAFF_ONLY)
+app.include_router(matching_router, prefix="/matching", tags=["matching"], dependencies=RECORDS_ONLY)
 app.include_router(grading_router, prefix="/grade", tags=["grading"], dependencies=STAFF_ONLY)
 app.include_router(qc_router, prefix="/qc", tags=["qc"], dependencies=LAB_ONLY)
 app.include_router(analytics_router, prefix="/analytics", tags=["analytics"], dependencies=STAFF_ONLY)
@@ -265,18 +269,21 @@ async def request_logging_middleware(request: Request, call_next):
     return response
 
 
+LOCAL_ORIGINS = [f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (5173, 5174, 5175, 5176)]
+
+
+def allowed_origins() -> list[str]:
+    """Where the frontend may be opened from: this machine, or the deployment's own address (OVULITE_CORS_ORIGINS, comma-separated; a
+    production server that names it allows nothing else). DEC-153."""
+    named = [o.strip().rstrip("/") for o in os.getenv("OVULITE_CORS_ORIGINS", "").split(",") if o.strip()]
+    if named and os.getenv("ENVIRONMENT") == "production":
+        return named
+    return LOCAL_ORIGINS + named
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://localhost:5175",
-        "http://localhost:5176",
-        "http://127.0.0.1:5173",
-        "http://127.0.0.1:5174",
-        "http://127.0.0.1:5175",
-        "http://127.0.0.1:5176",
-    ],
+    allow_origins=allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

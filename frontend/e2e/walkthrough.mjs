@@ -31,7 +31,7 @@ const ROUTES = ["/dashboard", "/activity", "/farms", "/farms/site-1", "/clients"
   "/opu/1", "/lab", "/lab/batches", "/lab/batches/1", "/lab/oocytes", "/lab/manage", "/embryos", "/embryos/1", "/embryos/bank",
   "/recipients", "/recipients/1", "/treatments", "/treatments/protocols", "/transfers", "/transfers/manage",
   "/transfers/new", "/transfers/by-et/1", "/transfers/1", "/transfers/1/edit", "/pregnancy", "/pregnancy/calendar",
-  "/pregnancy/diagnosis", "/pregnancy/results", "/pregnancy/1", "/ai/pregnancy-prediction", "/ai/model-performance", "/ai/embryo-grading",
+  "/pregnancy/diagnosis", "/pregnancy/results", "/pregnancy/1", "/ai/pregnancy-prediction", "/matching", "/ai/model-performance", "/ai/embryo-grading",
   "/quality", "/quality/issues", "/assistant", "/intelligence", "/analytics", "/analytics/charts", "/analytics/research", "/analytics/lab",
   "/analytics/et", "/analytics/pregnancy", "/analytics/farms", "/analytics/technicians", "/reports", "/data/import",
   "/data/review-flags", "/settings", "/settings/users", "/messages", "/audit"];
@@ -99,7 +99,7 @@ listeners.push((m) => {
     if (status >= 500 || status === 400) current.apiErrors.push(`${status} ${path}`);
     else if (status >= 401) current.apiRefusals.push(`${status} ${path}`);
   }
-  if (m.method === "Network.loadingFailed" && !m.params.canceled) current.apiErrors.push(`failed ${m.params.errorText}`);
+  if (m.method === "Network.loadingFailed" && !m.params.canceled) current.apiErrors.push(`failed ${m.params.errorText || m.params.blockedReason}`);
 });
 
 async function visit(role, route, tag = "") {
@@ -248,7 +248,7 @@ for (const row of visits.filter((v) => v.role === "viewer" && v.path !== "/welco
   failures.push(`SEC-17 the viewer stayed on ${row.route} (at ${row.path})`);
 }
 // DEC-146 (owner, 25 November): the researcher opens no record, no laboratory screen and no estimate.
-const RECORD_SCREENS = ROUTES.filter((route) => /^\/(activity|farms|clients|animals|orders|insemination|opu|lab|embryos|recipients|treatments|transfers|pregnancy|quality)(\/|$)|^\/ai\/(pregnancy-prediction|embryo-grading)$|^\/analytics\/farms$|^\/data\/|^\/messages$|^\/audit$|^\/settings\/users$/.test(route));
+const RECORD_SCREENS = ROUTES.filter((route) => /^\/(activity|farms|clients|animals|orders|insemination|opu|lab|embryos|recipients|treatments|transfers|pregnancy|quality)(\/|$)|^\/ai\/(pregnancy-prediction|embryo-grading)$|^\/matching$|^\/analytics\/farms$|^\/data\/|^\/messages$|^\/audit$|^\/settings\/users$/.test(route));
 for (const route of RECORD_SCREENS) {
   const row = visits.find((v) => v.role === "researcher" && v.route === route);
   if (row && !row.denied) failures.push(`DEC-146 the researcher opened ${route}`);

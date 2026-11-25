@@ -26,6 +26,7 @@ import {
   type LucideIcon,
   Upload,
   Users,
+  Link2,
 } from "lucide-react";
 import type { CanonicalRole, Permission, PermissionSet } from "@/lib/roleRoutes";
 
@@ -253,6 +254,15 @@ export const NAV_SECTIONS: NavSection[] = [
           { path: "/ai/pregnancy-prediction", label: "Predict" },
         ],
         keywords: ["model", "probability", "shap", "ml"],
+      },
+      {
+        path: "/matching",
+        label: "Matching",
+        icon: Link2,
+        availability: "connected",
+        summary: "The recipients who may receive an embryo on a day; ranked only when the model clearly beats chance.",
+        permission: "canViewRecords",
+        keywords: ["match", "embryo recipient", "shortlist", "eligible recipients"],
       },
       {
         path: "/ai/model-performance",
@@ -484,6 +494,7 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
       { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope },
       { path: "/pregnancy/results", label: "Enter results", icon: ClipboardCheck },
       { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain },
+      { path: "/matching", label: "Matching", icon: Link2 },
       { path: "/insemination", label: "Insemination", icon: Syringe },
     ] },
     { label: "Clients and orders", entries: [
@@ -524,6 +535,7 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
     ] },
     { label: "Decisions and quality", entries: [
       { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain },
+      { path: "/matching", label: "Matching", icon: Link2 },
       { path: "/quality", label: "Lab quality", icon: ShieldCheck },
     ] },
     { label: "More", entries: [
@@ -549,6 +561,7 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
       { path: "/pregnancy/results", label: "Enter results", icon: ClipboardCheck },
       { path: "/insemination", label: "Insemination", icon: Syringe },
       { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain },
+      { path: "/matching", label: "Matching", icon: Link2 },
     ] },
     { label: "More", entries: [
       { path: "/reports", label: "Transfer reports", icon: FileText },

@@ -334,8 +334,8 @@ export default function ChartGallery({
     () =>
       k
         ? [
-            { name: "Pregnant", value: k.pregnant, role: "positive" as Role },
-            { name: "Open", value: k.open, role: "negative" as Role },
+            { name: "Pregnant", value: k.pregnant, tone: "positive" as Role },
+            { name: "Open", value: k.open, tone: "negative" as Role },
           ]
         : null,
     [k],
@@ -351,7 +351,7 @@ export default function ChartGallery({
         rate: (g.rate ?? 0) * 100,
         n: g.n_with_outcome,
         k: g.pregnant,
-        role: verdict(g.pregnant, g.n_with_outcome, programmeRate),
+        tone: verdict(g.pregnant, g.n_with_outcome, programmeRate),
         active: filters.fresh_or_frozen === name,
       }));
   }, [k, programmeRate, filters.fresh_or_frozen]);
@@ -408,7 +408,7 @@ export default function ChartGallery({
         .filter((p) => p.n_with_outcome >= radarMin && p.pregnancy_rate != null)
         .map((p) => ({
           ...p,
-          role: verdict(p.n_pregnant, p.n_with_outcome, programmeRate),
+          tone: verdict(p.n_pregnant, p.n_with_outcome, programmeRate),
           ci: wilson(p.n_pregnant, p.n_with_outcome),
         })),
     [data, radarMin, programmeRate],
@@ -419,7 +419,7 @@ export default function ChartGallery({
       key: `p${i}`,
       label: p.protocol_name.length > 22 ? `${p.protocol_name.slice(0, 21)}…` : p.protocol_name,
       n: p.n_with_outcome,
-      color: ROLE[p.role].ink,
+      color: ROLE[p.tone].ink,
       protocolId: p.protocol_id,
     }));
     const axes = [
@@ -438,7 +438,7 @@ export default function ChartGallery({
           label: p.protocol_name.length > 26 ? `${p.protocol_name.slice(0, 25)}…` : p.protocol_name,
           rate: toPct(p.pregnancy_rate) ?? 0,
           n: p.n_with_outcome,
-          role: p.role,
+          tone: p.tone,
           active: filters.protocol_id === p.protocol_id,
           ci: p.ci == null ? "—" : `${(p.ci[0] * 100).toFixed(0)}–${(p.ci[1] * 100).toFixed(0)}%`,
         })),
@@ -458,7 +458,7 @@ export default function ChartGallery({
           tag: d.donor_tag,
           breed: d.breed ?? "Unknown",
           n: d.n_with_outcome,
-          role: verdict(d.n_pregnant, d.n_with_outcome, programmeRate),
+          tone: verdict(d.n_pregnant, d.n_with_outcome, programmeRate),
           active: filters.donor_id === d.donor_id,
         })),
     [data, donorMin, programmeRate, filters.donor_id],
@@ -473,7 +473,7 @@ export default function ChartGallery({
         value: breedMeasure === "rate" ? toPct(b.pregnancy_rate) ?? 0 : b.n_transfers,
         n: b.n_with_outcome,
         rate: toPct(b.pregnancy_rate),
-        role: breedMeasure === "rate" ? verdict(b.n_pregnant, b.n_with_outcome, programmeRate) : ("volume" as Role),
+        tone: breedMeasure === "rate" ? verdict(b.n_pregnant, b.n_with_outcome, programmeRate) : ("volume" as Role),
         active: filters.breed === b.donor_breed,
       }))
       .sort((a, b) => b.value - a.value);
@@ -506,7 +506,7 @@ export default function ChartGallery({
         transfers: b.n_transfers,
         n: b.n_with_outcome,
         ci: b.ci_lower == null || b.ci_upper == null ? "—" : `${(b.ci_lower * 100).toFixed(0)}–${(b.ci_upper * 100).toFixed(0)}%`,
-        role: verdict(b.n_pregnant, b.n_with_outcome, programmeRate),
+        tone: verdict(b.n_pregnant, b.n_with_outcome, programmeRate),
       })),
     [data, programmeRate],
   );
@@ -563,7 +563,7 @@ export default function ChartGallery({
 
   const radarTake = (() => {
     if (protocolRows.length === 0) return null;
-    const clear = protocolRows.filter((p) => p.role !== "volume");
+    const clear = protocolRows.filter((p) => p.tone !== "volume");
     const names = clear.map((p) => `${p.protocol_name} (${pctText(p.pregnancy_rate ?? 0)})`);
     return clear.length
       ? `Of ${plural(protocolRows.length, "protocol", "protocols")} with ${radarMin} or more transfers, ${names.join("; ")} ${clear.length === 1 ? "is" : "are"} clearly different from the programme rate. The rest overlap it.`
@@ -583,7 +583,7 @@ export default function ChartGallery({
   const breedTake = (() => {
     if (breedRanked.length === 0) return null;
     const top = breedRanked[0];
-    const clear = breedRanked.filter((b) => b.role !== "volume" && breedMeasure === "rate");
+    const clear = breedRanked.filter((b) => b.tone !== "volume" && breedMeasure === "rate");
     const topText =
       breedMeasure === "rate"
         ? `${top.name} is highest at ${top.value.toFixed(1)}% (n=${top.n.toLocaleString()}).`
@@ -694,7 +694,7 @@ export default function ChartGallery({
                 <PieChart>
                   <Pie data={outcome} dataKey="value" nameKey="name" innerRadius={62} outerRadius={96} paddingAngle={2} stroke="none">
                     {outcome.map((o) => (
-                      <Cell key={o.name} {...roleProps(o.role)} />
+                      <Cell key={o.name} {...roleProps(o.tone)} />
                     ))}
                   </Pie>
                   <Tooltip />
@@ -721,7 +721,7 @@ export default function ChartGallery({
                   <Tooltip />
                   <Bar dataKey="value" radius={[0, 6, 6, 0]}>
                     {outcome.map((o) => (
-                      <Cell key={o.name} {...roleProps(o.role)} />
+                      <Cell key={o.name} {...roleProps(o.tone)} />
                     ))}
                     <LabelList dataKey="value" position="right" fill={INK} fontSize={11} />
                   </Bar>
@@ -752,7 +752,7 @@ export default function ChartGallery({
                     {freshFrozen.map((f) => (
                       <Cell
                         key={f.name}
-                        {...roleProps(f.role)}
+                        {...roleProps(f.tone)}
                         fillOpacity={filters.fresh_or_frozen && !f.active ? FADE : f.n < SMALL_SAMPLE ? 0.45 : 1}
                         cursor="pointer"
                         onClick={() => toggle("fresh_or_frozen", f.name)}
@@ -774,7 +774,7 @@ export default function ChartGallery({
                     {freshFrozen.map((f) => (
                       <Cell
                         key={f.name}
-                        {...roleProps(f.role)}
+                        {...roleProps(f.tone)}
                         fillOpacity={filters.fresh_or_frozen && !f.active ? FADE : f.n < SMALL_SAMPLE ? 0.45 : 1}
                         cursor="pointer"
                         onClick={() => toggle("fresh_or_frozen", f.name)}
@@ -998,7 +998,7 @@ export default function ChartGallery({
                   {protocolRanked.map((p) => (
                     <Cell
                       key={p.label}
-                      {...roleProps(p.role)}
+                      {...roleProps(p.tone)}
                       fillOpacity={filters.protocol_id && !p.active ? FADE : 1}
                       cursor="pointer"
                       onClick={() => toggle("protocol_id", p.id ?? undefined)}
@@ -1050,7 +1050,7 @@ export default function ChartGallery({
                   {donors.map((d) => (
                     <Cell
                       key={d.tag}
-                      {...roleProps(d.role)}
+                      {...roleProps(d.tone)}
                       fillOpacity={filters.donor_id && !d.active ? FADE : d.n < SMALL_SAMPLE ? 0.45 : 0.85}
                       cursor="pointer"
                       onClick={() => toggle("donor_id", d.donorId ?? undefined)}
@@ -1110,7 +1110,7 @@ export default function ChartGallery({
                   {breedRanked.map((b) => (
                     <Cell
                       key={b.name}
-                      {...roleProps(b.role)}
+                      {...roleProps(b.tone)}
                       fillOpacity={filters.breed && !b.active ? FADE : b.n < SMALL_SAMPLE ? 0.45 : 1}
                       cursor="pointer"
                       onClick={() => toggle("breed", b.name)}
@@ -1221,7 +1221,7 @@ export default function ChartGallery({
                 />
                 <Bar dataKey={clMeasure === "rate" ? "rate" : "transfers"} radius={[6, 6, 0, 0]} name={clMeasure === "rate" ? "rate" : "transfers"}>
                   {bins.map((b) => (
-                    <Cell key={b.range} {...roleProps(clMeasure === "rate" ? b.role : "volume")} fillOpacity={b.n < SMALL_SAMPLE ? 0.45 : 1} />
+                    <Cell key={b.range} {...roleProps(clMeasure === "rate" ? b.tone : "volume")} fillOpacity={b.n < SMALL_SAMPLE ? 0.45 : 1} />
                   ))}
                 </Bar>
               </BarChart>

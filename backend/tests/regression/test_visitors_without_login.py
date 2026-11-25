@@ -73,12 +73,12 @@ def test_sign_up_and_a_viewers_sign_in_are_closed_unless_opened(client, auth_hea
     body = {"username": "late@example.com", "email": "late@example.com", "password": "Prospect!2026x", "full_name": "Late",
             "signup_reason": "We want embryos"}
     sign_in = {"username": viewer.username, "password": PASSWORD}
-    assert client.get("/public/options").json() == {"signup": True}
+    assert client.get("/public/options").json()["signup"] is True
     tokens = client.post("/auth/login", data=sign_in, headers={"X-Ovulite-Refresh-Token": "body"}).json()
 
     for value in ("", "false", "no"):
         monkeypatch.setenv("OVULITE_PUBLIC_SIGNUP", value)
-        assert client.get("/public/options").json() == {"signup": False}
+        assert client.get("/public/options").json()["signup"] is False
     refused = client.post("/auth/register", json=body)
     assert refused.status_code == 403 and "results page" in refused.json()["detail"]
     assert db_session.query(User).filter_by(username="late@example.com").count() == 0

@@ -1,7 +1,6 @@
 import logging
 import os
 import time
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
@@ -10,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import ADMIN_ROLES, require_role
 from app.database import get_db
 from app.models.user import User
+from app.services import system_status
 from app.version import VERSION
 
 logger = logging.getLogger(__name__)
@@ -40,11 +40,12 @@ async def health_check_db(db: Session = Depends(get_db), _current_user: User = D
 
 
 @router.get("/health/ml")
-async def health_check_ml(_current_user: User = Depends(require_role(*ADMIN_ROLES))):
-    model_path = Path(__file__).resolve().parents[3] / "ml" / "artifacts" / "pregnancy_model_v1.joblib"
-    if model_path.exists():
-        return {"ml_models": "healthy", "prediction_model": str(model_path.name)}
-    raise HTTPException(status_code=503, detail="Prediction model artifact not found")
+def health_check_ml(db: Session = Depends(get_db), _current_user: User = Depends(require_role(*ADMIN_ROLES))):
+    # The model that is served (SRS FR5.23), not a file name: it looked for one no build writes and always said 503 (REL-12).
+    part = next(p for p in system_status.status(db)["parts"] if p["name"] == "Pregnancy model")
+    if part["state"] == "working":
+        return {"ml_models": "healthy", "prediction_model": part["detail"]}
+    raise HTTPException(status_code=503, detail=part["detail"])
 
 
 @router.get("/health/readiness")

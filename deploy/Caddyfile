@@ -23,15 +23,17 @@
 
 {$APP_DOMAIN:app.localhost} {
 	import https_only
-	# PLAN step 2.5 (SEC-16, security review P5). These rules keep the page out of other sites' frames, forbid plugins
-	# and pin where forms and relative links may point. Limiting where scripts may come from (script-src) waits for the
-	# frontend to be served as a built bundle: the container runs the Vite development server, whose start-up script
-	# is inline, and a script-src rule would stop the app from loading. docs/DEPLOYMENT.md tracks it.
+	# SEC-16 (DEC-153): scripts come only from the site itself (and Google's sign-in, where it is configured), nothing inline; requests go
+	# only to the API; the page stays out of other sites' frames. The frontend is served as a built bundle, so this holds. The
+	# browser checks run under the same rule (frontend/e2e/serve-dist.mjs reads it from here).
 	header {
-		Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://{$API_DOMAIN:api.localhost} https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
 		X-Frame-Options DENY
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 	}
-	reverse_proxy frontend:5174
+	# The bundle's own server sends the demo's rule; only the one above reaches the browser (two would both apply).
+	reverse_proxy frontend:5174 {
+		header_down -Content-Security-Policy
+	}
 }

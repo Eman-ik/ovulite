@@ -1,0 +1,16 @@
+# SRS MAINT-3 (DEC-153): new versions are proposed each week as pull requests; a security fix comes first (docs/DEVELOPING.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: {interval: weekly}
+    groups:
+      minor: {update-types: [minor, patch]}
+  - package-ecosystem: pip
+    directory: /backend
+    schedule: {interval: weekly}
+    groups:
+      minor: {update-types: [minor, patch]}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}

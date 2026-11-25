@@ -459,3 +459,17 @@ textarea::placeholder {
   color: #596070;
   opacity: 1;
 }
+
+/* ACC-2 (DEC-153): a date or time field focuses a part inside it, so the browser draws no ring on the field; it is drawn here. Outside the
+   layers, so a field's own outline-none does not hide it. */
+input[type="month"]:focus,
+input[type="month"]:focus-within,
+input[type="date"]:focus,
+input[type="date"]:focus-within,
+input[type="datetime-local"]:focus-within,
+input[type="time"]:focus-within,
+input[type="datetime-local"]:focus,
+input[type="time"]:focus {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

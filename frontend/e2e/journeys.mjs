@@ -1718,6 +1718,49 @@ await evaluate(`[...${askedCards}[0].querySelectorAll('button')].find((b) => /Ma
 check("and the administrator marks it handled", await until(async () => /Handled by/.test(await evaluate(`${askedCards}[0]?.textContent ?? ''`)), 10000));
 check("no request was refused", refused.length === 0, refused.join(", "));
 
+// ── 4c. Matching an embryo to a recipient (SRS Module 11, UC-12; DEC-152) ──
+journey = "Matching";
+refused.length = 0;
+await api("POST", "/embryos/", { origin: "Brought in", stage: 7, grade: 1, status: "Transferable", fresh_or_frozen: "Fresh", notes: "Journey: matching" });
+await signIn("qa_vet", PASSWORD);
+await open("/matching", /Matching/);
+const matchStatus = (await api("GET", "/matching/status")).data;
+const matchBanner = await until(async () => await evaluate(`document.querySelector('[data-matching]')?.dataset.matching ?? ''`), 15000) ? await evaluate(`document.querySelector('[data-matching]').dataset.matching`) : "";
+check("while the model does no better than chance, the page says ranking is not offered and why (FR11.12)",
+  matchBanner === (matchStatus?.available ? "available" : "unavailable") && (matchStatus?.available || /did not clearly beat chance|No pregnancy model is installed/.test(await text())), matchBanner);
+check("and offers no ranking button then", Boolean(matchStatus?.available) === await evaluate(`[...document.querySelectorAll('[data-matching-form] button')].some((b) => /Rank them/.test(b.textContent))`));
+await until(async () => (await evaluate(`${byId("match_embryo")}.options.length`)) > 1, 15000);
+const matchEmbryo = await evaluate(`[...${byId("match_embryo")}.options].find((o) => o.value)?.value ?? ''`);
+await setValue(byId("match_embryo"), matchEmbryo);
+await evaluate(`document.querySelector('[data-matching-form] button[type=submit]').click(); true`);
+const listedByPage = await until(async () => Number(await evaluate(`document.querySelector('[data-eligible]')?.dataset.eligible ?? -1`)) >= 0, 40000);
+const matchAnswer = (await api("GET", `/matching/candidates?embryo_id=${matchEmbryo}&on_date=${await evaluate(`${byId("match_day")}.value`)}`)).data;
+check("lists the eligible recipients with what is recorded, and everyone left out with the reason (FR11.8, FR4.15)",
+  listedByPage && Number(await evaluate(`document.querySelector('[data-eligible]').dataset.eligible`)) === matchAnswer?.eligible?.length
+    && Number(await evaluate(`document.querySelector('[data-left-out]')?.dataset.leftOut ?? 0`)) === matchAnswer?.left_out?.length && matchAnswer.left_out.every((r) => r.reason),
+  `${matchAnswer?.eligible?.length} eligible, ${matchAnswer?.left_out?.length} left out`);
+await shot("8c_matching");
+check("no request was refused", refused.length === 0, refused.join(", "));
+
+// ── 4d. Viewing as a role (SRS FR1.26; DEC-153) ──
+journey = "Viewing as a role";
+refused.length = 0;
+await signIn("admin", ADMIN_PASSWORD);
+await open("/settings", /View as a role/);
+await evaluate(`[...document.querySelectorAll('[data-view-as] button')].find((b) => /Veterinarian/i.test(b.textContent))?.click(); true`);
+check("an administrator opens the application as a veterinarian, and every screen says so (FR1.26)",
+  await until(async () => (await evaluate(`document.querySelector('[data-viewing-as]')?.dataset.viewingAs ?? ''`)) === "veterinarian", 20000)
+  && await until(async () => /Today in the field/.test(await text()), 20000), (await text()).slice(0, 160));
+await open("/opu", /./);
+check("what the role may not open is refused as it is to the role", await until(async () => /does not have access|do not have access|don't have access/i.test(await text()), 10000), (await text()).slice(0, 200));
+await open("/recipients", /Recipients/);
+check("and nothing can be changed", await evaluate(`document.querySelector('[data-viewing-as]') !== null`)
+  && (await evaluate(`fetch(${JSON.stringify(API)} + "/recipients/", { method: "POST", headers: { "Content-Type": "application/json", "X-Ovulite-View-As": "veterinarian" }, body: "{}" }).then((r) => r.status)`)) >= 401);
+refused.length = 0;
+await evaluate(`[...document.querySelectorAll('[data-viewing-as] button')][0]?.click(); true`);
+check("stopping brings the administrator back", await until(async () => (await path()) === "/settings" && /View as a role/.test(await text()), 20000));
+check("no request was refused", refused.length === 0, refused.join(", "));
+
 // ── 5a0. Entering results (owner, 25 November, DEC-146) ──
 journey = "Entering results";
 refused.length = 0;

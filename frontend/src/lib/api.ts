@@ -1,4 +1,5 @@
 import axios from "axios";
+import { viewAsRole } from "@/lib/viewAs";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -84,6 +85,9 @@ api.interceptors.request.use(
     if (accessToken && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
+    // SRS FR1.26: the role an administrator views as; never on a sign-in, a renewal, a sign-out or a public page's request.
+    const viewing = viewAsRole();
+    if (viewing && !/(^|\/)(auth\/(?!me$)|public\/)/.test(config.url ?? "")) config.headers["X-Ovulite-View-As"] = viewing;
     const submission = submissionOf(config.method, config.url, config.params, config.data);
     if (submission) {
       const now = Date.now();

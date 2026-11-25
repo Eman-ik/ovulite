@@ -9,6 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "e2e:walkthrough": "node e2e/walkthrough.mjs",
+    "e2e:a11y": "node e2e/a11y.mjs",
+    "e2e:load": "node e2e/load.mjs",
     "e2e:journeys": "node e2e/journeys.mjs",
     "check:controls": "node e2e/dead-controls.mjs",
     "check:usability": "node e2e/usability-checks.mjs"
@@ -34,6 +36,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
     "autoprefixer": "^10.4.17",
+    "axe-core": "4.10.3",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",

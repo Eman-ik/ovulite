@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.18, 25 November 2026 |
+| **Version** | 1.19, 25 November 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. The demo stack (`docker-compose.demo.yml`) has run on this laptop since 17 November, and its backup and restore were tested on 19 November; the development and production compose files have not been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -42,6 +42,9 @@ Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.examp
 | `OVULITE_INITIAL_ADMIN_PASSWORD` | The first administrator's password in production | 12 characters or more; without it no administrator is created |
 | `OVULITE_ENABLE_DEMO_GOOGLE` | The password-less demonstration sign-in | Never in production; off unless `true` |
 | `OVULITE_PUBLIC_SIGNUP` | Whether outsiders may make accounts and viewers sign in (DEC-150) | Leave unset: closed. `true` opens sign-up, its approval queue and the viewer's page |
+| `OVULITE_SMTP_HOST`, `OVULITE_SMTP_FROM`, `OVULITE_APP_URL` (and `_PORT` 587, `_USER`, `_PASSWORD`) | Email for a password-reset link and a sign-up's confirmation (FR1.10, FR1.24) | Set all three, or leave all unset and nothing is sent or offered. TLS always; keep the password only in the server's `.env` |
+| `BACKUP_KEEP` | Daily backups kept (REL-13) | 14 unless set |
+| `OVULITE_CORS_ORIGINS` | The address the frontend is opened from, comma-separated (DEC-153) | The overlay sets it to `https://${APP_DOMAIN}`; a production server that names it allows nothing else |
 | `OVULITE_LOCKOUT_MINUTES` | How long an account stays locked after five failed sign-ins (SRS FR1.6) | 15 by default; an administrator can unlock sooner |
 | `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID` | Google sign-in, backend and frontend | Optional; the button appears only when set |
 | `VITE_API_URL` | Where the frontend finds the backend | — |
@@ -79,21 +82,21 @@ Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is insta
 | **The servers are the development servers.** Uvicorn runs with `--reload`; the frontend is Vite's dev server | Slow, and reloads on file changes; not built for real traffic | Uvicorn without reload, with workers; build the frontend once and serve the files from Caddy |
 | **Source code is mounted into the containers** (`./backend`, `./ml`, `./docs`, `./frontend`) | The running system is whatever is on the server's disk, not a fixed image | Copy everything the image needs, including `ml/`, into it |
 | **Models are copied in, not shipped.** `ml/artifacts/` is not in git and not in the image | Without them predictions and grading answer 503 | Copy them as §6 says; ship them in a release when PLAN 6.1 decides |
-| **No backups.** Nothing dumps the database or the uploaded images. The demo stack has `scripts/demo.ps1 backup` and `restore` (19 November: a dump with a manifest, checked on restore), run by hand | One disk failure loses everything | Daily `pg_dump` kept off the server, as the demo's backup does by hand; a restore test each term (REL-13) |
+| **Backups stay on the server** (DEC-153). The overlay backs up before each upgrade and daily, with the images, keeping 14 (§5) | A lost server loses them too | Copy the `backups` volume to another machine each day |
 | **Uploaded images missed their volume** (fixed 21 November, Phase 2 step 28). The grading code put uploads under the project root, which in the container is `/`, while the volume is mounted at `/app/uploads` | Images were lost when the container was recreated | Done: `OVULITE_UPLOADS_DIR` is `/app/uploads` in `docker-compose.yml` and `docker-compose.demo.yml` |
 | **Migrations run on start** (since Phase 4f in the development image, before it in the demo's) | A failed migration stops the backend, which is safer than serving an old schema | Back up first, as §5 says |
 | **Plain ports stay open** next to Caddy | Bypasses HTTPS | Remove the `ports:` entries, as the overlay's comment says |
-| **CORS allows only localhost addresses** | A frontend on its own domain is refused | Serve the frontend and API from one origin, or make the list a setting (security review P10) |
+| **CORS: done** (DEC-153). `OVULITE_CORS_ORIGINS` names the frontend's own address | — | Set `APP_DOMAIN`; the overlay does the rest |
 | **The rate limiter lives in each process** | With several workers each keeps its own count | A shared store, if more than one worker runs |
-| **No script-source Content-Security-Policy** | An injected script could still run and read the access token in memory (the refresh token is safe in its HttpOnly cookie) | Once the frontend is built and served as files, add `script-src 'self' https://accounts.google.com/gsi/client` and the matching `connect-src`, `style-src` and `frame-src` to the Caddyfile (SEC-16) |
+| **Script rule: done** (DEC-153). The overlay serves the built bundle, and scripts come only from the site itself (`deploy/Caddyfile`) | — | Keep the demo's and the browser checks' rule the same (`test_quality_left.py`) |
 | **The sign-in cookie needs the app and the API on one site** | The refresh cookie is SameSite=Strict, so `app.example.org` and `api.example.org` work, unrelated domains do not; it is Secure in production, so HTTPS only | Keep both under one registrable domain; set `OVULITE_TRUSTED_PROXIES` to Caddy's address |
 
 ## 5. Operations, once deployed
 
 | Task | How | Requirement |
 |---|---|---|
-| Backup | Daily database dump and a copy of the uploaded images, kept off the server; at most 24 hours lost | REL-13 |
-| Restore | Within 4 hours; tested each term | REL-13 |
+| Backup | The overlay's `backup-daily` and `backup-before-upgrade` (`deploy/backup.sh`): a dump, its SHA-256 and the images, in the `backups` volume. Copy it off the server each day; at most 24 hours lost | REL-6, REL-13, REL-14 |
+| Restore | `pg_restore -d <new database> --no-owner <file>.dump`, then point `DATABASE_URL` at it and unpack `<file>.dump.images.tar.gz` into the uploads volume. Each term run `scripts/restore_test.py --dump <file> --user <user> --source <database>`: it restores into a database of its own, compares every table and times it (25 November: 1.6 s) | REL-13 |
 | Monitoring | `/health/readiness` for uptime; JSON logs with request ids | REL-3 |
 | Reference workload | One organization; up to 30 staff and 100 viewers at once (proposed). Measured on this laptop on 21 November: PER-1 to PER-4 met with room to spare (STATUS §3); measure again on the server (`scripts/measure_performance.py`) | PER-8 |
 | Updates | Back up, deploy the new image, migrate, check health | — |

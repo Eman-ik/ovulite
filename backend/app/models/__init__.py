@@ -20,6 +20,8 @@ from app.models.laboratory import Laboratory
 from app.models.client import Client
 from app.models.client_order import ClientOrder, ClientOrderLine
 from app.models.consultation import ConsultationRequest
+from app.models.account_link import AccountLink
+from app.models.match_recommendation import MatchRecommendation
 from app.models.public_inquiry import PublicInquiry
 from app.models.review_flag import ReviewFlag
 from app.models.insemination import InseminationCheck, InseminationCycle, InseminationTreatment
@@ -69,6 +71,8 @@ __all__ = [
     "ClientOrder",
     "ClientOrderLine",
     "ConsultationRequest",
+    "AccountLink",
+    "MatchRecommendation",
     "PublicInquiry",
     "ReviewFlag",
     "InseminationCycle",

@@ -50,6 +50,13 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
   `ENVIRONMENT=production` no first admin is created unless `OVULITE_INITIAL_ADMIN_PASSWORD` (12+ characters) is set,
   and `/auth/seed` and `/auth/google/mock` are refused. `/auth/google/mock` has no button and is off everywhere
   unless `OVULITE_ENABLE_DEMO_GOOGLE=true`.
+- **Matching (Module 11, DEC-152, migration 056).** `app/services/matching.py`: the pool needs no model; `recommend()` refuses unless `model_verdict`
+  says the served model beats chance. Never weaken that gate, and never rank by anything else and call it a recommendation. A choice records no transfer.
+- **View as a role, emailed links (DEC-153, migration 057).** `app/auth/view_as.py`: the request's user is then a copy belonging to no session; a
+  write, or a flush that changes a record, is refused. `mailer.configured()` decides whether a link is offered. The app refuses to start on a migration
+  it does not expect (`system_status.refuse_unexpected_schema`): migrate `.devdb` (after a backup) when a migration is added. The browser checks run
+  under production's CSP (`deploy/Caddyfile`, read by `serve-dist.mjs`); `e2e/a11y.mjs` and `e2e/load.mjs` check every screen. A chart row's verdict is
+  `tone`, never `role`: Recharts puts `role` on the shape as ARIA.
 - **Every written field keeps a limit (DEC-151).** Limits are `app/schemas/rules.py` (`Written`, `RecordDate`, `Count`, ...), on `*Create`/`*Base`,
   never on an answer; `app/services/column_limits.py` refuses on every flush what a column cannot hold; an uncaught `IntegrityError` or
   `DataError` answers 409 or 422, never 500. `test_input_rules.py` fails on a request text, date or number with no limit. A screen shows a
@@ -83,7 +90,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 055; its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 057; its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed

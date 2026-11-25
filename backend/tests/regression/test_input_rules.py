@@ -23,7 +23,7 @@ AHEAD, YEAR_1850 = str(TODAY + dt.timedelta(days=30)), "1850-01-01"
 
 # A password has its own rule (tests/regression/test_password_rule.py); a token and a file's text are read, not kept as a name.
 NOT_A_NAME = {"GoogleAuthRequest.token", "Inspect.csv_text", "Preview.csv_text", "InvitationAccept.password", "UserCreate.password",
-              "PasswordChange.current_password", "PasswordChange.new_password"}
+              "PasswordChange.current_password", "PasswordChange.new_password", "ResetPassword.new_password"}
 # Checked by the route itself, whose refusal is tested below or in tests/regression/test_field_rules.py (today to a year ahead).
 CHECKED_BY_ITS_ROUTE = {"PlannedTransferCreate.planned_date"}
 SAID_BY_ITS_ROUTE = {"AnimalStatusChangeRequest.reason"}  # "Give the reason": tests/regression/test_animal_status.py

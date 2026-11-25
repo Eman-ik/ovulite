@@ -23,6 +23,7 @@ ACCESS = {
     "GET /admin/configuration": "A",  # every configurable value and its changes (MAINT-8)
     "GET /admin/page-visits": "A",
     "GET /admin/roles": "A",
+    "GET /admin/system-status": "A",  # what is working now (REL-12)
     "GET /admin/users": "A",
     "GET /admin/voided": "A",  # voided records, for administrators only (FR2.47, migration 026)
     "POST /admin/users": "A",
@@ -53,6 +54,11 @@ ACCESS = {
     "POST /auth/google/mock": "public",
     "GET /auth/invitations/{token}": "public",
     "POST /auth/invitations/{token}/accept": "public",
+    "POST /auth/confirm-email": "public",   # an emailed link (FR1.24)
+    "POST /auth/forgot-password": "public",  # (FR1.10)
+    "POST /auth/reset-password": "public",
+    "POST /auth/google/sign-up": "public",  # (FR1.23)
+    "POST /auth/view-as": "A",  # (FR1.26)
     "POST /auth/login": "public",
     "POST /auth/change-password": "AEVRW",
     "POST /auth/logout": "AEVRW",
@@ -185,6 +191,13 @@ ACCESS = {
     "DELETE /opu-sessions/{opu_id}": "AE",
     "GET /opu-sessions/{opu_id}": "AE",
     "PUT /opu-sessions/{opu_id}": "AE",
+    # Module 11, matching (DEC-152): the people who read records; the researcher and the viewer do not.
+    "GET /matching/status": "AEV",
+    "GET /matching/embryos": "AEV",
+    "GET /matching/candidates": "AEV",
+    "GET /matching/recommendations": "AEV",
+    "POST /matching/recommendations": "AEV",
+    "POST /matching/recommendations/{recommendation_id}/choice": "AEV",
     "GET /organizations/me": "AEVRW",
     "GET /organizations/{organization_id}/invitations": "A",
     "POST /organizations/{organization_id}/invitations": "A",
@@ -477,6 +490,7 @@ def test_only_sign_in_and_the_health_check_need_no_account():
     assert {op for op, roles in ACCESS.items() if roles == "public"} == {
         "GET /public/options", "GET /public/results", "POST /public/inquiries", "POST /public/visit", "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
         "POST /auth/seed", "POST /auth/google", "POST /auth/google/mock", "GET /health",
+        "POST /auth/confirm-email", "POST /auth/forgot-password", "POST /auth/reset-password", "POST /auth/google/sign-up",
         "GET /auth/invitations/{token}", "POST /auth/invitations/{token}/accept",
     }
 

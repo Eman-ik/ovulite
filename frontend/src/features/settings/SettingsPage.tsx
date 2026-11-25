@@ -15,6 +15,8 @@ import { ControlledListsPanel } from "./ControlledListsPanel";
 import { VoidedRecordsPanel } from "./VoidedRecordsPanel";
 import { OneHistoryPanel } from "./OneHistoryPanel";
 import { PublicVisitsPanel } from "./PublicVisitsPanel";
+import { ViewAsPanel } from "./ViewAsPanel";
+import { SystemStatusPanel } from "./SystemStatusPanel";
 
 interface Organization { name: string; organization_type: string | null; country: string | null; time_zone?: string | null; primary_species?: string | null }
 interface PredictionModelInfo { model_name: string | null; model_version: string | null; n_features: number | null; feature_schema_version: string | null; artifact_integrity_verified: boolean | null }
@@ -127,6 +129,8 @@ export default function SettingsPage() {
       {/* SRS FR7.34 (Phase 7e): the administrator's counts. */}
       {permissions.canManageUsers && <PublicVisitsPanel />}
       {/* SRS FR2.47 (Phase 4b): voided records stay visible to administrators. */}
+      {permissions.canManageUsers && <SystemStatusPanel />}
+      {permissions.canManageUsers && <ViewAsPanel />}
       {permissions.canManageUsers && <VoidedRecordsPanel />}
       {/* SRS FR2.12 (Phase 4a): the roles that write laboratory records keep the lists their forms choose from. */}
       {permissions.canEnterLabData && <ControlledListsPanel />}

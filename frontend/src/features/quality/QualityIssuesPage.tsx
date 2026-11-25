@@ -211,7 +211,7 @@ function CompletenessGrid({ rows, loading }: { rows: ETTransferDetail[]; loading
     );
   };
   return (
-    <div className="custom-scrollbar overflow-x-auto">
+    <div className="custom-scrollbar overflow-x-auto" role="region" aria-label="Fields recorded, scrolls sideways" tabIndex={0}>
       <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
         <caption className="sr-only">Percentage of transfers with each field recorded, overall and by farm</caption>
         <thead>

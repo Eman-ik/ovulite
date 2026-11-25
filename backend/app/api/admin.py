@@ -55,6 +55,7 @@ from app.schemas.admin import (
     RoleDescriptor,
 )
 from app.schemas.common import PaginatedResponse
+from app.services import system_status
 from app.services.audit import record
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -111,6 +112,12 @@ def _guard_self(target: User, actor: User, action: str) -> None:
             status_code=409,
             detail=f"You cannot {action} your own account. Ask another administrator.",
         )
+
+
+@router.get("/system-status")
+def read_system_status(db: Session = Depends(get_db), _admin: User = Depends(require_role(*ADMIN_ROLES))) -> dict:
+    """SRS REL-12: what is working just now: the database, each model, the literature runtime, the image store and email."""
+    return system_status.status(db)
 
 
 @router.get("/configuration")

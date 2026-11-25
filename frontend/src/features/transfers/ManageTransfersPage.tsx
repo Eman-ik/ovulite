@@ -284,7 +284,7 @@ export default function DataEntryPage() {
                 }}
               />
             </div>
-            <Select
+            <Select aria-label="Outcome"
               value={filterResult}
               onChange={(e) => {
                 setFilterResult(e.target.value);
@@ -296,7 +296,7 @@ export default function DataEntryPage() {
               <option value="Open">Open</option>
               <option value="Recheck">Recheck</option>
             </Select>
-            <Select
+            <Select aria-label="Protocol"
               value={filterProtocol}
               onChange={(e) => {
                 setFilterProtocol(e.target.value);
@@ -310,7 +310,7 @@ export default function DataEntryPage() {
                 </option>
               ))}
             </Select>
-            <Select
+            <Select aria-label="Technician"
               value={filterTech}
               onChange={(e) => {
                 setFilterTech(e.target.value);

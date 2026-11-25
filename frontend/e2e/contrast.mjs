@@ -27,7 +27,7 @@ const ROUTES = ["/dashboard", "/activity", "/farms", "/clients", "/animals", "/a
   "/insemination", "/opu", "/opu/new", "/lab", "/lab/batches", "/lab/batches/1", "/lab/oocytes", "/lab/manage", "/embryos",
   "/embryos/1", "/embryos/bank", "/recipients", "/recipients/1", "/treatments", "/treatments/protocols", "/transfers",
   "/transfers/manage", "/transfers/new", "/transfers/1", "/pregnancy", "/pregnancy/calendar", "/pregnancy/diagnosis",
-  "/ai/pregnancy-prediction", "/ai/model-performance", "/ai/embryo-grading", "/quality", "/quality/issues", "/assistant",
+  "/ai/pregnancy-prediction", "/matching", "/ai/model-performance", "/ai/embryo-grading", "/quality", "/quality/issues", "/assistant",
   "/analytics", "/analytics/lab", "/analytics/et", "/analytics/pregnancy", "/analytics/farms", "/analytics/technicians",
   "/analytics/research", "/reports", "/data/import", "/data/review-flags", "/settings", "/settings/users", "/audit"];
 const PUBLIC = ["/", "/results", "/login", "/signup"];

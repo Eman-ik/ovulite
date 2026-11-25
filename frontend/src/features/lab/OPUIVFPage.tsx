@@ -173,7 +173,7 @@ function OPUSessionsTab({ donors, technicians }: { donors: Donor[]; technicians:
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">{total} total OPU sessions</p>
         <div className="flex flex-wrap gap-2">
-          <Select value={filterDonor} onChange={(e) => { setFilterDonor(e.target.value); setPage(1); }}>
+          <Select aria-label="Donor" value={filterDonor} onChange={(e) => { setFilterDonor(e.target.value); setPage(1); }}>
             <option value="">All Donors</option>
             {donors.map((d) => (
               <option key={d.donor_id} value={d.donor_id}>{d.tag_id}</option>
@@ -234,7 +234,7 @@ function OPUSessionsTab({ donors, technicians }: { donors: Donor[]; technicians:
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => { setEditing(s); setModalOpen(true); }}>
+                        <Button variant="ghost" size="sm" aria-label={`Edit OPU session ${s.opu_id}`} onClick={() => { setEditing(s); setModalOpen(true); }}>
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => handleDelete(s)} title="Void as entered in error" aria-label="Void as entered in error">
@@ -337,7 +337,7 @@ function IVFBatchesTab({ technicians, sires }: { technicians: Technician[]; sire
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">{total} total IVF batches</p>
         <div className="flex flex-wrap gap-2">
-          <Select value={filterOpu} onChange={(e) => { setFilterOpu(e.target.value); setPage(1); }}>
+          <Select aria-label="OPU session" value={filterOpu} onChange={(e) => { setFilterOpu(e.target.value); setPage(1); }}>
             <option value="">All OPU Sessions</option>
             {opuSessions.map((s) => (
               <option key={s.opu_id} value={s.opu_id}>{opuLabel(s)}</option>
@@ -409,7 +409,7 @@ function IVFBatchesTab({ technicians, sires }: { technicians: Technician[]; sire
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => { setEditing(b); setModalOpen(true); }}>
+                        <Button variant="ghost" size="sm" aria-label={`Edit IVF batch ${b.ivf_batch_id}`} onClick={() => { setEditing(b); setModalOpen(true); }}>
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => handleDelete(b)} title="Void as entered in error" aria-label="Void as entered in error">
@@ -452,11 +452,11 @@ function Pagination({
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-muted-foreground">Page {page} of {pages} ({total} records)</p>
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+        <Button variant="outline" size="sm" aria-label="Previous page" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
           <ChevronLeft className="h-4 w-4" />
           Previous
         </Button>
-        <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPageChange(page + 1)}>
+        <Button variant="outline" size="sm" aria-label="Next page" disabled={page >= pages} onClick={() => onPageChange(page + 1)}>
           Next
           <ChevronRight className="h-4 w-4" />
         </Button>
@@ -478,7 +478,7 @@ function ModalShell({
             <Icon className="h-5 w-5 text-primary" />
             <h3 className="text-lg font-bold">{title}</h3>
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="ghost" size="sm" aria-label="Close" onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
         </div>

@@ -6,6 +6,7 @@ from fastapi import Request, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from app.auth import view_as
 from app.auth.security import password_fingerprint, verify_token
 from app.database import get_db
 from app.models.organization import Organization
@@ -101,7 +102,7 @@ def get_current_user(
         organization_id=user.organization_id,
         request=request,
     )
-    return user
+    return view_as.person(user, request, db, ("admin", "organization_admin"))  # FR1.26
 
 
 def get_current_organization(current_user: User = Depends(get_current_user)) -> Organization:
@@ -185,6 +186,9 @@ STAFF_ROLES = (*ADMIN_ROLES, "embryologist", "veterinarian", "et team", "researc
 # Who may read a record itself: a case, an animal, an embryo, a client, an order, an estimate. Not the researcher, who
 # reads analyses only (owner, 25 November, DEC-146): rates, comparisons, the model's test, files without names.
 RECORD_ROLES = (*ADMIN_ROLES, "embryologist", "veterinarian", "et team")
+
+# Who may match an embryo to a recipient (SRS access matrix, Module 11): the same people.
+MATCH_ROLES = RECORD_ROLES
 
 # Who may see lab work (OPU, maturation, fertilization, culture, the lab board, lab QC): the lab and the administrator.
 # Not the veterinarian: lab work belongs to the lab (DEC-82). A veterinarian still lists embryos, through /embryos, to

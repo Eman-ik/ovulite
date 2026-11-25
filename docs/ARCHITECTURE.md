@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.46, 25 November 2026 |
+| **Version** | 1.47, 25 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -90,7 +90,7 @@ result, and on to analytics, quality control and reports. Ovulite has eleven mod
 | 8 Lab quality control | `/qc` | `anomalies` | Partly |
 | 9 Literature assistant | `/literature` | `literature_documents`, `literature_chunks` | Built but FR9.15 (sources that disagree, not checked) and FR9.16 (retracted papers) |
 | 10 Reports, audit, export | `/reports`, `/audit` | `audit_events`, `case_audit` | Partly. The datasets as CSV; the client report as PDF or CSV (FR10.14, `app/services/client_report.py`, ReportLab) |
-| 11 Embryo–recipient matching | None | None | Not built (DEC-07) |
+| 11 Embryo–recipient matching | `/matching` | `match_recommendations` | Built (DEC-152); ranking is offered only when the serving model clearly beats chance (FR11.12) |
 | Service | `/health`, `/metrics` | — | Built |
 
 The modules share one database and one set of rules for sign-in, roles and the organization (§8). One module reads
@@ -125,7 +125,7 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 | P5 | Transfer workflow | Assessments, transfers, checks; refuses invalid or duplicate transfers | Partly. Since PLAN 2.2 a transfer refuses a used embryo, an unavailable recipient (FR4.15, `app/services/recipient_availability.py`) and impossible dates (`app/services/record_dates.py`), and marks its embryo Transferred (FR4.6). Not built: Reserved and Discarded embryos and the thaw rule (FR4.2), and insemination (FR4.30 to FR4.36) |
 | P6 | Pregnancy estimate | Feature vector, out-of-range check, model, explanation, the model's verdict (`model_verdict.py`), stored | Partly. No interval, as none can be computed for one case (FR5.8); linked to its transfer since PLAN 2.4; every estimate says the model is experimental (DEC-107 step 15) |
 | P7 | Embryo grading | Image, model, answer (poor or usable) and heatmap, linked to the embryo | Built (DEC-112, DEC-145) |
-| P8 | Matching and decision support | Ranks recipients for an embryo | Not built. The general agent was removed (DEC-07) |
+| P8 | Matching | Lists the recipients eligible for an embryo, and ranks them when the model clearly beats chance | Built (DEC-152). The general agent was removed (DEC-07) |
 | P9 | Literature | Passages with their sources | Built; the collection is not loaded |
 | P10 | Analytics | Rates by protocol, donor, technician and date, with intervals | Built, computed from the database |
 | P11 | Lab quality control | Robust z-score, EWMA and CUSUM, Isolation Forest; alerts and runs | Built, computed from the database |
@@ -142,7 +142,7 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 | D5 | Transfers and outcomes | `et_transfers`, `pregnancy_checks`, `recipient_evaluations`, `synchronization_enrollments`, `protocol_logs`, `calving_records`, `case_metadata` |
 | D6 | Predictions | `predictions` |
 | D7 | Grading results | `embryo_ai_assessments` |
-| D8 | Matching recommendations | None (not built) |
+| D8 | Matching recommendations | `match_recommendations` |
 | D9 | Quality-control alerts | `anomalies` |
 | D10 | Reports | None: exports are made on request, not stored |
 | D11 | Audit log | `audit_events`, `case_audit` |
@@ -152,11 +152,11 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **64**, created by 55 migrations; Alembic's head is
-`055_public_inquiries`. Every table except `revoked_tokens`, `configuration_snapshots`, `submission_keys`,
+The report shows 20 tables (§3.4). The code has **66**, created by 57 migrations; Alembic's head is
+`057_account_links`. Every table except `account_links`, `revoked_tokens`, `configuration_snapshots`, `submission_keys`,
 `public_page_visits` and `model_versions` carries
 `organization_id` (§8). The diagram was drawn at 037: `animal_status_changes` (038), `client_reports` (040),
-`configuration_snapshots` (041), `submission_keys` (044), `previous_tags` and `controlled_list_items` (045) `reported_figures` (046), `insemination_calvings` (047), `bank_stock_counts` (050), `public_page_visits` (052), `qc_runs` (053), `model_versions` and `retrain_requests` (054), `public_inquiries` (055) came later.
+`configuration_snapshots` (041), `submission_keys` (044), `previous_tags` and `controlled_list_items` (045) `reported_figures` (046), `insemination_calvings` (047), `bank_stock_counts` (050), `public_page_visits` (052), `qc_runs` (053), `model_versions` and `retrain_requests` (054), `public_inquiries` (055), `match_recommendations` (056), `account_links` (057) came later.
 
 The diagram is generated from the code's table definitions. Links to `organizations` are left out, because every table
 has one.

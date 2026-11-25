@@ -110,7 +110,7 @@ def main() -> int:
 
     # ── A visitor: no account, a question (DEC-150) ────────────────────────────────────────────────────────────────
     role = "visitor"
-    check("sign-up is closed", call("GET", "/public/options")[1] == {"signup": False})
+    check("sign-up is closed", (call("GET", "/public/options")[1] or {}).get("signup") is False)
     check("is refused the records", call("GET", "/transfers/")[0] == 401)
     asked = f"{tag}: how many heifers can you take?"
     status, answer = call("POST", "/public/inquiries", {"name": "Rehearsal Visitor", "email": "rehearsal@example.com",

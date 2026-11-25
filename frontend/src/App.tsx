@@ -15,12 +15,16 @@ import { UnsavedWorkGuard } from "@/components/UnsavedWorkGuard";
 // Every screen is its own chunk, so the first visit loads only the page it opens.
 const OvuliteLandingPage = lazy(() => import("@/features/landing/OvuliteLandingPage"));
 const PublicResultsPage = lazy(() => import("@/features/landing/PublicResultsPage"));
+const ForgotPasswordPage = lazy(() => import("@/features/auth/EmailLinkPages").then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import("@/features/auth/EmailLinkPages").then((m) => ({ default: m.ResetPasswordPage })));
+const ConfirmEmailPage = lazy(() => import("@/features/auth/EmailLinkPages").then((m) => ({ default: m.ConfirmEmailPage })));
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
 const SignupPage = lazy(() => import("@/features/auth/SignupPage"));
 const AcceptInvitationPage = lazy(() => import("@/features/auth/AcceptInvitationPage"));
 const ViewerWelcomePage = lazy(() => import("@/features/auth/ViewerWelcomePage"));
 const ChangePasswordPage = lazy(() => import("@/features/auth/ChangePasswordPage"));
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
+const MatchingPage = lazy(() => import("@/features/matching/MatchingPage"));
 const TransfersPage = lazy(() => import("@/features/transfers/TransfersPage"));
 const TransferDetailPage = lazy(() => import("@/features/transfers/TransferDetailPage"));
 const TransferByEtNumber = lazy(() => import("@/features/transfers/TransferByEtNumber"));
@@ -119,6 +123,10 @@ function AppRoutes() {
                 <Route path="/results" element={<PublicResultsPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupIfOpen />} />
+                {/* SRS FR1.10, FR1.24: emailed links. */}
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/confirm-email" element={<ConfirmEmailPage />} />
                 <Route path="/invite/:token" element={<AcceptInvitationPage />} />
 
                 {/* Every pre-restructure URL lands on its new home. */}
@@ -188,6 +196,8 @@ function AppRoutes() {
                     <Route path="/pregnancy" element={gate(<PregnancyWorklistPage />, "canViewRecords", "pregnancy records")} />
                     <Route path="/pregnancy/calendar" element={gate(<PregnancyCalendarPage />, "canViewRecords", "pregnancy records")} />
                     <Route path="/pregnancy/diagnosis" element={gate(<PregnancyDiagnosisPage />, "canEnterETData", "recording pregnancy checks")} />
+                    {/* SRS Module 11 (DEC-152): the people who read records. */}
+                    <Route path="/matching" element={gate(<MatchingPage />, "canViewRecords", "matching")} />
                     <Route path="/pregnancy/results" element={gate(<ResultsEntryPage />, "canEnterETData", "entering pregnancy results")} />
                     <Route path="/pregnancy/:transferId" element={gate(<PregnancyDetailPage />, "canViewRecords", "pregnancy records")} />
 

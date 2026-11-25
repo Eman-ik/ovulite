@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.27, 25 November 2026 |
+| **Version** | 1.28, 25 November 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -25,6 +25,8 @@
 | Sign-up requests from prospective clients: name, email, phone, farm or business, the reason as written, and the administrator's note on approving or refusing it | `users` (pending until approved; phone, business and reason since migration 030) and `organization_memberships` (the note, who decided and when, migration 045), read by administrators | Yes |
 | Consultation requests: who asked, when, the message, Open or Handled | `consultation_requests` (migration 030): the viewer reads their own, administrators all | Yes |
 | Visitors' questions from the public page: name, email, phone number, the question, when, Open or Handled and by whom (DEC-150) | `public_inquiries` (migration 055): administrators only; the page says what it is kept for. **Answer on WhatsApp** opens WhatsApp with the number; Ovulite sends nothing itself | Yes; no retention period is set |
+| Emailed links: a password reset or a sign-up's confirmation: the account, when, until when, used or not; never the link, only its SHA-256 (DEC-153) | `account_links` (migration 057). Only where an email service is configured: the person's address and the link then pass through that service | Yes |
+| Matching recommendations: the embryo, the recipients ranked and why, who asked, what was chosen and the reason (DEC-152) | `match_recommendations` (migration 056): administrators, embryologists and veterinarians | The staff member's name; no client's |
 | A client's research consent: given or not, its date, a note, who recorded it (Phase 7d, FR10.13) | `clients.research_consent*` (migration 051); the research export holds only consenting clients' transfers, identifiers replaced by HMAC codes | No (a business's decision); the export it allows is anonymised |
 | Audit trail: who did what, their role, **IP address and browser**, request id | `audit_events` | Yes |
 | Laboratory and farm sites: address, **contact name, phone and email** | `laboratories` | Yes |

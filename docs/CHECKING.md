@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How the owner, or anyone, can start Ovulite and see for themselves that each finished PLAN step works. |
-| **Version** | 1.56, 25 November 2026 |
+| **Version** | 1.57, 25 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`, on this machine (Windows, PowerShell). Full setup: [RUNNING.md](RUNNING.md). |
 | **Changes** | Updated at the end of every PLAN step, with the step's checks. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -112,6 +112,8 @@ Each row names who to sign in as, where to go, what to do and what you should se
 | **Lab quality in words (DEC-149)** | The four numbers; what needs an answer; the bell | As `admin`, **Quality control**: one sentence says how many things need an answer; each card says what is seen, the usual range, how sure and where to look; press **I am looking at it**, choose someone, Enter; then **Close it**, write what you did, Enter: it moves to **Closed** with your name. The same from the bell. **The details** holds the charts, the table and the runs. As `qa_lab` the same page without any person |
 | **A visitor with no account (DEC-150)** | The success rate, the question form, the administrator's answer | Signed out: the landing page says the first-check rate with its count; **Our results** says it at the top and ends with **Ask us**. Send a question with the number `12345`: refused, saying which to give; with `0300-1234567`: "Your message reached us". As `admin`, the home and the bell count it, **Messages** lists it with **Answer on WhatsApp** (opens that number) and **Answer by email**; **Mark handled** puts your name on it. On the demo (sign-up closed) there is no Sign up, `/signup` goes to the form, and `demo_viewer` is told visitors do not sign in; the QA app keeps sign-up open for its other checks |
 | **Every field keeps a limit (DEC-151)** | A wrong value is refused, and the screen says which field and why | As `qa_vet`, a new transfer with heat day 99: refused, "Heat day: must be less than or equal to 30". As `qa_lab`, an OPU session next month: refused; an IVM batch with 1 oocyte put in and 6 mature: refused. As `qa_vet`, an estimate with body condition 99: refused. As `admin`, a client whose email is `ali-at-farm`: refused; with the email empty: saved |
+| **Matching (DEC-152)** | The eligible recipients; why there is no ranking | As `qa_vet`, **Matching**: the page says ranking is not offered and why (the model's test, AUC 0.49). Choose an embryo and a day, **List eligible recipients**: each with her CL, body condition, protocol and earlier results; **Left out** lists the others with the reason. There is no ranking button until a model beats chance |
+| **View as a role, status, accessibility (DEC-153)** | The application as another role; what is working; the keyboard | As `admin`, **Settings**: **What is working now** lists each part; **View as a role**, choose Veterinarian: the veterinarian's home and menu, a banner on every screen, and saving anything is refused; **Stop viewing** brings you back; the audit trail holds both. On any screen press Tab: the ring shows where you are, date fields too. `npm run e2e:a11y` and `npm run e2e:load` check every screen |
 
 ## 4. Let the computer check it
 

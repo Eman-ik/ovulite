@@ -260,8 +260,10 @@ function Field({
 }) {
   return (
     <div className={full ? "md:col-span-2" : undefined}>
-      <label className="mb-1.5 block text-sm font-medium text-[var(--pp-foreground)]">{label}</label>
-      {children}
+      <label className="block">
+        <span className="mb-1.5 block text-sm font-medium text-[var(--pp-foreground)]">{label}</span>
+        {children}
+      </label>
       {helper && <p className="mt-1.5 text-xs text-[var(--pp-muted)]">{helper}</p>}
     </div>
   );

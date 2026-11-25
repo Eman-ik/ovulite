@@ -31,7 +31,7 @@ run it is in [RUNNING.md](RUNNING.md).
 |---|---|
 | `app/api/` | The web addresses the screens call, one file per subject (transfers, embryos, quality control, ...) |
 | `app/services/` | The rules: what may be saved, what is refused, how each figure is counted |
-| `app/models/`, `app/schemas/` | The 64 database tables, and the shape of each request and answer |
+| `app/models/`, `app/schemas/` | The 66 database tables, and the shape of each request and answer |
 | `app/auth/`, `app/middleware/` | Sign-in, roles and passwords; errors, rate limits and double-submission |
 | `alembic/versions/` | The 54 steps that build the database, in order |
 | `tests/` | `unit`, `integration`, `regression`, `acceptance` and `e2e` (against a running copy) |

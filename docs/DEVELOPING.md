@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to change the code safely: where each kind of change goes, what must change with it, and how to prove it works (SRS MAINT-4). |
-| **Version** | 1.1, 25 November 2026 |
+| **Version** | 1.2, 25 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Setup and every check: [RUNNING.md](RUNNING.md); how the parts fit: [ARCHITECTURE.md](ARCHITECTURE.md); the project's rules in detail: `CLAUDE.md` at the root. |
 | **Changes** | Updated when the way changes are made changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -78,3 +78,17 @@ Run these before a change is called done (commands in [RUNNING.md](RUNNING.md)):
 
 A check that is skipped or expected to fail is not a pass. A requirement is marked Built in STATUS only when it is
 built and one of these tests it.
+
+## 5. Keeping dependencies up to date
+
+SRS MAINT-3. `.github/dependabot.yml` proposes new versions each week as pull requests (it runs from the default branch).
+
+1. **A security fix first.** `npm audit` in `frontend/`, and the advisories GitHub shows for `backend/requirements.txt`. A critical or high one is
+   applied before the next release.
+2. **See what would change** before installing: `npm audit fix --package-lock-only`, then the difference in versions. A native package
+   (Rolldown) may be blocked by Windows when it is freshly downloaded: leave it out of a fix on this laptop, CI builds it.
+3. **Install, then run section 4 whole.** A dependency change is released only with every check passing.
+4. **A major version** is a change of its own: its release notes are read, and it goes in its own commit.
+5. A new Python package goes into `backend/requirements.txt` and `backend/requirements-demo.txt` together.
+
+Left on 25 November: React Router 6 to 7 (two moderate warnings), a major change.

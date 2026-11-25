@@ -18,6 +18,8 @@ export interface User {
   must_change_password?: boolean;
   /** SRS FR2.26 (migration 046): may import files. */
   data_manager?: boolean;
+  /** SRS FR1.26: the role an administrator is viewing as, read-only. */
+  viewing_as?: string | null;
 }
 
 export interface AuthContextType {

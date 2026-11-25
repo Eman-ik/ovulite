@@ -33,6 +33,7 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
         <div className="flex flex-col gap-1">
           <Label className="text-xs dash-muted">From</Label>
           <input
+            aria-label="From"
             type="date"
             value={filters.date_from ?? ""}
             onChange={(e) => set({ date_from: e.target.value || undefined })}
@@ -44,6 +45,7 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
         <div className="flex flex-col gap-1">
           <Label className="text-xs dash-muted">To</Label>
           <input
+            aria-label="To"
             type="date"
             value={filters.date_to ?? ""}
             onChange={(e) => set({ date_to: e.target.value || undefined })}
@@ -55,6 +57,7 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
         <div className="flex flex-col gap-1">
           <Label className="text-xs dash-muted">Farm</Label>
           <Select
+            aria-label="Farm"
             value={filters.farm_location ?? ""}
             onChange={(e) => set({ farm_location: e.target.value || undefined })}
             className="min-w-[140px]"
@@ -70,6 +73,7 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
         <div className="flex flex-col gap-1">
           <Label className="text-xs dash-muted">Breed</Label>
           <Select
+            aria-label="Breed"
             value={filters.breed ?? ""}
             onChange={(e) => set({ breed: e.target.value || undefined })}
             className="min-w-[120px]"
@@ -85,6 +89,7 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
         <div className="flex flex-col gap-1">
           <Label className="text-xs dash-muted">Donor</Label>
           <Select
+            aria-label="Donor"
             value={filters.donor_id ?? ""}
             onChange={(e) => set({ donor_id: e.target.value ? Number(e.target.value) : undefined })}
             className="min-w-[120px]"
@@ -100,6 +105,7 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
         <div className="flex flex-col gap-1">
           <Label className="text-xs dash-muted">Sire</Label>
           <Select
+            aria-label="Sire"
             value={filters.sire_id ?? ""}
             onChange={(e) => set({ sire_id: e.target.value ? Number(e.target.value) : undefined })}
             className="min-w-[140px]"
@@ -115,6 +121,7 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
         <div className="flex flex-col gap-1">
           <Label className="text-xs dash-muted">Embryologist</Label>
           <Select
+            aria-label="Embryologist"
             value={filters.embryologist_id ?? ""}
             onChange={(e) => set({ embryologist_id: e.target.value ? Number(e.target.value) : undefined })}
             className="min-w-[140px]"
@@ -130,6 +137,7 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
         <div className="flex flex-col gap-1">
           <Label className="text-xs dash-muted">ET Technician</Label>
           <Select
+            aria-label="ET Technician"
             value={filters.technician_id ?? ""}
             onChange={(e) => set({ technician_id: e.target.value ? Number(e.target.value) : undefined })}
             className="min-w-[140px]"
@@ -145,6 +153,7 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
         <div className="flex flex-col gap-1">
           <Label className="text-xs dash-muted">Protocol</Label>
           <Select
+            aria-label="Protocol"
             value={filters.protocol_id ?? ""}
             onChange={(e) => set({ protocol_id: e.target.value ? Number(e.target.value) : undefined })}
             className="min-w-[160px]"
@@ -160,6 +169,7 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
         <div className="flex flex-col gap-1">
           <Label className="text-xs dash-muted">Fresh/Frozen</Label>
           <Select
+            aria-label="Fresh/Frozen"
             value={filters.fresh_or_frozen ?? ""}
             onChange={(e) => set({ fresh_or_frozen: e.target.value || undefined })}
             className="min-w-[120px]"

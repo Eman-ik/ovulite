@@ -15,6 +15,45 @@ services:
   backend:
     environment:
       - ENVIRONMENT=production
+      - OVULITE_CORS_ORIGINS=https://${APP_DOMAIN:-app.localhost}
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]  # no --reload
+    depends_on:
+      backup-before-upgrade:  # SRS REL-14: a backup before the new release migrates the database
+        condition: service_completed_successfully
+
+  # SEC-16 (DEC-153): the built bundle, not the development server, so scripts can be limited to the site's own.
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.demo
+      args:
+        VITE_API_URL: https://${API_DOMAIN:-api.localhost}
+    command: ["nginx", "-g", "daemon off;"]  # the base file runs the development server from a mounted folder
+    volumes: !reset []
+
+  # SRS REL-6, REL-13, REL-14 (DEC-153): docs/DEPLOYMENT.md "Backups".
+  backup-before-upgrade: &backup
+    image: postgres:15-alpine  # the database's own
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-ovulite}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-ovulite}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - backups:/backups
+      - uploads:/uploads:ro  # the graded images, beside the database
+    command: ["sh", "/backup.sh", "once", "before-upgrade"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  backup-daily:
+    <<: *backup
+    command: ["sh", "/backup.sh", "daily"]
+    restart: unless-stopped
 
   caddy:
     image: caddy:2-alpine
@@ -31,5 +70,6 @@ services:
       - frontend
 
 volumes:
+  backups:
   caddy_data:
   caddy_config:

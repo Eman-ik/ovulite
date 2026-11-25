@@ -165,6 +165,10 @@ export function LoginPage() {
           >
             {isLoading ? "Signing in..." : "Log in"}
           </button>
+          {/* SRS FR1.10, USE-13: offered only where a link can be emailed. */}
+          {signup.passwordReset && (
+            <button type="button" onClick={() => navigate("/forgot-password")} className="w-full text-center text-sm font-semibold text-[#1F5468] hover:underline">Forgot password?</button>
+          )}
         </form>
       </div>
     </div>

@@ -6,6 +6,8 @@ import { AuthContext, type User } from "./auth";
 import { IdleWarning } from "@/components/IdleWarning";
 import { forgetResults } from "@/lib/keptResult";
 import { clearAllDrafts } from "@/lib/unsavedWorkStore";
+import { setViewAsRole } from "@/lib/viewAs";
+import { ViewAsBanner } from "@/components/ViewAsBanner";
 
 export type { AuthContextType, User } from "./auth";
 
@@ -98,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearSession = useCallback(() => {
+    setViewAsRole(null);  // the view ends with the session (FR1.26)
     setAccessToken(null);
     setToken(null);
     setUser(null);
@@ -248,6 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const begin = useCallback(
     async (answer: TokenAnswer) => {
+      setViewAsRole(null);
       adopt(answer);
       const now = Date.now();
       lastActivity.current = now;
@@ -291,6 +295,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{ user, token, isLoading, login, loginFromGoogle, logout, changePassword }}>
+      <ViewAsBanner />
       {children}
       {user && warningSeconds !== null && (
         <IdleWarning secondsLeft={warningSeconds} idleMinutes={idleMinutes} onStay={staySignedIn} onSignOut={logout} />

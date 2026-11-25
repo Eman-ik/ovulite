@@ -8,7 +8,7 @@
 //   node frontend/e2e/serve-dist.mjs .work/frontend-dist
 //
 // It answers on this machine only (127.0.0.1 and ::1), never the network. Stop it with Ctrl+C.
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 
@@ -25,6 +25,11 @@ const TYPES = {
   ".txt": "text/plain; charset=utf-8", ".map": "application/json",
 };
 
+// SEC-16 (DEC-153): the pages are checked under production's own rule, with this machine's API in place of the domain's.
+const API = `http://localhost:${process.env.OVULITE_E2E_API_PORT ?? "8000"}`;
+const CSP = readFileSync(resolve(import.meta.dirname, "..", "..", "deploy", "Caddyfile"), "utf8").match(/Content-Security-Policy "([^"]*)"/)[1]
+  .replace(/https:\/\/\{\$API_DOMAIN[^}]*\}/, `${API} ${API.replace("localhost", "127.0.0.1")} http://localhost:8010 http://127.0.0.1:8010`);
+
 // A file under root, or null: a path that climbs out of root ("..") is refused.
 function inside(root, path) {
   const file = normalize(join(root, path));
@@ -39,7 +44,7 @@ function serve(request, response) {
     response.writeHead(404).end("Not found");
     return;
   }
-  response.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });
+  response.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream", "Content-Security-Policy": CSP });
   createReadStream(file).pipe(response);
 }
 

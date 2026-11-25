@@ -96,6 +96,11 @@ def inputs_from_form(db: Session, organization_id: int, form: dict) -> dict:
                    technician.name if technician else None)
 
 
+def inputs_for_pair(embryo: Embryo, entered, protocol_name: Optional[str]) -> dict:
+    """The same inputs for an embryo and a recipient it may go to (SRS FR11.8): `entered` holds what is recorded about her."""
+    return _inputs(entered, embryo, protocol_name, None)
+
+
 def _inputs(transfer, embryo, protocol_name: Optional[str], technician_name: Optional[str]) -> dict:
     """The model's inputs from a transfer (saved, or as its form holds it) and its embryo."""
     donor = embryo.donor if embryo else None
