@@ -145,7 +145,7 @@ def list_roles(_actor: User = Depends(require_role(*ADMIN_ROLES))):
 
 @router.get("/users", response_model=PaginatedResponse[AdminUserResponse])
 def list_users(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     include_inactive: bool = Query(True),
     role: str | None = Query(None),

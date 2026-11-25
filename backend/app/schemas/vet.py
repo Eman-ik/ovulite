@@ -11,6 +11,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator, ConfigDict
 
+from app.schemas.rules import RecordDate, WithinAYear, Written
 from app.services.record_dates import check_record_date
 
 Eligibility = Literal["Excellent", "Acceptable", "Not Recommended"]
@@ -45,6 +46,7 @@ class RecipientEvaluationBase(BaseModel):
 
 class RecipientEvaluationCreate(RecipientEvaluationBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    evaluation_date: RecordDate
 
 
 class RecipientEvaluationUpdate(BaseModel):
@@ -266,6 +268,7 @@ class ProtocolStepBase(BaseModel):
 
 class ProtocolStepCreate(ProtocolStepBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    step_name: Written
 
 
 class ProtocolStepUpdate(BaseModel):
@@ -297,6 +300,7 @@ class EnrollmentBase(BaseModel):
 
 class EnrollmentCreate(EnrollmentBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    start_date: WithinAYear  # a cycle may be planned
 
 
 class EnrollmentUpdate(BaseModel):
@@ -373,7 +377,7 @@ class TreatmentLogCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     step_id: int
-    step_date: date
+    step_date: RecordDate
     drug_name: Optional[str] = None
     dosage: Optional[str] = None
     notes: Optional[str] = None

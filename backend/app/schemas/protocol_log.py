@@ -10,6 +10,8 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.rules import RecordDate
+
 
 class ProtocolLogBase(BaseModel):
     transfer_id: Optional[int] = None
@@ -27,6 +29,7 @@ class ProtocolLogBase(BaseModel):
 
 class ProtocolLogCreate(ProtocolLogBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    step_date: Optional[RecordDate] = None
 
 
 class ProtocolLogUpdate(BaseModel):

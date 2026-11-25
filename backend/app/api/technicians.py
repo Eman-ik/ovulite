@@ -20,7 +20,7 @@ router = APIRouter()
 
 @router.get("/", response_model=PaginatedResponse[TechnicianResponse])
 def list_technicians(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),

@@ -5,6 +5,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.rules import Written
+
 
 class ProtocolBase(BaseModel):
     name: str
@@ -13,6 +15,7 @@ class ProtocolBase(BaseModel):
 
 class ProtocolCreate(ProtocolBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    name: Written
     # SRS FR4.10, FR4.27 (migration 039): natural heat is a protocol with no hormone steps.
     protocol_type: Literal["Synchronization", "Natural heat"] = "Synchronization"
 

@@ -41,6 +41,8 @@ def read_upload(filename: str, data: bytes, encoding: Optional[str] = None, shee
     too_large = upload_limits.import_too_large(len(data))
     if too_large:
         raise ReadRefused(too_large)
+    if not data.strip():
+        raise ReadRefused("The file is empty")
     suffix = ("." + filename.rsplit(".", 1)[-1].lower()) if "." in filename else ""
     if suffix in SHEET_KINDS:
         try:

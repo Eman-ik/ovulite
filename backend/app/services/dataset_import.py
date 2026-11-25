@@ -40,15 +40,15 @@ from app.models import (
     OPUSession, OPUSessionDonor, PregnancyCheck, Protocol, ProtocolLog, RecipientEvaluation, Recipient, ReportedFigure, Sire,
     SynchronizationEnrollment, Technician, TransferProvenance,
 )
-from app.schemas.donor import DonorBase
-from app.schemas.embryo import EmbryoBase
+from app.schemas.donor import DonorCreate
+from app.schemas.embryo import EmbryoCreate
 from app.schemas.et_transfer import ETTransferBase
 from app.schemas.ivf_batch import IVFBatchBase
 from app.schemas.laboratory import LaboratoryBase
 from app.schemas.opu_session import OPUSessionBase
-from app.schemas.recipient import RecipientBase
-from app.schemas.sire import SireBase
-from app.schemas.vet import CalvingRecordBase, PregnancyCheckBase, RecipientEvaluationBase
+from app.schemas.recipient import RecipientCreate
+from app.schemas.sire import SireCreate
+from app.schemas.vet import CalvingRecordBase, PregnancyCheckCreate, RecipientEvaluationCreate
 from app.services.audit import set_audit_actor
 
 IMPORTER = "dataset-importer"
@@ -1037,10 +1037,10 @@ def _type_error(column, value) -> str | None:
 
 
 # The API's own rules for a new record of each table (FR2.45): the schemas the screens and the API validate with.
-API_RULES = {"donors": DonorBase, "recipients": RecipientBase, "sires": SireBase, "laboratories": LaboratoryBase,
-             "opu_sessions": OPUSessionBase, "ivf_batches": IVFBatchBase, "embryos": EmbryoBase,
-             "et_transfers": ETTransferBase, "pregnancy_checks": PregnancyCheckBase,
-             "calving_records": CalvingRecordBase, "recipient_evaluations": RecipientEvaluationBase}
+API_RULES = {"donors": DonorCreate, "recipients": RecipientCreate, "sires": SireCreate, "laboratories": LaboratoryBase,
+             "opu_sessions": OPUSessionBase, "ivf_batches": IVFBatchBase, "embryos": EmbryoCreate,
+             "et_transfers": ETTransferBase, "pregnancy_checks": PregnancyCheckCreate,
+             "calving_records": CalvingRecordBase, "recipient_evaluations": RecipientEvaluationCreate}
 
 
 def api_rule_problems(plan: ImportPlan) -> list[dict]:

@@ -4,6 +4,7 @@ from datetime import date, datetime
 from typing import Optional
 
 from app.schemas.animal_status import AnimalStatusFields
+from app.schemas.rules import BirthDate, CowOrHeifer, ReproductiveStatus, Written
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -28,6 +29,10 @@ class RecipientBase(BaseModel):
 
 class RecipientCreate(RecipientBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    tag_id: Written
+    birth_date: Optional[BirthDate] = None
+    cow_or_heifer: CowOrHeifer = None
+    reproductive_status: ReproductiveStatus = None
 
 
 class RecipientUpdate(BaseModel):
@@ -38,11 +43,11 @@ class RecipientUpdate(BaseModel):
     farm_location: Optional[str] = None
     farm_id: Optional[int] = None  # SRS FR2.33: a farm of the register; sets the farm's name too
     laboratory_id: Optional[int] = None
-    cow_or_heifer: Optional[str] = None
+    cow_or_heifer: CowOrHeifer = None
     breed: Optional[str] = None
     birth_date: Optional[date] = None
     parity: Optional[int] = Field(default=None, ge=0, le=20)
-    reproductive_status: Optional[str] = None
+    reproductive_status: ReproductiveStatus = None
     reproductive_disorders: Optional[str] = None
     previous_ai_count: Optional[int] = Field(default=None, ge=0, le=50)
     previous_et_count: Optional[int] = Field(default=None, ge=0, le=50)

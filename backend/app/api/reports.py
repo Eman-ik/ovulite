@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import ADMIN_ROLES, EXPORT_ROLES, names_hidden, require_role
 from app.database import get_db
+from app.schemas.rules import PlainText, Written
 from app.models.user import User
 from app.models.audit_event import EXPORT_PRODUCED
 from app.services import client_report, export_render, report_archive, report_datasets
@@ -136,15 +137,15 @@ def client_report_for_order(order_id: int, fmt: Literal["pdf", "csv"] = Query("p
 
 class ReportSent(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    sent_to: str = Field(..., min_length=1, max_length=300)
+    sent_to: Written = Field(..., min_length=1, max_length=300)
 
 
 class ExportNote(BaseModel):
     """A table exported on a screen: the file is made in the browser, so the screen says what it exported."""
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    dataset: str = Field(..., min_length=1, max_length=100)
+    dataset: Written = Field(..., min_length=1, max_length=100)
     rows: int = Field(..., ge=0, le=10_000_000)
-    filters: str = Field("", max_length=300)
+    filters: PlainText = Field("", max_length=300)
 
 
 @router.post("/export-note", status_code=status.HTTP_201_CREATED)

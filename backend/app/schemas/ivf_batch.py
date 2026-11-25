@@ -6,6 +6,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, computed_field, model_validator, ConfigDict
 
+from app.schemas.rules import Count, RecordDate
 from app.services import semen
 from app.services.semen import SortedSex
 
@@ -36,6 +37,13 @@ class IVFBatchFields(BaseModel):
 class IVFBatchBase(IVFBatchFields):
     """The rules a new record meets. Responses use the fields alone (PLAN 2.6, like ETTransferFields): a stored
     row that breaks a rule written later must still be readable, not turn its list into a server error."""
+
+    ivf_date: Optional[RecordDate] = None
+    oocytes_used: Optional[Count] = None
+    mature_oocytes: Optional[Count] = None
+    cleaved_embryos: Optional[Count] = None
+    blastocysts: Optional[Count] = None
+    degenerated_embryos: Optional[Count] = None
 
     @model_validator(mode="after")
     def _sorted_sex(self) -> "IVFBatchBase":

@@ -5,6 +5,8 @@ from typing import Optional
 
 from pydantic import BaseModel, Field, computed_field, field_validator, model_validator, ConfigDict
 
+from app.schemas.rules import Count, RecordDate
+
 
 class OPUSessionFields(BaseModel):
     # The donor when there is exactly one; empty for a pooled session, whose donors are listed in `donors`.
@@ -31,6 +33,11 @@ class OPUSessionFields(BaseModel):
 class OPUSessionBase(OPUSessionFields):
     """The rules a new record meets. Responses use the fields alone (PLAN 2.6, like ETTransferFields): a stored
     row that breaks a rule written later must still be readable, not turn its list into a server error."""
+
+    opu_date: RecordDate
+    total_follicles: Optional[Count] = None
+    oocytes_recovered: Optional[Count] = None
+    viable_oocytes: Optional[Count] = None
 
     @model_validator(mode="after")
     def validate_oocyte_grades(self) -> "OPUSessionBase":

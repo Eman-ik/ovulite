@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AlertTriangle, HeartPulse, Info, Search } from "lucide-react";
 import api from "@/lib/api";
+import { apiErrorDetail } from "@/lib/useApiQuery";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { useUnsavedWork } from "@/lib/unsavedWork";
@@ -31,8 +32,8 @@ function todayISO() {
 }
 
 function errorText(err: unknown): string {
-  const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-  if (typeof detail === "string") return detail;
+  const said = apiErrorDetail(err);  // a refused field's reason too, not only a sentence (DEC-151)
+  if (said) return said;
   return err instanceof Error ? err.message : "Request failed";
 }
 

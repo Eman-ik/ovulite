@@ -26,6 +26,7 @@ from app.auth.dependencies import (
     require_role,
 )
 from app.database import get_db
+from app.schemas.rules import Written
 from app.models.prediction import Prediction
 from app.models.user import User
 from app.schemas.prediction import (
@@ -583,18 +584,18 @@ def model_monitoring(days: int | None = Query(None, ge=1, le=3650), db: Session 
 
 class ModelReview(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    review: str = Field(max_length=4000)
-    owner_approval: str = Field(max_length=1000)
+    review: Written = Field(max_length=4000)
+    owner_approval: Written = Field(max_length=1000)
 
 
 class ModelReason(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    reason: str = Field(max_length=2000)
+    reason: Written = Field(max_length=2000)
 
 
 class RequestNote(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    note: str = Field(max_length=4000)
+    note: Written = Field(max_length=4000)
 
 
 def _registered(db: Session, row) -> dict:

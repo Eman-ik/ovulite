@@ -34,6 +34,7 @@ from app.auth.dependencies import (
     require_role,
 )
 from app.database import get_db
+from app.schemas.rules import Written
 from app.services import upload_limits
 from app.models.embryo import Embryo
 from app.models.embryo_ai_assessment import EmbryoAIAssessment
@@ -475,7 +476,7 @@ async def embryo_grade_comparison(
 
 class DisagreementAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    answer: str = Field(min_length=3, max_length=4000)
+    answer: Written = Field(min_length=3, max_length=4000)
 
 
 @router.get("/agreement")

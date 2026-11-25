@@ -6,6 +6,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.rules import RecordDate, StoredUntil
+
 # Ordered as the embryo moves through the lab, which is also the order the
 # frontend offers them in.
 EMBRYO_STATUSES = (
@@ -86,6 +88,9 @@ class EmbryoBase(BaseModel):
 
 class EmbryoCreate(EmbryoBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    opu_date: Optional[RecordDate] = None
+    freezing_date: Optional[RecordDate] = None
+    storage_end_date: Optional[StoredUntil] = None
 
 
 class EmbryoUpdate(BaseModel):

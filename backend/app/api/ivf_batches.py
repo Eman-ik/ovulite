@@ -49,7 +49,7 @@ def _with_joins(db: Session):
 
 @router.get("/", response_model=PaginatedResponse[IVFBatchResponse])
 def list_ivf_batches(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     opu_id: Optional[int] = None,
     sire_id: Optional[int] = None,

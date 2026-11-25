@@ -22,7 +22,7 @@ router = APIRouter()
 
 @router.get("/", response_model=PaginatedResponse[ProtocolLogResponse])
 def list_protocol_logs(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     transfer_id: Optional[int] = None,
     protocol_id: Optional[int] = None,

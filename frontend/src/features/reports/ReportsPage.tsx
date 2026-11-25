@@ -9,7 +9,7 @@ import { saveBase64File, type Base64File } from "@/lib/download";
 import { fmtDate } from "@/lib/format";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAllClients, useAllDonors, useAllSires, useAllTechnicians } from "@/lib/resources";
-import { useApiQuery } from "@/lib/useApiQuery";
+import { apiErrorDetail, useApiQuery } from "@/lib/useApiQuery";
 
 type Format = "csv" | "pdf" | "json";
 type Dataset = { key: string; description: string; date_field: string; filters: string[] };
@@ -30,8 +30,8 @@ const control = "mt-1 block h-9 w-full rounded-xl border border-[var(--border)] 
  * templates (FR10.8) run the same way. The administrator also makes the anonymised research export (FR10.13).
  */
 function errorText(err: unknown): string {
-  const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-  if (typeof detail === "string") return detail;
+  const said = apiErrorDetail(err);  // a refused field's reason too, not only a sentence (DEC-151)
+  if (said) return said;
   return err instanceof Error ? err.message : "Export failed";
 }
 

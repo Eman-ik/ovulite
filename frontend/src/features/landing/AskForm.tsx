@@ -31,7 +31,7 @@ export function AskForm() {
       setSent(true);
       setForm({ name: "", email: "", phone: "", message: "", website: "" });
     } catch (err) {
-      setError(apiErrorMessage(err).replace(/^Value error, /, ""));
+      setError(apiErrorMessage(err));
     } finally {
       sending.current = false;
       setBusy(false);

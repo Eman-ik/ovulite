@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import api from "@/lib/api";
+import { apiErrorDetail } from "@/lib/useApiQuery";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CanonicalEntry from "@/components/CanonicalEntry";
@@ -54,7 +55,7 @@ export default function IntakePage() {
   const [units, setUnits] = useState<Record<string, string>>({});
   const [allOrNothing, setAllOrNothing] = useState(false);
   const inputClass = "mt-1 w-full rounded-lg border border-slate-400/40 bg-[var(--background)] p-2 text-[var(--foreground)]";
-  function failure(e: unknown) { const detail = axios.isAxiosError(e) ? e.response?.data?.detail : null; setError(typeof detail === "string" ? detail : typeof detail?.message === "string" ? detail.message : e instanceof Error ? e.message : "Request failed. Check your inputs and try again."); }
+  function failure(e: unknown) { const detail = axios.isAxiosError(e) ? e.response?.data?.detail : null; setError(typeof detail === "string" ? detail : typeof detail?.message === "string" ? detail.message : apiErrorDetail(e) ?? (e instanceof Error ? e.message : "Request failed. Check your inputs and try again.")); }
   async function refresh() { const { data } = await api.get("/intake/batches"); setBatches(data); return data as Batch[]; }
   useEffect(() => { refresh().catch(failure); }, []);
   async function inspect(file?: File, encoding?: string, sheet?: string) {

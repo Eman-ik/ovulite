@@ -17,6 +17,7 @@ from app.database import get_db
 from app.models.client import Client
 from app.models.insemination_calving import InseminationCalving
 from app.models.laboratory import Laboratory
+from app.schemas.rules import TIME_OF_DAY
 from app.services import semen
 from app.services.semen import SortedSex
 from app.models.protocol import Protocol
@@ -44,7 +45,7 @@ READ_ROLES = ET_WRITE_ROLES
 class TreatmentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     treatment_date: date
-    treatment_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+    treatment_time: Optional[str] = Field(None, pattern=TIME_OF_DAY)
     treatment: str = Field(min_length=1, max_length=100)
 
 
@@ -65,7 +66,7 @@ class CycleCreate(BaseModel):
     decision: Decision | Literal["Not recorded"]
     decision_reason: Optional[str] = Field(None, max_length=2000)
     insemination_date: Optional[date] = None
-    insemination_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+    insemination_time: Optional[str] = Field(None, pattern=TIME_OF_DAY)
     sire_id: Optional[int] = None
     semen_type: Optional[Literal["Conventional", "Sexed"]] = None
     sorted_sex: Optional[SortedSex] = None  # SRS FR4.31, DR-7 (migration 047)
@@ -146,7 +147,7 @@ class StepRecord(BaseModel):
     model_config = ConfigDict(extra="forbid")
     protocol_step_id: Optional[int] = None
     treatment_date: date
-    treatment_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+    treatment_time: Optional[str] = Field(None, pattern=TIME_OF_DAY)
     treatment: Optional[str] = Field(None, max_length=100)
 
     @field_validator("treatment_date")
@@ -161,7 +162,7 @@ class DecisionIn(BaseModel):
     decision: Decision
     decision_reason: Optional[str] = Field(None, max_length=2000)
     insemination_date: Optional[date] = None
-    insemination_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+    insemination_time: Optional[str] = Field(None, pattern=TIME_OF_DAY)
     sire_id: Optional[int] = None
     semen_type: Optional[Literal["Conventional", "Sexed"]] = None
     sorted_sex: Optional[SortedSex] = None  # SRS FR4.31, DR-7 (migration 047)

@@ -1,0 +1,165 @@
+﻿No,Form,Rule,Given,Expected,Before,Result before,After,Result after,What the app says now
+1,Sign in,The password must match,"right name, wrong password",refused,refused (401),PASS,refused (401),PASS,Invalid username or password
+2,Sign in,The account must exist,a name nobody has,refused,refused (401),PASS,refused (401),PASS,Invalid username or password
+3,Sign in,The password is required,empty password,refused,refused (422),PASS,refused (422),PASS,Field required
+4,Sign in,Right name and password,"qa_vet, correct",accepted,accepted (200),PASS,accepted (200),PASS,
+5,New account,All fields right,"researcher, strong password",accepted,accepted (201),PASS,accepted (201),PASS,
+6,New account,Password at least 10 characters,abc123,refused,refused (422),PASS,refused (422),PASS,"Value error, Password must be at least 10 characters"
+7,New account,Not a common password,password123,refused,refused (422),PASS,refused (422),PASS,"Value error, This password is too common. Choose one that is harder to guess"
+8,New account,A real email address,ali@,refused,refused (422),PASS,refused (422),PASS,value is not a valid email address: There must be something after the @-sign.
+9,New account,A role that exists,boss,refused,refused (422),PASS,refused (422),PASS,"Value error, role must be one of admin, organization_admin, embryologist, veterinarian, et team, researcher, viewer"
+10,New account,The name is not used already,qa_vet,refused,refused (409),PASS,refused (409),PASS,Username 'qa_vet' is taken.
+11,New account,"The email is not used already, capitals or not",QA_VET@OVULITE-QA.ORG,refused,refused (409),PASS,refused (409),PASS,"An account with this email address already exists, in whatever letter case (SRS FR1.11)."
+12,New account,A name must be written,three spaces,refused,accepted (201),FAIL,refused (422),PASS,"Value error, This must be written: it cannot be empty or only spaces"
+13,New account,Only an administrator,sent by the veterinarian,refused,refused (403),PASS,refused (403),PASS,"Role 'veterinarian' not authorized. Required: admin, organization_admin"
+14,Donor,All fields right,VT-D-7f5a5fd,accepted,accepted (201),PASS,accepted (201),PASS,
+15,Donor,A tag must be written,empty,refused,accepted (201),FAIL,refused (422),PASS,"Value error, This must be written: it cannot be empty or only spaces"
+16,Donor,A tag must be written,three spaces,refused,accepted (201),FAIL,refused (422),PASS,"Value error, This must be written: it cannot be empty or only spaces"
+17,Donor,One tag per farm,"same tag, same farm",refused,refused (409),PASS,refused (409),PASS,Donor with tag 'VT-D-5cd18c9' at VT Farm already exists
+18,Donor,One tag per farm,"same tag, another farm",accepted,accepted (201),PASS,accepted (201),PASS,
+19,Donor,A tag of a length that can be stored,300 letters,refused,crashed (500),FAIL,refused (422),PASS,Tag id can hold at most 50 characters
+20,Donor,EPD is a number,abc,refused,refused (422),PASS,refused (422),PASS,Input should be a valid decimal
+21,Donor,Only fields the form has,an extra field 'owner',refused,refused (422),PASS,refused (422),PASS,Extra inputs are not permitted
+22,Donor,Text in Urdu is kept,notes in Urdu,accepted,accepted (201),PASS,accepted (201),PASS,
+23,Sire,All fields right,name and breed,accepted,accepted (201),PASS,accepted (201),PASS,
+24,Sire,A name must be written,three spaces,refused,accepted (201),FAIL,refused (422),PASS,"Value error, This must be written: it cannot be empty or only spaces"
+25,Sire,Semen type from the list,Magic,refused,crashed (500),FAIL,refused (422),PASS,"Input should be 'Conventional', 'Sexed' or 'Unknown'"
+26,Recipient,All fields right,"tag, heifer, parity 0",accepted,accepted (201),PASS,accepted (201),PASS,
+27,Recipient,A tag must be written,empty,refused,accepted (201),FAIL,refused (422),PASS,"Value error, This must be written: it cannot be empty or only spaces"
+28,Recipient,Parity 0 to 20,-1,refused,refused (422),PASS,refused (422),PASS,Input should be greater than or equal to 0
+29,Recipient,Parity 0 to 20,20 (the limit),accepted,accepted (201),PASS,accepted (201),PASS,
+30,Recipient,Parity 0 to 20,21,refused,refused (422),PASS,refused (422),PASS,Input should be less than or equal to 20
+31,Recipient,A birth date not in the future,2026-12-25,refused,accepted (201),FAIL,refused (422),PASS,"Value error, A birth date cannot be in the future"
+32,Recipient,A date that exists,2026-02-31,refused,refused (422),PASS,refused (422),PASS,"Input should be a valid date or datetime, day value is outside expected range"
+33,Recipient,Cow or heifer,Dog,refused,crashed (500),FAIL,refused (422),PASS,Input should be 'Cow' or 'Heifer'
+34,Recipient,Parity is a number,two,refused,refused (422),PASS,refused (422),PASS,"Input should be a valid integer, unable to parse string as an integer"
+35,OPU session,All fields right,"14 follicles, 10 recovered, 8 viable",accepted,accepted (201),PASS,accepted (201),PASS,
+36,OPU session,A date not in the future,2026-11-27,refused,accepted (201),FAIL,refused (422),PASS,"Value error, The date cannot be in the future"
+37,OPU session,A date after 2000,1999-12-31,refused,accepted (201),FAIL,refused (422),PASS,"Value error, The date cannot be before 1 January 2000"
+38,OPU session,A count is not negative,-3 follicles,refused,refused (422),PASS,refused (422),PASS,Input should be greater than or equal to 0
+39,OPU session,Viable within recovered,"10 recovered, 12 viable",refused,refused (422),PASS,refused (422),PASS,"Value error, viable_oocytes cannot exceed oocytes_recovered"
+40,OPU session,A date is required,no date,refused,refused (422),PASS,refused (422),PASS,Field required
+41,OPU session,The donor exists,donor 999999,refused,refused (422),PASS,refused (422),PASS,donor_id does not identify a record in your organization
+42,OPU session,The veterinarian does no lab work,sent by the veterinarian,refused,refused (403),PASS,refused (403),PASS,"Role 'veterinarian' not authorized. Required: admin, organization_admin, embryologist"
+43,IVM batch,All fields right,"9 in, 8 mature, 22 hours",accepted,accepted (201),PASS,accepted (201),PASS,
+44,IVM batch,No more oocytes than were recovered,11 of 10,refused,refused (422),PASS,refused (422),PASS,OPU session #274 recovered 10 oocytes; this IVM batch would bring those put to use to 20 (SRS FR3.13).
+45,IVM batch,Mature within those put in,"1 in, 6 mature",refused,crashed (500),FAIL,refused (422),PASS,"Value error, Mature oocytes cannot exceed the oocytes put in"
+46,IVM batch,Temperature 30 to 42,50 degrees,refused,refused (422),PASS,refused (422),PASS,Input should be less than or equal to 42
+47,IVF batch,All fields right,"8 used, 6 cleaved, 3 blastocysts",accepted,accepted (201),PASS,accepted (201),PASS,
+48,IVF batch,Not before its OPU,a day before,refused,refused (422),PASS,refused (422),PASS,IVM batch #1 matured 8 oocytes; this IVF batch would bring those used to 16 (SRS FR3.13).
+49,IVF batch,No more oocytes than recovered,20 of 10,refused,refused (422),PASS,refused (422),PASS,IVM batch #1 matured 8 oocytes; this IVF batch would bring those used to 28 (SRS FR3.13).
+50,IVF batch,Cleaved within used,"1 used, 9 cleaved",refused,refused (422),PASS,refused (422),PASS,"Value error, cleaved_embryos cannot exceed oocytes_used"
+51,IVF batch,Blastocysts within cleaved,"1 cleaved, 5 blastocysts",refused,refused (422),PASS,refused (422),PASS,"Value error, blastocysts cannot exceed cleaved_embryos"
+52,IVF batch,Culture medium from the list,Water,refused,refused (422),PASS,refused (422),PASS,'Water' is not on the list of culture media; an administrator or the laboratory adds it there first (SRS FR2.12).
+53,IVF batch,The OPU session exists,session 999999,refused,refused (422),PASS,refused (422),PASS,opu_id does not identify a record in your organization
+54,Embryo,All fields right,"stage 7, grade 1",accepted,accepted (201),PASS,accepted (201),PASS,
+55,Embryo,Grade 1 to 4,0,refused,refused (422),PASS,refused (422),PASS,"Value error, Embryo grade must be between 1 and 4"
+56,Embryo,Grade 1 to 4,5,refused,refused (422),PASS,refused (422),PASS,"Value error, Embryo grade must be between 1 and 4"
+57,Embryo,Grade 1 to 4,4 (the limit),accepted,accepted (201),PASS,accepted (201),PASS,
+58,Embryo,Stage 1 to 9,10,refused,refused (422),PASS,refused (422),PASS,"Value error, Embryo stage must be between 1 and 9"
+59,Embryo,Where it came from is required,no origin,refused,refused (422),PASS,refused (422),PASS,"An embryo made here needs its IVF batch: stages are not skipped (SRS BR3.5). An embryo from elsewhere gives its origin, MOET or Brought in."
+60,Embryo,An IVF embryo has its batch,"IVF, no batch",refused,refused (422),PASS,refused (422),PASS,"An embryo made here needs its IVF batch: stages are not skipped (SRS BR3.5). An embryo from elsewhere gives its origin, MOET or Brought in."
+61,Embryo,Its sire agrees with its batch,another sire,refused,refused (422),PASS,refused (422),PASS,"The sire does not agree with IVF batch #162, whose sire is #44 (BR3.4)."
+62,Embryo,A freezing date not in the future,2026-11-30,refused,refused (422),PASS,refused (422),PASS,"Value error, The date cannot be in the future"
+63,Embryo look,Day 0 to 12,13,refused,refused (422),PASS,refused (422),PASS,Input should be less than or equal to 12
+64,Embryo look,Grade 1 to 4,9,refused,refused (422),PASS,refused (422),PASS,Input should be less than or equal to 4
+65,Embryo look,Not in the future,2026-11-28,refused,accepted (201),FAIL,refused (422),PASS,"Value error, The date cannot be in the future"
+66,Frozen bank,A new place,"tank, canister, cane, position",accepted,accepted (201),PASS,accepted (201),PASS,
+67,Frozen bank,An embryo into an empty straw,first embryo,accepted,accepted (201),PASS,accepted (201),PASS,
+68,Frozen bank,One embryo per straw,"second embryo, same straw",refused,refused (409),PASS,refused (409),PASS,Tank T-334e814 · Canister C1 · Cane K1 · Straw 1 already holds embryo 944; one embryo per straw.
+69,Thaw,Not in the future,tomorrow,refused,refused (422),PASS,refused (422),PASS,A thaw cannot be dated in the future.
+70,Thaw,A frozen embryo,half an hour ago,accepted,accepted (201),PASS,accepted (201),PASS,
+71,Thaw,Once only,the same embryo again,refused,refused (409),PASS,refused (409),PASS,Embryo 944 was thawed on 2026-11-25; an embryo is thawed once.
+72,Transfer,All fields right,"ET, date, recipient, BCS 3.25, CL 10.25",accepted,accepted (201),PASS,accepted (201),PASS,
+73,Transfer,ET number is required,no ET number,refused,refused (422),PASS,refused (422),PASS,Field required
+74,Transfer,ET number is a positive number,0,refused,refused (422),PASS,refused (422),PASS,Input should be greater than or equal to 1
+75,Transfer,ET number is used once,ET 5323723 again,refused,refused (409),PASS,refused (409),PASS,ET number already exists in your organization
+76,Transfer,A date not in the future,2026-11-26,refused,refused (422),PASS,refused (422),PASS,"Value error, Transfer date cannot be in the future"
+77,Transfer,A date after 2000,1999-12-31,refused,refused (422),PASS,refused (422),PASS,"Value error, Transfer date cannot be before 1 January 2000"
+78,Transfer,A date that exists,2026-02-31,refused,refused (422),PASS,refused (422),PASS,"Input should be a valid date or datetime, day value is outside expected range"
+79,Transfer,A recipient is required,no recipient,refused,refused (422),PASS,refused (422),PASS,Field required
+80,Transfer,The recipient exists,recipient 999999,refused,refused (422),PASS,refused (422),PASS,recipient_id does not identify a record in your organization
+81,Transfer,Body condition 1 to 5,0.75,refused,refused (422),PASS,refused (422),PASS,Input should be greater than or equal to 1
+82,Transfer,Body condition 1 to 5,1 (the limit),accepted,accepted (201),PASS,accepted (201),PASS,
+83,Transfer,Body condition 1 to 5,5 (the limit),accepted,accepted (201),PASS,accepted (201),PASS,
+84,Transfer,Body condition 1 to 5,5.25,refused,refused (422),PASS,refused (422),PASS,Input should be less than or equal to 5
+85,Transfer,CL has two decimals,10.257,refused,refused (422),PASS,refused (422),PASS,"Value error, CL measure is recorded to 0.01 mm at most"
+86,Transfer,CL is not negative,-1,refused,refused (422),PASS,refused (422),PASS,"Value error, CL measure must be between 0 and 50 mm"
+87,Transfer,CL of a size that is possible,200 mm,refused,refused (422),PASS,refused (422),PASS,"Value error, CL measure must be between 0 and 50 mm"
+88,Transfer,CL side from the list,Up,refused,refused (422),PASS,refused (422),PASS,"Value error, CL side must be 'Left' or 'Right'"
+89,Transfer,Heat day of a size that is possible,99,refused,accepted (201),FAIL,refused (422),PASS,Input should be less than or equal to 30
+90,Transfer,Heat day of a size that is possible,-7,refused,accepted (201),FAIL,refused (422),PASS,Input should be greater than or equal to -5
+91,Transfer,Result from the list,Maybe,refused,refused (422),PASS,refused (422),PASS,"Value error, PC1 result must be 'Pregnant', 'Open', or 'Recheck'"
+92,Transfer,A check after its transfer,a day before,refused,refused (422),PASS,refused (422),PASS,"Value error, First pregnancy check (2026-10-15) cannot precede transfer (2026-10-16)"
+93,Transfer,"Notes up to 5,000 letters","5,001",refused,refused (422),PASS,refused (422),PASS,String should have at most 5000 characters
+94,Transfer,The technician exists,technician 999999,refused,refused (422),PASS,refused (422),PASS,technician_id does not identify a record in your organization
+95,Transfer,Only fields the form has,an extra field 'price',refused,refused (422),PASS,refused (422),PASS,Extra inputs are not permitted
+96,Transfer,An embryo not frozen still,a frozen embryo with no thaw,refused,refused (409),PASS,refused (409),PASS,Embryo 945 is frozen and has no thaw recorded. Record its thaw first (FR3.20).
+97,Transfer,An embryo is used once,a free embryo,accepted,accepted (201),PASS,accepted (201),PASS,
+98,Transfer,An embryo is used once,the same embryo again,refused,refused (409),PASS,refused (409),PASS,This embryo is already marked Transferred and cannot be transferred again.
+99,Transfer,A pregnant cow gets no new transfer,a cow pregnant 8 days ago,refused,refused (409),PASS,refused (409),PASS,Recipient VT-R-46e12e5 is recorded pregnant from ET 5083959 (2026-10-16). She cannot receive an embryo or start a protocol until a calving o
+100,Transfer,The researcher changes nothing,sent by the researcher,refused,refused (403),PASS,refused (403),PASS,"Role 'researcher' not authorized. Required: admin, organization_admin, embryologist, veterinarian, et team"
+101,Transfer edit,Saved from the page as it stands,the right version,accepted,accepted (200),PASS,accepted (200),PASS,
+102,Transfer edit,Not over another person's save,the old version,refused,refused (409),PASS,refused (409),PASS,"Changed by qa_vet at 2026-11-25 17:26+05:00, after you opened it (you have version 1, the record is now at version 2). Open it again to see "
+103,Transfer edit,A key field changes only with a reason,"a new date, no reason",refused,refused (422),PASS,refused (422),PASS,This changes what is recorded (et date). Give the reason for the correction (SRS FR2.46).
+104,Pregnancy check,Before its transfer,2026-10-15,refused,refused (422),PASS,refused (422),PASS,A pregnancy check cannot be dated before its transfer (2026-10-16)
+105,Pregnancy check,Not in the future,2026-11-26,refused,refused (422),PASS,refused (422),PASS,"Value error, Pregnancy check date cannot be in the future"
+106,Pregnancy check,Result from the list,Yes,refused,refused (422),PASS,refused (422),PASS,"Input should be 'Pregnant', 'Open', 'Recheck' or 'Lost'"
+107,Pregnancy check,Method from the list,Guess,refused,refused (422),PASS,refused (422),PASS,"Input should be 'Ultrasound', 'Rectal Palpation', 'Blood Test (PAG)' or 'Blood Test (P4)'"
+108,Pregnancy check,All fields right,Pregnant by ultrasound,accepted,accepted (201),PASS,accepted (201),PASS,
+109,Calving,Calf weight 0 to 120 kg,121,refused,refused (422),PASS,refused (422),PASS,Input should be less than or equal to 120
+110,Calving,Gestation 150 to 330 days,100,refused,refused (422),PASS,refused (422),PASS,Input should be greater than or equal to 150
+111,Calving,Outcome from the list,Happy,refused,refused (422),PASS,refused (422),PASS,"Input should be 'Live Birth', 'Stillbirth' or 'Abortion'"
+112,Calving,Before its transfer,2026-09-26,refused,refused (422),PASS,refused (422),PASS,A calving cannot be dated before its transfer
+113,Calving,Second calf only for twins,"one calf, second's sex given",refused,refused (422),PASS,refused (422),PASS,"Value error, A second calf is recorded only with twins (calf_count 2)"
+114,Calving,A live birth no sooner than a pregnancy can last,40 days after the transfer,refused,refused (422),PASS,refused (422),PASS,"A calving 40 days after the transfer is outside 150-330 days of gestation; if the pregnancy ended early, record a check of 'Lost' instead"
+115,Evaluation,All fields right,"CL 18 mm, BCS 3",accepted,accepted (201),PASS,accepted (201),PASS,
+116,Evaluation,CL 0 to 60 mm,61,refused,refused (422),PASS,refused (422),PASS,Input should be less than or equal to 60
+117,Evaluation,Body condition 1 to 5,6,refused,refused (422),PASS,refused (422),PASS,Input should be less than or equal to 5
+118,Insemination,All fields right,"3 days ago, with its sire",accepted,accepted (201),PASS,accepted (201),PASS,
+119,Insemination,Inseminated has its date,no date,refused,refused (422),PASS,refused (422),PASS,"Value error, An insemination needs its date"
+120,Insemination,Not in the future,2026-11-27,refused,refused (422),PASS,refused (422),PASS,"Value error, The date cannot be in the future"
+121,Insemination,A time that exists,25:99,refused,accepted (201),FAIL,refused (422),PASS,String should match pattern '^([01]\d|2[0-3]):[0-5]\d$'
+122,Insemination,Follicle 0 to 60 mm,61,refused,refused (422),PASS,refused (422),PASS,Input should be less than or equal to 60
+123,Client,All fields right,"name, phone, email",accepted,accepted (201),PASS,accepted (201),PASS,
+124,Client,A name must be written,three spaces,refused,refused (422),PASS,refused (422),PASS,"Value error, A client needs a name"
+125,Client,A real email address,ali-at-farm,refused,accepted (201),FAIL,refused (422),PASS,"Value error, Give an email address, such as name@example.com, or leave it empty"
+126,Client,A phone number that can be called,call me,refused,accepted (201),FAIL,refused (422),PASS,"Value error, Give a phone number that can be called, such as 0300-1234567, or leave it empty"
+127,Order,All fields right,20 pregnancies,accepted,accepted (201),PASS,accepted (201),PASS,
+128,Order,A number not negative,-1,refused,refused (422),PASS,refused (422),PASS,Input should be greater than or equal to 0
+129,Order,The client exists,client 999999,refused,refused (422),PASS,refused (422),PASS,client_id does not identify a record in your organization
+130,Order,Days after needs its days,no days,refused,refused (422),PASS,refused (422),PASS,"Value error, Give the days after the transfer or insemination at which a pregnancy counts as delivered"
+131,Order,An order date not far in the future,2037-11-07,refused,refused (422),PASS,refused (422),PASS,"Value error, The order date cannot be in the future"
+132,Animal status,A reason is required,empty,refused,refused (422),PASS,refused (422),PASS,String should have at least 1 character
+133,Animal status,Not in the future,2026-12-04,refused,refused (422),PASS,refused (422),PASS,"Value error, The status date cannot be in the future"
+134,Pregnancy estimate,Enough inputs,"CL, stage, grade, heat day, BCS",accepted,accepted (200),PASS,accepted (200),PASS,
+135,Pregnancy estimate,CL 0 to 50 mm,51,refused,refused (422),PASS,refused (422),PASS,Input should be less than or equal to 50
+136,Pregnancy estimate,Stage 1 to 9,10,refused,refused (422),PASS,refused (422),PASS,Input should be less than or equal to 9
+137,Pregnancy estimate,Body condition 1 to 5,99,refused,accepted (200),FAIL,refused (422),PASS,Input should be less than or equal to 5
+138,Pregnancy estimate,Heat day of a size that is possible,500,refused,accepted (200),FAIL,refused (422),PASS,Input should be less than or equal to 30
+139,Pregnancy estimate,Days from OPU not negative,-5,refused,accepted (200),FAIL,refused (422),PASS,Input should be greater than or equal to 0
+140,Pregnancy estimate,CL side from the list,Up,refused,accepted (200),FAIL,refused (422),PASS,Input should be 'Left' or 'Right'
+141,Pregnancy estimate,Fresh or frozen,Warm,refused,accepted (200),FAIL,refused (422),PASS,Input should be 'Fresh' or 'Frozen'
+142,Pregnancy estimate,Protocol from the list,Magic protocol,refused,accepted (200),FAIL,accepted (200),FAIL,
+143,Embryo grader,An image,a text file,refused,refused (400),PASS,refused (400),PASS,Invalid image file
+144,Embryo grader,An image inside as its name says,text named .jpg,refused,refused (400),PASS,refused (400),PASS,Invalid image file
+145,Embryo grader,Not empty,an empty file,refused,refused (400),PASS,refused (400),PASS,Empty image file
+146,Import,A table,a small CSV,accepted,accepted (200),PASS,accepted (200),PASS,
+147,Import,Not empty,an empty file,refused,accepted (200),FAIL,refused (422),PASS,The file is empty
+148,Import,Urdu saved by Excel is read,a UTF-16 file in Urdu,accepted,accepted (200),PASS,accepted (200),PASS,
+149,Import,A kind it knows,a .exe file,refused,refused (422),PASS,refused (422),PASS,"Choose a .csv, .xlsx or .ods file"
+150,Import,The veterinarian does not import,sent by the veterinarian,refused,refused (403),PASS,refused (403),PASS,Importing files is for administrators and data managers (SRS FR2.26).
+151,Visitor's question,All fields right,"name, email, number, question",accepted,accepted (201),PASS,accepted (201),PASS,
+152,Visitor's question,A number that can be called,12345,refused,refused (422),PASS,refused (422),PASS,"Value error, Give a phone number we can reach, such as 0300-1234567 or +92 300 1234567"
+153,Visitor's question,A number that can be called,call me,refused,refused (422),PASS,refused (422),PASS,"Value error, Give a phone number we can reach, such as 0300-1234567 or +92 300 1234567"
+154,Visitor's question,A real email address,ali@,refused,refused (422),PASS,refused (422),PASS,value is not a valid email address: There must be something after the @-sign.
+155,Visitor's question,A question must be written,empty,refused,refused (422),PASS,refused (422),PASS,String should have at least 5 characters
+156,Visitor's question,"Up to 2,000 letters","2,001",refused,refused (422),PASS,refused (422),PASS,String should have at most 2000 characters
+157,Access,Records need a sign-in,"transfers, nobody signed in",refused,refused (401),PASS,refused (401),PASS,Not authenticated
+158,Access,The viewer sees totals only,"transfers, as the viewer",refused,refused (403),PASS,refused (403),PASS,"Role 'viewer' not authorized. Required: admin, organization_admin, embryologist, veterinarian, et team"
+159,Access,The researcher sees no record,"transfers, as the researcher",refused,refused (403),PASS,refused (403),PASS,"Role 'researcher' not authorized. Required: admin, organization_admin, embryologist, veterinarian, et team"
+160,Access,Accounts are the administrator's,"user list, as the veterinarian",refused,refused (403),PASS,refused (403),PASS,"Role 'veterinarian' not authorized. Required: admin, organization_admin"
+161,Access,The audit trail is the administrator's,"audit, as the embryologist",refused,refused (403),PASS,refused (403),PASS,"Role 'embryologist' not authorized. Required: admin, organization_admin"
+162,Access,Only the administrator reads visitors' questions,as the embryologist,refused,refused (403),PASS,refused (403),PASS,"Role 'embryologist' not authorized. Required: admin, organization_admin"
+163,Access,The veterinarian reads transfers,as the veterinarian,accepted,accepted (200),PASS,accepted (200),PASS,
+164,Search,Harmful text is only text,' OR 1=1 --  (finds nothing),accepted,0 found (200),PASS,0 found (200),PASS,

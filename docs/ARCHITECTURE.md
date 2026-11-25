@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.45, 25 November 2026 |
+| **Version** | 1.46, 25 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -285,6 +285,7 @@ The report's rules (§3.4.6), and where each stands.
 | Roles | Five roles, checked on every endpoint. `admin` and `organization_admin` are one role (DEC-25). Routers are guarded by role group in `app/main.py` (staff, lab, analysts); `tests/regression/test_role_access.py` lists all 183 operations with the roles that reach them and fails on any new one until it is decided. Viewers reach only their own account; veterinarians no lab work; each role's dashboard data is decided on the server (PLAN 2.1) | The separate public and viewer endpoints with totals are not built (FR7.30–FR7.32, PLAN 5.1) |
 | One organization | Every table carries `organization_id`. `app/services/tenancy.py` refuses any write that points at another organization's record | There is no automatic read filter: each endpoint filters itself |
 | Double submission | Every write from the browser carries an `Idempotency-Key`; the same key gets the first answer again and saves nothing, one still being saved is waited for (`app/middleware/idempotency.py`, inside the rate limiter; SRS REL-9, migration 044) | Writes from scripts are guarded only when they send a key |
+| Wrong input | Every written field keeps a limit; a value a column cannot hold is refused with the field's name, never a server error | Done (DEC-151): `app/schemas/rules.py` on what is written, `app/services/column_limits.py` on every flush, the database's own refusal answered 409 or 422 in fixed words (`app/middleware/error_handler.py`) |
 | Input | Every request model refuses unknown fields; every update is checked against the rules of a new record (`app/services/update_rules.py`); responses carry no creation rules, so a stored row that breaks a later rule stays readable (PLAN 2.6) | — |
 | Errors | Endpoints answer with fixed messages; details go to the log. Every error answer carries a request id (body and `X-Request-ID`); a 422 says where and what, never the value sent. CORS is the outermost layer, so even a generic 500 reaches the browser readable (PLAN 2.6) | — |
 | Limits | A per-minute limit on `/predict`, `/grade`, `/analytics` and `/qc`; failed sign-ins limited per address and per username, sign-ups per address (PLAN 2.5). The client address comes from `X-Forwarded-For` only through a configured proxy | Counts live in each process |

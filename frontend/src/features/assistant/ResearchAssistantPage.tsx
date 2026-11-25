@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import axios from "axios";
 import { Link } from "react-router-dom";
 import api from "@/lib/api";
+import { apiErrorDetail } from "@/lib/useApiQuery";
 import { useAuth } from "@/contexts/auth";
 import { confirmAction } from "@/lib/confirmAction";
 import { useUnsavedWork } from "@/lib/unsavedWork";
@@ -53,8 +53,7 @@ export default function LiteraturePage() {
     catch (e) { showError(e); } finally { setBusy(false); }
   }
   function showError(e: unknown) {
-    const detail = axios.isAxiosError(e) ? e.response?.data?.detail : null;
-    setError(typeof detail === "string" ? detail : "The request failed. Check the fields and try again.");
+    setError(apiErrorDetail(e) ?? "The request failed. Check the fields and try again.");
   }
   useEffect(() => { refresh().catch(showError).finally(() => setLoading(false)); }, []);
   async function ask(event: FormEvent) {

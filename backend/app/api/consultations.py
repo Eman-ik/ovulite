@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import ADMIN_ROLES, require_role
 from app.database import get_db
+from app.schemas.rules import Written
 from app.models.consultation import ConsultationRequest
 from app.models.public_inquiry import PublicInquiry
 from app.models.user import User
@@ -21,7 +22,7 @@ router = APIRouter()
 
 class ConsultationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    message: str = Field(min_length=3, max_length=2000)
+    message: Written = Field(min_length=3, max_length=2000)
 
 
 class ConsultationUpdate(BaseModel):

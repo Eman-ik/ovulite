@@ -8,7 +8,7 @@ import api from "@/lib/api";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import { useUnsavedWork } from "@/lib/unsavedWork";
-import { useApiQuery } from "@/lib/useApiQuery";
+import { apiErrorDetail, useApiQuery } from "@/lib/useApiQuery";
 
 /**
  * Every transfer with its first and second check as recorded, and a place to enter what is right (owner, 25 November,
@@ -40,8 +40,8 @@ const word = (result: string | null) => (result == null ? "No result" : result =
 const changed = (d: Draft | undefined) => Boolean(d && (d.pc1_result || d.pc1_date || d.pc2_result || d.pc2_date));
 
 function errorText(err: unknown): string {
-  const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-  if (typeof detail === "string") return detail;
+  const said = apiErrorDetail(err);  // a refused field's reason too, not only a sentence (DEC-151)
+  if (said) return said;
   return err instanceof Error ? err.message : "The changes could not be saved.";
 }
 

@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.20 |
+| **Version** | 2.21 |
 | **Date** | 25 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -40,6 +40,7 @@
 | **2.18** | **24 November 2026** | Phase 7g (DEC-145): Appendix F: the prediction model served is the registry's serving version unless the deployment pins one (FR5.23), and the outcomes between retrain requests are in use (FR5.15). No requirement changes. |
 | **2.19** | **25 November 2026** | The owner's feedback (DEC-146): the researcher reads analyses and no record (§2.3, the access matrix, BR8.4, FR7.27); the dashboards' own contents (FR7.11); what waits for an administrator is on their home and bell (CI-9, FR1.25). |
 | **2.20** | **25 November 2026** | A visitor needs no account (DEC-150): the public page takes a question, answered by WhatsApp or email (FR1.25, UC-26, UI-13, CI-9); sign-up and a viewer's sign-in are closed unless the deployment opens them (FR1.12, FR1.18, FR7.31, §2.3.2). |
+| **2.21** | **25 November 2026** | Every written field keeps a limit and a value the database cannot hold is refused in words (SEC-14, FR4.28; DEC-151). |
 
 ---
 
@@ -625,7 +626,7 @@ follows each outcome to its end. **Actors:** veterinarian, administrator; embryo
 | FR4.25 | C | Fetal sex may be recorded only on a Pregnant result, and shall be flagged when it contradicts the sorted sex of the semen used. | | AM B3-11 |
 | FR4.26 | S | **Calving detail:** single or twins, calf sex, live or stillborn, difficult birth and birth weight. An abortion is recorded as a pregnancy loss. | | AM B3-12 |
 | FR4.27 | M | A transfer on natural heat shall be recorded with the "natural heat" protocol type and the observed estrus date, and treated as its own group in protocol comparisons. | | AM B3-13 |
-| FR4.28 | M | Transfer, check, insemination, loss and calving dates shall not be in the future, nor before 1 January 2000. Back-dated entry is allowed, and the date of entry is recorded. | A 2031 transfer date is refused. | AM B3-14; AU F-02 |
+| FR4.28 | M | Transfer, check, insemination, loss and calving dates, and the laboratory's, evaluations' and treatments' dates, shall not be in the future, nor before 1 January 2000. Back-dated entry is allowed, and the date of entry is recorded. | A 2031 transfer date is refused. | AM B3-14; AU F-02 |
 | FR4.29 | M | **Treatment cycle outcome.** Each synchronization enrolment shall end as Transferred, Inseminated, Not transferred (with a reason, for example no CL, CL too small, sick, not presented) or Cancelled. | Failed preparations are recorded, not lost. | ID §8.2; DS |
 
 #### 3.4.2 Artificial insemination
@@ -1037,7 +1038,7 @@ Approved → Serving → Retired; a Retired version can be restored to Serving (
 | SEC-11 | M | Secrets (signing keys, database credentials) shall come from the environment or a secrets store, never from source code. A production deployment shall refuse to start with a default or placeholder secret. | CUR; SR P1, P7 |
 | SEC-12 | M | Sign-in, sign-up, the public results page and computationally expensive endpoints shall be rate-limited. | CUR; SR P4 |
 | SEC-13 | M | The system shall not transmit case data to third parties. | SRS SEC-4; CO-9, CO-11 |
-| SEC-14 | M | **Updates are checked like creations:** an update shall apply the same rules as a new record. Unknown fields are rejected, not silently dropped, and a missing or empty value cannot slip past a rule. | AM B5-06; HS |
+| SEC-14 | M | **Updates are checked like creations:** an update shall apply the same rules as a new record. Unknown fields are rejected, not silently dropped, and a missing or empty value cannot slip past a rule. **Every written field keeps a limit:** a name, tag or reason is written (not empty or only spaces), a date and a number are within what is possible, a choice is one on its list, and a value its column cannot hold is refused with a message naming the field, never as a server error. | AM B5-06; HS |
 | SEC-15 | M | Passwords, tokens and whole records shall never be written to logs. The browser console shall not log authentication events in production. | AM B8-10; SR P9 |
 | SEC-16 | S | Credentials shall not be readable by page scripts: the refresh credential in an HttpOnly, Secure, SameSite cookie and the access credential in memory, with a Content-Security-Policy and cross-site request protection. | SR P5; AU S-10 |
 | SEC-17 | M | **Outsider isolation:** the public and viewer endpoints shall be separate from staff endpoints and return only the totals in FR7.30–FR7.32. A viewer's request to any staff endpoint shall be refused. | ID §6 |

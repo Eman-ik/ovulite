@@ -267,7 +267,7 @@ def lab_board(
 def inventory(
     status_filter: str | None = Query(None, alias="status"),
     donor_id: int | None = Query(None),
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),

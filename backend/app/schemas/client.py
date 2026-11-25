@@ -4,6 +4,8 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.rules import ContactEmail, ContactPhone, OptionalCode, RecordDate
+
 
 class ClientFields(BaseModel):
     """A client as stored, with no input rules (responses use this, PLAN 2.6)."""
@@ -17,13 +19,13 @@ class ClientFields(BaseModel):
 
 class ClientContact(BaseModel):
     contact_name: Optional[str] = Field(default=None, max_length=200)
-    contact_phone: Optional[str] = Field(default=None, max_length=50)
-    contact_email: Optional[str] = Field(default=None, max_length=200)
+    contact_phone: ContactPhone = None
+    contact_email: ContactEmail = None
 
 
 class ClientCreate(ClientContact):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    code: Optional[str] = Field(default=None, max_length=50)
+    code: OptionalCode = None
     name: str = Field(min_length=1, max_length=200)
     also_recorded_as: Optional[str] = None
     active: bool = True
@@ -39,7 +41,7 @@ class ClientCreate(ClientContact):
 
 class ClientUpdate(ClientContact):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    code: Optional[str] = Field(default=None, max_length=50)
+    code: OptionalCode = None
     name: Optional[str] = Field(default=None, min_length=1, max_length=200)
     also_recorded_as: Optional[str] = None
     active: Optional[bool] = None
@@ -67,5 +69,5 @@ class ResearchConsent(BaseModel):
     """SRS FR10.13: the client's consent to research use, given or withdrawn, with its date."""
     model_config = ConfigDict(extra="forbid")
     given: bool
-    consent_on: Optional[date] = None
+    consent_on: Optional[RecordDate] = None
     note: Optional[str] = Field(default=None, max_length=2000)

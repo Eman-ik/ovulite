@@ -92,7 +92,23 @@ export const apiErrorStatus = (err: unknown): number | undefined =>
 export function apiErrorDetail(err: unknown): string | undefined {
   if (!axios.isAxiosError(err)) return undefined;
   const detail = (err.response?.data as { detail?: unknown } | undefined)?.detail;
-  return typeof detail === "string" ? detail : undefined;
+  if (typeof detail === "string") return detail;
+  return fieldErrors(detail);
+}
+
+/** A 422's list in words, each with its field: "Birth date: A birth date cannot be in the future." (DEC-151). */
+function fieldErrors(detail: unknown): string | undefined {
+  if (!Array.isArray(detail)) return undefined;
+  const parts = detail
+    .map((d) => {
+      if (!d || typeof d !== "object" || !("msg" in d)) return null;
+      const { msg, loc } = d as { msg: unknown; loc?: unknown[] };
+      const field = (Array.isArray(loc) ? loc : []).filter((x) => typeof x === "string" && x !== "body" && x !== "query").pop() as string | undefined;
+      const said = String(msg).replace(/^Value error, /, "").replace(/^Input should be /, "must be ").replace(/^String should have /, "must have ");
+      return field ? `${field[0].toUpperCase()}${field.slice(1).replace(/_/g, " ")}: ${said}` : said;
+    })
+    .filter(Boolean);
+  return parts.length ? parts.join("; ") : undefined;
 }
 
 /** A readable message from an axios error, including FastAPI's 422 detail list. */
@@ -102,12 +118,8 @@ export function apiErrorMessage(err: unknown): string {
     const status = err.response.status;
     const detail = (err.response.data as { detail?: unknown } | undefined)?.detail;
     if (typeof detail === "string") return detail;
-    if (Array.isArray(detail)) {
-      const parts = detail
-        .map((d) => (d && typeof d === "object" && "msg" in d ? String((d as { msg: unknown }).msg) : null))
-        .filter(Boolean);
-      if (parts.length) return parts.join("; ");
-    }
+    const fields = fieldErrors(detail);
+    if (fields) return fields;
     if (status === 403) return "Your role does not have access to this.";
     if (status === 404) return "This record was not found.";
     return `The server returned an error (${status}).`;

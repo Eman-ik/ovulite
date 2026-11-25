@@ -99,7 +99,7 @@ def _judged(model_version):
 
 @router.get("/", response_model=PaginatedResponse[CaseRecordResponse])
 def list_cases(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     search: Optional[str] = None,
     outcome: Optional[str] = None,

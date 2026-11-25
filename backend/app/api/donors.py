@@ -25,7 +25,7 @@ router = APIRouter()
 
 @router.get("/", response_model=PaginatedResponse[DonorResponse])
 def list_donors(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     search: Optional[str] = None,
     db: Session = Depends(get_db),

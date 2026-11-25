@@ -7,6 +7,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.rules import RecordDate, Written
+
 
 class PlannedTransferCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -21,7 +23,7 @@ class PlannedTransferCreate(BaseModel):
 class PlannedTransferCancel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    reason: str = Field(min_length=3, max_length=500)
+    reason: Written = Field(min_length=3, max_length=500)
     embryo_fate: Literal["Returned to stock", "Discarded"]
 
 
@@ -31,7 +33,7 @@ class CycleEnd(BaseModel):
 
     outcome: Literal["Inseminated", "Not transferred", "Cancelled"]
     reason: Optional[str] = Field(None, max_length=500)
-    ended_on: Optional[date] = None
+    ended_on: Optional[RecordDate] = None
 
 
 class PlannedTransferResponse(BaseModel):

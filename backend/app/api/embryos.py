@@ -58,7 +58,7 @@ def _resolve_lab_links(
 
 @router.get("/", response_model=PaginatedResponse[EmbryoResponse])
 def list_embryos(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     donor_id: Optional[int] = None,
     sire_id: Optional[int] = None,

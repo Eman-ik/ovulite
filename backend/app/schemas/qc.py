@@ -4,6 +4,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.rules import Written
+
 
 class QCAlert(BaseModel):
     """A single QC alert."""
@@ -48,14 +50,14 @@ class QCAlert(BaseModel):
 
 class QCAlertAcknowledge(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    fingerprint: str = Field(min_length=1, max_length=300)
+    fingerprint: Written = Field(min_length=1, max_length=300)
     assigned_to_user_id: int | None = None
     note: str | None = Field(None, max_length=2000)
 
 
 class QCAlertResolve(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    resolution: str = Field(min_length=1, max_length=4000)
+    resolution: Written = Field(min_length=1, max_length=4000)
 
 
 class QCAlertsResponse(BaseModel):

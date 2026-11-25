@@ -4,6 +4,8 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.rules import RecordDate, Written
+
 from app.services.record_dates import check_record_date
 
 
@@ -55,7 +57,7 @@ class EmbryoMoveCreate(BaseModel):
     """Place a frozen embryo in the bank, or move it: the first placement is a move from nowhere (FR3.19)."""
     model_config = ConfigDict(extra="forbid")
     to_location_id: int
-    moved_on: date
+    moved_on: RecordDate
     technician_id: Optional[int] = None
     notes: Optional[str] = None
 
@@ -122,7 +124,7 @@ class EmbryoReleaseCreate(BaseModel):
     """SRS FR3.15: the embryo released to a client or sold: when, and its destination."""
     model_config = ConfigDict(extra="forbid")
     released_on: date
-    released_to: str = Field(min_length=2, max_length=500)
+    released_to: Written = Field(min_length=2, max_length=500)
     notes: Optional[str] = Field(default=None, max_length=2000)
 
     @field_validator("released_on")
@@ -134,7 +136,7 @@ class EmbryoReleaseCreate(BaseModel):
 class BankStockCountCreate(BaseModel):
     """SRS FR3.22: straws counted in a tank, or one canister of it."""
     model_config = ConfigDict(extra="forbid")
-    tank: str = Field(min_length=1, max_length=40)
+    tank: Written = Field(min_length=1, max_length=40)
     canister: Optional[str] = Field(default=None, max_length=40)
     counted_on: date
     straws_counted: int = Field(ge=0, le=100000)

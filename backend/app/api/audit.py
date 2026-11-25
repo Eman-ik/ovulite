@@ -34,7 +34,7 @@ def list_events(
     outcome: str | None = Query(None),
     target_type: str | None = Query(None),
     since_days: int = Query(30, ge=1, le=3650),
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ADMIN_ROLES)),

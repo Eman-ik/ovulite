@@ -593,6 +593,13 @@ await setValue(byId("transfer_difficulty"), "Easy");
 await setValue(byId("transfer_notes"), "Journey: calm cow");
 // SRS FR5.6 (Phase 4e): before saving, the form offers the estimate from what it holds (opened after the save).
 const estimateHref = await evaluate(`${byId("estimateFromForm")}?.getAttribute("href") ?? ""`);
+// SEC-14 (DEC-151): a value that cannot be is refused, and the form says which field and why.
+await setValue(byId("heat_day"), 99);
+await evaluate(`${byId("saveBtn")}.click(); true`);
+check("a heat day of 99 is refused, and the form says which field and why (SEC-14)",
+  await waitText(/Heat day: must be less than or equal to 30/, 10000) && (await path()) === "/transfers/new", (await text()).slice(0, 200));
+refused.length = 0;  // the refusal above was the point
+await setValue(byId("heat_day"), 7);
 await evaluate(`${byId("saveBtn")}.click(); true`);
 check("saves the transfer", await until(async () => (await path()) === "/transfers/manage", 10000), await path());
 check("a saved form leaves no draft behind and asks nothing on leaving (USE-12)",

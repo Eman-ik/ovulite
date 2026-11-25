@@ -135,7 +135,7 @@ def _build_detail(t: ETTransfer, open_questions: int = 0) -> dict:
 
 @router.get("/", response_model=PaginatedResponse[ETTransferDetail])
 def list_transfers(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     search: Optional[str] = Query(None, description="ET number, recipient tag (now or earlier), donor tag, sire, "
                                                   "embryo identifier, farm or client; partial (SRS FR2.7)"),

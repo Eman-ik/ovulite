@@ -9,6 +9,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.rules import OptionalCode
+
 from app.services import semen
 from app.services.record_dates import check_record_date
 from app.services.semen import SortedSex
@@ -24,7 +26,7 @@ class ClientOrderCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     client_id: int
-    code: Optional[str] = Field(None, max_length=50)
+    code: OptionalCode = None
     order_date: Optional[date] = None
     pregnancies_ordered: Optional[int] = Field(None, ge=0, le=10000)
     delivered_definition: Optional[str] = Field(None, max_length=500)
@@ -56,7 +58,7 @@ class ClientOrderUpdate(BaseModel):
     """Every field optional; a state change follows SRS §3.12.9 (checked by the route)."""
     model_config = ConfigDict(extra="forbid")
 
-    code: Optional[str] = Field(None, max_length=50)
+    code: OptionalCode = None
     order_date: Optional[date] = None
     pregnancies_ordered: Optional[int] = Field(None, ge=0, le=10000)
     delivered_definition: Optional[str] = Field(None, max_length=500)

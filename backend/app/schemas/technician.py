@@ -5,6 +5,8 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.rules import Written
+
 
 class TechnicianBase(BaseModel):
     name: str
@@ -14,6 +16,7 @@ class TechnicianBase(BaseModel):
 
 class TechnicianCreate(TechnicianBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    name: Written
 
 
 class TechnicianUpdate(BaseModel):

@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Literal, Optional
 
 from app.schemas.animal_status import AnimalStatusFields
+from app.schemas.rules import Epd, SireSemen, Written
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -24,6 +25,9 @@ class SireBase(BaseModel):
 
 class SireCreate(SireBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    name: Written
+    birth_weight_epd: Optional[Epd] = None
+    semen_type: SireSemen = None
 
     @model_validator(mode="after")
     def semen_source_names_its_supplier(self):
@@ -39,7 +43,7 @@ class SireUpdate(BaseModel):
     name: Optional[str] = None
     breed: Optional[str] = None
     birth_weight_epd: Optional[Decimal] = None
-    semen_type: Optional[str] = None
+    semen_type: SireSemen = None
     semen_supplier: Optional[str] = None
     notes: Optional[str] = None
     record_kind: Optional[Literal["Animal", "Semen source"]] = None

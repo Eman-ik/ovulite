@@ -1117,7 +1117,7 @@ def get_operations(
 
 @router.get("/pipeline", response_model=PaginatedResponse[PipelineRow])
 def get_pipeline(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     filters: DashboardFilterValues = Depends(get_dashboard_filters),
     db: Session = Depends(get_db),

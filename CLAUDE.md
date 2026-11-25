@@ -50,6 +50,10 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
   `ENVIRONMENT=production` no first admin is created unless `OVULITE_INITIAL_ADMIN_PASSWORD` (12+ characters) is set,
   and `/auth/seed` and `/auth/google/mock` are refused. `/auth/google/mock` has no button and is off everywhere
   unless `OVULITE_ENABLE_DEMO_GOOGLE=true`.
+- **Every written field keeps a limit (DEC-151).** Limits are `app/schemas/rules.py` (`Written`, `RecordDate`, `Count`, ...), on `*Create`/`*Base`,
+  never on an answer; `app/services/column_limits.py` refuses on every flush what a column cannot hold; an uncaught `IntegrityError` or
+  `DataError` answers 409 or 422, never 500. `test_input_rules.py` fails on a request text, date or number with no limit. A screen shows a
+  refusal with `apiErrorDetail()`, which names the field. Tests' tags fit their columns (a tag is 50 characters).
 - **A visitor has no account (DEC-150, migration 055).** `signup_open()` (`app/auth/signup.py`, `OVULITE_PUBLIC_SIGNUP`, closed unless
   `true`) gates sign-up, a first Google sign-in and a viewer's sign-in and refresh; the tests, the QA app and CI's live job set it true.
   `POST /public/inquiries` keeps a visitor's question (`public_inquiries`); administrators answer on **Messages**

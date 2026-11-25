@@ -13,8 +13,10 @@ from fastapi.responses import JSONResponse
 from starlette import status
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 
+from app.services.column_limits import CannotBeStored
 from app.services.log_safety import loggable_path
 from app.services.tenancy import CrossOrganizationReference
 from app.services.versions import CHANGED_SINCE_READ, STALE_MESSAGE
@@ -76,6 +78,24 @@ def register_exception_handlers(app):
     async def cross_organization_handler(request: Request, exc: CrossOrganizationReference):
         # A fixed sentence naming the field, never the value (app/services/tenancy.py).
         return JSONResponse(status_code=422, content={"detail": str(exc), "request_id": _request_id(request)})
+
+    @app.exception_handler(CannotBeStored)
+    async def cannot_be_stored_handler(request: Request, exc: CannotBeStored):
+        # The field and its limit, never the value (app/services/column_limits.py).
+        return JSONResponse(status_code=422, content={"detail": str(exc), "request_id": _request_id(request)})
+
+    @app.exception_handler(IntegrityError)
+    @app.exception_handler(DataError)
+    async def database_refused_handler(request: Request, exc: IntegrityError | DataError):
+        """A value the database itself refused, where no rule above did: the sender's to correct, not a server fault. The
+        driver's text names constraints and values, so it stays in the log (SEC-18)."""
+        logger.warning("The database refused a write on %s %s [%s]: %s", request.method, loggable_path(request.url.path),
+                       _request_id(request), type(exc.orig).__name__)
+        taken = getattr(exc.orig, "sqlstate", None) == "23505" or getattr(exc.orig, "pgcode", None) == "23505" or "UNIQUE" in str(exc.orig)
+        return JSONResponse(status_code=409 if taken else 422, content={
+            "detail": "This is already recorded: a value that must be unique is taken." if taken
+            else "A value here is not one that can be stored. Check the fields and try again.",
+            "request_id": _request_id(request)})
 
     @app.exception_handler(StaleDataError)
     async def stale_data_handler(request: Request, exc: StaleDataError):

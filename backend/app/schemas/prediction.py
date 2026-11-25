@@ -1,9 +1,11 @@
 """Pydantic schemas for pregnancy prediction API."""
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, Field, ConfigDict
+
+from app.schemas.rules import FreshOrFrozen, HeatDay, PlainText, Side, WithinAYear
 
 
 class PredictionInput(BaseModel):
@@ -15,19 +17,19 @@ class PredictionInput(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     # Numeric features
-    cl_measure_mm: float = Field(..., ge=0, le=50, description="CL diameter in mm")
+    cl_measure_mm: float = Field(..., ge=0, le=50, allow_inf_nan=False, description="CL diameter in mm")
     embryo_stage: int = Field(..., ge=1, le=9, description="IETS embryo stage")
     embryo_grade: Optional[int] = Field(None, ge=1, le=4, description="IETS embryo grade")
-    heat_day: Optional[int] = Field(None, description="Days since heat")
-    donor_bw_epd: Optional[float] = Field(None, description="Donor birth weight EPD")
-    sire_bw_epd: Optional[float] = Field(None, description="Sire birth weight EPD")
-    days_opu_to_et: Optional[int] = Field(None, description="Days from OPU to ET")
-    bc_score: Optional[float] = Field(None, description="Body condition score")
+    heat_day: Optional[HeatDay] = Field(None, description="Days since heat")
+    donor_bw_epd: Optional[float] = Field(None, ge=-50, le=50, allow_inf_nan=False, description="Donor birth weight EPD")
+    sire_bw_epd: Optional[float] = Field(None, ge=-50, le=50, allow_inf_nan=False, description="Sire birth weight EPD")
+    days_opu_to_et: Optional[int] = Field(None, ge=0, le=3650, description="Days from OPU to ET")
+    bc_score: Optional[float] = Field(None, ge=1, le=5, allow_inf_nan=False, description="Body condition score")
 
     # Categorical features
-    cl_side: Optional[str] = Field(None, description="CL side: Left or Right")
+    cl_side: Side = Field(None, description="CL side: Left or Right")
     protocol_name: Optional[str] = Field(None, description="Synchronization protocol name")
-    fresh_or_frozen: Optional[str] = Field(None, description="Embryo preservation: Fresh or Frozen")
+    fresh_or_frozen: FreshOrFrozen = Field(None, description="Embryo preservation: Fresh or Frozen")
     technician_name: Optional[str] = Field(None, description="ET Technician name")
     donor_breed: Optional[str] = Field(None, description="Donor breed")
     semen_type: Optional[str] = Field(None, description="Semen type: Conventional, Sexed, etc.")
@@ -117,15 +119,15 @@ class FormPredictionInputs(BaseModel):
     """SRS FR5.6 (Phase 4e): what the new-transfer form holds, before it is saved. Every field optional."""
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
-    et_date: Optional[date] = None
+    et_date: Optional[WithinAYear] = None
     embryo_id: Optional[int] = None
     protocol_id: Optional[int] = None
     technician_id: Optional[int] = None
     cl_measure_mm: Optional[float] = Field(None, ge=0, le=50)
     bc_score: Optional[float] = Field(None, ge=1, le=5)
-    heat_day: Optional[int] = Field(None, ge=-5, le=30)
-    cl_side: Optional[str] = Field(None, max_length=10)
-    customer_id: Optional[str] = Field(None, max_length=100)
+    heat_day: Optional[HeatDay] = None
+    cl_side: Side = None
+    customer_id: Optional[PlainText] = Field(None, max_length=100)
 
 
 class TransferPredictionInputs(BaseModel):

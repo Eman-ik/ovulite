@@ -1,0 +1,51 @@
+﻿Module,Rule broken in the copy,File,Caught by a test,The test that failed
+1,"An account is locked after 500 wrong passwords, not 5",app/api/auth.py,yes,tests/regression/test_account_security.py::test_five_failures_lock_the_account_even_for_the_right_password
+1,The researcher reads records,app/auth/dependencies.py,yes,tests/regression/test_role_access.py::test_every_operation_is_listed_with_the_roles_that_reach_it
+1,A one-letter password,app/auth/password_policy.py,yes,tests/regression/test_password_rule.py::test_the_rule_names_what_is_wrong[abcd1234-at
+1,Outsiders make accounts though sign-up is closed,app/auth/signup.py,yes,tests/regression/test_visitors_without_login.py::test_sign_up_and_a_viewers_sign_in_are_closed_unless_opened
+1,An old sign-in works after the password is changed,app/auth/dependencies.py,yes,tests/regression/test_session_revocation.py::test_an_admin_password_reset_ends_the_users_sessions
+1,A visitor's number is not checked,app/api/outsider.py,yes,tests/regression/test_visitors_without_login.py::test_a_question_that_cannot_be_answered_is_refused_and_not_kept[change3]
+1,Edge: the account locks at the sixth wrong password,app/api/auth.py,yes,tests/regression/test_account_security.py::test_five_failures_lock_the_account_even_for_the_right_password
+2,One person's save overwrites another's,app/services/versions.py,yes,tests/regression/test_record_versions.py::test_at_38_the_second_of_two_saves_is_refused_with_who_changed_it_and_when
+2,A cow that died can be scheduled,app/services/animal_status.py,yes,tests/regression/test_animal_status.py::test_fr2_27_a_recipient_sold_cannot_be_scheduled_from_her_date
+2,Two donors with one tag on one farm,app/services/animal_tags.py,yes,tests/regression/test_phase_4a.py::test_fr2_1_a_donor_is_one_per_tag_and_farm
+2,A key field is corrected with no reason,app/services/corrections.py,yes,tests/regression/test_corrections.py::test_at_35_a_recorded_outcome_changes_only_with_a_reason_and_the_figures_follow
+2,A voided record is still counted,app/models/mixins.py,yes,tests/regression/test_void_and_deactivate.py::test_fr2_47_a_voided_transfer_needs_a_reason_and_leaves_every_list
+2,Edge: a death on the same day does not block,app/services/animal_status.py,yes,tests/regression/test_animal_status.py::test_fr2_27_a_recipient_sold_cannot_be_scheduled_from_her_date
+3,An embryo is thawed twice,app/services/embryo_bank.py,yes,tests/regression/test_embryo_bank.py::test_a_thaw_takes_the_embryo_out_of_the_bank_once
+3,More embryos cleaved than oocytes used,app/schemas/ivf_batch.py,yes,tests/integration/test_dataset_import.py::test_plan_fits_the_schema
+3,More oocytes matured than recovered,app/services/lab_chain.py,yes,tests/regression/test_lab_chain.py::test_fr3_13_ivm_and_ivf_counts_stay_within_what_came_before
+3,An embryo's sire differs from its batch,app/services/embryo_lineage.py,yes,tests/regression/test_fresh_embryos.py::test_br3_4_an_embryo_linked_to_a_batch_cannot_carry_another_lineage
+3,A frozen embryo is transferred with no thaw,app/services/embryo_bank.py,yes,tests/regression/test_embryo_bank.py::test_br3_20_a_frozen_embryo_is_transferred_only_after_its_thaw
+3,Edge: all recovered oocytes used is refused,app/services/lab_chain.py,yes,tests/regression/test_lab_chain.py::test_fr3_13_ivm_and_ivf_counts_stay_within_what_came_before
+4,"""Non pregnant"" is read as Pregnant",app/services/pregnancy_results.py,yes,tests/regression/test_non_pregnant_is_not_pregnant.py::test_negative_results_are_open_everywhere[Non
+4,A date in the future is accepted,app/services/record_dates.py,yes,tests/regression/test_transfer_rules.py::test_check_and_calving_dates_cannot_be_in_the_future
+4,An embryo already transferred is used again,app/api/transfers.py,yes,tests/acceptance/test_sds_test_plan.py::test_U4_2a_transferred_embryo_rejected_for_et
+4,A pregnant cow gets another transfer,app/services/recipient_availability.py,yes,tests/regression/test_transfer_rules.py::test_a_recipient_pregnant_within_the_hold_is_refused_for_a_transfer_and_a_protocol
+4,Edge: a cow on exactly day 300 is free,app/services/recipient_availability.py,NO,
+4,Edge: 1 January 2000 itself is refused,app/services/record_dates.py,yes,tests/integration/test_dataset_import.py::test_validation_catches_rows_the_database_would_refuse
+4,Edge: a CL of exactly 50 mm is refused,app/schemas/et_transfer.py,yes,tests/acceptance/test_acceptance_cases_1_to_4.py::TestAT2CLValidation::test_valid_cl_maximum
+4,Edge: a first check on day 60 is called overdue,app/services/worklist.py,NO,
+4,A reserved embryo is taken by another cow,app/services/field_rules.py,yes,tests/regression/test_field_rules.py::test_fr4_19_an_embryo_is_reserved_for_one_planned_transfer_which_the_transfer_carries_out
+4,A transfer is planned in the past,app/services/field_rules.py,NO,
+4,A first check is asked for one day after the transfer,app/services/worklist.py,yes,tests/regression/test_vet_worklist.py::test_fr4_12_fr4_21_each_transfer_check_is_listed_by_the_appendix_f_windows
+5,An estimate with four of five key inputs missing,app/services/prediction_inputs.py,yes,tests/regression/test_prediction_honesty.py::test_fr5_22_three_missing_key_inputs_are_refused_and_named
+5,A model at chance is not called experimental,app/services/model_verdict.py,yes,tests/regression/test_model_verdict.py::test_aig_8_a_model_inside_the_chance_null_is_experimental_in_its_own_words
+5,"Every estimate counts in monitoring, used or not",app/models/prediction.py,NO,
+5,Edge: a model at exactly the line is called experimental,app/services/model_verdict.py,NO,
+6,A grade 4 embryo is given an answer,app/services/grader_scope.py,yes,tests/regression/test_grader_scope.py::test_fr6_16_a_degenerate_embryo_gets_no_answer_and_nothing_is_measured
+6,A model file that was changed is still used,ml/grading/option_a.py,yes,tests/regression/test_grader_option_a.py::test_aig_5_a_model_file_that_is_not_the_one_tested_is_refused
+7,A small group is shown to outsiders,app/services/outsider_results.py,yes,tests/regression/test_outsider_results.py::test_fr7_30_anyone_sees_the_programme_totals_and_nothing_else
+7,A transfer not checked yet is counted as not pregnant,app/services/outcome_counts.py,yes,tests/regression/test_phase_4.py::test_fr7_23_fr4_20_the_rate_is_named_and_what_it_leaves_out_is_counted_apart
+7,Edge: a group of exactly 20 is hidden,app/services/outsider_results.py,yes,tests/regression/test_outsider_results.py::test_fr7_31_a_viewer_sees_more_by_period_breed_and_fresh_or_frozen
+7,The interval behind every rate is narrower than 95%,app/services/comparisons.py,yes,tests/regression/test_phase_7.py::test_fr7_13_the_p4_bands_appear_only_once_p4_is_recorded
+7,Staff names reach the researcher,app/auth/dependencies.py,yes,tests/regression/test_owner_feedback.py::test_the_researcher_gets_codes_for_people_and_farms
+8,A technician's alert is shown to everyone,app/services/qc_alerts.py,yes,tests/regression/test_phase_7.py::test_fr8_12_fr7_27_the_audit_report_and_who_reads_findings_about_people
+8,Quality control never stops for too little data,app/services/qc_alerts.py,yes,tests/regression/test_phase_7.py::test_fr8_8_a_run_with_too_little_data_stops_and_says_why
+8,One method alone makes an alert Critical,ml/qc/config.py,NO,
+9,A literature claim needs no support from its paper,app/services/literature_guard.py,yes,tests/regression/test_literature_guard.py::test_fr9_12_a_claim_its_passages_do_not_carry_is_refused
+9,A question about one cow is answered,app/services/literature_guard.py,yes,tests/regression/test_literature_guard.py::test_fr9_13_a_question_about_one_animal_is_declined_before_any_search[Will
+10,An export keeps a spreadsheet formula,app/services/export_render.py,yes,tests/regression/test_integrity_and_errors.py::test_exported_text_cannot_run_as_a_formula
+10,The audit trail keeps passwords,app/services/audit.py,yes,tests/regression/test_phase_4.py::test_fr10_3_the_trail_keeps_values_and_each_listed_activity
+10,A client's report shows every client's transfers,app/services/client_report.py,yes,tests/regression/test_client_report.py::test_fr10_14_a_clients_report_holds_its_records_only_with_progress_embryos_and_definitions
+10,A changed audit entry is not noticed,app/services/audit_chain.py,NO,

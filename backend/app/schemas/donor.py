@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Optional
 
 from app.schemas.animal_status import AnimalStatusFields
+from app.schemas.rules import Epd, Written
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -20,6 +21,8 @@ class DonorBase(BaseModel):
 
 class DonorCreate(DonorBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    tag_id: Written
+    birth_weight_epd: Optional[Epd] = None
 
 
 class DonorUpdate(BaseModel):

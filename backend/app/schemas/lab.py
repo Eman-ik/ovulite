@@ -9,7 +9,9 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, model_validator
+
+from app.schemas.rules import RecordDate
 
 EmbryoStatus = Literal[
     "In Culture", "Transferable", "Frozen", "Assigned", "Transferred", "Discarded"
@@ -37,6 +39,13 @@ class IVMBatchBase(BaseModel):
 
 class IVMBatchCreate(IVMBatchBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    ivm_date: Optional[RecordDate] = None
+
+    @model_validator(mode="after")
+    def mature_within_those_put_in(self) -> "IVMBatchCreate":
+        if self.oocytes_in is not None and self.mature_oocytes_out is not None and self.mature_oocytes_out > self.oocytes_in:
+            raise ValueError("Mature oocytes cannot exceed the oocytes put in")
+        return self
 
 
 class IVMBatchUpdate(IVMBatchBase):
@@ -75,6 +84,7 @@ class EmbryoObservationBase(BaseModel):
 
 class EmbryoObservationCreate(EmbryoObservationBase):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    observation_date: RecordDate
 
 
 class EmbryoObservationUpdate(BaseModel):

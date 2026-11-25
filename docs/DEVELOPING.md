@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to change the code safely: where each kind of change goes, what must change with it, and how to prove it works (SRS MAINT-4). |
-| **Version** | 1.0, 22 November 2026 |
+| **Version** | 1.1, 25 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Setup and every check: [RUNNING.md](RUNNING.md); how the parts fit: [ARCHITECTURE.md](ARCHITECTURE.md); the project's rules in detail: `CLAUDE.md` at the root. |
 | **Changes** | Updated when the way changes are made changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -27,7 +27,7 @@ Work from the database outwards. Each step names what fails if it is skipped.
 |---|---|---|---|
 | 1. The data | `backend/app/models/`, then a migration in `backend/alembic/versions/` (next number, `down_revision` the head) with `upgrade` and `downgrade` | The model and the migration say the same: column types, NUMERIC precision, CHECK constraints (a conditional rule as a CASE; a CHECK passes on NULL) | `test_cl_precision.py`; a fresh database built by Alembic differs from the one the tests build from the models |
 | 2. The rules | A service in `backend/app/services/` (one place for each rule, called from every route that needs it) | Every route that writes the record: create, edit, import | The rule holds on one screen and not on another |
-| 3. The API | A router in `backend/app/api/`; request models with `extra="forbid"`; answers through response models with no validators (`*Fields`) | `tests/regression/test_role_access.py`: the route and the roles that may call it. An edit route takes `version` and calls `check_version()`; a clinical edit calls `note_corrections()` | The role-access test fails on an unlisted route; a stale save overwrites silently |
+| 3. The API | A router in `backend/app/api/`; request models with `extra="forbid"`, whose texts, dates and numbers take their limits from `app/schemas/rules.py` (`tests/regression/test_input_rules.py` fails without one); answers through response models with no validators (`*Fields`) | `tests/regression/test_role_access.py`: the route and the roles that may call it. An edit route takes `version` and calls `check_version()`; a clinical edit calls `note_corrections()` | The role-access test fails on an unlisted route; a stale save overwrites silently |
 | 4. Organization scope | Every query filters `organization_id`, joins included | Writes are checked centrally (`app/services/tenancy.py`) | Another organization's records leak |
 | 5. The audit trail | A new table people change goes into `AUDITED_TABLES` (`app/services/audit.py`); an action that writes no record calls `record()` | — | FR10.3: the change has no who, when or values |
 | 6. Tests | `backend/tests/regression/`: the rule refused and accepted, by the API, and by the database where it holds the rule | A multi-record write goes into `test_transaction_failures.py` | — |

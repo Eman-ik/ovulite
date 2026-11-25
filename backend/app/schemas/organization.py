@@ -5,6 +5,8 @@ from typing import Optional
 
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
+from app.schemas.rules import Written
+
 
 class OrganizationBase(BaseModel):
     name: str = Field(..., min_length=2, max_length=200)
@@ -41,7 +43,7 @@ class OrganizationInvitationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     email: EmailStr
-    role: str
+    role: Written
     notes: Optional[str] = Field(default=None, max_length=500)
 
 

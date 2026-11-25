@@ -6,6 +6,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from app.models.laboratory import SITE_TYPES
+from app.schemas.rules import ContactEmail, ContactPhone
 
 
 class LaboratoryFields(BaseModel):
@@ -29,6 +30,9 @@ class LaboratoryFields(BaseModel):
 class LaboratoryBase(LaboratoryFields):
     """The rules a new record meets. Responses use the fields alone (PLAN 2.6, like ETTransferFields): a stored
     row that breaks a rule written later must still be readable, not turn its list into a server error."""
+
+    contact_phone: ContactPhone = None
+    contact_email: ContactEmail = None
 
     @field_validator("name")
     @classmethod

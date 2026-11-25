@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, require_role
 from app.database import get_db
+from app.schemas.rules import RecordDate, Written
 from app.models.literature import LiteratureDocument
 from app.models.user import User
 from app.services.literature_rag import answer_question, settings
@@ -33,14 +34,14 @@ class DocumentInput(BaseModel):
 class Retraction(BaseModel):
     """SRS FR9.16: the date and the notice; a null date takes a wrong mark back, with the reason in the note."""
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    retracted_on: Optional[date] = None
+    retracted_on: Optional[RecordDate] = None
     note: str = Field(min_length=5, max_length=2000)
     source_url: Optional[HttpUrl] = None
 
 
 class Question(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    question: str = Field(min_length=3, max_length=2000)
+    question: Written = Field(min_length=3, max_length=2000)
 
 
 def organization(user: User) -> int:

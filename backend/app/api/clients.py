@@ -72,7 +72,7 @@ def _code_free(db: Session, code: Optional[str], user: User, client_id: Optional
 
 @router.get("/", response_model=PaginatedResponse[ClientResponse])
 def list_clients(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     search: Optional[str] = Query(None, max_length=100),
     db: Session = Depends(get_db),

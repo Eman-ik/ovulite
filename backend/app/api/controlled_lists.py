@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
+from app.schemas.rules import Written
 from app.models.controlled_list import ControlledListItem
 from app.models.user import User
 from app.services import one_history
@@ -19,12 +20,12 @@ ListName = Literal["culture_medium", "semen_supplier"]
 
 class ItemIn(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    name: str = Field(..., min_length=1, max_length=120)
+    name: Written = Field(..., min_length=1, max_length=120)
 
 
 class ItemChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    name: Optional[str] = Field(None, min_length=1, max_length=120)
+    name: Optional[Written] = Field(None, min_length=1, max_length=120)
     active: Optional[bool] = None
 
 

@@ -5,6 +5,8 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.schemas.rules import Written
+
 from app.auth.dependencies import CANONICAL_ROLES
 from app.auth.password_policy import password_problem
 
@@ -24,7 +26,7 @@ def _validate_password(value: str) -> str:
 
 class AdminUserCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    username: str = Field(min_length=3, max_length=100)
+    username: Written = Field(min_length=3, max_length=100)
     password: str
     role: str
     full_name: Optional[str] = None

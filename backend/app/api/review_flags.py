@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import ADMIN_ROLES, ET_WRITE_ROLES, require_role
 from app.database import get_db
+from app.schemas.rules import Written
 from app.models.et_transfer import ETTransfer
 from app.models.review_flag import ReviewFlag
 from app.models.user import User
@@ -24,12 +25,12 @@ from app.services.review_flags import KIND_TEXT  # noqa: E402  (moved there, Pha
 
 class FlagAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    answer: str = Field(min_length=1, max_length=4000)
+    answer: Written = Field(min_length=1, max_length=4000)
 
 
 class FlagClose(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action_taken: str = Field(min_length=1, max_length=4000)
+    action_taken: Written = Field(min_length=1, max_length=4000)
     not_an_issue: bool = False
 
 
@@ -84,7 +85,7 @@ def list_flags(status: Optional[Literal["Open", "Answered", "Closed"]] = Query(N
                transfer_id: Optional[int] = Query(None), kind: Optional[str] = Query(None),
                record_type: Optional[str] = Query(None, max_length=30),
                record_key: Optional[str] = Query(None, max_length=100),
-               limit: int = Query(200, ge=1, le=1000), offset: int = Query(0, ge=0),
+               limit: int = Query(200, ge=1, le=1000), offset: int = Query(0, ge=0, le=1_000_000),
                db: Session = Depends(get_db),
                current_user: User = Depends(require_role(*ET_WRITE_ROLES))) -> FlagList:
     """The review queue: Open first, then Answered, then Closed; filtered by state, transfer or kind."""

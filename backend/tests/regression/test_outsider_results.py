@@ -21,7 +21,7 @@ SECRETS = ("SECRET-TAG-77", "Secret Valley Farm")
 def _transfers(db_session, org_id, n, *, result, breed="Local crossbred", fresh="Fresh", on=date(2025, 11, 10),
                pc2=None, lost=False):
     for i in range(n):
-        cow = Recipient(organization_id=org_id, tag_id=f"{SECRETS[0]}-{breed}-{fresh}-{result}-{on}-{i}-{pc2}",
+        cow = Recipient(organization_id=org_id, tag_id=f"{SECRETS[0]}-{breed[:4]}-{fresh[:2]}-{str(result)[:2]}-{on}-{i}-{str(pc2)[:2]}",
                         breed=breed)
         embryo = Embryo(organization_id=org_id, fresh_or_frozen=fresh, stage=7, grade=1)
         db_session.add_all([cow, embryo])

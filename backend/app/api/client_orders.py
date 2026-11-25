@@ -118,7 +118,7 @@ def _started(order: ClientOrder) -> None:
 
 @router.get("/", response_model=PaginatedResponse[OrderSummary])
 def list_orders(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     client_id: Optional[int] = Query(None),
     order_status: Optional[str] = Query(None, alias="status", max_length=20),

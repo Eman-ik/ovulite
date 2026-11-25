@@ -67,7 +67,7 @@ def _usage(lab: Laboratory, db: Session) -> LaboratoryUsage:
 
 @router.get("/", response_model=PaginatedResponse[LaboratoryResponse])
 def list_laboratories(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     include_inactive: bool = Query(False, description="Include deactivated sites"),
     db: Session = Depends(get_db),

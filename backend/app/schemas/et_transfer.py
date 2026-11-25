@@ -6,6 +6,7 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, field_validator, model_validator
 
+from app.schemas.rules import EtNumber, HeatDay, PregnantDays
 from app.services.record_dates import check_record_date
 
 
@@ -76,6 +77,8 @@ class ETTransferBase(ETTransferFields):
     """Input rules for a transfer that is created or edited."""
 
     bc_score: Optional[Decimal] = Field(default=None, ge=1, le=5)
+    heat_day: Optional[HeatDay] = None
+    days_in_pregnancy: Optional[PregnantDays] = None
 
     @field_validator("et_date", "pc1_date", "pc2_date", "estrus_date")
     @classmethod
@@ -145,12 +148,12 @@ class ETTransferNew(ETTransferCreate):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     recipient_id: int
-    et_number: int = Field(ge=1)
+    et_number: EtNumber
 
 
 class ETTransferUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    et_number: Optional[int] = None
+    et_number: Optional[EtNumber] = None
     lab: Optional[str] = None
     satellite: Optional[str] = None
     customer_id: Optional[str] = None
