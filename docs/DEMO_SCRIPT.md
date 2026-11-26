@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
 | **Version** | 1.11, 26 November 2026 |
-| **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0 (Phases 4a to 7d, DEC-133, DEC-135, DEC-137 and DEC-142; release 0.7.0 before 22 November). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
+| **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0 (Phases 4a to 7d, DEC-133, DEC-135, DEC-137 and DEC-142; release 0.7.0 before 22 November), with the code of 26 November (`e7e8feb`, migration 059, DEC-155 to DEC-159). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
 ---

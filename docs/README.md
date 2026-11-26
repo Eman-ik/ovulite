@@ -165,6 +165,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-26 | The demo deployed with the code of that day (migration 059); its daily backup runs and was restored, every table equal | Owner: the next phase; REL-13 | STATUS 1.95, DEMO_SCRIPT 1.11, `CLAUDE.md` | — |
 | 2026-11-26 | The fonts are in the app: no page needs the internet, and production's rule allows fonts from the site only | Owner: will the app run with the Wi-Fi off?; DEC-159 | DECISIONS 1.80, STATUS 1.95, RUNNING 1.21, DEMO_SCRIPT 1.11 | The demo, at its next deploy |
 | 2026-11-25 | Module 11 built; the rest of Module 1; backups, status, script rule, accessibility, dependencies | Owner: build everything that is left; DEC-152, DEC-153 | SRS 2.22, DECISIONS 1.77, STATUS 1.92, CHECKING 1.57, PLAN 2.02, TEST_PLAN 1.53, ARCHITECTURE 1.47, DATA_PROTECTION 1.28, DEPLOYMENT 1.19, DEVELOPING 1.2, FOLDER_GUIDE, HANDOVER, USABILITY_TEST, `CLAUDE.md` | What needs a person, an account or a server (HANDOVER) |
 | 2026-11-25 | Each write of the API has a screen: evaluations, corrections, voids, protocols, technicians; a quarter-point body condition | Owner: build everything that is left; DEC-154 | DECISIONS 1.78, STATUS 1.93, CHECKING 1.58, PLAN 2.03, TEST_PLAN 1.54, ARCHITECTURE 1.48, DEVELOPING 1.3, `CLAUDE.md` | What needs a person, an account or a server (HANDOVER) |
