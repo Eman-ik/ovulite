@@ -76,6 +76,14 @@ def test_dec_157_an_estimate_says_it_first_and_is_experimental(demo, client, vet
     assert model_verdict.for_version(kept.model_version)["statement"].startswith("Demonstration: ")  # read again later, beside its transfer
 
 
+def test_dec_157_the_model_information_names_the_demos_setting_not_the_registry(demo):
+    from app.api.predictions import _selected_by
+
+    said = _selected_by(demo.shown)
+    assert said.startswith(demonstration.SETTING) and demo.shown.version in said and "registry" not in said
+    assert "registry" in _selected_by(demo.served) or "OVULITE_PREDICTION_MODEL" in _selected_by(demo.served) or "artifact" in _selected_by(demo.served)
+
+
 def test_dec_157_no_demonstrations_estimate_counts_in_monitoring(demo):
     used = Prediction(model_name="Demonstration: stand-in", selected_for_case=True, is_retrospective=False, actual_outcome="Pregnant")
     served = Prediction(model_name="LogisticRegression", selected_for_case=True, is_retrospective=False, actual_outcome="Pregnant")

@@ -308,9 +308,12 @@ def form_inputs(payload: FormPredictionInputs, db: Session = Depends(get_db),
     )
 
 
-def _selected_by() -> str:
+def _selected_by(predictor=None) -> str:
+    from app.services import demonstration
     from ml.predict import MODEL_SETTING, configured_version, pinned_version
 
+    if predictor is not None and demonstration.is_one(predictor):  # named by the demo's setting, never by the registry (DEC-157)
+        return f"{demonstration.SETTING} ({getattr(predictor, 'version', None)}), on the demo stack only"
     try:
         if pinned_version():
             return f"{MODEL_SETTING}={pinned_version()}"
@@ -333,7 +336,7 @@ def get_model_info(current_user: User = Depends(get_current_user)):
         best_model_key=metadata.get("best_model", "unknown"),
         feature_schema_version=metadata.get("feature_schema_version", "unknown"),
         artifact_integrity_verified=_manifest_matches(str(predictor.artifact_dir)),
-        selected_by=_selected_by(),
+        selected_by=_selected_by(predictor),
         model_sha256=getattr(predictor, "model_sha256", None),
         training_split=metadata.get("split", {}),
         top_features=metadata.get("shap_top_features", []),

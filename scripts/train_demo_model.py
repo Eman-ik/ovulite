@@ -35,9 +35,10 @@ def parts(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
     et = pd.to_numeric(df["et_number"], errors="coerce")
     sample = et >= FIRST_SAMPLE_ET
     later = ~sample & (pd.to_datetime(df["et_date"]) >= pd.Timestamp(REAL_LATER))
-    donors = sorted(df.loc[sample, GROUP_COL].astype(str).unique())
+    donor = df[GROUP_COL].fillna("").astype(str)  # a row with no donor's tag (pandas 3 keeps a blank as missing) stays in the training
+    donors = sorted(set(donor[sample]) - {""})
     held = set(np.random.default_rng(SEED).permutation(donors)[: max(1, len(donors) // 5)])
-    test = sample & df[GROUP_COL].astype(str).isin(held)
+    test = sample & donor.isin(held)
     return {"train": df[~test & ~later], "sample_test": df[test], "real_later": df[later], "sample_train": df[sample & ~test], "real_train": df[~sample & ~later]}
 
 

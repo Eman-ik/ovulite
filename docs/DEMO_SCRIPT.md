@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.11, 26 November 2026 |
+| **Version** | 1.12, 26 November 2026 |
 | **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0 (Phases 4a to 7d, DEC-133, DEC-135, DEC-137 and DEC-142; release 0.7.0 before 22 November), with the code of 26 November (`e7e8feb`, migration 059, DEC-155 to DEC-159). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -106,8 +106,10 @@ Open `http://localhost:5174`, then **Our results**.
    transfers planned, recipients in synchronization; each item says why it is listed.
 2. **Embryo transfers › New ET transfer:** a recipient, a Transferable embryo, today. Saved, the embryo becomes
    Transferred; the transfer page shows its case history from OPU to transfer.
-3. **Estimate pregnancy chance** from the transfer page: before anything is entered, the screen says the model does
-   not tell pregnancies apart better than chance (ROC-AUC 0.49 on 165 later transfers). The estimate is marked
+3. **Estimate pregnancy chance** from the transfer page: on the demo the estimate is made by the labelled demonstration
+   model (DEC-157). Before anything is entered the screen says so: trained on sample data, 0.65 on sample records it had not
+   seen and 0.48 on the programme's later months, where 0.50 is a coin toss; elsewhere the served model's ROC-AUC 0.49
+   on 165 later transfers. Grade 3 gives a lower estimate than grades 1 and 2. The estimate is marked
    experimental, with its band's thresholds said to be proposed. Inputs outside the training cases are named in words.
 4. **Pregnancy checks:** record the first check. The follow-up table lists it once.
 5. **The safety rule:** try another transfer to the same recipient: refused, because she is recorded pregnant.
@@ -125,7 +127,8 @@ Open `http://localhost:5174`, then **Our results**.
 
 ## 8. The researcher (`demo_research`)
 
-The demo holds sample records beside the programme's own since 25 November (DEC-147): say so to the panel. ET 2001 and above are sample;
+The demo holds sample records beside the programme's own since 25 November (DEC-147), with 150 grade-3 transfers since
+26 November (ET 3463 to 3612, DEC-155): say so to the panel. ET 2001 and above are sample;
 a rate shown there is not the programme's result.
 
 1. **The programme's results:** each rate with its count and 95% interval; a group is coloured only when its whole
