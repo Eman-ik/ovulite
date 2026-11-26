@@ -82,7 +82,7 @@ class EmbryoThawCreate(BaseModel):
     survived: bool
     technician_id: Optional[int] = None
     stage: Optional[int] = Field(default=None, ge=1, le=9)
-    grade: Optional[int] = Field(default=None, ge=1, le=4)
+    grade: Optional[int] = Field(default=None, ge=1, le=3)
     notes: Optional[str] = None
 
 

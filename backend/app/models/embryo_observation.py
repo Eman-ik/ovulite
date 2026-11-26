@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 # already writes, with the label kept in the frontend rather than duplicated
 # here where it would drift.
 MIN_STAGE, MAX_STAGE = 1, 9
-MIN_GRADE, MAX_GRADE = 1, 4
+MIN_GRADE, MAX_GRADE = 1, 3
 
 
 class EmbryoObservation(OrganizationScopedMixin, VersionedMixin, Base):

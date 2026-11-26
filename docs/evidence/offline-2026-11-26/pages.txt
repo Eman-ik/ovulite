@@ -1,0 +1,10 @@
+# The sign-in and landing pages after the fonts moved into the app, 26 November 2026, 15:28 (fonts_offline.mjs, the QA build).
+OK   with the internet, /login: drawn after 0.7 s; fonts loaded: Inter, Plus Jakarta Sans; font files from: localhost:5175; other sites asked: none
+OK   with the internet, /: drawn after 1.1 s; fonts loaded: Inter, Fraunces; font files from: localhost:5175; other sites asked: none
+OK   with none, /login: drawn after 0.7 s; fonts loaded: Inter, Plus Jakarta Sans; font files from: localhost:5175; other sites asked: none
+OK   with none, /: drawn after 1.0 s; fonts loaded: Inter, Fraunces; font files from: localhost:5175; other sites asked: none
+OK   Google's font service never answers (22.6 s before the fonts moved), /login: drawn after 0.7 s; fonts loaded: Inter, Plus Jakarta Sans; font files from: localhost:5175; other sites asked: none
+OK   Google's font service never answers (22.6 s before the fonts moved), /: drawn after 1.1 s; fonts loaded: Inter, Fraunces; font files from: localhost:5175; other sites asked: none
+OK   every other site never answers, /login: drawn after 0.7 s; fonts loaded: Inter, Plus Jakarta Sans; font files from: localhost:5175; other sites asked: none
+OK   every other site never answers, /: drawn after 1.1 s; fonts loaded: Inter, Fraunces; font files from: localhost:5175; other sites asked: none
+FONTS: every case drawn at once, with the app's own fonts, asking no other site

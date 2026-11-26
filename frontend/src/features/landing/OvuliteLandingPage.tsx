@@ -5,6 +5,7 @@ import type { OutsiderResults } from "./ResultsPanel";
 import { usePublicVisit } from "@/lib/publicVisit";
 import { useNavigate } from "react-router-dom";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
+import "@/assets/fonts/landing-fonts.css"; // its fonts are in the app: the page needs no internet
 import {
   motion,
   type MotionValue,
@@ -161,8 +162,6 @@ export default function OvuliteLandingPage() {
 function ScopedStyles() {
   return (
     <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Inter:wght@300;400;500;600;700;800&display=swap');
-
       .ov-root, .ov-root * { font-feature-settings: "ss01","cv11"; }
       /* Warm white spotlights at the four corners, as on the backlit mirror.
          Outer box-shadows paint only outside the box, so the glass face stays clear. */

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.20, 24 November 2026 |
+| **Version** | 1.21, 26 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -189,6 +189,8 @@ scripts\demo.ps1 restore -From backups\demo\<time>   # put that backup back exac
 ```
 
 A restore refuses a dump whose SHA-256 differs from its manifest and fails if any counted table differs afterwards. The rehearsal is a backup, `backend\venv\Scripts\python.exe scripts\demo_rehearsal.py` (the demo as each role, pass or FAIL per step), then a restore; the demo itself is [DEMO_SCRIPT.md](DEMO_SCRIPT.md). The backend runs with this laptop's UTC offset (`TZ`, set by the script), so its "today" is the browser's.
+
+**Without the internet** (DEC-159): the demo needs none. Screens, server, database, the models and the literature model are on the laptop, and the fonts are in the app. Only the WhatsApp link, email and Google sign-in need it.
 
 The app is at http://localhost:5174. The logins are `admin`, `demo_lab`, `demo_vet`, `demo_research` and `demo_viewer`; their passwords are generated into `.env.demo` (git-ignored) on the first `up`: the administrator's is `DEMO_ADMIN_PASSWORD`, the viewer's `DEMO_VIEWER_PASSWORD`, the staff's `DEMO_STAFF_PASSWORD`. The stack runs in production mode and does not touch `.devdb`.
 

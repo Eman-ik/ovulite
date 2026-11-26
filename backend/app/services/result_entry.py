@@ -91,7 +91,7 @@ def apply(db: Session, user: User, change: dict, reason: str) -> int:
         _refuse("Nothing is changed for this transfer")
     for when, what in ((first_on, "first"), (second_on, "second")):
         if when and t.et_date and when < t.et_date:
-            _refuse(f"The {what} check cannot be dated before its transfer ({t.et_date.isoformat()})")
+            _refuse(f"The {what} check ({when.isoformat()}) cannot be dated before its transfer ({t.et_date.isoformat()})")
     if first_on and second_on and second_on <= first_on:
         _refuse(f"The second check must be after the first ({first_on.isoformat()})")
     if second and not first:

@@ -1,0 +1,25 @@
+919 transfers with a result, 263 pregnant; 63 inputs
+
+CHOOSING: trained on 313 before December, judged on December 2025 (165)
+  0.534  B + treatment sheet and embryo | boosting
+  0.534  C B + cow's past | boosting
+  0.523  D everything, recent rates too | logistic (light)
+  0.522  E new only | boosting
+  0.522  F recent rates only | logistic (light)
+  0.522  F recent rates only | extra trees
+  0.521  F recent rates only | random forest
+  0.516  F recent rates only | logistic (ridge)
+  0.509  D everything, recent rates too | random forest
+  0.504  D everything, recent rates too | boosting
+chosen of 30: ('B + treatment sheet and embryo', 'boosting')
+
+TEST (once): trained on 488 before March 2026, tested on 431 from March to May 2026
+  chosen: pooled AUC 0.499, inside months 0.520; shuffled 95%: 0.442 to 0.565
+
+For the record, every combination on the same test (not used to choose):
+  A served inputs                    logistic ( 0.508  logistic ( 0.527  random for 0.513  extra tree 0.485  boosting 0.527
+  B + treatment sheet and embryo     logistic ( 0.524  logistic ( 0.522  random for 0.467  extra tree 0.447  boosting 0.499
+  C B + cow's past                   logistic ( 0.537  logistic ( 0.537  random for 0.467  extra tree 0.448  boosting 0.497
+  D everything, recent rates too     logistic ( 0.533  logistic ( 0.537  random for 0.447  extra tree 0.448  boosting 0.509
+  E new only                         logistic ( 0.469  logistic ( 0.461  random for 0.465  extra tree 0.453  boosting 0.456
+  F recent rates only                logistic ( 0.467  logistic ( 0.463  random for 0.458  extra tree 0.450  boosting 0.469

@@ -1,5 +1,5 @@
-"""SRS FR6.16 (the Must gaps, step 18): an embryo recorded as degenerate (grade 4) or not a blastocyst (IETS stages 1
-to 4) is outside what the grader can assess. The server says so and never measures the image, so a dead embryo never
+"""SRS FR6.16 (the Must gaps, step 18; DEC-155): an embryo recorded as discarded (a degenerated one is) or not a blastocyst
+(IETS stages 1 to 4) is outside what the grader can assess. The server says so and never measures the image, so a dead embryo never
 comes back as "poor" (grade 3), and nothing is recorded against it.
 
 Before: any embryo named on the grading page was graded and the answer kept beside it.
@@ -37,14 +37,14 @@ def measured(monkeypatch):
 
 
 def _embryo(db_session, org, **values):
-    embryo = Embryo(organization_id=org, fresh_or_frozen="Fresh", status="In Culture", **values)
+    embryo = Embryo(organization_id=org, fresh_or_frozen="Fresh", **{"status": "In Culture", **values})
     db_session.add(embryo)
     db_session.flush()
     return embryo
 
 
 @pytest.mark.parametrize("stage, grade, outside", [
-    (7, 4, True), (3, 1, True), (4, 2, True), (1, None, True),
+    (3, 1, True), (4, 2, True), (1, None, True),
     (5, 1, False), (7, 3, False), (9, 2, False), (None, None, False), (7, None, False),
 ])
 def test_fr6_16_what_the_grader_can_assess(stage, grade, outside):
@@ -52,14 +52,14 @@ def test_fr6_16_what_the_grader_can_assess(stage, grade, outside):
     assert (outside_reason(embryo) is not None) is outside
 
 
-def test_fr6_16_a_degenerate_embryo_gets_no_answer_and_nothing_is_measured(client, auth_headers, db_session,
-                                                                          admin_org_id, measured):
-    dead = _embryo(db_session, admin_org_id, stage=7, grade=4)
+def test_fr6_16_a_degenerated_embryo_gets_no_answer_and_nothing_is_measured(client, auth_headers, db_session,
+                                                                           admin_org_id, measured):
+    dead = _embryo(db_session, admin_org_id, stage=7, status="Discarded", discarded_reason="Degenerated")
     response = client.post("/grade/embryo", headers=auth_headers, files=_jpeg(), data={"embryo_id": dead.embryo_id})
     assert response.status_code == 422
     detail = response.json()["detail"]
     assert detail["code"] == "outside_model"
-    assert detail["message"].startswith("Outside what the model can assess:") and "grade 4 (degenerate)" in detail["message"]
+    assert detail["message"].startswith("Outside what the model can assess:") and "recorded as discarded (Degenerated)" in detail["message"]
     assert measured == []
 
 
@@ -84,6 +84,6 @@ def test_fr6_16_a_blastocyst_and_an_image_alone_go_to_the_model(client, auth_hea
 
 def test_fr6_16_another_organizations_embryo_is_not_found(client, auth_headers, db_session, measured):
     other = add_organization(db_session, "scope-other")
-    theirs = _embryo(db_session, other.organization_id, stage=7, grade=4)
+    theirs = _embryo(db_session, other.organization_id, stage=7, status="Discarded")
     response = client.post("/grade/embryo", headers=auth_headers, files=_jpeg(), data={"embryo_id": theirs.embryo_id})
     assert response.status_code == 404 and measured == []

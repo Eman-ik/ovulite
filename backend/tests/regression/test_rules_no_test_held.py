@@ -82,3 +82,23 @@ def test_fr10_4_a_changed_or_missing_audit_entry_is_found():
     assert missing["intact"] is False and "missing or was replaced" in missing["first_problems"][0]["problem"]
 
 
+def test_fr2_18_a_dot_is_an_empty_cell_in_the_screens_import():
+    """Found by the report's cases: the older importer read it as empty, the screen's as text."""
+    from app.services.canonical_intake import clean_value
+
+    assert [clean_value(field, ".") for field in ("cl_measure_mm", "recipient_tag", "pc1_date", "embryo_stage")] == [(None, None)] * 4
+
+
+def test_fr4_13_a_refused_date_order_names_both_dates(client, auth_headers):
+    """Found by the report's cases: four refusals named one date, or none."""
+    from datetime import date, timedelta
+
+    from tests.et_numbers import next_et_number
+
+    day = lambda n: str(date.today() + timedelta(days=n))  # noqa: E731
+    cow = client.post("/recipients/", headers=auth_headers, json={"tag_id": f"DATES-{next_et_number()}"}).json()["recipient_id"]
+    transfer = client.post("/transfers/", headers=auth_headers, json={"et_number": next_et_number(), "et_date": day(-40), "recipient_id": cow}).json()["transfer_id"]
+    check = client.post(f"/vet/transfers/{transfer}/pregnancy-checks", headers=auth_headers, json={"check_date": day(-41), "result": "Open", "method": "Ultrasound"})
+    calving = client.post(f"/vet/transfers/{transfer}/calving", headers=auth_headers, json={"outcome": "Live Birth", "calving_date": day(-42)})
+    for refused, first in ((check, day(-41)), (calving, day(-42))):
+        assert refused.status_code == 422 and first in refused.text and day(-40) in refused.text, refused.text

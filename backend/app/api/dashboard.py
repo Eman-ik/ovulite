@@ -671,7 +671,7 @@ def get_kpis(
         _ratio_sum_sparkline(ivf_rows, "ivf_date", "blastocysts", "cleaved_embryos", start, end, granularity),
     ))
 
-    # 5. Transferable embryos (grade 1-3; grade 4 = degenerate, excluded)
+    # 5. Transferable embryos: those graded (a degenerated embryo has no grade)
     transferable_now = sum(1 for e in embryo_rows if e.grade in TRANSFERABLE_GRADES)
     transferable_prev = sum(1 for e in embryo_prev if e.grade in TRANSFERABLE_GRADES)
     kpis.append(_build_kpi(

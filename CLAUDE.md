@@ -51,7 +51,8 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
   and `/auth/seed` and `/auth/google/mock` are refused. `/auth/google/mock` has no button and is off everywhere
   unless `OVULITE_ENABLE_DEMO_GOOGLE=true`.
 - **Matching (Module 11, DEC-152, migration 056).** `app/services/matching.py`: the pool needs no model; `recommend()` refuses unless `model_verdict`
-  says the served model beats chance. Never weaken that gate, and never rank by anything else and call it a recommendation. A choice records no transfer.
+  says the served model beats chance. Never weaken that gate, and never rank by anything else and call it a recommendation. The one exception is the demo's
+  labelled model, for its estimates and ranking (DEC-157, `app/services/demonstration.py`, `OVULITE_DEMO_MODEL`, `scripts/train_demo_model.py`): never named by another stack. A choice records no transfer.
 - **View as a role, emailed links (DEC-153, migration 057).** `app/auth/view_as.py`: the request's user is then a copy belonging to no session; a
   write, or a flush that changes a record, is refused. `mailer.configured()` decides whether a link is offered. The app refuses to start on a migration
   it does not expect (`system_status.refuse_unexpected_schema`): migrate `.devdb` (after a backup) when a migration is added. The browser checks run
@@ -93,7 +94,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 058; its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 059; its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed
@@ -450,7 +451,7 @@ entry to `.claude/launch.json` and use the preview tooling.
   to 30 hours. Flagged (`timing_flags` on transfers, looks and IVM batches; `issues=timing`), never refused, never
   stored. The thresholds are proposed. ET 267 to 303 are flagged (OI-22): do not change them without the vet team.
 - **The grader's scope (FR6.16) and synthetic data (FR7.26, migration 037; the Must gaps, DEC-114).**
-  `app/services/grader_scope.py`: an embryo recorded as grade 4 or at IETS stage 1 to 4 gets 422 `outside_model`
+  `app/services/grader_scope.py`: an embryo recorded as Discarded or at IETS stage 1 to 4 gets 422 `outside_model`
   from `/grade/embryo` (with `embryo_id`) and `/grade/embryo/{id}`, before the image is measured; the page shows
   its sentence (`data-grader="outside"`). `transfer_provenance` and `case_metadata` refuse `synthetic_demo`: a
   synthetic import stays in staging, and the import page says so (`data-synthetic`).
@@ -459,7 +460,7 @@ entry to `.claude/launch.json` and use the preview tooling.
   a pooled session's embryo has no single donor (`lineage_of()` uses `OPUSession.pooled`, not `donor_id`).
   `POST /embryos/` fills and checks; an update checks when it sets the batch or a lineage field.
   `POST /lab/ivf-batches/{id}/embryos` records fresh embryos by hand (`RecordFreshEmbryos.tsx` on the batch's
-  page): a grade 4 embryo is not Transferable there (DEC-113, proposed). Nothing is chosen in advance on the
+  page). Quality is graded 1 to 3 everywhere (DEC-155, migration 059): a degenerated embryo is Discarded with that reason and no grade. Nothing is chosen in advance on the
   lab's forms (step 20a): a fresh embryo's stage and grade and a look's day, stage and grade start empty (930 of
   the 931 imported embryos carry the grade 1 the form used to choose); keep it so on any new form. The transfer
   form names a blank BCS or heat day before saving and saves anyway. BCS is in quarter points (508 transfers are
@@ -661,6 +662,8 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
   walkthrough accepts only rates `/public/results` computed (axis ticks aside). The viewer's welcome page uses the
   same `ResultsPanel` with `/viewer/results`.
 - **Companion character:** removed (below).
+- **Fonts are in the app (DEC-159):** `frontend/src/assets/fonts/` (Google's own rules, SIL OFL, `LICENCES.md`). Never import a font or
+  stylesheet from another site: production's CSP allows fonts from the site only, and `test_quality_left.py` fails on a Google font link.
 - **Login and signup** share the same light frosted-glass design over the site background. Signup shows the Google button only when `VITE_GOOGLE_CLIENT_ID` is set; login has none.
 - **Contrast (ACC-3, DEC-107 step 16):** `node e2e/contrast.mjs known` and `python e2e/contrast_check.py
   e2e/out/contrast` first (11 known ratios must all match), then without `known`: every page, each role's home,
@@ -687,7 +690,7 @@ separate piece of code. Login and signup use the shared `components/backdrop/Sil
   the real app and approved before the rest. The rules above (blue-grey palette, landing page character) describe
   today's code and change at PLAN 4.1.
 - **Embryo grader: option A since 18 November** (DEC-107 step 14, DEC-112, migration 036). It answers poor (grade 3) or
-  usable (grades 1 and 2), never a grade, until the vet team answers OI-19. `ml/grading/option_a.py` serves the model
+  usable (grades 1 and 2), never a grade (the owner's answer to OI-19, DEC-156; the vet team's stands over it). `ml/grading/option_a.py` serves the model
   in `ml/artifacts/grading/option_a_v1/` (git-ignored) and refuses it if its SHA-256 differs from its metadata; every
   figure the screen shows comes from that metadata. Tested once: 61 of 72 (74.7 to 91.2%), always usable 59.7%.
   `train_option_a.py` refuses a second run (it would re-read the locked images); do not retrain without the owner.

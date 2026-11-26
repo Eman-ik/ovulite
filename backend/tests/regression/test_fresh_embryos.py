@@ -50,9 +50,9 @@ def _record(client, h, batch_id, *embryos, expected=201):
 def test_fr3_4_fresh_embryos_are_recorded_from_their_batch_with_its_lineage(client, auth_headers, lab):
     b = lab["batch"]
     rows = _record(client, auth_headers, b.ivf_batch_id, {"stage": 7, "grade": 1, "status": "Transferable"},
-                   {"stage": 6, "grade": 2}, {"stage": 5, "grade": 4, "status": "Discarded", "discarded_reason": "degenerate"})
+                   {"stage": 6, "grade": 2}, {"stage": 5, "status": "Discarded", "discarded_reason": "Degenerated"})
     assert [(r["stage"], r["grade"], r["status"]) for r in rows] == [(7, 1, "Transferable"), (6, 2, "In Culture"),
-                                                                    (5, 4, "Discarded")]
+                                                                    (5, None, "Discarded")]
     for r in rows:
         assert (r["ivf_batch_id"], r["opu_id"], r["donor_id"], r["sire_id"], r["opu_date"], r["fresh_or_frozen"]) == (
             b.ivf_batch_id, lab["single"].opu_id, lab["donor"].donor_id, lab["sire"].sire_id, DAY.isoformat(), "Fresh")
@@ -81,7 +81,7 @@ def test_br3_4_a_pooled_session_that_still_names_a_donor_passes_on_none(client, 
 
 
 @pytest.mark.parametrize("embryo, says", [
-    ({"stage": 7, "grade": 4, "status": "Transferable"}, "degenerate"),
+    ({"stage": 7, "grade": 4, "status": "Transferable"}, None),  # quality is graded 1 to 3 (DEC-155)
     ({"stage": 7, "grade": 2, "status": "Discarded"}, "reason it was discarded"),
     ({"stage": 7, "grade": 2, "status": "Frozen"}, None),  # only fresh statuses here; frozen ones go to the bank
     ({"stage": 10, "grade": 2}, None),

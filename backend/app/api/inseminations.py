@@ -511,7 +511,7 @@ def record_check(cycle_id: int, payload: CheckCreate, db: Session = Depends(get_
     if cycle.decision != "Inseminated":
         raise HTTPException(409, f"This cycle's decision is {cycle.decision}: only an insemination is checked.")
     if payload.check_date < cycle.insemination_date:
-        raise HTTPException(422, "A check cannot be dated before the insemination.")
+        raise HTTPException(422, f"A check ({payload.check_date.isoformat()}) cannot be dated before the insemination ({cycle.insemination_date.isoformat()}).")
     checks = _sorted_checks(cycle)
     if any(c.check_date == payload.check_date for c in checks):
         raise HTTPException(409, "A check already exists for this insemination on that date.")

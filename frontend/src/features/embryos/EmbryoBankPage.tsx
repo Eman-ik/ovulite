@@ -475,7 +475,7 @@ function RecordFrozenEmbryo({ onDone, onCancel }: { onDone: (id: number) => void
           <Field label="Stage / grade">
             <div className="flex gap-2">
               <input id="frz_stage" aria-label="Stage" type="number" min={1} max={9} placeholder="Stage" className={control} value={v.stage} onChange={set("stage")} />
-              <input id="frz_grade" aria-label="Grade" type="number" min={1} max={4} placeholder="Grade" className={control} value={v.grade} onChange={set("grade")} />
+              <input id="frz_grade" aria-label="Grade" type="number" min={1} max={3} placeholder="Grade" className={control} value={v.grade} onChange={set("grade")} />
             </div>
           </Field>
           <Field label="Frozen on" required>

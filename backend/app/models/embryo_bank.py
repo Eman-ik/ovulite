@@ -82,7 +82,7 @@ class EmbryoThaw(OrganizationScopedMixin, Base):
 
     __table_args__ = (
         CheckConstraint("stage IS NULL OR stage BETWEEN 1 AND 9", name="ck_embryo_thaws_stage"),
-        CheckConstraint("grade IS NULL OR grade BETWEEN 1 AND 4", name="ck_embryo_thaws_grade"),
+        CheckConstraint("grade IS NULL OR grade BETWEEN 1 AND 3", name="ck_embryo_thaws_grade"),
     )
 
 

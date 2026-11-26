@@ -205,7 +205,7 @@ def _check_response(check: PregnancyCheck) -> PregnancyCheckResponse:
 def _refuse_check_before_transfer(check_date, transfer: ETTransfer) -> None:
     """SRS FR4.13, BR4.9: a check, a loss included, cannot precede its transfer; it would also be copied onto pc1."""
     if transfer.et_date and check_date and check_date < transfer.et_date:
-        raise HTTPException(422, f"A pregnancy check cannot be dated before its transfer ({transfer.et_date.isoformat()})")
+        raise HTTPException(422, f"A pregnancy check ({check_date.isoformat()}) cannot be dated before its transfer ({transfer.et_date.isoformat()})")
 
 
 def _calving_gestation(transfer: ETTransfer, calving_date, gestation_days):
@@ -217,7 +217,7 @@ def _calving_gestation(transfer: ETTransfer, calving_date, gestation_days):
     if transfer.et_date is None or calving_date is None:
         return gestation_days
     if calving_date < transfer.et_date:
-        raise HTTPException(422, "A calving cannot be dated before its transfer")
+        raise HTTPException(422, f"A calving ({calving_date.isoformat()}) cannot be dated before its transfer ({transfer.et_date.isoformat()})")
     if gestation_days is not None:
         return gestation_days
     days = (calving_date - transfer.et_date).days

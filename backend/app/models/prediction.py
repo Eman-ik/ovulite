@@ -74,4 +74,5 @@ class Prediction(OrganizationScopedMixin, Base):
 
     @property
     def counts_in_monitoring(self) -> bool:
-        return self.state in (USED, RESOLVED)
+        # An estimate by a demonstration's model says nothing about the served one (DEC-157).
+        return self.state in (USED, RESOLVED) and not (self.model_name or "").startswith("Demonstration: ")

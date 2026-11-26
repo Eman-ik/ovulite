@@ -167,7 +167,7 @@ export function EmbryoDetailPage() {
           <DetailList
             items={[
               { label: "Stage", value: e.stage, hint: "IETS stage code 1–9" },
-              { label: "Grade", value: e.grade, hint: "IETS quality grade 1–4" },
+              { label: "Grade", value: e.grade, hint: "Quality grade 1 to 3: good, fair, poor" },
               { label: "AI-suggested grade", value: e.ai_grade, hint: "From the image model, if one was run. A suggestion, not the recorded grade." },
               { label: "Fresh or frozen", value: e.fresh_or_frozen },
               { label: "Frozen on", value: e.freezing_date ? fmtDate(e.freezing_date) : null },
@@ -218,7 +218,7 @@ export function EmbryoDetailPage() {
         {labWrite && <CorrectRecord name="observation" title="Correct an observation" url={(n) => `/lab/observations/${n}`} onDone={timeline.reload}
           items={(timeline.data?.observations ?? []).map((o) => ({ id: o.observation_id, label: `Day ${o.day_number} · ${fmtDate(o.observation_date)}`, version: o.version, values: o }))}
           fields={[{ key: "observation_date", label: "Date", kind: "date", required: true }, { key: "stage", label: "Stage (IETS 1 to 9)", kind: "number", min: "1", max: "9" },
-            { key: "grade", label: "Grade (IETS 1 to 4)", kind: "number", min: "1", max: "4" }, { key: "cell_count", label: "Cells", kind: "number", min: "0", max: "500" },
+            { key: "grade", label: "Grade (1 to 3)", kind: "number", min: "1", max: "3" }, { key: "cell_count", label: "Cells", kind: "number", min: "0", max: "500" },
             { key: "is_arrested", label: "Arrested", kind: "yesno" }, { key: "morphology", label: "Morphology" }, { key: "notes", label: "Notes" }]} />}
       </Panel>
       {labWrite && <CorrectRecord name="embryo" title="Void this embryo" url={(n) => `/embryos/${n}`} fields={[]} voidable="this embryo"

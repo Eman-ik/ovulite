@@ -98,7 +98,7 @@ class Embryo(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
 
     __table_args__ = (
         CheckConstraint("stage BETWEEN 1 AND 9", name="ck_embryos_stage"),
-        CheckConstraint("grade BETWEEN 1 AND 4", name="ck_embryos_grade"),
+        CheckConstraint("grade BETWEEN 1 AND 3", name="ck_embryos_grade"),
         CheckConstraint(
             "fresh_or_frozen IN ('Fresh', 'Frozen')",
             name="ck_embryos_fresh_or_frozen",

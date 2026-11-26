@@ -53,6 +53,11 @@ def verdict(metadata: Optional[dict]) -> dict:
 def for_version(model_version: Optional[str]) -> dict:
     """The verdict for an estimate already stored, when the model that made it is the one installed; otherwise why it
     cannot be given."""
+    from app.services import demonstration
+
+    shown = demonstration.model()
+    if shown is not None and model_version == shown.version:
+        return demonstration.verdict(shown)
     try:
         from ml.predict import get_predictor
 

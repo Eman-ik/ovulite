@@ -33,7 +33,7 @@ from app.services.record_dates import check_record_date
 from app.services import upload_limits
 
 DateFormat = Literal["day/month", "month/day"]
-PLACEHOLDERS = {"n/a", "na", "-", "--", "?", "??"}
+PLACEHOLDERS = {".", "n/a", "na", "-", "--", "?", "??"}  # SRS FR2.18: a dot is the register's empty cell
 # SRS DR-7: the semen type's recorded spellings. The sorted sex they name is kept in the file as written (FR2.22).
 SEMEN_TYPE_SYNONYMS = {"sexed female": "Sexed", "sexed male": "Sexed", "pre sorted for female": "Sexed",
                        "pre sorted for male": "Sexed", "presorted for female": "Sexed", "sorted": "Sexed",
@@ -52,7 +52,7 @@ class CanonicalET(BaseModel):
     donor_tag: str | None = Field(default=None, max_length=50)
     sire_name: str | None = Field(default=None, max_length=100)
     embryo_stage: int = Field(ge=4, le=8)
-    embryo_grade: int = Field(ge=1, le=4)
+    embryo_grade: int = Field(ge=1, le=3)
     fresh_or_frozen: Literal["Fresh", "Frozen"] | None = None
     bc_score: float | None = Field(default=None, ge=1, le=5)
     cl_measure_mm: float | None = Field(default=None, ge=0, le=50)
@@ -151,21 +151,21 @@ class CanonicalET(BaseModel):
     @model_validator(mode="after")
     def checkpoint(self):
         if self.pc1_date and self.pc1_date < self.et_date:
-            raise ValueError("Pregnancy check date must not precede ET date")
+            raise ValueError(f"Pregnancy check date ({self.pc1_date}) must not precede ET date ({self.et_date})")
         if self.pc1_result in {"Pregnant", "Open"} and not self.pc1_date:
             raise ValueError("A resolved pregnancy outcome requires a checkpoint date")
         if self.pc2_result in {"Pregnant", "Open"} and not self.pc2_date:
             raise ValueError("A resolved second pregnancy outcome requires a checkpoint date")
         if self.pc2_date and self.pc2_date < (self.pc1_date or self.et_date):
-            raise ValueError("Second pregnancy check cannot precede first check or transfer")
+            raise ValueError(f"Second pregnancy check ({self.pc2_date}) cannot precede first check or transfer ({self.pc1_date or self.et_date})")
         for name in ("opu_date", "ivf_date", "freezing_date", "estrus_date"):
             value = getattr(self, name)
             if value and value > self.et_date:
-                raise ValueError(f"{name} cannot follow the transfer date")
+                raise ValueError(f"{name} ({value}) cannot follow the transfer date ({self.et_date})")
         if self.opu_date and self.ivf_date and self.ivf_date < self.opu_date:
-            raise ValueError("IVF date cannot precede OPU date")
+            raise ValueError(f"IVF date ({self.ivf_date}) cannot precede OPU date ({self.opu_date})")
         if self.freezing_date and self.ivf_date and self.freezing_date < self.ivf_date:
-            raise ValueError("Freezing date cannot precede IVF date")
+            raise ValueError(f"Freezing date ({self.freezing_date}) cannot precede IVF date ({self.ivf_date})")
         if self.days_estrus_to_et is not None and self.estrus_date and self.days_estrus_to_et != (self.et_date - self.estrus_date).days:
             raise ValueError("Estrus-to-ET interval disagrees with the supplied dates")
         if self.previous_et_count is not None:
@@ -174,7 +174,7 @@ class CanonicalET(BaseModel):
         for name in ("pregnancy_loss_date", "calving_date"):
             value = getattr(self, name)
             if value and value < self.et_date:
-                raise ValueError(f"{name} cannot precede transfer")
+                raise ValueError(f"{name} ({value}) cannot precede transfer ({self.et_date})")
         if self.pregnancy_loss_date and self.pregnancy_loss is not True:
             raise ValueError("A loss date requires pregnancy_loss=true")
         return self

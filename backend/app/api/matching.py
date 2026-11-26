@@ -20,6 +20,7 @@ router = APIRouter()
 
 class Availability(BaseModel):
     available: bool
+    demonstration: bool = False  # ranked by the demonstration's model, not the served one (DEC-157)
     reason: str
     roc_auc: Optional[float] = None
     shortlist: int = matching.SHORTLIST
@@ -100,7 +101,7 @@ def _out(db: Session, row: MatchRecommendation) -> RecommendationOut:
 @router.get("/status", response_model=Availability)
 def matching_status(db: Session = Depends(get_db), current_user: User = Depends(require_role(*MATCH_ROLES))) -> Availability:
     """Whether recipients may be ranked, and why not (FR11.12); the farms and breeds to filter by."""
-    return Availability(**matching.availability(), **matching.filters_offered(db, current_user.organization_id))
+    return Availability(**matching.ranking()[1], **matching.filters_offered(db, current_user.organization_id))
 
 
 @router.get("/embryos", response_model=list[EmbryoChoice])

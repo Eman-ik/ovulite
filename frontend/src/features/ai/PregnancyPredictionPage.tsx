@@ -865,7 +865,7 @@ export default function PredictionPage() {
                   <SelectField value={form.embryoStage} onValueChange={setField("embryoStage")} placeholder="Select stage" options={["4", "5", "6", "7", "8"]} />
                 </Field>
                 <Field label="Embryo Grade">
-                  <SelectField value={form.embryoGrade} onValueChange={setField("embryoGrade")} placeholder="Select grade" options={["1", "2", "3", "4"]} />
+                  <SelectField value={form.embryoGrade} onValueChange={setField("embryoGrade")} placeholder="Select grade" options={["1", "2", "3"]} />
                 </Field>
                 <Field label="Embryo Day / Days OPU to ET">
                   <TextInput type="number" min="0" value={form.embryoDay} onChange={setField("embryoDay")} placeholder="7" />

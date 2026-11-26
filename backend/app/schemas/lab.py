@@ -73,7 +73,7 @@ class EmbryoObservationBase(BaseModel):
     observation_date: date
     day_number: int = Field(ge=0, le=12)
     stage: Optional[int] = Field(default=None, ge=1, le=9)
-    grade: Optional[int] = Field(default=None, ge=1, le=4)
+    grade: Optional[int] = Field(default=None, ge=1, le=3)
     morphology: Optional[str] = None
     is_arrested: Optional[bool] = None
     cell_count: Optional[int] = Field(default=None, ge=0, le=500)
@@ -91,7 +91,7 @@ class EmbryoObservationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     observation_date: Optional[date] = None
     stage: Optional[int] = Field(default=None, ge=1, le=9)
-    grade: Optional[int] = Field(default=None, ge=1, le=4)
+    grade: Optional[int] = Field(default=None, ge=1, le=3)
     morphology: Optional[str] = None
     is_arrested: Optional[bool] = None
     cell_count: Optional[int] = Field(default=None, ge=0, le=500)

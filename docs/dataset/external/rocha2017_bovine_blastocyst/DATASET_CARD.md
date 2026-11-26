@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Current. What this image set is, how to get it, and what a grader built on it can honestly do. |
 | **Updated** | 20 November 2026 |
-| **State of the grader** | **Option A is installed (18 November 2026, DEC-107 step 14): the grader answers poor (grade 3) or usable (grades 1 and 2), not one of three grades. Whether grades 1 and 2 are both usable is still for the vet team to confirm ([OI-19](../../../SRS.md#appendix-g-open-issues)).** |
+| **State of the grader** | **Option A is installed (18 November 2026, DEC-107 step 14): the grader answers poor (grade 3) or usable (grades 1 and 2), not one of three grades. The owner answered on 25 November that grades 1 and 2 are both usable (DEC-156); the vet team's answer stands over it ([OI-19](../../../SRS.md#appendix-g-open-issues)).** |
 
 ## What this is
 
@@ -199,7 +199,7 @@ images (Phase G).
 No model choice reaches the owner's target on this set: the 5 November evaluation tried measurements, three kinds of pretrained image features, blends and a network like the study's, and the limit was the 407 training images and their labels, not the method. A final grader for Ovulite is option B (PLAN §3, Phase G). In order:
 
 1. **Images:** the lab's own blastocysts (mostly Holstein Friesian, *Bos taurus*), under its own microscope at one magnification and light, each linked to its embryo record and so, later, to its transfer.
-2. **Labels:** the IETS stage and grade by two or three embryologists, each blind to the others; their agreement (kappa) is measured, because a model is judged against it. Grade 4 and stages other than blastocyst are included, so that "outside what the model can assess" (FR6.16) can be learned, not only declared.
+2. **Labels:** the IETS stage and grade by two or three embryologists, each blind to the others; their agreement (kappa) is measured, because a model is judged against it. Degenerated embryos and stages other than blastocyst are included, so that "outside what the model can assess" (FR6.16) can be learned, not only declared.
 3. **A locked test set** (about one image in five) chosen before any model is tried, and read once.
 4. **The models to compare**, each by cross-validation on the rest:
    - the installed SVM on the 36 measurements, as the baseline, for poor against usable and for three grades;

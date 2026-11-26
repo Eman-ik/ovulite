@@ -49,7 +49,7 @@ def same_image_elsewhere(db: Session, organization_id: int, embryo_id: Optional[
 
 def grades_apart(answer: Optional[str], grade: Optional[int]) -> Optional[tuple[int, int]]:
     """How many grades lie between the answer and the embryologist's grade, as the least and the most; None when the two
-    cannot be compared (no answer, no grade, or the degenerate grade 4)."""
+    cannot be compared (no answer or no grade)."""
     spans = {"usable": (1, 2), "poor": (3, 3)}
     if answer not in spans or grade not in ANSWER_OF_GRADE:
         return None
@@ -112,8 +112,8 @@ def agreement(db: Session, organization_id: int) -> dict:
             "months": [{"month": m, **figures(months[m])} for m in sorted(months)],
             "left_out": len(rows) - sum(len(v) for v in months.values()),
             "note": "Each embryo once per month and model (its latest answer), compared with the embryologist's grade as now "
-                    "recorded: poor is grade 3, usable grade 1 or 2. An answer with no grade to compare, a repeat, or a "
-                    "degenerate grade 4 is left out. Agreement is not accuracy: either may be wrong."}
+                    "recorded: poor is grade 3, usable grade 1 or 2. An answer with no grade to compare, or a repeat, is "
+                    "left out. Agreement is not accuracy: either may be wrong."}
 
 
 def disagreements(db: Session, organization_id: int) -> list[dict]:

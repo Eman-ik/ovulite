@@ -474,7 +474,7 @@ export default function LaboratoryPage() {
                                     <input
                                       type="number"
                                       min={1}
-                                      max={4}
+                                      max={3}
                                       aria-label="Grade seen"
                                       data-obs="grade"
                                       value={obs.grade}

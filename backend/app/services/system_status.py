@@ -65,8 +65,12 @@ def _literature() -> dict:
 
 
 def _estimate() -> dict:
+    from app.services import demonstration
     from app.services.model_verdict import verdict
 
+    shown = demonstration.model()
+    if shown is not None:
+        return {"state": "working", "detail": f"{shown.version}; a demonstration's, trained on sample data (DEC-157)"}
     try:
         from ml.predict import get_predictor
 

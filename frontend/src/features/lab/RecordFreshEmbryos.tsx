@@ -83,7 +83,7 @@ export function RecordFreshEmbryos({ batch, onSaved }: { batch: IVFBatch; onSave
               <tr className="text-left text-xs text-[#3F4758]">
                 <th className="py-1 pr-2 font-medium">#</th>
                 <th className="py-1 pr-2 font-medium">IETS stage *</th>
-                <th className="py-1 pr-2 font-medium">IETS grade *</th>
+                <th className="py-1 pr-2 font-medium">Grade *</th>
                 <th className="py-1 pr-2 font-medium">Status</th>
                 <th className="py-1 pr-2 font-medium">Why discarded / notes</th>
                 <th />
@@ -106,13 +106,12 @@ export function RecordFreshEmbryos({ batch, onSaved }: { batch: IVFBatch; onSave
                       <option value="1">1 excellent or good</option>
                       <option value="2">2 fair</option>
                       <option value="3">3 poor</option>
-                      <option value="4">4 degenerate</option>
                     </select>
                   </td>
                   <td className="py-1 pr-2">
                     <select aria-label={`Embryo ${i + 1} status`} data-field="status" className={control} value={r.status} onChange={(e) => set(i, { status: e.target.value as Row["status"] })}>
                       <option value="In Culture">In culture</option>
-                      <option value="Transferable" disabled={r.grade === "4"}>Transferable</option>
+                      <option value="Transferable">Transferable</option>
                       <option value="Discarded">Discarded</option>
                     </select>
                   </td>

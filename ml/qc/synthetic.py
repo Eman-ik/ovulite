@@ -59,7 +59,7 @@ def inject_synthetic_anomalies(df: pd.DataFrame, seed: int = SEED) -> tuple[pd.D
     after = first + pd.DateOffset(months=ordinary // 4 + 1)
     faults = [("low_pregnancy_rate", empty, {"pregnant": 0.0}, f"none of {empty} transfers pregnant"),
               ("cl_measurement_drift", 15, {"cl": cl + 4 * cl_sd}, "every CL measured far larger than the records'"),
-              ("grade_anomaly", 15, {"grade": 4.0}, "every embryo grade 4"),
+              ("grade_anomaly", 15, {"grade": 3.0}, "every embryo grade 3"),
               ("mixed_anomaly", 30, {"pregnant": 0.0, "cl": cl + 2.5 * cl_sd, "grade": 3.0},
                "no pregnancy, large CLs and grade 3 embryos")]
     for i, (kind, n, wrong, what) in enumerate(faults):

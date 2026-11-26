@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.22 |
+| **Version** | 2.23 |
 | **Date** | 25 November 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -42,6 +42,7 @@
 | **2.20** | **25 November 2026** | A visitor needs no account (DEC-150): the public page takes a question, answered by WhatsApp or email (FR1.25, UC-26, UI-13, CI-9); sign-up and a viewer's sign-in are closed unless the deployment opens them (FR1.12, FR1.18, FR7.31, §2.3.2). |
 | **2.21** | **25 November 2026** | Every written field keeps a limit and a value the database cannot hold is refused in words (SEC-14, FR4.28; DEC-151). |
 | **2.22** | **25 November 2026** | Appendix F: the matching shortlist and the evaluation a match uses (FR11.8, DEC-152); the password-reset link is used where an email service is configured (FR1.10, DEC-153). |
+| **2.23** | **25 November 2026** | Embryo quality is graded 1 to 3; a degenerated embryo is Discarded with no grade (FR3.4, FR6.16, DR-3, DEC-155). The grader answers what its model was tested for: poor or usable (FR6.3, OI-19, DEC-156). A server may show a demonstration of ranking, labelled (FR11.12, DEC-157). The reference workload (PER-8, DEC-158). |
 
 ---
 
@@ -158,7 +159,7 @@ from the project idea v2.0.
 | Farm | A site where recipients live and transfers or inseminations happen. Each farm belongs to a client where known |
 | Fresh / Frozen | Embryo transferred directly from culture, or cryopreserved and thawed |
 | Grad-CAM | A heatmap showing which image regions influenced an image model's output |
-| IETS | International Embryo Technology Society; defines embryo stage codes (1–9) and grade codes (1–4) |
+| IETS | International Embryo Technology Society; defines embryo stage codes (1–9) and quality grades; the programme grades 1 (good), 2 (fair) and 3 (poor) |
 | Insemination | Artificial insemination: placing a bull's semen in a cow's uterus |
 | IPW / AIPW | Inverse probability weighting / augmented (doubly robust) IPW: methods that adjust a comparison for differences between the groups compared |
 | IVF / IVM | In-vitro fertilization / in-vitro maturation |
@@ -564,7 +565,7 @@ UC-06 to UC-09, UC-30. Default priority M.
 | FR3.1 | M | The system shall record OPU sessions: date, farm, technician, the donor or donors, follicles aspirated, oocytes recovered, usable oocytes, oocyte quality grades and notes. | BR3.1: a session references existing donors. Usable ≤ recovered, and the sum of graded oocytes ≤ recovered. | SDS FR3.1, 3.4.5; SP 1 |
 | FR3.2 | M | The system shall record IVM batches linked to their OPU session: date, medium and lot, duration and culture conditions, oocytes in and oocytes matured. | BR3.2: the source session must exist. Matured ≤ oocytes in. | SDS FR3.2, 3.4.5 |
 | FR3.3 | M | The system shall record IVF batches linked to their IVM batch and sire: date, semen type and sorted sex, semen batch, oocytes used, cleaved and blastocysts. | BR3.3: cleaved ≤ used and blastocysts ≤ cleaved. Semen type follows DR-7. | SDS FR3.3, 3.4.5; AM D-05 |
-| FR3.4 | M | The system shall create embryo records linked to their IVF batch, and through it to the donor and sire: IETS stage (1–9), IETS grade (1–4), fresh or frozen, and status. | BR3.4: an embryo's donor and sire agree with its lineage. An embryo from a pooled session has **mixed lineage** and no single donor. | SDS FR3.4, 3.4.5; AM B2-02 |
+| FR3.4 | M | The system shall create embryo records linked to their IVF batch, and through it to the donor and sire: IETS stage (1–9), quality grade (1 good, 2 fair, 3 poor), fresh or frozen, and status. | BR3.4: an embryo's donor and sire agree with its lineage. An embryo from a pooled session has **mixed lineage** and no single donor. A degenerated embryo has no grade: it is Discarded with that reason. | SDS FR3.4, 3.4.5; AM B2-02 |
 | FR3.5 | M | The system shall show each laboratory record's stage, status and the chain it belongs to. | BR3.5: stages cannot be skipped. An IVM batch needs an OPU session, an IVF batch an IVM batch, an embryo an IVF batch; an out-of-order request is rejected with a validation error. | SDS FR3.5, 3.4.6, UT-3, FT-3 #5 |
 | FR3.6 | M | The system shall let authorized users review historical laboratory activity. | BR3.6: historical records keep the links needed for traceability. | SDS FR3.6 |
 | FR3.7 | M | Embryos shall follow the lifecycle in §3.12.3: Available, Reserved, Frozen, Thawed, Transferred, Discarded (and, optionally, Released). A discard records a reason. | Transferred, Discarded and Released are final. A Transferred embryo cannot be selected again. | SDS 3.4.5, STD-6, UT-4; AM B3-05 |
@@ -692,7 +693,7 @@ priority M.
 |---|---|---|---|---|
 | FR6.1 | M | The system shall let authorized users submit an embryo microscopy image (JPEG or PNG, at most 10 MB) by drag-and-drop or file selection, and show a preview. | BR6.1: other types or sizes are refused before processing. | SDS FR6.1; SRS FR-6.1 |
 | FR6.2 | M | The system shall validate and preprocess the image for the model. | BR6.2: unreadable or invalid images are rejected with a reason. | SDS FR6.2 |
-| FR6.3 | M | The system shall produce a grade with the configured trained model, on the IETS scale 1 (excellent/good), 2 (fair) or 3 (poor), with the probability of each grade. | BR6.3: results are restricted to the grades the model supports (FR6.16). | SDS FR6.3; SRS M3 FE-4 |
+| FR6.3 | M | The system shall answer, with the configured trained model, the question that model was tested for, with the probability of each answer: poor (grade 3) or usable (grades 1 and 2), or one of the grades 1 to 3 where the installed model was tested on three grades. | BR6.3: results are restricted to the grades the model supports (FR6.16). | SDS FR6.3; SRS M3 FE-4; DEC-156 |
 | FR6.4 | M | The system shall present the result for specialist review: grade, class probabilities and confidence. When the highest probability is below a configurable threshold (default 0.45), it shall show a low-confidence warning. | BR6.4: AI grades are labelled as decision support. | SDS FR6.4, AD-2 |
 | FR6.5 | M | The system shall save a grading result to the selected embryo's record. | BR6.5: the result references a valid embryo. | SDS FR6.5 |
 | FR6.6 | S | The system should accept optional metadata with the image: embryo day (6–8), stage, manual grade, donor breed and culture medium. | | SRS FR-6.2 |
@@ -705,7 +706,7 @@ priority M.
 | FR6.13 | — | *Removed in v2.0 (similar-embryo search). See Appendix D.* | | AM C-07 |
 | FR6.14 | M | When an image shows no embryo, or more than one, the system shall refuse to grade it, saying why. | | AM B7-07 |
 | FR6.15 | S | A blurred, too-dark or wrongly magnified image shall be refused, or given a low-confidence result, with the reason. | | AM B7-08 |
-| FR6.16 | M | For an embryo outside what the model was trained on (a stage other than blastocyst, or a degenerate grade-4 embryo), the system shall say "outside what the model can assess" instead of a grade 1–3. | A dead embryo never comes back as "Grade 3". | AM B7-09 |
+| FR6.16 | M | For an embryo outside what the model was trained on (a stage other than blastocyst, or a degenerated embryo, which is discarded), the system shall say "outside what the model can assess" instead of a grade 1–3. | A dead embryo never comes back as "Grade 3". | AM B7-09 |
 | FR6.17 | S | The system shall warn when the same image file is uploaded for a different embryo. | | AM B7-10 |
 | FR6.18 | S | When the AI grade and the embryologist's differ by 2 grades, the embryo shall be flagged for review. The agreement rate shall be tracked over time. | | AM B7-11 |
 | FR6.19 | M | When no trained grading model is installed, the grading screen shall say so instead of showing an error. | | AU; AM B9-02 |
@@ -857,7 +858,7 @@ Default priority S, and offered only when FR11.12 is met.
 | FR11.9 | S | Each pair shall be checked for out-of-distribution inputs; a warning shows when the top-ranked pair is out of distribution. | | SDS AD-4 |
 | FR11.10 | S | Confirming a match shall not create a transfer; the transfer is recorded through FR4.3. | | SDS SD-5 |
 | FR11.11 | S | The system shall store the recommendations and the user's final choice, including a choice that differs from the recommendation. | Overrides are kept as learning data. | SDS SD-5; AP |
-| FR11.12 | S | Matching shall be offered only when the serving pregnancy model's holdout performance clearly beats chance (AIG-8). Otherwise the screen shall say matching is unavailable and why. | | ID §13; AIG-8 |
+| FR11.12 | S | Matching shall be offered only when the serving pregnancy model's holdout performance clearly beats chance (AIG-8). Otherwise the screen shall say matching is unavailable and why. A demonstration server may estimate and rank with a model trained on generated and real records, when the server names it and every estimate and ranking says so with its scores. | | ID §13; AIG-8 |
 | FR11.13 | M | Matching shall use only approved backend services. No function in Ovulite shall run free-form database queries on a user's behalf. | | AM C-04; SDS SI-7 |
 
 ### 3.12 State models
@@ -981,7 +982,7 @@ Approved → Serving → Retired; a Retired version can be restored to Serving (
 | PER-5 | S | Dashboard figures shall be aggregated on the server, or cached, so unchanged history is not reprocessed on every request and the browser never downloads every transfer to compute a figure. | SDS PER-5; AU F-09 |
 | PER-6 | M | Operations that take 1 s or more (AI inference, literature retrieval, report generation, import) shall show progress. | SDS PER-6 |
 | PER-7 | — | *Merged into PER-2 in v2.0.* | AM C-10 |
-| PER-8 | S | **Reference workload** (proposed, to confirm): one organization; up to 30 staff signed in at once and 100 viewers; the public page at up to 60 requests per minute; per year up to 2,000 transfers, 500 inseminations, 500 OPU sessions and 5,000 images. The PER requirements are measured at this load. | AM B9-04 (modified for one organization) |
+| PER-8 | S | **Reference workload** (the owner, 25 November 2026): one organization; up to 15 staff signed in at once and 100 visitors; the public page at up to 60 requests per minute; per year up to 2,000 transfers, 500 inseminations, 500 OPU sessions and 5,000 images. The PER requirements are measured at this load or more. | AM B9-04 (modified for one organization) |
 | PER-9 | S | The public and viewer results pages shall load within 3 s, served from a precomputed summary refreshed at least daily (FR7.30). | ID C9 |
 
 ### 4.2 Reliability
@@ -1127,7 +1128,7 @@ summarizes it and lists the changes this edition requires.
 |---|---|---|
 | DR-1 | CL diameter: 0–50 mm, stored to 0.01 mm. A value outside the typical 10–30 mm is accepted but flagged as unusual. | CD; SDS 3.4.5; SP 3 |
 | DR-2 | BCS: 1–5. Missing means not recorded, never zero. | CD; SDS 3.4.5 |
-| DR-3 | Embryo records: IETS stage 1–9 and grade 1–4. On a transfer record, the embryo stage is 4–8. | SDS 3.4.5; CD |
+| DR-3 | Embryo records: IETS stage 1–9 and quality grade 1–3 (a degenerated embryo has none). On a transfer record, the embryo stage is 4–8. | SDS 3.4.5; CD |
 | DR-4 | Laboratory counts: whole numbers, zero allowed, never negative, and never more than the count they derive from. | SDS 3.4.5; AM B2-01 |
 | DR-5 | Dates: ISO 8601, not in the future, not before 2000. Pregnancy checks follow the transfer or insemination and each other; OPU, IVF, freezing and estrus precede the transfer; IVF follows OPU; freezing follows IVF; thaw follows freezing and precedes the transfer; loss and calving do not precede the transfer. The estrus-to-transfer interval agrees with the dates when both are given. | CD; AM B3-14, B2-04 |
 | DR-6 | A resolved pregnancy outcome requires its check date. A recorded loss date requires the loss flag. Previous ET pregnancies plus failures cannot exceed the previous ET count. | CD |
@@ -1791,6 +1792,7 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | Drift thresholds | Brier score +0.05; ROC-AUC −0.05; input-shift test at the 5% level (*proposed*) | FR5.15 | A release |
 | New outcomes before another retrain request | 20 | FR5.15 | A release |
 | Prediction model served | The registry's serving version (FR5.23); a deployment setting pins another | FR5.3 | A deployment setting |
+| Demonstration model | None (the demo stack names one, DEC-157) | FR5.3, FR11.12 | A deployment setting |
 | Grading low-confidence threshold | 0.45 (the installed two-answer grader uses 0.60 from its own test, DEC-112) | FR6.4 | A deployment setting |
 | Synchrony margin | 1 day | FR4.16 | A release |
 | Expected PC1 window | 25 to 60 days after transfer | FR4.22 | A release |
@@ -1842,7 +1844,7 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | OI-16 | Export formats beyond CSV and PDF | CSV and PDF only | Owner | FR10.2 |
 | OI-17 | Capacity figures and backup targets | The proposed values in PER-8 and REL-13 | Owner | PER-8, REL-13 |
 | OI-18 | Six clients may be the same as another client | Kept separate and flagged | Vet team with administrator | FR2.51 |
-| OI-19 | What a grading model must answer and reach before it is installed. The owner's target is 75 to 80%. On the 482 published images the best model reached about 60 to 64% on three grades (63.9% on 72 locked images, range 52.4 to 74.0%), and 77 to 83% on poor against usable, if the vet team confirms that grades 1 and 2 both count as usable. See the [dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) | No model is installed; on hold until the owner gives details (DEC-78) | Owner with vet team | FR6.3, FR6.19 |
+| OI-19 | What a grading model must answer and reach before it is installed. The owner's target is 75 to 80%. On the 482 published images the best model reached about 60 to 64% on three grades (63.9% on 72 locked images, range 52.4 to 74.0%), and 77 to 83% on poor against usable, if the vet team confirms that grades 1 and 2 both count as usable. See the [dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) | The owner, 25 November 2026: grades 1 and 2 are both usable, so the grader answers poor or usable (DEC-112, DEC-156). The vet team's answer, when given, stands over it | Owner with vet team | FR6.3, FR6.19 |
 | OI-20 | Whether and when the lab photographs embryos. Only an AI grade needs a photo; records, pregnancy estimates and the embryo description (FR6.20) work without one | Optional; a photo is taken where the lab can | Owner with the lab | FR6.1, FR6.20, HI-3 |
 | OI-21 | How long a recipient recorded pregnant, with no calving or loss recorded, stays unavailable. In the imported records (12 November 2026) the latest transfer of 206 recipients is recorded Pregnant with no calving or loss, and one calving is recorded in all; without a limit all 206 would be refused for good. With 300 days, 111 are refused and 95 are accepted with a notice | 300 days after the transfer, then a notice (DEC-87) | Vet team | FR4.15 |
 | OI-22 | 30 imported transfers (ET 267 to 303) record a frozen embryo transferred 9 days after its OPU, too soon to have been frozen and thawed (FR3.14): fresh embryos recorded as frozen, or a wrong OPU or transfer date? And are the proposed FR3.14 thresholds right for this laboratory (a look's day counted from the IVF date as day 0; frozen at least 10 days after OPU; IVM 18 to 30 hours)? | Flagged, kept as recorded | Vet team and the laboratory | FR3.14, DEC-119 |

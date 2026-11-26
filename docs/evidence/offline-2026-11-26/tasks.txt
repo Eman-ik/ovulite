@@ -1,0 +1,26 @@
+# A copy of the demo on a Docker network with no way out (internal: true), 26 November 2026, 00:44.
+# check.py ran inside its backend; override.yml is the network. The first line proves there was no internet.
+1
+=====
+INTERNET: none (checked: two addresses and a name)
+WORKS  Sign in: 200
+WORKS  Dashboard opens
+WORKS  New OPU session saved: #661
+WORKS  The list counts it: 660 before, 661 after
+WORKS  Dashboard figures after it
+WORKS  Home and pipeline
+WORKS  The donor's page shows it: 1 session
+WORKS  Artificial insemination saved: 201
+WORKS  Embryo transfer saved: ET 8135897
+WORKS  Pregnancy estimate (AI): 9.5%
+WORKS  Embryo grading (AI): usable
+WORKS  Quality control (AI): 200
+WORKS  Analytics: 200
+WORKS  Worklist: 200
+WORKS  Client orders: 200
+WORKS  Audit trail: 200
+WORKS  Public results: 200
+WORKS  Review flags: 200
+WORKS  Frozen bank: 200
+WORKS  Report as PDF: 412175 bytes
+WORKS  Literature (AI, Qwen): 80 s, 5 passages; 'The retrieved evidence is insufficient to answer this question.'; model: generative_rag

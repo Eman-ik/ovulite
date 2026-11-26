@@ -45,7 +45,7 @@ Unzip into `data/extracted/`. The archive holds no path outside its folder (chec
 - **Human, not cattle.** Human and bovine blastocysts differ in size, colour and the look of the inner cell mass, and
   the images were taken differently: these fill the frame at high magnification, while the Rocha bovine images show a
   smaller embryo on a brown background (the two contact sheets in `data/contact/`).
-- **Another grading scheme.** Gardner (expansion, ICM, TE) is not the IETS grade 1 to 4 the programme records.
+- **Another grading scheme.** Gardner (expansion, ICM, TE) is not the quality grade 1 to 3 the programme records.
 - **Clinical data of patients.** The records are anonymised by the publishers but hold patients' ages and hormone
   levels: the files stay in the git-ignored `data/` folder and are not copied into the application
   ([DATA_PROTECTION.md](../../../DATA_PROTECTION.md)).

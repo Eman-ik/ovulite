@@ -19,7 +19,7 @@ class PredictionInput(BaseModel):
     # Numeric features
     cl_measure_mm: float = Field(..., ge=0, le=50, allow_inf_nan=False, description="CL diameter in mm")
     embryo_stage: int = Field(..., ge=1, le=9, description="IETS embryo stage")
-    embryo_grade: Optional[int] = Field(None, ge=1, le=4, description="IETS embryo grade")
+    embryo_grade: Optional[int] = Field(None, ge=1, le=3, description="Embryo quality grade, 1 to 3")
     heat_day: Optional[HeatDay] = Field(None, description="Days since heat")
     donor_bw_epd: Optional[float] = Field(None, ge=-50, le=50, allow_inf_nan=False, description="Donor birth weight EPD")
     sire_bw_epd: Optional[float] = Field(None, ge=-50, le=50, allow_inf_nan=False, description="Sire birth weight EPD")

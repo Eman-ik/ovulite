@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is built: the target architecture, and for each part what the code does today. |
-| **Version** | 1.48, 25 November 2026 |
+| **Version** | 1.49, 25 November 2026 |
 | **Based on** | The system design chapter of the 60% report (Chapter 3, §3.1 to §3.6) as the starting point, which the owner chose; everything decided since in [idea.md](idea.md), [SRS.md](SRS.md), [DECISIONS.md](DECISIONS.md) and [PLAN.md](PLAN.md), which the report does not have (§12); the code on `integration/ovulite-complete`; [STATUS.md](STATUS.md) for what is built. The report itself is in `archive/` and not in git (DEC-75). |
 | **Not covered** | The frontend. It is being redesigned per role: [FRONTEND_SPEC.md](FRONTEND_SPEC.md). |
 | **Changes** | Updated at PLAN step 3.2, when the schema changes, and whenever a part of the system changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
@@ -152,8 +152,8 @@ Since 18 November (DEC-107 step 12) each staff role opens on its own home, compu
 
 ## 6. Data model
 
-The report shows 20 tables (§3.4). The code has **66**, created by 58 migrations; Alembic's head is
-`058_evaluation_bcs`. Every table except `account_links`, `revoked_tokens`, `configuration_snapshots`, `submission_keys`,
+The report shows 20 tables (§3.4). The code has **66**, created by 59 migrations; Alembic's head is
+`059_grade_1_to_3`. Every table except `account_links`, `revoked_tokens`, `configuration_snapshots`, `submission_keys`,
 `public_page_visits` and `model_versions` carries
 `organization_id` (§8). The diagram was drawn at 037: `animal_status_changes` (038), `client_reports` (040),
 `configuration_snapshots` (041), `submission_keys` (044), `previous_tags` and `controlled_list_items` (045) `reported_figures` (046), `insemination_calvings` (047), `bank_stock_counts` (050), `public_page_visits` (052), `qc_runs` (053), `model_versions` and `retrain_requests` (054), `public_inquiries` (055), `match_recommendations` (056), `account_links` (057) came later.

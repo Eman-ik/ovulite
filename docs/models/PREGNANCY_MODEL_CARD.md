@@ -89,6 +89,23 @@ every kind is at chance (0.44 to 0.54). No kind is better than the served one wh
 training does not help; what would is better records: the embryo's grade (930 of the 931 are grade 1), progesterone, the recipient's
 history and the second checks.
 
+## A further attempt, 26 November 2026 (nothing installed)
+
+Asked for by the owner: a better model from the real records now. The rules were fixed before any result was seen: only what is known before the
+transfer (past rates count only results already known by then); the inputs and the model chosen on December 2025; one test on March to May 2026.
+
+| | |
+|---|---|
+| Transfers with a result | 919 (263 pregnant) |
+| Inputs | 63: the served ones, and for the first time the treatment sheet (freezing method, blastocyst kind, ovary, CL check, days from synchronization), culture medium, semen, the cow's own past, and past rates by farm, protocol, donor, sire, medium |
+| Compared | 6 sets of inputs by 5 models (two logistic regressions, random forest, extra trees, boosting) = 30 |
+| Chosen on December 2025 (165) | Boosting on the served inputs, the treatment sheet and the embryo: AUC 0.534 |
+| **Test, March to May 2026 (431), once** | **AUC 0.499**; inside months 0.520; shuffled labels 0.442 to 0.565 |
+| The best of the 30 on that test, seen afterwards | 0.537 (inside the shuffled range) |
+
+Those months had been tested on before (the nineteen kinds above), so even 0.537 would be flattered. More inputs and other models do not help: what
+decides a pregnancy is not in the records. Script: `docs/evidence/pregnancy-2026-11-26/attempt.py`.
+
 ## Known problems
 
 | Problem | PLAN |

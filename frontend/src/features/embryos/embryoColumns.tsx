@@ -4,7 +4,7 @@ import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import type { Embryo } from "@/lib/types";
 
-/** Individually recorded embryos. Stage and grade are the codes as recorded (IETS stage 1–9, grade 1–4). */
+/** Individually recorded embryos. Stage and grade are the codes as recorded (IETS stage 1–9, quality grade 1–3). */
 export const embryoColumns = (
   names: { donorTag?: (id: number) => string | undefined; sireName?: (id: number) => string | undefined } = {},
   hide: string[] = []

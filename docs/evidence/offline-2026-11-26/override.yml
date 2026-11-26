@@ -1,0 +1,20 @@
+# A scratch copy of the demo on a network with no way out (internal): no port, its own volumes, the literature model read only.
+networks:
+  default:
+    internal: true
+services:
+  db:
+    ports: !reset []
+  backend:
+    image: ovulite-demo-backend:latest
+    build: !reset null
+    ports: !reset []
+    volumes:
+      - ./.work/offline:/offline:ro
+  literature-model:
+    volumes: !override
+      - demo_literature_models:/root/.ollama
+volumes:
+  demo_literature_models:
+    external: true
+    name: ovulite-demo_demo_literature_models

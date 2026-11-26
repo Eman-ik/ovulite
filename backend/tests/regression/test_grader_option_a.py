@@ -120,13 +120,13 @@ def test_aig_2_each_answer_carries_its_models_own_figures(installed, client, aut
 
 def test_fr6_5_fr6_8_an_answer_is_recorded_beside_the_embryologists_grade(installed, client, auth_headers, db_session,
                                                                          admin_org_id, monkeypatch):
-    embryos = {grade: Embryo(organization_id=admin_org_id, grade=grade, stage=7) for grade in (1, 3, 4)}
+    embryos = {grade: Embryo(organization_id=admin_org_id, grade=grade, stage=7, status="Discarded" if grade is None else "In Culture") for grade in (1, 3, None)}
     db_session.add_all(embryos.values())
     db_session.flush()
     monkeypatch.setattr(option_a, "extract_features_from_bytes", _measured(3.0))  # poor
     for grade, embryo in embryos.items():
         saved = client.post(f"/grade/embryo/{embryo.embryo_id}", headers=auth_headers, files=_jpeg())
-        if grade == 4:  # degenerate: outside what the grader can assess, nothing kept (FR6.16, test_grader_scope.py)
+        if grade is None:  # degenerated: outside what the grader can assess, nothing kept (FR6.16, test_grader_scope.py)
             assert saved.status_code == 422 and saved.json()["detail"]["code"] == "outside_model"
             assert client.get(f"/grade/embryo/{embryo.embryo_id}/assessments",
                               headers=auth_headers).json()["ai_assessments"] == []
@@ -137,7 +137,7 @@ def test_fr6_5_fr6_8_an_answer_is_recorded_beside_the_embryologists_grade(instal
         assert compared["latest_ai_answer"] == "poor" and compared["manual_grade"] == grade
         assert compared["agrees"] is {1: False, 3: True}[grade]
     db_session.expire_all()
-    assert [db_session.get(Embryo, e.embryo_id).grade for e in embryos.values()] == [1, 3, 4]  # never written
+    assert [db_session.get(Embryo, e.embryo_id).grade for e in embryos.values()] == [1, 3, None]  # never written
 
 
 @pytest.mark.parametrize("grade, answer", [(2, "poor"), (None, None), (None, "excellent")])

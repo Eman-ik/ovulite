@@ -155,14 +155,14 @@ async def grade_embryo(
                                                     "assess is refused before the image is measured (FR6.16)"),
     embryo_day: int | None = Form(None, ge=6, le=8, description="Day of culture, 6 to 8 (FR6.6)"),
     stage: int | None = Form(None, ge=1, le=9, description="IETS stage (FR6.6)"),
-    manual_grade: int | None = Form(None, ge=1, le=4, description="The embryologist's own grade (FR6.6)"),
+    manual_grade: int | None = Form(None, ge=1, le=3, description="The embryologist's own grade (FR6.6)"),
     donor_breed: str | None = Form(None, max_length=80, description="Donor breed (FR6.6)"),
     culture_medium: str | None = Form(None, max_length=120, description="Culture medium, from its list (FR6.6)"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),  # grading is lab work (DEC-82)
 ):
     """Poor or usable for an uploaded blastocyst image (option A, DEC-107 step 14), with the installed model's own
-    test figures. Decision support: it never writes the embryo's grade. Named, an embryo recorded as degenerate or
+    test figures. Decision support: it never writes the embryo's grade. Named, an embryo recorded as discarded or
     not a blastocyst gets 422 ``outside_model`` instead of an answer (FR6.16). A blurred, dark or wrongly magnified image
     is refused or its answer is low confidence, with the reason (FR6.15)."""
     metadata = {"embryo_day": embryo_day, "stage": stage, "manual_grade": manual_grade,
@@ -172,7 +172,7 @@ async def grade_embryo(
     embryo = _embryo_of(db, current_user, embryo_id) if embryo_id is not None else None
     if embryo is not None:
         refuse_if_outside(embryo)
-    refuse_if_stated_outside(stage, manual_grade)
+    refuse_if_stated_outside(stage)
     graded = _grade(db, current_user, await image.read(), embryo, metadata)
     db.commit()
     kept, result, classifier = graded["assessment"], graded["result"], graded["classifier"]
@@ -457,7 +457,7 @@ async def embryo_grade_comparison(
     latest = assessments[0] if assessments else None
     agrees = None
     if latest is not None and latest.answer is not None:
-        # Poor is grade 3, usable grade 1 or 2; a degenerate grade 4 or no grade is no comparison.
+        # Poor is grade 3, usable grade 1 or 2; no grade is no comparison.
         manual = {1: "usable", 2: "usable", 3: "poor"}.get(embryo.grade)
         agrees = None if manual is None else manual == latest.answer
     elif latest is not None and latest.predicted_grade is not None and embryo.grade is not None:

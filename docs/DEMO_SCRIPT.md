@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.10, 25 November 2026 |
+| **Version** | 1.11, 26 November 2026 |
 | **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0 (Phases 4a to 7d, DEC-133, DEC-135, DEC-137 and DEC-142; release 0.7.0 before 22 November). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -29,7 +29,7 @@
    others (a visitor has no login, DEC-150). Type them; never show the file on the projector.
 7. **On the laptop:** the projector at 1280 × 720 or more (every page was checked at that size); Internet Download
    Manager may stay installed (the report button does not depend on it); open `http://localhost:5174`, not
-   127.0.0.1.
+   127.0.0.1. The demo needs no internet (DEC-159): Wi-Fi may be off. Then the WhatsApp link and email do not work; do not show them.
 
 ## 2. Order and timing
 
@@ -84,7 +84,7 @@ Open `http://localhost:5174`, then **Our results**.
 1. **Today in the lab:** sessions, batches in culture, embryos to grade, freeze or send to transfer.
 2. **OPU sessions:** a pooled session lists each donor, and its embryos have mixed lineage.
 3. **IVF laboratory › IVF batches**, open a recent batch: **Record fresh embryos** names the donor, sire and OPU date
-   the embryos will take. Enter two rows; choose grade 4 for one and show that Transferable is greyed out (DEC-113,
+   the embryos will take. Enter two rows; choose *Not graded* and Discarded for one (a degenerated embryo, DEC-155,
    proposed); mark it Discarded with a reason; double-click **Record 2 embryos**: they are recorded once. A second
    request, sent while the first is saving or after a timeout, gets the first one's answer and saves nothing
    (REL-9). Open one: it carries the batch's lineage.
@@ -98,7 +98,7 @@ Open `http://localhost:5174`, then **Our results**.
 6. **IVF batches › New:** the semen type, then **Sorted to**: Female or Male for sexed semen, Not sorted for
    conventional; the batch's page names it.
 - Do not say: that the grader grades embryos 1 to 3, or that it was tested on Ovulite's own images. Whether grades 1
-  and 2 are both "usable" is still the vet team's question (OI-19).
+  and 2 are both "usable" is the owner's answer (DEC-156); the vet team has not been asked.
 
 ## 7. The veterinarian (`demo_vet`)
 

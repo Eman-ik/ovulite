@@ -780,7 +780,7 @@ def set_oocyte_grades(
 class FreshEmbryo(BaseModel):
     model_config = ConfigDict(extra="forbid")
     stage: int = Field(..., ge=1, le=9, description="IETS stage, 1 to 9")
-    grade: Optional[int] = Field(None, ge=1, le=4, description="IETS grade, 1 to 4")
+    grade: Optional[int] = Field(None, ge=1, le=3, description="Quality grade, 1 to 3; a degenerated embryo has none")
     status: Literal["In Culture", "Transferable", "Discarded"] = "In Culture"
     discarded_reason: Optional[str] = Field(None, max_length=500)
     notes: Optional[str] = Field(None, max_length=500)
@@ -801,8 +801,8 @@ def record_fresh_embryos(
 ):
     """Record the fresh embryos of one IVF batch, each with its stage, grade and status, by hand (FR3.4; the owner's
     choice of 18 November: no camera). Each inherits the batch's OPU session, donor, sire and OPU date (BR3.4); an
-    embryo of a pooled session has mixed lineage and no single donor. A degenerate grade 4 embryo is not
-    Transferable; a discarded one needs its reason."""
+    embryo of a pooled session has mixed lineage and no single donor. A discarded one needs its reason; a degenerated
+    embryo is discarded, with no grade (DEC-155)."""
     from app.services.embryo_lineage import lineage_of
 
     batch = db.query(IVFBatch).filter(IVFBatch.ivf_batch_id == ivf_batch_id,
@@ -812,8 +812,6 @@ def record_fresh_embryos(
     lineage = lineage_of(db, batch)
     recorded = []
     for number, item in enumerate(payload.embryos, 1):
-        if item.grade == 4 and item.status == "Transferable":
-            raise HTTPException(422, f"Embryo {number}: a grade 4 embryo is degenerate (IETS) and not transferable.")
         if item.status == "Discarded" and not (item.discarded_reason or "").strip():
             raise HTTPException(422, f"Embryo {number}: give the reason it was discarded.")
         recorded.append(Embryo(

@@ -77,11 +77,14 @@ def test_sec_16_scripts_come_only_from_the_site_itself():
         assert policy["script-src"] == ["'self'", "https://accounts.google.com/gsi/client"], where
         assert policy["default-src"] == ["'self'"] and policy["object-src"] == ["'none'"] and policy["frame-ancestors"] == ["'none'"] and policy["base-uri"] == ["'self'"], where
         assert not any("*" in value for values in policy.values() for value in values), where
-        # The site's own stylesheet imports its fonts: the rule blocked them on every page (the walkthrough, 25 November).
-        css = (ROOT / "frontend" / "src" / "index.css").read_text(encoding="utf-8")
-        imported = set(re.findall(r"@import url\('(https://[^/]+)", css))
-        assert imported and imported <= set(policy["style-src"]), where
-        assert "https://fonts.gstatic.com" in policy["font-src"], where
+        # The fonts are in the app (26 November): no page asks another site for one, so the rule allows none.
+        assert policy["font-src"] == ["'self'", "data:"], where
+        assert not any("fonts." in value for value in policy["style-src"]), where
+    sheets = [ROOT / "frontend" / "src" / "index.css", *sorted((ROOT / "frontend" / "src").rglob("*.tsx")), *sorted((ROOT / "frontend" / "src" / "assets" / "fonts").glob("*.css"))]
+    assert not [s.name for s in sheets if re.search(r"https?://fonts\.g", s.read_text(encoding="utf-8"))]
+    for sheet in (ROOT / "frontend" / "src" / "assets" / "fonts").glob("*.css"):
+        files = re.findall(r"url\(\./([^)]+)\)", sheet.read_text(encoding="utf-8"))
+        assert files and all((sheet.parent / f).read_bytes()[:4] == b"wOF2" for f in files), sheet.name
     assert "dockerfile: Dockerfile.demo" in PROD  # the built bundle: the development server needs inline scripts
     serve = (ROOT / "frontend" / "e2e" / "serve-dist.mjs").read_text(encoding="utf-8")
     assert '"deploy", "Caddyfile"' in serve and '"Content-Security-Policy": CSP' in serve  # the browser checks run under the same rule

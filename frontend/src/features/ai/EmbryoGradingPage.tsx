@@ -156,7 +156,7 @@ export default function GradingPage() {
   const [embryoId, setEmbryoId] = useState("");
   const [comparison, setComparison] = useState<GradeComparison | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
-  // SRS FR6.16: an embryo recorded as degenerate or not a blastocyst gets no answer, only the server's sentence.
+  // SRS FR6.16: an embryo recorded as discarded or not a blastocyst gets no answer, only the server's sentence.
   const [outside, setOutside] = useState<string | null>(null);
   // SRS FR6.15: an image too blurred, dark or wrongly magnified is refused with the reason, and nothing is kept.
   const [refusedImage, setRefusedImage] = useState<string | null>(null);
@@ -361,7 +361,7 @@ export default function GradingPage() {
               <Input id="embryo-id" inputMode="numeric" placeholder="Optional" value={embryoId} onChange={(e) => setEmbryoId(e.target.value)} />
               {/* SRS FR6.6: optional details kept with the image. Nothing is chosen in advance. */}
               <div className="grid grid-cols-2 gap-2 pt-2" data-grader="metadata">
-                {([["embryo_day", "Embryo day", ["6", "7", "8"]], ["stage", "Stage (IETS)", ["5", "6", "7", "8", "9", "4", "3", "2", "1"]], ["manual_grade", "Your grade", ["1", "2", "3", "4"]]] as [string, string, string[]][]).map(([key, label, options]) => (
+                {([["embryo_day", "Embryo day", ["6", "7", "8"]], ["stage", "Stage (IETS)", ["5", "6", "7", "8", "9", "4", "3", "2", "1"]], ["manual_grade", "Your grade", ["1", "2", "3"]]] as [string, string, string[]][]).map(([key, label, options]) => (
                   <label key={key} className="text-xs text-[#3F4758]">{label}
                     <select aria-label={label} value={meta[key] ?? ""} onChange={(e) => setMeta({ ...meta, [key]: e.target.value })} className="mt-1 block h-9 w-full rounded-lg border border-[var(--border)] bg-white px-2 text-sm">
                       <option value="">Not given</option>{options.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -459,7 +459,6 @@ export default function GradingPage() {
                       </div>
                     </div>
                     {comparison.agrees === false && <p className="text-xs text-[#7a5a12]">The two differ. Both are kept; neither replaces the other.</p>}
-                    {comparison.agrees === null && comparison.manual_grade === 4 && <p className="text-xs text-muted-foreground">Grade 4 (degenerate) is outside both answers, so they are not compared.</p>}
                     {comparison.ai_assessments.length > 1 && (
                       <details className="text-xs">
                         <summary className="cursor-pointer text-muted-foreground">{comparison.ai_assessments.length} assessments on record</summary>

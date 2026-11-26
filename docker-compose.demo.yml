@@ -35,6 +35,16 @@ services:
       # Graded and uploaded images go to the uploads volume (SRS FR6.9, Phase 2 step 28); counted from the code's own
       # path they would land at /uploads, outside it, and be lost when the image is rebuilt.
       OVULITE_UPLOADS_DIR: /app/uploads
+      # The demonstration's model (DEC-157): trained on sample and real records together, said on every estimate and ranking. No other stack names one.
+      OVULITE_DEMO_MODEL: ${DEMO_MODEL:-}
+      # Email and Google sign-in, where .env.demo names them (HANDOVER); empty, they are offered nowhere.
+      OVULITE_SMTP_HOST: ${OVULITE_SMTP_HOST:-}
+      OVULITE_SMTP_PORT: ${OVULITE_SMTP_PORT:-587}
+      OVULITE_SMTP_USER: ${OVULITE_SMTP_USER:-}
+      OVULITE_SMTP_PASSWORD: ${OVULITE_SMTP_PASSWORD:-}
+      OVULITE_SMTP_FROM: ${OVULITE_SMTP_FROM:-}
+      OVULITE_APP_URL: ${OVULITE_APP_URL:-http://localhost:5174}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       LITERATURE_RAG_ENABLED: "true"
       LITERATURE_OLLAMA_URL: http://literature-model:11434
       LITERATURE_GENERATION_MODEL: qwen2.5:1.5b
@@ -48,6 +58,7 @@ services:
       - ${DEMO_ML_DIR:-./ml}:/app/ml:ro
       - ./OVULITE_DATASETS:/app/OVULITE_DATASETS:ro
       - ./docs:/app/docs:ro
+      - ./backups/demo/model:/app/demo-model:ro
       - demo_uploads:/app/uploads
       - demo_runtime:/app/.runtime
     healthcheck:
@@ -69,6 +80,26 @@ services:
       - "127.0.0.1:5174:5174"
     depends_on:
       - backend
+
+  # SRS REL-13 (DEC-158): a backup when the stack starts and every 24 hours while it runs, the newest 14 kept, each with its SHA-256 and the
+  # graded images. scripts/restore_test.py restores one into a database of its own and compares it.
+  backup-daily:
+    image: postgres:17-alpine
+    environment:
+      PGHOST: db
+      PGUSER: ovulite
+      PGPASSWORD: ${DEMO_DB_PASSWORD}
+      PGDATABASE: ovulite
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ./backups/demo/daily:/backups
+      - demo_uploads:/uploads:ro
+    command: ["sh", "/backup.sh", "daily"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
 
   literature-model:
     image: ollama/ollama:0.11.10

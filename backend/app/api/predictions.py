@@ -64,7 +64,12 @@ router = APIRouter()
 
 
 def _get_predictor():
-    """Lazy-load the ML predictor (singleton)."""
+    """Lazy-load the ML predictor (singleton): a demonstration's, where the server names one (DEC-157), else the served one."""
+    from app.services import demonstration
+
+    shown = demonstration.model()
+    if shown is not None:
+        return shown
     try:
         from ml.predict import get_predictor
 
@@ -158,9 +163,10 @@ def predict_pregnancy(
     if key_missing:
         summary += f" Not entered, so the model used its training default: {', '.join(key_missing)}."
     # SRS AIG-8: the model's own recorded test goes first, in the answer and in what is stored (DEC-107 step 15).
+    from app.services import demonstration
     from app.services.model_verdict import verdict
 
-    judged = verdict(getattr(predictor, "metadata", None))
+    judged = demonstration.verdict(predictor) if demonstration.is_one(predictor) else verdict(getattr(predictor, "metadata", None))
     if judged["experimental"]:
         summary = f"{judged['statement']} {summary}"
     # SRS FR5.24: the rate it was trained on beside the programme's since; a clear difference is said in what is stored.
@@ -561,9 +567,11 @@ def _rate_of(db: Session, user: User, metadata: dict) -> dict:
 
 
 def _verdict_of(metadata: dict) -> dict:
+    from app.services import demonstration
     from app.services.model_verdict import verdict
 
-    return verdict(metadata)
+    shown = demonstration.model()  # what makes this server's estimates says what it is (DEC-157); the figures stay the served model's
+    return demonstration.verdict(shown) if shown is not None else verdict(metadata)
 
 
 @router.get("/monitoring")

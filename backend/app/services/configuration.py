@@ -170,6 +170,8 @@ SETTINGS: tuple[Setting, ...] = (
             "OVULITE_PREDICTION_MODEL (a version folder's name in ml/artifacts/)", _prediction_model,
             note="Unset, the newest complete artifact is served, so a retrained candidate placed there would be "
                  "served unasked: name the approved version (Phase 4e)"),
+    Setting("Demonstration model", "FR5.3, FR11.12", "None (the demo stack names one, DEC-157)", DEPLOYMENT,
+            "OVULITE_DEMO_MODEL (a folder outside ml/artifacts/)", lambda: os.getenv("OVULITE_DEMO_MODEL") or "None named"),
     Setting("Grading low-confidence threshold", "FR6.4", "0.45", DEPLOYMENT,
             "OVULITE_GRADER_LOW_CONFIDENCE, else the grader's metadata low_confidence_below", _grader_low_confidence,
             note="The installed grader (option A, two answers) uses 0.60 from its own test (DEC-112) unless the "

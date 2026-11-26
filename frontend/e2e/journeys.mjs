@@ -288,16 +288,16 @@ if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
   check("the page says how often the grader and the embryologist agree (FR6.18)",
     await until(async () => /Agreement in all: \d+ of \d+/.test(await evaluate(`document.querySelector('[data-grader-agreement]')?.innerText ?? ''`)), 15000),
     (await evaluate(`document.querySelector('[data-grader-agreement]')?.innerText ?? ''`)).slice(0, 160));
-  // Outside what the grader can assess (SRS FR6.16): a degenerate embryo gets the server's sentence, never an answer.
-  const deadEmbryo = await api("POST", "/embryos/", {"origin": "Brought in",  stage: 7, grade: 4, fresh_or_frozen: "Fresh", status: "In Culture" }, lab);
+  // Outside what the grader can assess (SRS FR6.16): a degenerated embryo gets the server's sentence, never an answer.
+  const deadEmbryo = await api("POST", "/embryos/", {"origin": "Brought in",  stage: 7, fresh_or_frozen: "Fresh", status: "Discarded", discarded_reason: "Degenerated" }, lab);
   await setValue(byId("embryo-id"), deadEmbryo.data?.embryo_id);
   await until(async () => await evaluate(`!${byId("gradeBtn")}.disabled`), 10000);
   await evaluate(`${byId("gradeBtn")}.click(); true`);
   const outsideNote = () => evaluate(`document.querySelector('[data-grader="outside"]')?.innerText ?? ''`);
   await until(async () => (await outsideNote()) !== "", 15000);
   const deadAssessments = (await api("GET", `/grade/embryo/${deadEmbryo.data?.embryo_id}/assessments`, undefined, lab)).data;
-  check("a degenerate embryo is outside what the model can assess: no answer shown, none kept (FR6.16)",
-    /Outside what the model can assess/.test(await outsideNote()) && /grade 4 \(degenerate\)/.test(await outsideNote())
+  check("a degenerated embryo is outside what the model can assess: no answer shown, none kept (FR6.16)",
+    /Outside what the model can assess/.test(await outsideNote()) && /recorded as discarded \(Degenerated\)/.test(await outsideNote())
     && !(await evaluate(`!!document.querySelector('[data-grader="answer"]')`))
     && (deadAssessments?.ai_assessments ?? [null]).length === 0, (await outsideNote()).slice(0, 200));
   // That refusal was asked for; every other request of the laboratory's screens must still pass.
@@ -431,12 +431,12 @@ await until(async () => await evaluate(`document.querySelectorAll('[data-field="
 check("an added row starts empty too, not as a copy of the row above (step 20a)",
   await evaluate(`${rowField(1, "stage")}.value === '' && ${rowField(1, "grade")}.value === ''`));
 await setValue(rowField(1, "stage"), 6);
-await setValue(rowField(1, "grade"), 4);
-check("a degenerate embryo cannot be chosen as transferable on the form (DEC-113 proposed)",
-  await evaluate(`[...${rowField(1, "status")}.options].find((o) => o.value === 'Transferable')?.disabled === true`));
+await setValue(rowField(1, "grade"), "none");
+check("quality is graded 1 to 3 on the form; a degenerated embryo is not graded (FR3.4, DEC-155)",
+  (await evaluate(`[...${rowField(1, "grade")}.options].map((o) => o.value).join(",")`)) === ",none,1,2,3");
 await setValue(rowField(1, "status"), "Discarded");
 await until(async () => await evaluate(`!!${rowField(0, "reason")}`), 5000);
-await setValue(rowField(0, "reason"), "degenerate on day 7");
+await setValue(rowField(0, "reason"), "degenerated on day 7");
 const embryoTotal = async () => (await api("GET", "/embryos/?page_size=1", undefined, lab)).data?.total;
 const embryosBefore = await embryoTotal();
 const embryoPosts = [];
@@ -466,7 +466,7 @@ check("each embryo carries the batch's OPU session, donor, sire and OPU date, fr
     && e?.opu_id === freshOpu.data?.opu_id && e?.donor_id === 1 && e?.sire_id === freshSire?.sire_id
     && e?.opu_date === iso(-9) && e?.fresh_or_frozen === "Fresh")
     && freshRecords[0]?.status === "Transferable" && freshRecords[1]?.status === "Discarded"
-    && freshRecords[1]?.discarded_reason === "degenerate on day 7",
+    && freshRecords[1]?.discarded_reason === "degenerated on day 7",
   JSON.stringify(freshRecords.map((e) => [e?.embryo_id, e?.donor_id, e?.sire_id, e?.opu_date, e?.status])));
 await shot("1b_embryologist_fresh_embryos");
 // A look at an embryo (step 20a): the day, stage and grade start empty; a look without its day, or without anything

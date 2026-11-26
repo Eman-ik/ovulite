@@ -9,6 +9,8 @@ It recommends and never decides. For a chosen embryo and day:
   verdict as every estimate, `model_verdict`); otherwise the answer is why not. Each pair is estimated from its own records
   through the estimate's own inputs and refusal (FR5.22); the top `SHORTLIST` are kept, with evidence, estimate and
   uncertainty apart (BR11.4), what is missing (FR11.7) and an out-of-distribution warning (FR11.9).
+* **The demonstration (DEC-157).** A server that names a demonstration model (`app/services/demonstration.py`; the demo stack, and no other)
+  ranks with it when the served one may not. The page, every ranking and the kept recommendation say so, with its scores.
 * **The choice (FR11.5, FR11.10, FR11.11).** The person approves the first, chooses another with a reason, or declines with a
   reason. It is kept and audited. Nothing is planned and no transfer is recorded.
 
@@ -33,6 +35,7 @@ from app.models.protocol import Protocol
 from app.models.recipient import Recipient
 from app.models.recipient_evaluation import RecipientEvaluation
 from app.models.synchronization_enrollment import SynchronizationEnrollment
+from app.services import demonstration
 from app.services.field_checks import transfer_warnings
 from app.services.model_verdict import verdict
 from app.services.prediction_inputs import INPUT_LABELS, inputs_for_pair, missing_inputs, refusal_for
@@ -56,6 +59,18 @@ def serving_model():
         return get_predictor()
     except Exception:
         return None
+
+
+def ranking() -> tuple[object, dict]:
+    """The model recipients are ranked with, and what is said about it: the served one when it beats chance, else the demonstration's, else none."""
+    served = serving_model()
+    said = availability(served)
+    if not said["available"]:
+        shown = demonstration.model()
+        if shown is not None:
+            return shown, {"available": True, "demonstration": True, "roc_auc": shown.metadata["demonstration"]["auc_real_later"],
+                           "reason": demonstration.statement(shown, "Ranked")}
+    return served, said
 
 
 def availability(model=None) -> dict:
@@ -210,8 +225,7 @@ def _pair(embryo: Embryo, row: dict, on_date: date, estrus_date: Optional[date])
 
 
 def recommend(db: Session, user, embryo_id: int, on_date: date, *, k: int = SHORTLIST, estrus_date: Optional[date] = None, **filters) -> MatchRecommendation:
-    model = serving_model()
-    offered = availability(model)
+    model, offered = ranking()
     if not offered["available"]:
         raise HTTPException(409, {"code": UNAVAILABLE, "message": offered["reason"]})
     org_id = user.organization_id
@@ -244,7 +258,8 @@ def recommend(db: Session, user, embryo_id: int, on_date: date, *, k: int = SHOR
     row = MatchRecommendation(
         organization_id=org_id, embryo_id=embryo_id, planned_for=on_date, pool_size=len(found["eligible"]), left_out=left_out, ranked=kept,
         filters={**{key: value for key, value in filters.items() if value}, "estrus_date": estrus_date.isoformat() if estrus_date else None, "shortlist": k},
-        statement=offered["reason"], model_name=str(getattr(model, "model_name", "")), model_version=getattr(model, "version", None),
+        statement=offered["reason"], model_version=getattr(model, "version", None),
+        model_name=str(getattr(model, "model_name", "")),
         model_sha256=getattr(model, "model_sha256", None), created_by_user_id=user.user_id)
     db.add(row)
     db.commit()
