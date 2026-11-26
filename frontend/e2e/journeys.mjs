@@ -82,8 +82,11 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 // The profile stays inside the project (DEC-93); the dev server ignores e2e/out/ (vite.config.ts).
 const profile = mkdtempSync(join(OUT, "profile-"));
+// OVULITE_E2E_OFFLINE=1: the browser reaches no other site, as with the Wi-Fi off (DEC-159); every name but this machine's is not found.
+const OFFLINE = process.env.OVULITE_E2E_OFFLINE === "1" ? ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1", "--no-proxy-server"] : [];
 const chrome = spawn(CHROME, ["--remote-debugging-port=9337", "--headless=new", `--user-data-dir=${profile}`,
-  "--window-size=1366,1800", "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
+  "--window-size=1366,1800", "--no-first-run", "--no-default-browser-check", ...OFFLINE, "about:blank"], { stdio: "ignore" });
+if (OFFLINE.length) console.log("Offline: the browser reaches no site but this machine.");
 let targets = [];
 for (let i = 0; i < 60 && !targets.some((t) => t.type === "page"); i++) {
   try { targets = await (await fetch("http://127.0.0.1:9337/json/list")).json(); } catch { await sleep(300); }

@@ -15,7 +15,7 @@ in every document it affects, at the same time, and recorded in the [change log]
 | [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.23, 25 November 2026). Its open issues are in Appendix G. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 66 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.49, 25 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.2, 18 November 2026): part 1, the roles; the homes and menus in use for the demo (DEC-110). Part 2 after the per-role prototype |
-| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.81, 26 November 2026) |
+| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.82, 26 November 2026) |
 | [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.96, 26 November 2026: code reading plus live checks, against `integration/ovulite-complete`) |
 | [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v2.04, 25 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
 | [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.55, 25 November 2026) |
@@ -23,7 +23,7 @@ in every document it affects, at the same time, and recorded in the [change log]
 | [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.26, 25 November 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (21 November 2026) |
 | [FOLDER_GUIDE.md](FOLDER_GUIDE.md) | What every folder of the project holds, for someone opening it for the first time | Current (v1.0, 25 November 2026) |
-| [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.21, 26 November 2026) |
+| [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.22, 26 November 2026) |
 | [DEVELOPING.md](DEVELOPING.md) | How to add a feature and fix a defect: where each kind of change goes, what must change with it, and the checks that prove it (SRS MAINT-4) | Current (v1.3, 25 November 2026) |
 | [USABILITY_TEST.md](USABILITY_TEST.md) | The usability test with people: who, the tasks per role, the sheet, and when each usability requirement passes | Current (v1.1, 25 November 2026) |
 | [HANDOVER.md](HANDOVER.md) | What only people can finish: accounts, a server, the vet team's answers, tests with people, with the exact steps | Current (v1.1, 25 November 2026) |
@@ -165,6 +165,7 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-11-26 | Every browser journey passes with the browser offline; the journeys take `OVULITE_E2E_OFFLINE=1` | Owner: will the app run with the Wi-Fi off?; DEC-159 | DECISIONS 1.82, RUNNING 1.22 | — |
 | 2026-11-26 | The demo's labelled model trained and named; 150 grade-3 sample transfers on the demo; its model information names the demo's setting | Owner: the next phase; DEC-155, DEC-157 | DECISIONS 1.81, STATUS 1.96, DEMO_SCRIPT 1.12, `CLAUDE.md` | — |
 | 2026-11-26 | The demo deployed with the code of that day (migration 059); its daily backup runs and was restored, every table equal | Owner: the next phase; REL-13 | STATUS 1.95, DEMO_SCRIPT 1.11, `CLAUDE.md` | — |
 | 2026-11-26 | The fonts are in the app: no page needs the internet, and production's rule allows fonts from the site only | Owner: will the app run with the Wi-Fi off?; DEC-159 | DECISIONS 1.80, STATUS 1.95, RUNNING 1.21, DEMO_SCRIPT 1.11 | The demo, at its next deploy |

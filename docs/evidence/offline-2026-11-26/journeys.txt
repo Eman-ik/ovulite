@@ -1,0 +1,10 @@
+# Every browser journey with the browser offline, 26 November 2026, 16:23 to 16:34 (journeys_offline.sh, the QA app, OVULITE_E2E_OFFLINE=1).
+# First, with the same flags, what Chrome could reach:
+https://www.google.com/: not reached (net::ERR_NAME_NOT_RESOLVED)
+https://fonts.googleapis.com/css2?family=Inter: not reached (net::ERR_NAME_NOT_RESOLVED)
+https://wa.me/: not reached (net::ERR_NAME_NOT_RESOLVED)
+http://localhost:5175/login: reached
+
+COPY: ovulite_qa created from ovulite_dev (931 transfers) with the marker account qa_e2e_marker
+LIVE: ======================= 116 passed, 1 warning in 27.81s =======================
+JOURNEYS: Offline: the browser reaches no site but this machine. 283 of 283 steps passed. Report: e2e/out/journeys/report.md
