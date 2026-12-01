@@ -52,7 +52,8 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
   unless `OVULITE_ENABLE_DEMO_GOOGLE=true`.
 - **Matching (Module 11, DEC-152, migration 056).** `app/services/matching.py`: the pool needs no model; `recommend()` refuses unless `model_verdict`
   says the served model beats chance. Never weaken that gate, and never rank by anything else and call it a recommendation. The one exception is the demo's
-  labelled model, for its estimates and ranking (DEC-157, `app/services/demonstration.py`, `OVULITE_DEMO_MODEL`, `scripts/train_demo_model.py`): never named by another stack. A choice records no transfer.
+  labelled model, for its estimates and ranking (DEC-157, `app/services/demonstration.py`, `OVULITE_DEMO_MODEL`, `scripts/train_demo_model.py`): never named by another stack. A choice records no transfer. The shortlist shows each estimate as **Match: n%** (the pair's
+  estimate; never a separate compatibility score).
 - **View as a role, emailed links (DEC-153, migration 057).** `app/auth/view_as.py`: the request's user is then a copy belonging to no session; a
   write, or a flush that changes a record, is refused. `mailer.configured()` decides whether a link is offered. The app refuses to start on a migration
   it does not expect (`system_status.refuse_unexpected_schema`): migrate `.devdb` (after a backup) when a migration is added. The browser checks run
@@ -328,7 +329,8 @@ entry to `.claude/launch.json` and use the preview tooling.
   Since 26 November the demo runs `e7e8feb` (migration 059; the backup before it is `backups\demo\2026-11-26_160121`) and backs up
   each day it runs (`backup-daily`, into `backups\demo\daily`); `DEMO_MODEL` in `.env.demo` names its labelled model,
   `backups/demo/model/demo-2026-11-26` (DEC-157), and it holds 150 grade-3 sample transfers (ET 3463 to 3612; backup after them
-  `backups\demo\2026-11-26_161550`). Since 25 November: its own database plus sample records (DEC-147: ET 2001 and
+  `backups\demo\2026-11-26_161550`); since 1 December the clean backup is `backups\demo\2026-12-01_224213`, with 25 sample evaluations
+  for Matching (`.work/matching/add_evaluations.py`). Since 25 November: its own database plus sample records (DEC-147: ET 2001 and
   above; backup `backups\demo\2026-11-25_035627`; the database before it is `ovulite_before_2026_11_25` in the same server and
   `backups\demo\2026-11-25_031218`); its models are `backups/demo/ml-2026-11-25` (`DEMO_ML_DIR`). Never train on it:
   `scripts\demo.ps1 start` starts its containers as built; `up` and `reset` build from the code checked out and

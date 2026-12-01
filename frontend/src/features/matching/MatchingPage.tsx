@@ -18,7 +18,7 @@ import { apiErrorMessage, useApiQuery } from "@/lib/useApiQuery";
  * records no transfer (FR11.10).
  */
 
-interface Status { available: boolean; reason: string; shortlist: number; evaluation_days: number; farms: string[]; breeds: string[] }
+interface Status { available: boolean; demonstration?: boolean; reason: string; shortlist: number; evaluation_days: number; farms: string[]; breeds: string[] }
 interface EmbryoChoice { embryo_id: number; label: string }
 interface Evaluation { date: string; days_before: number; current: boolean; cl_side: string | null; cl_mm: number | null; bcs: number | null; eligibility: string | null }
 interface Candidate {
@@ -152,7 +152,7 @@ export default function MatchingPage() {
         </form>
       </Panel>
 
-      {shown && <Shortlist key={shown.recommendation_id} rec={shown} onDecided={(r) => { setShown(r); past.reload(); }} />}
+      {shown && <Shortlist key={shown.recommendation_id} rec={shown} demonstration={Boolean(status.data?.demonstration)} onDecided={(r) => { setShown(r); past.reload(); }} />}
 
       {found && !shown && (
         <Panel title={`Eligible recipients (${found.eligible.length})`} description="By tag, in no order of merit: only what is recorded, no estimate. To reserve the embryo for one, plan the transfer on Worklist.">
@@ -203,7 +203,7 @@ function LeftOutList({ rows }: { rows: LeftOut[] }) {
 }
 
 /** SRS FR11.4, BR11.4: what is recorded, the estimate and its uncertainty apart; FR11.5: nothing without the person's choice. */
-function Shortlist({ rec, onDecided }: { rec: Recommendation; onDecided: (r: Recommendation) => void }) {
+function Shortlist({ rec, demonstration, onDecided }: { rec: Recommendation; demonstration: boolean; onDecided: (r: Recommendation) => void }) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -230,8 +230,13 @@ function Shortlist({ rec, onDecided }: { rec: Recommendation; onDecided: (r: Rec
         {rec.ranked.map((r) => (
           <li key={r.recipient_id} className="rounded-xl border border-[var(--border)] bg-white/70 p-4 text-sm" data-match={r.tag}>
             <p className="text-base font-semibold text-[#2E3645]">{r.rank}. <EntityLink mono to={paths.recipient(r.recipient_id)}>{r.tag}</EntityLink></p>
+            {/* The match is the estimate of this pair, in a whole percent: never a separate compatibility score (DEC-152). */}
+            <p className="mt-2 flex flex-wrap items-baseline gap-x-2" data-match-percent={Math.round(r.estimate.percent)}>
+              <strong>Match:</strong>
+              <span className="text-2xl font-semibold text-[#2E3645]">{Math.round(r.estimate.percent)}%</span>
+              <span className="text-[#3F4758]">estimated chance of pregnancy with this embryo{demonstration ? ", by the demonstration model" : ""} ({r.estimate.band})</span>
+            </p>
             <p className="mt-1"><strong>Recorded:</strong> {recorded(r.evidence)}</p>
-            <p className="mt-1"><strong>Estimate:</strong> {r.estimate.percent.toFixed(1)}% ({r.estimate.band})</p>
             <p className="mt-1"><strong>Uncertainty:</strong> {r.uncertainty.level}</p>
             {r.reasons.length > 0 && <p className="mt-1"><strong>Reasons:</strong> {r.reasons.map((f) => `${f.input} ${f.value ?? ""} ${f.raises ? "raises" : "lowers"} it`).join("; ")}</p>}
             {r.missing.length > 0 && <p className="mt-1"><strong>Not recorded:</strong> {r.missing.join(", ")}</p>}
