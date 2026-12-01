@@ -1,0 +1,3 @@
+completed	success	Matching shows each estimate as Match: n%; the demo's clean backup of…	Checks	integration/ovulite-complete	push	46710487434	13m1s	2026-12-01T18:04:28Z
+completed	success	The report's test cases, in progress: unit, functional, rules and models	Checks	integration/ovulite-complete	push	45813944362	12m36s	2026-11-26T11:48:57Z
+completed	success	Every browser journey passes with the browser offline (DEC-159)	Checks	integration/ovulite-complete	push	45811951566	10m48s	2026-11-26T11:35:21Z

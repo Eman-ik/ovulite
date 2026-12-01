@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.23 |
-| **Date** | 25 November 2026 |
+| **Version** | 2.24 |
+| **Date** | 2 December 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -43,6 +43,7 @@
 | **2.21** | **25 November 2026** | Every written field keeps a limit and a value the database cannot hold is refused in words (SEC-14, FR4.28; DEC-151). |
 | **2.22** | **25 November 2026** | Appendix F: the matching shortlist and the evaluation a match uses (FR11.8, DEC-152); the password-reset link is used where an email service is configured (FR1.10, DEC-153). |
 | **2.23** | **25 November 2026** | Embryo quality is graded 1 to 3; a degenerated embryo is Discarded with no grade (FR3.4, FR6.16, DR-3, DEC-155). The grader answers what its model was tested for: poor or usable (FR6.3, OI-19, DEC-156). A server may show a demonstration of ranking, labelled (FR11.12, DEC-157). The reference workload (PER-8, DEC-158). |
+| **2.24** | **2 December 2026** | OI-19: the vet team confirms that grades 1 and 2 are both usable (DEC-156). |
 
 ---
 
@@ -1844,7 +1845,7 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | OI-16 | Export formats beyond CSV and PDF | CSV and PDF only | Owner | FR10.2 |
 | OI-17 | Capacity figures and backup targets | The proposed values in PER-8 and REL-13 | Owner | PER-8, REL-13 |
 | OI-18 | Six clients may be the same as another client | Kept separate and flagged | Vet team with administrator | FR2.51 |
-| OI-19 | What a grading model must answer and reach before it is installed. The owner's target is 75 to 80%. On the 482 published images the best model reached about 60 to 64% on three grades (63.9% on 72 locked images, range 52.4 to 74.0%), and 77 to 83% on poor against usable, if the vet team confirms that grades 1 and 2 both count as usable. See the [dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) | The owner, 25 November 2026: grades 1 and 2 are both usable, so the grader answers poor or usable (DEC-112, DEC-156). The vet team's answer, when given, stands over it | Owner with vet team | FR6.3, FR6.19 |
+| OI-19 | What a grading model must answer and reach before it is installed. The owner's target is 75 to 80%. On the 482 published images the best model reached about 60 to 64% on three grades (63.9% on 72 locked images, range 52.4 to 74.0%), and 77 to 83% on poor against usable, if the vet team confirms that grades 1 and 2 both count as usable. See the [dataset card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) | The owner, 25 November 2026: grades 1 and 2 are both usable, so the grader answers poor or usable (DEC-112, DEC-156). The vet team confirmed it on 2 December 2026 | Owner with vet team | FR6.3, FR6.19 |
 | OI-20 | Whether and when the lab photographs embryos. Only an AI grade needs a photo; records, pregnancy estimates and the embryo description (FR6.20) work without one | Optional; a photo is taken where the lab can | Owner with the lab | FR6.1, FR6.20, HI-3 |
 | OI-21 | How long a recipient recorded pregnant, with no calving or loss recorded, stays unavailable. In the imported records (12 November 2026) the latest transfer of 206 recipients is recorded Pregnant with no calving or loss, and one calving is recorded in all; without a limit all 206 would be refused for good. With 300 days, 111 are refused and 95 are accepted with a notice | 300 days after the transfer, then a notice (DEC-87) | Vet team | FR4.15 |
 | OI-22 | 30 imported transfers (ET 267 to 303) record a frozen embryo transferred 9 days after its OPU, too soon to have been frozen and thawed (FR3.14): fresh embryos recorded as frozen, or a wrong OPU or transfer date? And are the proposed FR3.14 thresholds right for this laboratory (a look's day counted from the IVF date as day 0; frozen at least 10 days after OPU; IVM 18 to 30 hours)? | Flagged, kept as recorded | Vet team and the laboratory | FR3.14, DEC-119 |

@@ -1,0 +1,137 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.6, pytest-9.1.1, pluggy-1.7.0
+rootdir: C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend
+configfile: pytest.ini
+plugins: anyio-4.14.1, libtmux-0.62.0
+collected 15 items
+
+tests\integration\test_critical_endpoints_api.py ....FFFF.               [ 60%]
+tests\integration\test_grading_api.py ......                             [100%]
+
+================================== FAILURES ===================================
+_____________________________ test_transfers_crud _____________________________
+tests\integration\test_critical_endpoints_api.py:192: in test_transfers_crud
+    assert updated.status_code == 200
+E   assert 422 == 200
+E    +  where 422 = <Response [422 Unprocessable Content]>.status_code
+---------------------------- Captured stdout setup ----------------------------
+{"timestamp": "2026-12-01T20:22:13.962917+00:00", "level": "WARNING", "message": "No alembic_version table found \u2014 creating schema from models. Run 'alembic upgrade head' instead to get migration data steps.", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:13.993116+00:00", "level": "INFO", "message": "Ovulite API started", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.003972+00:00", "level": "INFO", "message": "Default organization seeded", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:14.079326+00:00", "level": "INFO", "message": "Default admin user seeded", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:14.080759+00:00", "level": "INFO", "message": "POST /auth/seed \u2192 201 (82.03ms) [8f0c8203-7dc6-45ed-919b-c1665f26fb81]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.081630+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/auth/seed \"HTTP/1.1 201 Created\"", "module": "_client", "name": "httpx2"}
+{"timestamp": "2026-12-01T20:22:14.179225+00:00", "level": "INFO", "message": "User 'admin' logged in successfully", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:14.181051+00:00", "level": "INFO", "message": "POST /auth/login \u2192 200 (98.43ms) [67bde184-5bd8-4ca9-b7bf-f33d97d91d85]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.182347+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/auth/login \"HTTP/1.1 200 OK\"", "module": "_client", "name": "httpx2"}
+----------------------------- Captured log setup ------------------------------
+WARNING  app.main:main.py:104 No alembic_version table found \u2014 creating schema from models. Run 'alembic upgrade head' instead to get migration data steps.\nINFO     app.main:main.py:117 Ovulite API started\nINFO     app.api.auth:auth.py:99 Default organization seeded\nINFO     app.api.auth:auth.py:160 Default admin user seeded\nINFO     app.main:main.py:261 POST /auth/seed \u2192 201 (82.03ms) [8f0c8203-7dc6-45ed-919b-c1665f26fb81]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/auth/seed "HTTP/1.1 201 Created"\nINFO     app.api.auth:auth.py:266 User 'admin' logged in successfully\nINFO     app.main:main.py:261 POST /auth/login \u2192 200 (98.43ms) [67bde184-5bd8-4ca9-b7bf-f33d97d91d85]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/auth/login "HTTP/1.1 200 OK"
+---------------------------- Captured stdout call -----------------------------
+{"timestamp": "2026-12-01T20:22:14.201995+00:00", "level": "INFO", "message": "POST /recipients/ \u2192 201 (16.66ms) [12c40c95-341c-40fe-ae15-9c4de97d4118]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.203007+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/recipients/ \"HTTP/1.1 201 Created\"", "module": "_client", "name": "httpx2"}
+{"timestamp": "2026-12-01T20:22:14.297281+00:00", "level": "INFO", "message": "POST /transfers/ \u2192 201 (92.14ms) [38c6fcda-a634-477f-b46f-8f6ad7789b2c]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.298973+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/transfers/ \"HTTP/1.1 201 Created\"", "module": "_client", "name": "httpx2"}
+{"timestamp": "2026-12-01T20:22:14.334151+00:00", "level": "INFO", "message": "GET /transfers/1 \u2192 200 (31.78ms) [2662ef8d-103c-4313-a850-c31b75bfbf14]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.334957+00:00", "level": "INFO", "message": "HTTP Request: GET http://testserver/transfers/1 \"HTTP/1.1 200 OK\"", "module": "_client", "name": "httpx2"}
+{"timestamp": "2026-12-01T20:22:14.366279+00:00", "level": "INFO", "message": "GET /transfers/ \u2192 200 (30.21ms) [0edb446c-3af2-48fe-b365-cf76a70d10eb]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.367195+00:00", "level": "INFO", "message": "HTTP Request: GET http://testserver/transfers/?pc1_result=Open \"HTTP/1.1 200 OK\"", "module": "_client", "name": "httpx2"}
+{"timestamp": "2026-12-01T20:22:14.380013+00:00", "level": "INFO", "message": "PUT /transfers/1 \u2192 422 (11.71ms) [e809fea1-c409-4558-8dc9-1d9f0b05ed54]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.380445+00:00", "level": "INFO", "message": "HTTP Request: PUT http://testserver/transfers/1 \"HTTP/1.1 422 Unprocessable Content\"", "module": "_client", "name": "httpx2"}
+------------------------------ Captured log call ------------------------------
+INFO     app.main:main.py:261 POST /recipients/ \u2192 201 (16.66ms) [12c40c95-341c-40fe-ae15-9c4de97d4118]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/recipients/ "HTTP/1.1 201 Created"\nINFO     app.main:main.py:261 POST /transfers/ \u2192 201 (92.14ms) [38c6fcda-a634-477f-b46f-8f6ad7789b2c]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/transfers/ "HTTP/1.1 201 Created"\nINFO     app.main:main.py:261 GET /transfers/1 \u2192 200 (31.78ms) [2662ef8d-103c-4313-a850-c31b75bfbf14]\nINFO     httpx2:_client.py:1092 HTTP Request: GET http://testserver/transfers/1 "HTTP/1.1 200 OK"\nINFO     app.main:main.py:261 GET /transfers/ \u2192 200 (30.21ms) [0edb446c-3af2-48fe-b365-cf76a70d10eb]\nINFO     httpx2:_client.py:1092 HTTP Request: GET http://testserver/transfers/?pc1_result=Open "HTTP/1.1 200 OK"\nINFO     app.main:main.py:261 PUT /transfers/1 \u2192 422 (11.71ms) [e809fea1-c409-4558-8dc9-1d9f0b05ed54]\nINFO     httpx2:_client.py:1092 HTTP Request: PUT http://testserver/transfers/1 "HTTP/1.1 422 Unprocessable Content"
+-------------------------- Captured stdout teardown ---------------------------
+{"timestamp": "2026-12-01T20:22:14.624446+00:00", "level": "INFO", "message": "Ovulite API shutdown", "module": "main", "name": "app.main"}
+---------------------------- Captured log teardown ----------------------------
+INFO     app.main:main.py:154 Ovulite API shutdown
+_____________________ test_import_csv_and_seed_from_disk ______________________
+tests\integration\test_critical_endpoints_api.py:212: in test_import_csv_and_seed_from_disk
+    assert imported.status_code == 200, imported.text
+E   AssertionError: {"detail":"CSV uploads now require column mapping and source provenance. Use Data Import (/intake/preview, then commit).","request_id":"1d379fc2-5907-494d-9e95-1b9e7d44c71b"}
+E   assert 410 == 200
+E    +  where 410 = <Response [410 Gone]>.status_code
+---------------------------- Captured stdout setup ----------------------------
+{"timestamp": "2026-12-01T20:22:14.630090+00:00", "level": "WARNING", "message": "No alembic_version table found \u2014 creating schema from models. Run 'alembic upgrade head' instead to get migration data steps.", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.665376+00:00", "level": "INFO", "message": "Ovulite API started", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.678784+00:00", "level": "INFO", "message": "Default organization seeded", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:14.776361+00:00", "level": "INFO", "message": "Default admin user seeded", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:14.778906+00:00", "level": "INFO", "message": "POST /auth/seed \u2192 201 (105.42ms) [e7b7cc32-3aa6-4639-9ab3-a0bfc6e70323]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.779971+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/auth/seed \"HTTP/1.1 201 Created\"", "module": "_client", "name": "httpx2"}
+{"timestamp": "2026-12-01T20:22:14.876870+00:00", "level": "INFO", "message": "User 'admin' logged in successfully", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:14.878034+00:00", "level": "INFO", "message": "POST /auth/login \u2192 200 (96.73ms) [507d983e-7da3-47cb-bf12-37ed3e1b9673]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.878818+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/auth/login \"HTTP/1.1 200 OK\"", "module": "_client", "name": "httpx2"}
+----------------------------- Captured log setup ------------------------------
+WARNING  app.main:main.py:104 No alembic_version table found \u2014 creating schema from models. Run 'alembic upgrade head' instead to get migration data steps.\nINFO     app.main:main.py:117 Ovulite API started\nINFO     app.api.auth:auth.py:99 Default organization seeded\nINFO     app.api.auth:auth.py:160 Default admin user seeded\nINFO     app.main:main.py:261 POST /auth/seed \u2192 201 (105.42ms) [e7b7cc32-3aa6-4639-9ab3-a0bfc6e70323]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/auth/seed "HTTP/1.1 201 Created"\nINFO     app.api.auth:auth.py:266 User 'admin' logged in successfully\nINFO     app.main:main.py:261 POST /auth/login \u2192 200 (96.73ms) [507d983e-7da3-47cb-bf12-37ed3e1b9673]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/auth/login "HTTP/1.1 200 OK"
+---------------------------- Captured stdout call -----------------------------
+{"timestamp": "2026-12-01T20:22:14.954282+00:00", "level": "INFO", "message": "POST /import/csv \u2192 410 (73.22ms) [1d379fc2-5907-494d-9e95-1b9e7d44c71b]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:14.954975+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/import/csv \"HTTP/1.1 410 Gone\"", "module": "_client", "name": "httpx2"}
+------------------------------ Captured log call ------------------------------
+INFO     app.main:main.py:261 POST /import/csv \u2192 410 (73.22ms) [1d379fc2-5907-494d-9e95-1b9e7d44c71b]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/import/csv "HTTP/1.1 410 Gone"
+-------------------------- Captured stdout teardown ---------------------------
+{"timestamp": "2026-12-01T20:22:14.962375+00:00", "level": "INFO", "message": "Ovulite API shutdown", "module": "main", "name": "app.main"}
+---------------------------- Captured log teardown ----------------------------
+INFO     app.main:main.py:154 Ovulite API shutdown
+__________________ test_predict_with_real_et_record_payload ___________________
+tests\integration\test_critical_endpoints_api.py:246: in test_predict_with_real_et_record_payload
+    assert imported.status_code in (200, 409), imported.text
+E   AssertionError: {"detail":"CSV uploads now require column mapping and source provenance. Use Data Import (/intake/preview, then commit).","request_id":"c53fdbab-f670-4f3b-a503-d94000a4443b"}
+E   assert 410 in (200, 409)
+E    +  where 410 = <Response [410 Gone]>.status_code
+---------------------------- Captured stdout setup ----------------------------
+{"timestamp": "2026-12-01T20:22:14.969292+00:00", "level": "WARNING", "message": "No alembic_version table found \u2014 creating schema from models. Run 'alembic upgrade head' instead to get migration data steps.", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:15.005624+00:00", "level": "INFO", "message": "Ovulite API started", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:15.023492+00:00", "level": "INFO", "message": "Default organization seeded", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:15.123941+00:00", "level": "INFO", "message": "Default admin user seeded", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:15.125842+00:00", "level": "INFO", "message": "POST /auth/seed \u2192 201 (110.09ms) [db215be6-24f7-42cc-9741-331e70ad90dd]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:15.126492+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/auth/seed \"HTTP/1.1 201 Created\"", "module": "_client", "name": "httpx2"}
+{"timestamp": "2026-12-01T20:22:15.219402+00:00", "level": "INFO", "message": "User 'admin' logged in successfully", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:15.220861+00:00", "level": "INFO", "message": "POST /auth/login \u2192 200 (93.24ms) [79fff431-07e0-493f-b23f-c05ad9d185c7]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:15.221657+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/auth/login \"HTTP/1.1 200 OK\"", "module": "_client", "name": "httpx2"}
+----------------------------- Captured log setup ------------------------------
+WARNING  app.main:main.py:104 No alembic_version table found \u2014 creating schema from models. Run 'alembic upgrade head' instead to get migration data steps.\nINFO     app.main:main.py:117 Ovulite API started\nINFO     app.api.auth:auth.py:99 Default organization seeded\nINFO     app.api.auth:auth.py:160 Default admin user seeded\nINFO     app.main:main.py:261 POST /auth/seed \u2192 201 (110.09ms) [db215be6-24f7-42cc-9741-331e70ad90dd]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/auth/seed "HTTP/1.1 201 Created"\nINFO     app.api.auth:auth.py:266 User 'admin' logged in successfully\nINFO     app.main:main.py:261 POST /auth/login \u2192 200 (93.24ms) [79fff431-07e0-493f-b23f-c05ad9d185c7]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/auth/login "HTTP/1.1 200 OK"
+---------------------------- Captured stdout call -----------------------------
+{"timestamp": "2026-12-01T20:22:15.244915+00:00", "level": "INFO", "message": "POST /import/csv \u2192 410 (8.70ms) [c53fdbab-f670-4f3b-a503-d94000a4443b]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:15.245590+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/import/csv \"HTTP/1.1 410 Gone\"", "module": "_client", "name": "httpx2"}
+------------------------------ Captured log call ------------------------------
+INFO     app.main:main.py:261 POST /import/csv \u2192 410 (8.70ms) [c53fdbab-f670-4f3b-a503-d94000a4443b]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/import/csv "HTTP/1.1 410 Gone"
+-------------------------- Captured stdout teardown ---------------------------
+{"timestamp": "2026-12-01T20:22:15.253211+00:00", "level": "INFO", "message": "Ovulite API shutdown", "module": "main", "name": "app.main"}
+---------------------------- Captured log teardown ----------------------------
+INFO     app.main:main.py:154 Ovulite API shutdown
+____________________ test_analytics_and_qc_endpoints_smoke ____________________
+tests\integration\test_critical_endpoints_api.py:301: in test_analytics_and_qc_endpoints_smoke
+    assert run_analytics.status_code == 200, run_analytics.text
+E   AssertionError: {"detail":"Your organization has no transfer records to analyse","request_id":"433f5e89-3702-4c74-9f2a-0f5d053f8b54"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404 Not Found]>.status_code
+---------------------------- Captured stdout setup ----------------------------
+{"timestamp": "2026-12-01T20:22:15.258844+00:00", "level": "WARNING", "message": "No alembic_version table found \u2014 creating schema from models. Run 'alembic upgrade head' instead to get migration data steps.", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:15.293141+00:00", "level": "INFO", "message": "Ovulite API started", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:15.307840+00:00", "level": "INFO", "message": "Default organization seeded", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:15.416396+00:00", "level": "INFO", "message": "Default admin user seeded", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:15.419309+00:00", "level": "INFO", "message": "POST /auth/seed \u2192 201 (119.09ms) [69b8c52f-223a-4b73-849a-98433e8959f9]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:15.419996+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/auth/seed \"HTTP/1.1 201 Created\"", "module": "_client", "name": "httpx2"}
+{"timestamp": "2026-12-01T20:22:15.516639+00:00", "level": "INFO", "message": "User 'admin' logged in successfully", "module": "auth", "name": "app.api.auth"}
+{"timestamp": "2026-12-01T20:22:15.518589+00:00", "level": "INFO", "message": "POST /auth/login \u2192 200 (97.29ms) [e79f78b4-a5b0-4f5f-bfc2-55086cfc442f]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:15.519786+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/auth/login \"HTTP/1.1 200 OK\"", "module": "_client", "name": "httpx2"}
+----------------------------- Captured log setup ------------------------------
+WARNING  app.main:main.py:104 No alembic_version table found \u2014 creating schema from models. Run 'alembic upgrade head' instead to get migration data steps.\nINFO     app.main:main.py:117 Ovulite API started\nINFO     app.api.auth:auth.py:99 Default organization seeded\nINFO     app.api.auth:auth.py:160 Default admin user seeded\nINFO     app.main:main.py:261 POST /auth/seed \u2192 201 (119.09ms) [69b8c52f-223a-4b73-849a-98433e8959f9]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/auth/seed "HTTP/1.1 201 Created"\nINFO     app.api.auth:auth.py:266 User 'admin' logged in successfully\nINFO     app.main:main.py:261 POST /auth/login \u2192 200 (97.29ms) [e79f78b4-a5b0-4f5f-bfc2-55086cfc442f]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/auth/login "HTTP/1.1 200 OK"
+---------------------------- Captured stdout call -----------------------------
+{"timestamp": "2026-12-01T20:22:16.028946+00:00", "level": "INFO", "message": "POST /analytics/run \u2192 404 (507.14ms) [433f5e89-3702-4c74-9f2a-0f5d053f8b54]", "module": "main", "name": "app.main"}
+{"timestamp": "2026-12-01T20:22:16.029672+00:00", "level": "INFO", "message": "HTTP Request: POST http://testserver/analytics/run \"HTTP/1.1 404 Not Found\"", "module": "_client", "name": "httpx2"}
+------------------------------ Captured log call ------------------------------
+INFO     app.main:main.py:261 POST /analytics/run \u2192 404 (507.14ms) [433f5e89-3702-4c74-9f2a-0f5d053f8b54]\nINFO     httpx2:_client.py:1092 HTTP Request: POST http://testserver/analytics/run "HTTP/1.1 404 Not Found"
+-------------------------- Captured stdout teardown ---------------------------
+{"timestamp": "2026-12-01T20:22:16.036699+00:00", "level": "INFO", "message": "Ovulite API shutdown", "module": "main", "name": "app.main"}
+---------------------------- Captured log teardown ----------------------------
+INFO     app.main:main.py:154 Ovulite API shutdown
+============================== warnings summary ===============================
+app\services\worklist.py:35
+  C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend\app\services\worklist.py:35: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    from app.services import protocol_rules
+
+tests/integration/test_critical_endpoints_api.py::test_donors_crud
+  C:\Users\Inshal Zafar\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\passlib\handlers\argon2.py:716: DeprecationWarning: Accessing argon2.__version__ is deprecated and will be removed in a future release. Use importlib.metadata directly to query for structlog's packaging metadata.
+    _argon2_cffi.__version__, max_version)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 4 failed, 11 passed, 2 warnings in 9.38s ===================

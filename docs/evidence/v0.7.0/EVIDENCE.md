@@ -5,7 +5,7 @@
 | **Release** | 0.7.0, commit `f2e2356`, tag `v0.7.0` (pushed 21 November 2026) |
 | **Tested** | 21 November 2026, on this laptop (12th Gen Intel Core i5-1235U, 12 logical CPUs, 23.7 GB, Windows 11) |
 | **Where** | The Docker demo stack as it will be shown (production mode, release 0.7.0, migration 044), and the QA app (the same code on a copy of the development database, `backend/tests/e2e/make_qa_db.py`) |
-| **Evidence** | The logs and reports in this folder. The screenshots (about 380 MB) are kept as zips on the laptop only, in `.work/evidence/v0.7.0/` |
+| **Evidence** | The logs and reports in this folder. The screenshots (about 380 MB) were kept as zips on the laptop only, and deleted on 2 December 2026 (DEC-160); the screens as they are now are in [the full check of that day](../full-check-2026-12-02/SCREENS.md) |
 
 ## 1. Every test, its result
 

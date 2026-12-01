@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Current. What this image set is, how to get it, and what a grader built on it can honestly do. |
 | **Updated** | 20 November 2026 |
-| **State of the grader** | **Option A is installed (18 November 2026, DEC-107 step 14): the grader answers poor (grade 3) or usable (grades 1 and 2), not one of three grades. The owner answered on 25 November that grades 1 and 2 are both usable (DEC-156); the vet team's answer stands over it ([OI-19](../../../SRS.md#appendix-g-open-issues)).** |
+| **State of the grader** | **Option A is installed (18 November 2026, DEC-107 step 14): the grader answers poor (grade 3) or usable (grades 1 and 2), not one of three grades. The owner answered on 25 November that grades 1 and 2 are both usable (DEC-156), and the vet team confirmed it on 2 December ([OI-19](../../../SRS.md#appendix-g-open-issues)).** |
 
 ## What this is
 

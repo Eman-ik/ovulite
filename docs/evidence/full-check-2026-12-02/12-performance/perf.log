@@ -1,0 +1,12 @@
+Run 2026-12-02T01:11:52+05:00, 180 s; 30 staff, 100 viewers, public page 60/min. Computer: 12th Gen Intel(R) Core(TM) i5-1235U, 12 logical CPUs, 23.7 GB, Windows-11-10.0.26200-SP0.
+
+| Requirement | Requests | Failed | Within the limit | Median | 95th percentile | Slowest | Limit | Met |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| PER-1 Animal record opened | 485 | 0 | 100.0% | 0.01 s | 0.07 s | 0.32 s | 3 s | yes |
+| PER-2 List or dashboard, a filter applied | 733 | 0 | 100.0% | 0.04 s | 0.23 s | 0.60 s | 4 s | yes |
+| PER-3 Pregnancy estimate | 101 | 0 | 100.0% | 0.09 s | 0.24 s | 0.38 s | 10 s | yes |
+| PER-4 Image graded | 29 | 0 | 100.0% | 0.23 s | 0.32 s | 0.45 s | 15 s | yes |
+|  Viewer's results page | 288 | 0 | 100.0% | 0.01 s | 0.10 s | 0.33 s | — | — |
+|  Public results page | 176 | 0 | 100.0% | 0.01 s | 0.07 s | 0.33 s | — | — |
+
+Every request: C:\Users\Inshal Zafar\Downloads\abc\ovulite\.work\performance-2026-12-02.json

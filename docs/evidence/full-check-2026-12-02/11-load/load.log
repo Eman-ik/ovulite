@@ -1,0 +1,13 @@
+signed out /results: 3 requests, median 0.51 s, slowest 0.58 s
+viewer /welcome: 4 requests, median 0.53 s, slowest 0.58 s
+admin /dashboard: 18 requests, median 1.16 s, slowest 1.34 s
+  clicks from home: /activity 1, /ai/pregnancy-prediction 1, /ai/embryo-grading 1, /quality 1
+embryologist /dashboard: 11 requests, median 0.67 s, slowest 0.75 s
+  clicks from home: /activity 1, /ai/pregnancy-prediction 1, /ai/embryo-grading 1, /quality 1
+veterinarian /dashboard: 11 requests, median 0.69 s, slowest 1.06 s
+  clicks from home: /activity 1, /ai/pregnancy-prediction 1
+researcher /dashboard: 9 requests, median 0.68 s, slowest 0.73 s
+researcher /analytics: 11 requests, median 0.72 s, slowest 1.57 s
+  clicks from home: /analytics 1, /ai/model-performance 1
+
+no failure

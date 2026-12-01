@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What this image set is, how to get it, and what it was used for. |
-| **Updated** | 20 November 2026 |
+| **Updated** | 1 December 2026 (the files deleted from this laptop) |
 | **Used for** | Research only: the evaluation of 20 November 2026 ([evaluation_2026-11-20_pretraining](../rocha2017_bovine_blastocyst/evaluation_2026-11-20_pretraining/)), asked for by Inshal Zafar (DEC-117). Nothing built from it is in the application. |
 
 ## What this is
@@ -19,6 +19,9 @@ outcome is recorded: biochemical pregnancy, ongoing pregnancy with a heartbeat, 
 - **Licence:** CC BY 4.0. Cite the paper and the Figshare record when it is used.
 
 ## Files (in `data/`, ignored by git)
+
+**Deleted from this laptop on 1 December 2026** (owner): nothing in the application, the demo or the tests read them, and the
+evaluation's result is kept in git. To repeat the evaluation, download the file again from the source above and check its MD5.
 
 | File | What |
 |---|---|

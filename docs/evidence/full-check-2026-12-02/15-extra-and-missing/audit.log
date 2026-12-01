@@ -1,0 +1,50 @@
+== Frontend files nothing imports (1)
+frontend/src/lib/caseRecord.ts
+
+== Backend/ml modules nothing imports, runs or names (5)
+ml/grading/grade_classifier.py
+ml/grading/models.py
+ml/grading/preprocessing.py
+ml/grading/run_training.py
+ml/pregnancy_prediction/run_experiment.py
+
+== Public images no page uses (13)
+frontend/public/auth/login-bg.png
+frontend/public/images/dashboard/banner.jpg
+frontend/public/images/embryos/grade-1.jpg
+frontend/public/images/embryos/grade-2.jpg
+frontend/public/images/embryos/grade-3.jpg
+frontend/public/images/herd/angus.jpg
+frontend/public/images/herd/beef-master.jpg
+frontend/public/images/herd/crossbred.jpg
+frontend/public/images/herd/grey-brahman.jpg
+frontend/public/images/herd/holstein-friesian.jpg
+frontend/public/images/landing/herd.jpg
+frontend/public/images/landing/hero.jpg
+frontend/public/images/landing/warm-herd.jpg
+
+== Paths the documents name that do not exist (13)
+docs/FRONTEND_RESTRUCTURE.md: backend/scripts/ingest_et_data.py
+docs/PLAN.md: scripts/smoke_test.py
+docs/README.md: scripts/smoke_test.py
+docs/SECURITY_REVIEW.md: tests/regression/test_agent_organization_isolation.py
+docs/STATUS.md: app/services/real_data_guard.py
+docs/STATUS.md: backend/app/api/autonomous_agent.py
+docs/STATUS.md: backend/scripts/grading_audit_probe.py
+docs/STATUS.md: backend/scripts/repair_local_sqlite_schema.py
+docs/STATUS.md: components/ui/checkbox.tsx
+docs/STATUS.md: lib/responsiveConfig.ts
+docs/STATUS.md: ml/grading/build_index.py
+docs/STATUS.md: ml/grading/similarity.py
+docs/STATUS.md: scripts/smoke_test.py
+
+== Settings the code reads that .env.example, DEPLOYMENT, RUNNING and the production compose never mention (9)
+LITERATURE_EMBEDDING_MODEL
+LITERATURE_GENERATION_MODEL
+LITERATURE_MODEL_URL
+LITERATURE_OLLAMA_URL
+OVULITE_DEMO_MODEL
+OVULITE_EMBRYO_STORAGE_YEARS
+OVULITE_SMTP_PASSWORD
+OVULITE_SMTP_PORT
+OVULITE_SMTP_USER

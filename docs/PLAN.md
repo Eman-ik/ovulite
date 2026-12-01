@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The order in which Ovulite is cleaned up, repaired and completed. |
-| **Version** | 2.04, 25 November 2026 |
+| **Version** | 2.05, 2 December 2026 |
 | **Based on** | [STATUS.md](STATUS.md) 1.71 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.11, [DECISIONS.md](DECISIONS.md) |
 | **Approved** | Sequence approved by the owner on 1 November 2026 (DEC-57). Each step still needs the owner's go-ahead before it starts. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The progress log (§3) is updated at the end of every step. |
@@ -136,7 +136,7 @@ What needs the owner, by the day given, or it cannot be final: people for the us
 | C | The Must requirements not checked: speed (PER-1 to PER-4, PER-6), reliability (REL-7, REL-9), usability (USE-1, 2, 3, 6, 9, 10, 11), SEC-9, MAINT-1, AIG-10, FR2.35, FR6.9: measured or tested, with the evidence recorded | 19 | — |
 | D | The Should requirements: 45 not built (Matching, Module 11, holds 9), 19 partly, 13 not checked; then the Could ones | 77 + 9 | The owner's order |
 | E | Production: DEPLOYMENT.md §4 (served files, HTTPS only, migrations as a deploy step, daily backups kept off the server and a restore test each term, REL-13) | — | A server chosen; Docker until then (DEC-114) |
-| F | The owner's decisions: the frontend per role (DEC-82, DEC-83), the pregnancy model rebuilt on new data, the vet team's answers (OI-19 and the review flags), DEC-108 to DEC-116 | — | The owner, the vet team |
+| F | The owner's decisions: the frontend per role (DEC-82, DEC-83), the pregnancy model rebuilt on new data, the vet team's answers (the review flags; OI-19 answered 2 December), DEC-108 to DEC-116 | — | The owner, the vet team |
 | G | The final embryo grader (option B): the lab's own images graded by two or three embryologists, a new locked set, the models compared as the dataset card's "What a final grader needs" lists, the chosen one installed with its figures | — | Images and the owner (DEC-112: no retraining without the owner) |
 
 | Date | Step | Result | STATUS / documents |

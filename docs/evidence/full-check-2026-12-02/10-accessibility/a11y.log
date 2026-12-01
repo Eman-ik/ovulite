@@ -1,0 +1,63 @@
+ok   signed out /    | 11/11 by Tab
+ok   signed out /results    | 9/9 by Tab
+ok   signed out /login    | 5/5 by Tab
+ok   signed out /signup    | 12/12 by Tab
+ok   signed out /forgot-password    | 3/3 by Tab
+ok   admin /dashboard    | 71/71 by Tab
+ok   admin /activity    | 130/130 by Tab
+ok   admin /farms    | 92/92 by Tab
+ok   admin /clients    | 76/76 by Tab
+ok   admin /animals    | 81/81 by Tab
+ok   admin /animals/new    | 44/44 by Tab
+ok   admin /animals/donor-1    | 57/57 by Tab
+ok   admin /orders    | 97/97 by Tab
+ok   admin /orders/1    | 68/68 by Tab
+ok   admin /insemination    | 40/40 by Tab
+ok   admin /opu    | 90/90 by Tab
+ok   admin /opu/new    | 52/52 by Tab
+ok   admin /opu/1    | 44/44 by Tab
+ok   admin /lab    | 85/85 by Tab
+ok   admin /lab/batches    | 108/108 by Tab
+ok   admin /lab/batches/1    | 59/59 by Tab
+ok   admin /lab/oocytes    | 58/58 by Tab
+ok   admin /lab/manage    | 96/96 by Tab
+ok   admin /embryos    | 104/104 by Tab
+ok   admin /embryos/1    | 53/53 by Tab
+ok   admin /embryos/bank    | 73/73 by Tab
+ok   admin /recipients    | 81/81 by Tab
+ok   admin /recipients/1    | 58/58 by Tab
+ok   admin /treatments    | 43/43 by Tab
+ok   admin /treatments/protocols    | 57/57 by Tab
+ok   admin /transfers    | 155/155 by Tab
+ok   admin /transfers/manage    | 52/52 by Tab
+ok   admin /transfers/new    | 68/68 by Tab
+ok   admin /transfers/1    | 60/60 by Tab
+ok   admin /pregnancy    | 113/113 by Tab
+ok   admin /pregnancy/calendar    | 75/75 by Tab
+ok   admin /pregnancy/diagnosis    | 43/43 by Tab
+ok   admin /pregnancy/results    | 172/172 by Tab
+ok   admin /ai/pregnancy-prediction    | 85/85 by Tab
+ok   admin /matching    | 50/50 by Tab
+ok   admin /ai/model-performance    | 45/45 by Tab
+ok   admin /ai/embryo-grading    | 44/44 by Tab
+ok   admin /quality    | 53/53 by Tab
+ok   admin /quality/issues    | 120/120 by Tab
+ok   admin /assistant    | 167/167 by Tab
+ok   admin /analytics    | 50/50 by Tab
+ok   admin /analytics/charts    | 113/113 by Tab
+ok   admin /analytics/lab    | 78/78 by Tab
+ok   admin /analytics/research    | 104/104 by Tab
+ok   admin /reports    | 97/97 by Tab
+ok   admin /data/import    | 47/47 by Tab
+ok   admin /data/review-flags    | 1000/1100 by Tab
+ok   admin /settings    | 86/86 by Tab
+ok   admin /settings/users    | 81/81 by Tab
+ok   admin /messages    | 42/42 by Tab
+ok   admin /audit    | 50/50 by Tab
+ok   embryologist /dashboard    | 41/41 by Tab
+ok   veterinarian /dashboard    | 39/39 by Tab
+ok   researcher /dashboard    | 83/83 by Tab
+ok   researcher /analytics    | 26/26 by Tab
+ok   viewer /welcome    | 8/8 by Tab
+
+61 screens; with a violation: 0; with a control out of reach: 0; with a focus not shown: 0

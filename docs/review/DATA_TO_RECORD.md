@@ -46,4 +46,4 @@ and 2).
 >
 > Answered by: ____________________  Date: ______________
 
-The project's owner answered **yes** on 25 November 2026. The vet team has not been asked yet; its answer stands over the owner's.
+The project's owner answered **yes** on 25 November 2026, and the vet team confirmed it on 2 December 2026 (DEC-156).

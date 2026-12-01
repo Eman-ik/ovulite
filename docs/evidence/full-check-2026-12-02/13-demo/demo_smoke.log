@@ -1,0 +1,7 @@
+page: 200
+health: healthy
+public results: 200
+admin: sign-in 200, role admin, home 200
+demo_lab: sign-in 200, role embryologist, home 200
+demo_vet: sign-in 200, role veterinarian, home 200
+demo_research: sign-in 200, role researcher, home 200

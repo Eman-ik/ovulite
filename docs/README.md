@@ -12,23 +12,23 @@ in every document it affects, at the same time, and recorded in the [change log]
 | Document | What it answers | Status |
 |---|---|---|
 | [idea.md](idea.md) | What Ovulite is, the problem it solves, who it is for, its scope and principles | Current (v2.6, 25 November 2026) |
-| [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.23, 25 November 2026). Its open issues are in Appendix G. |
+| [SRS.md](SRS.md) | What the system must do, requirement by requirement, and how each is verified | Current (v2.24, 2 December 2026). Its open issues are in Appendix G. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the system is built: layers, modules, data flow, the 66 tables, security, machine learning, and the full target beyond the 60% report | Current (v1.49, 25 November 2026). Updated at PLAN 3.2 |
 | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) | What each role sees and does on screen | Draft (v0.2, 18 November 2026): part 1, the roles; the homes and menus in use for the demo (DEC-110). Part 2 after the per-role prototype |
-| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.83, 1 December 2026) |
-| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v1.97, 1 December 2026: code reading plus live checks, against `integration/ovulite-complete`) |
-| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v2.04, 25 November 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
-| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.55, 25 November 2026) |
+| [DECISIONS.md](DECISIONS.md) | Every decision: what, when, by whom, where it is written, and whether the code follows it yet; plus what is still waiting for a decision | Current (v1.87, 2 December 2026) |
+| [STATUS.md](STATUS.md) | What is built, partly built or missing, requirement by requirement, with evidence; the branches of this repository; the data import; open audit findings; tests; clean-up candidates | Current (v2.00, 2 December 2026: code reading plus live checks, against `integration/ovulite-complete`) |
+| [PLAN.md](PLAN.md) | The implementation plan: eight phases in order, starting with clean-up, each step with its requirements, approval and "done when"; a progress log | Current (v2.05, 2 December 2026; sequence approved, DEC-57; Phases 0, 1 and 2 done; 3.2 in progress) |
+| [TEST_PLAN.md](TEST_PLAN.md) | How Ovulite is tested, what "everything passes" means, today's results, the known gaps | Current (v1.56, 2 December 2026) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How it is packaged and run outside development, every setting, and what is missing before real users | Current (v1.17, 24 November 2026) |
-| [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.26, 25 November 2026) |
+| [DATA_PROTECTION.md](DATA_PROTECTION.md) | What personal and business data is held, where, who may see it, and what is not protected yet | Current (v1.29, 1 December 2026) |
 | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md) | The pregnancy model: training data, results, known problems | Current (21 November 2026) |
 | [FOLDER_GUIDE.md](FOLDER_GUIDE.md) | What every folder of the project holds, for someone opening it for the first time | Current (v1.0, 25 November 2026) |
 | [RUNNING.md](RUNNING.md) | How to set up, run and check Ovulite from this folder: tools, the `.devdb` database (start, stop, build from scratch), backend and frontend, every check including the live checks, Docker, troubleshooting, the grading images | Current (v1.22, 26 November 2026) |
 | [DEVELOPING.md](DEVELOPING.md) | How to add a feature and fix a defect: where each kind of change goes, what must change with it, and the checks that prove it (SRS MAINT-4) | Current (v1.3, 25 November 2026) |
 | [USABILITY_TEST.md](USABILITY_TEST.md) | The usability test with people: who, the tasks per role, the sheet, and when each usability requirement passes | Current (v1.1, 25 November 2026) |
-| [HANDOVER.md](HANDOVER.md) | What only people can finish: accounts, a server, the vet team's answers, tests with people, with the exact steps | Current (v1.1, 25 November 2026) |
+| [HANDOVER.md](HANDOVER.md) | What only people can finish: accounts, a server, the vet team's answers, tests with people, with the exact steps | Current (v1.2, 2 December 2026) |
 | [evidence/v0.7.0/EVIDENCE.md](evidence/v0.7.0/EVIDENCE.md) | Release 0.7.0: every test it was put through on 21 November, on the demo stack and the QA app, each result and its log | Current (21 November 2026) |
-| [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | The final demo, role by role: what to show, in what order, what to say and what not to claim; preparing, rehearsing and restoring it | Current (v1.13, 1 December 2026) |
+| [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | The final demo, role by role: what to show, in what order, what to say and what not to claim; preparing, rehearsing and restoring it | Current (v1.15, 2 December 2026) |
 | [CHECKING.md](CHECKING.md) | How to start Ovulite with one command and see for yourself that each finished step works: logins, what to try per step, the automated user journeys, where the work is recorded | Current (v1.59, 25 November 2026) |
 | [CANONICAL_ET_DICTIONARY.md](CANONICAL_ET_DICTIONARY.md) | The standard 58-field embryo-transfer record | Current. Generated from the code by `backend/scripts/export_canonical_dictionary.py`; do not edit by hand. |
 
@@ -138,7 +138,7 @@ Where each topic is written down. When one of these changes, check every place i
 | Honesty rules for figures (intervals, groups under 20, legends) | §9 | FR7.6–FR7.10, §4.8 | `CLAUDE.md` (dashboard rules) |
 | Pregnancy prediction | §5 (C10), §12 | Module 5, §5.5 | — |
 | Embryo grading, its results and its target | §5 (C11), §11 | Module 6, OI-19, OI-20 | `dataset/external/` dataset card (the record of the results), `DECISIONS.md` DEC-77, DEC-78, `PLAN.md` 6.3, 6.5, `STATUS.md` FR6.x, §7, `RUNNING.md` §9, `CLAUDE.md` |
-| Frontend direction, theme and photos | — | §6.1 | `FRONTEND_SPEC.md`; `DECISIONS.md` DEC-70 to DEC-73, DEC-76, DEC-83, §9; `PLAN.md` 4.1 to 4.4; `frontend/public/images/CREDITS.md`; `CLAUDE.md` (design system, on hold) |
+| Frontend direction, theme and photos | — | §6.1 | `FRONTEND_SPEC.md`; `DECISIONS.md` DEC-70 to DEC-73, DEC-76, DEC-83, §9; `PLAN.md` 4.1 to 4.4; DEC-160 (the unused photos deleted); `CLAUDE.md` (design system, on hold) |
 | How the system is built | — | §2, §5 | `ARCHITECTURE.md` (updated at PLAN 3.2), `CLAUDE.md` |
 | Roles: what each one does and sees | §6 | §2.3, §2.3.1, FR1.26, FR7.34 | `FRONTEND_SPEC.md` §2, `DECISIONS.md` DEC-82, `ARCHITECTURE.md` §5.1, `DATA_PROTECTION.md` §3 |
 | Testing and what "passing" means | — | §8 | `TEST_PLAN.md`, `RUNNING.md` §5, `STATUS.md` §7, `CONTRIBUTING.md` |
@@ -165,6 +165,10 @@ Newest first.
 
 | Date | Change | Why | Documents changed | Still to change |
 |---|---|---|---|---|
+| 2026-12-02 | Email on the demo: password resets through the owner's Gmail, every account's address set; the clean backup with them | Owner: a company email and Forgot password for every role | DECISIONS 1.87, STATUS 2.00, HANDOVER 1.2, DEMO_SCRIPT 1.15, `CLAUDE.md` | — |
+| 2026-12-02 | The whole project run once with the clean-up candidates set aside, every screen kept as evidence; then the clean-up (DEC-160) | Owner: no redundancy, nothing in use deleted | DECISIONS 1.86, STATUS 1.99, TEST_PLAN 1.56, `evidence/full-check-2026-12-02/`, `evidence/v0.7.0/EVIDENCE.md`, `CLAUDE.md` | — |
+| 2026-12-02 | The vet team confirms that grades 1 and 2 are both usable; OI-19 answered for the grader's two answers | Owner: the vet team's answer | DECISIONS 1.85, SRS 2.24, STATUS 1.98, PLAN 2.05, DEMO_SCRIPT 1.14, `review/DATA_TO_RECORD.md`, the Rocha dataset card, `CLAUDE.md` | — |
+| 2026-12-01 | The human blastocyst set (Kromp et al. 2023, 1.2 GB) deleted from this laptop; its card kept | Owner: clean-up; nothing in the application, the demo or the tests read it | DECISIONS 1.84, DATA_PROTECTION 1.29, Kromp dataset card | — |
 | 2026-12-01 | Matching shows each estimate as Match: n%; 25 sample evaluations on the demo so that it ranks; DEMO_SCRIPT's clean backup is the one of 1 December | Owner: a matching percent (option C); the old clean backup lost the sample records | DECISIONS 1.83, STATUS 1.97, DEMO_SCRIPT 1.13, `CLAUDE.md` | — |
 | 2026-11-26 | Every browser journey passes with the browser offline; the journeys take `OVULITE_E2E_OFFLINE=1` | Owner: will the app run with the Wi-Fi off?; DEC-159 | DECISIONS 1.82, RUNNING 1.22 | — |
 | 2026-11-26 | The demo's labelled model trained and named; 150 grade-3 sample transfers on the demo; its model information names the demo's setting | Owner: the next phase; DEC-155, DEC-157 | DECISIONS 1.81, STATUS 1.96, DEMO_SCRIPT 1.12, `CLAUDE.md` | — |

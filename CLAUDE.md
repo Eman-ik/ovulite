@@ -329,8 +329,8 @@ entry to `.claude/launch.json` and use the preview tooling.
   Since 26 November the demo runs `e7e8feb` (migration 059; the backup before it is `backups\demo\2026-11-26_160121`) and backs up
   each day it runs (`backup-daily`, into `backups\demo\daily`); `DEMO_MODEL` in `.env.demo` names its labelled model,
   `backups/demo/model/demo-2026-11-26` (DEC-157), and it holds 150 grade-3 sample transfers (ET 3463 to 3612; backup after them
-  `backups\demo\2026-11-26_161550`); since 1 December the clean backup is `backups\demo\2026-12-01_224213`, with 25 sample evaluations
-  for Matching (`.work/matching/add_evaluations.py`). Since 25 November: its own database plus sample records (DEC-147: ET 2001 and
+  `backups\demo\2026-11-26_161550`); since 2 December the clean backup is `backups\demo\2026-12-02_022252`, with 25 sample evaluations
+  for Matching (`.work/matching/add_evaluations.py`) and the accounts' addresses; the demo emails resets through the owner's Gmail (DEC-153). Since 25 November: its own database plus sample records (DEC-147: ET 2001 and
   above; backup `backups\demo\2026-11-25_035627`; the database before it is `ovulite_before_2026_11_25` in the same server and
   `backups\demo\2026-11-25_031218`); its models are `backups/demo/ml-2026-11-25` (`DEMO_ML_DIR`). Never train on it:
   `scripts\demo.ps1 start` starts its containers as built; `up` and `reset` build from the code checked out and
@@ -695,7 +695,7 @@ separate piece of code. Login and signup use the shared `components/backdrop/Sil
   the real app and approved before the rest. The rules above (blue-grey palette, landing page character) describe
   today's code and change at PLAN 4.1.
 - **Embryo grader: option A since 18 November** (DEC-107 step 14, DEC-112, migration 036). It answers poor (grade 3) or
-  usable (grades 1 and 2), never a grade (the owner's answer to OI-19, DEC-156; the vet team's stands over it). `ml/grading/option_a.py` serves the model
+  usable (grades 1 and 2), never a grade (the owner's answer to OI-19, confirmed by the vet team on 2 December, DEC-156). `ml/grading/option_a.py` serves the model
   in `ml/artifacts/grading/option_a_v1/` (git-ignored) and refuses it if its SHA-256 differs from its metadata; every
   figure the screen shows comes from that metadata. Tested once: 61 of 72 (74.7 to 91.2%), always usable 59.7%.
   `train_option_a.py` refuses a second run (it would re-read the locked images); do not retrain without the owner.
@@ -703,7 +703,7 @@ separate piece of code. Login and signup use the shared `components/backdrop/Sil
   which Smart App Control blocks here now and then: train or check in the demo's Linux image. The dataset card
   holds every figure. 58.7% is how often all three graders agree, not a ceiling; the wording is fixed.
 - `docs/Blastocystimages/` is unpacked from the tracked `docs/dataset/Blastocystimages.zip` (`docs/RUNNING.md` §9).
-  `frontend/public/images/` holds licensed photos that the app does not use yet (`CREDITS.md` there). A photo from a
+  The licensed photos once in `frontend/public/images/` were deleted on 2 December (unused; DEC-160). A photo from a
   Google search has no known licence and does not go on the site.
 
 ## House style

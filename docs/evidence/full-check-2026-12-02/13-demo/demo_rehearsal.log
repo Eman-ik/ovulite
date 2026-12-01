@@ -1,0 +1,46 @@
+pass  [setup] the demo backend answers
+      version 0.11.0
+pass  [public] the results page's figures come from the records
+      2542 transfers, 9 farms, first check 57.5% (1422 of 2472)
+pass  [visitor] sign-up is closed
+pass  [visitor] is refused the records
+pass  [visitor] asks a question with no account
+pass  [admin] admin signs in
+pass  [admin] opens the programme's home
+pass  [admin] reads the visitor's question
+pass  [admin] lists the accounts
+pass  [admin] lists the client orders
+pass  [admin] produces an order's client report as a PDF
+pass  [admin] the client's history keeps that report as it was produced (FR10.15)
+pass  [admin] reads the audit trail
+pass  [admin] quality control lists the groups with too few cases to flag (FR8.13)
+pass  [admin] imports a small file, and the same file again is stopped, naming the earlier import (FR2.35)
+pass  [admin] confirmed, it is a new batch naming the earlier one, and its recorded row is not imported twice
+pass  [lab] demo_lab signs in
+pass  [lab] opens the laboratory board
+pass  [lab] records an OPU session, its IVM batch and an IVF batch whose semen was sorted to female (FR3.3)
+pass  [lab] records two fresh embryos, each with the batch's donor, sire and OPU date
+pass  [lab] an embryo made here needs its IVF batch; one brought in is recorded as such (FR3.5)
+pass  [lab] the same save sent twice records one embryo, the second answer replaying the first (REL-9)
+pass  [lab] the grader is installed with its tested figures
+pass  [lab] grades an image poor or usable, never a grade
+pass  [vet] demo_vet signs in
+pass  [vet] opens the worklist
+pass  [vet] the server's today is this laptop's (scripts/demo.ps1 sets its offset)
+pass  [vet] registers a recipient
+pass  [vet] records ET 939580 with the laboratory's embryo, its side and notes (FR4.3)
+pass  [vet] the embryo is now Transferred
+FAIL  [vet] estimates the pregnancy chance, says the model is experimental and keeps its file's hash (AIG-5)  (200)
+pass  [vet] records the first check
+pass  [vet] a second transfer to the pregnant recipient is refused (DEC-87)
+pass  [vet] a recipient marked sold or moved takes no transfer from that day (FR2.27)
+pass  [vet] an insemination with sexed semen, then its calving 280 days later (FR4.31, FR4.32)
+pass  [research] demo_research signs in
+pass  [research] opens the analytics
+pass  [research] the analytics name the PC1 pregnancy rate and count what it leaves out (FR7.23)
+pass  [research] the model's performance says it is experimental
+pass  [research] declines a question about one animal
+FAIL  [research] the local model answers from the papers, every claim citing its passages  (200 extractive_retrieval The generated answer said something its cited passages do not say, so it is not shown; the passages are.)
+      mode extractive_retrieval in 73 s; 60 documents searched
+
+39 of 41 rehearsal steps passed. Records made are marked REHEARSAL-894808; restore the backup taken before this run.

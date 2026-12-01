@@ -1,0 +1,2 @@
+Backup written to backups\demo\2026-12-02_011512 (5.1 MB dump, 2 uploaded file(s), migration 059_grade_1_to_3).
+Restore it with: scripts\demo.ps1 restore -From backups\demo\2026-12-02_011512

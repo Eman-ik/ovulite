@@ -1,0 +1,23 @@
+== containers
+ovulite-demo-frontend-1  Up About an hour  127.0.0.1:5174->5174/tcp
+ovulite-demo-backend-1  Up About an hour (healthy)  127.0.0.1:8000->8000/tcp
+ovulite-demo-backup-daily-1  Up 2 hours  5432/tcp
+ovulite-demo-db-1  Up 2 hours (healthy)  5432/tcp
+ovulite-demo-literature-model-1  Up 2 hours  11434/tcp
+== listening ports
+5174 com.docker.backend
+8000 com.docker.backend
+15460 postgres
+8010 free
+5175 free
+== dev database
+migration 059_grade_1_to_3
+transfers 931
+embryos 931
+users 1
+== git
+a8d59bc Matching shows each estimate as Match: n%; the demo's clean backup of 1 December
+ M docs/DATA_PROTECTION.md
+ M docs/DECISIONS.md
+ M docs/README.md
+ M docs/dataset/external/kromp2023_human_blastocyst/DATASET_CARD.md
