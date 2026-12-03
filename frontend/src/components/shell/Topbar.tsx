@@ -1,12 +1,11 @@
 import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Bell, CalendarRange, ChevronDown, KeyRound, LogOut, Menu, Moon, Settings, Sun, X } from "lucide-react";
+import { AlertTriangle, Bell, CalendarRange, ChevronDown, KeyRound, LogOut, Menu, Settings, X } from "lucide-react";
 import api from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
 import type { DashboardAlertsResponse, DashboardFilterOptions } from "@/lib/types";
 import { getRoleDisplayName, type PermissionSet } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
-import { useTheme } from "@/contexts/theme";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { datesReady } from "@/components/dashboard/dashboardFilters";
 import { fmtDate, isoDaysAgo, todayIso } from "@/lib/format";
@@ -270,7 +269,6 @@ function initials(name: string): string {
 
 function UserMenu() {
   const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -301,10 +299,6 @@ function UserMenu() {
           <Link to="/change-password" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[#F4F7F9]">
             <KeyRound className="h-4 w-4 text-[#3F4758]" aria-hidden /> Change password
           </Link>
-          <button type="button" onClick={toggleTheme} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[var(--foreground)] hover:bg-[#F4F7F9]">
-            {theme === "light" ? <Moon className="h-4 w-4 text-[#3F4758]" aria-hidden /> : <Sun className="h-4 w-4 text-[#3F4758]" aria-hidden />}
-            {theme === "light" ? "Deeper background" : "Lighter background"}
-          </button>
           <button type="button" onClick={logout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[var(--foreground)] hover:bg-[#F4F7F9]">
             <LogOut className="h-4 w-4 text-[#3F4758]" aria-hidden /> Log out
           </button>

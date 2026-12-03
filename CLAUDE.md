@@ -381,7 +381,7 @@ entry to `.claude/launch.json` and use the preview tooling.
 - **Configurable values (MAINT-8, Phase 1 step 24, migration 041, DEC-124).** `app/services/configuration.py`
   lists every value of SRS Appendix F, each read from the constant or setting the code uses; a test holds it equal
   to Appendix F. A new configurable value goes into both. The start of the app records any change
-  (`configuration_snapshots`); Settings shows the list to administrators. Nothing sets a value on screen.
+  (`configuration_snapshots`); `GET /admin/configuration` gives administrators the list (its Settings panel was removed, DEC-165). Nothing sets a value on screen.
 - **Evidence (release 0.7.0, DEC-129).** A later run clears `frontend/e2e/out/`, so each test's output is copied at
   once into `.work/evidence/<release>/<n>-<test>/` (screenshots zipped there, on the laptop only); the text goes to
   `docs/evidence/<release>/` with `EVIDENCE.md` after `.work/v_secret_scan.py <folder>` finds no secret.

@@ -1365,12 +1365,13 @@ await evaluate(`document.querySelector('[aria-label="Record report ${lastReport}
 check("records that the report was sent, to whom (FR10.15)", await waitText(/to farm office \(by /, 10000));
 await evaluate(`document.querySelector('[data-report-copy="${lastReport}"]').click(); true`);
 check("downloads that report again exactly as produced (FR10.15)", await waitText(new RegExp(`Downloaded report ${lastReport} as produced`), 10000));
-// SRS MAINT-8 (Phase 1 step 24): every configurable value, its value now and who changes it; the start of the app was
-// recorded.
-await open("/settings", /Configuration/);
-check("Settings lists every configurable value with its value and who changes it, and the changes recorded (MAINT-8)",
-  await until(async () => /Failed sign-ins before lockout/.test(await text())
-    && await evaluate(`document.querySelectorAll('[data-configuration-changes] li').length > 0`), 15000));
+// Settings keeps the account, the organisation, view as a role, lists, technicians, one history, visits and what is live; the
+// Models, Units, Preferences, Configuration, What is working now and Voided records panels were removed (owner, 4 December
+// 2026, DEC-165). Their endpoints stay (MAINT-8, REL-12, FR2.47 are read through the API).
+await open("/settings", /What is live/);
+check("Settings shows none of the six panels the owner removed, and no background switch (DEC-165)",
+  await until(async () => /View as a role|What is live/.test(await text())
+    && !/Units and data dictionary|What is working now|Voided records|Switch to (deeper|lighter)|Failed sign-ins before lockout/.test(await text()), 15000));
 
 // Synthetic data says so (SRS FR7.26, migration 037): a batch declared synthetic stays in the import's staging, and the
 // page says, on the batch, that its rows are invented and reach no record, dashboard or model.
@@ -2179,16 +2180,9 @@ check("the review queue chooses its questions by category, each with its count (
   `${categoryLabel}: ${(await categoryShown()).length} shown`);
 await setValue(byId("review-flag-category"), "");
 
-// FR2.47: voided records stay visible to administrators in Settings.
-await open("/settings", /Voided records/);
+// FR2.47: voided records stay readable by administrators through the API; the Settings panel was removed (DEC-165).
 const voidedTotal = (await api("GET", "/admin/voided")).data?.total ?? -1;
-// The list arrives after the page: wait for it (or for its empty message), never read the loading state.
-await until(async () => voidedTotal === 0 ? /Nothing has been voided/.test(await text())
-  : (await evaluate("document.querySelectorAll('[data-voided-records] tbody tr').length")) >= Math.min(voidedTotal, 10), 15000);
-const voidedRows = await evaluate("document.querySelectorAll('[data-voided-records] tbody tr').length");
-check("Settings lists the voided records for the administrator (FR2.47)",
-  voidedTotal >= 0 && (voidedTotal === 0 ? /Nothing has been voided/.test(await text()) : voidedRows >= Math.min(voidedTotal, 10)),
-  `${voidedTotal} voided, ${voidedRows} rows`);
+check("the voided records stay readable by the administrator (FR2.47)", voidedTotal >= 0, `${voidedTotal} voided`);
 
 // FR2.49, REL-10: the IVF batches that break a rule are listed, marked needs review with the rule.
 await signIn("qa_lab", PASSWORD);
