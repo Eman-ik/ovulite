@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Info, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { floatDelay } from "@/lib/motion";
 import { Skeleton } from "./states";
 
 /**
@@ -71,12 +72,17 @@ export function MetricCard({
     </>
   );
 
-  const cls = cn("dash-card block !p-4", to && "ov-hover-lift", className);
+  // Every metric card floats gently and zooms a little on hover. The float uses `translate` and the zoom `scale`,
+  // so the hover lift (transform) still composes with them.
+  const cls = cn("dash-card block !p-4 ov-float ov-zoom", to && "ov-hover-lift", className);
+  const style = { animationDelay: floatDelay(label) };
   return to ? (
-    <Link to={to} className={cls}>
+    <Link to={to} className={cls} style={style}>
       {body}
     </Link>
   ) : (
-    <div className={cls}>{body}</div>
+    <div className={cls} style={style}>
+      {body}
+    </div>
   );
 }

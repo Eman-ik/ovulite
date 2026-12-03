@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { humanizeDates } from "@/lib/format";
+import { floatDelay } from "@/lib/motion";
 import { ACCENT_STYLE, DELTA_TONE_COLOR, deltaTone, type Accent, type Polarity } from "./kpiConfig";
 
 export type KpiSparklinePoint = { bucket: string; value: number | null };
@@ -101,7 +102,7 @@ export default function KpiCard({
   const tone = delta ? deltaTone(delta.direction, polarity, delta.clear) : null;
 
   return (
-    <div className="dash-card ov-hover-lift !p-5">
+    <div className="dash-card ov-hover-lift ov-float ov-zoom !p-5" style={{ animationDelay: floatDelay(title) }}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex h-11 w-11 items-center justify-center rounded-2xl" style={{ background: style.tint, color: style.ink }}>
           {icon}

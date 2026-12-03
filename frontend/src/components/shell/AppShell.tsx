@@ -1,6 +1,9 @@
 import { Suspense, useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
+import { ZoomControl } from "./ZoomControl";
+import { DEFAULT_ZOOM, nearestZoom } from "./zoomLevels";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import { LoadingSkeleton } from "@/components/common/states";
 import { canSee, findActiveItem, isTabActive } from "@/app/navigation";
@@ -12,6 +15,7 @@ import { Topbar } from "./Topbar";
 import { SkippedRecordsBanner } from "./SkippedRecordsBanner";
 
 const COLLAPSE_KEY = "ovulite_sidebar_collapsed";
+const ZOOM_KEY = "ovulite_page_zoom";
 
 function readCollapsed(): boolean {
   try {
@@ -21,12 +25,31 @@ function readCollapsed(): boolean {
   }
 }
 
+function readZoom(): number {
+  try {
+    const raw = localStorage.getItem(ZOOM_KEY);
+    return raw === null ? DEFAULT_ZOOM : nearestZoom(Number(raw));
+  } catch {
+    return DEFAULT_ZOOM;
+  }
+}
+
+/** The colour blobs that drift behind the white page. Decoration only: positions and sizes, never data. */
+const BLOBS = [
+  { cls: "bg-[#5EEAD4]/35", size: "h-[28rem] w-[28rem]", pos: "-left-40 top-[-8rem]", delay: "0s" },
+  { cls: "bg-[#14B8A6]/20", size: "h-[24rem] w-[24rem]", pos: "right-[-6rem] top-[18%]", delay: "-7s" },
+  { cls: "bg-[#99F6E4]/40", size: "h-[20rem] w-[20rem]", pos: "left-[30%] bottom-[-8rem]", delay: "-13s" },
+  { cls: "bg-[#0F766E]/12", size: "h-[18rem] w-[18rem]", pos: "right-[20%] bottom-[10%]", delay: "-4s" },
+];
+
 export default function AppShell() {
   const { user } = useAuth();
   const permissions = permissionsOf(user);  // SRS FR2.26: a data manager imports
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [zoom, setZoom] = useState(readZoom);
+  const reduceMotion = useReducedMotion();
   const active = findActiveItem(pathname);
 
   useEffect(() => {
@@ -36,6 +59,14 @@ export default function AppShell() {
       /* storage blocked: the preference just does not persist */
     }
   }, [collapsed]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ZOOM_KEY, String(zoom));
+    } catch {
+      /* storage blocked: the zoom just does not persist */
+    }
+  }, [zoom]);
 
   // The drawer closes itself on navigation (Sidebar onNavigate).
   useEffect(() => {
@@ -58,6 +89,16 @@ export default function AppShell() {
   return (
     <div className="ov-app relative isolate flex min-h-screen text-[var(--foreground)]">
       <SilkBackdrop />
+      {/* Drifting colour behind the white page, so it never reads as plain. Decoration only. */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        {BLOBS.map((b, i) => (
+          <span
+            key={i}
+            className={`ov-blob absolute ${b.size} ${b.pos} ${b.cls} rounded-full blur-3xl`}
+            style={{ animationDelay: reduceMotion ? undefined : b.delay }}
+          />
+        ))}
+      </div>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium"
@@ -113,11 +154,21 @@ export default function AppShell() {
           </nav>
         )}
 
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-10 pt-5 outline-none lg:px-8">
+        {/* Zoom applies to the page content only: the sidebar and the topbar keep their size. */}
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-10 pt-5 outline-none lg:px-8" style={{ zoom }}>
           <Suspense fallback={<div className="dash-card"><LoadingSkeleton rows={8} label="Loading page" /></div>}>
-            <Outlet />
+            {/* A page zooms in as it arrives. Keyed by the route, so every move between pages plays it again. */}
+            <motion.div
+              key={pathname}
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.97, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.34, ease: [0.2, 0.7, 0.2, 1] }}
+            >
+              <Outlet />
+            </motion.div>
           </Suspense>
         </main>
+        <ZoomControl zoom={zoom} onChange={setZoom} />
       </div>
     </div>
   );

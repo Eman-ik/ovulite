@@ -20,6 +20,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
+import { SampleEmbryo } from "@/components/common/SampleEmbryo";
+import { CattlePhoto } from "@/components/common/CattlePhoto";
+import { floatDelay } from "@/lib/motion";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { MIN_RATE_N } from "@/components/common/PregnancySummary";
 import { Skeleton } from "@/components/common/states";
@@ -133,8 +136,8 @@ function AttentionCard({ item, state }: { item: HomeItem; state: HomeState }) {
     <Link
       to={item.link}
       data-state={state}
-      className="group flex min-w-0 items-start gap-3 rounded-2xl border p-4 transition-transform hover:-translate-y-0.5 motion-reduce:transform-none"
-      style={{ background: sev.bg, borderColor: sev.border }}
+      className="ov-float ov-zoom group flex min-w-0 items-start gap-3 rounded-2xl border p-4 transition-transform hover:-translate-y-0.5 motion-reduce:transform-none"
+      style={{ background: sev.bg, borderColor: sev.border, animationDelay: floatDelay(item.label) }}
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/70" style={{ color: sev.fg }}>
         <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden />
@@ -187,7 +190,7 @@ function QcStrip({ item, state }: { item: HomeItem | undefined; state: HomeState
 /** One programme figure. A missing count shows a placeholder bar while it loads; a real zero shows as zero. */
 function ProgrammeTile({ label, value, loading, color, icon: Icon, to }: { label: string; value: number | undefined; loading: boolean; color: string; icon: LucideIcon; to: string }) {
   return (
-    <Link to={to} className="group flex flex-col gap-2 rounded-2xl border p-3.5 transition-transform hover:-translate-y-0.5 motion-reduce:transform-none" style={{ borderColor: "var(--panel-border)", background: "var(--panel-bg)" }}>
+    <Link to={to} className="ov-float ov-zoom group flex flex-col gap-2 rounded-2xl border p-3.5 transition-transform hover:-translate-y-0.5 motion-reduce:transform-none" style={{ borderColor: "var(--panel-border)", background: "var(--panel-bg)", animationDelay: floatDelay(label) }}>
       <span className="flex items-center justify-between">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: `color-mix(in srgb, ${color} 14%, white)`, color }}>
           <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -212,7 +215,7 @@ function TrendTile({ kpi }: { kpi: DashboardKpiResponse["kpis"][number] | undefi
   const value = kpi.value === null ? "—" : kpi.unit === "percent" ? `${kpi.value}%` : fmtNumber(kpi.value);
   const visible = kpi.sparkline.filter((p) => p.value !== null).length >= 2;
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-2xl border p-4" style={{ borderColor: "var(--panel-border)" }}>
+    <div className="ov-float ov-zoom flex min-w-0 flex-col gap-2 rounded-2xl border p-4" style={{ borderColor: "var(--panel-border)", animationDelay: floatDelay(kpi.label) }}>
       <span className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wide dash-muted">{kpi.label}</span>
         {kpi.delta_pct !== null && kpi.delta_direction && (
@@ -325,6 +328,9 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, aler
           <h1 className="text-[28px] font-semibold tracking-tight dash-heading">{name ? `${name}.` : home.data?.title ?? "Your home"}</h1>
           <p className="mt-1 max-w-3xl text-sm dash-muted">{home.data?.subtitle ?? "Loading what your role looks at first…"}</p>
         </div>
+        <div className="flex items-end gap-4">
+          <CattlePhoto className="hidden md:block" />
+          <SampleEmbryo index={2} className="hidden lg:block" />
         {home.data && (
           <span className="flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs dash-muted" style={{ borderColor: "var(--panel-border)", background: "var(--panel-bg)" }}>
             <CalendarClock className="h-4 w-4" aria-hidden />
@@ -334,6 +340,7 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, aler
             </span>
           </span>
         )}
+        </div>
       </header>
 
       {home.error && (

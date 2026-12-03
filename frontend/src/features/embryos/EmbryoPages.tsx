@@ -6,6 +6,7 @@ import { DataTable, type Column } from "@/components/common/DataTable";
 import { EntityLink } from "@/components/common/EntityLink";
 import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
+import { SampleEmbryo } from "@/components/common/SampleEmbryo";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
 import { PregnancyBadge, StatusBadge } from "@/components/common/StatusBadge";
@@ -80,6 +81,7 @@ export function EmbryosPage() {
         title="Embryos"
         description="Embryos recorded one by one. Embryos created from the transfer sheet carry the stage and grade seen at transfer and are labelled as such; they are not a lab inventory."
         scope={{ farm: "Embryos carry no farm.", dates: "Embryos are listed regardless of the date range." }}
+        actions={<SampleEmbryo index={0} />}
       />
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard label="Embryos recorded" value={loading ? undefined : rows.length} loading={loading} icon={Beaker} />

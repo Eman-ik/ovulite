@@ -29,16 +29,40 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between", className)}>
-      <div className="min-w-0">
+    <header
+      className={cn(
+        "relative mb-5 flex flex-col gap-3 overflow-hidden rounded-3xl border px-5 py-4 sm:flex-row sm:items-end sm:justify-between",
+        className
+      )}
+      style={{
+        borderColor: "var(--panel-border)",
+        background:
+          "radial-gradient(60% 120% at 100% 0%, rgba(94, 234, 212, 0.24), transparent 60%), radial-gradient(50% 110% at 0% 100%, rgba(15, 118, 110, 0.10), transparent 60%), rgba(255, 255, 255, 0.9)",
+      }}
+    >
+      {/* A faint dot grid on the right, so the header carries a little texture without any data in it. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 w-1/3 opacity-60"
+        style={{
+          backgroundImage: "radial-gradient(rgba(15, 118, 110, 0.22) 1px, transparent 1.2px)",
+          backgroundSize: "18px 18px",
+          maskImage: "linear-gradient(to left, black, transparent)",
+          WebkitMaskImage: "linear-gradient(to left, black, transparent)",
+        }}
+      />
+      <div className="relative min-w-0">
         {eyebrow && (
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3F4758]">{eyebrow}</p>
+          <p className="mb-1 inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#006D77]" style={{ background: "rgba(94, 234, 212, 0.24)" }}>
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--brand)" }} />
+            {eyebrow}
+          </p>
         )}
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)] sm:text-[1.7rem]">{title}</h1>
         {description && <div className="mt-1 max-w-3xl text-sm text-[#3F4758]">{description}</div>}
         {scope && <ScopeLine scope={scope} />}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="relative flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }
