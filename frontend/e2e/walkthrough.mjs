@@ -32,7 +32,7 @@ const ROUTES = ["/dashboard", "/activity", "/farms", "/farms/site-1", "/clients"
   "/recipients", "/recipients/1", "/treatments", "/treatments/protocols", "/transfers", "/transfers/manage",
   "/transfers/new", "/transfers/by-et/1", "/transfers/1", "/transfers/1/edit", "/pregnancy", "/pregnancy/calendar",
   "/pregnancy/diagnosis", "/pregnancy/results", "/pregnancy/1", "/ai/pregnancy-prediction", "/matching", "/ai/model-performance", "/ai/embryo-grading",
-  "/quality", "/quality/issues", "/assistant", "/intelligence", "/analytics", "/analytics/charts", "/analytics/research", "/analytics/lab",
+  "/quality", "/quality/issues", "/assistant", "/analytics", "/analytics/charts", "/analytics/research", "/analytics/lab",
   "/analytics/et", "/analytics/pregnancy", "/analytics/farms", "/analytics/technicians", "/reports", "/data/import",
   "/data/review-flags", "/settings", "/settings/users", "/messages", "/audit"];
 // SRS PORT-3: the field forms, at a phone's width as the veterinarian who uses them: the transfer (and its thaw), the
@@ -256,6 +256,12 @@ for (const route of RECORD_SCREENS) {
 for (const route of LAB_SCREENS) {
   const row = visits.find((v) => v.role === "veterinarian" && v.route === route);
   if (row && !row.denied) failures.push(`DEC-82 the veterinarian opened the lab screen ${route}`);
+}
+// DEC-161 (owner, 2 December): the farms' and clients' pages and the farm comparison, which names them, are the administrators'.
+const FARM_CLIENT_SCREENS = ROUTES.filter((route) => /^\/(farms|clients)(\/|$)|^\/analytics\/farms$/.test(route));
+for (const role of ["embryologist", "veterinarian", "researcher"]) for (const route of FARM_CLIENT_SCREENS) {
+  const row = visits.find((v) => v.role === role && v.route === route);
+  if (row && !row.denied) failures.push(`DEC-161 the ${role} opened ${route}`);
 }
 
 const page = (role, route) => visits.find((v) => v.role === role && v.route === route) ?? {};

@@ -1,0 +1,30 @@
+
+> ovulite-frontend@0.11.0 e2e:walkthrough
+> node e2e/walkthrough.mjs
+
+admin: signed in, landed on /dashboard
+embryologist: signed in, landed on /dashboard
+veterinarian: signed in, landed on /dashboard
+researcher: signed in, landed on /dashboard
+viewer: signed in, landed on /welcome
+# Screen walkthrough — 2026-12-02 11:13
+
+318 screen visits as 5 roles, plus 62 at a projector's 1280 x 720, 124 at a tablet's 768 and a phone's 390 px wide, and 7 signed out. Screenshots: e2e/out/screens/.
+
+## Unexpected failures (0)
+
+- none
+
+## Known gaps
+
+| Gap | PLAN step | State |
+|---|---|---|
+
+Viewer screens showing staff data: none
+
+## Requests the server refused
+
+A screen that asks for what the role may not read shows an error where it should show nothing.
+
+- none
+

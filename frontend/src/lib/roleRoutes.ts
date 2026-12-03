@@ -88,6 +88,12 @@ export type PermissionSet = {
    */
   canViewRecords: boolean;
   /**
+   * Open the farms' and clients' pages and the farm comparison, which names them: administrators only (owner,
+   * 2 December, DEC-161). Other roles see a farm's or a client's name on a record as plain text. Client orders stay
+   * readable by staff (SRS FR2.58).
+   */
+  canViewFarmsAndClients: boolean;
+  /**
    * Read the laboratory: OPU, IVF batches, the lab board, stock and quality
    * control. Veterinarians do no lab work (DEC-82); they still choose an
    * embryo for a transfer and see its grade. Matches LAB_READ_ROLES.
@@ -127,6 +133,7 @@ export type PermissionSet = {
 const VET_PERMISSIONS: PermissionSet = {
   canViewStaffData: true,
   canViewRecords: true,
+  canViewFarmsAndClients: false,
   canViewLab: false,
   canManageUsers: false,
   canViewAnalytics: false,
@@ -145,6 +152,7 @@ const VET_PERMISSIONS: PermissionSet = {
 const ADMIN_PERMISSIONS: PermissionSet = {
   canViewStaffData: true,
   canViewRecords: true,
+  canViewFarmsAndClients: true,
   canViewLab: true,
   canManageUsers: true,
   canViewAnalytics: true,
@@ -173,6 +181,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
   embryologist: {
     canViewStaffData: true,
     canViewRecords: true,
+    canViewFarmsAndClients: false,
     canViewLab: true,
     canManageUsers: false,
     canViewAnalytics: false,
@@ -198,6 +207,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
   researcher: {
     canViewStaffData: true,
     canViewRecords: false,
+    canViewFarmsAndClients: false,
     canViewLab: false,
     canManageUsers: false,
     canViewAnalytics: true,
@@ -220,6 +230,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
   viewer: {
     canViewStaffData: false,
     canViewRecords: false,
+    canViewFarmsAndClients: false,
     canViewLab: false,
     canManageUsers: false,
     canViewAnalytics: false,

@@ -40,6 +40,15 @@ export function EntityLink({
 }
 
 /**
+ * A link to a farm's or a client's page. Those pages are the administrators' (owner, 2 December, DEC-161): for any
+ * other role the farm or client is named as plain text, not linked to a page that would refuse them.
+ */
+export function FarmClientLink({ to, children, mono }: { to: string | null | undefined; children: ReactNode; mono?: boolean }) {
+  const { user } = useAuth();
+  return <EntityLink to={getPermissions(user?.role).canViewFarmsAndClients ? to : null} mono={mono}>{children}</EntityLink>;
+}
+
+/**
  * A link to an embryo's page. That page is the laboratory's: for a role that does not read the lab (veterinarians,
  * DEC-82) the embryo is named as plain text, not linked to a page that would refuse them.
  */

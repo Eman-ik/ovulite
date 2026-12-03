@@ -13,7 +13,7 @@ import { fmtDate } from "@/lib/format";
 import type { Embryo } from "@/lib/types";
 import { CorrectRecord } from "@/components/common/CorrectRecord";
 import { DataTable, type Column } from "@/components/common/DataTable";
-import { EntityLink } from "@/components/common/EntityLink";
+import { EntityLink, FarmClientLink } from "@/components/common/EntityLink";
 import { Field } from "@/components/common/FormField";
 import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -128,7 +128,7 @@ export function EmbryoBankPage() {
   const open = (id: number | null) => setSearch(id ? { embryo: String(id) } : {});
 
   const owner = (e: Embryo) => (e.owner_client_id
-    ? <EntityLink to={paths.client(e.owner_client_id)}>{clientName.get(e.owner_client_id) ?? `Client ${e.owner_client_id}`}</EntityLink>
+    ? <FarmClientLink to={paths.client(e.owner_client_id)}>{clientName.get(e.owner_client_id) ?? `Client ${e.owner_client_id}`}</FarmClientLink>
     : "The programme");
   const columns: Column<Embryo>[] = [
     { key: "embryo", header: "Embryo", value: (e) => e.embryo_id, cell: (e) => <Link className="font-medium underline-offset-4 hover:underline" to={`/embryos/bank?embryo=${e.embryo_id}`}>#{e.embryo_id}</Link> },

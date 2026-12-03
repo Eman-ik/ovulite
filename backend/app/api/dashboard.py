@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
 from app.services.worklist import FIRST_CHECK_FROM, FIRST_CHECK_UNTIL
+from app.services.record_dates import EARLIEST_RECORD_DATE
 from app.services.trend_periods import LAB_RESULTS_ARRIVE_WITHIN_DAYS, PC1_RESULTS_ARRIVE_WITHIN_DAYS, still_arriving
 from pathlib import Path
 from typing import Optional
@@ -228,13 +229,19 @@ def resolve_date_range(
         return end - timedelta(days=DEFAULT_RANGE_DAYS - 1), end
     if date_from > date_to:
         raise HTTPException(400, "date_from must be before date_to")
-    return date_from, date_to
+    # No record is older than 1 January 2000 (FR4.28), so an earlier start counts the same records. It is moved there so
+    # that a half-typed year ("0002-01-02", sent by a date field) never reaches the date arithmetic below (2 December: a
+    # 500, and the dashboard said it could not load).
+    return max(date_from, EARLIEST_RECORD_DATE), max(date_to, EARLIEST_RECORD_DATE)
 
 
 def previous_period(start: date, end: date) -> tuple[date, date]:
     length = (end - start).days + 1
-    prev_end = start - timedelta(days=1)
-    prev_start = prev_end - timedelta(days=length - 1)
+    try:
+        prev_end = start - timedelta(days=1)
+        prev_start = prev_end - timedelta(days=length - 1)
+    except OverflowError:  # a period reaching back past the first year has no earlier period to compare with
+        return date.min, date.min
     return prev_start, prev_end
 
 

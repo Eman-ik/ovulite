@@ -1,0 +1,20 @@
+links: 47 files checked, 0 broken
+
+version idea.md: header 2.6, index 2.6
+version SRS.md: header 2.24, index 2.24
+version DECISIONS.md: header 1.88, index 1.88
+version STATUS.md: header 2.01, index 2.01
+version PLAN.md: header 2.05, index 2.05
+version RUNNING.md: header 1.22, index 1.22
+status rows: 368 {'Built': 347, 'Partly': 10, 'Not built': 0, 'Not checked': 1, 'Removed': 10} | summary says ('347', '10', '0', '1', '10', '368') 
+DEC: 136 defined, unknown citations: none
+OI: 22 defined, unknown citations: none
+stale? DECISIONS.md:117: | DEC-65 | 2026-11-01 | **The development database lives inside this folder**, in `.devdb/` (PostgreSQL 17, port 15460, 127.0.0.1 
+stale? STATUS.md:672: old database folders outside this one deleted (`../ovulite-devdb`, `../pgdata`); the untracked `scripts/smoke_test.py`
+stale? CLAUDE.md:40: - Do not use ports from 49152 up for local servers: Windows reserves ranges there after a reboot (55460 was taken
+stale? card:225: - The screen is `frontend/src/features/ai/EmbryoGradingPage.tsx`. The similar-image search this card used to mention
+stale? card:228:   measurement-based model at 58.7% ± 4.1 cross-validated. Their model files (`ml/artifacts/grading/real_labels_v1`,
+grader figures in SRS.md: ['52.4', '63.9%', '74.0%']
+grader figures in DECISIONS.md: ['46 of 72', '52.4', '74.0%']
+grader figures in STATUS.md: ['46 of 72', '52.4', '63.9%', '74.0%', '83.3%']
+grader figures in card: ['46 of 72', '52.4', '60 of 72', '63.9%', '74.0%', '83.3%']

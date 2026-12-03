@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { DashboardFilterOptions, DashboardFilterValues } from "@/lib/types";
+import { datesReady } from "./dashboardFilters";
 import { Select } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 
@@ -29,30 +31,15 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
 
   return (
     <div className="dash-card flex flex-wrap items-end gap-3 !p-4">
-      {visible.has("date_from") && (
-        <div className="flex flex-col gap-1">
-          <Label className="text-xs dash-muted">From</Label>
-          <input
-            aria-label="From"
-            type="date"
-            value={filters.date_from ?? ""}
-            onChange={(e) => set({ date_from: e.target.value || undefined })}
-            className="h-9 rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]"
-          />
-        </div>
-      )}
-      {visible.has("date_to") && (
-        <div className="flex flex-col gap-1">
-          <Label className="text-xs dash-muted">To</Label>
-          <input
-            aria-label="To"
-            type="date"
-            value={filters.date_to ?? ""}
-            onChange={(e) => set({ date_to: e.target.value || undefined })}
-            className="h-9 rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]"
-          />
-        </div>
-      )}
+      {/* Remade whenever the saved range changes (a chart click, the topbar), so the fields start from it. */}
+      <DateFields
+        key={`${filters.date_from ?? ""}|${filters.date_to ?? ""}`}
+        savedFrom={filters.date_from}
+        savedTo={filters.date_to}
+        showFrom={visible.has("date_from")}
+        showTo={visible.has("date_to")}
+        onRange={(date_from, date_to) => set({ date_from, date_to })}
+      />
       {visible.has("farm_location") && (
         <div className="flex flex-col gap-1">
           <Label className="text-xs dash-muted">Farm</Label>
@@ -188,5 +175,60 @@ export default function FilterBar({ filters, options, onChange, visibleFields }:
         Clear filters
       </button>
     </div>
+  );
+}
+
+/**
+ * The From and To fields. What is typed stays here; it reaches the filters (and the server) only as a whole range: neither
+ * date, or both, each from 2000 on, the first not after the second (datesReady). A date field reports every half-typed
+ * value ("0002-01-02" after two digits of the year), which once made the dashboard say it could not load (2 December).
+ */
+function DateFields({ savedFrom, savedTo, showFrom, showTo, onRange }: {
+  savedFrom?: string;
+  savedTo?: string;
+  showFrom: boolean;
+  showTo: boolean;
+  onRange: (from: string | undefined, to: string | undefined) => void;
+}) {
+  const [from, setFrom] = useState(savedFrom ?? "");
+  const [to, setTo] = useState(savedTo ?? "");
+  const setDates = (nextFrom: string, nextTo: string) => {
+    setFrom(nextFrom);
+    setTo(nextTo);
+    if (datesReady(nextFrom, nextTo)) onRange(nextFrom || undefined, nextTo || undefined);
+  };
+  if (!showFrom && !showTo) return null;
+  return (
+    <>
+      {showFrom && (
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs dash-muted">From</Label>
+          <input
+            aria-label="From"
+            type="date"
+            value={from}
+            onChange={(e) => setDates(e.target.value, to)}
+            className="h-9 rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]"
+          />
+        </div>
+      )}
+      {showTo && (
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs dash-muted">To</Label>
+          <input
+            aria-label="To"
+            type="date"
+            value={to}
+            onChange={(e) => setDates(from, e.target.value)}
+            className="h-9 rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]"
+          />
+        </div>
+      )}
+      {!datesReady(from, to) && (
+        <p className="basis-full text-xs text-[#7a5a12]" role="status" data-dates-pending>
+          Choose both dates, from 2000 on, the first not after the second. Until then the figures keep the last full range.
+        </p>
+      )}
+    </>
   );
 }

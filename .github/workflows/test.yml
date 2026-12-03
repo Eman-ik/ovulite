@@ -175,6 +175,16 @@ jobs:
           OVULITE_E2E_URL: http://127.0.0.1:8000
         run: python -m pytest tests/e2e -m e2e -q --no-header
 
+      # The integration tests that need a PostgreSQL database of their own (TEST_DATABASE_URL) skip in the backend job,
+      # which runs on SQLite; here they get a throwaway database (2 December: until then they ran nowhere).
+      - name: PostgreSQL-only integration tests
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgresql://ovulite_dev:ci_only_password@localhost:5432/ovulite_inttest
+        run: |
+          python -c "import psycopg2; c = psycopg2.connect('postgresql://ovulite_dev:ci_only_password@localhost:5432/ovulite_dev'); c.autocommit = True; c.cursor().execute('CREATE DATABASE ovulite_inttest')"
+          python -m pytest tests/integration/test_critical_endpoints_api.py tests/integration/test_grading_api.py -q -rs --no-header
+
       - name: Show the backend's log if a check failed
         if: failure()
         run: cat "$RUNNER_TEMP/backend.log"

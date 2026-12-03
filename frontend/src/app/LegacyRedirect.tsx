@@ -11,7 +11,7 @@ const LEGACY: Array<[RegExp, (m: RegExpExecArray) => string]> = [
   [/^\/app\/data-entry\/new$/, () => "/transfers/new"],
   [/^\/app\/data-entry\/([^/]+)$/, (m) => `/transfers/${m[1]}/edit`],
   [/^\/app\/data-entry$/, () => "/transfers/manage"],
-  [/^\/app\/predictions\/[^/]+\/decision-support$/, () => "/intelligence"],
+  [/^\/app\/predictions\/[^/]+\/decision-support$/, () => "/ai/pregnancy-prediction"],  // the planned page was removed (DEC-161)
   [/^\/app\/predictions$/, () => "/ai/pregnancy-prediction"],
   [/^\/app\/embryo-grading$/, () => "/ai/embryo-grading"],
   [/^\/app\/model-performance$/, () => "/ai/model-performance"],

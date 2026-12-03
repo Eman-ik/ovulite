@@ -116,8 +116,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   security setting.
   `docs/CHECKING.md` says what to try per finished step; `npm run e2e:journeys` (frontend) runs the same journeys in a
   browser. Add each finished step's checks to both.
-- **CI** (`.github/workflows/test.yml`) runs on GitHub since 10 November: `Eman-ik/ovulite` is private and this branch
-  is pushed, with the owner's permission. CI installs the newest allowed packages, unlike this machine's venv, which also
+- **CI** (`.github/workflows/test.yml`) runs on GitHub since 10 November: this branch is pushed, with the owner's permission.
+  `Eman-ik/ovulite` was made private on 10 November and was **public again on 3 December** (GitHub's API); only Eman can
+  change it. Push nothing with people's names meanwhile (`sample_csv/` stays local, `.git/info/exclude`). CI installs the newest allowed packages, unlike this machine's venv, which also
   sees the global Python: its first run found SQLAlchemy 2.1 (default driver psycopg 3) and pandas 3.1 (an empty mapped
   column keeps the string type) breaking what passed here. Read `gh run list --branch integration/ovulite-complete`
   before saying CI passes. It checks Python errors, not formatting (DEC-81). Smart App Control blocks freshly
@@ -582,9 +583,10 @@ route map and feature matrix.
   StatusBadge/PregnancyBadge, EntityLink, Timeline, states). Record URLs come from `src/lib/entityPaths.ts`.
 - **Reads** use `useApiQuery()` (`src/lib/useApiQuery.ts`); the topbar's farm and date range are
   `useWorkspace()`. A screen that cannot honour them says so through PageHeader `scope`.
-- **Planned modules** (decision support; client orders and insemination are built, DEC-107) have no backend and render
-  `PlannedFeature`: no sample rows, no buttons that pretend to save. They are hidden from the sidebar and search until
-  built (`availability: "planned"`); their URLs still open the notice, and Settings still lists them.
+- **No planned module is left** (DEC-161): decision support is Matching (DEC-07), and the notice page with `PlannedFeature` was
+  removed on 2 December. A feature not built is hidden, never shown as a notice or a button that does nothing.
+- **Farms' and clients' pages are the administrators'** (DEC-161): `canViewFarmsAndClients` gates them and the farm comparison;
+  elsewhere a farm or client is `FarmClientLink` (plain text for other roles). Client orders stay staff-readable (FR2.58).
 - **Group rates** (analytics, technicians, farms) go through `GroupRateTable`: rate, 95% Wilson interval, the
   `verdict()` colour, a flag under 20 results, sorted by number of results. Never rank by rate or raw count.
 - **Tailwind purges class names it cannot see.** A class built at runtime (`ov-tone-${tone}`) inside `@layer` is
@@ -633,7 +635,9 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
 - **Dashboard interaction:** the filter bar drives every panel and chart on the homepage. *Drill level* (Auto / Day /
   Week / Month above the trends) passes `granularity` to `/dashboard/trends`; Day is refused over a year (422).
   *Slicing*: clicking a row or bar in the Performance panel sets the matching filter, and clicking it again clears it.
-  Pivoting and zoom/pan are not built.
+  Pivoting and zoom/pan are not built. Dates reach the server only as a whole range (`datesReady()` in
+  `dashboardFilters.ts`: a date field reports every half-typed value), and the server reads a start before 2000 as 2000
+  (`test_dashboard_dates.py`; it once answered 500 while a year was typed).
 - **KPI card colours:** `KPI_COLORS` in `components/dashboard/KpiCard.tsx` uses the Sea / Heaven / Shine /
   Blush / Wave reference palette. Each card has a soft tint, the icon tile takes the solid colour, and the
   sparkline uses a darker shade derived from the palette so it stays visible on white.

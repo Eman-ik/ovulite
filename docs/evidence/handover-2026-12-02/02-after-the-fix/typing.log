@@ -1,0 +1,16 @@
+inputs: Search pages, or type a transfer number, From, To | buttons: Clear filters
+after typing From 01/02/2025: error shown = false | From = 2025-01-02
+after typing To 12/02/2026: error shown = false | To = 2026-12-02
+requests while typing:
+   sent kpis 2025-01-02..2026-12-02
+   sent funnel 2025-01-02..2026-12-02
+   sent pipeline 2025-01-02..2026-12-02
+   sent kpis 2025-01-02..2026-12-02
+   sent funnel 2025-01-02..2026-12-02
+   sent pipeline 2025-01-02..2026-12-02
+     200 funnel 2025-01-02..2026-12-02
+     200 kpis 2025-01-02..2026-12-02
+     200 pipeline 2025-01-02..2026-12-02
+     200 pipeline 2025-01-02..2026-12-02
+     200 kpis 2025-01-02..2026-12-02
+     200 funnel 2025-01-02..2026-12-02

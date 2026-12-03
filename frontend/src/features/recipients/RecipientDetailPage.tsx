@@ -4,7 +4,7 @@ import { CalendarHeart, ClipboardCheck, HeartPulse, Stethoscope } from "lucide-r
 import api from "@/lib/api";
 import { CorrectRecord } from "@/components/common/CorrectRecord";
 import { DataTable } from "@/components/common/DataTable";
-import { EntityLink } from "@/components/common/EntityLink";
+import { EntityLink, FarmClientLink } from "@/components/common/EntityLink";
 import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
@@ -127,7 +127,7 @@ export default function RecipientDetailPage() {
                   <DetailList
                     items={[
                       { label: "Tag", value: <span className="font-mono">{r.tag_id}</span> },
-                      { label: "Farm", value: r.farm_location ? <EntityLink to={paths.farmLocation(r.farm_location)}>{r.farm_location}</EntityLink> : null },
+                      { label: "Farm", value: r.farm_location ? <FarmClientLink to={paths.farmLocation(r.farm_location)}>{r.farm_location}</FarmClientLink> : null },
                       { label: "Cow or heifer", value: r.cow_or_heifer },
                       { label: "Breed", value: r.breed },
                       { label: "Birth date", value: r.birth_date ? fmtDate(r.birth_date) : null },

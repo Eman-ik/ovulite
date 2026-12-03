@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft. **Part 1 (roles)** follows the owner's description of 9 November 2026 (DEC-82). **Part 2 (screens and look)** is written after the per-role prototype in PLAN step 4.1, and only with the owner's approval. |
-| **Version** | 0.3, 25 November 2026 |
+| **Version** | 0.4, 2 December 2026 |
 | **Replaces** | When complete, [FRONTEND_RESTRUCTURE.md](FRONTEND_RESTRUCTURE.md), which then moves to the archive. The owner's earlier reference images are withdrawn (DEC-83). |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The server enforces what each role may do ([SRS.md](SRS.md) §2.3.1); this document must never let a screen show more than the server allows. |
 
@@ -22,8 +22,8 @@ transfer list, which shows staff data (SEC-17). That is what this specification 
 | Role | Who they are | What they do in Ovulite | What they never see |
 |---|---|---|---|
 | **Administrator** | Has control over everything | Everything any role can do. **Can open the application as any staff role or as a viewer**, read-only, to see what each one sees (FR1.26). Manages users, sign-up approvals, imports, clients, orders and client reports, review flags with the vet team, lab quality-control runs, the audit trail and model versions. Sees how the public page is used, **in counts only; a visitor is named only if they agree to be** (FR7.34) | A public visitor's identity without their consent |
-| **Embryologist** | **The central role.** Knows the animals, the embryos and the IVF work | Records OPU, maturation, fertilization, culture and freezing, and **chooses the culture media**. **Grades embryos.** **Asks for the pregnancy estimate.** Keeps the frozen bank. Watches lab quality | Users, approvals, audit, client terms |
-| **Veterinarian** | The field and transfer team | **Everything about transfers:** synchronization, recipient assessment, the transfer, pregnancy checks, losses and calvings, insemination, and **all transfer reports**. Sees the pregnancy estimate for a transfer | **Lab work** (OPU, culture, freezing, grading, lab quality): that belongs to the lab (DEC-82) |
+| **Embryologist** | **The central role.** Knows the animals, the embryos and the IVF work | Records OPU, maturation, fertilization, culture and freezing, and **chooses the culture media**. **Grades embryos.** **Asks for the pregnancy estimate.** Keeps the frozen bank. Watches lab quality | Users, approvals, audit, client terms; the farms' and clients' pages and the farm comparison (DEC-161) |
+| **Veterinarian** | The field and transfer team | **Everything about transfers:** synchronization, recipient assessment, the transfer, pregnancy checks, losses and calvings, insemination, and **all transfer reports**. Sees the pregnancy estimate for a transfer | **Lab work** (OPU, culture, freezing, grading, lab quality): that belongs to the lab (DEC-82); the farms' and clients' pages and the farm comparison (DEC-161) |
 | **Researcher** | Internal analyst | Studies results and comparisons, data completeness and model performance from totals, takes files with codes, uses the literature assistant (DEC-146) | Reads no single record; never changes one |
 | **Viewer** | An approved prospective client from outside | A limited set of totals, and a request for a consultation (FR7.31, FR1.25) | Any record, name or lab figure |
 | **Public** | Anyone, no account | The landing page and the public results page (FR7.30) | Everything inside |

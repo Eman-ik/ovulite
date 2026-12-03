@@ -1,0 +1,41 @@
+== containers
+ovulite-demo-frontend-1  Up Less than a second  127.0.0.1:5174->5174/tcp
+ovulite-demo-backend-1  Up 13 minutes (healthy)  127.0.0.1:8000->8000/tcp
+ovulite-demo-backup-daily-1  Up 13 minutes  5432/tcp
+ovulite-demo-db-1  Up 13 minutes (healthy)  5432/tcp
+ovulite-demo-literature-model-1  Up 13 minutes  11434/tcp
+== git
+dbe116d The whole project checked, every screen kept as evidence, the clean-up, email on the demo (DEC-153, DEC-156, DEC-160)
+ M .github/workflows/test.yml
+ M CLAUDE.md
+ M backend/tests/integration/test_critical_endpoints_api.py
+ M backend/tests/integration/test_grading_api.py
+ M docs/DECISIONS.md
+ M docs/DEMO_SCRIPT.md
+ M docs/DEPLOYMENT.md
+ M docs/FRONTEND_SPEC.md
+ M docs/README.md
+ M docs/SECURITY_REVIEW.md
+ M docs/STATUS.md
+ M docs/TEST_PLAN.md
+ M frontend/e2e/walkthrough.mjs
+ M frontend/src/App.tsx
+ M frontend/src/app/LegacyRedirect.tsx
+ M frontend/src/app/navigation.ts
+ M frontend/src/components/common/EntityLink.tsx
+D  frontend/src/components/common/PlannedFeature.tsx
+ M frontend/src/features/data-import/ReviewFlagsPage.tsx
+ M frontend/src/features/embryos/EmbryoBankPage.tsx
+ M frontend/src/features/opu/OpuPages.tsx
+ M frontend/src/features/orders/OrdersPages.tsx
+D  frontend/src/features/planned/PlannedPages.tsx
+ M frontend/src/features/recipients/RecipientDetailPage.tsx
+ M frontend/src/features/transfers/TransferDetailPage.tsx
+ M frontend/src/features/transfers/transferColumns.tsx
+D  frontend/src/lib/caseRecord.ts
+ M frontend/src/lib/roleRoutes.ts
+ M scripts/demo_rehearsal.py
+?? docs/FRONTEND_BRIEF.md
+== development database
+migration 059_grade_1_to_3
+transfers 931

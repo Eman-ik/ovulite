@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.19, 25 November 2026 |
+| **Version** | 1.20, 2 December 2026 |
 | **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. The demo stack (`docker-compose.demo.yml`) has run on this laptop since 17 November, and its backup and restore were tested on 19 November; the development and production compose files have not been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -56,6 +56,8 @@ Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.examp
 | `OVULITE_GRADER_LOW_CONFIDENCE` | The embryo grader's low-confidence line (SRS FR6.4), above 0.5 and at most 1 | Unset, the grader's own 0.60 from its test; another line hides the test's figure, which was measured at 0.60 only |
 | `OVULITE_QC_BASELINE_FROM`, `OVULITE_QC_BASELINE_TO` | Quality control's baseline period (SRS FR8.15), months written YYYY-MM | Unset, every month on record. A value that is not a month stops the run, which says so |
 | `OVULITE_QC_SEASONS` | The known seasons (SRS FR8.15), such as `hot:5-9;cold:12-2` | Unset, none. A known season is compared with its own baseline once that holds it in two different years |
+| `OVULITE_EMBRYO_STORAGE_YEARS` | How long a client's frozen embryo is kept when its order names no period (SRS FR3.18, Appendix F) | 2 by default (proposed, from the order sheets) |
+| `LITERATURE_OLLAMA_URL` (or `LITERATURE_MODEL_URL`), `LITERATURE_GENERATION_MODEL`, `LITERATURE_EMBEDDING_MODEL` | The literature assistant's local model (RUNNING §7) | Set by `docker-compose.literature.yml` and the demo; unset, an answer shows the retrieved passages only |
 | `OVULITE_TRUSTED_PROXIES` | Comma-separated addresses whose `X-Forwarded-For` is believed | Set it to Caddy's address on the Docker network, or every client counts as the proxy's address; leave it empty when nothing sits in front of the backend |
 | `RATE_LIMIT_PER_MINUTE` | Requests per minute on `/predict`, `/grade`, `/analytics`, `/qc` | — |
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_RECYCLE`, `SQLALCHEMY_ECHO` | Database connections | — |

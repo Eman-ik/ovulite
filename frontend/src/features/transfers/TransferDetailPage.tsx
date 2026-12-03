@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, Pencil, Printer, Sparkles, Stethoscope } from "lucide-react";
 import { CorrectRecord } from "@/components/common/CorrectRecord";
 import { DataTable } from "@/components/common/DataTable";
-import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
+import { EmbryoLink, EntityLink, FarmClientLink } from "@/components/common/EntityLink";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
@@ -252,7 +252,7 @@ export default function TransferDetailPage() {
               { label: "CL", value: [t?.cl_side, c.cl_size_mm != null ? `${c.cl_size_mm} mm` : null].filter(Boolean).join(" · ") },
               { label: "Body condition score", value: t?.bc_score != null ? Number(t.bc_score) : null },
               // SRS FR2.52: a transfer whose client is unknown says so.
-              { label: "Client", value: t?.client_id != null ? <EntityLink to={paths.client(t.client_id)}>{t.client_name ?? `Client #${t.client_id}`}</EntityLink> : t ? <span data-client-not-recorded>Client not recorded</span> : null },
+              { label: "Client", value: t?.client_id != null ? <FarmClientLink to={paths.client(t.client_id)}>{t.client_name ?? `Client #${t.client_id}`}</FarmClientLink> : t ? <span data-client-not-recorded>Client not recorded</span> : null },
               { label: "Customer (as recorded)", value: t?.customer_id ?? null },
               // FR4.18: only shown when the recipient had been evaluated Not Recommended and the transfer went ahead.
               ...(t?.eligibility_override_reason
@@ -281,7 +281,7 @@ export default function TransferDetailPage() {
             columns={1}
             items={[
               { label: "Tag", value: <EntityLink mono to={t?.recipient_id ? paths.recipient(t.recipient_id) : null}>{c.recipient.tag_id}</EntityLink> },
-              { label: "Farm", value: c.recipient.farm_location ? <EntityLink to={paths.farmLocation(c.recipient.farm_location)}>{c.recipient.farm_location}</EntityLink> : null },
+              { label: "Farm", value: c.recipient.farm_location ? <FarmClientLink to={paths.farmLocation(c.recipient.farm_location)}>{c.recipient.farm_location}</FarmClientLink> : null },
               { label: "Cow or heifer", value: c.recipient.cow_or_heifer },
               { label: "Earlier transfers to this recipient", value: timeline.data ? timeline.data.recipient_history.total : null },
             ]}

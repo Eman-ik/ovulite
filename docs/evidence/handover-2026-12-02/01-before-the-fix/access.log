@@ -1,0 +1,6 @@
+admin: landed /dashboard; menu 29 entries (expected 29); missing []; extra []
+embryologist: landed /dashboard; menu 14 entries (expected 15); missing ["/data/import"]; extra []
+veterinarian: landed /dashboard; menu 15 entries (expected 16); missing ["/data/import"]; extra []
+researcher: landed /dashboard; menu 7 entries (expected 7); missing []; extra []
+viewer: landed /welcome; menu 0 entries (expected 0); missing []; extra []
+written .work/fullcheck/access.md

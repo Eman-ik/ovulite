@@ -13,7 +13,7 @@ import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import { saveBase64File, type Base64File } from "@/lib/download";
 import { DataTable, type Column } from "@/components/common/DataTable";
-import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
+import { EmbryoLink, EntityLink, FarmClientLink } from "@/components/common/EntityLink";
 import { Field } from "@/components/common/FormField";
 import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -181,7 +181,7 @@ function Delivered({ p }: { p: Counts & Definition }) {
 
 const listColumns: Column<OrderSummary>[] = [
   { key: "order", header: "Order", value: (o) => orderName(o), cell: (o) => <EntityLink to={paths.order(o.order_id)}>{orderName(o)}</EntityLink> },
-  { key: "client", header: "Client", value: (o) => o.client_name, cell: (o) => <EntityLink to={paths.client(o.client_id)}>{o.client_name ?? `Client ${o.client_id}`}</EntityLink> },
+  { key: "client", header: "Client", value: (o) => o.client_name, cell: (o) => <FarmClientLink to={paths.client(o.client_id)}>{o.client_name ?? `Client ${o.client_id}`}</FarmClientLink> },
   { key: "date", header: "Ordered on", value: (o) => o.order_date, cell: (o) => fmtDate(o.order_date) },
   { key: "status", header: "Status", value: (o) => o.status, cell: (o) => <StatusBadge tone={STATUS_TONE[o.status]}>{o.status}</StatusBadge> },
   { key: "ordered", header: "Ordered", headerTitle: "Pregnancies ordered", align: "right", value: (o) => o.pregnancies_ordered },
@@ -442,7 +442,7 @@ export function OrderDetailPage() {
         eyebrow="Client order"
         title={orderName(o)}
         description={<>
-          <EntityLink to={paths.client(o.client_id)}>{o.client_name ?? `Client ${o.client_id}`}</EntityLink>
+          <FarmClientLink to={paths.client(o.client_id)}>{o.client_name ?? `Client ${o.client_id}`}</FarmClientLink>
           {o.order_date ? ` · ordered on ${fmtDate(o.order_date)}` : " · order date not recorded"}
           {o.cancel_reason ? ` · cancelled: ${o.cancel_reason}` : ""}
         </>}

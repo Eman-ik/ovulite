@@ -1,0 +1,577 @@
+# Every screen: what it does, who opens it, how it is tested
+
+| | |
+|---|---|
+| **Status** | Current. One entry per screen of the walkthrough, built from the app's navigation (`src/app/navigation.ts`), a run in a real browser and the browser journeys (`frontend/e2e/`). Regenerate it with `.work/fullcheck/screen_guide.py` after a run. |
+| **Version** | 1.0, 3 December 2026 |
+| **Read with** | [FRONTEND_BRIEF.md](FRONTEND_BRIEF.md) (the rules), [CHECKING.md](CHECKING.md) (checking by hand), [SCREENS.md](evidence/full-check-2026-12-02/SCREENS.md) (every screen as each role sees it) |
+| **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
+
+**Who opens it:** ✅ opens · ⛔ refused (the screen says so) · ↪ sent elsewhere · Lab is the embryologist; the ET team is the veterinarian.
+
+**In short:** 62 screens; every one opened as each of the five roles in a real browser; 41 of them are also acted on by journey steps (213 step uses); 21 are opened only.
+
+## What is missing
+
+- **Screens opened but not acted on by a journey:** `/farms`, `/farms/site-1`, `/clients/DZF`, `/animals`, `/animals/donor-1`, `/animals/sire-1`, `/opu/new`, `/opu/1`, `/lab/batches/1`, `/lab/oocytes`, `/embryos`, `/insemination/1`, `/transfers/by-et/1`, `/transfers/1/edit`, `/pregnancy`, `/pregnancy/calendar`, `/pregnancy/1`, `/analytics/et`, `/analytics/farms`, `/quality/issues`, `/orders/1`
+- **Screens in the navigation the walkthrough never opens:** none
+
+## 1 Accounts and access
+
+### `/settings`: Settings
+
+- **What it does:** Your profile, organisation, outcome mapping and model versions. Profile edits and notification preferences have no backend yet.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/settings.webp)
+- **Tested in the browser** (9 steps; the first 3):
+  - Administrator: counts a person recorded twice as one history, with the reason (FR8.16) — **pass**
+  - Administrator: the public pages' visits are counted by page, naming nobody (FR7.34) — **pass**
+  - Administrator: Settings lists every configurable value with its value and who changes it, and the changes recorded (MAINT-8) — **pass**
+
+### `/settings/users`: Users & Roles
+
+- **What it does:** User accounts, roles and sites.
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/settings_users.webp)
+- **Tested in the browser** (17 steps; the first 3):
+  - Administrator: sees the users, including the QA accounts — **pass**
+  - Accounts and data entry: an administrator approves a sign-up with a note, and the account shows it (FR1.18) — **pass**
+  - Invitation: the administrator gets a link to send, shown once — **pass**
+
+### `/messages`: Messages
+
+- **What it does:** What viewers asked: answer each and mark it handled.
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/messages.webp)
+- **Tested in the browser** (3 steps; the first 3):
+  - A visitor with no account: it reaches the administrator once, with WhatsApp and email to answer (FR1.25, REL-9) — **pass**
+  - A visitor with no account: and the administrator marks it handled — **pass**
+  - A visitor with no account: no request was refused — **pass**
+
+### `/audit`: Audit Logs
+
+- **What it does:** Who changed which record, and when.
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/audit.webp)
+- **Tested in the browser** (1 step; the first 1):
+  - Administrator: the audit trail's hash chain is checked, entry by entry, and is intact (FR10.12) — **pass**
+
+## 2 Case, animal and client data
+
+### `/farms`: Farms & Clients
+
+- **What it does:** Registered sites and recorded farm locations, with the records linked to each.
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/farms.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/farms/site-1`: One farm's page
+
+- **What it does:** One farm's page: its records
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/farms_site-1.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/clients`: Clients
+
+- **What it does:** Clients (a tab of Farms & Clients)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/clients.webp)
+- **Tested in the browser** (1 step; the first 1):
+  - Administrator: lists the clients by name, linked from their transfers (FR2.51) — **pass**
+
+### `/clients/DZF`: One client's page
+
+- **What it does:** One client's page: orders, transfers, reports kept
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/clients_DZF.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/animals`: Animal Registry
+
+- **What it does:** Donors, sires and recipients, each with their reproductive history.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/animals.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/animals/new`: Register animal
+
+- **What it does:** Register animal (a tab of Animal Registry)
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/animals_new.webp)
+- **Tested in the browser** (4 steps; the first 3):
+  - Accounts and data entry: the sire form offers it and saves the sire with it (FR2.12) — **pass**
+  - Accounts and data entry: the same donor tag at two farms is two donors (FR2.1) — **pass**
+  - Accounts and data entry: the same tag at the same farm again is refused, and the form says why (FR2.1) — **pass**
+
+### `/animals/donor-1`: One donor's page
+
+- **What it does:** One donor's page: sessions, embryos, history
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/animals_donor-1.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/animals/sire-1`: One sire's page
+
+- **What it does:** One sire's page: batches and embryos
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/animals_sire-1.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/recipients`: Recipients & Treatments
+
+- **What it does:** Recipient roster, evaluations, synchronisation enrolments and protocol schedules.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/recipients.webp)
+- **Tested in the browser** (3 steps; the first 3):
+  - Viewing as a role: and nothing can be changed — **pass**
+  - Viewing as a role: stopping brings the administrator back — **pass**
+  - Viewing as a role: no request was refused — **pass**
+
+### `/recipients/1`: One recipient's page
+
+- **What it does:** One recipient's page: evaluations, status, history
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/recipients_1.webp)
+- **Tested in the browser** (5 steps; the first 3):
+  - Corrections on screen: nothing is chosen in advance, and an evaluation cannot be saved without its date and decision (FR4.1, USE-2) — **pass**
+  - Corrections on screen: the veterinarian records a recipient's evaluation, its progesterone and a quarter-point body condition kept as written (FR4.1) — **pass**
+  - Corrections on screen: and the list shows it with no reload — **pass**
+
+### `/data/import`: Data Import
+
+- **What it does:** Inspect, preview and commit CSV imports.
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/data_import.webp)
+- **Tested in the browser** (9 steps; the first 3):
+  - Administrator: a synthetic import says so on its batch and in the history, and its rows stay in staging (FR7.26) — **pass**
+  - Administrator: the import reads the declared date format, flags the near-duplicate tag, names what it would create, and waits for the tag to be confirmed (FR2.34, FR2.30, FR2.44) — **pass**
+  - Administrator: while the file is checked the page says so (PER-6) — **pass**
+
+### `/data/review-flags`: Review Flags
+
+- **What it does:** Open questions in the data: record the vet team's answer, then close each.
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/data_review-flags.webp)
+- **Tested in the browser** (3 steps; the first 3):
+  - Administrator: records the vet team's answer to an open question (FR2.48) — **pass**
+  - Administrator: closes it with the action taken; the flag says who closed it and what was done (FR2.48) — **pass**
+  - Import and safeguards: the review queue lists questions on sires and recipients, each linking to its record (FR2.48) — **pass**
+
+## 3 Laboratory and embryo bank
+
+### `/opu`: OPU Sessions
+
+- **What it does:** Ovum pick-up sessions: follicles, oocytes recovered and linked IVF batches.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/opu.webp)
+- **Tested in the browser** (2 steps; the first 2):
+  - Embryologist: lists the workbook's pooled OPU sessions with both donors (FR3.12) — **pass**
+  - Viewing as a role: what the role may not open is refused as it is to the role — **pass**
+
+### `/opu/new`: New session
+
+- **What it does:** New session (a tab of OPU Sessions)
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/opu_new.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/opu/1`: One OPU session
+
+- **What it does:** One OPU session: donors, oocytes, batches
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/opu_1.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/lab`: IVF Laboratory
+
+- **What it does:** Lab board, IVF batches, oocyte assessment and IVM.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/lab.webp)
+- **Tested in the browser** (5 steps; the first 3):
+  - Embryologist: opens the laboratory with no request refused — **pass**
+  - Embryologist: a look at an embryo starts with no day, stage or grade chosen (step 20a) — **pass**
+  - Embryologist: a look without its day is not recorded, and the form says why (step 20a) — **pass**
+
+### `/lab/batches`: IVF batches
+
+- **What it does:** IVF batches (a tab of IVF Laboratory)
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/lab_batches.webp)
+- **Tested in the browser** (1 step; the first 1):
+  - Import and safeguards: the IVF batches that break a rule are listed, marked Needs review with the rule (FR2.49, REL-10) — **pass**
+
+### `/lab/batches/1`: One IVF batch
+
+- **What it does:** One IVF batch: embryos made from it, record fresh embryos
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/lab_batches_1.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/lab/oocytes`: Oocytes & IVM
+
+- **What it does:** Oocytes & IVM (a tab of IVF Laboratory)
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/lab_oocytes.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/lab/manage`: Edit OPU & IVF records
+
+- **What it does:** Edit OPU & IVF records (a tab of IVF Laboratory)
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/lab_manage.webp)
+- **Tested in the browser** (2 steps; the first 2):
+  - Embryologist: voids a session entered in error, giving a reason, and it leaves the list (FR2.47) — **pass**
+  - Embryologist: the voided session is kept, with the reason, for administrators only (FR2.47) — **pass**
+
+### `/embryos`: Embryos
+
+- **What it does:** Individually recorded embryos: origin, stage, grade, freezing and transfer, and the frozen embryo bank.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/embryos.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/embryos/1`: One embryo's page
+
+- **What it does:** One embryo's page: lineage, looks, bank, transfer
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/embryos_1.webp)
+- **Tested in the browser** (2 steps; the first 2):
+  - Corrections on screen: the embryologist voids an embryo recorded twice (FR2.47) — **pass**
+  - Corrections on screen: no request was refused — **pass**
+
+### `/embryos/bank`: Embryo bank
+
+- **What it does:** Embryo bank (a tab of Embryos)
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/embryos_bank.webp)
+- **Tested in the browser** (8 steps; the first 3):
+  - Embryologist: adds three straw positions to the bank's list (FR3.16) — **pass**
+  - Embryologist: records a client's frozen embryo, kept 2 years from its freezing unless set otherwise (FR3.17, FR3.18) — **pass**
+  - Embryologist: places it in a straw: the move is recorded and the map shows it there (FR3.16, FR3.19) — **pass**
+
+## 4 Veterinary: transfer and insemination
+
+### `/activity`: Activity & Tasks
+
+- **What it does:** Due and overdue treatment steps, pending pregnancy checks and recent record changes.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/activity.webp)
+- **Tested in the browser** (7 steps; the first 3):
+  - Embryologist: reads the worklist without the inseminations part, which this role does not read (FR4.12) — **pass**
+  - Veterinarian: signs in and lands on the dashboard — **pass**
+  - Veterinarian: the cow's protocol step is on the worklist (FR4.33) — **pass**
+
+### `/insemination`: Artificial Insemination
+
+- **What it does:** Insemination cycles, their checks and the insemination rate, kept apart from embryo transfer.
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/insemination.webp)
+- **Tested in the browser** (3 steps; the first 3):
+  - Veterinarian: records an insemination, which then waits for its check (FR4.30, FR4.34) — **pass**
+  - Veterinarian: names the sex its sexed semen was sorted to (FR4.31) — **pass**
+  - Veterinarian: records its check; the insemination rate stands apart, with its counts (FR4.32, FR7.29) — **pass**
+
+### `/insemination/1`: One insemination cycle
+
+- **What it does:** One insemination cycle: steps, checks, calving
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/insemination_1.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/treatments`: Synchronisation
+
+- **What it does:** Synchronisation (a tab of Recipients & Treatments)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/treatments.webp)
+- **Tested in the browser** (1 step; the first 1):
+  - Veterinarian: ends a treatment cycle as not transferred, with the reason; it is not left open (FR4.29) — **pass**
+
+### `/treatments/protocols`: Protocol schedules
+
+- **What it does:** Protocol schedules (a tab of Recipients & Treatments)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/treatments_protocols.webp)
+- **Tested in the browser** (2 steps; the first 2):
+  - Corrections on screen: the veterinarian adds a protocol (FR4.10) — **pass**
+  - Corrections on screen: and retires it: it stays on record (FR2.13) — **pass**
+
+### `/transfers`: Embryo Transfers
+
+- **What it does:** Every embryo transfer with its embryo, recipient, staff and latest pregnancy result.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/transfers.webp)
+- **Tested in the browser** (6 steps; the first 3):
+  - Veterinarian: the transfers list narrows to implausible timing, each row marked Timing (FR3.14) — **pass**
+  - Viewer: is sent back from the transfer records — **pass**
+  - Accounts and data entry: a case is found by the recipient's earlier tag on the case list (FR2.7) — **pass**
+
+### `/transfers/manage`: Edit records
+
+- **What it does:** Edit records (a tab of Embryo Transfers)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/transfers_manage.webp)
+- **Tested in the browser** (1 step; the first 1):
+  - Accounts and data entry: farm and dates combine on the ET team's list: the case is in its farm, out after its date, in its range (FR2.8) — **pass**
+
+### `/transfers/new`: New transfer
+
+- **What it does:** New transfer (a tab of Embryo Transfers)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/transfers_new.webp)
+- **Tested in the browser** (27 steps; the first 3):
+  - Veterinarian: what is typed on a form is kept on this computer before it is saved (USE-12) — **pass**
+  - Veterinarian: leaving the form with changes not saved asks first, and staying keeps what was typed (USE-12) — **pass**
+  - Veterinarian: opened again, the form offers the draft and restores it when asked, never by itself (USE-12) — **pass**
+
+### `/transfers/by-et/1`: Find a transfer by its ET number (opens its page)
+
+- **What it does:** Find a transfer by its ET number (opens its page)
+- **Who opens it:** Admin ↪ /transfers/1 · Lab ↪ /transfers/1 · Vet ↪ /transfers/1 · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/transfers_by-et_1.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/transfers/1`: One transfer's page
+
+- **What it does:** One transfer's page: case history, checks, estimate
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/transfers_1.webp)
+- **Tested in the browser** (3 steps; the first 3):
+  - Corrections on screen: corrects a pregnancy check, giving the reason the server asks for (FR2.46) — **pass**
+  - Corrections on screen: and voids one entered in error, with the reason (FR2.47) — **pass**
+  - Corrections on screen: voids a transfer entered in error; it leaves the list and stays for administrators (FR2.47) — **pass**
+
+### `/transfers/1/edit`: Correct a saved transfer (with a reason for key fields)
+
+- **What it does:** Correct a saved transfer (with a reason for key fields)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/transfers_1_edit.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/pregnancy`: Pregnancy Monitoring
+
+- **What it does:** Pregnancy-check worklist, calendar and per-transfer outcome history.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/pregnancy.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/pregnancy/calendar`: Calendar
+
+- **What it does:** Calendar (a tab of Pregnancy Monitoring)
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/pregnancy_calendar.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/pregnancy/diagnosis`: Record checks
+
+- **What it does:** Record checks (a tab of Pregnancy Monitoring)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/pregnancy_diagnosis.webp)
+- **Tested in the browser** (4 steps; the first 3):
+  - Veterinarian: records a recipient sold before her check as lost to follow-up, not Open (FR4.20) — **pass**
+  - Veterinarian: without a model the screen says so (FR5.26) — **not in this run's report**
+  - Veterinarian: a check dated before the transfer is refused, with the reason (FR4.13) — **pass**
+
+### `/pregnancy/results`: Enter results
+
+- **What it does:** Enter results (a tab of Pregnancy Monitoring)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/pregnancy_results.webp)
+- **Tested in the browser** (4 steps; the first 3):
+  - Entering results: each transfer is listed with its checks as recorded, and nothing is chosen in advance (FR4.13) — **pass**
+  - Entering results: Enter saves, with no mouse, and says the old value is kept (FR2.46) — **pass**
+  - Entering results: the case holds the new result and the correction keeps the old one with the reason (FR2.46) — **pass**
+
+### `/pregnancy/1`: One transfer's pregnancy follow-up
+
+- **What it does:** One transfer's pregnancy follow-up
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/pregnancy_1.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+## 5 Pregnancy prediction
+
+### `/ai/pregnancy-prediction`: Pregnancy Prediction
+
+- **What it does:** Pregnancy probability from pre-transfer features, with SHAP factors.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/ai_pregnancy-prediction.webp)
+- **Tested in the browser** (3 steps; the first 3):
+  - Veterinarian: the estimate opened from it shows BCS 3.25, the value it would send, not 3.3 (step 20a) — **pass**
+  - No model installed: the estimate screen says no trained model is installed (FR5.26) — **pass**
+  - No model installed: and offers no estimate — **pass**
+
+## 6 Embryo grading
+
+### `/ai/embryo-grading`: Embryo Image Grading
+
+- **What it does:** Poor or usable from a blastocyst image, with the regions behind the answer, when a trained model is installed; Settings shows whether one is.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/ai_embryo-grading.webp)
+- **Tested in the browser** (11 steps; the first 3):
+  - Embryologist: before grading, the page says what the grader was trained and tested on, from its own record (FR6.10, AIG-2) — **pass**
+  - Embryologist: while the image is graded the page says so (PER-6) — **pass**
+  - Embryologist: grades the image poor or usable as the server does, and keeps it beside the embryo's own grade (FR6.4, FR6.5) — **pass**
+
+## 7 Dashboard, analytics and public results
+
+### `/dashboard`: Dashboard
+
+- **What it does:** Programme KPIs, trends, funnel and charts under the current filters.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/dashboard.webp)
+- **Tested in the browser** (15 steps; the first 3):
+  - Embryologist: the home is today in the laboratory, with the lab's own menu and nothing of the field's or the administrator's (FR7.11, FR1.17) — **pass**
+  - Veterinarian: the home is today in the field, with no laboratory in the menu (FR7.11, DEC-82) — **pass**
+  - Veterinarian: the home shows the overdue checks as the server counts them, and opens them (FR7.11, FR4.21) — **pass**
+
+### `/ai/model-performance`: Model Performance
+
+- **What it does:** How the pregnancy model scored on cases it never saw, its versions and its monitoring.
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/ai_model-performance.webp)
+- **Tested in the browser** (3 steps; the first 3):
+  - Researcher: the model versions are listed with their evaluation and the one that serves (FR5.23) — **pass**
+  - Researcher: monitoring shows its outcomes, or that there are none yet, and never a figure from too few (FR5.14) — **pass**
+  - Researcher: the retrain requests are listed, and a researcher is offered no action on them (FR5.15) — **pass**
+
+### `/analytics`: Analytics
+
+- **What it does:** Lab, transfer, pregnancy, farm and technician analyses with denominators.
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics.webp)
+- **Tested in the browser** (3 steps; the first 3):
+  - Administrator: the funnel never exceeds 100% of the stage before (FR7.3) — **pass**
+  - Administrator: this month, with a transfer awaiting its check, is marked incomplete (FR7.22) — **pass**
+  - Researcher: reads the analytics — **pass**
+
+### `/analytics/charts`: Charts
+
+- **What it does:** Charts (a tab of Analytics)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics_charts.webp)
+- **Tested in the browser** (2 steps; the first 2):
+  - Administrator: the trends key their incomplete periods (FR7.22) — **pass**
+  - Administrator: the gallery shows 'No result yet' apart from 'Not pregnant' (FR7.22) — **pass**
+
+### `/analytics/research`: Research
+
+- **What it does:** Research (a tab of Analytics)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics_research.webp)
+- **Tested in the browser** (2 steps; the first 2):
+  - Researcher: the protocol ladder names the confounding and gives no number where the records cannot support one (FR7.14) — **pass**
+  - Researcher: what is missing is counted over time, by farm and by technician, as codes for a researcher (FR7.25, DEC-146) — **pass**
+
+### `/analytics/lab`: Lab
+
+- **What it does:** Lab (a tab of Analytics)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics_lab.webp)
+- **Tested in the browser** (2 steps; the first 2):
+  - Researcher: donor production counts a pooled session for each donor and says so (FR3.9, DEC-94) — **pass**
+  - Researcher: no request was refused — **pass**
+
+### `/analytics/et`: Transfers
+
+- **What it does:** Transfers (a tab of Analytics)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics_et.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/analytics/pregnancy`: Pregnancy
+
+- **What it does:** Pregnancy (a tab of Analytics)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics_pregnancy.webp)
+- **Tested in the browser** (1 step; the first 1):
+  - Researcher: the CL-size bands are shown with intervals, and no empty P4 chart (FR7.13) — **pass**
+
+### `/analytics/farms`: Farms
+
+- **What it does:** Farms (a tab of Analytics)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics_farms.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/analytics/technicians`: Technicians
+
+- **What it does:** Technicians (a tab of Analytics)
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics_technicians.webp)
+- **Tested in the browser** (3 steps; the first 3):
+  - Researcher: the researcher sees technicians as codes, never by name (DEC-146) — **pass**
+  - Researcher: technicians stand beside what their own cases predict, never ranked, and the few-results ones are not shown (FR7.27) — **pass**
+  - Researcher: technician and protocol together say when they cannot be estimated (FR7.15) — **pass**
+
+## 8 Quality control
+
+### `/quality`: Quality Control
+
+- **What it does:** Lab QC charts, anomalies and the data-issue review queue.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/quality.webp)
+- **Tested in the browser** (14 steps; the first 3):
+  - Embryologist: reads quality control without any comparison of people (FR7.27, FR8.4) — **pass**
+  - Administrator: with too few operator months the run stops, saying why (FR8.8) — **pass**
+  - Administrator: the page says what the figures are measured against, with every threshold (FR8.2, FR8.15) — **pass**
+
+### `/quality/issues`: Issue queue
+
+- **What it does:** Issue queue (a tab of Quality Control)
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/quality_issues.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+## 9 Literature assistant
+
+### `/assistant`: Research Assistant
+
+- **What it does:** Ask the literature library; answers cite the documents they came from.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/assistant.webp)
+- **Tested in the browser** (6 steps; the first 3):
+  - Researcher: the literature assistant declines a question about one animal and points to the pregnancy estimate (FR9.13) — **pass**
+  - Researcher: while the papers are searched the page says so (PER-6) — **pass**
+  - Researcher: a dose question is answered from the 60 papers' passages, with the notice that it is not a prescription (FR9.10, FR9.14) — **pass**
+
+## 10 Reports, audit and export
+
+### `/orders`: Client Orders
+
+- **What it does:** What each client ordered and how far each order has got, counted from the linked transfers and inseminations.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/orders.webp)
+- **Tested in the browser** (6 steps; the first 3):
+  - Administrator: records an order on screen, with what counts as delivered (FR2.53, DEC-108) — **pass**
+  - Administrator: links the veterinarian's transfer by ET number; pregnant before day 83, it awaits the check that delivers it (FR2.55, FR2.56) — **pass**
+  - Administrator: refuses to complete the order with nothing delivered, and says so (§3.12.9) — **pass**
+
+### `/orders/1`: One client order
+
+- **What it does:** One client order: lines, progress counted from linked records
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/orders_1.webp)
+- **Tested in the browser:** opened as every role by the walkthrough (it loads with no error and no refused request); no journey step acts on it
+
+### `/reports`: Reports
+
+- **What it does:** Export datasets as CSV.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ✅ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/reports.webp)
+- **Tested in the browser** (5 steps; the first 3):
+  - Administrator: exports the transfers, and the screen gives the file's own row count (FR10.7) — **pass**
+  - Administrator: the file, saved in the run's own folder, says what it holds and how many rows (FR10.7) — **pass**
+  - Administrator: no request was refused — **pass**
+
+## 11 Matching
+
+### `/matching`: Matching
+
+- **What it does:** The recipients who may receive an embryo on a day; ranked only when the model clearly beats chance.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
+- **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/matching.webp)
+- **Tested in the browser** (4 steps; the first 3):
+  - Matching: while the model does no better than chance, the page says ranking is not offered and why (FR11.12) — **pass**
+  - Matching: and offers no ranking button then — **pass**
+  - Matching: lists the eligible recipients with what is recorded, and everyone left out with the reason (FR11.8, FR4.15) — **pass**

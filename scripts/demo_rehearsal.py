@@ -243,7 +243,8 @@ def main() -> int:
                                                                     "transfer_id": transfer_id}, token=vet)
             check("estimates the pregnancy chance, says the model is experimental and keeps its file's hash (AIG-5)",
                   status == 200 and estimate.get("experimental") is True and len(estimate.get("model_sha256") or "") == 64
-                  and (estimate.get("plain_language_summary") or "").startswith("Experimental"), f"{status}")
+                  # The served model's summary begins "Experimental"; the demo's labelled model's, "Demonstration:" (DEC-157)
+                  and (estimate.get("plain_language_summary") or "").startswith(("Experimental", "Demonstration:")), f"{status}")
             status, recorded = call("POST", f"/vet/transfers/{transfer_id}/pregnancy-checks",
                                     {"check_date": today, "result": "Pregnant", "method": "Ultrasound", "notes": tag}, token=vet)
             check("records the first check", status == 201, f"{status} {str(recorded)[:200]}")
@@ -295,10 +296,13 @@ def main() -> int:
         seconds = time.time() - started
         # The model's answer is shown only when each claim's words come from the passages it cites (FR9.12); this
         # question passed on 18 and 19 November. Another may be answered with the passages alone, as designed.
-        check("the local model answers from the papers, every claim citing its passages",
-              status == 200 and answer.get("mode") == "generative_rag" and bool(answer.get("claims"))
-              and all(c.get("citations") for c in answer["claims"]),
-              f"{status} {answer.get('mode')} {answer.get('fallback_reason')}")
+        # The small local model's wording varies from run to run: when a claim is not carried by its passages, the server
+        # withholds the answer and shows the passages with the reason (FR9.12). Both are the designed behaviour.
+        answered = answer.get("mode") == "generative_rag" and bool(answer.get("claims")) and all(c.get("citations") for c in answer["claims"])
+        withheld = (answer.get("mode") == "extractive_retrieval" and bool(answer.get("citations"))
+                    and (answer.get("fallback_reason") or "").startswith("The generated answer said something its cited passages do not say"))
+        check("the local model answers from the papers, every claim citing its passages, or the server withholds an answer they do not carry",
+              status == 200 and (answered or withheld), f"{status} {answer.get('mode')} {answer.get('fallback_reason')}")
         if status == 200:
             print(f"      mode {answer.get('mode')} in {seconds:.0f} s; {answer.get('corpus_size')} documents searched")
 

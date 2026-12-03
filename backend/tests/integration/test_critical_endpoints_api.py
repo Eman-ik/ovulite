@@ -184,12 +184,17 @@ def test_transfers_crud(client, auth_headers):
     assert listed.status_code == 200
     assert listed.json()["total"] >= 1
 
+    # A recorded result changes only with a reason, kept as a correction (DEC-99).
+    refused = client.put(f"/transfers/{transfer_id}", json={"pc1_result": "Pregnant"}, headers=auth_headers)
+    assert refused.status_code == 422, refused.text
+    assert "correction_reason_required" in refused.text
     updated = client.put(
         f"/transfers/{transfer_id}",
+        params={"reason": "The first check was read again"},
         json={"pc1_result": "Pregnant"},
         headers=auth_headers,
     )
-    assert updated.status_code == 200
+    assert updated.status_code == 200, updated.text
     assert updated.json()["pc1_result"] == "Pregnant"
 
     deleted = client.delete(f"/transfers/{transfer_id}", headers=auth_headers, params={"reason": "entered in error"})
@@ -198,105 +203,54 @@ def test_transfers_crud(client, auth_headers):
 
 @pytest.mark.integration
 @pytest.mark.skipif(REQUIRES_POSTGRES, reason="Requires PostgreSQL TEST_DATABASE_URL")
-def test_import_csv_and_seed_from_disk(client, auth_headers):
+def test_retired_csv_upload_points_to_data_import(client, auth_headers):
+    """The old one-step CSV upload kept no mapping or source; files now go through Data Import (FR2.25 to FR2.44)."""
     csv_path = Path(__file__).resolve().parents[3] / "docs" / "dataset" / "ET Summary - ET Data.csv"
     assert csv_path.exists(), f"Expected dataset at {csv_path}"
-
     with open(csv_path, "rb") as f:
-        imported = client.post(
-            "/import/csv",
-            files={"file": ("ET Summary - ET Data.csv", f, "text/csv")},
-            headers=auth_headers,
-        )
-
-    assert imported.status_code == 200, imported.text
-    body = imported.json()
-    assert body["rows_ingested"] > 0
+        imported = client.post("/import/csv", files={"file": ("ET Summary - ET Data.csv", f, "text/csv")}, headers=auth_headers)
+    assert imported.status_code == 410, imported.text
+    assert "/intake/preview" in imported.text
 
 
 @pytest.mark.integration
 @pytest.mark.skipif(REQUIRES_POSTGRES, reason="Requires PostgreSQL TEST_DATABASE_URL")
-def test_predict_with_real_et_record_payload(client, auth_headers, db_session):
-    from sqlalchemy.orm import joinedload
-
-    from app.models.embryo import Embryo
-    from app.models.et_transfer import ETTransfer
-
-    transfer = (
-        db_session.query(ETTransfer)
-        .options(
-            joinedload(ETTransfer.embryo).joinedload(Embryo.donor),
-            joinedload(ETTransfer.embryo).joinedload(Embryo.sire),
-            joinedload(ETTransfer.protocol),
-            joinedload(ETTransfer.technician),
-        )
-        .filter(ETTransfer.embryo_id.isnot(None))
-        .first()
-    )
-
-    if transfer is None:
-        csv_path = Path(__file__).resolve().parents[3] / "docs" / "dataset" / "ET Summary - ET Data.csv"
-        assert csv_path.exists(), f"Expected dataset at {csv_path}"
-        with open(csv_path, "rb") as f:
-            imported = client.post(
-                "/import/csv",
-                files={"file": ("ET Summary - ET Data.csv", f, "text/csv")},
-                headers=auth_headers,
-            )
-        assert imported.status_code in (200, 409), imported.text
-
-        transfer = (
-            db_session.query(ETTransfer)
-            .options(
-                joinedload(ETTransfer.embryo).joinedload(Embryo.donor),
-                joinedload(ETTransfer.embryo).joinedload(Embryo.sire),
-                joinedload(ETTransfer.protocol),
-                joinedload(ETTransfer.technician),
-            )
-            .filter(ETTransfer.embryo_id.isnot(None))
-            .first()
-        )
-
-    assert transfer is not None, "Expected imported ET transfers to exist"
-
-    embryo = transfer.embryo
-    donor = embryo.donor if embryo else None
-    sire = embryo.sire if embryo else None
-
-    payload = {
-        "transfer_id": transfer.transfer_id,
-        "cl_measure_mm": float(transfer.cl_measure_mm) if transfer.cl_measure_mm is not None else None,
-        "embryo_stage": embryo.stage if embryo else None,
-        "embryo_grade": embryo.grade if embryo else None,
-        "heat_day": transfer.heat_day,
-        "donor_bw_epd": float(donor.birth_weight_epd) if donor and donor.birth_weight_epd is not None else None,
-        "sire_bw_epd": float(sire.birth_weight_epd) if sire and sire.birth_weight_epd is not None else None,
-        "days_opu_to_et": (transfer.et_date - embryo.opu_date).days if embryo and embryo.opu_date and transfer.et_date else None,
-        "bc_score": float(transfer.bc_score) if transfer.bc_score is not None else None,
-        "cl_side": transfer.cl_side,
-        "protocol_name": transfer.protocol.name if transfer.protocol else None,
-        "fresh_or_frozen": embryo.fresh_or_frozen if embryo else None,
-        "technician_name": transfer.technician.name if transfer.technician else None,
-        "donor_breed": donor.breed if donor else None,
-        "semen_type": sire.semen_type if sire else None,
-        "customer_id": transfer.customer_id,
-    }
-
+def test_predict_with_real_et_record_payload(client, auth_headers):
+    """An estimate for a recorded transfer, from the inputs on its record (FR5.5, FR5.22)."""
+    recipient = client.post("/recipients/", json={"tag_id": f"PRED-{next_et_number()}"}, headers=auth_headers)
+    assert recipient.status_code == 201, recipient.text
+    created = client.post("/transfers/", json={"et_number": next_et_number(), "recipient_id": recipient.json()["recipient_id"],
+                                               "et_date": "2026-03-06", "cl_side": "Left", "cl_measure_mm": 18.5, "heat_day": 7,
+                                               "bc_score": 3.25}, headers=auth_headers)
+    assert created.status_code == 201, created.text
+    transfer = created.json()
+    # The record's own inputs, and the embryo's stage as the person enters it (the estimate needs it, PredictionInput).
+    payload = {"transfer_id": transfer["transfer_id"], "cl_measure_mm": transfer["cl_measure_mm"], "heat_day": transfer["heat_day"],
+               "bc_score": transfer["bc_score"], "cl_side": transfer["cl_side"], "embryo_stage": 7}
     response = client.post("/predict/pregnancy", json=payload, headers=auth_headers)
+    # 200 where a model is installed, 503 where none is (a clean checkout has no model files)
     assert response.status_code in (200, 503), response.text
-
     if response.status_code == 200:
         body = response.json()
-        assert "probability" in body
-        assert "confidence_lower" in body
-        assert "confidence_upper" in body
-        assert "risk_band" in body
-        assert "shap_explanation" in body
+        assert 0 <= body["probability"] <= 1 and body["risk_band"]
+        assert body["confidence_lower"] is None and body["confidence_upper"] is None  # not quantified (PLAN 2.4)
+        assert body["experimental"] is True and "shap_explanation" in body
+        assert body["missing_inputs"], "the embryo's grade is not on this record, and the answer names what is missing"
 
 
 @pytest.mark.integration
 @pytest.mark.skipif(REQUIRES_POSTGRES, reason="Requires PostgreSQL TEST_DATABASE_URL")
 def test_analytics_and_qc_endpoints_smoke(client, auth_headers):
+    # With no transfer recorded, analytics says so instead of showing 0 (the house style).
+    empty = client.post("/analytics/run", headers=auth_headers)
+    assert empty.status_code == 404, empty.text
+    assert "no transfer records" in empty.text
+    for n, result in enumerate(("Pregnant", "Open", "Pregnant")):
+        recipient = client.post("/recipients/", json={"tag_id": f"AN-{next_et_number()}"}, headers=auth_headers)
+        assert recipient.status_code == 201, recipient.text
+        made = client.post("/transfers/", json={"et_number": next_et_number(), "recipient_id": recipient.json()["recipient_id"],
+                                                "et_date": f"2026-03-0{n + 2}", "cl_measure_mm": 17.0, "pc1_result": result}, headers=auth_headers)
+        assert made.status_code == 201, made.text
     run_analytics = client.post("/analytics/run", headers=auth_headers)
     assert run_analytics.status_code == 200, run_analytics.text
 

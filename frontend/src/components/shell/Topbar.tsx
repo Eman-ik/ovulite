@@ -9,6 +9,7 @@ import { getRoleDisplayName, type PermissionSet } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { useTheme } from "@/contexts/theme";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
+import { datesReady } from "@/components/dashboard/dashboardFilters";
 import { fmtDate, isoDaysAgo, todayIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BellQcAlerts } from "./BellQcAlerts";
@@ -211,7 +212,8 @@ function DateRangeMenu() {
 
   const label =
     dateFrom || dateTo ? `${dateFrom ? fmtDate(dateFrom) : "Start"} – ${dateTo ? fmtDate(dateTo) : "Today"}` : "All dates";
-  const invalid = Boolean(from && to && from > to);
+  // Neither date or both, each from 2000 on, the first not after the second (datesReady): the server answers no half range.
+  const invalid = !datesReady(from || undefined, to || undefined);
 
   return (
     <div ref={ref} className="relative">
@@ -277,7 +279,7 @@ function DateRangeMenu() {
               <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-[var(--border)] px-2 text-sm text-[var(--foreground)]" />
             </label>
           </div>
-          {invalid && <p className="text-xs text-[#9d3730]">The start date is after the end date.</p>}
+          {invalid && <p className="text-xs text-[#9d3730]">{from && to && from > to ? "The start date is after the end date." : "Choose both dates, from 2000 on, or neither."}</p>}
           <button
             type="button"
             disabled={invalid}

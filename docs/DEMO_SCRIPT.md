@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.15, 2 December 2026 |
+| **Version** | 1.17, 2 December 2026 |
 | **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0 (Phases 4a to 7d, DEC-133, DEC-135, DEC-137 and DEC-142; release 0.7.0 before 22 November), with the code of 26 November (`e7e8feb`, migration 059, DEC-155 to DEC-159). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -146,16 +146,18 @@ a rate shown there is not the programme's result.
 3. **Literature:** ask "What evidence links progesterone to pregnancy after bovine embryo transfer?". The local model
    answers in about a minute on this laptop, each claim citing the papers' passages. The server, not the model, checks
    that each claim's words come from the passages it cites (FR9.12): when they do not, it shows the passages and says
-   why, which is what "What factors affect pregnancy rates after bovine embryo transfer?" gets from this small model.
+   why, which is what "What factors affect pregnancy rates after bovine embryo transfer?" gets from this small model,
+   and the progesterone question can get too on another run (it did on 2 December): say that the server refused a
+   claim its sources do not carry.
    Then ask "Will cow 57 get pregnant?": declined before any search, with a link to the pregnancy estimate.
 - Do not say: that the assistant gives treatment advice. A dose answer carries the notice that it is not a
   prescription.
 
 ## 9. Close: what is not built
 
-Say plainly: the screens keep today's look (the redesign waits for the owner, DEC-83); embryo–recipient matching, the
-decision-support module and self-service password reset are not built; the pregnancy model needs new data before it
-can help. [STATUS.md](STATUS.md) lists every requirement.
+Say plainly: the screens keep today's look, one layout with each role's own menu and home (a look of its own per role is
+the next step, [FRONTEND_BRIEF.md](FRONTEND_BRIEF.md)); the pregnancy model needs new data before it can help, and the grader
+was trained on public images, not the programme's own. [STATUS.md](STATUS.md) lists every requirement.
 
 ## 10. If something goes wrong
 

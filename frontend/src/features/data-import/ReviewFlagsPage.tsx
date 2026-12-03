@@ -200,8 +200,11 @@ const RECORD_PATH: Record<string, (id: string) => string> = {
 
 /** SRS FR2.48: a question on a sire, donor, recipient or client links to it; one on a sheet names it. */
 function FlagRecord({ flag }: { flag: Flag }) {
+  const { user } = useAuth();
   const label = RECORD_LABEL[flag.record_type] ?? flag.record_type;
-  const path = flag.record_key && /^\d+$/.test(flag.record_key) ? RECORD_PATH[flag.record_type]?.(flag.record_key) : undefined;
+  // A client's page is the administrators' (DEC-161): for other roles the client is named, not linked.
+  const linkable = flag.record_type !== "client" || getPermissions(user?.role).canViewFarmsAndClients;
+  const path = linkable && flag.record_key && /^\d+$/.test(flag.record_key) ? RECORD_PATH[flag.record_type]?.(flag.record_key) : undefined;
   if (path) return <Link to={path} className="underline" data-flag-record={flag.record_type}>{label} #{flag.record_key}</Link>;
   return <span data-flag-record={flag.record_type}>{label}{flag.record_key ? ` ${flag.record_key}` : ""}</span>;
 }

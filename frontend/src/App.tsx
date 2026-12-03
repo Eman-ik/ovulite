@@ -82,7 +82,6 @@ const AuditLogPage = lazy(() => import("@/features/settings/AuditLogPage"));
 const OrdersPage = lazy(() => import("@/features/orders/OrdersPages").then((m) => ({ default: m.OrdersPage })));
 const OrderDetailPage = lazy(() => import("@/features/orders/OrdersPages").then((m) => ({ default: m.OrderDetailPage })));
 const InseminationPage = lazy(() => import("@/features/insemination/InseminationPage"));
-const DecisionSupportPage = lazy(() => import("@/features/planned/PlannedPages").then((m) => ({ default: m.DecisionSupportPage })));
 
 function gate(node: ReactNode, permission: Permission, what: string) {
   return (
@@ -147,10 +146,10 @@ function AppRoutes() {
                     <Route path="/activity" element={gate(<ActivityPage />, "canViewRecords", "the worklist")} />
 
                     {/* Farm operations */}
-                    <Route path="/farms" element={gate(<FarmsPage />, "canViewRecords", "farms")} />
-                    <Route path="/farms/:farmId" element={gate(<FarmDetailPage />, "canViewRecords", "farms")} />
-                    <Route path="/clients" element={gate(<ClientsPage />, "canViewRecords", "clients")} />
-                    <Route path="/clients/:clientId" element={gate(<ClientDetailPage />, "canViewRecords", "clients")} />
+                    <Route path="/farms" element={gate(<FarmsPage />, "canViewFarmsAndClients", "farms")} />
+                    <Route path="/farms/:farmId" element={gate(<FarmDetailPage />, "canViewFarmsAndClients", "farms")} />
+                    <Route path="/clients" element={gate(<ClientsPage />, "canViewFarmsAndClients", "clients")} />
+                    <Route path="/clients/:clientId" element={gate(<ClientDetailPage />, "canViewFarmsAndClients", "clients")} />
                     <Route path="/animals" element={gate(<AnimalsPage />, "canViewRecords", "animal records")} />
                     <Route
                       path="/animals/new"
@@ -206,7 +205,6 @@ function AppRoutes() {
                     <Route path="/ai/model-performance" element={gate(<ModelPerformancePage />, "canViewResearch", "model performance")} />
                     <Route path="/ai/embryo-grading" element={gate(<EmbryoGradingPage />, "canGradeEmbryos", "embryo grading")} />
                     <Route path="/assistant" element={<ResearchAssistantPage />} />
-                    <Route path="/intelligence" element={<DecisionSupportPage />} />
 
                     {/* Insights */}
                     <Route path="/analytics" element={gate(<AnalyticsPage />, "canViewAnalytics", "analytics")} />
@@ -215,7 +213,7 @@ function AppRoutes() {
                     <Route path="/analytics/lab" element={gate(<LabAnalyticsPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/analytics/et" element={gate(<TransferAnalyticsPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/analytics/pregnancy" element={gate(<PregnancyAnalyticsPage />, "canViewAnalytics", "analytics")} />
-                    <Route path="/analytics/farms" element={gate(<FarmAnalyticsPage />, "canViewRecords", "the farm comparison")} />
+                    <Route path="/analytics/farms" element={gate(<FarmAnalyticsPage />, "canViewFarmsAndClients", "the farm comparison")} />
                     <Route path="/analytics/technicians" element={gate(<TechnicianAnalyticsPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/reports" element={gate(<ReportsPage />, "canExportReports", "reports")} />
                     <Route

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The order in which Ovulite is cleaned up, repaired and completed. |
-| **Version** | 2.05, 2 December 2026 |
+| **Version** | 2.06, 3 December 2026 |
 | **Based on** | [STATUS.md](STATUS.md) 1.71 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.11, [DECISIONS.md](DECISIONS.md) |
 | **Approved** | Sequence approved by the owner on 1 November 2026 (DEC-57). Each step still needs the owner's go-ahead before it starts. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The progress log (§3) is updated at the end of every step. |
@@ -57,7 +57,7 @@
 ## 3. Progress log
 
 **Where things stand (17 November 2026).** Phases 0, 1 and 2 are done; in Phase 3, steps 3.1 and 3.2 are done (migrations 020 to 033, 14 to 17 November, CI passing). All committed and pushed
-(the repository is private), and CI passes on GitHub. The change of token library from `python-jose` to PyJWT, set apart
+(the repository was made private on 10 November; on 3 December GitHub's API showed it public again), and CI passes on GitHub. The change of token library from `python-jose` to PyJWT, set apart
 as its own step (DEC-85), was made on 12 November with the owner's go-ahead (DEC-89). **On hold by the owner:**
 the frontend (Phase 4, DEC-83) and the embryo grader (step 6.3, DEC-78). **With the owner:** arranging the vet team's
 session and supplying the insemination results (`review/`), and the vet team's answer on the 300-day hold (OI-21).
@@ -399,4 +399,4 @@ No step retrains, promotes or replaces a model without the owner's approval (DEC
 | Model work tempts over-claiming | AIG rules; the house style; no retraining without approval |
 | The owner's 75 to 80% target for the grader cannot be reached on three grades with the images available | Measured with a locked test and recorded (DEC-78, OI-19); the options are in the dataset card; the screen never shows a flattered figure |
 | A grader that works on the published images may not work on this programme's embryos: they are *Bos indicus*, and 308 of the 385 donors are Holstein Friesian | Stated in the dataset card. FR6.10 requires the screen to state it too; today's screen names the study but not the species, which step 6.3 fixes. No claim about the programme's embryos until the lab has graded images of its own |
-| The shared repository was public with the programme's client data in it | Closed 10 November: it is private, and this branch is pushed, so CI runs and this computer no longer holds the only copy. What was public before may have been copied |
+| The shared repository was public with the programme's client data in it | Closed 10 November: it was made private, and this branch is pushed, so CI runs and this computer no longer holds the only copy. **Open again 3 December:** GitHub's API shows it public; only its owner can make it private. What was public may have been copied |

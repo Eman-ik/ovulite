@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Dna, FlaskConical, Plus, TestTubes } from "lucide-react";
 import { DataTable } from "@/components/common/DataTable";
-import { EntityLink } from "@/components/common/EntityLink";
+import { EntityLink, FarmClientLink } from "@/components/common/EntityLink";
 import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
@@ -145,7 +145,7 @@ export function OpuDetailPage() {
                     },
                     { label: "Date", value: fmtDate(o.opu_date) },
                     { label: "Operator", value: o.technician_name },
-                    { label: "Farm", value: o.farm_location ? <EntityLink to={paths.farmLocation(o.farm_location)}>{o.farm_location}</EntityLink> : null },
+                    { label: "Farm", value: o.farm_location ? <FarmClientLink to={paths.farmLocation(o.farm_location)}>{o.farm_location}</FarmClientLink> : null },
                     { label: "Follicles aspirated", value: o.total_follicles },
                     { label: "Oocytes recovered", value: o.oocytes_recovered },
                     { label: "Viable oocytes", value: o.viable_oocytes },

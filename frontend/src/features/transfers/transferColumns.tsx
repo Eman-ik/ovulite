@@ -1,5 +1,5 @@
 import type { Column } from "@/components/common/DataTable";
-import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
+import { EmbryoLink, EntityLink, FarmClientLink } from "@/components/common/EntityLink";
 import { PregnancyBadge, StatusBadge } from "@/components/common/StatusBadge";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
@@ -79,7 +79,7 @@ export function transferColumns(
       },
     },
     { key: "et_date", header: "Date", value: (t) => t.et_date, cell: (t) => fmtDate(t.et_date) },
-    { key: "farm", header: "Farm", value: (t) => t.farm_location, cell: (t) => (t.farm_location ? <EntityLink to={paths.farmLocation(t.farm_location)}>{t.farm_location}</EntityLink> : null) },
+    { key: "farm", header: "Farm", value: (t) => t.farm_location, cell: (t) => (t.farm_location ? <FarmClientLink to={paths.farmLocation(t.farm_location)}>{t.farm_location}</FarmClientLink> : null) },
     {
       key: "recipient",
       header: "Recipient",

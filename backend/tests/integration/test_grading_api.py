@@ -119,9 +119,9 @@ def test_upload_embryo_image(client, auth_headers):
     assert body["image_id"] > 0
     assert "uploads/embryo_images" in body["file_path"]
 
-    # Check file was actually created
-    project_root = Path(__file__).resolve().parents[3]
-    uploaded_file = project_root / body["file_path"]
+    # The file is kept where OVULITE_UPLOADS_DIR says (the tests' own scratch folder, tests/conftest.py), never the
+    # repository's uploads/: this check once passed only because an older run had left the same image there.
+    uploaded_file = Path(os.environ["OVULITE_UPLOADS_DIR"]) / "embryo_images" / Path(body["file_path"]).name
     assert uploaded_file.exists(), f"Uploaded file not found at {uploaded_file}"
 
 

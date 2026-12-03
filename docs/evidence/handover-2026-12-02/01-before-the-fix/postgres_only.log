@@ -1,0 +1,21 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.6, pytest-9.1.1, pluggy-1.7.0
+rootdir: C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend
+configfile: pytest.ini
+plugins: anyio-4.14.1, libtmux-0.62.0
+collected 15 items
+
+tests\integration\test_critical_endpoints_api.py .........               [ 60%]
+tests\integration\test_grading_api.py ......                             [100%]
+
+============================== warnings summary ===============================
+app\services\worklist.py:35
+  C:\Users\Inshal Zafar\Downloads\abc\ovulite\backend\app\services\worklist.py:35: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    from app.services import protocol_rules
+
+tests/integration/test_critical_endpoints_api.py::test_donors_crud
+  C:\Users\Inshal Zafar\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\passlib\handlers\argon2.py:716: DeprecationWarning: Accessing argon2.__version__ is deprecated and will be removed in a future release. Use importlib.metadata directly to query for structlog's packaging metadata.
+    _argon2_cffi.__version__, max_version)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 15 passed, 2 warnings in 16.04s =======================
