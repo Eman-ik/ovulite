@@ -599,7 +599,7 @@ export default function ChartGallery({
     const largest = protocolStack[0];
     const smallest = protocolStack[protocolStack.length - 1];
     return `${largest.full} carries the most transfers (${largest.n.toLocaleString()}). ${
-      smallest.n < SMALL_SAMPLE ? `${smallest.full} has only ${smallest.n}, so its rate is uncertain.` : "Every protocol shown has at least 20 transfers."
+      smallest.n < SMALL_SAMPLE ? `${smallest.full} has only ${smallest.n}, so its rate is uncertain.` : `Every protocol shown has at least ${SMALL_SAMPLE} transfers.`
     }`;
   })();
 

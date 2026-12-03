@@ -3,11 +3,10 @@ import api from "@/lib/api";
 import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
-import { AvailabilityBadge, PregnancyBadge, StatusBadge } from "@/components/common/StatusBadge";
+import { AvailabilityBadge, StatusBadge } from "@/components/common/StatusBadge";
 import { canSee, NAV_SECTIONS } from "@/app/navigation";
 import { useAuth } from "@/contexts/auth";
 import { useTheme } from "@/contexts/theme";
-import { readPregnancy } from "@/lib/pregnancy";
 import { getPermissions, getRoleDisplayName } from "@/lib/roleRoutes";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { ConfigurationPanel } from "./ConfigurationPanel";
@@ -23,9 +22,6 @@ interface Organization { name: string; organization_type: string | null; country
 interface PredictionModelInfo { model_name: string | null; model_version: string | null; n_features: number | null; feature_schema_version: string | null; artifact_integrity_verified: boolean | null }
 interface GradingModelInfo { model_type: string | null; trained: boolean | null; timestamp: string | null }
 
-// Recorded values run through readPregnancy() itself, so this table cannot drift from what the screens do.
-// usability-ok: the raw words the importer reads, shown beside what each is read as (USE-1 concerns the app's own words).
-const SAMPLE_RESULTS = ["Pregnant", "Open", "Not Pregnant", "Non Pregnant", "Negative", "Recheck", "Lost", "Abortion", "", "84"];
 
 const UNITS: Array<[string, string]> = [
   ["CL size", "millimetres (mm), 0–50 accepted by the API"],
@@ -79,20 +75,6 @@ export default function SettingsPage() {
           />
         </Panel>
       </div>
-
-      <Panel title="Pregnancy result mapping" description='How a recorded check result is shown and counted. In this programme "Open" is the recorded word for not pregnant; a blank result is "No result yet" and is never called Open.'>
-        <DataTable
-          caption="Pregnancy result mapping"
-          rows={SAMPLE_RESULTS.map((v) => ({ v, r: readPregnancy(v) }))}
-          rowKey={(x) => x.v || "(blank)"}
-          searchable={false}
-          columns={[
-            { key: "recorded", header: "Recorded as", value: (x) => x.v || "(blank)", cell: (x) => <code className="text-xs">{x.v ? `"${x.v}"` : "(blank)"}</code> },
-            { key: "shown", header: "Shown as", value: (x) => x.r.label, cell: (x) => <PregnancyBadge value={x.v} showRecorded={false} /> },
-            { key: "counted", header: "In the pregnancy rate", value: (x) => (x.r.status === "pregnant" ? "Numerator and denominator" : x.r.resolved ? "Denominator only" : "Left out") },
-          ]}
-        />
-      </Panel>
 
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel title="Models">

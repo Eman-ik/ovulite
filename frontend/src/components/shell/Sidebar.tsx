@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { activeEntry, menuFor } from "@/app/navigation";
+import { WAITING, useWaitingCounts } from "./waiting";
 import { useAuth } from "@/contexts/auth";
 import { normalizeRole, type PermissionSet } from "@/lib/roleRoutes";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,12 @@ export function Sidebar({
   // Each role's own menu (FR1.17, FR7.11; FRONTEND_SPEC §3): only its work, in its words, never a page it cannot open.
   const sections = menuFor(normalizeRole(user?.role), permissions);
   const active = activeEntry(sections, pathname);
+  const waiting = useWaitingCounts();
+  // The count shown beside a sidebar label, for the entries that have one.
+  const countFor = (path: string): number | undefined => {
+    const w = Object.values(WAITING).find((x) => x.path === path);
+    return w ? waiting[w.key] : undefined;
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -72,6 +79,15 @@ export function Sidebar({
                   >
                     <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
                     {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && (countFor(item.path) ?? 0) > 0 && (
+                    <span
+                      className="ml-auto min-w-[1.5rem] rounded-full px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums"
+                      style={{ background: "var(--sidebar-active)", color: "var(--sidebar-active-text)" }}
+                      aria-label={`${countFor(item.path)} waiting`}
+                    >
+                      {countFor(item.path)}
+                    </span>
+                  )}
                   </Link>
                 </Fragment>
               );

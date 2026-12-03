@@ -3,12 +3,11 @@ import api from "@/lib/api";
 import { ASK_PATH, useSignupOpen } from "@/lib/publicOptions";
 import type { OutsiderResults } from "./ResultsPanel";
 import { usePublicVisit } from "@/lib/publicVisit";
+import { floatDelay } from "@/lib/motion";
 import { useNavigate } from "react-router-dom";
-import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import "@/assets/fonts/landing-fonts.css"; // its fonts are in the app: the page needs no internet
 import {
   motion,
-  type MotionValue,
   useScroll,
   useTransform,
   useReducedMotion,
@@ -39,30 +38,26 @@ import {
    Scoped styling so global app theme is untouched.
    ============================================================ */
 
-// Warm cream / amber / gold palette — matches the brand reference image.
-// Legacy key names (forest, cream, bio…) are kept so existing references
-// resolve; the values are what define the new look.
 /**
- * Minimal Green. The landing page runs dark: the two darkest greens are surfaces
- * and the two lightest are text, so every token here is named for the role it
- * plays rather than for the hue it happens to be.
+ * Landing palette: vibrant orange, golden amber, soft peach, warm cream and deep
+ * brown, on warm ivory and sunset-peach grounds (owner's palette, December 2026).
  *
- * The one rule worth stating: `emerald` (#596070) and `terracotta*` (#C9D9E6)
- * are SURFACE colours only. At 1.96:1 against the page background they are
- * invisible as text — they belong in `background`, `border` and gradient stops.
- * Anything rendered as `color:"#000000", `stone`, `emeraldGlow` or `bio`.
+ * Key names (forest, emerald, terracotta, bio…) are legacy and kept so existing
+ * references resolve; each token's value is what defines its role. The surface
+ * tokens (forest, forestDeep, emerald, terracotta*) are backgrounds and borders.
+ * Text stays black on the cards, per the landing page's text rule.
  */
 const PALETTE = {
-  forest: "#EAF1F1",         // page background — pastel pink ground
-  forestDeep: "#DDE7EE",     // recessed surfaces
-  emerald: "#D6E2EB",        // mid surface / gradient stop — NOT a text colour
-  emeraldGlow: "#3F4758",    // accent text (amber-800, AA on pink)
-  terracotta: "#B2CDDF",     // secondary surface — NOT a text colour
-  terracottaSoft: "#E3ECF2", // softer secondary surface
-  cream: "#2E3645",          // primary text (deep plum, 10.9:1 on pink)
-  stone: "#3F4758",          // secondary text (5.2:1 on pink)
-  bio: "#3F4758",            // accent: glow, highlight, and accent text
-  ink: "#2E3645",            // deepest contrast
+  forest: "#FFF8EF",         // page background — warm ivory
+  forestDeep: "#FFF1DF",     // recessed surfaces — warm cream
+  emerald: "#FFD0AD",        // mid surface / gradient stop — soft peach
+  emeraldGlow: "#593A25",    // accent text — deep brown (AA on ivory)
+  terracotta: "#FFB747",     // secondary surface, glow — golden amber
+  terracottaSoft: "#FFF1DF", // softer secondary surface — warm cream
+  cream: "#593A25",          // primary accent text — deep brown
+  stone: "#593A25",          // secondary text — deep brown
+  bio: "#593A25",            // accent highlight — deep brown (bars, rules)
+  ink: "#593A25",            // deepest contrast — deep brown
 };
 
 const NAV = [
@@ -78,7 +73,6 @@ export default function OvuliteLandingPage() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [navHidden, setNavHidden] = useState(false);
-  const reduceMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const lastScrollY = useRef(0);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -113,17 +107,21 @@ export default function OvuliteLandingPage() {
       style={{
         fontFamily: "var(--font-body)",
         // Explicit rather than inherited: --background is light so in-app
-        // tables read well across a shift, and this page wants the opposite.
+        // tables read well across a shift, and this page wants its own ground.
         color: "#000000",
-        background: "#FFFFFF",
+        background: PALETTE.forest,
       }}
     >
       <ScopedStyles />
       <GrainOverlay />
       <NoiseGradient />
       <LabStoryBackground />
-      <SilkBackdrop />
-      {!reduceMotion && <RollingCharacter />}
+      {/* This page's own warm ground; the shared SilkBackdrop stays white for the other screens. */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 -z-10"
+        style={{ background: "#FFF8EF" }}
+      />
 
       <Header
         navigate={navigate}
@@ -159,7 +157,7 @@ function ScopedStyles() {
       .ov-root, .ov-root * { font-feature-settings: "ss01","cv11"; }
       /* Warm white spotlights at the four corners, as on the backlit mirror.
          Outer box-shadows paint only outside the box, so the glass face stays clear. */
-      .ov-root { --lp-halo: -4px -4px 6px -3px rgba(255, 252, 244, 1), 4px -4px 6px -3px rgba(255, 252, 244, 1), -4px 4px 6px -3px rgba(255, 252, 244, 1), 4px 4px 6px -3px rgba(255, 252, 244, 1); }
+      .ov-root { --lp-halo: -4px -4px 6px -3px rgba(255,248,239, 1), 4px -4px 6px -3px rgba(255,248,239, 1), -4px 4px 6px -3px rgba(255,248,239, 1), 4px 4px 6px -3px rgba(255,248,239, 1); }
       .ov-root .ov-serif {
         font-family: var(--font-display);
         font-optical-sizing: auto;
@@ -184,8 +182,8 @@ function ScopedStyles() {
         box-shadow:
           var(--lp-halo),
           inset 0 1px 0 rgba(255, 255, 255, 0.06),
-          inset 0 0 30px rgba(178, 205, 223, 0.04),
-          0 30px 80px -30px rgba(46, 54, 69, 0.385);
+          inset 0 0 30px rgba(255,183,71, 0.04),
+          0 30px 80px -30px rgba(89,58,37, 0.385);
         border-radius: 22px;
       }
 
@@ -194,8 +192,8 @@ function ScopedStyles() {
         box-shadow:
           var(--lp-halo),
           inset 0 1px 0 rgba(255, 255, 255, 0.08),
-          inset 0 0 60px rgba(178, 205, 223, 0.1),
-          0 40px 100px -25px rgba(46, 54, 69, 0.42);
+          inset 0 0 60px rgba(255,183,71, 0.1),
+          0 40px 100px -25px rgba(89,58,37, 0.42);
       }
 
       .ov-text-grad {
@@ -238,8 +236,8 @@ function ScopedStyles() {
       .ov-float-slow { animation: ovFloat 8s ease-in-out infinite; }
 
       @keyframes ovPulseRing {
-        0% { box-shadow: 0 0 0 0 rgba(178, 205, 223, 0.45); }
-        80%, 100% { box-shadow: 0 0 0 22px rgba(178, 205, 223, 0.0); }
+        0% { box-shadow: 0 0 0 0 rgba(255,183,71, 0.45); }
+        80%, 100% { box-shadow: 0 0 0 22px rgba(255,183,71, 0.0); }
       }
       .ov-pulse { animation: ovPulseRing 2.6s cubic-bezier(0.4,0,0.2,1) infinite; }
 
@@ -259,7 +257,7 @@ function ScopedStyles() {
       .ov-link::after {
         content: ''; position: absolute; left: 0; bottom: -4px;
         width: 100%; height: 1px;
-        background: linear-gradient(90deg, #B2CDDF, #596070);
+        background: linear-gradient(90deg, #FFB747, #B8753E);
         transform: scaleX(0); transform-origin: left;
         transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
       }
@@ -267,25 +265,25 @@ function ScopedStyles() {
 
       .ov-btn-primary {
         position: relative; isolation: isolate;
-        background: linear-gradient(135deg, #B2CDDF 0%, #94A9BE 100%);
+        background: linear-gradient(135deg, #FFB747 0%, #F58A19 100%);
         color: "#000000";
-        border: 1px solid rgba(178, 205, 223, 0.28);
+        border: 1px solid rgba(255,183,71, 0.28);
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.14),
-          0 14px 40px -16px rgba(178, 205, 223, 0.6),
-          0 0 0 0 rgba(178, 205, 223, 0.0);
+          0 14px 40px -16px rgba(255,183,71, 0.6),
+          0 0 0 0 rgba(255,183,71, 0.0);
         transition: transform 240ms cubic-bezier(0.22,1,0.36,1), box-shadow 240ms ease;
       }
       .ov-btn-primary:hover {
         transform: translateY(-2px);
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.2),
-          0 22px 50px -18px rgba(178, 205, 223, 0.8),
-          0 0 0 4px rgba(178, 205, 223, 0.08);
+          0 22px 50px -18px rgba(255,183,71, 0.8),
+          0 0 0 4px rgba(255,183,71, 0.08);
       }
       .ov-btn-primary::before {
         content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1;
-        background: linear-gradient(135deg, rgba(178, 205, 223, 0.2), transparent 60%);
+        background: linear-gradient(135deg, rgba(255,183,71, 0.2), transparent 60%);
         opacity: 0; transition: opacity 240ms ease;
       }
       .ov-btn-primary:hover::before { opacity: 1; }
@@ -349,9 +347,9 @@ function ScopedStyles() {
           var(--lp-halo),
           inset 0 0 0 1px rgba(255, 255, 255, 0.6),
           inset 0 1px 0 rgba(255, 255, 255, 0.85),
-          18px 22px 48px -18px rgba(46, 54, 69, 0.22),
-          10px 14px 30px -12px rgba(178, 205, 223, 0.55),
-          3px 6px 14px -6px rgba(89, 96, 112, 0.45);
+          18px 22px 48px -18px rgba(89,58,37, 0.22),
+          10px 14px 30px -12px rgba(255,183,71, 0.55),
+          3px 6px 14px -6px rgba(184,117,62, 0.45);
         transition: transform 420ms cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 420ms ease;
       }
 
@@ -372,8 +370,8 @@ function ScopedStyles() {
    that drifts in the margins. Decorative only; it sits behind the
    content column and never intercepts input.
    ----------------------------------------------------------- */
-const LAB_STROKE = "#3F4758";
-const LAB_FILL = "rgba(148, 169, 190, 0.55)";
+const LAB_STROKE = "#593A25";
+const LAB_FILL = "rgba(245,138,25, 0.55)";
 
 // 1. Oocyte with its cumulus halo (OPU, oocyte pick-up)
 function OocyteArt() {
@@ -460,7 +458,7 @@ function StrawArt() {
 function CatheterArt() {
   return (
     <svg viewBox="0 0 120 120" className="h-full w-full" fill="none" stroke={LAB_STROKE} strokeWidth="1">
-      <path d="M10 30 C40 20, 60 50, 84 40 S 104 70, 110 92" strokeWidth="6" strokeLinecap="round" stroke="rgba(89, 96, 112, 0.5)" />
+      <path d="M10 30 C40 20, 60 50, 84 40 S 104 70, 110 92" strokeWidth="6" strokeLinecap="round" stroke="rgba(184,117,62, 0.5)" />
       <path d="M10 30 C40 20, 60 50, 84 40 S 104 70, 110 92" strokeWidth="1" />
       <circle cx="110" cy="92" r="4" fill={LAB_FILL} />
     </svg>
@@ -514,184 +512,6 @@ function LabStoryBackground() {
   );
 }
 
-/* -----------------------------------------------------------
-   Rolling character: a glossy lilac sphere that zigzags down the page,
-   bouncing off bubbles. Each bubble is a hit point: the character
-   pops it, changes expression, and rebounds toward the next point.
-   Scroll is the clock, so the path is repeatable when scrubbing.
-   ----------------------------------------------------------- */
-type Expr = "happy" | "surprised" | "dizzy" | "wink";
-
-// Hit points in scroll progress (t) and viewport position (x vw, y vh).
-// Alternating sides force a zigzag rather than a straight fall.
-const HITS = [
-  { t: 0.1, x: 16, y: 22 },
-  { t: 0.26, x: 80, y: 30 },
-  { t: 0.42, x: 20, y: 44 },
-  { t: 0.58, x: 82, y: 58 },
-  { t: 0.74, x: 18, y: 70 },
-  { t: 0.9, x: 74, y: 82 },
-];
-const START = { t: 0, x: -8, y: 8 };
-const END = { t: 1, x: 106, y: 92 };
-
-// Triangle wave in [-1, 1]: a repeatable zigzag, no randomness at runtime.
-const tri = (u: number) => {
-  const f = u - Math.floor(u);
-  return f < 0.5 ? 4 * f - 1 : 3 - 4 * f;
-};
-
-function pathAt(p: number) {
-  const pts = [START, ...HITS, END];
-  let i = 0;
-  while (i < pts.length - 2 && p > pts[i + 1].t) i++;
-  const from = pts[i];
-  const to = pts[i + 1];
-  const u = (p - from.t) / (to.t - from.t);
-  const ease = u * u * (3 - 2 * u); // accelerate off a hit, settle into the next
-  // Zigzag tapers to zero at both ends, so the character lands on each hit point.
-  const taper = Math.sin(Math.PI * u);
-  const x = from.x + (to.x - from.x) * ease + 3 * tri(u * 4 + 0.25) * taper;
-  const y = from.y + (to.y - from.y) * ease + 5 * tri(u * 3) * taper;
-  return { x, y };
-}
-
-// How strongly the character is bouncing off a bubble right now (0..1).
-function bounceAt(p: number) {
-  let b = 0;
-  for (const h of HITS) b += Math.exp(-(((p - h.t) / 0.012) ** 2));
-  return Math.min(1, b);
-}
-
-// Expression: surprised at the instant of impact, then a new one per bounce.
-const AFTER_HIT: Expr[] = ["dizzy", "wink", "happy"];
-function expressionAt(p: number): Expr {
-  let passed = 0;
-  for (const h of HITS) {
-    if (Math.abs(p - h.t) < 0.025) return "surprised";
-    if (p >= h.t) passed++;
-  }
-  return passed === 0 ? "happy" : AFTER_HIT[(passed - 1) % AFTER_HIT.length];
-}
-
-function CharacterSvg({ expr }: { expr: Expr }) {
-  return (
-    <svg viewBox="0 0 200 200" className="h-full w-full overflow-visible" aria-hidden>
-      <defs>
-        <radialGradient id="lpBody" cx="36%" cy="30%" r="75%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
-          <stop offset="45%" stopColor="#ECE8FB" stopOpacity="0.92" />
-          <stop offset="78%" stopColor="#C9D8F4" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#B4D6F2" stopOpacity="0.95" />
-        </radialGradient>
-        <linearGradient id="lpRim" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#F7C6E4" />
-          <stop offset="55%" stopColor="#D8D2FF" />
-          <stop offset="100%" stopColor="#9FE0FF" />
-        </linearGradient>
-      </defs>
-      <circle cx="100" cy="100" r="78" fill="url(#lpBody)" stroke="rgba(255,255,255,0.9)" strokeWidth="2" />
-      <circle cx="100" cy="100" r="74" fill="none" stroke="url(#lpRim)" strokeWidth="4" opacity="0.75" />
-      <g className="lp-char-swirl" style={{ transformOrigin: "100px 100px" }} fill="none" stroke="rgba(160,215,255,0.7)" strokeWidth="1">
-        <ellipse cx="100" cy="112" rx="70" ry="22" />
-        <ellipse cx="100" cy="112" rx="70" ry="22" transform="rotate(60 100 112)" />
-        <ellipse cx="100" cy="112" rx="70" ry="22" transform="rotate(-60 100 112)" />
-      </g>
-
-      {expr === "dizzy" ? (
-        <g stroke="#13213A" strokeWidth="3" strokeLinecap="round">
-          <path d="M70 84 L86 100 M86 84 L70 100" />
-          <path d="M114 84 L130 100 M130 84 L114 100" />
-        </g>
-      ) : expr === "wink" ? (
-        <g>
-          <path d="M70 94 Q78 84 86 94" fill="none" stroke="#13213A" strokeWidth="3" strokeLinecap="round" />
-          <g className="lp-char-eye-r">
-            <ellipse cx="122" cy="92" rx="9" ry="11" fill="#13213A" />
-            <circle cx="125" cy="88" r="3" fill="#FFFFFF" />
-          </g>
-        </g>
-      ) : (
-        <g className="lp-char-eyes" style={{ transformOrigin: "100px 92px" }}>
-          <ellipse cx="78" cy="92" rx="9" ry={expr === "surprised" ? 14 : 11} fill="#13213A" />
-          <circle cx="81" cy="88" r="3" fill="#FFFFFF" />
-          <ellipse cx="122" cy="92" rx="9" ry={expr === "surprised" ? 14 : 11} fill="#13213A" />
-          <circle cx="125" cy="88" r="3" fill="#FFFFFF" />
-        </g>
-      )}
-
-      <circle cx="62" cy="114" r="8" fill="#FF9EC6" opacity={expr === "surprised" ? 0.7 : 0.45} />
-      <circle cx="138" cy="114" r="8" fill="#FF9EC6" opacity={expr === "surprised" ? 0.7 : 0.45} />
-
-      {expr === "surprised" ? (
-        <ellipse cx="100" cy="124" rx="5" ry="7" fill="#13213A" />
-      ) : expr === "dizzy" ? (
-        <path d="M84 122 Q 92 114 100 122 T 116 122" fill="none" stroke="#13213A" strokeWidth="3" strokeLinecap="round" />
-      ) : (
-        <path d="M 88 118 Q 100 129 112 118" fill="none" stroke="#13213A" strokeWidth="3" strokeLinecap="round" />
-      )}
-    </svg>
-  );
-}
-
-function RollingCharacter() {
-  const { scrollYProgress: p } = useScroll();
-  const [expr, setExpr] = useState<Expr>("happy");
-  useMotionValueEvent(p, "change", (v) => {
-    const next = expressionAt(v);
-    setExpr((prev) => (prev === next ? prev : next));
-  });
-
-  const left = useTransform(p, (v) => `${pathAt(v).x}vw`);
-  const top = useTransform(p, (v) => `${pathAt(v).y - 7 * bounceAt(v)}vh`);
-  const rotate = useTransform(p, (v) => v * 900 + bounceAt(v) * 25);
-
-  return (
-    <>
-      <motion.div
-        aria-hidden
-        className="lp-rolling pointer-events-none fixed z-0 w-28 md:w-40"
-        style={{ left, top, rotate, x: "-50%", y: "-50%", aspectRatio: "1" }}
-      >
-        <div className="lp-char-float h-full w-full">
-          <CharacterSvg expr={expr} />
-        </div>
-      </motion.div>
-      {HITS.map((h) => (
-        <HitBubble key={h.t} p={p} t={h.t} x={h.x} y={h.y} />
-      ))}
-    </>
-  );
-}
-
-// A bubble at a hit point. It pops as the character reaches it.
-function HitBubble({ p, t, x, y }: { p: MotionValue<number>; t: number; x: number; y: number }) {
-  const scale = useTransform(p, (v) => (v >= t ? 0.2 : 1));
-  const opacity = useTransform(p, (v) => (v >= t ? 0 : 0.85));
-  return (
-    <motion.div
-      aria-hidden
-      className="pointer-events-none fixed z-0 h-16 w-16 rounded-full md:h-20 md:w-20"
-      style={{
-        left: `${x}vw`,
-        top: `${y - 8}vh`,
-        x: "-50%",
-        y: "-50%",
-        scale,
-        opacity,
-        transition: "transform 0.35s ease-out, opacity 0.35s ease-out",
-        background:
-          "radial-gradient(circle at 32% 28%, rgba(255,255,255,0.95) 0%, rgba(214,236,255,0.55) 38%, rgba(190,220,250,0.35) 70%, rgba(255,255,255,0.1) 100%)",
-        border: "1px solid rgba(255,255,255,0.8)",
-        boxShadow: "0 8px 24px -8px rgba(89,96,112,0.35), inset 0 -6px 12px rgba(178,205,223,0.35)",
-      }}
-    />
-  );
-}
-
-
-
-
 function GrainOverlay() {
   return <div className="ov-grain" />;
 }
@@ -733,7 +553,7 @@ function Header({
           backdropFilter: "blur(16px) saturate(150%)",
           WebkitBackdropFilter: "blur(16px) saturate(150%)",
           border: `1px solid ${scrolled ? "rgba(255, 255, 255, 0.1)" : "rgba(255, 255, 255, 0.06)"}`,
-          boxShadow: scrolled ? "0 16px 40px -20px rgba(46, 54, 69, 0.35)" : "none",
+          boxShadow: scrolled ? "0 16px 40px -20px rgba(89,58,37, 0.35)" : "none",
         }}
       >
         <a href="#top" className="flex items-center gap-3">
@@ -783,11 +603,11 @@ function Header({
             onClick={() => navigate(signup.open ? "/signup" : ASK_PATH)}
             className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-semibold transition-all duration-200 hover:-translate-y-0.5"
             style={{
-              background: "linear-gradient(135deg, #D6E2EB 0%, #FFFFFF 100%)",
+              background: "linear-gradient(135deg, #FFD0AD 0%, #FFFFFF 100%)",
               color: "#000000",
               border: "1px solid rgba(255, 255, 255, 0.6)",
               boxShadow:
-                "0 10px 24px -10px rgba(46, 54, 69, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
+                "0 10px 24px -10px rgba(89,58,37, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
             }}
           >
             {signup.open ? "Request access" : "Ask us"}
@@ -858,22 +678,22 @@ function Logo() {
       <svg viewBox="0 0 40 40" className="absolute inset-0">
         <defs>
           <radialGradient id="lg1" cx="50%" cy="40%" r="60%">
-            <stop offset="0%" stopColor="#B2CDDF" stopOpacity="0.95" />
-            <stop offset="60%" stopColor="#596070" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#D6E2EB" stopOpacity="1" />
+            <stop offset="0%" stopColor="#FFB747" stopOpacity="0.95" />
+            <stop offset="60%" stopColor="#B8753E" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#FFD0AD" stopOpacity="1" />
           </radialGradient>
           <linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#596070" />
-            <stop offset="100%" stopColor="#C9D9E6" />
+            <stop offset="0%" stopColor="#B8753E" />
+            <stop offset="100%" stopColor="#F8D5BD" />
           </linearGradient>
         </defs>
         <circle cx="20" cy="20" r="17" fill="url(#lg1)" />
-        <circle cx="20" cy="20" r="17" fill="none" stroke="rgba(178, 205, 223, 0.4)" strokeWidth="0.6" />
+        <circle cx="20" cy="20" r="17" fill="none" stroke="rgba(255,183,71, 0.4)" strokeWidth="0.6" />
         <circle cx="20" cy="20" r="6.5" fill="none" stroke="rgba(255, 255, 255, 0.5)" strokeWidth="0.8" />
         <circle cx="14.5" cy="18" r="2.4" fill="url(#lg2)" />
-        <circle cx="22.5" cy="16" r="1.8" fill="rgba(178, 205, 223, 0.85)" />
+        <circle cx="22.5" cy="16" r="1.8" fill="rgba(255,183,71, 0.85)" />
         <circle cx="24" cy="22" r="2" fill="rgba(255, 255, 255, 0.85)" />
-        <circle cx="17" cy="24" r="1.6" fill="rgba(178, 205, 223, 0.7)" />
+        <circle cx="17" cy="24" r="1.6" fill="rgba(255,183,71, 0.7)" />
       </svg>
     </div>
   );
@@ -926,31 +746,27 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
             "linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.34) 100%)",
           backdropFilter: "blur(16px) saturate(130%)",
           WebkitBackdropFilter: "blur(16px) saturate(130%)",
-          border: "1px solid rgba(178, 205, 223, 0.22)",
+          border: "1px solid rgba(255,183,71, 0.22)",
           boxShadow:
-            "inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 0 60px rgba(178, 205, 223, 0.08), 0 40px 90px -30px rgba(46, 54, 69, 0.315), 0 12px 28px -10px rgba(89, 96, 112, 0.28)",
+            "inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 0 60px rgba(255,183,71, 0.08), 0 40px 90px -30px rgba(89,58,37, 0.315), 0 12px 28px -10px rgba(184,117,62, 0.28)",
         }}
       >
-        {/* Architecture image, blurred and washed into the ground so it reads as
-            atmosphere rather than a picture. Sits under the content (z-10). */}
+        {/* The owner's farm illustration, washed with a light ivory veil so the
+            text stays readable. Decoration only. Sits under the content (z-10). */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <img
-            src="/landing/hero-bg.webp"
+            src="/landing/hero-farm.webp"
             alt=""
             loading="lazy"
             decoding="async"
             className="h-full w-full object-cover"
-            style={{
-              filter: "blur(5px) saturate(0.9)",
-              opacity: 1,
-              transform: "scale(1.08)",
-            }}
+            style={{ opacity: 1 }}
           />
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(180deg, rgba(234, 241, 241, 0.3) 0%, rgba(234, 241, 241, 0.5) 60%, rgba(234, 241, 241, 0.78) 100%)",
+                "linear-gradient(180deg, rgba(255,248,239, 0.35) 0%, rgba(255,248,239, 0.45) 60%, rgba(255,248,239, 0.7) 100%)",
             }}
           />
         </div>
@@ -999,7 +815,7 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
               color: "#000000",
               letterSpacing: "0.18em",
               textTransform: "uppercase",
-              boxShadow: "0 4px 14px -6px rgba(89, 96, 112, 0.28)",
+              boxShadow: "0 4px 14px -6px rgba(184,117,62, 0.28)",
             }}
           >
             <CircleDot className="h-3 w-3" style={{ color: "#000000" }} />
@@ -1084,11 +900,11 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
                   c.active
                     ? {
                         background:
-                          "linear-gradient(135deg, #B2CDDF 0%, #94A9BE 100%)",
+                          "linear-gradient(135deg, #FFB747 0%, #F58A19 100%)",
                         color: "#000000",
-                        border: "1px solid rgba(178, 205, 223, 0.5)",
+                        border: "1px solid rgba(255,183,71, 0.5)",
                         boxShadow:
-                          "0 10px 22px -8px rgba(89, 96, 112, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.35)",
+                          "0 10px 22px -8px rgba(184,117,62, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.35)",
                       }
                     : {
                         background: "rgba(255, 255, 255, 0.78)",
@@ -1100,7 +916,7 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
                 <span
                   className="h-2 w-2 rounded-full"
                   style={{
-                    background: c.active ? "#FFFFFF" : "#B2CDDF",
+                    background: c.active ? "#FFFFFF" : "#FFB747",
                     boxShadow: c.active ? "0 0 6px #FFFFFF" : "none",
                   }}
                 />
@@ -1130,7 +946,7 @@ function BackdropGlow() {
       <div
         className="absolute -left-32 top-10 h-[520px] w-[520px] rounded-full"
         style={{
-          background: "radial-gradient(circle, rgba(178, 205, 223, 0.3), transparent 65%)",
+          background: "radial-gradient(circle, rgba(255,183,71, 0.3), transparent 65%)",
           filter: "blur(44px)",
         }}
       />
@@ -1144,7 +960,7 @@ function BackdropGlow() {
       <div
         className="absolute left-[40%] bottom-0 h-[420px] w-[420px] rounded-full"
         style={{
-          background: "radial-gradient(circle, rgba(178, 205, 223, 0.16), transparent 65%)",
+          background: "radial-gradient(circle, rgba(255,183,71, 0.16), transparent 65%)",
           filter: "blur(50px)",
         }}
       />
@@ -1193,8 +1009,8 @@ function BiologyScene({ reduceMotion }: { reduceMotion: boolean }) {
           className="ov-pulse h-[78%] w-[78%] rounded-full"
           style={{
             background:
-              "radial-gradient(circle, rgba(178, 205, 223, 0.1) 0%, rgba(178, 205, 223, 0.05) 40%, transparent 70%)",
-            border: "1px solid rgba(178, 205, 223, 0.18)",
+              "radial-gradient(circle, rgba(255,183,71, 0.1) 0%, rgba(255,183,71, 0.05) 40%, transparent 70%)",
+            border: "1px solid rgba(255,183,71, 0.18)",
           }}
         />
       </div>
@@ -1207,7 +1023,7 @@ function BiologyScene({ reduceMotion }: { reduceMotion: boolean }) {
             className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full"
             style={{
               background: PALETTE.bio,
-              boxShadow: "0 0 12px rgba(178, 205, 223, 0.7)",
+              boxShadow: "0 0 12px rgba(255,183,71, 0.7)",
               transform: `rotate(${deg}deg) translate(180px) rotate(-${deg}deg)`,
             }}
           />
@@ -1217,17 +1033,17 @@ function BiologyScene({ reduceMotion }: { reduceMotion: boolean }) {
       <svg viewBox="0 0 600 600" className="absolute inset-0 h-full w-full">
         <defs>
           <radialGradient id="cellGrad" cx="50%" cy="40%" r="60%">
-            <stop offset="0%" stopColor="#B2CDDF" stopOpacity="0.95" />
-            <stop offset="60%" stopColor="#B2CDDF" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#D6E2EB" stopOpacity="1" />
+            <stop offset="0%" stopColor="#FFB747" stopOpacity="0.95" />
+            <stop offset="60%" stopColor="#FFB747" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#FFD0AD" stopOpacity="1" />
           </radialGradient>
           <radialGradient id="warmCell" cx="50%" cy="40%" r="60%">
-            <stop offset="0%" stopColor="#596070" stopOpacity="0.92" />
-            <stop offset="100%" stopColor="#C9D9E6" stopOpacity="0.95" />
+            <stop offset="0%" stopColor="#B8753E" stopOpacity="0.92" />
+            <stop offset="100%" stopColor="#F8D5BD" stopOpacity="0.95" />
           </radialGradient>
           <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#B2CDDF" stopOpacity="0.7" />
-            <stop offset="100%" stopColor="#596070" stopOpacity="0.7" />
+            <stop offset="0%" stopColor="#FFB747" stopOpacity="0.7" />
+            <stop offset="100%" stopColor="#B8753E" stopOpacity="0.7" />
           </linearGradient>
           <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
             <feGaussianBlur stdDeviation="6" result="blur" />
@@ -1275,7 +1091,7 @@ function BiologyScene({ reduceMotion }: { reduceMotion: boolean }) {
             cy={0}
             r={150}
             fill="none"
-            stroke="rgba(178, 205, 223, 0.35)"
+            stroke="rgba(255,183,71, 0.35)"
             strokeWidth="1"
             animate={reduceMotion ? {} : { opacity: phase === 0 ? 0.7 : 0.1 }}
             transition={{ duration: 1.4 }}
@@ -1342,7 +1158,7 @@ function BiologyScene({ reduceMotion }: { reduceMotion: boolean }) {
           <motion.path
             d="M -130 30 C -130 -10, -100 -50, -60 -52 C -40 -85, 10 -90, 40 -70 C 80 -78, 120 -55, 130 -10 C 140 30, 130 60, 100 70 L 90 110 L 70 110 L 70 80 L 30 80 L 30 110 L 10 110 L 10 80 C -20 80, -60 85, -90 80 L -90 110 L -110 110 L -110 80 C -125 70, -135 55, -130 30 Z"
             fill="url(#cellGrad)"
-            stroke="rgba(178, 205, 223, 0.45)"
+            stroke="rgba(255,183,71, 0.45)"
             strokeWidth="1.2"
             filter="url(#softGlow)"
             initial={false}
@@ -1370,7 +1186,7 @@ function BiologyScene({ reduceMotion }: { reduceMotion: boolean }) {
           <motion.path
             d="M -100 130 L -60 130 L -50 110 L -30 150 L -10 100 L 10 160 L 30 130 L 100 130"
             fill="none"
-            stroke="#596070"
+            stroke="#B8753E"
             strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -1488,17 +1304,17 @@ function EmbryoMicroscope() {
     <svg viewBox="0 0 200 200" className="h-full w-full">
       <defs>
         <radialGradient id="emField" cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stopColor="#596070" />
-          <stop offset="100%" stopColor="#D6E2EB" />
+          <stop offset="0%" stopColor="#B8753E" />
+          <stop offset="100%" stopColor="#FFD0AD" />
         </radialGradient>
         <radialGradient id="emCell" cx="50%" cy="40%" r="60%">
-          <stop offset="0%" stopColor="#B2CDDF" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#596070" stopOpacity="1" />
+          <stop offset="0%" stopColor="#FFB747" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#B8753E" stopOpacity="1" />
         </radialGradient>
       </defs>
       <rect width="200" height="200" fill="url(#emField)" />
-      <circle cx="100" cy="100" r="70" fill="none" stroke="rgba(178, 205, 223, 0.18)" strokeWidth="0.5" />
-      <circle cx="100" cy="100" r="55" fill="none" stroke="rgba(178, 205, 223, 0.12)" strokeWidth="0.5" />
+      <circle cx="100" cy="100" r="70" fill="none" stroke="rgba(255,183,71, 0.18)" strokeWidth="0.5" />
+      <circle cx="100" cy="100" r="55" fill="none" stroke="rgba(255,183,71, 0.12)" strokeWidth="0.5" />
       {[
         [85, 88, 14], [108, 82, 12], [115, 105, 13], [95, 115, 14], [80, 102, 11], [105, 95, 9],
       ].map(([cx, cy, r], i) => (
@@ -1521,7 +1337,7 @@ function PillarsSection() {
       body: "Estimates the chance of pregnancy for a transfer from the records a program already keeps, and shows which recorded factors moved the estimate. Experimental for now: the current model's recorded test does not yet tell pregnancies apart better than chance, and every estimate says so.",
       icon: Brain,
       points: ["Experimental until its test beats chance", "The factors behind each estimate", "Never on its own a reason to transfer"],
-      accent: PALETTE.bio,
+      accent: "#A8BDDF",
     },
     {
       tag: "Grading",
@@ -1530,7 +1346,7 @@ function PillarsSection() {
       body: "Measures an embryo image and answers poor (grade 3) or usable (grade 1 or 2). It is trained and tested on another study's published blastocyst images (Rocha et al., 2017), not yet on this program's embryos, and shows its tested figures beside every answer.",
       icon: ScanLine,
       points: ["Measured from the image", "Kept beside the manual grade", "Never overwrites the embryologist's grade"],
-      accent: PALETTE.emeraldGlow,
+      accent: "#A8BC48",
     },
     {
       tag: "Quality control",
@@ -1539,7 +1355,7 @@ function PillarsSection() {
       body: "Looks across the program's own transfer records for results that stand out, and flags them for review. A person decides what each flag means.",
       icon: ShieldCheck,
       points: ["Computed from your own records", "Flags for a person to review", "Says when a value is unavailable"],
-      accent: PALETTE.emeraldGlow,
+      accent: "#F58A19",
     },
   ];
 
@@ -1592,6 +1408,7 @@ function PillarCard({
       transition={{ duration: 0.85, delay: index * 0.14, ease: [0.22, 1, 0.36, 1] }}
       whileHover={{ y: -10, scale: 1.04 }}
       className="ov-glass-card ov-glow group relative overflow-hidden p-7"
+      style={{ background: `linear-gradient(160deg, ${accent}8C 0%, rgba(255, 255, 255, 0.72) 100%)` }}
     >
       <div
         className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full opacity-30 blur-3xl transition-opacity duration-500 group-hover:opacity-60"
@@ -1604,7 +1421,7 @@ function PillarCard({
         </span>
         <div
           className="grid h-10 w-10 place-items-center rounded-xl"
-          style={{ background: "rgba(178, 205, 223, 0.08)", border: "1px solid rgba(178, 205, 223, 0.2)" }}
+          style={{ background: `${accent}40`, border: `1px solid ${accent}99` }}
         >
           <Icon className="h-4 w-4" style={{ color: "#000000"}} />
         </div>
@@ -1731,7 +1548,7 @@ function TimelineStep({
         style={{
           background: PALETTE.forestDeep,
           border: `1px solid ${PALETTE.bio}`,
-          boxShadow: `0 0 0 4px rgba(178, 205, 223, 0.08)`,
+          boxShadow: `0 0 0 4px rgba(255,183,71, 0.08)`,
         }}
       >
         <Icon className="h-3.5 w-3.5" style={{ color: "#000000" }} />
@@ -1806,13 +1623,14 @@ function FeaturesSection() {
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.7, delay: (i % 4) * 0.1, ease: [0.22, 1, 0.36, 1] }}
               whileHover={{ y: -10, scale: 1.06 }}
-              className="ov-glass-card ov-glow group p-6"
+              className="ov-glass-card ov-glow ov-float group p-6"
+              style={{ background: "#789B24", animationDelay: floatDelay(f.title) }}
             >
               <div
                 className="grid h-9 w-9 place-items-center rounded-lg transition-all duration-300 group-hover:scale-110"
                 style={{
-                  background: "rgba(178, 205, 223, 0.08)",
-                  border: "1px solid rgba(178, 205, 223, 0.18)",
+                  background: "rgba(255,255,255,0.35)",
+                  border: "1px solid rgba(255,255,255,0.55)",
                 }}
               >
                 <f.icon className="h-4 w-4" style={{ color: "#000000" }} />

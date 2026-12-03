@@ -51,7 +51,7 @@ export function useProgrammeData({ showQc, showChecksDue }: { showQc: boolean; s
     qc,
     k,
     /** Transfers with no result yet (a recheck, awaiting, or not recorded). */
-    noResult: k ? k.total_transfers - k.with_outcome : 0,
+    noResult: k ? k.total_transfers - k.with_outcome : null,
     chartsLoading: charts.loading && !charts.data,
   };
 }

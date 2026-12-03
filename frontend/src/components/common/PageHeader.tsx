@@ -34,23 +34,8 @@ export function PageHeader({
         "relative mb-5 flex flex-col gap-3 overflow-hidden rounded-3xl border px-5 py-4 sm:flex-row sm:items-end sm:justify-between",
         className
       )}
-      style={{
-        borderColor: "var(--panel-border)",
-        background:
-          "radial-gradient(60% 120% at 100% 0%, rgba(94, 234, 212, 0.24), transparent 60%), radial-gradient(50% 110% at 0% 100%, rgba(15, 118, 110, 0.10), transparent 60%), rgba(255, 255, 255, 0.9)",
-      }}
+      style={{ borderColor: "var(--panel-border)", background: "#DFF7EC" }}
     >
-      {/* A faint dot grid on the right, so the header carries a little texture without any data in it. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 right-0 w-1/3 opacity-60"
-        style={{
-          backgroundImage: "radial-gradient(rgba(15, 118, 110, 0.22) 1px, transparent 1.2px)",
-          backgroundSize: "18px 18px",
-          maskImage: "linear-gradient(to left, black, transparent)",
-          WebkitMaskImage: "linear-gradient(to left, black, transparent)",
-        }}
-      />
       <div className="relative min-w-0">
         {eyebrow && (
           <p className="mb-1 inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#006D77]" style={{ background: "rgba(94, 234, 212, 0.24)" }}>

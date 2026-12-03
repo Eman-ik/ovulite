@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, Bell, CalendarRange, ChevronDown, KeyRound, LogOut, Menu, Moon, Search, Settings, Sun, X } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { AlertTriangle, Bell, CalendarRange, ChevronDown, KeyRound, LogOut, Menu, Moon, Settings, Sun, X } from "lucide-react";
 import api from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
-import { canSee, NAV_SECTIONS, type NavItem } from "@/app/navigation";
 import type { DashboardAlertsResponse, DashboardFilterOptions } from "@/lib/types";
 import { getRoleDisplayName, type PermissionSet } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
@@ -13,6 +12,7 @@ import { datesReady } from "@/components/dashboard/dashboardFilters";
 import { fmtDate, isoDaysAgo, todayIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BellQcAlerts } from "./BellQcAlerts";
+import { WAITING, useWaitingCounts } from "./waiting";
 import { useDismiss } from "./useDismiss";
 
 const CONTROL =
@@ -25,7 +25,6 @@ export function Topbar({ permissions, onOpenMenu }: { permissions: PermissionSet
         <button type="button" className={cn(CONTROL, "w-10 justify-center px-0 lg:hidden")} onClick={onOpenMenu} aria-label="Open menu">
           <Menu className="h-5 w-5" aria-hidden />
         </button>
-        <GlobalSearch permissions={permissions} />
         <div className="order-last flex w-full flex-wrap items-center gap-2 md:order-none md:w-auto">
           {permissions.canViewRecords && <FarmSelector />}
           <DateRangeMenu />
@@ -36,128 +35,6 @@ export function Topbar({ permissions, onOpenMenu }: { permissions: PermissionSet
         </div>
       </div>
     </header>
-  );
-}
-
-/* ── Global search ────────────────────────────────────────────────────────── */
-
-type SearchResult = { key: string; label: string; hint: string; to: string; icon?: NavItem["icon"] };
-
-function GlobalSearch({ permissions }: { permissions: PermissionSet }) {
-  const navigate = useNavigate();
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
-  const [cursor, setCursor] = useState(0);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const close = useCallback(() => setOpen(false), []);
-  useDismiss(boxRef, open, close);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        inputRef.current?.focus();
-        setOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  const results = useMemo<SearchResult[]>(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return [];
-    const out: SearchResult[] = [];
-    // "et 123", "#123" or a bare number opens the transfer with that ET number. It is looked up, not used as the
-    // database id, which is a different number for imported records.
-    const et = /^(?:et\s*#?|#)?\s*(\d{1,7})$/.exec(needle)?.[1];
-    if (et && permissions.canViewRecords) out.push({ key: `et-${et}`, label: `ET ${Number(et)}`, hint: "Open the transfer with this ET number", to: `/transfers/by-et/${Number(et)}` });
-    for (const section of NAV_SECTIONS) {
-      for (const item of section.items) {
-        if (item.availability === "planned" || !canSee(permissions, item)) continue;
-        const hay = [item.label, section.label, item.summary, ...(item.keywords ?? [])].join(" ").toLowerCase();
-        if (hay.includes(needle)) out.push({ key: item.path, label: item.label, hint: section.label, to: item.path, icon: item.icon });
-        for (const tab of item.tabs ?? []) {
-          if (tab.path === item.path || !canSee(permissions, tab)) continue;
-          if (tab.label.toLowerCase().includes(needle))
-            out.push({ key: tab.path, label: tab.label, hint: item.label, to: tab.path, icon: item.icon });
-        }
-      }
-    }
-    return out.slice(0, 8);
-  }, [query, permissions]);
-
-  const go = (r: SearchResult) => {
-    navigate(r.to);
-    setQuery("");
-    setOpen(false);
-    inputRef.current?.blur();
-  };
-
-  return (
-    <div ref={boxRef} className="relative min-w-0 flex-1 md:max-w-md">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3F4758]" aria-hidden />
-      <input
-        ref={inputRef}
-        value={query}
-        role="combobox"
-        aria-expanded={open && results.length > 0}
-        aria-controls="global-search-results"
-        aria-label={permissions.canViewRecords ? "Search pages, or type a transfer number" : "Search pages"}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setCursor(0);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            setCursor((c) => Math.min(results.length - 1, c + 1));
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setCursor((c) => Math.max(0, c - 1));
-          } else if (e.key === "Enter" && results[cursor]) {
-            go(results[cursor]);
-          } else if (e.key === "Escape") {
-            setOpen(false);
-            inputRef.current?.blur();
-          }
-        }}
-        placeholder={permissions.canViewRecords ? "Search pages, or a transfer number…" : "Search pages…"}
-        className="h-10 w-full rounded-xl border border-[var(--border)] bg-white pl-9 pr-14 text-sm text-[var(--foreground)] placeholder:text-[#3F4758]"
-      />
-      <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-md border border-[var(--border)] px-1.5 py-0.5 text-[10px] font-medium text-[#3F4758] sm:block">
-        Ctrl K
-      </kbd>
-      {open && query.trim() && (
-        <div id="global-search-results" role="listbox" className="dash-card-tight absolute left-0 right-0 top-[calc(100%+0.4rem)] z-40 !p-1.5">
-          {results.length === 0 ? (
-            <p className="px-3 py-2 text-sm text-[#3F4758]">No page matches "{query}".</p>
-          ) : (
-            results.map((r, i) => (
-              <button
-                key={r.key}
-                type="button"
-                role="option"
-                aria-selected={i === cursor}
-                onMouseEnter={() => setCursor(i)}
-                onClick={() => go(r)}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-[var(--foreground)]",
-                  i === cursor && "bg-[#EEF3F6]"
-                )}
-              >
-                {r.icon ? <r.icon className="h-4 w-4 shrink-0 text-[#3F4758]" aria-hidden /> : <Search className="h-4 w-4 shrink-0 text-[#3F4758]" aria-hidden />}
-                <span className="flex-1 truncate">{r.label}</span>
-                <span className="shrink-0 text-xs text-[#3F4758]">{r.hint}</span>
-              </button>
-            ))
-          )}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -317,6 +194,9 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
   );
   const alerts = data?.alerts ?? [];
   const urgent = alerts.filter((a) => a.severity !== "info").length;
+  const waiting = useWaitingCounts();
+  const waitingTotal = Object.values(WAITING).reduce((sum, x) => sum + (waiting[x.key] ?? 0), 0);
+  const badge = urgent + waitingTotal;
 
   return (
     <div ref={ref} className="relative">
@@ -324,13 +204,13 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-label={urgent ? `Alerts, ${urgent} need attention` : "Alerts"}
+        aria-label={badge ? `Alerts and waiting work, ${badge} to look at` : "Alerts"}
         className={cn(CONTROL, "relative w-10 justify-center px-0")}
       >
         <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
-        {urgent > 0 && (
+        {badge > 0 && (
           <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#9d3730] px-1 text-[10px] font-semibold text-white">
-            {urgent}
+            {badge}
           </span>
         )}
       </button>
@@ -340,6 +220,16 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
             <p className="text-sm font-semibold text-[var(--foreground)]">Alerts</p>
             <p className="text-xs text-[#3F4758]">Computed from current records. Press Answer it to open the page that deals with it.</p>
           </div>
+          {Object.values(WAITING).some((x) => (waiting[x.key] ?? 0) > 0) && (
+            <div className="border-b border-[var(--border)] p-2">
+              {Object.values(WAITING).filter((x) => (waiting[x.key] ?? 0) > 0).map((x) => (
+                <Link key={x.key} to={x.path} onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--neutral-bg)]">
+                  <span>{x.label}</span>
+                  <span className="min-w-[1.5rem] text-right font-semibold tabular-nums">{waiting[x.key]}</span>
+                </Link>
+              ))}
+            </div>
+          )}
           <div className="max-h-[26rem] overflow-y-auto p-2">
             {loading && <p className="px-2 py-3 text-sm text-[#3F4758]">Loading…</p>}
             {error && <p className="px-2 py-3 text-sm text-[#9d3730]">{error}</p>}
