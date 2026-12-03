@@ -9,17 +9,24 @@ export const NO_DATA = "— (no data)";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+/** The one date format for the whole app: "2 Dec 2026". Built by Intl, so every screen reads the same. */
+const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
 /**
- * "2025-12-12" → "12 Dec 2025". Date-only strings are split rather than
- * passed to `new Date()`, which would read them as UTC midnight and show the
- * previous day west of Greenwich.
+ * "2025-12-12" → "12 Dec 2025". A date-only string is read as a UTC calendar day, not with `new Date(value)`, which would
+ * read it as UTC midnight and show the previous day west of Greenwich.
  */
 export function fmtDate(value: string | null | undefined): string {
   if (!value) return NOT_RECORDED;
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   if (!m) return value;
   const [, y, mo, d] = m;
-  return `${Number(d)} ${MONTHS[Number(mo) - 1] ?? mo} ${y}`;
+  return DATE_FORMAT.format(new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d))));
+}
+
+/** Replaces every ISO date inside a sentence the server wrote ("2026-11-26 to 2026-12-02") with the app's format. */
+export function humanizeDates(text: string): string {
+  return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (iso) => fmtDate(iso));
 }
 
 export function fmtDateTime(value: string | null | undefined): string {

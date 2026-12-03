@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import api from "@/lib/api";
 import { MEANING } from "@/lib/chartPalette";
 import { useAuth } from "@/contexts/auth";
-import ProgrammeRecords from "./ProgrammeRecords";
+import AdminDashboard from "./AdminDashboard";
 import { getPermissions, normalizeRole, type CanonicalRole } from "@/lib/roleRoutes";
 import type {
   DashboardAlertsResponse,
@@ -22,6 +22,7 @@ import ActivePipelineTable from "@/components/dashboard/ActivePipelineTable";
 import TrendChart from "@/components/dashboard/TrendChart";
 import AlertsPanel from "@/components/dashboard/AlertsPanel";
 import InsightCards from "@/components/dashboard/InsightCards";
+import { describeInsights } from "@/components/dashboard/insights";
 import { OPERATIONS_TILES, type OperationsTile } from "./roleScope";
 import { useDashboardFilters } from "@/components/dashboard/dashboardFilters";
 import { GrainPicker, type Grain } from "@/components/dashboard/GrainPicker";
@@ -103,6 +104,7 @@ function WorkDashboard({ role }: { role: CanonicalRole }) {
   const [funnel, setFunnel] = useState<DashboardFunnelResponse | null>(null);
   const [pipeline, setPipeline] = useState<DashboardPipelineRow[]>([]);
   const [alerts, setAlerts] = useState<DashboardAlertsResponse | null>(null);
+  const [alertsError, setAlertsError] = useState(false);
   const [trends, setTrends] = useState<Record<string, DashboardTrendResponse>>({});
   const [grain, setGrain] = useState<Grain>("auto");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -140,7 +142,16 @@ function WorkDashboard({ role }: { role: CanonicalRole }) {
   }, [filters]);
 
   useEffect(() => {
-    api.get<DashboardAlertsResponse>("/dashboard/alerts").then((res) => setAlerts(res.data)).catch(() => setAlerts(null));
+    api
+      .get<DashboardAlertsResponse>("/dashboard/alerts")
+      .then((res) => {
+        setAlerts(res.data);
+        setAlertsError(false);
+      })
+      .catch(() => {
+        setAlerts(null);
+        setAlertsError(true);
+      });
   }, []);
 
   useEffect(() => {
@@ -164,6 +175,24 @@ function WorkDashboard({ role }: { role: CanonicalRole }) {
       ? alerts.alerts.filter((a) => roleConfig.alertFilter!(a.metric_key))
       : alerts.alerts
     : [];
+  const attentionShown = alertsError || filteredAlerts.length > 0;
+  const insightKpis = kpis ? (roleConfig.kpiKeys ? kpis.kpis.filter((k) => roleConfig.kpiKeys!.includes(k.key)) : kpis.kpis) : [];
+  const insightsShown = describeInsights(insightKpis).length > 0;
+
+  // The administrator's page has its own layout (AdminDashboard), built from the same data.
+  if (role === "admin" || role === "organization_admin") {
+    return (
+      <AdminDashboard
+        filterBar={{ filters, options: filterOptions, onChange: setFilters }}
+        kpis={kpis}
+        funnel={funnel}
+        pipeline={pipeline}
+        alerts={filteredAlerts}
+        alertsError={alertsError}
+        loadError={loadError}
+      />
+    );
+  }
 
   return (
     <div className="dash-blue space-y-5">
@@ -177,8 +206,6 @@ function WorkDashboard({ role }: { role: CanonicalRole }) {
         </p>
       </div>
 
-      {/* Programme-wide record counts and outcomes are the administrator's (GET /dashboard/charts). */}
-      {permissions.canViewAnalytics && <ProgrammeRecords showQc={permissions.canEnterLabData} showChecksDue />}
 
       <FilterBar filters={filters} options={filterOptions} onChange={setFilters} visibleFields={roleConfig.filterFields} />
 
@@ -190,21 +217,28 @@ function WorkDashboard({ role }: { role: CanonicalRole }) {
 
       <KpiRow kpis={kpis?.kpis ?? []} keys={roleConfig.kpiKeys} />
 
+      {/* Each card appears only when it has something to say: no alert and no change means no card. */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <div className="dash-card xl:col-span-2">
+        <div className={attentionShown ? "dash-card xl:col-span-2" : "dash-card xl:col-span-3"}>
           <h3 className="mb-4 text-base font-semibold dash-heading">Reproductive Funnel</h3>
           <ReproductiveFunnel data={funnel} stageNames={roleConfig.funnelStages} />
         </div>
-        <div className="dash-card">
-          <h3 className="mb-3 text-base font-semibold dash-heading">Attention Required</h3>
-          <AlertsPanel alerts={filteredAlerts} />
-        </div>
+        {attentionShown && (
+          <div className="dash-card">
+            <h3 className="mb-3 text-base font-semibold dash-heading">Attention Required</h3>
+            {alertsError ? (
+              <p role="alert" className="text-sm text-[#9d3730]">Alerts could not be loaded.</p>
+            ) : (
+              <AlertsPanel alerts={filteredAlerts} />
+            )}
+          </div>
+        )}
       </div>
 
-      {kpis && (
+      {insightsShown && (
         <div className="dash-card">
           <h3 className="mb-3 text-base font-semibold dash-heading">What Changed</h3>
-          <InsightCards kpis={roleConfig.kpiKeys ? kpis.kpis.filter((k) => roleConfig.kpiKeys!.includes(k.key)) : kpis.kpis} />
+          <InsightCards kpis={insightKpis} />
         </div>
       )}
 

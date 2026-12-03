@@ -6,7 +6,8 @@ import {
   ArrowRightLeft,
   HeartPulse,
 } from "lucide-react";
-import KpiCard, { type KpiColor } from "@/components/dashboard/KpiCard";
+import KpiCard from "@/components/dashboard/KpiCard";
+import { kpiMeta } from "@/components/dashboard/kpiConfig";
 import type { DashboardKpiItem } from "@/lib/types";
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -17,16 +18,6 @@ const ICONS: Record<string, React.ReactNode> = {
   transferable_embryos: <Dna className="h-5 w-5" strokeWidth={1.75} />,
   transfers_completed: <ArrowRightLeft className="h-5 w-5" strokeWidth={1.75} />,
   pregnancy_rate: <HeartPulse className="h-5 w-5" strokeWidth={1.75} />,
-};
-
-const COLORS: Record<string, KpiColor> = {
-  oocytes_recovered: "volume",
-  maturation_rate: "process",
-  cleavage_rate: "process",
-  blastocyst_rate: "process",
-  transferable_embryos: "volume",
-  transfers_completed: "transfer",
-  pregnancy_rate: "positive",
 };
 
 function formatValue(kpi: DashboardKpiItem): string {
@@ -54,7 +45,8 @@ export default function KpiRow({ kpis, keys }: { kpis: DashboardKpiItem[]; keys?
               : kpi.comparison_label
           }
           icon={ICONS[kpi.key]}
-          color={COLORS[kpi.key]}
+          accent={kpiMeta(kpi.key).accent}
+          polarity={kpiMeta(kpi.key).polarity}
           delta={
             kpi.delta_pct !== null && kpi.delta_direction
               ? {
