@@ -133,7 +133,8 @@ export function EmbryoBankPage() {
   const columns: Column<Embryo>[] = [
     { key: "embryo", header: "Embryo", value: (e) => e.embryo_id, cell: (e) => <Link className="font-medium underline-offset-4 hover:underline" to={`/embryos/bank?embryo=${e.embryo_id}`}>#{e.embryo_id}</Link> },
     { key: "pairing", header: "Donor × sire", value: (e) => [e.donor_id && donorTag.get(e.donor_id), e.sire_id && sireName.get(e.sire_id)].filter(Boolean).join(" × ") || null },
-    { key: "grade", header: "Stage / grade", value: (e) => `${e.stage ?? "—"} / ${e.grade ?? "—"}` },
+    { key: "stage", header: "Stage", align: "right", value: (e) => e.stage },
+    { key: "grade", header: "Grade", align: "right", value: (e) => e.grade },
     { key: "frozen", header: "Frozen on", value: (e) => e.freezing_date, cell: (e) => fmtDate(e.freezing_date) },
     { key: "method", header: "Method", value: (e) => e.freezing_method },
     { key: "straw", header: "Straw label", value: (e) => e.straw_label },

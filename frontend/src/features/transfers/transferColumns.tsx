@@ -35,12 +35,6 @@ export function transferIssues(t: Pick<ETTransferDetail, "data_issues" | "open_q
     summary: parts.length ? parts.join("; ") : null };
 }
 
-export function embryoLabel(t: Pick<ETTransferDetail, "embryo_stage" | "embryo_grade">): string | null {
-  const parts = [t.embryo_stage != null ? `Stage ${t.embryo_stage}` : null, t.embryo_grade != null ? `Grade ${t.embryo_grade}` : null];
-  const s = parts.filter(Boolean).join(" · ");
-  return s || null;
-}
-
 export function transferColumns(
   maps: TransferLinkMaps = {},
   { hide = [] as string[] }: { hide?: string[] } = {}
@@ -104,12 +98,22 @@ export function transferColumns(
         return <EntityLink to={id ? paths.sire(id) : null}>{t.sire_name}</EntityLink>;
       },
     },
+    // Stage and grade are two things (owner, 3 December): two columns, the stage linking to the embryo's record.
     {
       key: "embryo",
-      header: "Embryo",
-      value: (t) => embryoLabel(t),
+      header: "Stage",
+      headerTitle: "The embryo's IETS stage (1 to 9); opens the embryo's record",
+      align: "right",
+      value: (t) => t.embryo_stage,
       cell: (t) =>
-        t.embryo_id ? <EmbryoLink id={t.embryo_id}>{embryoLabel(t) ?? `#${t.embryo_id}`}</EmbryoLink> : embryoLabel(t),
+        t.embryo_id && t.embryo_stage != null ? <EmbryoLink id={t.embryo_id}>{t.embryo_stage}</EmbryoLink> : t.embryo_stage,
+    },
+    {
+      key: "embryo_grade",
+      header: "Grade",
+      headerTitle: "The embryo's quality grade: 1 good, 2 fair, 3 poor",
+      align: "right",
+      value: (t) => t.embryo_grade,
     },
     { key: "fresh_or_frozen", header: "Fresh / frozen", value: (t) => t.fresh_or_frozen },
     { key: "technician", header: "Technician", value: (t) => t.technician_name },

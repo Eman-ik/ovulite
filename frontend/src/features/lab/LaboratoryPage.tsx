@@ -309,7 +309,8 @@ export default function LaboratoryPage() {
                   <th className="pb-2 pr-3 font-medium">Embryo</th>
                   <th className="pb-2 pr-3 font-medium">Donor × Sire</th>
                   <th className="pb-2 pr-3 font-medium">OPU</th>
-                  <th className="pb-2 pr-3 font-medium">Stage / Grade</th>
+                  <th className="pb-2 pr-3 font-medium">Stage</th>
+                  <th className="pb-2 pr-3 font-medium">Grade</th>
                   <th className="pb-2 pr-3 font-medium">Storage</th>
                   <th className="pb-2 pr-3 font-medium">Status</th>
                   <th className="pb-2 font-medium">Culture</th>
@@ -325,9 +326,8 @@ export default function LaboratoryPage() {
                         {r.sire_name && <span className="dash-muted"> × {r.sire_name}</span>}
                       </td>
                       <td className="py-2.5 pr-3 dash-muted">{r.opu_date ?? "—"}</td>
-                      <td className="py-2.5 pr-3 dash-muted">
-                        {r.stage ?? "—"} / {r.grade ?? "—"}
-                      </td>
+                      <td className="py-2.5 pr-3 dash-muted">{r.stage ?? "—"}</td>
+                      <td className="py-2.5 pr-3 dash-muted">{r.grade ?? "—"}</td>
                       <td className="py-2.5 pr-3 dash-muted">
                         {r.fresh_or_frozen ?? "—"}
                         {r.cane_number && <span className="block text-xs">{r.cane_number}</span>}
@@ -380,7 +380,7 @@ export default function LaboratoryPage() {
                     </tr>
                     {openEmbryo === r.embryo_id && (
                       <tr key={`${r.embryo_id}-timeline`}>
-                        <td colSpan={7} className="bg-[#f6faf7] px-3 py-4">
+                        <td colSpan={8} className="bg-[#f6faf7] px-3 py-4">
                           {!timeline ? (
                             <p className="text-sm dash-muted">Loading timeline…</p>
                           ) : (

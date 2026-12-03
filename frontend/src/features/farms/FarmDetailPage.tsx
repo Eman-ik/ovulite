@@ -175,7 +175,7 @@ export default function FarmDetailPage() {
                   <DataTable
                     caption="Pregnancy results by transfer"
                     rows={records.transfers}
-                    columns={transferCols.map((c) => (c.key === "pc2" || c.key === "pc1_date" ? { ...c, hidden: false } : c)).filter((c) => !["sire", "embryo", "technician", "fresh_or_frozen"].includes(c.key))}
+                    columns={transferCols.map((c) => (c.key === "pc2" || c.key === "pc1_date" ? { ...c, hidden: false } : c)).filter((c) => !["sire", "embryo", "embryo_grade", "technician", "fresh_or_frozen"].includes(c.key))}
                     rowKey={(t) => t.transfer_id}
                     rowHref={(t) => `/pregnancy/${t.transfer_id}`}
                     initialSort={{ key: "et_date", dir: "desc" }}
