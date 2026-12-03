@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. A short guide to every folder of the project, for someone opening it for the first time. |
-| **Version** | 1.2, 3 December 2026 (`sample_csv/` on GitHub; the demonstration's model of DEC-162). 1.1, 3 December 2026 (the handover: the branch to use, Matching, the screen guide and brief, the evidence, what stays off GitHub). 1.0, 25 November 2026 |
+| **Version** | 1.3, 3 December 2026 (`sample_csv/` holds the sample rebuilt that night, DEC-163). 1.2, 3 December 2026 (`sample_csv/` on GitHub; the demonstration's model of DEC-162). 1.1, 3 December 2026 (the handover: the branch to use, Matching, the screen guide and brief, the evidence, what stays off GitHub). 1.0, 25 November 2026 |
 | **Owner** | Inshal Zafar |
 
 Ovulite is a web application for a cattle IVF and embryo-transfer programme: a React screen, a FastAPI server, a
@@ -28,7 +28,7 @@ On 3 December 2026 the repository was **public**: anyone can read it. Only its o
 | `ml/` | The pregnancy model, the embryo grader, quality control and the analytics calculations |
 | `docs/` | Every document: requirements, design, decisions, tests, running, deployment and the evidence of each test run |
 | `OVULITE_DATASETS/` | The programme's records as CSV files, built from its workbook, with their dictionary and checks |
-| `sample_csv/` | The demonstration's records as 27 CSV files, to read: 2,263 transfers (the programme's 931 and 1,332 samples, ET 2001 and above), as they stood on 25 November (the demonstration has more samples since). Nothing loads them: every screen reads the database |
+| `sample_csv/` | The demonstration's records as 27 CSV files, to read: 2,515 transfers (the programme's 931 and 1,584 samples, ET 2001 to 3584, rebuilt on 3 December at about 55% pregnant, DEC-163), as the demonstration holds them. Nothing loads them: every screen reads the database |
 | `scripts/` | Starting, backing up and restoring the demonstration, its rehearsal and its labelled model (`train_demo_model.py`), starting a test copy, measuring speed |
 | `outputs/` | The reports of two experiments: the pregnancy models and the literature assistant |
 | `deploy/` | The web server's settings for a real installation (Caddy, with the security headers the browser checks use) |
@@ -115,8 +115,9 @@ and how it is tested: [SCREEN_GUIDE.md](SCREEN_GUIDE.md).
 ## About the records shown in the demonstration
 
 The demonstration holds the programme's 931 transfers and, beside them, sample records made for showing the whole
-system ([DECISIONS.md](DECISIONS.md), DEC-147): transfers with an ET number of 2001 or more (2,542 transfers in all in
-its clean backup of 2 December, 150 of the samples graded 3), and 25 sample evaluations for Matching. A rate shown
+system ([DECISIONS.md](DECISIONS.md), DEC-147): transfers with an ET number of 2001 or more (2,515 transfers in all in
+its clean backup of 3 December: 1,584 samples rebuilt like the programme's at about 55% pregnant, grades 1, 2 and 3, DEC-163), and 30
+sample evaluations of 3 December for Matching. A rate shown
 there is not the programme's result.
 
 The pregnancy model in use was not trained on the sample records (DEC-148 says what was measured with them). The

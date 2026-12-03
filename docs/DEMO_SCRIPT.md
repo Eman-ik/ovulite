@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.18, 3 December 2026 |
+| **Version** | 1.19, 3 December 2026 |
 | **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0 (Phases 4a to 7d, DEC-133, DEC-135, DEC-137 and DEC-142; release 0.7.0 before 22 November), with the code of 26 November (`e7e8feb`, migration 059, DEC-155 to DEC-159). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -16,8 +16,8 @@
    refuses while another program holds either port. **Never `up` or `reset` before the demo:** both build the images
    from the code checked out now and migrate the demo database to it, so they refuse unless given `-Build`.
 2. **Start from a clean demo:** restore its clean backup, `scripts\demo.ps1 restore -From
-   backups\demo\2026-12-02_022252` (0.3 minutes): the demo of 26 November with the 25 sample evaluations of 1 December that Matching
-   needs (§7, step 9) and the accounts' email addresses, so that **Forgot password?** reaches the owner's inbox (with the internet on). An older backup brings back the demo of its own day: the backend migrates it forward when it
+   backups\demo\2026-12-03_231452` (0.3 minutes): the demo with the sample rebuilt on 3 December (DEC-163), its 30 sample evaluations of
+   3 December that Matching needs until 10 December (§7, step 9) and the accounts' email addresses, so that **Forgot password?** reaches the owner's inbox (with the internet on). An older backup brings back the demo of its own day: the backend migrates it forward when it
    starts, so the app runs, but the 24 November backup holds none of the sample records of 25 and 26 November.
 3. **Take a backup:** `scripts\demo.ps1 backup`. It writes `backups\demo\<time>\`: the database dump, the uploads
    folder (the graded images, kept since Phase 2 step 28) and a manifest (when, which commit, the migration, the dump's
@@ -110,7 +110,7 @@ Open `http://localhost:5174`, then **Our results**.
    Transferred; the transfer page shows its case history from OPU to transfer.
 3. **Estimate pregnancy chance** from the transfer page: on the demo the estimate is made by the labelled demonstration
    model (DEC-157; trained on every row since 3 December, DEC-162). Before anything is entered the screen says so: trained on sample data
-   (1,545 sample transfers and 929 of the programme's), 0.67 on sample records it had not seen and 0.53 on the programme's later months, where 0.50 is a coin toss; elsewhere the served model's ROC-AUC 0.49
+   (1,417 sample transfers and 929 of the programme's; DEC-163), 0.61 on sample records it had not seen and 0.52 on the programme's later months, where 0.50 is a coin toss; elsewhere the served model's ROC-AUC 0.49
    on 165 later transfers. Grade 3 gives a lower estimate than grades 1 and 2. The estimate is marked
    experimental, with its band's thresholds said to be proposed. Inputs outside the training cases are named in words.
 4. **Pregnancy checks:** record the first check. The follow-up table lists it once.
@@ -127,15 +127,15 @@ Open `http://localhost:5174`, then **Our results**.
    result stays.
 9. **Matching:** an embryo and the day, then **Rank them (top 5)**. Each recipient shows **Match: n%**: the
    demonstration model's estimated chance of pregnancy with this embryo, beside what is recorded about her and why.
-   A recipient is estimated only with a CL measured at most 7 days before the day: the demo holds 25 sample evaluations
-   dated 1 December (`.work/matching/add_evaluations.py`); for a demo on a later day, take a backup and run it with
-   `--day <that day>`. Choosing one plans nothing and records no transfer.
+   A recipient is estimated only with a CL measured at most 7 days before the day: the demo holds 30 sample evaluations
+   dated 3 December (DEC-163), enough until 10 December; for a demo on a later day, take a backup and run
+   `.work/matching/add_evaluations.py --day <that day>`. Choosing one plans nothing and records no transfer.
 - Do not say: that the estimate helps decide a transfer. It does not, and every screen that shows it says so.
 
 ## 8. The researcher (`demo_research`)
 
-The demo holds sample records beside the programme's own since 25 November (DEC-147), with 150 grade-3 transfers since
-26 November (ET 3463 to 3612, DEC-155): say so to the panel. ET 2001 and above are sample;
+The demo holds sample records beside the programme's own since 25 November (DEC-147), rebuilt on 3 December like the
+programme's at about 55% pregnant, grades 1, 2 and 3 (ET 2001 to 3584, DEC-163): say so to the panel. ET 2001 and above are sample;
 a rate shown there is not the programme's result.
 
 1. **The programme's results:** each rate with its count and 95% interval; a group is coloured only when its whole
@@ -167,7 +167,7 @@ was trained on public images, not the programme's own. [STATUS.md](STATUS.md) li
 | "Network Error" on every page | The backend is starting or stopped: `scripts\demo.ps1 status`, then `start` |
 | A literature answer takes long | The local model needs about a minute on this laptop; it stops at 120 seconds and says so |
 | A record from the rehearsal is still there (ET 900000 or above, `REHEARSAL-…`, `DEMO-IMPORT-1`) | `scripts\demo.ps1 restore -From backups\demo\<time>` |
-| Anything else | `scripts\demo.ps1 restore` from the morning's backup, or the clean backup (`backups\demo\2026-12-02_022252`); never `reset` before the demo (it builds today's code). Earlier demos are kept: 0.10.0 as `backups\demo\2026-11-24_204803` (048; its images are kept as `ovulite-demo-backend:0.10.0` and `ovulite-demo-frontend:0.10.0`), 0.9.0 as `backups\demo\2026-11-23_003340` (048), 0.8.0 as `backups\demo\2026-11-22_183806` (047) and 0.7.0 as `backups\demo\2026-11-22_135045` (044); each needs its own release's images |
+| Anything else | `scripts\demo.ps1 restore` from the morning's backup, or the clean backup (`backups\demo\2026-12-03_231452`, DEC-163; the one before the sample was rebuilt is `backups\demo\2026-12-02_022252`); never `reset` before the demo (it builds today's code). Earlier demos are kept: 0.10.0 as `backups\demo\2026-11-24_204803` (048; its images are kept as `ovulite-demo-backend:0.10.0` and `ovulite-demo-frontend:0.10.0`), 0.9.0 as `backups\demo\2026-11-23_003340` (048), 0.8.0 as `backups\demo\2026-11-22_183806` (047) and 0.7.0 as `backups\demo\2026-11-22_135045` (044); each needs its own release's images |
 
 ## 11. After the demo
 

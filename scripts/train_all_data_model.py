@@ -7,8 +7,9 @@ ones (ET 2001 and above, DEC-147). Unlike scripts/train_demo_model.py (DEC-157),
 is still measured on rows the measured model had not seen, the figures come from two other fits with the same steps:
 
 A. Donor-grouped 5-fold cross-validation over every row (each transfer estimated by a model that never saw its donor), given apart for the
-   programme's transfers and for the samples: the samples are 74% pregnant and the programme's 29%, so a model that only tells one from
-   the other already scores well on all rows together, and only the programme's figure speaks about real cows.
+   programme's transfers and for the samples: the samples are far more often pregnant than the programme's transfers (each share is
+   measured and written in the report), so a model that only tells one from the other already scores well on all rows together, and only
+   the programme's figure speaks about real cows.
 B. Trained on every row before March 2026, tested on the programme's transfers from March 2026.
 
 The saved model is chosen by its cross-validated ROC-AUC on the programme's transfers. The pipeline's own holdout figures would be measured
@@ -85,8 +86,8 @@ def report(a: dict) -> str:
              f"{a['sample_rows']:,} samples (ET 2001 and above, made for showing the screens, DEC-147). Served by the demonstration only "
              "(OVULITE_DEMO_MODEL); not the model in use elsewhere.", "",
              "Every figure is measured on transfers the model being measured had not seen. The figures on **real** transfers are the ones "
-             "that speak about real cows: samples are 74% pregnant and real transfers 29%, so a model that only tells a sample from a real "
-             "record already scores well on all rows together.", "",
+             f"that speak about real cows: samples are {a['pregnant_sample']:.0%} pregnant and real transfers {a['pregnant_real']:.0%}, so a "
+             "model that only tells a sample from a real record already scores well on all rows together.", "",
              "| Measured on | Transfers | ROC-AUC (95% range) | Accuracy | Always the commoner answer | Balanced accuracy "
              "| Pregnant found (sensitivity) | Open found (specificity) | TN / FP / FN / TP |",
              "|---|---|---|---|---|---|---|---|---|"]
@@ -144,7 +145,8 @@ def main() -> int:
             if key in entry:
                 entry[f"{key}_in_sample"] = entry.pop(key)
     a = {"trained_on": date.today().isoformat(), "rows": int(len(df)), "real_rows": int((~sample).sum()), "sample_rows": int(sample.sum()),
-         "chosen": best, "cross_validated": cv, "later_months_real": later_fig}
+         "chosen": best, "cross_validated": cv, "later_months_real": later_fig,
+         "pregnant_real": round(float(y[~sample].mean()), 3), "pregnant_sample": round(float(y[sample].mean()), 3)}
     meta["all_data"] = a
     meta["demonstration"] = {  # what app/services/demonstration.py says on every estimate and ranking
         "trained_on": a["trained_on"], "sample_rows": a["sample_rows"], "real_rows": a["real_rows"],

@@ -1,25 +1,33 @@
 ﻿order_code,line_number,purpose,donor_tag,sire,quantity
-ORD-2601,1,Embryo transfer,109,GEO45,67
-ORD-2601,2,Embryo transfer,172,BRC MR. JUMANJI 67,67
-ORD-2602,1,Embryo transfer,18585,BRC Dutton 376/8,135
-ORD-2602,2,Embryo transfer,12691,Mr H Lancaster Manso 585/2,135
-ORD-2603,1,Embryo transfer,Pink Nose,Gabro,13
-ORD-2603,2,Embryo transfer,423,Mr Karu Manso 800,13
-ORD-2604,1,Embryo transfer,6030,Mr H Pride of Maddox Manso 684/8,27
-ORD-2604,2,Embryo transfer,608,Captain ET,27
-ORD-2605,1,Embryo transfer,8711,CAUCHITOS KARU SIMON 922/6,13
-ORD-2605,2,Embryo transfer,19162,Mr Karu Manso 800,13
-ORD-2606,1,Embryo transfer,2643,Charles,26
-ORD-2606,2,Embryo transfer,18565,062 Lotto,26
-ORD-2607,1,Embryo transfer,425,JDH Janos Manso 709,12
-ORD-2607,2,Embryo transfer,6301,MR V8 160/8,12
-ORD-2608,1,Embryo transfer,21435,Mr H Lancaster Manso 585/2,26
-ORD-2608,2,Embryo transfer,9493,Genosource Captain-ET,26
-ORD-2609,1,Embryo transfer,453,Maximus 3567,11
-ORD-2609,2,Embryo transfer,11584,MM11,11
-ORD-2610,1,Embryo transfer,6684,MR H AUBURN ROJO 706,23
-ORD-2610,2,Embryo transfer,11496,Mr H Pride of Maddox Manso 684/8,23
-ORD-2611,1,Embryo transfer,18564,Maximus,11
-ORD-2611,2,Embryo transfer,11556,062 Lotto,11
-ORD-2612,1,Embryo transfer,2335,BRC MR. JUMANJI 67,22
-ORD-2612,2,Embryo transfer,6590,Mr H Lancaster Manso 585/2,22
+ORD-2601,1,Embryo transfer,467,MR H AUBURN ROJO 706,35
+ORD-2601,2,Embryo transfer,6213,458/7 V8,35
+ORD-2602,1,Embryo transfer,104,Cambridge,40
+ORD-2602,2,Embryo transfer,6688,BRC MR. JUMANJI 67,40
+ORD-2603,1,Embryo transfer,224,VL Rojo Whiskey 60/1,28
+ORD-2603,2,Embryo transfer,18545,3567,28
+ORD-2604,1,Embryo transfer,18561,BRC MR. JUMANJI 67,30
+ORD-2604,2,Embryo transfer,98,V8 458/7,30
+ORD-2605,1,Embryo transfer,611,Maximus 3567,28
+ORD-2605,2,Embryo transfer,321,BRC Dutton 376/8,28
+ORD-2606,1,Embryo transfer,17254,Cambridge,28
+ORD-2606,2,Embryo transfer,6131,On Duty ET,28
+ORD-2607,1,Embryo transfer,N2HF4,801/7,14
+ORD-2607,2,Embryo transfer,101,VL Rojo Whiskey 60/1,14
+ORD-2608,1,Embryo transfer,D2,MR. CLAYTON SLUGGER,22
+ORD-2608,2,Embryo transfer,820/4,Maximus,22
+ORD-2609,1,Embryo transfer,N2HF2,Genosource Captain-ET,12
+ORD-2609,2,Embryo transfer,21435,Cambridge,12
+ORD-2610,1,Embryo transfer,299,Heavenly,12
+ORD-2610,2,Embryo transfer,12691,Tempa,12
+ORD-2611,1,Embryo transfer,172,Wiskey 60/1,12
+ORD-2611,2,Embryo transfer,6831,NCC Jackpot,12
+ORD-2612,1,Embryo transfer,528,BRC Dutton 376/8,12
+ORD-2612,2,Embryo transfer,2097,458/7 V8,12
+ORD-2613,1,Embryo transfer,9047,Whiskey 1/48,8
+ORD-2613,2,Embryo transfer,7535,V8 458/7,8
+ORD-2614,1,Embryo transfer,6757,Captain,11
+ORD-2614,2,Embryo transfer,526,BRC Dutton 376/8,11
+ORD-2615,1,Embryo transfer,GHF16,Mufasa,12
+ORD-2615,2,Embryo transfer,18621,F1 Gulabi,12
+ORD-2616,1,Embryo transfer,526,Reconquista 413 Eterno GC Bartolome,11
+ORD-2616,2,Embryo transfer,Miss Elegant,NCC Jackpot,11

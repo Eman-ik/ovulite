@@ -5,7 +5,7 @@
 | **Status** | Current. What the pregnancy model is, what it was trained on, and how well it does. |
 | **Model version** | `v20261018_023917`, trained 18 October 2026 (seed 42) |
 | **Source of these figures** | `ml/artifacts/v20261018_023917/metadata.json` and `MODEL_COMPARISON.md`. The model files are ignored by git, so a clean copy of the repository has neither the model nor these files (PLAN 6.1) |
-| **Updated** | 3 December 2026 (the demonstration's model on every row, DEC-162). 21 November 2026 (inputs: no other model's output, AIG-10). Replace this card whenever a new version is approved to serve (FR5.23) |
+| **Updated** | 3 December 2026 (the demonstration's model again after its sample was rebuilt, DEC-163). 3 December 2026 (the demonstration's model on every row, DEC-162). 21 November 2026 (inputs: no other model's output, AIG-10). Replace this card whenever a new version is approved to serve (FR5.23) |
 
 ## The short version
 
@@ -118,10 +118,27 @@ stack alone (`OVULITE_DEMO_MODEL`), not by this card's model. Every figure is on
 | The samples (cross-validated) | 1,545 | 0.67 (0.63 to 0.69) | 72.1% | 74.4% | 87% |
 | **The programme's transfers from March 2026** (trained on all before) | 441 | 0.53 (0.47 to 0.58) | 68.3% | 70.1% | 5% |
 
-Samples are 74% pregnant and real transfers 29%, so a model that only tells a sample from a real record already scores well on all
+Samples were 74% pregnant then (55% since DEC-163) and real transfers 29%, so a model that only tells a sample from a real record already scores well on all
 rows together. On the programme's transfers it is not clearly better than chance: the cross-validated 95% range starts at 0.50, and on
 the later months it reaches 0.47. Like this card's model, it says nothing reliable about a real cow: the samples add no knowledge of real cows.
 Script: `scripts/train_all_data_model.py`; figures and the honest comparison: the folder's `metadata.json` (`all_data`) and `MODEL_COMPARISON.md`.
+
+## The demonstration's model after the sample was rebuilt, 3 December 2026 (the demo only, DEC-163)
+
+The same script and the same way, after the demonstration's samples were rebuilt like the programme's records at about 55%
+pregnant (DEC-163). Folder `backups/demo/model/sample55-2026-12-03` (git-ignored), named by `DEMO_MODEL`; the model above is kept.
+Boosting (XGBoost) was saved, chosen by its cross-validated ROC-AUC on the programme's transfers. Every figure is on transfers the
+measured model had not seen:
+
+| Measured on | Transfers | ROC-AUC (95% range) | Accuracy | Always the commoner answer | Pregnancies found |
+|---|---|---|---|---|---|
+| All rows together (cross-validated) | 2,346 | 0.64 (0.62 to 0.66) | 60.2% | 55.3% | 60% |
+| **The programme's transfers** (cross-validated) | 929 | 0.56 (0.52 to 0.60) | 64.0% | 70.6% | 29% |
+| The samples (cross-validated) | 1,417 | 0.61 (0.58 to 0.64) | 57.7% | 54.8% | 72% |
+| **The programme's transfers from March 2026** (trained on all before) | 441 | 0.52 (0.46 to 0.58) | 54.4% | 70.1% | 40% |
+
+Samples are 55% pregnant and real transfers 29%. On the programme's later months the range starts at 0.46, below a coin toss: it says
+nothing reliable about a real cow, and the screens say so. Figures: the folder's `metadata.json` and `MODEL_COMPARISON.md`.
 
 ## Known problems
 

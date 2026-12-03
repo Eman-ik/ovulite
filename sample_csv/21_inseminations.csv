@@ -1,36 +1,41 @@
 ﻿recipient_tag,farm,decision,decision_reason,follicle_check_date,follicle_side,follicle_size_mm,insemination_date,insemination_time,sire,semen_type,sorted_sex,straw_batch,done_by,check_date,result
-1882,DayZee Farms,Inseminated,,2026-01-10,Right,12.70,2026-01-10,07:30,Mr H Lancaster Manso 585/2,Conventional,Not sorted,AI971,Masroor,2026-02-13,Open
-1544,DayZee Farms,Inseminated,,2026-01-16,Right,14.30,2026-01-16,07:30,Captain,Conventional,Not sorted,AI285,Talal,2026-02-19,Pregnant
-1826,DayZee Farms,Inseminated,,2026-01-22,Right,12.60,2026-01-22,17:15,458/7 V8,Conventional,Not sorted,AI885,Masroor,2026-02-24,Open
-1931,Nishat Farm,Not inseminated,No dominant follicle,2026-01-28,,,,,,,,,,,
-1708,Model Cattle Farm,Inseminated,,2026-02-03,Right,13.50,2026-02-03,07:30,Mr H Lancaster Manso 585/2,Conventional,Not sorted,AI637,Talal,2026-03-08,Pregnant
-1527,DayZee Farms,Inseminated,,2026-02-09,Right,12.60,2026-02-09,16:00,Mr Karu Manso 800,Conventional,Not sorted,AI859,Masroor,2026-03-15,Open
-DAM 138,DayZee Farms,Inseminated,,2026-02-15,Right,14.50,2026-02-15,17:15,MR H AUBURN ROJO 706,Conventional,Not sorted,AI422,Ruben,2026-03-19,Pregnant
-1598,DayZee Farms,Inseminated,,2026-02-21,Left,12.30,2026-02-21,16:00,Mr Karu Manso 800,Conventional,Not sorted,AI122,Talal,2026-03-28,Pregnant
-1352,DayZee Farms,Inseminated,,2026-02-27,Right,13.90,2026-02-27,07:30,Maximus,Conventional,Not sorted,AI627,Masroor,2026-04-06,Pregnant
-2167,DayZee Farms,Inseminated,,2026-03-05,Right,14.10,2026-03-05,17:15,Mr H Lancaster Manso 585/2,Conventional,Not sorted,AI707,Masroor,2026-04-12,Pregnant
-1822,DayZee Farms,Inseminated,,2026-03-17,Left,12.20,2026-03-17,17:15,Gabro,Conventional,Not sorted,AI478,Talal,2026-04-25,Pregnant
-1717,DayZee Farms,Inseminated,,2026-03-23,Left,11.80,2026-03-23,07:30,CAUCHITOS KARU SIMON 922/6,Conventional,Not sorted,AI667,Fakhar,2026-04-29,Pregnant
-1508,DZF DM,Inseminated,,2026-03-29,Left,12.00,2026-03-29,07:30,062 M Lotto,Sexed,Female,AI820,Ruben,2026-05-01,Open
-1373,Model Cattle Farm,Inseminated,,2026-04-04,Left,16.30,2026-04-04,17:15,Captain,Conventional,Not sorted,AI488,Masroor,2026-05-09,Pregnant
-1487,Model Cattle Farm,Inseminated,,2026-04-10,Right,17.00,2026-04-10,16:00,MR. CLAYTON SLUGGER,Conventional,Not sorted,AI256,Ruben,2026-05-16,Open
-1325,DayZee Farms,Not inseminated,No dominant follicle,2026-04-16,,,,,,,,,,,
-1904,DayZee Farms,Inseminated,,2026-04-22,Right,15.40,2026-04-22,17:15,F1 Gulabi,Conventional,Not sorted,AI552,Masroor,2026-05-25,Open
-1878,Nishat Farm,Inseminated,,2026-04-28,Right,14.20,2026-04-28,17:15,Charles,Conventional,Not sorted,AI732,Ruben,2026-06-07,Open
-1922,Zayyan Cattle Farm,Inseminated,,2026-05-04,Left,15.80,2026-05-04,07:30,062 Lotto,Conventional,Not sorted,AI496,Ruben,2026-06-06,Open
-2082,Zayyan Cattle Farm,Inseminated,,2026-05-10,Right,11.90,2026-05-10,07:30,BRC MR. JUMANJI 67,Conventional,Not sorted,AI993,Ruben,2026-06-19,Open
-1518,DayZee Farms,Inseminated,,2026-05-16,Left,12.90,2026-05-16,17:15,Charles,Conventional,Not sorted,AI809,Ruben,2026-06-18,Open
-22,DayZee Farms,Inseminated,,2026-05-22,Right,13.60,2026-05-22,07:30,Gabro,Conventional,Not sorted,AI678,Talal,2026-06-27,Open
-1951,DayZee Farms,Inseminated,,2026-05-28,Right,11.50,2026-05-28,07:30,F1 Gulabi,Conventional,Not sorted,AI759,Masroor,2026-07-05,Pregnant
-1370,DayZee Farms,Inseminated,,2026-06-03,Left,16.80,2026-06-03,07:30,3567,Conventional,Not sorted,AI358,Yaseen,2026-07-13,Pregnant
-1267,DayZee Farms,Inseminated,,2026-06-09,Right,16.50,2026-06-09,16:00,3567,Conventional,Not sorted,AI121,Ruben,2026-07-13,Pregnant
-353,DayZee Farms,Inseminated,,2026-06-15,Left,16.60,2026-06-15,16:00,Mr Karu Manso 800,Conventional,Not sorted,AI355,Masroor,2026-07-18,Pregnant
-194,DayZee Farms,Inseminated,,2026-06-21,Left,14.50,2026-06-21,07:30,Mr Karu Manso 800,Conventional,Not sorted,AI910,Ruben,2026-07-24,Pregnant
-1227,Ali Randhawa Farm,Inseminated,,2026-06-27,Right,12.10,2026-06-27,17:15,JDH Janos Manso 709,Conventional,Not sorted,AI937,Hamid,2026-08-05,Open
-1577,Model Cattle Farm,Inseminated,,2026-07-03,Right,12.80,2026-07-03,16:00,Genosource Captain-ET,Conventional,Not sorted,AI331,Ruben,2026-08-04,Open
-1312,DayZee Farms,Not inseminated,No dominant follicle,2026-07-09,,,,,,,,,,,
-1668,DayZee Farms,Inseminated,,2026-07-15,Right,14.00,2026-07-15,16:00,709 Sexed,Sexed,Female,AI986,Ruben,2026-08-21,Open
-1801,DayZee Farms,Inseminated,,2026-07-21,Right,11.60,2026-07-21,16:00,GEO45,Conventional,Not sorted,AI664,Yaseen,2026-08-23,Pregnant
-2024,Zayyan Cattle Farm,Inseminated,,2026-07-27,Left,15.70,2026-07-27,17:15,BRC MR. JUMANJI 67,Conventional,Not sorted,AI916,Masroor,2026-08-31,Open
-1535,Model Cattle Farm,Inseminated,,2026-08-02,Left,13.30,2026-08-02,16:00,Mr Karu Manso 800,Conventional,Not sorted,AI809,Ahmad,2026-09-08,Pregnant
-1714,DayZee Farms,Inseminated,,2026-08-08,Left,14.80,2026-08-08,16:00,458/7 V8,Conventional,Not sorted,AI972,Fakhar,2026-09-17,Pregnant
+1748,DayZee Farms,Inseminated,,2026-01-10,Right,11.60,2026-01-10,16:00,MR. CLAYTON SLUGGER,Conventional,Not sorted,AI583,Talal,2026-02-10,Pregnant
+2280,Model Cattle Farm,Inseminated,,2026-01-18,Right,16.10,2026-01-18,07:30,Commando 888/47,Conventional,Not sorted,AI593,Masroor,2026-02-19,Pregnant
+2331,DayZee Farms,Inseminated,,2026-01-26,Right,13.40,2026-01-26,16:00,Mr Karu Manso 800,Conventional,Not sorted,AI572,Ruben,2026-03-03,Open
+1430,Zayyan Cattle Farm,Inseminated,,2026-02-03,Right,16.60,2026-02-03,16:00,801/7,Conventional,Not sorted,AI966,Fakhar,2026-03-07,Pregnant
+1491,DayZee Farms,Inseminated,,2026-02-11,Right,13.80,2026-02-11,17:15,Captain ET,Sexed,Female,AI162,Ruben,2026-03-16,Pregnant
+2061,DZF DM,Inseminated,,2026-02-19,Right,15.10,2026-02-19,07:30,JDH Janos Manso 709,Conventional,Not sorted,AI632,Ruben,2026-03-27,Pregnant
+1991,Model Cattle Farm,Not inseminated,No dominant follicle,2026-02-27,,,,,,,,,,,
+1562,DayZee Farms,Inseminated,,2026-03-07,Right,11.30,2026-03-07,16:00,V8 458/7,Conventional,Not sorted,AI940,Ahmad,2026-04-09,Open
+1632,Zayyan Cattle Farm,Inseminated,,2026-03-15,Left,11.10,2026-03-15,16:00,709 Sexed,Conventional,Not sorted,AI824,Ahmad,2026-04-18,Pregnant
+1354,DayZee Farms,Inseminated,,2026-03-23,Right,14.00,2026-03-23,16:00,SM007,Conventional,Not sorted,AI600,Yaseen,2026-04-26,Open
+1469,DayZee Farms,Inseminated,,2026-03-31,Right,16.70,2026-03-31,16:00,Genosource Captain-ET,Conventional,Not sorted,AI710,Ruben,2026-04-30,Open
+2132,Eastern Dairies,Inseminated,,2026-04-08,Right,14.40,2026-04-08,17:15,Modesto 209,Conventional,Not sorted,AI928,Talal,2026-05-08,Open
+1765,DayZee Farms,Inseminated,,2026-04-16,Left,16.40,2026-04-16,16:00,Mr Karu Manso 800,Conventional,Not sorted,AI254,Yaseen,2026-05-20,Open
+1229,Eastern Dairies,Inseminated,,2026-04-24,Right,15.10,2026-04-24,07:30,458/7 V8,Conventional,Not sorted,AI228,Ruben,2026-05-29,Open
+1428,DayZee Farms,Inseminated,,2026-05-02,Right,15.00,2026-05-02,16:00,F1 Gulabi,Conventional,Not sorted,AI975,Yaseen,2026-06-06,Open
+1814,DayZee Farms,Inseminated,,2026-05-10,Left,15.60,2026-05-10,17:15,458/7 V8,Conventional,Not sorted,AI535,Ruben,2026-06-11,Pregnant
+1275,DayZee Farms,Inseminated,,2026-05-18,Right,12.60,2026-05-18,07:30,Modesto 209,Conventional,Not sorted,AI714,Ahmad,2026-06-23,Open
+1400,DayZee Farms,Inseminated,,2026-05-26,Left,11.60,2026-05-26,17:15,Mr H Pride of Maddox Manso 684/8,Conventional,Not sorted,AI533,Ruben,2026-06-29,Pregnant
+2123,DayZee Farms,Inseminated,,2026-06-03,Left,11.80,2026-06-03,07:30,JDH Janos Manso 709,Conventional,Not sorted,AI772,Masroor,2026-07-06,Open
+1411,DayZee Farms,Inseminated,,2026-06-11,Left,17.00,2026-06-11,16:00,JDH Janos Manso 709,Conventional,Not sorted,AI324,Ruben,2026-07-12,Pregnant
+1310,DayZee Farms,Not inseminated,No dominant follicle,2026-06-19,,,,,,,,,,,
+1502,DayZee Farms,Inseminated,,2026-06-27,Left,12.40,2026-06-27,07:30,Reconquista 413 Eterno GC Bartolome,Conventional,Not sorted,AI479,Ruben,2026-08-02,Open
+2380,DayZee Farms,Not inseminated,No dominant follicle,2026-07-05,,,,,,,,,,,
+2211,Eastern Dairies,Inseminated,,2026-07-13,Right,16.80,2026-07-13,07:30,BRC Dutton 376/8,Conventional,Not sorted,AI956,Talal,2026-08-12,Open
+1584,DayZee Farms,Inseminated,,2026-07-21,Right,11.90,2026-07-21,16:00,MR V8 160/8,Conventional,Not sorted,AI283,Masroor,2026-08-22,Pregnant
+2031,Model Cattle Farm,Inseminated,,2026-07-29,Right,13.20,2026-07-29,17:15,JDH Janos Manso 709,Conventional,Not sorted,AI415,Masroor,2026-09-03,Pregnant
+1895,DayZee Farms,Not inseminated,No dominant follicle,2026-08-06,,,,,,,,,,,
+1437,Zayyan Cattle Farm,Inseminated,,2026-08-14,Right,11.70,2026-08-14,07:30,Gabro,Conventional,Not sorted,AI544,Fakhar,2026-09-16,Open
+1381,DayZee Farms,Inseminated,,2026-08-22,Left,12.10,2026-08-22,07:30,JDH Janos Manso 709,Conventional,Not sorted,AI960,Ruben,2026-09-24,Pregnant
+1888,Model Cattle Farm,Inseminated,,2026-08-30,Left,15.30,2026-08-30,17:15,SM007,Conventional,Not sorted,AI115,Ahmad,2026-09-30,Pregnant
+1785,DayZee Farms,Inseminated,,2026-09-07,Left,15.50,2026-09-07,17:15,Mr H Pride of Maddox Manso 684/8,Conventional,Not sorted,AI762,Ahmad,2026-10-11,Open
+1431,DayZee Farms,Inseminated,,2026-09-15,Right,13.70,2026-09-15,17:15,NCC Jackpot,Conventional,Not sorted,AI438,Ruben,2026-10-17,Pregnant
+2247,DayZee Farms,Inseminated,,2026-09-23,Left,13.20,2026-09-23,07:30,JDH Janos Manso 709,Conventional,Not sorted,AI903,Ruben,2026-10-27,Pregnant
+2313,DayZee Farms,Inseminated,,2026-10-01,Left,14.20,2026-10-01,16:00,Heavenly,Sexed,Female,AI756,Ahmad,2026-10-31,Pregnant
+1341,DZF DM,Inseminated,,2026-10-09,Right,14.70,2026-10-09,16:00,SM007,Conventional,Not sorted,AI604,Talal,2026-11-08,Pregnant
+1509,Model Cattle Farm,Inseminated,,2026-10-17,Right,12.90,2026-10-17,17:15,JDH Janos Manso 709,Conventional,Not sorted,AI470,Masroor,2026-11-16,Open
+1860,Zayyan Cattle Farm,Inseminated,,2026-10-25,Right,17.00,2026-10-25,07:30,JDH Janos Manso 709,Conventional,Not sorted,AI429,Ruben,2026-11-24,Pregnant
+1641,Ali Randhawa Farm,Inseminated,,2026-11-02,Left,16.30,2026-11-02,17:15,BRC Dutton 376/8,Conventional,Not sorted,AI671,Ruben,,
+2079,DayZee Farms,Inseminated,,2026-11-10,Left,13.70,2026-11-10,17:15,MR. CLAYTON SLUGGER,Conventional,Not sorted,AI994,Ahmad,,
+1608,DayZee Farms,Inseminated,,2026-11-18,Right,13.80,2026-11-18,07:30,Gabro,Conventional,Not sorted,AI452,Ruben,,

@@ -118,7 +118,7 @@ entry to `.claude/launch.json` and use the preview tooling.
   browser. Add each finished step's checks to both.
 - **CI** (`.github/workflows/test.yml`) runs on GitHub since 10 November: this branch is pushed, with the owner's permission.
   `Eman-ik/ovulite` was made private on 10 November and was **public again on 3 December** (GitHub's API): Eman made it public for a short time, to use it elsewhere; only Eman can
-  change it. `sample_csv/` went on it on 3 December at the owner's word (its names were already there in `OVULITE_DATASETS/` and the workbook, but for three sample clients, two assistants' first names and two sample visitors; no email or phone); push nothing else with people's names meanwhile. CI installs the newest allowed packages, unlike this machine's venv, which also
+  change it. `sample_csv/` went on it on 3 December at the owner's word, and again that night with the rebuilt sample (DEC-163) (its names were already there in `OVULITE_DATASETS/` and the workbook, but for three sample clients, two assistants' first names and two sample visitors; no email or phone); push nothing else with people's names meanwhile. CI installs the newest allowed packages, unlike this machine's venv, which also
   sees the global Python: its first run found SQLAlchemy 2.1 (default driver psycopg 3) and pandas 3.1 (an empty mapped
   column keeps the string type) breaking what passed here. Read `gh run list --branch integration/ovulite-complete`
   before saying CI passes. It checks Python errors, not formatting (DEC-81). Smart App Control blocks freshly
@@ -329,10 +329,11 @@ entry to `.claude/launch.json` and use the preview tooling.
   secrets are in the git-ignored `.env.demo`. Stop the development servers before `start` or `up` (ports 8000, 5174).
   Since 26 November the demo runs `e7e8feb` (migration 059; the backup before it is `backups\demo\2026-11-26_160121`) and backs up
   each day it runs (`backup-daily`, into `backups\demo\daily`); `DEMO_MODEL` in `.env.demo` names its labelled model,
-  `backups/demo/model/all-data-2026-12-03` since 3 December (every row, `scripts/train_all_data_model.py`, DEC-162; before it
-  `demo-2026-11-26`, DEC-157), and it holds 150 grade-3 sample transfers (ET 3463 to 3612; backup after them
-  `backups\demo\2026-11-26_161550`); since 2 December the clean backup is `backups\demo\2026-12-02_022252`, with 25 sample evaluations
-  for Matching (`.work/matching/add_evaluations.py`) and the accounts' addresses; the demo emails resets through the owner's Gmail (DEC-153). Since 25 November: its own database plus sample records (DEC-147: ET 2001 and
+  `backups/demo/model/sample55-2026-12-03` since the night of 3 December (every row, `scripts/train_all_data_model.py`, DEC-162, DEC-163;
+  before it `all-data-2026-12-03`, and `demo-2026-11-26`, DEC-157). Its sample was rebuilt that night like the programme's records
+  (DEC-163: ET 2001 to 3584, 54.8% pregnant at the first check, grades 1, 2 and 3, recipients above id 1759; made through the API on a
+  copy by `.work/sample2/make_sample.py`, restored with `pg_restore --no-owner`); the clean backup is `backups\demo\2026-12-03_231452`, with
+  30 sample evaluations of 3 December for Matching (valid until 10 December) and the accounts' addresses; the demo emails resets through the owner's Gmail (DEC-153). Since 25 November: its own database plus sample records (DEC-147: ET 2001 and
   above; backup `backups\demo\2026-11-25_035627`; the database before it is `ovulite_before_2026_11_25` in the same server and
   `backups\demo\2026-11-25_031218`); its models are `backups/demo/ml-2026-11-25` (`DEMO_ML_DIR`). Never train on it:
   `scripts\demo.ps1 start` starts its containers as built; `up` and `reset` build from the code checked out and

@@ -1,292 +1,352 @@
 ﻿et_number,et_date,probability,risk_band,model_name,model_version,actual_outcome
-2003,2026-01-06,0.2161,Low,LogisticRegression,v20261018_023917,Pregnant
-2016,2026-01-06,0.2591,Low,LogisticRegression,v20261018_023917,Open
-2018,2026-01-06,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2023,2026-01-06,0.0873,Low,LogisticRegression,v20261018_023917,Open
-2025,2026-01-13,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2033,2026-01-13,0.2227,Low,LogisticRegression,v20261018_023917,Pregnant
-2043,2026-01-13,0.0921,Low,LogisticRegression,v20261018_023917,Pregnant
-2046,2026-01-13,0.3469,Low,LogisticRegression,v20261018_023917,Open
-2052,2026-01-20,0.3122,Low,LogisticRegression,v20261018_023917,Pregnant
-2055,2026-01-20,0.1092,Low,LogisticRegression,v20261018_023917,
-2071,2026-01-23,0.2218,Low,LogisticRegression,v20261018_023917,Open
-2072,2026-01-23,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2074,2026-01-23,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2085,2026-01-23,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2086,2026-01-23,0.1254,Low,LogisticRegression,v20261018_023917,Pregnant
-2087,2026-01-23,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2088,2026-01-23,0.2976,Low,LogisticRegression,v20261018_023917,Pregnant
-2092,2026-01-27,0.1340,Low,LogisticRegression,v20261018_023917,Pregnant
-2096,2026-01-27,0.2591,Low,LogisticRegression,v20261018_023917,Open
-2098,2026-01-27,0.2502,Low,LogisticRegression,v20261018_023917,Pregnant
-2100,2026-01-27,0.2643,Low,LogisticRegression,v20261018_023917,Pregnant
-2104,2026-01-27,0.2976,Low,LogisticRegression,v20261018_023917,Pregnant
-2111,2026-01-30,0.1991,Low,LogisticRegression,v20261018_023917,Pregnant
-2126,2026-01-30,0.2918,Low,LogisticRegression,v20261018_023917,Pregnant
-2134,2026-02-03,0.1254,Low,LogisticRegression,v20261018_023917,Pregnant
-2135,2026-02-03,0.0873,Low,LogisticRegression,v20261018_023917,Open
-2149,2026-02-03,0.0955,Low,LogisticRegression,v20261018_023917,Pregnant
-2152,2026-02-03,0.2976,Low,LogisticRegression,v20261018_023917,Pregnant
-2154,2026-02-06,0.1288,Low,LogisticRegression,v20261018_023917,Pregnant
-2157,2026-02-06,0.2078,Low,LogisticRegression,v20261018_023917,Pregnant
-2159,2026-02-06,0.0719,Low,LogisticRegression,v20261018_023917,Open
-2167,2026-02-06,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2181,2026-02-10,0.0921,Low,LogisticRegression,v20261018_023917,Pregnant
-2188,2026-02-10,0.0891,Low,LogisticRegression,v20261018_023917,Open
-2189,2026-02-10,0.1991,Low,LogisticRegression,v20261018_023917,Open
-2193,2026-02-10,0.2227,Low,LogisticRegression,v20261018_023917,Pregnant
-2194,2026-02-10,0.0921,Low,LogisticRegression,v20261018_023917,Pregnant
-2197,2026-02-13,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-2201,2026-02-13,0.0955,Low,LogisticRegression,v20261018_023917,Pregnant
-2204,2026-02-13,0.1355,Low,LogisticRegression,v20261018_023917,Pregnant
-2208,2026-02-13,0.2976,Low,LogisticRegression,v20261018_023917,Pregnant
-2209,2026-02-13,0.0719,Low,LogisticRegression,v20261018_023917,Open
-2215,2026-02-17,0.2650,Low,LogisticRegression,v20261018_023917,Pregnant
-2227,2026-02-17,0.1306,Low,LogisticRegression,v20261018_023917,Pregnant
-2230,2026-02-17,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2249,2026-02-20,0.2976,Low,LogisticRegression,v20261018_023917,Pregnant
-2250,2026-02-20,0.1188,Low,LogisticRegression,v20261018_023917,Pregnant
-2260,2026-02-24,0.2441,Low,LogisticRegression,v20261018_023917,Open
-2264,2026-02-24,0.2061,Low,LogisticRegression,v20261018_023917,Pregnant
-2270,2026-02-24,0.2976,Low,LogisticRegression,v20261018_023917,
-2271,2026-02-24,0.2227,Low,LogisticRegression,v20261018_023917,Pregnant
-2273,2026-02-24,0.1591,Low,LogisticRegression,v20261018_023917,
-2284,2026-02-27,0.0873,Low,LogisticRegression,v20261018_023917,Open
-2285,2026-02-27,0.1991,Low,LogisticRegression,v20261018_023917,Pregnant
-2296,2026-03-03,0.2392,Low,LogisticRegression,v20261018_023917,Pregnant
-2300,2026-03-03,0.2591,Low,LogisticRegression,v20261018_023917,Pregnant
-2310,2026-03-03,0.1367,Low,LogisticRegression,v20261018_023917,Open
-2317,2026-03-03,0.3607,Moderate,LogisticRegression,v20261018_023917,Open
-2318,2026-03-06,0.1340,Low,LogisticRegression,v20261018_023917,Pregnant
-2325,2026-03-06,0.1288,Low,LogisticRegression,v20261018_023917,Pregnant
-2337,2026-03-10,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2339,2026-03-10,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2346,2026-03-10,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2353,2026-03-10,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2356,2026-03-10,0.4024,Moderate,LogisticRegression,v20261018_023917,Open
-2360,2026-03-13,0.1288,Low,LogisticRegression,v20261018_023917,Pregnant
-2368,2026-03-13,0.1355,Low,LogisticRegression,v20261018_023917,Pregnant
-2370,2026-03-13,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2374,2026-03-13,0.2179,Low,LogisticRegression,v20261018_023917,Pregnant
-2377,2026-03-13,0.2859,Low,LogisticRegression,v20261018_023917,Pregnant
-2381,2026-03-17,0.2976,Low,LogisticRegression,v20261018_023917,Pregnant
-2386,2026-03-17,0.0955,Low,LogisticRegression,v20261018_023917,Pregnant
-2389,2026-03-17,0.1187,Low,LogisticRegression,v20261018_023917,
-2395,2026-03-17,0.0873,Low,LogisticRegression,v20261018_023917,Open
-2399,2026-03-17,0.2061,Low,LogisticRegression,v20261018_023917,Pregnant
-2405,2026-03-20,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2410,2026-03-20,0.2976,Low,LogisticRegression,v20261018_023917,Pregnant
-2418,2026-03-20,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2422,2026-03-24,0.2591,Low,LogisticRegression,v20261018_023917,Pregnant
-2436,2026-03-24,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2443,2026-03-27,0.0719,Low,LogisticRegression,v20261018_023917,Open
-2447,2026-03-27,0.1991,Low,LogisticRegression,v20261018_023917,Open
-2448,2026-03-27,0.1152,Low,LogisticRegression,v20261018_023917,Pregnant
-2452,2026-03-27,0.0873,Low,LogisticRegression,v20261018_023917,Open
-2460,2026-03-27,0.2946,Low,LogisticRegression,v20261018_023917,
-2461,2026-03-31,0.2061,Low,LogisticRegression,v20261018_023917,Pregnant
-2464,2026-03-31,0.2161,Low,LogisticRegression,v20261018_023917,Pregnant
-2466,2026-03-31,0.3082,Low,LogisticRegression,v20261018_023917,Pregnant
-2471,2026-03-31,0.0955,Low,LogisticRegression,v20261018_023917,Pregnant
-2475,2026-03-31,0.0902,Low,LogisticRegression,v20261018_023917,Pregnant
-2481,2026-03-31,0.1824,Low,LogisticRegression,v20261018_023917,Pregnant
-2482,2026-03-31,0.2212,Low,LogisticRegression,v20261018_023917,Pregnant
-2492,2026-04-03,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-2494,2026-04-03,0.2976,Low,LogisticRegression,v20261018_023917,Pregnant
-2504,2026-04-07,0.3624,Moderate,LogisticRegression,v20261018_023917,Pregnant
-2506,2026-04-07,0.2759,Low,LogisticRegression,v20261018_023917,Pregnant
-2509,2026-04-07,0.0921,Low,LogisticRegression,v20261018_023917,Pregnant
-2510,2026-04-07,0.1591,Low,LogisticRegression,v20261018_023917,Pregnant
-2514,2026-04-07,0.3624,Moderate,LogisticRegression,v20261018_023917,Pregnant
-2523,2026-04-07,0.2643,Low,LogisticRegression,v20261018_023917,Pregnant
-2524,2026-04-07,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-2526,2026-04-10,0.2591,Low,LogisticRegression,v20261018_023917,Open
-2527,2026-04-10,0.2591,Low,LogisticRegression,v20261018_023917,Pregnant
-2532,2026-04-10,0.2612,Low,LogisticRegression,v20261018_023917,Pregnant
-2533,2026-04-10,0.1288,Low,LogisticRegression,v20261018_023917,Pregnant
-2537,2026-04-10,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2542,2026-04-10,0.3617,Moderate,LogisticRegression,v20261018_023917,Pregnant
-2566,2026-04-14,0.0719,Low,LogisticRegression,v20261018_023917,Open
-2593,2026-04-21,0.2879,Low,LogisticRegression,v20261018_023917,Pregnant
-2602,2026-04-21,0.2187,Low,LogisticRegression,v20261018_023917,Pregnant
-2606,2026-04-21,0.2612,Low,LogisticRegression,v20261018_023917,Pregnant
-2608,2026-04-21,0.3497,Low,LogisticRegression,v20261018_023917,Pregnant
-2612,2026-04-24,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2614,2026-04-24,0.0552,Low,LogisticRegression,v20261018_023917,Open
-2616,2026-04-24,0.0955,Low,LogisticRegression,v20261018_023917,Pregnant
-2624,2026-04-24,0.2056,Low,LogisticRegression,v20261018_023917,Pregnant
-2625,2026-04-24,0.2902,Low,LogisticRegression,v20261018_023917,Pregnant
-2632,2026-04-28,0.2227,Low,LogisticRegression,v20261018_023917,Open
-2634,2026-04-28,0.2643,Low,LogisticRegression,v20261018_023917,Pregnant
-2650,2026-05-01,0.0944,Low,LogisticRegression,v20261018_023917,Open
-2655,2026-05-01,0.0657,Low,LogisticRegression,v20261018_023917,Pregnant
-2657,2026-05-01,0.0719,Low,LogisticRegression,v20261018_023917,
-2666,2026-05-01,0.2643,Low,LogisticRegression,v20261018_023917,Pregnant
-2676,2026-05-05,0.2591,Low,LogisticRegression,v20261018_023917,Pregnant
-2683,2026-05-05,0.1991,Low,LogisticRegression,v20261018_023917,Pregnant
-2686,2026-05-05,0.2212,Low,LogisticRegression,v20261018_023917,Pregnant
-2687,2026-05-05,0.0873,Low,LogisticRegression,v20261018_023917,Open
-2688,2026-05-05,0.0716,Low,LogisticRegression,v20261018_023917,Pregnant
-2689,2026-05-05,0.1340,Low,LogisticRegression,v20261018_023917,Pregnant
-2690,2026-05-05,0.1377,Low,LogisticRegression,v20261018_023917,Pregnant
-2691,2026-05-08,0.2315,Low,LogisticRegression,v20261018_023917,Pregnant
-2693,2026-05-08,0.1141,Low,LogisticRegression,v20261018_023917,Pregnant
-2694,2026-05-08,0.0719,Low,LogisticRegression,v20261018_023917,Open
-2698,2026-05-08,0.0741,Low,LogisticRegression,v20261018_023917,Open
-2699,2026-05-08,0.0955,Low,LogisticRegression,v20261018_023917,Pregnant
-2700,2026-05-08,0.0719,Low,LogisticRegression,v20261018_023917,Open
-2701,2026-05-08,0.0952,Low,LogisticRegression,v20261018_023917,Open
-2703,2026-05-08,0.0921,Low,LogisticRegression,v20261018_023917,Open
-2708,2026-05-08,0.0719,Low,LogisticRegression,v20261018_023917,Open
-2710,2026-05-12,0.2643,Low,LogisticRegression,v20261018_023917,Pregnant
-2713,2026-05-12,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2720,2026-05-12,0.0881,Low,LogisticRegression,v20261018_023917,Pregnant
-2721,2026-05-12,0.3624,Moderate,LogisticRegression,v20261018_023917,Pregnant
-2725,2026-05-12,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2726,2026-05-12,0.2461,Low,LogisticRegression,v20261018_023917,Pregnant
-2727,2026-05-12,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2732,2026-05-15,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-2734,2026-05-15,0.2059,Low,LogisticRegression,v20261018_023917,Pregnant
-2735,2026-05-15,0.0628,Low,LogisticRegression,v20261018_023917,
-2742,2026-05-15,0.0719,Low,LogisticRegression,v20261018_023917,
-2746,2026-05-15,0.0747,Low,LogisticRegression,v20261018_023917,
-2749,2026-05-15,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2753,2026-05-19,0.2153,Low,LogisticRegression,v20261018_023917,Pregnant
-2755,2026-05-19,0.1254,Low,LogisticRegression,v20261018_023917,Pregnant
-2760,2026-05-19,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2765,2026-05-19,0.2976,Low,LogisticRegression,v20261018_023917,Pregnant
-2767,2026-05-19,0.1355,Low,LogisticRegression,v20261018_023917,Pregnant
-2770,2026-05-19,0.0719,Low,LogisticRegression,v20261018_023917,Open
-2781,2026-05-22,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2787,2026-05-22,0.0719,Low,LogisticRegression,v20261018_023917,
-2788,2026-05-22,0.2591,Low,LogisticRegression,v20261018_023917,Open
-2789,2026-05-22,0.0719,Low,LogisticRegression,v20261018_023917,Open
-2790,2026-05-22,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2804,2026-05-26,0.2591,Low,LogisticRegression,v20261018_023917,Pregnant
-2808,2026-05-26,0.2161,Low,LogisticRegression,v20261018_023917,Pregnant
-2812,2026-05-26,0.2061,Low,LogisticRegression,v20261018_023917,Pregnant
-2819,2026-05-29,0.0623,Low,LogisticRegression,v20261018_023917,Pregnant
-2822,2026-05-29,0.0719,Low,LogisticRegression,v20261018_023917,Open
-2833,2026-06-02,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2834,2026-06-02,0.2061,Low,LogisticRegression,v20261018_023917,Open
-2840,2026-06-02,0.2932,Low,LogisticRegression,v20261018_023917,Open
-2843,2026-06-02,0.3519,Moderate,LogisticRegression,v20261018_023917,Pregnant
-2844,2026-06-02,0.2612,Low,LogisticRegression,v20261018_023917,Pregnant
-2847,2026-06-02,0.0955,Low,LogisticRegression,v20261018_023917,Open
-2848,2026-06-02,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2850,2026-06-02,0.2643,Low,LogisticRegression,v20261018_023917,Pregnant
-2851,2026-06-02,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2852,2026-06-02,0.2612,Low,LogisticRegression,v20261018_023917,Pregnant
-2855,2026-06-05,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-2857,2026-06-05,0.0955,Low,LogisticRegression,v20261018_023917,Open
-2859,2026-06-05,0.0921,Low,LogisticRegression,v20261018_023917,Pregnant
-2860,2026-06-05,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2868,2026-06-05,0.0719,Low,LogisticRegression,v20261018_023917,Open
-2869,2026-06-05,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-2870,2026-06-05,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2884,2026-06-09,0.1249,Low,LogisticRegression,v20261018_023917,Open
-2892,2026-06-09,0.0719,Low,LogisticRegression,v20261018_023917,
-2894,2026-06-09,0.0913,Low,LogisticRegression,v20261018_023917,Pregnant
-2895,2026-06-09,0.1991,Low,LogisticRegression,v20261018_023917,Pregnant
-2899,2026-06-12,0.0552,Low,LogisticRegression,v20261018_023917,
-2900,2026-06-12,0.0955,Low,LogisticRegression,v20261018_023917,Pregnant
-2901,2026-06-12,0.0739,Low,LogisticRegression,v20261018_023917,Open
-2902,2026-06-12,0.1154,Low,LogisticRegression,v20261018_023917,Pregnant
-2907,2026-06-12,0.2546,Low,LogisticRegression,v20261018_023917,Open
-2913,2026-06-12,0.1034,Low,LogisticRegression,v20261018_023917,Pregnant
-2914,2026-06-12,0.1824,Low,LogisticRegression,v20261018_023917,Pregnant
-2916,2026-06-16,0.4424,Moderate,LogisticRegression,v20261018_023917,Pregnant
-2931,2026-06-16,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2932,2026-06-16,0.2612,Low,LogisticRegression,v20261018_023917,
-2938,2026-06-19,0.0955,Low,LogisticRegression,v20261018_023917,Open
-2951,2026-06-19,0.0955,Low,LogisticRegression,v20261018_023917,Pregnant
-2956,2026-06-19,0.1991,Low,LogisticRegression,v20261018_023917,Pregnant
-2960,2026-06-23,0.0921,Low,LogisticRegression,v20261018_023917,Pregnant
-2961,2026-06-23,0.2643,Low,LogisticRegression,v20261018_023917,Pregnant
-2968,2026-06-23,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2969,2026-06-23,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-2970,2026-06-23,0.1924,Low,LogisticRegression,v20261018_023917,Pregnant
-2973,2026-06-23,0.2874,Low,LogisticRegression,v20261018_023917,Pregnant
-2976,2026-06-23,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-2988,2026-06-26,0.0955,Low,LogisticRegression,v20261018_023917,Pregnant
-3002,2026-06-30,0.1355,Low,LogisticRegression,v20261018_023917,Pregnant
-3005,2026-06-30,0.0893,Low,LogisticRegression,v20261018_023917,Pregnant
-3018,2026-06-30,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-3025,2026-07-03,0.0646,Low,LogisticRegression,v20261018_023917,Pregnant
-3032,2026-07-03,0.0733,Low,LogisticRegression,v20261018_023917,Pregnant
-3035,2026-07-03,0.0955,Low,LogisticRegression,v20261018_023917,Pregnant
-3040,2026-07-07,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-3041,2026-07-07,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-3042,2026-07-07,0.1555,Low,LogisticRegression,v20261018_023917,Pregnant
-3049,2026-07-07,0.2976,Low,LogisticRegression,v20261018_023917,Open
-3050,2026-07-07,0.3227,Low,LogisticRegression,v20261018_023917,Pregnant
-3056,2026-07-07,0.2227,Low,LogisticRegression,v20261018_023917,Pregnant
-3057,2026-07-07,0.2227,Low,LogisticRegression,v20261018_023917,Pregnant
-3060,2026-07-07,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-3062,2026-07-07,0.0921,Low,LogisticRegression,v20261018_023917,Pregnant
-3067,2026-07-10,0.0911,Low,LogisticRegression,v20261018_023917,Pregnant
-3073,2026-07-10,0.0921,Low,LogisticRegression,v20261018_023917,Pregnant
-3076,2026-07-10,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-3077,2026-07-10,0.0955,Low,LogisticRegression,v20261018_023917,Open
-3084,2026-07-14,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-3089,2026-07-14,0.2227,Low,LogisticRegression,v20261018_023917,Open
-3092,2026-07-14,0.2643,Low,LogisticRegression,v20261018_023917,Pregnant
-3098,2026-07-14,0.1154,Low,LogisticRegression,v20261018_023917,Open
-3105,2026-07-17,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-3108,2026-07-17,0.0652,Low,LogisticRegression,v20261018_023917,Pregnant
-3121,2026-07-17,0.0552,Low,LogisticRegression,v20261018_023917,
-3124,2026-07-21,0.4424,Moderate,LogisticRegression,v20261018_023917,Pregnant
-3128,2026-07-21,0.0875,Low,LogisticRegression,v20261018_023917,Pregnant
-3129,2026-07-21,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-3139,2026-07-21,0.2643,Low,LogisticRegression,v20261018_023917,Open
-3146,2026-07-24,0.0552,Low,LogisticRegression,v20261018_023917,
-3148,2026-07-24,0.0873,Low,LogisticRegression,v20261018_023917,
-3156,2026-07-24,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-3157,2026-07-24,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-3166,2026-07-28,0.0873,Low,LogisticRegression,v20261018_023917,Open
-3181,2026-07-28,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-3182,2026-07-28,0.2976,Low,LogisticRegression,v20261018_023917,Pregnant
-3183,2026-07-28,0.0899,Low,LogisticRegression,v20261018_023917,Pregnant
-3185,2026-07-31,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-3189,2026-07-31,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-3191,2026-07-31,0.0733,Low,LogisticRegression,v20261018_023917,Pregnant
-3193,2026-07-31,0.0786,Low,LogisticRegression,v20261018_023917,Open
-3199,2026-07-31,0.1991,Low,LogisticRegression,v20261018_023917,Open
-3204,2026-08-04,0.2612,Low,LogisticRegression,v20261018_023917,Pregnant
-3208,2026-08-04,0.3624,Moderate,LogisticRegression,v20261018_023917,Pregnant
-3214,2026-08-04,0.3632,Moderate,LogisticRegression,v20261018_023917,Pregnant
-3219,2026-08-04,0.2976,Low,LogisticRegression,v20261018_023917,Pregnant
-3221,2026-08-04,0.3624,Moderate,LogisticRegression,v20261018_023917,
-3223,2026-08-04,0.2591,Low,LogisticRegression,v20261018_023917,Pregnant
-3228,2026-08-07,0.0955,Low,LogisticRegression,v20261018_023917,Open
-3230,2026-08-07,0.0749,Low,LogisticRegression,v20261018_023917,Pregnant
-3235,2026-08-07,0.1188,Low,LogisticRegression,v20261018_023917,Pregnant
-3238,2026-08-07,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-3243,2026-08-07,0.0741,Low,LogisticRegression,v20261018_023917,Pregnant
-3246,2026-08-11,0.2643,Low,LogisticRegression,v20261018_023917,Open
-3257,2026-08-11,0.0921,Low,LogisticRegression,v20261018_023917,Pregnant
-3260,2026-08-11,0.1292,Low,LogisticRegression,v20261018_023917,Pregnant
-3263,2026-08-11,0.2061,Low,LogisticRegression,v20261018_023917,Pregnant
-3265,2026-08-11,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-3268,2026-08-14,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-3270,2026-08-14,0.0767,Low,LogisticRegression,v20261018_023917,Open
-3276,2026-08-14,0.1824,Low,LogisticRegression,v20261018_023917,Pregnant
-3279,2026-08-14,0.0719,Low,LogisticRegression,v20261018_023917,Open
-3280,2026-08-14,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
-3281,2026-08-14,0.1188,Low,LogisticRegression,v20261018_023917,Pregnant
-3285,2026-08-14,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-3286,2026-08-18,0.2060,Low,LogisticRegression,v20261018_023917,Pregnant
-3290,2026-08-18,0.0873,Low,LogisticRegression,v20261018_023917,Open
-3291,2026-08-18,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-3294,2026-08-18,0.2004,Low,LogisticRegression,v20261018_023917,Pregnant
-3295,2026-08-18,0.2591,Low,LogisticRegression,v20261018_023917,Open
-3300,2026-08-18,0.3624,Moderate,LogisticRegression,v20261018_023917,Pregnant
-3303,2026-08-18,0.0719,Low,LogisticRegression,v20261018_023917,Open
-3304,2026-08-18,0.2908,Low,LogisticRegression,v20261018_023917,
-3308,2026-08-18,0.0873,Low,LogisticRegression,v20261018_023917,Open
-3309,2026-08-21,0.0552,Low,LogisticRegression,v20261018_023917,Pregnant
-3313,2026-08-21,0.1799,Low,LogisticRegression,v20261018_023917,Pregnant
-3325,2026-08-25,0.2161,Low,LogisticRegression,v20261018_023917,Open
-3327,2026-08-25,0.0873,Low,LogisticRegression,v20261018_023917,Pregnant
-3328,2026-08-28,0.0825,Low,LogisticRegression,v20261018_023917,Pregnant
-3330,2026-08-28,0.0719,Low,LogisticRegression,v20261018_023917,Pregnant
+2002,2026-01-06,0.5061,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2003,2026-01-06,0.5243,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2005,2026-01-06,0.6170,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2011,2026-01-06,0.2863,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2015,2026-01-06,0.5600,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2018,2026-01-13,0.5580,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2021,2026-01-13,0.4807,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2027,2026-01-13,0.3533,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2037,2026-01-20,0.2789,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2039,2026-01-20,0.5967,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2045,2026-01-20,0.6126,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2048,2026-01-20,0.5171,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2053,2026-01-20,0.6170,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2055,2026-01-23,0.5067,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2069,2026-01-27,0.5919,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2075,2026-01-27,0.6225,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2076,2026-01-27,0.6210,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2084,2026-01-27,0.8232,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2095,2026-01-30,0.5508,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2101,2026-01-30,0.3269,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2107,2026-02-03,0.5082,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2109,2026-02-03,0.6226,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2114,2026-02-03,0.4144,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2117,2026-02-03,0.5840,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2120,2026-02-03,0.5283,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2121,2026-02-03,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2122,2026-02-03,0.7320,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2126,2026-02-06,0.5580,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2143,2026-02-10,0.3527,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2144,2026-02-10,0.4291,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2152,2026-02-10,0.6423,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2161,2026-02-13,0.3936,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2162,2026-02-13,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2163,2026-02-13,0.6170,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2165,2026-02-13,0.1677,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2166,2026-02-13,0.7357,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2168,2026-02-13,0.7320,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2181,2026-02-17,0.5544,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2184,2026-02-17,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2186,2026-02-17,0.5213,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2192,2026-02-17,0.5183,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2196,2026-02-20,0.5061,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2200,2026-02-20,0.5243,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2204,2026-02-20,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2205,2026-02-20,0.4409,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2208,2026-02-20,0.6170,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2209,2026-02-20,0.2363,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2216,2026-02-24,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2220,2026-02-24,0.5398,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2228,2026-02-27,0.3186,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2229,2026-02-27,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2231,2026-02-27,0.4630,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2234,2026-02-27,0.3508,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2235,2026-02-27,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2238,2026-02-27,0.4269,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2242,2026-03-03,0.4009,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2243,2026-03-03,0.4889,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2248,2026-03-03,0.5077,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2249,2026-03-03,0.4633,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2255,2026-03-03,0.4955,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2261,2026-03-06,0.6957,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2262,2026-03-06,0.3269,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2267,2026-03-06,0.3610,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2269,2026-03-06,0.6082,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2274,2026-03-06,0.4198,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2293,2026-03-10,0.5285,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2298,2026-03-13,0.5406,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2306,2026-03-13,0.2936,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2309,2026-03-17,0.4098,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2311,2026-03-17,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2324,2026-03-20,0.2789,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2325,2026-03-20,0.0564,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2326,2026-03-20,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2328,2026-03-20,0.4334,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2338,2026-03-20,0.7320,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2340,2026-03-24,0.5149,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2344,2026-03-24,0.6787,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2354,2026-03-24,0.6036,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2359,2026-03-27,0.2863,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2372,2026-03-27,0.3874,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2377,2026-03-31,0.8532,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2381,2026-03-31,0.5191,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2385,2026-03-31,0.5213,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2390,2026-03-31,0.5061,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2393,2026-04-03,0.5089,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2394,2026-04-03,0.5672,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2399,2026-04-03,0.5386,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2407,2026-04-03,0.3936,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2410,2026-04-07,0.4937,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2422,2026-04-07,0.5967,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2424,2026-04-07,0.6605,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2428,2026-04-10,0.6605,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2442,2026-04-14,0.5171,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2447,2026-04-14,0.4847,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2448,2026-04-14,0.6218,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2458,2026-04-14,0.6152,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2459,2026-04-14,0.3617,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2464,2026-04-17,0.4223,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2472,2026-04-17,0.5243,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2481,2026-04-21,0.3186,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2486,2026-04-21,0.7650,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2487,2026-04-21,0.5314,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2490,2026-04-21,0.5672,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2491,2026-04-21,0.5533,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2496,2026-04-24,0.3130,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2504,2026-04-24,0.5446,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2507,2026-04-24,0.7320,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2508,2026-04-24,0.4329,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2513,2026-04-28,0.3529,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2518,2026-04-28,0.4687,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+2519,2026-04-28,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2521,2026-04-28,0.5580,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2524,2026-04-28,0.7655,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2525,2026-04-28,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2526,2026-04-28,0.6291,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2534,2026-05-01,0.4212,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2539,2026-05-01,0.5082,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2541,2026-05-01,0.5406,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2544,2026-05-01,0.7320,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2546,2026-05-01,0.4020,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2553,2026-05-05,0.6170,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2556,2026-05-05,0.5743,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2558,2026-05-05,0.4946,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2561,2026-05-05,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2563,2026-05-05,0.5165,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2565,2026-05-08,0.5967,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2567,2026-05-08,0.1615,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2570,2026-05-08,0.6605,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2574,2026-05-08,0.2538,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2580,2026-05-08,0.5489,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2588,2026-05-12,0.5884,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2605,2026-05-15,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2618,2026-05-19,0.3413,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2624,2026-05-19,0.5488,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2625,2026-05-19,0.5739,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2630,2026-05-19,0.4817,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2645,2026-05-22,0.7320,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2648,2026-05-22,0.4136,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2649,2026-05-26,0.5176,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2652,2026-05-26,0.5279,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2655,2026-05-26,0.4703,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2666,2026-05-29,0.3942,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2669,2026-05-29,0.3154,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2672,2026-05-29,0.4563,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+2685,2026-06-02,0.1861,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2686,2026-06-02,0.5061,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2688,2026-06-02,0.4662,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2690,2026-06-02,0.5666,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2697,2026-06-02,0.4891,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2704,2026-06-05,0.4807,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2708,2026-06-05,0.3527,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2717,2026-06-09,0.3269,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2719,2026-06-09,0.3617,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2721,2026-06-09,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2733,2026-06-12,0.5569,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2734,2026-06-12,0.3912,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2735,2026-06-12,0.6787,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2736,2026-06-12,0.4223,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2743,2026-06-12,0.3610,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2747,2026-06-16,0.4229,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2749,2026-06-16,0.5243,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2754,2026-06-16,0.5482,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2755,2026-06-16,0.6475,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2757,2026-06-16,0.2789,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2758,2026-06-16,0.5919,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2764,2026-06-19,0.6605,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2768,2026-06-19,0.5042,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2769,2026-06-19,0.5672,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2777,2026-06-23,0.5600,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2789,2026-06-23,0.5082,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2796,2026-06-26,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2799,2026-06-26,0.5165,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2800,2026-06-26,0.3932,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2801,2026-06-26,0.3082,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2802,2026-06-26,0.3542,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2803,2026-06-26,0.3624,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2806,2026-06-26,0.4014,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2817,2026-06-30,0.3269,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2819,2026-06-30,0.5314,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2820,2026-06-30,0.5067,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2830,2026-07-03,0.3596,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2832,2026-07-03,0.2863,Low,Demonstration: XGBoost,sample55-2026-12-03,
+2834,2026-07-03,0.3758,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2840,2026-07-03,0.4487,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2841,2026-07-07,0.5155,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2859,2026-07-10,0.1200,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2861,2026-07-10,0.6171,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2863,2026-07-10,0.5840,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2866,2026-07-10,0.3191,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2867,2026-07-10,0.3875,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2870,2026-07-10,0.5191,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2873,2026-07-10,0.3527,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2876,2026-07-14,0.5267,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2877,2026-07-14,0.5203,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2882,2026-07-14,0.4308,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2890,2026-07-17,0.5644,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2897,2026-07-17,0.5370,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2898,2026-07-17,0.5810,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2903,2026-07-17,0.3883,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2904,2026-07-17,0.5488,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2907,2026-07-21,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+2908,2026-07-21,0.5812,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2912,2026-07-21,0.7190,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2916,2026-07-21,0.2329,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2924,2026-07-24,0.6143,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2925,2026-07-24,0.5894,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2928,2026-07-24,0.5716,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2930,2026-07-24,0.6310,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2932,2026-07-24,0.5488,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2933,2026-07-24,0.5096,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2948,2026-07-28,0.5061,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2956,2026-07-31,0.5491,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2957,2026-07-31,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2961,2026-07-31,0.5467,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2962,2026-07-31,0.5330,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2974,2026-08-04,0.7302,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2977,2026-08-04,0.5780,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2979,2026-08-04,0.5310,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2984,2026-08-04,0.3624,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2985,2026-08-04,0.3928,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+2986,2026-08-04,0.4997,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2993,2026-08-07,0.4594,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2995,2026-08-07,0.2482,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+2996,2026-08-07,0.5385,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+2999,2026-08-07,0.3758,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3000,2026-08-07,0.5285,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3006,2026-08-07,0.3442,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+3016,2026-08-11,0.4884,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3018,2026-08-11,0.2758,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+3019,2026-08-11,0.3622,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3027,2026-08-14,0.5285,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3031,2026-08-14,0.6402,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3034,2026-08-14,0.3186,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+3036,2026-08-14,0.5098,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3042,2026-08-14,0.5672,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3047,2026-08-18,0.4631,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3050,2026-08-18,0.5546,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3054,2026-08-18,0.5106,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3061,2026-08-21,0.5555,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3072,2026-08-21,0.6310,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3075,2026-08-21,0.5141,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3078,2026-08-25,0.5727,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3080,2026-08-25,0.3830,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3081,2026-08-25,0.5077,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3084,2026-08-25,0.5895,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3087,2026-08-25,0.4308,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3089,2026-08-25,0.5431,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3090,2026-08-25,0.5923,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3091,2026-08-25,0.4998,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3095,2026-08-25,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3113,2026-09-01,0.5580,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3117,2026-09-01,0.3610,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3140,2026-09-04,0.6310,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3143,2026-09-04,0.4783,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3151,2026-09-08,0.4626,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3153,2026-09-08,0.5840,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3154,2026-09-08,0.5716,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3158,2026-09-08,0.5771,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3162,2026-09-08,0.3610,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3164,2026-09-08,0.5716,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3166,2026-09-08,0.2508,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+3173,2026-09-11,0.7928,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3179,2026-09-11,0.5020,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3183,2026-09-11,0.4499,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3184,2026-09-15,0.7135,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3185,2026-09-15,0.5238,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3192,2026-09-15,0.5238,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3200,2026-09-15,0.3758,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3204,2026-09-18,0.4851,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3214,2026-09-18,0.4317,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3219,2026-09-22,0.4418,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3223,2026-09-22,0.5919,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3224,2026-09-22,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3233,2026-09-22,0.5213,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3236,2026-09-22,0.3875,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3238,2026-09-25,0.5739,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3246,2026-09-25,0.3446,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+3251,2026-09-25,0.4965,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3253,2026-09-29,0.4481,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3265,2026-09-29,0.4762,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3270,2026-09-29,0.5082,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3282,2026-10-02,0.4808,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3283,2026-10-02,0.4793,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3287,2026-10-06,0.6476,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3289,2026-10-06,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3291,2026-10-06,0.6605,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3294,2026-10-06,0.5875,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3303,2026-10-06,0.3668,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3313,2026-10-09,0.5534,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3314,2026-10-09,0.6533,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3315,2026-10-09,0.6833,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3316,2026-10-09,0.4637,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3317,2026-10-09,0.5314,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3319,2026-10-09,0.5124,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3322,2026-10-13,0.5299,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3324,2026-10-13,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3336,2026-10-13,0.4483,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3340,2026-10-16,0.3527,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3341,2026-10-16,0.5600,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3343,2026-10-16,0.6171,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3345,2026-10-16,0.5822,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3351,2026-10-16,0.4203,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3356,2026-10-20,0.3144,Low,Demonstration: XGBoost,sample55-2026-12-03,Open
+3364,2026-10-20,0.5716,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3375,2026-10-23,0.3791,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3377,2026-10-23,0.7320,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3392,2026-10-27,0.4996,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3398,2026-10-27,0.3668,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3399,2026-10-27,0.6884,High,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3403,2026-10-27,0.5213,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3412,2026-10-30,0.5059,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3414,2026-10-30,0.3874,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Open
+3424,2026-10-30,0.5197,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3431,2026-11-03,0.5082,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3432,2026-11-03,0.5285,Moderate,Demonstration: XGBoost,sample55-2026-12-03,Pregnant
+3440,2026-11-03,0.2269,Low,Demonstration: XGBoost,sample55-2026-12-03,
+3446,2026-11-06,0.3186,Low,Demonstration: XGBoost,sample55-2026-12-03,
+3451,2026-11-06,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3453,2026-11-06,0.7320,High,Demonstration: XGBoost,sample55-2026-12-03,
+3456,2026-11-06,0.6191,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3459,2026-11-06,0.6605,High,Demonstration: XGBoost,sample55-2026-12-03,
+3460,2026-11-06,0.3527,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3461,2026-11-06,0.5672,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3462,2026-11-10,0.5895,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3465,2026-11-10,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3466,2026-11-10,0.5369,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3467,2026-11-10,0.5968,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3481,2026-11-13,0.6421,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3483,2026-11-13,0.3159,Low,Demonstration: XGBoost,sample55-2026-12-03,
+3489,2026-11-13,0.4010,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3495,2026-11-13,0.4543,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3497,2026-11-17,0.3218,Low,Demonstration: XGBoost,sample55-2026-12-03,
+3512,2026-11-17,0.4747,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3518,2026-11-20,0.3616,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3521,2026-11-20,0.5314,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3524,2026-11-20,0.5621,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3525,2026-11-20,0.4843,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3532,2026-11-24,0.5623,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3534,2026-11-24,0.4014,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3539,2026-11-24,0.6152,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3541,2026-11-24,0.3793,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3544,2026-11-24,0.5298,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3553,2026-11-27,0.4014,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3558,2026-11-27,0.5213,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3559,2026-11-27,0.5386,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3560,2026-11-27,0.4228,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3561,2026-11-27,0.5653,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3562,2026-11-27,0.3575,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3565,2026-11-27,0.5840,Moderate,Demonstration: XGBoost,sample55-2026-12-03,
+3575,2026-12-01,0.7758,High,Demonstration: XGBoost,sample55-2026-12-03,
+3579,2026-12-01,0.5895,Moderate,Demonstration: XGBoost,sample55-2026-12-03,

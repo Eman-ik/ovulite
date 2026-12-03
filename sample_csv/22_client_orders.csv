@@ -1,13 +1,17 @@
 ﻿order_code,client,order_date,pregnancies_ordered,delivered_definition,status,donor_supplied_by,semen_supplied_by,recipients_supplied_by,transfers,pregnant_at_first_check
-ORD-2601,DayZee Farms,2025-12-12,80,Pregnant at the first check,Completed,Programme,Programme,Client,134,101
-ORD-2602,DayZee Farms,2026-02-27,162,Pregnant at the first check,In progress,Programme,Programme,Client,270,203
-ORD-2603,Eastern Dairies,2025-12-12,16,Pregnant at the first check,Completed,Programme,Client,Client,27,17
-ORD-2604,Eastern Dairies,2026-03-23,32,Pregnant at the first check,In progress,Programme,Programme,Client,54,40
-ORD-2605,Zayyan Cattle,2025-12-12,15,Pregnant at the first check,Completed,Programme,Programme,Client,26,19
-ORD-2606,Zayyan Cattle,2026-03-13,31,Pregnant at the first check,In progress,Programme,Client,Client,52,40
-ORD-2607,Nishat,2025-12-12,15,Pregnant at the first check,Completed,Programme,Client,Client,25,17
-ORD-2608,Nishat,2026-03-02,31,Pregnant at the first check,In progress,Programme,Client,Client,52,41
-ORD-2609,Sheikh Wali (Modern Cattle),2025-12-12,13,Pregnant at the first check,Completed,Programme,Programme,Client,23,13
-ORD-2610,Sheikh Wali (Modern Cattle),2026-03-13,27,Pregnant at the first check,In progress,Programme,Programme,Client,46,30
-ORD-2611,Ali Randhawa,2025-12-19,13,Pregnant at the first check,Completed,Programme,Programme,Client,22,18
-ORD-2612,Ali Randhawa,2026-03-02,26,Pregnant at the first check,In progress,Programme,Programme,Client,44,27
+ORD-2601,DayZee Farms,2025-12-10,70,Pregnant at the first check,Completed,Programme,Client,Client,131,70
+ORD-2602,DayZee Farms,2026-05-31,79,Pregnant at the first check,In progress,Programme,Programme,Client,132,66
+ORD-2603,AQ Cattle,2025-12-21,56,Pregnant at the first check,Completed,Programme,Client,Client,102,56
+ORD-2604,AQ Cattle,2026-05-28,61,Pregnant at the first check,In progress,Programme,Client,Client,102,47
+ORD-2605,Waqas Palari (Palari Cattle),2025-12-06,57,Pregnant at the first check,Completed,Programme,Client,Client,93,57
+ORD-2606,Waqas Palari (Palari Cattle),2026-06-09,56,Pregnant at the first check,In progress,Programme,Programme,Client,94,43
+ORD-2607,Dammam Cattle,2025-12-01,29,Pregnant at the first check,Completed,Programme,Client,Client,71,29
+ORD-2608,Dammam Cattle,2026-05-25,43,Pregnant at the first check,In progress,Programme,Programme,Client,72,32
+ORD-2609,Sheikh Wali (Modern Cattle),2025-11-28,23,Pregnant at the first check,Completed,Programme,Programme,Client,41,23
+ORD-2610,Sheikh Wali (Modern Cattle),2026-06-13,25,Pregnant at the first check,In progress,Programme,Client,Client,42,13
+ORD-2611,Eastern Dairies,2025-12-10,24,Pregnant at the first check,Completed,Programme,Client,Client,40,24
+ORD-2612,Eastern Dairies,2026-05-30,25,Pregnant at the first check,In progress,Programme,Client,Client,41,14
+ORD-2613,Ali Randhawa,2025-12-27,17,Pregnant at the first check,Completed,Programme,Client,Client,36,17
+ORD-2614,Ali Randhawa,2026-06-02,22,Pregnant at the first check,In progress,Programme,Client,Client,37,11
+ORD-2615,Zayyan Cattle,2025-12-01,25,Pregnant at the first check,In progress,Programme,Programme,Client,35,23
+ORD-2616,Zayyan Cattle,2026-05-25,22,Pregnant at the first check,In progress,Programme,Programme,Client,36,20
