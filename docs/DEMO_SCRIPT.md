@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.17, 2 December 2026 |
+| **Version** | 1.18, 3 December 2026 |
 | **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0 (Phases 4a to 7d, DEC-133, DEC-135, DEC-137 and DEC-142; release 0.7.0 before 22 November), with the code of 26 November (`e7e8feb`, migration 059, DEC-155 to DEC-159). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -109,8 +109,8 @@ Open `http://localhost:5174`, then **Our results**.
 2. **Embryo transfers › New ET transfer:** a recipient, a Transferable embryo, today. Saved, the embryo becomes
    Transferred; the transfer page shows its case history from OPU to transfer.
 3. **Estimate pregnancy chance** from the transfer page: on the demo the estimate is made by the labelled demonstration
-   model (DEC-157). Before anything is entered the screen says so: trained on sample data, 0.65 on sample records it had not
-   seen and 0.48 on the programme's later months, where 0.50 is a coin toss; elsewhere the served model's ROC-AUC 0.49
+   model (DEC-157; trained on every row since 3 December, DEC-162). Before anything is entered the screen says so: trained on sample data
+   (1,545 sample transfers and 929 of the programme's), 0.67 on sample records it had not seen and 0.53 on the programme's later months, where 0.50 is a coin toss; elsewhere the served model's ROC-AUC 0.49
    on 165 later transfers. Grade 3 gives a lower estimate than grades 1 and 2. The estimate is marked
    experimental, with its band's thresholds said to be proposed. Inputs outside the training cases are named in words.
 4. **Pregnancy checks:** record the first check. The follow-up table lists it once.

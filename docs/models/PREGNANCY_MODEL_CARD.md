@@ -5,7 +5,7 @@
 | **Status** | Current. What the pregnancy model is, what it was trained on, and how well it does. |
 | **Model version** | `v20261018_023917`, trained 18 October 2026 (seed 42) |
 | **Source of these figures** | `ml/artifacts/v20261018_023917/metadata.json` and `MODEL_COMPARISON.md`. The model files are ignored by git, so a clean copy of the repository has neither the model nor these files (PLAN 6.1) |
-| **Updated** | 21 November 2026 (inputs: no other model's output, AIG-10). Replace this card whenever a new version is approved to serve (FR5.23) |
+| **Updated** | 3 December 2026 (the demonstration's model on every row, DEC-162). 21 November 2026 (inputs: no other model's output, AIG-10). Replace this card whenever a new version is approved to serve (FR5.23) |
 
 ## The short version
 
@@ -105,6 +105,23 @@ transfer (past rates count only results already known by then); the inputs and t
 
 Those months had been tested on before (the nineteen kinds above), so even 0.537 would be flattered. More inputs and other models do not help: what
 decides a pregnancy is not in the records. Script: `docs/evidence/pregnancy-2026-11-26/attempt.py`.
+
+## The demonstration's model on every row, 3 December 2026 (the demo only, DEC-162)
+
+Asked for by the owner: one model trained on the programme's transfers and the demonstration's samples together. It is served by the demo
+stack alone (`OVULITE_DEMO_MODEL`), not by this card's model. Every figure is on transfers the measured model had not seen:
+
+| Measured on | Transfers | ROC-AUC (95% range) | Accuracy | Always the commoner answer | Pregnancies found |
+|---|---|---|---|---|---|
+| All rows together (cross-validated) | 2,474 | 0.76 (0.74 to 0.78) | 70.9% | 57.5% | 72% |
+| **The programme's transfers** (cross-validated) | 929 | 0.54 (0.50 to 0.59) | 68.8% | 70.6% | 8% |
+| The samples (cross-validated) | 1,545 | 0.67 (0.63 to 0.69) | 72.1% | 74.4% | 87% |
+| **The programme's transfers from March 2026** (trained on all before) | 441 | 0.53 (0.47 to 0.58) | 68.3% | 70.1% | 5% |
+
+Samples are 74% pregnant and real transfers 29%, so a model that only tells a sample from a real record already scores well on all
+rows together. On the programme's transfers it is not clearly better than chance: the cross-validated 95% range starts at 0.50, and on
+the later months it reaches 0.47. Like this card's model, it says nothing reliable about a real cow: the samples add no knowledge of real cows.
+Script: `scripts/train_all_data_model.py`; figures and the honest comparison: the folder's `metadata.json` (`all_data`) and `MODEL_COMPARISON.md`.
 
 ## Known problems
 

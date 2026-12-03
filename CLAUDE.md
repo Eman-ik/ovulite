@@ -52,7 +52,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
   unless `OVULITE_ENABLE_DEMO_GOOGLE=true`.
 - **Matching (Module 11, DEC-152, migration 056).** `app/services/matching.py`: the pool needs no model; `recommend()` refuses unless `model_verdict`
   says the served model beats chance. Never weaken that gate, and never rank by anything else and call it a recommendation. The one exception is the demo's
-  labelled model, for its estimates and ranking (DEC-157, `app/services/demonstration.py`, `OVULITE_DEMO_MODEL`, `scripts/train_demo_model.py`): never named by another stack. A choice records no transfer. The shortlist shows each estimate as **Match: n%** (the pair's
+  labelled model, for its estimates and ranking (DEC-157, `app/services/demonstration.py`, `OVULITE_DEMO_MODEL`, `scripts/train_demo_model.py`; since 3 December `scripts/train_all_data_model.py`, DEC-162): never named by another stack. A choice records no transfer. The shortlist shows each estimate as **Match: n%** (the pair's
   estimate; never a separate compatibility score).
 - **View as a role, emailed links (DEC-153, migration 057).** `app/auth/view_as.py`: the request's user is then a copy belonging to no session; a
   write, or a flush that changes a record, is refused. `mailer.configured()` decides whether a link is offered. The app refuses to start on a migration
@@ -117,7 +117,7 @@ entry to `.claude/launch.json` and use the preview tooling.
   `docs/CHECKING.md` says what to try per finished step; `npm run e2e:journeys` (frontend) runs the same journeys in a
   browser. Add each finished step's checks to both.
 - **CI** (`.github/workflows/test.yml`) runs on GitHub since 10 November: this branch is pushed, with the owner's permission.
-  `Eman-ik/ovulite` was made private on 10 November and was **public again on 3 December** (GitHub's API); only Eman can
+  `Eman-ik/ovulite` was made private on 10 November and was **public again on 3 December** (GitHub's API): Eman made it public for a short time, to use it elsewhere; only Eman can
   change it. Push nothing with people's names meanwhile (`sample_csv/` stays local, `.git/info/exclude`). CI installs the newest allowed packages, unlike this machine's venv, which also
   sees the global Python: its first run found SQLAlchemy 2.1 (default driver psycopg 3) and pandas 3.1 (an empty mapped
   column keeps the string type) breaking what passed here. Read `gh run list --branch integration/ovulite-complete`
@@ -329,7 +329,8 @@ entry to `.claude/launch.json` and use the preview tooling.
   secrets are in the git-ignored `.env.demo`. Stop the development servers before `start` or `up` (ports 8000, 5174).
   Since 26 November the demo runs `e7e8feb` (migration 059; the backup before it is `backups\demo\2026-11-26_160121`) and backs up
   each day it runs (`backup-daily`, into `backups\demo\daily`); `DEMO_MODEL` in `.env.demo` names its labelled model,
-  `backups/demo/model/demo-2026-11-26` (DEC-157), and it holds 150 grade-3 sample transfers (ET 3463 to 3612; backup after them
+  `backups/demo/model/all-data-2026-12-03` since 3 December (every row, `scripts/train_all_data_model.py`, DEC-162; before it
+  `demo-2026-11-26`, DEC-157), and it holds 150 grade-3 sample transfers (ET 3463 to 3612; backup after them
   `backups\demo\2026-11-26_161550`); since 2 December the clean backup is `backups\demo\2026-12-02_022252`, with 25 sample evaluations
   for Matching (`.work/matching/add_evaluations.py`) and the accounts' addresses; the demo emails resets through the owner's Gmail (DEC-153). Since 25 November: its own database plus sample records (DEC-147: ET 2001 and
   above; backup `backups\demo\2026-11-25_035627`; the database before it is `ovulite_before_2026_11_25` in the same server and
