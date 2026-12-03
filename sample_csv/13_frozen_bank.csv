@@ -1,0 +1,137 @@
+﻿embryo,straw_label,freezing_date,freezing_method,place,stage,grade,owner,storage_end_date
+EMB-02330,S02330,2026-07-14,Slow freezing,Tank 1 / canister E / cane 5 / position 4,6,1,,
+EMB-02331,S02331,2026-07-14,Slow freezing,Tank 2 / canister A / cane 1 / position 1,7,2,,
+EMB-02333,S02333,2026-07-14,Vitrification,Tank 2 / canister A / cane 1 / position 2,5,1,,
+EMB-02334,S02334,2026-07-14,Slow freezing,Tank 2 / canister A / cane 5 / position 1,7,1,,
+EMB-02335,S02335,2026-07-14,Slow freezing,Tank 2 / canister A / cane 5 / position 2,5,1,,
+EMB-02362,S02362,2026-07-21,Vitrification,Tank 1 / canister A / cane 1 / position 1,6,2,Braford (as recorded),2028-07-21
+EMB-02365,S02365,2026-07-21,Slow freezing,Tank 1 / canister B / cane 3 / position 3,6,1,Zayyan Cattle,2028-07-21
+EMB-02366,S02366,2026-07-21,Slow freezing,Tank 1 / canister B / cane 3 / position 4,6,2,,
+EMB-02367,S02367,2026-07-21,Slow freezing,Tank 1 / canister B / cane 4 / position 1,5,1,,
+EMB-02368,S02368,2026-07-21,Slow freezing,Tank 1 / canister B / cane 4 / position 2,6,1,,
+EMB-02369,S02369,2026-07-21,Vitrification,Tank 1 / canister B / cane 4 / position 3,6,1,Mr. Dawood,2028-07-21
+EMB-02370,S02370,2026-07-21,Vitrification,Tank 1 / canister B / cane 4 / position 4,8,1,Umar c/o Muzammil,2028-07-21
+EMB-02373,S02373,2026-07-21,Slow freezing,Tank 1 / canister B / cane 5 / position 1,5,1,,
+EMB-02374,S02374,2026-07-21,Vitrification,Tank 1 / canister B / cane 5 / position 2,7,1,,
+EMB-02375,S02375,2026-07-21,Slow freezing,Tank 1 / canister B / cane 5 / position 3,6,1,Nishat,2028-07-21
+EMB-02376,S02376,2026-07-21,Vitrification,Tank 1 / canister B / cane 5 / position 4,6,2,Al Noor Cattle,2028-07-21
+EMB-02377,S02377,2026-07-21,Vitrification,Tank 1 / canister C / cane 4 / position 4,6,2,,
+EMB-02378,S02378,2026-07-21,Slow freezing,Tank 1 / canister C / cane 5 / position 1,6,1,,
+EMB-02379,S02379,2026-07-21,Vitrification,Tank 1 / canister C / cane 5 / position 2,7,1,,
+EMB-02406,S02406,2026-07-28,Slow freezing,Tank 1 / canister C / cane 1 / position 1,5,1,,
+EMB-02407,S02407,2026-07-28,Vitrification,Tank 1 / canister C / cane 1 / position 2,6,1,Umar c/o Muzammil,2028-07-28
+EMB-02408,S02408,2026-07-28,Vitrification,Tank 1 / canister C / cane 1 / position 3,7,1,,
+EMB-02409,S02409,2026-07-28,Vitrification,Tank 1 / canister C / cane 1 / position 4,6,1,,
+EMB-02410,S02410,2026-07-28,Slow freezing,Tank 1 / canister C / cane 2 / position 1,6,2,,
+EMB-02411,S02411,2026-07-28,Slow freezing,Tank 1 / canister C / cane 2 / position 2,8,1,,
+EMB-02412,S02412,2026-07-28,Vitrification,Tank 1 / canister C / cane 2 / position 3,7,1,,
+EMB-02413,S02413,2026-07-28,Vitrification,Tank 1 / canister C / cane 5 / position 3,6,1,,
+EMB-02414,S02414,2026-07-28,Slow freezing,Tank 1 / canister C / cane 5 / position 4,8,2,,
+EMB-02415,S02415,2026-07-28,Vitrification,Tank 1 / canister D / cane 1 / position 1,8,1,Mr. Dawood,2028-07-28
+EMB-02416,S02416,2026-07-28,Vitrification,Tank 1 / canister D / cane 1 / position 2,8,1,Ali Randhawa,2028-07-28
+EMB-02417,S02417,2026-07-28,Slow freezing,Tank 1 / canister D / cane 1 / position 3,5,2,,
+EMB-02418,S02418,2026-07-28,Vitrification,Tank 1 / canister D / cane 1 / position 4,7,1,Waqas Palari (Palari Cattle),2028-07-28
+EMB-02419,S02419,2026-07-28,Vitrification,Tank 2 / canister A / cane 1 / position 3,6,1,,
+EMB-02420,S02420,2026-07-28,Vitrification,Tank 2 / canister A / cane 1 / position 4,7,1,Dayzee Fahad,2028-07-28
+EMB-02421,S02421,2026-07-28,Slow freezing,Tank 2 / canister A / cane 2 / position 1,8,1,,
+EMB-02422,S02422,2026-07-28,Vitrification,Tank 2 / canister A / cane 2 / position 2,6,2,,
+EMB-02423,S02423,2026-07-28,Slow freezing,Tank 2 / canister A / cane 2 / position 3,7,2,Eastern Dairies,2028-07-28
+EMB-02424,S02424,2026-07-28,Vitrification,Tank 2 / canister A / cane 2 / position 4,6,2,Braford (as recorded),2028-07-28
+EMB-02425,S02425,2026-07-28,Vitrification,Tank 2 / canister A / cane 3 / position 1,5,1,,
+EMB-02454,S02454,2026-08-04,Slow freezing,Tank 1 / canister A / cane 1 / position 2,7,1,Zayyan Cattle,2028-08-04
+EMB-02455,S02455,2026-08-04,Vitrification,Tank 1 / canister A / cane 1 / position 3,5,2,,
+EMB-02456,S02456,2026-08-04,Vitrification,Tank 1 / canister A / cane 1 / position 4,6,2,Sultan Dairy Farm,2028-08-04
+EMB-02457,S02457,2026-08-04,Slow freezing,Tank 1 / canister A / cane 2 / position 1,6,1,Braford (as recorded),2028-08-04
+EMB-02458,S02458,2026-08-04,Slow freezing,Tank 1 / canister A / cane 2 / position 2,7,1,,
+EMB-02459,S02459,2026-08-04,Slow freezing,Tank 1 / canister A / cane 2 / position 3,6,2,,
+EMB-02460,S02460,2026-08-04,Vitrification,Tank 1 / canister A / cane 2 / position 4,7,1,,
+EMB-02486,S02486,2026-08-11,Vitrification,Tank 1 / canister A / cane 3 / position 1,6,2,,
+EMB-02487,S02487,2026-08-11,Vitrification,Tank 1 / canister A / cane 3 / position 2,5,1,,
+EMB-02488,S02488,2026-08-11,Slow freezing,Tank 1 / canister A / cane 3 / position 3,6,2,,
+EMB-02489,S02489,2026-08-11,Slow freezing,Tank 1 / canister A / cane 3 / position 4,5,1,Eastern Dairies,2028-08-11
+EMB-02491,S02491,2026-08-11,Slow freezing,Tank 1 / canister A / cane 4 / position 1,6,1,,
+EMB-02493,S02493,2026-08-11,Vitrification,Tank 1 / canister A / cane 4 / position 2,7,1,,
+EMB-02494,S02494,2026-08-11,Vitrification,Tank 1 / canister A / cane 4 / position 3,7,1,Umar c/o Muzammil,2028-08-11
+EMB-02495,S02495,2026-08-11,Slow freezing,Tank 1 / canister A / cane 4 / position 4,6,1,,
+EMB-02496,S02496,2026-08-11,Slow freezing,Tank 1 / canister A / cane 5 / position 1,5,1,Sardar Fahad,2028-08-11
+EMB-02497,S02497,2026-08-11,Vitrification,Tank 1 / canister C / cane 2 / position 4,7,1,,
+EMB-02498,S02498,2026-08-11,Vitrification,Tank 1 / canister C / cane 3 / position 1,7,1,,
+EMB-02499,S02499,2026-08-11,Vitrification,Tank 1 / canister C / cane 3 / position 2,7,1,,
+EMB-02500,S02500,2026-08-11,Vitrification,Tank 1 / canister C / cane 3 / position 3,8,1,,
+EMB-02501,S02501,2026-08-11,Vitrification,Tank 1 / canister C / cane 3 / position 4,6,1,,
+EMB-02502,S02502,2026-08-11,Slow freezing,Tank 1 / canister C / cane 4 / position 1,7,1,,
+EMB-02503,S02503,2026-08-11,Vitrification,Tank 1 / canister C / cane 4 / position 2,7,1,,
+EMB-02504,S02504,2026-08-11,Vitrification,Tank 1 / canister D / cane 2 / position 1,6,1,,
+EMB-02506,S02506,2026-08-11,Slow freezing,Tank 1 / canister D / cane 2 / position 2,6,1,,
+EMB-02507,S02507,2026-08-11,Vitrification,Tank 1 / canister D / cane 2 / position 3,5,2,,
+EMB-02509,S02509,2026-08-11,Vitrification,Tank 1 / canister D / cane 2 / position 4,7,1,,
+EMB-02510,S02510,2026-08-11,Slow freezing,Tank 1 / canister D / cane 3 / position 1,6,2,Al Noor Cattle,2028-08-11
+EMB-02511,S02511,2026-08-11,Vitrification,Tank 1 / canister D / cane 3 / position 2,6,1,,
+EMB-02512,S02512,2026-08-11,Vitrification,Tank 1 / canister D / cane 3 / position 3,6,1,,
+EMB-02513,S02513,2026-08-11,Slow freezing,Tank 1 / canister D / cane 3 / position 4,7,2,Rehman Agro,2028-08-11
+EMB-02538,S02538,2026-08-18,Slow freezing,Tank 1 / canister A / cane 5 / position 2,7,1,Zayyan Cattle,2028-08-18
+EMB-02539,S02539,2026-08-18,Vitrification,Tank 1 / canister A / cane 5 / position 3,7,1,,
+EMB-02540,S02540,2026-08-18,Vitrification,Tank 1 / canister A / cane 5 / position 4,7,1,Zayyan Cattle,2028-08-18
+EMB-02541,S02541,2026-08-18,Vitrification,Tank 1 / canister B / cane 1 / position 1,7,1,,
+EMB-02542,S02542,2026-08-18,Slow freezing,Tank 1 / canister B / cane 1 / position 2,6,1,,
+EMB-02543,S02543,2026-08-18,Slow freezing,Tank 1 / canister B / cane 1 / position 3,6,1,Eastern Dairies,2028-08-18
+EMB-02544,S02544,2026-08-18,Slow freezing,Tank 1 / canister B / cane 1 / position 4,7,2,AQ Cattle,2028-08-18
+EMB-02545,S02545,2026-08-18,Slow freezing,Tank 1 / canister B / cane 2 / position 1,6,1,,
+EMB-02546,S02546,2026-08-18,Vitrification,Tank 1 / canister B / cane 2 / position 2,7,1,Umar c/o Muzammil,2028-08-18
+EMB-02547,S02547,2026-08-18,Vitrification,Tank 1 / canister B / cane 2 / position 3,5,1,,
+EMB-02548,S02548,2026-08-18,Slow freezing,Tank 1 / canister C / cane 4 / position 3,6,1,Dayzee Fahad,2028-08-18
+EMB-02549,S02549,2026-08-18,Slow freezing,Tank 1 / canister D / cane 4 / position 1,7,2,,
+EMB-02550,S02550,2026-08-18,Slow freezing,Tank 1 / canister D / cane 4 / position 2,6,1,Umar c/o Muzammil,2028-08-18
+EMB-02551,S02551,2026-08-18,Vitrification,Tank 1 / canister D / cane 4 / position 3,8,1,,
+EMB-02552,S02552,2026-08-18,Slow freezing,Tank 1 / canister D / cane 4 / position 4,6,2,,
+EMB-02553,S02553,2026-08-18,Slow freezing,Tank 1 / canister D / cane 5 / position 1,7,1,,
+EMB-02555,S02555,2026-08-18,Slow freezing,Tank 1 / canister E / cane 1 / position 3,7,1,Zayyan Cattle,2028-08-18
+EMB-02557,S02557,2026-08-18,Vitrification,Tank 1 / canister E / cane 1 / position 4,7,2,,
+EMB-02558,S02558,2026-08-18,Vitrification,Tank 1 / canister E / cane 2 / position 1,7,2,,
+EMB-02559,S02559,2026-08-18,Slow freezing,Tank 1 / canister E / cane 2 / position 2,6,1,,
+EMB-02560,S02560,2026-08-18,Vitrification,Tank 1 / canister E / cane 2 / position 3,7,1,,
+EMB-02561,S02561,2026-08-18,Slow freezing,Tank 1 / canister E / cane 2 / position 4,6,1,Braford (as recorded),2028-08-18
+EMB-02562,S02562,2026-08-18,Vitrification,Tank 1 / canister E / cane 3 / position 1,7,1,,
+EMB-02563,S02563,2026-08-18,Vitrification,Tank 2 / canister A / cane 3 / position 2,6,1,,
+EMB-02564,S02564,2026-08-18,Vitrification,Tank 2 / canister A / cane 3 / position 3,7,2,,
+EMB-02565,S02565,2026-08-18,Slow freezing,Tank 2 / canister A / cane 3 / position 4,7,1,,
+EMB-02566,S02566,2026-08-18,Slow freezing,Tank 2 / canister A / cane 4 / position 1,6,1,,
+EMB-02567,S02567,2026-08-18,Vitrification,Tank 2 / canister A / cane 4 / position 2,5,2,,
+EMB-02568,S02568,2026-08-18,Vitrification,Tank 2 / canister A / cane 4 / position 3,8,1,,
+EMB-02569,S02569,2026-08-18,Vitrification,Tank 2 / canister A / cane 4 / position 4,6,1,,
+EMB-02571,S02571,2026-08-18,Vitrification,Tank 2 / canister A / cane 5 / position 3,6,1,,
+EMB-02572,S02572,2026-08-18,Vitrification,Tank 2 / canister A / cane 5 / position 4,7,1,Braford (as recorded),2028-08-18
+EMB-02581,S02581,2026-08-25,Slow freezing,Tank 1 / canister B / cane 2 / position 4,8,1,Dammam Cattle,2028-08-25
+EMB-02582,S02582,2026-08-25,Slow freezing,Tank 1 / canister B / cane 3 / position 1,7,2,,
+EMB-02583,S02583,2026-08-25,Vitrification,Tank 1 / canister B / cane 3 / position 2,7,1,,
+EMB-02587,S02587,2026-08-25,Vitrification,Tank 1 / canister D / cane 5 / position 2,7,1,Umar c/o Muzammil,2028-08-25
+EMB-02588,S02588,2026-08-25,Slow freezing,Tank 1 / canister D / cane 5 / position 3,5,1,,
+EMB-02589,S02589,2026-08-25,Slow freezing,Tank 1 / canister D / cane 5 / position 4,7,2,,
+EMB-02590,S02590,2026-08-25,Vitrification,Tank 1 / canister E / cane 1 / position 1,8,1,,
+EMB-02591,S02591,2026-08-25,Vitrification,Tank 1 / canister E / cane 1 / position 2,7,1,,
+EMB-02592,S02592,2026-08-25,Slow freezing,Tank 1 / canister E / cane 3 / position 2,6,2,,
+EMB-02593,S02593,2026-08-25,Vitrification,Tank 1 / canister E / cane 3 / position 3,6,1,Sheikh Wali (Modern Cattle),2028-08-25
+EMB-02594,S02594,2026-08-25,Vitrification,Tank 1 / canister E / cane 3 / position 4,7,1,,
+EMB-02596,S02596,2026-08-25,Vitrification,Tank 1 / canister E / cane 4 / position 1,7,1,,
+EMB-02598,S02598,2026-08-25,Vitrification,Tank 2 / canister B / cane 1 / position 1,7,1,,
+EMB-02599,S02599,2026-08-25,Vitrification,Tank 2 / canister B / cane 1 / position 2,6,1,,
+EMB-02600,S02600,2026-08-25,Vitrification,Tank 2 / canister B / cane 1 / position 3,7,1,,
+EMB-02601,S02601,2026-08-25,Slow freezing,Tank 2 / canister B / cane 1 / position 4,6,1,,
+EMB-02602,S02602,2026-08-25,Slow freezing,Tank 2 / canister B / cane 2 / position 1,8,1,,
+EMB-02603,S02603,2026-08-25,Vitrification,Tank 2 / canister B / cane 2 / position 2,7,1,DayZee Farms,2028-08-25
+EMB-02604,S02604,2026-08-25,Vitrification,Tank 2 / canister B / cane 2 / position 3,7,1,Umar c/o Muzammil,2028-08-25
+EMB-02605,S02605,2026-08-25,Vitrification,Tank 2 / canister B / cane 2 / position 4,8,1,,
+EMB-02606,S02606,2026-08-25,Vitrification,Tank 2 / canister B / cane 3 / position 1,6,1,,
+EMB-02607,S02607,2026-08-25,Slow freezing,Tank 2 / canister B / cane 3 / position 2,8,1,,
+EMB-02608,S02608,2026-08-25,Slow freezing,Tank 2 / canister B / cane 3 / position 3,6,1,,
+EMB-02609,S02609,2026-08-25,Slow freezing,Tank 2 / canister B / cane 3 / position 4,7,1,Al Noor Cattle,2028-08-25
+EMB-02610,S02610,2026-08-25,Vitrification,Tank 2 / canister B / cane 4 / position 1,6,1,,
+EMB-02612,S02612,2026-08-25,Vitrification,Tank 2 / canister B / cane 4 / position 2,6,1,Zayyan Cattle,2028-08-25
+EMB-02613,S02613,2026-08-25,Slow freezing,Tank 2 / canister B / cane 4 / position 3,6,1,,
+EMB-02615,S02615,2026-08-25,Vitrification,Tank 2 / canister B / cane 4 / position 4,7,1,,
+EMB-02616,S02616,2026-08-25,Vitrification,Tank 2 / canister B / cane 5 / position 1,7,1,,
+EMB-02617,S02617,2026-08-25,Vitrification,Tank 2 / canister B / cane 5 / position 2,8,1,,
+EMB-02618,S02618,2026-08-25,Vitrification,Tank 2 / canister B / cane 5 / position 3,7,1,,
+EMB-02619,S02619,2026-08-25,Slow freezing,Tank 2 / canister B / cane 5 / position 4,7,2,Zayyan Cattle,2028-08-25
+EMB-02621,S02621,2026-08-25,Slow freezing,Tank 2 / canister C / cane 1 / position 1,6,1,,
+EMB-02622,S02622,2026-08-25,Slow freezing,Tank 2 / canister C / cane 1 / position 2,7,1,Al Noor Cattle,2028-08-25

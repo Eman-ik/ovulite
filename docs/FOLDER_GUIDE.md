@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. A short guide to every folder of the project, for someone opening it for the first time. |
-| **Version** | 1.1, 3 December 2026 (the handover: the branch to use, Matching, the screen guide and brief, the evidence, what stays off GitHub). 1.0, 25 November 2026 |
+| **Version** | 1.2, 3 December 2026 (`sample_csv/` on GitHub; the demonstration's model of DEC-162). 1.1, 3 December 2026 (the handover: the branch to use, Matching, the screen guide and brief, the evidence, what stays off GitHub). 1.0, 25 November 2026 |
 | **Owner** | Inshal Zafar |
 
 Ovulite is a web application for a cattle IVF and embryo-transfer programme: a React screen, a FastAPI server, a
@@ -28,6 +28,7 @@ On 3 December 2026 the repository was **public**: anyone can read it. Only its o
 | `ml/` | The pregnancy model, the embryo grader, quality control and the analytics calculations |
 | `docs/` | Every document: requirements, design, decisions, tests, running, deployment and the evidence of each test run |
 | `OVULITE_DATASETS/` | The programme's records as CSV files, built from its workbook, with their dictionary and checks |
+| `sample_csv/` | The demonstration's records as 27 CSV files, to read: 2,263 transfers (the programme's 931 and 1,332 samples, ET 2001 and above), as they stood on 25 November (the demonstration has more samples since). Nothing loads them: every screen reads the database |
 | `scripts/` | Starting, backing up and restoring the demonstration, its rehearsal and its labelled model (`train_demo_model.py`), starting a test copy, measuring speed |
 | `outputs/` | The reports of two experiments: the pregnancy models and the literature assistant |
 | `deploy/` | The web server's settings for a real installation (Caddy, with the security headers the browser checks use) |
@@ -107,7 +108,7 @@ and how it is tested: [SCREEN_GUIDE.md](SCREEN_GUIDE.md).
 | `.devdb/`, `backups/`, `uploads/` | The development database, the demonstration's backups and uploaded pictures |
 | `.env.demo`, `.devdb/*.pw`, `dev-env.ps1` | Passwords, and the script that reads them into a PowerShell window |
 | `ml/artifacts/` | The trained models: the pregnancy model in use and the embryo grader. A new copy of the project has none, so they are copied by hand; the grader cannot be trained again ([RUNNING.md](RUNNING.md) §9), and no model is retrained without the owner |
-| `sample_csv/` and its zip | The demonstration's records as 27 CSV files (2,263 transfers: the programme's 931 and 1,332 samples). They hold client and staff names, so they stay off a public repository and are sent by hand |
+| `sample_csv_*.zip` | A zip of `sample_csv/`, for sending by hand |
 | `frontend/node_modules/`, `backend/venv/` | Installed packages; they are installed again from the lists in the project |
 | `docs/Blastocystimages/` | The published embryo pictures, unpacked from the archive in `docs/dataset/` |
 
@@ -119,5 +120,5 @@ its clean backup of 2 December, 150 of the samples graded 3), and 25 sample eval
 there is not the programme's result.
 
 The pregnancy model in use was not trained on the sample records (DEC-148 says what was measured with them). The
-demonstration alone estimates and ranks with a model trained on sample and real records together (DEC-157): every
-estimate it gives says so and is experimental, it is never the model in use, and it is kept outside `ml/artifacts/`.
+demonstration alone estimates and ranks with a model trained on sample and real records together (DEC-157; since 3 December
+on every row, DEC-162): every estimate it gives says so and is experimental, it is never the model in use, and it is kept outside `ml/artifacts/`.

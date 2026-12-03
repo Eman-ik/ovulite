@@ -1,0 +1,17 @@
+﻿protocol,protocol_type,day,step_name,drug_name,dosage,route,is_transfer_day
+CIDR+E2+ECG+PGF (Chinese)+GnRH,Synchronization,,,,,,
+CIDR+E2+PGF+ECG,Synchronization,0,Estradiol,Estradiol benzoate,2 mg,IM,No
+CIDR+E2+PGF+ECG,Synchronization,0,CIDR in,CIDR 1.38 g,1 device,IM,No
+CIDR+E2+PGF+ECG,Synchronization,8,eCG,eCG,400 IU,IM,No
+CIDR+E2+PGF+ECG,Synchronization,8,"CIDR out, PGF",PGF2a,500 ug,IM,No
+CIDR+E2+PGF+ECG,Synchronization,17,Transfer,,,,Yes
+CIDR+E2+PGF+ECG+ES,Synchronization,0,CIDR in,CIDR 1.38 g,1 device,IM,No
+CIDR+E2+PGF+ECG+ES,Synchronization,8,"CIDR out, PGF, eCG",PGF2a + eCG,500 ug + 400 IU,IM,No
+CIDR+E2+PGF+ECG+ES,Synchronization,9,Estradiol,Estradiol cypionate,0.5 mg,IM,No
+CIDR+E2+PGF+ECG+ES,Synchronization,17,Transfer,,,,Yes
+CIDR+GnRH+PGF+GnRH,Synchronization,0,"GnRH, CIDR in",GnRH,100 ug,IM,No
+CIDR+GnRH+PGF+GnRH,Synchronization,7,"CIDR out, PGF",PGF2a,500 ug,IM,No
+CIDR+GnRH+PGF+GnRH,Synchronization,9,GnRH,GnRH,100 ug,IM,No
+CIDR+GnRH+PGF+GnRH,Synchronization,16,Transfer,,,,Yes
+Natural,Synchronization,,,,,,
+Natural heat,Synchronization,,,,,,

@@ -1,0 +1,1692 @@
+﻿embryo,observation_date,day_number,stage,grade,quality,expansion_diameter_um,is_arrested,embryologist
+EMB-00932,2026-01-06,7,7,1,Excellent or good,170.00,No,Masroor
+EMB-00933,2026-01-06,7,5,1,Excellent or good,165.00,No,Masroor
+EMB-00934,2026-01-06,7,7,1,Excellent or good,167.00,No,Masroor
+EMB-00935,2026-01-06,7,5,3,Poor,162.00,No,Masroor
+EMB-00936,2026-01-06,7,5,4,Dead or degenerate,190.00,Yes,Yaseen
+EMB-00937,2026-01-06,7,7,1,Excellent or good,176.00,No,Yaseen
+EMB-00938,2026-01-06,7,7,2,Fair,202.00,No,Yaseen
+EMB-00939,2026-01-06,7,7,1,Excellent or good,185.00,No,Yaseen
+EMB-00940,2026-01-06,7,7,1,Excellent or good,159.00,No,Ahmad
+EMB-00941,2026-01-06,7,6,1,Excellent or good,198.00,No,Ahmad
+EMB-00942,2026-01-06,7,7,1,Excellent or good,172.00,No,Ahmad
+EMB-00943,2026-01-06,7,7,2,Fair,201.00,No,Ahmad
+EMB-00944,2026-01-06,7,6,1,Excellent or good,183.00,No,Ahmad
+EMB-00945,2026-01-06,7,6,1,Excellent or good,173.00,No,Ahmad
+EMB-00946,2026-01-06,7,6,1,Excellent or good,196.00,No,Ahmad
+EMB-00947,2026-01-06,7,7,1,Excellent or good,196.00,No,Ahmad
+EMB-00948,2026-01-06,7,6,1,Excellent or good,155.00,No,Ahmad
+EMB-00949,2026-01-06,7,6,1,Excellent or good,158.00,No,Ahmad
+EMB-00950,2026-01-06,7,7,1,Excellent or good,151.00,No,Ahmad
+EMB-00951,2026-01-06,7,5,1,Excellent or good,175.00,No,Ahmad
+EMB-00952,2026-01-06,7,6,1,Excellent or good,156.00,No,Yaseen
+EMB-00953,2026-01-06,7,5,3,Poor,195.00,No,Yaseen
+EMB-00954,2026-01-06,7,7,1,Excellent or good,183.00,No,Yaseen
+EMB-00955,2026-01-06,7,6,2,Fair,192.00,No,Yaseen
+EMB-00956,2026-01-06,7,5,1,Excellent or good,143.00,No,Masroor
+EMB-00957,2026-01-06,7,5,1,Excellent or good,177.00,No,Masroor
+EMB-00958,2026-01-06,7,7,1,Excellent or good,166.00,No,Masroor
+EMB-00959,2026-01-06,7,7,1,Excellent or good,197.00,No,Masroor
+EMB-00960,2026-01-06,7,7,4,Dead or degenerate,144.00,Yes,Masroor
+EMB-00961,2026-01-06,7,5,1,Excellent or good,145.00,No,Masroor
+EMB-00962,2026-01-06,7,6,2,Fair,197.00,No,Ahmad
+EMB-00963,2026-01-06,7,6,1,Excellent or good,158.00,No,Ahmad
+EMB-00964,2026-01-06,7,5,1,Excellent or good,183.00,No,Masroor
+EMB-00965,2026-01-06,7,6,3,Poor,158.00,No,Masroor
+EMB-00966,2026-01-06,7,7,1,Excellent or good,178.00,No,Masroor
+EMB-00967,2026-01-06,7,6,1,Excellent or good,155.00,No,Ahmad
+EMB-00968,2026-01-06,7,7,1,Excellent or good,196.00,No,Ahmad
+EMB-00969,2026-01-06,7,7,1,Excellent or good,175.00,No,Yaseen
+EMB-00970,2026-01-06,7,6,1,Excellent or good,194.00,No,Yaseen
+EMB-00971,2026-01-06,7,6,1,Excellent or good,199.00,No,Yaseen
+EMB-00972,2026-01-06,7,7,3,Poor,176.00,No,Yaseen
+EMB-00973,2026-01-06,7,7,3,Poor,202.00,No,Yaseen
+EMB-00974,2026-01-13,7,8,1,Excellent or good,162.00,No,Ahmad
+EMB-00975,2026-01-13,7,6,1,Excellent or good,162.00,No,Ahmad
+EMB-00976,2026-01-13,7,6,1,Excellent or good,172.00,No,Ahmad
+EMB-00977,2026-01-13,7,7,3,Poor,179.00,No,Ahmad
+EMB-00978,2026-01-13,7,6,4,Dead or degenerate,176.00,Yes,Ahmad
+EMB-00979,2026-01-13,7,7,2,Fair,160.00,No,Ahmad
+EMB-00980,2026-01-13,7,7,1,Excellent or good,200.00,No,Ahmad
+EMB-00981,2026-01-13,7,6,1,Excellent or good,167.00,No,Ahmad
+EMB-00982,2026-01-13,7,7,1,Excellent or good,171.00,No,Masroor
+EMB-00983,2026-01-13,7,8,1,Excellent or good,168.00,No,Masroor
+EMB-00984,2026-01-13,7,6,1,Excellent or good,197.00,No,Masroor
+EMB-00985,2026-01-13,7,5,2,Fair,178.00,No,Masroor
+EMB-00986,2026-01-13,7,7,1,Excellent or good,187.00,No,Ahmad
+EMB-00987,2026-01-13,7,7,1,Excellent or good,156.00,No,Ahmad
+EMB-00988,2026-01-13,7,5,1,Excellent or good,167.00,No,Ahmad
+EMB-00989,2026-01-13,7,7,1,Excellent or good,174.00,No,Ahmad
+EMB-00990,2026-01-13,7,8,2,Fair,200.00,No,Ahmad
+EMB-00991,2026-01-13,7,6,1,Excellent or good,163.00,No,Yaseen
+EMB-00992,2026-01-13,7,7,1,Excellent or good,175.00,No,Yaseen
+EMB-00993,2026-01-13,7,6,1,Excellent or good,188.00,No,Yaseen
+EMB-00994,2026-01-13,7,6,1,Excellent or good,172.00,No,Yaseen
+EMB-00995,2026-01-13,7,8,1,Excellent or good,184.00,No,Yaseen
+EMB-00996,2026-01-13,7,6,3,Poor,150.00,No,Yaseen
+EMB-00997,2026-01-13,7,7,2,Fair,143.00,No,Masroor
+EMB-00998,2026-01-13,7,6,1,Excellent or good,170.00,No,Masroor
+EMB-00999,2026-01-13,7,8,2,Fair,199.00,No,Masroor
+EMB-01000,2026-01-13,7,7,1,Excellent or good,171.00,No,Masroor
+EMB-01001,2026-01-13,7,8,1,Excellent or good,170.00,No,Masroor
+EMB-01002,2026-01-13,7,6,1,Excellent or good,202.00,No,Masroor
+EMB-01003,2026-01-13,7,6,1,Excellent or good,196.00,No,Masroor
+EMB-01004,2026-01-13,7,6,1,Excellent or good,200.00,No,Masroor
+EMB-01005,2026-01-13,7,8,2,Fair,180.00,No,Masroor
+EMB-01006,2026-01-13,7,7,3,Poor,167.00,No,Masroor
+EMB-01007,2026-01-13,7,7,1,Excellent or good,197.00,No,Masroor
+EMB-01008,2026-01-13,7,6,1,Excellent or good,193.00,No,Masroor
+EMB-01009,2026-01-13,7,5,1,Excellent or good,149.00,No,Masroor
+EMB-01010,2026-01-13,7,5,1,Excellent or good,164.00,No,Masroor
+EMB-01011,2026-01-13,7,6,1,Excellent or good,156.00,No,Masroor
+EMB-01012,2026-01-13,7,7,2,Fair,187.00,No,Masroor
+EMB-01013,2026-01-13,7,5,1,Excellent or good,187.00,No,Masroor
+EMB-01014,2026-01-13,7,6,1,Excellent or good,142.00,No,Ahmad
+EMB-01015,2026-01-13,7,7,4,Dead or degenerate,196.00,Yes,Ahmad
+EMB-01016,2026-01-13,7,6,4,Dead or degenerate,178.00,Yes,Ahmad
+EMB-01017,2026-01-13,7,7,3,Poor,148.00,No,Ahmad
+EMB-01018,2026-01-13,7,7,2,Fair,170.00,No,Ahmad
+EMB-01019,2026-01-13,7,8,1,Excellent or good,142.00,No,Ahmad
+EMB-01020,2026-01-13,7,5,1,Excellent or good,184.00,No,Ahmad
+EMB-01021,2026-01-13,7,8,1,Excellent or good,204.00,No,Ahmad
+EMB-01022,2026-01-13,7,5,1,Excellent or good,148.00,No,Ahmad
+EMB-01023,2026-01-13,7,6,1,Excellent or good,180.00,No,Ahmad
+EMB-01024,2026-01-13,7,7,2,Fair,159.00,No,Ahmad
+EMB-01025,2026-01-13,7,8,1,Excellent or good,205.00,No,Ahmad
+EMB-01026,2026-01-13,7,7,1,Excellent or good,169.00,No,Ahmad
+EMB-01027,2026-01-13,7,7,1,Excellent or good,148.00,No,Yaseen
+EMB-01028,2026-01-13,7,7,1,Excellent or good,181.00,No,Yaseen
+EMB-01029,2026-01-13,7,7,2,Fair,189.00,No,Yaseen
+EMB-01030,2026-01-13,7,6,1,Excellent or good,191.00,No,Yaseen
+EMB-01031,2026-01-13,7,5,1,Excellent or good,149.00,No,Yaseen
+EMB-01032,2026-01-13,7,6,1,Excellent or good,194.00,No,Yaseen
+EMB-01033,2026-01-13,7,8,1,Excellent or good,184.00,No,Yaseen
+EMB-01034,2026-01-20,7,8,1,Excellent or good,144.00,No,Yaseen
+EMB-01035,2026-01-20,7,5,1,Excellent or good,200.00,No,Yaseen
+EMB-01036,2026-01-20,7,7,1,Excellent or good,181.00,No,Yaseen
+EMB-01037,2026-01-20,7,7,1,Excellent or good,166.00,No,Yaseen
+EMB-01038,2026-01-20,7,5,1,Excellent or good,177.00,No,Yaseen
+EMB-01039,2026-01-20,7,7,2,Fair,164.00,No,Yaseen
+EMB-01040,2026-01-20,7,6,1,Excellent or good,186.00,No,Yaseen
+EMB-01041,2026-01-20,7,7,1,Excellent or good,162.00,No,Ahmad
+EMB-01042,2026-01-20,7,5,3,Poor,144.00,No,Ahmad
+EMB-01043,2026-01-20,7,6,1,Excellent or good,177.00,No,Ahmad
+EMB-01044,2026-01-20,7,7,1,Excellent or good,171.00,No,Ahmad
+EMB-01045,2026-01-20,7,6,1,Excellent or good,167.00,No,Yaseen
+EMB-01046,2026-01-20,7,7,1,Excellent or good,185.00,No,Yaseen
+EMB-01047,2026-01-20,7,6,1,Excellent or good,172.00,No,Yaseen
+EMB-01048,2026-01-20,7,7,1,Excellent or good,189.00,No,Yaseen
+EMB-01049,2026-01-20,7,5,1,Excellent or good,141.00,No,Yaseen
+EMB-01050,2026-01-20,7,6,1,Excellent or good,158.00,No,Yaseen
+EMB-01051,2026-01-20,7,7,1,Excellent or good,203.00,No,Yaseen
+EMB-01052,2026-01-20,7,8,1,Excellent or good,148.00,No,Ahmad
+EMB-01053,2026-01-20,7,6,1,Excellent or good,172.00,No,Ahmad
+EMB-01054,2026-01-20,7,6,1,Excellent or good,157.00,No,Ahmad
+EMB-01055,2026-01-20,7,6,1,Excellent or good,179.00,No,Ahmad
+EMB-01056,2026-01-20,7,7,1,Excellent or good,150.00,No,Ahmad
+EMB-01057,2026-01-20,7,7,1,Excellent or good,183.00,No,Ahmad
+EMB-01058,2026-01-20,7,6,2,Fair,192.00,No,Ahmad
+EMB-01059,2026-01-20,7,6,2,Fair,175.00,No,Ahmad
+EMB-01060,2026-01-20,7,6,2,Fair,185.00,No,Ahmad
+EMB-01061,2026-01-20,7,5,1,Excellent or good,174.00,No,Ahmad
+EMB-01062,2026-01-20,7,7,2,Fair,197.00,No,Ahmad
+EMB-01063,2026-01-20,7,6,4,Dead or degenerate,201.00,Yes,Yaseen
+EMB-01064,2026-01-20,7,6,1,Excellent or good,154.00,No,Yaseen
+EMB-01065,2026-01-20,7,5,1,Excellent or good,153.00,No,Yaseen
+EMB-01066,2026-01-20,7,6,1,Excellent or good,162.00,No,Yaseen
+EMB-01067,2026-01-20,7,5,1,Excellent or good,183.00,No,Yaseen
+EMB-01068,2026-01-20,7,7,1,Excellent or good,150.00,No,Yaseen
+EMB-01069,2026-01-20,7,6,1,Excellent or good,185.00,No,Masroor
+EMB-01070,2026-01-20,7,6,1,Excellent or good,181.00,No,Masroor
+EMB-01071,2026-01-20,7,7,1,Excellent or good,182.00,No,Masroor
+EMB-01072,2026-01-20,7,5,1,Excellent or good,166.00,No,Masroor
+EMB-01073,2026-01-20,7,6,1,Excellent or good,150.00,No,Masroor
+EMB-01074,2026-01-20,7,6,1,Excellent or good,171.00,No,Masroor
+EMB-01075,2026-01-20,7,5,1,Excellent or good,202.00,No,Masroor
+EMB-01076,2026-01-20,7,5,1,Excellent or good,168.00,No,Masroor
+EMB-01077,2026-01-20,7,5,1,Excellent or good,155.00,No,Masroor
+EMB-01078,2026-01-27,7,6,2,Fair,162.00,No,Ahmad
+EMB-01079,2026-01-27,7,6,1,Excellent or good,202.00,No,Ahmad
+EMB-01080,2026-01-27,7,6,1,Excellent or good,152.00,No,Ahmad
+EMB-01081,2026-01-27,7,7,1,Excellent or good,151.00,No,Ahmad
+EMB-01082,2026-01-27,7,6,1,Excellent or good,191.00,No,Ahmad
+EMB-01083,2026-01-27,7,7,1,Excellent or good,179.00,No,Ahmad
+EMB-01084,2026-01-27,7,6,3,Poor,188.00,No,Ahmad
+EMB-01085,2026-01-27,7,7,3,Poor,195.00,No,Ahmad
+EMB-01086,2026-01-27,7,6,3,Poor,158.00,No,Ahmad
+EMB-01087,2026-01-27,7,6,2,Fair,142.00,No,Ahmad
+EMB-01088,2026-01-27,7,6,2,Fair,199.00,No,Ahmad
+EMB-01089,2026-01-27,7,6,1,Excellent or good,170.00,No,Yaseen
+EMB-01090,2026-01-27,7,6,2,Fair,152.00,No,Yaseen
+EMB-01091,2026-01-27,7,6,1,Excellent or good,167.00,No,Yaseen
+EMB-01092,2026-01-27,7,8,1,Excellent or good,186.00,No,Yaseen
+EMB-01093,2026-01-27,7,6,2,Fair,183.00,No,Yaseen
+EMB-01094,2026-01-27,7,6,1,Excellent or good,141.00,No,Yaseen
+EMB-01095,2026-01-27,7,6,2,Fair,141.00,No,Yaseen
+EMB-01096,2026-01-27,7,7,1,Excellent or good,195.00,No,Yaseen
+EMB-01097,2026-01-27,7,5,1,Excellent or good,149.00,No,Yaseen
+EMB-01098,2026-01-27,7,8,2,Fair,159.00,No,Yaseen
+EMB-01099,2026-01-27,7,5,2,Fair,202.00,No,Yaseen
+EMB-01100,2026-01-27,7,6,1,Excellent or good,155.00,No,Yaseen
+EMB-01101,2026-01-27,7,7,1,Excellent or good,187.00,No,Yaseen
+EMB-01102,2026-01-27,7,8,4,Dead or degenerate,193.00,Yes,Yaseen
+EMB-01103,2026-01-27,7,6,3,Poor,189.00,No,Masroor
+EMB-01104,2026-01-27,7,5,4,Dead or degenerate,165.00,Yes,Masroor
+EMB-01105,2026-01-27,7,7,3,Poor,176.00,No,Masroor
+EMB-01106,2026-01-27,7,8,1,Excellent or good,199.00,No,Masroor
+EMB-01107,2026-01-27,7,6,2,Fair,203.00,No,Masroor
+EMB-01108,2026-01-27,7,6,1,Excellent or good,200.00,No,Masroor
+EMB-01109,2026-01-27,7,6,1,Excellent or good,196.00,No,Masroor
+EMB-01110,2026-01-27,7,6,1,Excellent or good,173.00,No,Masroor
+EMB-01111,2026-01-27,7,6,1,Excellent or good,196.00,No,Masroor
+EMB-01112,2026-01-27,7,7,1,Excellent or good,201.00,No,Masroor
+EMB-01113,2026-01-27,7,8,1,Excellent or good,197.00,No,Masroor
+EMB-01114,2026-01-27,7,5,1,Excellent or good,191.00,No,Masroor
+EMB-01115,2026-01-27,7,7,2,Fair,148.00,No,Masroor
+EMB-01116,2026-01-27,7,7,1,Excellent or good,153.00,No,Masroor
+EMB-01117,2026-01-27,7,7,1,Excellent or good,145.00,No,Masroor
+EMB-01118,2026-01-27,7,5,1,Excellent or good,180.00,No,Ahmad
+EMB-01119,2026-01-27,7,7,1,Excellent or good,189.00,No,Ahmad
+EMB-01120,2026-01-27,7,6,1,Excellent or good,178.00,No,Ahmad
+EMB-01121,2026-01-27,7,7,2,Fair,160.00,No,Ahmad
+EMB-01122,2026-01-27,7,6,1,Excellent or good,160.00,No,Ahmad
+EMB-01123,2026-01-27,7,5,1,Excellent or good,199.00,No,Ahmad
+EMB-01124,2026-01-27,7,7,1,Excellent or good,158.00,No,Ahmad
+EMB-01125,2026-01-27,7,7,1,Excellent or good,148.00,No,Ahmad
+EMB-01126,2026-01-27,7,5,1,Excellent or good,146.00,No,Ahmad
+EMB-01127,2026-01-27,7,8,2,Fair,165.00,No,Ahmad
+EMB-01128,2026-01-27,7,6,1,Excellent or good,190.00,No,Ahmad
+EMB-01129,2026-01-27,7,8,4,Dead or degenerate,181.00,Yes,Masroor
+EMB-01130,2026-01-27,7,7,1,Excellent or good,179.00,No,Masroor
+EMB-01131,2026-01-27,7,6,3,Poor,162.00,No,Masroor
+EMB-01132,2026-01-27,7,8,1,Excellent or good,176.00,No,Masroor
+EMB-01133,2026-02-03,7,7,1,Excellent or good,184.00,No,Masroor
+EMB-01134,2026-02-03,7,6,1,Excellent or good,183.00,No,Masroor
+EMB-01135,2026-02-03,7,6,1,Excellent or good,148.00,No,Masroor
+EMB-01136,2026-02-03,7,5,1,Excellent or good,185.00,No,Masroor
+EMB-01137,2026-02-03,7,5,1,Excellent or good,183.00,No,Ahmad
+EMB-01138,2026-02-03,7,5,1,Excellent or good,192.00,No,Ahmad
+EMB-01139,2026-02-03,7,6,1,Excellent or good,194.00,No,Ahmad
+EMB-01140,2026-02-03,7,8,1,Excellent or good,175.00,No,Ahmad
+EMB-01141,2026-02-03,7,6,4,Dead or degenerate,147.00,Yes,Ahmad
+EMB-01142,2026-02-03,7,7,3,Poor,157.00,No,Ahmad
+EMB-01143,2026-02-03,7,6,1,Excellent or good,194.00,No,Ahmad
+EMB-01144,2026-02-03,7,7,1,Excellent or good,151.00,No,Ahmad
+EMB-01145,2026-02-03,7,5,1,Excellent or good,203.00,No,Ahmad
+EMB-01146,2026-02-03,7,6,1,Excellent or good,197.00,No,Ahmad
+EMB-01147,2026-02-03,7,5,2,Fair,141.00,No,Ahmad
+EMB-01148,2026-02-03,7,6,1,Excellent or good,153.00,No,Masroor
+EMB-01149,2026-02-03,7,6,1,Excellent or good,181.00,No,Masroor
+EMB-01150,2026-02-03,7,7,1,Excellent or good,197.00,No,Masroor
+EMB-01151,2026-02-03,7,6,1,Excellent or good,191.00,No,Masroor
+EMB-01152,2026-02-03,7,7,3,Poor,168.00,No,Masroor
+EMB-01153,2026-02-03,7,6,1,Excellent or good,194.00,No,Masroor
+EMB-01154,2026-02-03,7,6,1,Excellent or good,204.00,No,Ahmad
+EMB-01155,2026-02-03,7,7,2,Fair,195.00,No,Ahmad
+EMB-01156,2026-02-03,7,6,1,Excellent or good,178.00,No,Ahmad
+EMB-01157,2026-02-03,7,7,1,Excellent or good,198.00,No,Ahmad
+EMB-01158,2026-02-03,7,7,1,Excellent or good,167.00,No,Yaseen
+EMB-01159,2026-02-03,7,6,1,Excellent or good,147.00,No,Yaseen
+EMB-01160,2026-02-03,7,8,2,Fair,173.00,No,Yaseen
+EMB-01161,2026-02-03,7,6,1,Excellent or good,160.00,No,Yaseen
+EMB-01162,2026-02-03,7,8,1,Excellent or good,147.00,No,Yaseen
+EMB-01163,2026-02-03,7,7,2,Fair,168.00,No,Masroor
+EMB-01164,2026-02-03,7,7,3,Poor,151.00,No,Masroor
+EMB-01165,2026-02-03,7,5,1,Excellent or good,148.00,No,Masroor
+EMB-01166,2026-02-03,7,6,1,Excellent or good,201.00,No,Masroor
+EMB-01167,2026-02-03,7,7,1,Excellent or good,197.00,No,Masroor
+EMB-01168,2026-02-03,7,6,1,Excellent or good,165.00,No,Masroor
+EMB-01169,2026-02-03,7,8,3,Poor,163.00,No,Masroor
+EMB-01170,2026-02-03,7,7,1,Excellent or good,150.00,No,Masroor
+EMB-01171,2026-02-03,7,6,1,Excellent or good,160.00,No,Masroor
+EMB-01172,2026-02-03,7,8,2,Fair,180.00,No,Yaseen
+EMB-01173,2026-02-03,7,7,1,Excellent or good,171.00,No,Masroor
+EMB-01174,2026-02-03,7,6,3,Poor,189.00,No,Masroor
+EMB-01175,2026-02-03,7,7,1,Excellent or good,141.00,No,Masroor
+EMB-01176,2026-02-03,7,6,3,Poor,185.00,No,Masroor
+EMB-01177,2026-02-03,7,7,2,Fair,188.00,No,Masroor
+EMB-01178,2026-02-03,7,5,1,Excellent or good,197.00,No,Masroor
+EMB-01179,2026-02-03,7,6,1,Excellent or good,171.00,No,Ahmad
+EMB-01180,2026-02-03,7,6,1,Excellent or good,160.00,No,Ahmad
+EMB-01181,2026-02-03,7,6,2,Fair,198.00,No,Ahmad
+EMB-01182,2026-02-10,7,7,3,Poor,163.00,No,Ahmad
+EMB-01183,2026-02-10,7,6,2,Fair,172.00,No,Ahmad
+EMB-01184,2026-02-10,7,7,1,Excellent or good,170.00,No,Ahmad
+EMB-01185,2026-02-10,7,6,1,Excellent or good,144.00,No,Ahmad
+EMB-01186,2026-02-10,7,8,2,Fair,186.00,No,Ahmad
+EMB-01187,2026-02-10,7,5,1,Excellent or good,192.00,No,Ahmad
+EMB-01188,2026-02-10,7,7,1,Excellent or good,175.00,No,Masroor
+EMB-01189,2026-02-10,7,6,1,Excellent or good,171.00,No,Masroor
+EMB-01190,2026-02-10,7,6,1,Excellent or good,142.00,No,Masroor
+EMB-01191,2026-02-10,7,7,3,Poor,150.00,No,Masroor
+EMB-01192,2026-02-10,7,6,1,Excellent or good,153.00,No,Masroor
+EMB-01193,2026-02-10,7,6,3,Poor,153.00,No,Masroor
+EMB-01194,2026-02-10,7,7,3,Poor,160.00,No,Ahmad
+EMB-01195,2026-02-10,7,6,1,Excellent or good,150.00,No,Ahmad
+EMB-01196,2026-02-10,7,6,4,Dead or degenerate,168.00,Yes,Ahmad
+EMB-01197,2026-02-10,7,6,1,Excellent or good,178.00,No,Ahmad
+EMB-01198,2026-02-10,7,7,3,Poor,197.00,No,Ahmad
+EMB-01199,2026-02-10,7,7,3,Poor,161.00,No,Ahmad
+EMB-01200,2026-02-10,7,5,1,Excellent or good,192.00,No,Ahmad
+EMB-01201,2026-02-10,7,7,2,Fair,194.00,No,Ahmad
+EMB-01202,2026-02-10,7,7,1,Excellent or good,160.00,No,Ahmad
+EMB-01203,2026-02-10,7,6,1,Excellent or good,143.00,No,Ahmad
+EMB-01204,2026-02-10,7,7,4,Dead or degenerate,196.00,Yes,Masroor
+EMB-01205,2026-02-10,7,5,1,Excellent or good,199.00,No,Masroor
+EMB-01206,2026-02-10,7,6,2,Fair,163.00,No,Masroor
+EMB-01207,2026-02-10,7,6,2,Fair,165.00,No,Masroor
+EMB-01208,2026-02-10,7,8,3,Poor,150.00,No,Masroor
+EMB-01209,2026-02-10,7,7,2,Fair,173.00,No,Masroor
+EMB-01210,2026-02-10,7,6,1,Excellent or good,141.00,No,Masroor
+EMB-01211,2026-02-10,7,5,1,Excellent or good,198.00,No,Masroor
+EMB-01212,2026-02-10,7,6,1,Excellent or good,198.00,No,Masroor
+EMB-01213,2026-02-10,7,6,1,Excellent or good,161.00,No,Ahmad
+EMB-01214,2026-02-10,7,7,1,Excellent or good,173.00,No,Ahmad
+EMB-01215,2026-02-10,7,7,1,Excellent or good,157.00,No,Ahmad
+EMB-01216,2026-02-10,7,7,1,Excellent or good,160.00,No,Ahmad
+EMB-01217,2026-02-10,7,7,1,Excellent or good,200.00,No,Ahmad
+EMB-01218,2026-02-10,7,6,1,Excellent or good,147.00,No,Ahmad
+EMB-01219,2026-02-10,7,5,1,Excellent or good,204.00,No,Ahmad
+EMB-01220,2026-02-10,7,6,1,Excellent or good,186.00,No,Ahmad
+EMB-01221,2026-02-10,7,6,1,Excellent or good,176.00,No,Ahmad
+EMB-01222,2026-02-10,7,6,1,Excellent or good,175.00,No,Ahmad
+EMB-01223,2026-02-10,7,8,2,Fair,193.00,No,Ahmad
+EMB-01224,2026-02-10,7,7,2,Fair,140.00,No,Ahmad
+EMB-01225,2026-02-10,7,6,3,Poor,185.00,No,Ahmad
+EMB-01226,2026-02-10,7,6,1,Excellent or good,144.00,No,Yaseen
+EMB-01227,2026-02-10,7,6,1,Excellent or good,147.00,No,Yaseen
+EMB-01228,2026-02-10,7,7,4,Dead or degenerate,180.00,Yes,Yaseen
+EMB-01229,2026-02-10,7,7,1,Excellent or good,165.00,No,Yaseen
+EMB-01230,2026-02-10,7,6,1,Excellent or good,165.00,No,Yaseen
+EMB-01231,2026-02-10,7,7,3,Poor,198.00,No,Yaseen
+EMB-01232,2026-02-10,7,6,1,Excellent or good,169.00,No,Yaseen
+EMB-01233,2026-02-10,7,5,1,Excellent or good,186.00,No,Yaseen
+EMB-01234,2026-02-17,7,7,1,Excellent or good,142.00,No,Yaseen
+EMB-01235,2026-02-17,7,7,3,Poor,192.00,No,Yaseen
+EMB-01236,2026-02-17,7,8,2,Fair,141.00,No,Yaseen
+EMB-01237,2026-02-17,7,6,1,Excellent or good,204.00,No,Yaseen
+EMB-01238,2026-02-17,7,5,1,Excellent or good,162.00,No,Yaseen
+EMB-01239,2026-02-17,7,7,1,Excellent or good,199.00,No,Yaseen
+EMB-01240,2026-02-17,7,8,1,Excellent or good,150.00,No,Masroor
+EMB-01241,2026-02-17,7,6,2,Fair,166.00,No,Masroor
+EMB-01242,2026-02-17,7,6,1,Excellent or good,178.00,No,Masroor
+EMB-01243,2026-02-17,7,7,2,Fair,159.00,No,Masroor
+EMB-01244,2026-02-17,7,7,1,Excellent or good,161.00,No,Masroor
+EMB-01245,2026-02-17,7,7,1,Excellent or good,156.00,No,Masroor
+EMB-01246,2026-02-17,7,7,2,Fair,202.00,No,Ahmad
+EMB-01247,2026-02-17,7,6,3,Poor,166.00,No,Ahmad
+EMB-01248,2026-02-17,7,6,1,Excellent or good,198.00,No,Ahmad
+EMB-01249,2026-02-17,7,5,1,Excellent or good,146.00,No,Ahmad
+EMB-01250,2026-02-17,7,6,1,Excellent or good,147.00,No,Ahmad
+EMB-01251,2026-02-17,7,5,1,Excellent or good,177.00,No,Ahmad
+EMB-01252,2026-02-17,7,5,2,Fair,143.00,No,Ahmad
+EMB-01253,2026-02-17,7,6,1,Excellent or good,180.00,No,Masroor
+EMB-01254,2026-02-17,7,5,1,Excellent or good,147.00,No,Masroor
+EMB-01255,2026-02-17,7,6,2,Fair,171.00,No,Masroor
+EMB-01256,2026-02-17,7,6,4,Dead or degenerate,157.00,Yes,Masroor
+EMB-01257,2026-02-17,7,7,1,Excellent or good,176.00,No,Masroor
+EMB-01258,2026-02-17,7,8,1,Excellent or good,176.00,No,Masroor
+EMB-01259,2026-02-17,7,5,1,Excellent or good,182.00,No,Masroor
+EMB-01260,2026-02-17,7,7,1,Excellent or good,190.00,No,Ahmad
+EMB-01261,2026-02-17,7,7,1,Excellent or good,152.00,No,Ahmad
+EMB-01262,2026-02-17,7,7,3,Poor,196.00,No,Ahmad
+EMB-01263,2026-02-17,7,7,2,Fair,149.00,No,Ahmad
+EMB-01264,2026-02-17,7,7,2,Fair,177.00,No,Yaseen
+EMB-01265,2026-02-17,7,6,2,Fair,165.00,No,Yaseen
+EMB-01266,2026-02-17,7,7,2,Fair,147.00,No,Yaseen
+EMB-01267,2026-02-17,7,7,2,Fair,195.00,No,Yaseen
+EMB-01268,2026-02-17,7,5,3,Poor,177.00,No,Yaseen
+EMB-01269,2026-02-17,7,7,1,Excellent or good,194.00,No,Yaseen
+EMB-01270,2026-02-17,7,7,3,Poor,171.00,No,Yaseen
+EMB-01271,2026-02-17,7,7,1,Excellent or good,196.00,No,Yaseen
+EMB-01272,2026-02-17,7,7,4,Dead or degenerate,154.00,Yes,Yaseen
+EMB-01273,2026-02-17,7,7,1,Excellent or good,166.00,No,Yaseen
+EMB-01274,2026-02-17,7,7,1,Excellent or good,186.00,No,Ahmad
+EMB-01275,2026-02-17,7,6,1,Excellent or good,180.00,No,Ahmad
+EMB-01276,2026-02-17,7,6,1,Excellent or good,167.00,No,Ahmad
+EMB-01277,2026-02-17,7,5,2,Fair,155.00,No,Ahmad
+EMB-01278,2026-02-17,7,6,1,Excellent or good,178.00,No,Ahmad
+EMB-01279,2026-02-24,7,7,1,Excellent or good,155.00,No,Masroor
+EMB-01280,2026-02-24,7,8,2,Fair,168.00,No,Masroor
+EMB-01281,2026-02-24,7,8,1,Excellent or good,178.00,No,Masroor
+EMB-01282,2026-02-24,7,6,1,Excellent or good,162.00,No,Masroor
+EMB-01283,2026-02-24,7,6,2,Fair,167.00,No,Masroor
+EMB-01284,2026-02-24,7,6,1,Excellent or good,189.00,No,Masroor
+EMB-01285,2026-02-24,7,5,1,Excellent or good,188.00,No,Masroor
+EMB-01286,2026-02-24,7,5,1,Excellent or good,198.00,No,Yaseen
+EMB-01287,2026-02-24,7,6,2,Fair,189.00,No,Yaseen
+EMB-01288,2026-02-24,7,7,1,Excellent or good,157.00,No,Yaseen
+EMB-01289,2026-02-24,7,7,1,Excellent or good,189.00,No,Yaseen
+EMB-01290,2026-02-24,7,7,1,Excellent or good,191.00,No,Yaseen
+EMB-01291,2026-02-24,7,7,1,Excellent or good,159.00,No,Yaseen
+EMB-01292,2026-02-24,7,6,1,Excellent or good,182.00,No,Yaseen
+EMB-01293,2026-02-24,7,6,4,Dead or degenerate,202.00,Yes,Yaseen
+EMB-01294,2026-02-24,7,5,1,Excellent or good,156.00,No,Yaseen
+EMB-01295,2026-02-24,7,6,1,Excellent or good,172.00,No,Yaseen
+EMB-01296,2026-02-24,7,6,1,Excellent or good,150.00,No,Yaseen
+EMB-01297,2026-02-24,7,5,1,Excellent or good,185.00,No,Masroor
+EMB-01298,2026-02-24,7,6,1,Excellent or good,182.00,No,Masroor
+EMB-01299,2026-02-24,7,7,4,Dead or degenerate,196.00,Yes,Masroor
+EMB-01300,2026-02-24,7,7,1,Excellent or good,174.00,No,Masroor
+EMB-01301,2026-02-24,7,7,1,Excellent or good,157.00,No,Masroor
+EMB-01302,2026-02-24,7,6,1,Excellent or good,142.00,No,Masroor
+EMB-01303,2026-02-24,7,6,1,Excellent or good,166.00,No,Masroor
+EMB-01304,2026-02-24,7,7,1,Excellent or good,176.00,No,Masroor
+EMB-01305,2026-02-24,7,7,2,Fair,184.00,No,Masroor
+EMB-01306,2026-02-24,7,8,1,Excellent or good,186.00,No,Masroor
+EMB-01307,2026-02-24,7,7,1,Excellent or good,203.00,No,Yaseen
+EMB-01308,2026-02-24,7,5,2,Fair,176.00,No,Yaseen
+EMB-01309,2026-02-24,7,6,2,Fair,192.00,No,Yaseen
+EMB-01310,2026-02-24,7,7,3,Poor,201.00,No,Yaseen
+EMB-01311,2026-02-24,7,7,1,Excellent or good,200.00,No,Yaseen
+EMB-01312,2026-02-24,7,6,1,Excellent or good,148.00,No,Yaseen
+EMB-01313,2026-02-24,7,8,1,Excellent or good,181.00,No,Yaseen
+EMB-01314,2026-02-24,7,7,1,Excellent or good,155.00,No,Yaseen
+EMB-01315,2026-02-24,7,7,1,Excellent or good,143.00,No,Yaseen
+EMB-01316,2026-02-24,7,6,1,Excellent or good,158.00,No,Yaseen
+EMB-01317,2026-02-24,7,7,1,Excellent or good,144.00,No,Yaseen
+EMB-01318,2026-02-24,7,6,1,Excellent or good,186.00,No,Yaseen
+EMB-01319,2026-02-24,7,7,3,Poor,198.00,No,Yaseen
+EMB-01320,2026-02-24,7,5,1,Excellent or good,147.00,No,Yaseen
+EMB-01321,2026-02-24,7,7,1,Excellent or good,201.00,No,Yaseen
+EMB-01322,2026-02-24,7,6,2,Fair,174.00,No,Ahmad
+EMB-01323,2026-02-24,7,7,1,Excellent or good,141.00,No,Ahmad
+EMB-01324,2026-02-24,7,6,3,Poor,144.00,No,Ahmad
+EMB-01325,2026-02-24,7,8,1,Excellent or good,200.00,No,Ahmad
+EMB-01326,2026-02-24,7,8,1,Excellent or good,177.00,No,Ahmad
+EMB-01327,2026-02-24,7,6,1,Excellent or good,187.00,No,Ahmad
+EMB-01328,2026-02-24,7,6,2,Fair,148.00,No,Ahmad
+EMB-01329,2026-02-24,7,7,2,Fair,185.00,No,Ahmad
+EMB-01330,2026-02-24,7,5,1,Excellent or good,156.00,No,Ahmad
+EMB-01331,2026-02-24,7,7,3,Poor,148.00,No,Yaseen
+EMB-01332,2026-02-24,7,7,1,Excellent or good,191.00,No,Yaseen
+EMB-01333,2026-02-24,7,6,2,Fair,201.00,No,Yaseen
+EMB-01334,2026-02-24,7,8,1,Excellent or good,151.00,No,Yaseen
+EMB-01335,2026-02-24,7,6,3,Poor,201.00,No,Yaseen
+EMB-01336,2026-02-24,7,6,1,Excellent or good,172.00,No,Yaseen
+EMB-01337,2026-02-24,7,5,3,Poor,195.00,No,Yaseen
+EMB-01338,2026-02-24,7,7,1,Excellent or good,179.00,No,Yaseen
+EMB-01339,2026-02-24,7,7,1,Excellent or good,144.00,No,Yaseen
+EMB-01340,2026-03-03,7,6,1,Excellent or good,174.00,No,Ahmad
+EMB-01341,2026-03-03,7,6,4,Dead or degenerate,159.00,Yes,Ahmad
+EMB-01342,2026-03-03,7,6,1,Excellent or good,174.00,No,Ahmad
+EMB-01343,2026-03-03,7,7,2,Fair,201.00,No,Ahmad
+EMB-01344,2026-03-03,7,8,1,Excellent or good,180.00,No,Ahmad
+EMB-01345,2026-03-03,7,6,1,Excellent or good,199.00,No,Ahmad
+EMB-01346,2026-03-03,7,6,1,Excellent or good,143.00,No,Ahmad
+EMB-01347,2026-03-03,7,7,1,Excellent or good,162.00,No,Ahmad
+EMB-01348,2026-03-03,7,8,2,Fair,148.00,No,Ahmad
+EMB-01349,2026-03-03,7,6,1,Excellent or good,200.00,No,Yaseen
+EMB-01350,2026-03-03,7,8,1,Excellent or good,176.00,No,Yaseen
+EMB-01351,2026-03-03,7,7,1,Excellent or good,151.00,No,Yaseen
+EMB-01352,2026-03-03,7,7,4,Dead or degenerate,197.00,Yes,Yaseen
+EMB-01353,2026-03-03,7,7,4,Dead or degenerate,165.00,Yes,Yaseen
+EMB-01354,2026-03-03,7,6,1,Excellent or good,151.00,No,Yaseen
+EMB-01355,2026-03-03,7,7,2,Fair,151.00,No,Yaseen
+EMB-01356,2026-03-03,7,7,4,Dead or degenerate,184.00,Yes,Yaseen
+EMB-01357,2026-03-03,7,7,1,Excellent or good,154.00,No,Yaseen
+EMB-01358,2026-03-03,7,7,2,Fair,166.00,No,Yaseen
+EMB-01359,2026-03-03,7,5,1,Excellent or good,203.00,No,Yaseen
+EMB-01360,2026-03-03,7,7,2,Fair,192.00,No,Ahmad
+EMB-01361,2026-03-03,7,7,1,Excellent or good,200.00,No,Ahmad
+EMB-01362,2026-03-03,7,8,1,Excellent or good,189.00,No,Yaseen
+EMB-01363,2026-03-03,7,7,1,Excellent or good,157.00,No,Yaseen
+EMB-01364,2026-03-03,7,5,2,Fair,185.00,No,Yaseen
+EMB-01365,2026-03-03,7,7,2,Fair,141.00,No,Yaseen
+EMB-01366,2026-03-03,7,5,1,Excellent or good,143.00,No,Yaseen
+EMB-01367,2026-03-03,7,6,1,Excellent or good,175.00,No,Yaseen
+EMB-01368,2026-03-03,7,7,1,Excellent or good,154.00,No,Yaseen
+EMB-01369,2026-03-03,7,7,2,Fair,186.00,No,Yaseen
+EMB-01370,2026-03-03,7,6,1,Excellent or good,195.00,No,Yaseen
+EMB-01371,2026-03-03,7,6,1,Excellent or good,200.00,No,Yaseen
+EMB-01372,2026-03-03,7,7,1,Excellent or good,188.00,No,Masroor
+EMB-01373,2026-03-03,7,7,1,Excellent or good,151.00,No,Masroor
+EMB-01374,2026-03-03,7,6,1,Excellent or good,197.00,No,Masroor
+EMB-01375,2026-03-03,7,8,1,Excellent or good,155.00,No,Masroor
+EMB-01376,2026-03-03,7,6,1,Excellent or good,199.00,No,Ahmad
+EMB-01377,2026-03-03,7,6,2,Fair,199.00,No,Ahmad
+EMB-01378,2026-03-03,7,6,1,Excellent or good,193.00,No,Ahmad
+EMB-01379,2026-03-03,7,7,1,Excellent or good,162.00,No,Ahmad
+EMB-01380,2026-03-03,7,8,1,Excellent or good,195.00,No,Ahmad
+EMB-01381,2026-03-03,7,6,1,Excellent or good,203.00,No,Ahmad
+EMB-01382,2026-03-03,7,6,1,Excellent or good,187.00,No,Ahmad
+EMB-01383,2026-03-03,7,7,1,Excellent or good,166.00,No,Ahmad
+EMB-01384,2026-03-03,7,6,1,Excellent or good,154.00,No,Ahmad
+EMB-01385,2026-03-03,7,5,2,Fair,187.00,No,Ahmad
+EMB-01386,2026-03-03,7,6,2,Fair,176.00,No,Ahmad
+EMB-01387,2026-03-03,7,5,1,Excellent or good,153.00,No,Masroor
+EMB-01388,2026-03-03,7,8,1,Excellent or good,144.00,No,Masroor
+EMB-01389,2026-03-03,7,6,1,Excellent or good,184.00,No,Masroor
+EMB-01390,2026-03-03,7,7,1,Excellent or good,172.00,No,Masroor
+EMB-01391,2026-03-10,7,6,1,Excellent or good,157.00,No,Yaseen
+EMB-01392,2026-03-10,7,6,1,Excellent or good,179.00,No,Yaseen
+EMB-01393,2026-03-10,7,7,1,Excellent or good,156.00,No,Yaseen
+EMB-01394,2026-03-10,7,7,4,Dead or degenerate,160.00,Yes,Yaseen
+EMB-01395,2026-03-10,7,7,1,Excellent or good,162.00,No,Yaseen
+EMB-01396,2026-03-10,7,7,1,Excellent or good,171.00,No,Yaseen
+EMB-01397,2026-03-10,7,6,1,Excellent or good,152.00,No,Yaseen
+EMB-01398,2026-03-10,7,6,1,Excellent or good,151.00,No,Yaseen
+EMB-01399,2026-03-10,7,6,1,Excellent or good,164.00,No,Yaseen
+EMB-01400,2026-03-10,7,7,1,Excellent or good,142.00,No,Yaseen
+EMB-01401,2026-03-10,7,6,2,Fair,170.00,No,Yaseen
+EMB-01402,2026-03-10,7,8,1,Excellent or good,170.00,No,Yaseen
+EMB-01403,2026-03-10,7,7,2,Fair,150.00,No,Yaseen
+EMB-01404,2026-03-10,7,6,1,Excellent or good,157.00,No,Yaseen
+EMB-01405,2026-03-10,7,7,2,Fair,164.00,No,Masroor
+EMB-01406,2026-03-10,7,6,2,Fair,172.00,No,Masroor
+EMB-01407,2026-03-10,7,5,1,Excellent or good,204.00,No,Masroor
+EMB-01408,2026-03-10,7,7,1,Excellent or good,163.00,No,Masroor
+EMB-01409,2026-03-10,7,7,1,Excellent or good,172.00,No,Masroor
+EMB-01410,2026-03-10,7,6,1,Excellent or good,157.00,No,Masroor
+EMB-01411,2026-03-10,7,6,4,Dead or degenerate,150.00,Yes,Masroor
+EMB-01412,2026-03-10,7,8,1,Excellent or good,197.00,No,Yaseen
+EMB-01413,2026-03-10,7,5,1,Excellent or good,162.00,No,Yaseen
+EMB-01414,2026-03-10,7,7,2,Fair,150.00,No,Yaseen
+EMB-01415,2026-03-10,7,7,1,Excellent or good,189.00,No,Yaseen
+EMB-01416,2026-03-10,7,6,4,Dead or degenerate,151.00,Yes,Yaseen
+EMB-01417,2026-03-10,7,7,1,Excellent or good,179.00,No,Ahmad
+EMB-01418,2026-03-10,7,6,1,Excellent or good,175.00,No,Ahmad
+EMB-01419,2026-03-10,7,6,2,Fair,169.00,No,Ahmad
+EMB-01420,2026-03-10,7,7,2,Fair,203.00,No,Ahmad
+EMB-01421,2026-03-10,7,7,1,Excellent or good,151.00,No,Ahmad
+EMB-01422,2026-03-10,7,7,2,Fair,170.00,No,Ahmad
+EMB-01423,2026-03-10,7,7,1,Excellent or good,154.00,No,Ahmad
+EMB-01424,2026-03-10,7,7,1,Excellent or good,156.00,No,Ahmad
+EMB-01425,2026-03-10,7,7,1,Excellent or good,193.00,No,Ahmad
+EMB-01426,2026-03-10,7,5,1,Excellent or good,155.00,No,Ahmad
+EMB-01427,2026-03-10,7,5,1,Excellent or good,188.00,No,Ahmad
+EMB-01428,2026-03-10,7,7,3,Poor,164.00,No,Ahmad
+EMB-01429,2026-03-10,7,6,1,Excellent or good,151.00,No,Ahmad
+EMB-01430,2026-03-10,7,7,1,Excellent or good,142.00,No,Masroor
+EMB-01431,2026-03-10,7,7,2,Fair,184.00,No,Masroor
+EMB-01432,2026-03-10,7,6,1,Excellent or good,142.00,No,Masroor
+EMB-01433,2026-03-10,7,7,2,Fair,183.00,No,Yaseen
+EMB-01434,2026-03-10,7,8,1,Excellent or good,201.00,No,Yaseen
+EMB-01435,2026-03-10,7,5,1,Excellent or good,201.00,No,Yaseen
+EMB-01436,2026-03-10,7,7,2,Fair,161.00,No,Yaseen
+EMB-01437,2026-03-10,7,8,3,Poor,176.00,No,Yaseen
+EMB-01438,2026-03-10,7,6,1,Excellent or good,142.00,No,Yaseen
+EMB-01439,2026-03-10,7,7,1,Excellent or good,194.00,No,Yaseen
+EMB-01440,2026-03-10,7,8,1,Excellent or good,157.00,No,Masroor
+EMB-01441,2026-03-10,7,6,2,Fair,184.00,No,Masroor
+EMB-01442,2026-03-10,7,8,1,Excellent or good,183.00,No,Masroor
+EMB-01443,2026-03-10,7,6,1,Excellent or good,151.00,No,Masroor
+EMB-01444,2026-03-10,7,7,1,Excellent or good,150.00,No,Masroor
+EMB-01445,2026-03-17,7,7,1,Excellent or good,186.00,No,Masroor
+EMB-01446,2026-03-17,7,7,3,Poor,182.00,No,Masroor
+EMB-01447,2026-03-17,7,6,1,Excellent or good,201.00,No,Yaseen
+EMB-01448,2026-03-17,7,7,1,Excellent or good,196.00,No,Yaseen
+EMB-01449,2026-03-17,7,7,1,Excellent or good,171.00,No,Yaseen
+EMB-01450,2026-03-17,7,7,1,Excellent or good,172.00,No,Yaseen
+EMB-01451,2026-03-17,7,6,3,Poor,202.00,No,Yaseen
+EMB-01452,2026-03-17,7,5,3,Poor,144.00,No,Yaseen
+EMB-01453,2026-03-17,7,6,1,Excellent or good,181.00,No,Yaseen
+EMB-01454,2026-03-17,7,6,2,Fair,204.00,No,Yaseen
+EMB-01455,2026-03-17,7,5,1,Excellent or good,148.00,No,Ahmad
+EMB-01456,2026-03-17,7,7,1,Excellent or good,169.00,No,Ahmad
+EMB-01457,2026-03-17,7,6,1,Excellent or good,161.00,No,Ahmad
+EMB-01458,2026-03-17,7,8,1,Excellent or good,175.00,No,Ahmad
+EMB-01459,2026-03-17,7,6,2,Fair,191.00,No,Ahmad
+EMB-01460,2026-03-17,7,6,1,Excellent or good,205.00,No,Masroor
+EMB-01461,2026-03-17,7,6,1,Excellent or good,140.00,No,Masroor
+EMB-01462,2026-03-17,7,6,3,Poor,179.00,No,Masroor
+EMB-01463,2026-03-17,7,6,1,Excellent or good,193.00,No,Masroor
+EMB-01464,2026-03-17,7,7,1,Excellent or good,173.00,No,Masroor
+EMB-01465,2026-03-17,7,6,1,Excellent or good,148.00,No,Masroor
+EMB-01466,2026-03-17,7,5,2,Fair,185.00,No,Masroor
+EMB-01467,2026-03-17,7,7,1,Excellent or good,194.00,No,Masroor
+EMB-01468,2026-03-17,7,7,1,Excellent or good,174.00,No,Yaseen
+EMB-01469,2026-03-17,7,7,2,Fair,183.00,No,Yaseen
+EMB-01470,2026-03-17,7,8,1,Excellent or good,190.00,No,Yaseen
+EMB-01471,2026-03-17,7,6,1,Excellent or good,159.00,No,Yaseen
+EMB-01472,2026-03-17,7,7,2,Fair,187.00,No,Yaseen
+EMB-01473,2026-03-17,7,6,1,Excellent or good,154.00,No,Yaseen
+EMB-01474,2026-03-17,7,7,1,Excellent or good,195.00,No,Ahmad
+EMB-01475,2026-03-17,7,5,2,Fair,168.00,No,Ahmad
+EMB-01476,2026-03-17,7,6,2,Fair,171.00,No,Ahmad
+EMB-01477,2026-03-17,7,6,1,Excellent or good,184.00,No,Ahmad
+EMB-01478,2026-03-17,7,7,2,Fair,185.00,No,Ahmad
+EMB-01479,2026-03-17,7,6,1,Excellent or good,201.00,No,Ahmad
+EMB-01480,2026-03-17,7,7,2,Fair,196.00,No,Ahmad
+EMB-01481,2026-03-17,7,6,1,Excellent or good,150.00,No,Ahmad
+EMB-01482,2026-03-17,7,7,1,Excellent or good,160.00,No,Yaseen
+EMB-01483,2026-03-17,7,7,1,Excellent or good,168.00,No,Yaseen
+EMB-01484,2026-03-17,7,8,1,Excellent or good,142.00,No,Yaseen
+EMB-01485,2026-03-17,7,6,2,Fair,199.00,No,Masroor
+EMB-01486,2026-03-17,7,7,1,Excellent or good,194.00,No,Masroor
+EMB-01487,2026-03-17,7,8,1,Excellent or good,173.00,No,Masroor
+EMB-01488,2026-03-17,7,7,1,Excellent or good,171.00,No,Masroor
+EMB-01489,2026-03-24,7,5,1,Excellent or good,166.00,No,Masroor
+EMB-01490,2026-03-24,7,7,3,Poor,200.00,No,Masroor
+EMB-01491,2026-03-24,7,5,1,Excellent or good,180.00,No,Masroor
+EMB-01492,2026-03-24,7,8,1,Excellent or good,166.00,No,Masroor
+EMB-01493,2026-03-24,7,7,2,Fair,165.00,No,Masroor
+EMB-01494,2026-03-24,7,5,1,Excellent or good,163.00,No,Masroor
+EMB-01495,2026-03-24,7,6,1,Excellent or good,152.00,No,Masroor
+EMB-01496,2026-03-24,7,5,1,Excellent or good,165.00,No,Yaseen
+EMB-01497,2026-03-24,7,7,3,Poor,172.00,No,Yaseen
+EMB-01498,2026-03-24,7,7,3,Poor,145.00,No,Yaseen
+EMB-01499,2026-03-24,7,7,2,Fair,202.00,No,Yaseen
+EMB-01500,2026-03-24,7,7,1,Excellent or good,179.00,No,Yaseen
+EMB-01501,2026-03-24,7,7,1,Excellent or good,162.00,No,Yaseen
+EMB-01502,2026-03-24,7,7,1,Excellent or good,201.00,No,Yaseen
+EMB-01503,2026-03-24,7,6,1,Excellent or good,192.00,No,Yaseen
+EMB-01504,2026-03-24,7,8,1,Excellent or good,202.00,No,Yaseen
+EMB-01505,2026-03-24,7,6,1,Excellent or good,160.00,No,Masroor
+EMB-01506,2026-03-24,7,8,2,Fair,147.00,No,Masroor
+EMB-01507,2026-03-24,7,7,3,Poor,203.00,No,Masroor
+EMB-01508,2026-03-24,7,6,1,Excellent or good,149.00,No,Masroor
+EMB-01509,2026-03-24,7,6,2,Fair,193.00,No,Masroor
+EMB-01510,2026-03-24,7,6,1,Excellent or good,168.00,No,Masroor
+EMB-01511,2026-03-24,7,6,1,Excellent or good,162.00,No,Masroor
+EMB-01512,2026-03-24,7,5,2,Fair,151.00,No,Masroor
+EMB-01513,2026-03-24,7,7,1,Excellent or good,191.00,No,Masroor
+EMB-01514,2026-03-24,7,7,2,Fair,143.00,No,Masroor
+EMB-01515,2026-03-24,7,6,1,Excellent or good,152.00,No,Masroor
+EMB-01516,2026-03-24,7,6,1,Excellent or good,177.00,No,Masroor
+EMB-01517,2026-03-24,7,7,1,Excellent or good,168.00,No,Masroor
+EMB-01518,2026-03-24,7,7,1,Excellent or good,181.00,No,Yaseen
+EMB-01519,2026-03-24,7,7,3,Poor,149.00,No,Yaseen
+EMB-01520,2026-03-24,7,6,1,Excellent or good,185.00,No,Yaseen
+EMB-01521,2026-03-24,7,6,3,Poor,189.00,No,Yaseen
+EMB-01522,2026-03-24,7,6,1,Excellent or good,177.00,No,Yaseen
+EMB-01523,2026-03-24,7,7,1,Excellent or good,187.00,No,Masroor
+EMB-01524,2026-03-24,7,6,1,Excellent or good,183.00,No,Masroor
+EMB-01525,2026-03-24,7,7,4,Dead or degenerate,142.00,Yes,Masroor
+EMB-01526,2026-03-24,7,8,3,Poor,147.00,No,Masroor
+EMB-01527,2026-03-24,7,6,4,Dead or degenerate,146.00,Yes,Masroor
+EMB-01528,2026-03-24,7,7,1,Excellent or good,142.00,No,Masroor
+EMB-01529,2026-03-24,7,5,1,Excellent or good,189.00,No,Masroor
+EMB-01530,2026-03-24,7,6,1,Excellent or good,147.00,No,Masroor
+EMB-01531,2026-03-24,7,8,2,Fair,159.00,No,Masroor
+EMB-01532,2026-03-24,7,8,3,Poor,189.00,No,Masroor
+EMB-01533,2026-03-24,7,6,1,Excellent or good,175.00,No,Masroor
+EMB-01534,2026-03-24,7,6,1,Excellent or good,192.00,No,Masroor
+EMB-01535,2026-03-24,7,8,1,Excellent or good,168.00,No,Yaseen
+EMB-01536,2026-03-24,7,6,2,Fair,158.00,No,Yaseen
+EMB-01537,2026-03-24,7,6,1,Excellent or good,202.00,No,Yaseen
+EMB-01538,2026-03-24,7,6,1,Excellent or good,185.00,No,Yaseen
+EMB-01539,2026-03-31,7,7,1,Excellent or good,195.00,No,Yaseen
+EMB-01540,2026-03-31,7,7,1,Excellent or good,171.00,No,Yaseen
+EMB-01541,2026-03-31,7,8,1,Excellent or good,146.00,No,Yaseen
+EMB-01542,2026-03-31,7,7,3,Poor,182.00,No,Yaseen
+EMB-01543,2026-03-31,7,7,2,Fair,191.00,No,Yaseen
+EMB-01544,2026-03-31,7,6,1,Excellent or good,147.00,No,Yaseen
+EMB-01545,2026-03-31,7,7,1,Excellent or good,205.00,No,Yaseen
+EMB-01546,2026-03-31,7,7,1,Excellent or good,186.00,No,Yaseen
+EMB-01547,2026-03-31,7,8,1,Excellent or good,175.00,No,Yaseen
+EMB-01548,2026-03-31,7,5,1,Excellent or good,198.00,No,Ahmad
+EMB-01549,2026-03-31,7,7,1,Excellent or good,184.00,No,Ahmad
+EMB-01550,2026-03-31,7,5,4,Dead or degenerate,175.00,Yes,Ahmad
+EMB-01551,2026-03-31,7,7,1,Excellent or good,193.00,No,Ahmad
+EMB-01552,2026-03-31,7,6,1,Excellent or good,200.00,No,Ahmad
+EMB-01553,2026-03-31,7,7,1,Excellent or good,175.00,No,Ahmad
+EMB-01554,2026-03-31,7,8,1,Excellent or good,182.00,No,Ahmad
+EMB-01555,2026-03-31,7,6,1,Excellent or good,141.00,No,Ahmad
+EMB-01556,2026-03-31,7,6,4,Dead or degenerate,145.00,Yes,Yaseen
+EMB-01557,2026-03-31,7,7,1,Excellent or good,159.00,No,Yaseen
+EMB-01558,2026-03-31,7,5,1,Excellent or good,194.00,No,Yaseen
+EMB-01559,2026-03-31,7,7,1,Excellent or good,185.00,No,Yaseen
+EMB-01560,2026-03-31,7,6,2,Fair,161.00,No,Yaseen
+EMB-01561,2026-03-31,7,6,1,Excellent or good,190.00,No,Yaseen
+EMB-01562,2026-03-31,7,6,1,Excellent or good,175.00,No,Yaseen
+EMB-01563,2026-03-31,7,7,1,Excellent or good,202.00,No,Masroor
+EMB-01564,2026-03-31,7,5,1,Excellent or good,191.00,No,Masroor
+EMB-01565,2026-03-31,7,7,2,Fair,201.00,No,Masroor
+EMB-01566,2026-03-31,7,6,1,Excellent or good,194.00,No,Masroor
+EMB-01567,2026-03-31,7,7,1,Excellent or good,187.00,No,Masroor
+EMB-01568,2026-03-31,7,8,2,Fair,158.00,No,Masroor
+EMB-01569,2026-03-31,7,5,1,Excellent or good,173.00,No,Yaseen
+EMB-01570,2026-03-31,7,7,2,Fair,143.00,No,Yaseen
+EMB-01571,2026-03-31,7,7,1,Excellent or good,160.00,No,Masroor
+EMB-01572,2026-03-31,7,7,2,Fair,196.00,No,Masroor
+EMB-01573,2026-03-31,7,6,1,Excellent or good,188.00,No,Masroor
+EMB-01574,2026-03-31,7,6,3,Poor,140.00,No,Masroor
+EMB-01575,2026-03-31,7,7,1,Excellent or good,175.00,No,Masroor
+EMB-01576,2026-03-31,7,6,1,Excellent or good,163.00,No,Masroor
+EMB-01577,2026-03-31,7,6,2,Fair,155.00,No,Masroor
+EMB-01578,2026-03-31,7,8,2,Fair,151.00,No,Yaseen
+EMB-01579,2026-03-31,7,6,1,Excellent or good,202.00,No,Yaseen
+EMB-01580,2026-03-31,7,8,4,Dead or degenerate,192.00,Yes,Yaseen
+EMB-01581,2026-03-31,7,7,3,Poor,168.00,No,Yaseen
+EMB-01582,2026-03-31,7,7,2,Fair,148.00,No,Yaseen
+EMB-01583,2026-03-31,7,7,1,Excellent or good,189.00,No,Ahmad
+EMB-01584,2026-03-31,7,5,2,Fair,162.00,No,Ahmad
+EMB-01585,2026-03-31,7,7,1,Excellent or good,177.00,No,Ahmad
+EMB-01586,2026-03-31,7,6,1,Excellent or good,183.00,No,Ahmad
+EMB-01587,2026-03-31,7,7,2,Fair,188.00,No,Masroor
+EMB-01588,2026-03-31,7,6,1,Excellent or good,142.00,No,Masroor
+EMB-01589,2026-03-31,7,5,1,Excellent or good,170.00,No,Masroor
+EMB-01590,2026-03-31,7,7,3,Poor,148.00,No,Masroor
+EMB-01591,2026-03-31,7,5,1,Excellent or good,161.00,No,Masroor
+EMB-01592,2026-03-31,7,7,1,Excellent or good,201.00,No,Masroor
+EMB-01593,2026-03-31,7,7,1,Excellent or good,182.00,No,Masroor
+EMB-01594,2026-03-31,7,7,1,Excellent or good,176.00,No,Ahmad
+EMB-01595,2026-03-31,7,6,1,Excellent or good,174.00,No,Ahmad
+EMB-01596,2026-03-31,7,7,3,Poor,154.00,No,Ahmad
+EMB-01597,2026-03-31,7,6,1,Excellent or good,196.00,No,Ahmad
+EMB-01598,2026-03-31,7,5,1,Excellent or good,200.00,No,Ahmad
+EMB-01599,2026-04-07,7,7,3,Poor,190.00,No,Ahmad
+EMB-01600,2026-04-07,7,5,3,Poor,163.00,No,Ahmad
+EMB-01601,2026-04-07,7,7,1,Excellent or good,173.00,No,Ahmad
+EMB-01602,2026-04-07,7,8,1,Excellent or good,171.00,No,Ahmad
+EMB-01603,2026-04-07,7,6,1,Excellent or good,156.00,No,Ahmad
+EMB-01604,2026-04-07,7,7,1,Excellent or good,161.00,No,Ahmad
+EMB-01605,2026-04-07,7,8,3,Poor,152.00,No,Ahmad
+EMB-01606,2026-04-07,7,7,1,Excellent or good,203.00,No,Ahmad
+EMB-01607,2026-04-07,7,6,1,Excellent or good,175.00,No,Yaseen
+EMB-01608,2026-04-07,7,7,4,Dead or degenerate,201.00,Yes,Yaseen
+EMB-01609,2026-04-07,7,6,1,Excellent or good,198.00,No,Yaseen
+EMB-01610,2026-04-07,7,7,1,Excellent or good,147.00,No,Yaseen
+EMB-01611,2026-04-07,7,8,1,Excellent or good,198.00,No,Ahmad
+EMB-01612,2026-04-07,7,6,2,Fair,204.00,No,Ahmad
+EMB-01613,2026-04-07,7,7,2,Fair,162.00,No,Ahmad
+EMB-01614,2026-04-07,7,6,3,Poor,142.00,No,Ahmad
+EMB-01615,2026-04-07,7,6,1,Excellent or good,170.00,No,Ahmad
+EMB-01616,2026-04-07,7,8,1,Excellent or good,174.00,No,Ahmad
+EMB-01617,2026-04-07,7,7,1,Excellent or good,156.00,No,Ahmad
+EMB-01618,2026-04-07,7,5,1,Excellent or good,168.00,No,Yaseen
+EMB-01619,2026-04-07,7,6,1,Excellent or good,172.00,No,Yaseen
+EMB-01620,2026-04-07,7,6,1,Excellent or good,194.00,No,Yaseen
+EMB-01621,2026-04-07,7,7,1,Excellent or good,195.00,No,Yaseen
+EMB-01622,2026-04-07,7,7,4,Dead or degenerate,180.00,Yes,Yaseen
+EMB-01623,2026-04-07,7,7,1,Excellent or good,201.00,No,Yaseen
+EMB-01624,2026-04-07,7,7,1,Excellent or good,179.00,No,Yaseen
+EMB-01625,2026-04-07,7,8,1,Excellent or good,154.00,No,Yaseen
+EMB-01626,2026-04-07,7,5,1,Excellent or good,145.00,No,Yaseen
+EMB-01627,2026-04-07,7,6,1,Excellent or good,187.00,No,Yaseen
+EMB-01628,2026-04-07,7,7,1,Excellent or good,199.00,No,Masroor
+EMB-01629,2026-04-07,7,8,1,Excellent or good,202.00,No,Masroor
+EMB-01630,2026-04-07,7,6,1,Excellent or good,145.00,No,Masroor
+EMB-01631,2026-04-07,7,7,1,Excellent or good,179.00,No,Masroor
+EMB-01632,2026-04-07,7,8,1,Excellent or good,157.00,No,Masroor
+EMB-01633,2026-04-07,7,8,1,Excellent or good,193.00,No,Masroor
+EMB-01634,2026-04-07,7,6,3,Poor,159.00,No,Masroor
+EMB-01635,2026-04-07,7,5,1,Excellent or good,146.00,No,Masroor
+EMB-01636,2026-04-07,7,7,1,Excellent or good,199.00,No,Masroor
+EMB-01637,2026-04-07,7,7,2,Fair,165.00,No,Masroor
+EMB-01638,2026-04-07,7,5,1,Excellent or good,187.00,No,Masroor
+EMB-01639,2026-04-07,7,7,1,Excellent or good,191.00,No,Masroor
+EMB-01640,2026-04-07,7,6,1,Excellent or good,193.00,No,Masroor
+EMB-01641,2026-04-07,7,6,1,Excellent or good,170.00,No,Masroor
+EMB-01642,2026-04-07,7,6,1,Excellent or good,147.00,No,Masroor
+EMB-01643,2026-04-07,7,6,1,Excellent or good,199.00,No,Yaseen
+EMB-01644,2026-04-07,7,8,2,Fair,178.00,No,Yaseen
+EMB-01645,2026-04-07,7,7,4,Dead or degenerate,199.00,Yes,Yaseen
+EMB-01646,2026-04-07,7,8,1,Excellent or good,168.00,No,Yaseen
+EMB-01647,2026-04-07,7,5,3,Poor,182.00,No,Yaseen
+EMB-01648,2026-04-07,7,6,1,Excellent or good,144.00,No,Yaseen
+EMB-01649,2026-04-07,7,7,2,Fair,181.00,No,Yaseen
+EMB-01650,2026-04-07,7,6,1,Excellent or good,201.00,No,Yaseen
+EMB-01651,2026-04-07,7,8,1,Excellent or good,141.00,No,Yaseen
+EMB-01652,2026-04-07,7,5,1,Excellent or good,190.00,No,Yaseen
+EMB-01653,2026-04-07,7,7,1,Excellent or good,162.00,No,Yaseen
+EMB-01654,2026-04-07,7,5,1,Excellent or good,151.00,No,Yaseen
+EMB-01655,2026-04-07,7,8,2,Fair,203.00,No,Yaseen
+EMB-01656,2026-04-07,7,6,2,Fair,197.00,No,Ahmad
+EMB-01657,2026-04-07,7,8,1,Excellent or good,189.00,No,Ahmad
+EMB-01658,2026-04-07,7,6,2,Fair,178.00,No,Ahmad
+EMB-01659,2026-04-14,7,7,4,Dead or degenerate,161.00,Yes,Yaseen
+EMB-01660,2026-04-14,7,5,2,Fair,185.00,No,Yaseen
+EMB-01661,2026-04-14,7,6,3,Poor,157.00,No,Yaseen
+EMB-01662,2026-04-14,7,5,1,Excellent or good,165.00,No,Yaseen
+EMB-01663,2026-04-14,7,8,1,Excellent or good,160.00,No,Yaseen
+EMB-01664,2026-04-14,7,7,3,Poor,166.00,No,Masroor
+EMB-01665,2026-04-14,7,6,1,Excellent or good,147.00,No,Masroor
+EMB-01666,2026-04-14,7,6,1,Excellent or good,186.00,No,Masroor
+EMB-01667,2026-04-14,7,7,1,Excellent or good,196.00,No,Masroor
+EMB-01668,2026-04-14,7,6,2,Fair,194.00,No,Masroor
+EMB-01669,2026-04-14,7,6,1,Excellent or good,178.00,No,Masroor
+EMB-01670,2026-04-14,7,5,1,Excellent or good,158.00,No,Yaseen
+EMB-01671,2026-04-14,7,6,4,Dead or degenerate,144.00,Yes,Yaseen
+EMB-01672,2026-04-14,7,6,1,Excellent or good,149.00,No,Yaseen
+EMB-01673,2026-04-14,7,5,1,Excellent or good,142.00,No,Yaseen
+EMB-01674,2026-04-14,7,6,1,Excellent or good,151.00,No,Yaseen
+EMB-01675,2026-04-14,7,6,1,Excellent or good,143.00,No,Yaseen
+EMB-01676,2026-04-14,7,7,2,Fair,188.00,No,Yaseen
+EMB-01677,2026-04-14,7,5,1,Excellent or good,140.00,No,Yaseen
+EMB-01678,2026-04-14,7,6,1,Excellent or good,148.00,No,Yaseen
+EMB-01679,2026-04-14,7,6,2,Fair,174.00,No,Yaseen
+EMB-01680,2026-04-14,7,6,3,Poor,194.00,No,Yaseen
+EMB-01681,2026-04-14,7,8,1,Excellent or good,161.00,No,Yaseen
+EMB-01682,2026-04-14,7,7,2,Fair,175.00,No,Yaseen
+EMB-01683,2026-04-14,7,6,1,Excellent or good,148.00,No,Yaseen
+EMB-01684,2026-04-14,7,7,1,Excellent or good,175.00,No,Yaseen
+EMB-01685,2026-04-14,7,5,1,Excellent or good,143.00,No,Yaseen
+EMB-01686,2026-04-14,7,6,1,Excellent or good,150.00,No,Yaseen
+EMB-01687,2026-04-14,7,7,1,Excellent or good,194.00,No,Ahmad
+EMB-01688,2026-04-14,7,6,1,Excellent or good,159.00,No,Ahmad
+EMB-01689,2026-04-14,7,7,1,Excellent or good,179.00,No,Ahmad
+EMB-01690,2026-04-14,7,8,1,Excellent or good,169.00,No,Ahmad
+EMB-01691,2026-04-14,7,6,1,Excellent or good,143.00,No,Ahmad
+EMB-01692,2026-04-14,7,6,1,Excellent or good,165.00,No,Ahmad
+EMB-01693,2026-04-14,7,7,2,Fair,188.00,No,Ahmad
+EMB-01694,2026-04-14,7,5,1,Excellent or good,199.00,No,Ahmad
+EMB-01695,2026-04-14,7,5,1,Excellent or good,204.00,No,Ahmad
+EMB-01696,2026-04-14,7,5,1,Excellent or good,202.00,No,Ahmad
+EMB-01697,2026-04-14,7,5,1,Excellent or good,186.00,No,Ahmad
+EMB-01698,2026-04-14,7,8,2,Fair,177.00,No,Ahmad
+EMB-01699,2026-04-14,7,8,1,Excellent or good,141.00,No,Ahmad
+EMB-01700,2026-04-14,7,6,1,Excellent or good,161.00,No,Ahmad
+EMB-01701,2026-04-14,7,5,1,Excellent or good,171.00,No,Ahmad
+EMB-01702,2026-04-14,7,5,1,Excellent or good,147.00,No,Ahmad
+EMB-01703,2026-04-14,7,6,1,Excellent or good,155.00,No,Masroor
+EMB-01704,2026-04-14,7,7,1,Excellent or good,185.00,No,Masroor
+EMB-01705,2026-04-14,7,5,2,Fair,163.00,No,Masroor
+EMB-01706,2026-04-14,7,6,3,Poor,170.00,No,Masroor
+EMB-01707,2026-04-14,7,8,2,Fair,166.00,No,Masroor
+EMB-01708,2026-04-14,7,7,1,Excellent or good,153.00,No,Masroor
+EMB-01709,2026-04-14,7,6,1,Excellent or good,192.00,No,Masroor
+EMB-01710,2026-04-14,7,7,1,Excellent or good,180.00,No,Masroor
+EMB-01711,2026-04-14,7,8,2,Fair,188.00,No,Masroor
+EMB-01712,2026-04-14,7,6,1,Excellent or good,155.00,No,Masroor
+EMB-01713,2026-04-14,7,7,1,Excellent or good,156.00,No,Masroor
+EMB-01714,2026-04-14,7,6,1,Excellent or good,146.00,No,Masroor
+EMB-01715,2026-04-14,7,8,1,Excellent or good,150.00,No,Masroor
+EMB-01716,2026-04-14,7,5,1,Excellent or good,158.00,No,Yaseen
+EMB-01717,2026-04-14,7,7,1,Excellent or good,194.00,No,Yaseen
+EMB-01718,2026-04-14,7,5,1,Excellent or good,166.00,No,Yaseen
+EMB-01719,2026-04-14,7,8,1,Excellent or good,170.00,No,Yaseen
+EMB-01720,2026-04-14,7,6,2,Fair,142.00,No,Yaseen
+EMB-01721,2026-04-21,7,6,1,Excellent or good,195.00,No,Yaseen
+EMB-01722,2026-04-21,7,6,1,Excellent or good,198.00,No,Yaseen
+EMB-01723,2026-04-21,7,7,1,Excellent or good,148.00,No,Yaseen
+EMB-01724,2026-04-21,7,7,1,Excellent or good,170.00,No,Yaseen
+EMB-01725,2026-04-21,7,6,1,Excellent or good,203.00,No,Yaseen
+EMB-01726,2026-04-21,7,7,1,Excellent or good,165.00,No,Yaseen
+EMB-01727,2026-04-21,7,5,1,Excellent or good,159.00,No,Yaseen
+EMB-01728,2026-04-21,7,8,2,Fair,156.00,No,Yaseen
+EMB-01729,2026-04-21,7,7,1,Excellent or good,146.00,No,Yaseen
+EMB-01730,2026-04-21,7,6,1,Excellent or good,159.00,No,Yaseen
+EMB-01731,2026-04-21,7,7,1,Excellent or good,148.00,No,Yaseen
+EMB-01732,2026-04-21,7,7,4,Dead or degenerate,181.00,Yes,Yaseen
+EMB-01733,2026-04-21,7,6,2,Fair,194.00,No,Yaseen
+EMB-01734,2026-04-21,7,6,1,Excellent or good,168.00,No,Yaseen
+EMB-01735,2026-04-21,7,6,1,Excellent or good,165.00,No,Yaseen
+EMB-01736,2026-04-21,7,6,1,Excellent or good,162.00,No,Yaseen
+EMB-01737,2026-04-21,7,6,1,Excellent or good,182.00,No,Yaseen
+EMB-01738,2026-04-21,7,6,1,Excellent or good,145.00,No,Yaseen
+EMB-01739,2026-04-21,7,6,2,Fair,172.00,No,Yaseen
+EMB-01740,2026-04-21,7,6,1,Excellent or good,169.00,No,Masroor
+EMB-01741,2026-04-21,7,5,2,Fair,182.00,No,Masroor
+EMB-01742,2026-04-21,7,6,4,Dead or degenerate,178.00,Yes,Masroor
+EMB-01743,2026-04-21,7,6,4,Dead or degenerate,192.00,Yes,Ahmad
+EMB-01744,2026-04-21,7,7,1,Excellent or good,164.00,No,Ahmad
+EMB-01745,2026-04-21,7,7,1,Excellent or good,204.00,No,Ahmad
+EMB-01746,2026-04-21,7,8,1,Excellent or good,160.00,No,Ahmad
+EMB-01747,2026-04-21,7,7,2,Fair,182.00,No,Ahmad
+EMB-01748,2026-04-21,7,7,1,Excellent or good,149.00,No,Ahmad
+EMB-01749,2026-04-21,7,7,4,Dead or degenerate,187.00,Yes,Ahmad
+EMB-01750,2026-04-21,7,6,1,Excellent or good,145.00,No,Ahmad
+EMB-01751,2026-04-21,7,6,1,Excellent or good,186.00,No,Ahmad
+EMB-01752,2026-04-21,7,6,2,Fair,190.00,No,Ahmad
+EMB-01753,2026-04-21,7,5,1,Excellent or good,152.00,No,Yaseen
+EMB-01754,2026-04-21,7,6,1,Excellent or good,153.00,No,Yaseen
+EMB-01755,2026-04-21,7,5,1,Excellent or good,144.00,No,Yaseen
+EMB-01756,2026-04-21,7,6,1,Excellent or good,171.00,No,Yaseen
+EMB-01757,2026-04-21,7,6,1,Excellent or good,145.00,No,Yaseen
+EMB-01758,2026-04-21,7,6,1,Excellent or good,182.00,No,Yaseen
+EMB-01759,2026-04-21,7,7,2,Fair,158.00,No,Ahmad
+EMB-01760,2026-04-21,7,6,2,Fair,159.00,No,Ahmad
+EMB-01761,2026-04-21,7,7,2,Fair,153.00,No,Ahmad
+EMB-01762,2026-04-21,7,6,1,Excellent or good,191.00,No,Ahmad
+EMB-01763,2026-04-21,7,6,2,Fair,170.00,No,Ahmad
+EMB-01764,2026-04-21,7,5,1,Excellent or good,146.00,No,Yaseen
+EMB-01765,2026-04-21,7,6,1,Excellent or good,201.00,No,Yaseen
+EMB-01766,2026-04-21,7,6,1,Excellent or good,152.00,No,Yaseen
+EMB-01767,2026-04-21,7,8,2,Fair,194.00,No,Yaseen
+EMB-01768,2026-04-21,7,5,1,Excellent or good,171.00,No,Yaseen
+EMB-01769,2026-04-21,7,6,3,Poor,143.00,No,Yaseen
+EMB-01770,2026-04-28,7,7,1,Excellent or good,199.00,No,Masroor
+EMB-01771,2026-04-28,7,6,1,Excellent or good,198.00,No,Masroor
+EMB-01772,2026-04-28,7,6,2,Fair,149.00,No,Masroor
+EMB-01773,2026-04-28,7,7,3,Poor,151.00,No,Ahmad
+EMB-01774,2026-04-28,7,8,3,Poor,164.00,No,Ahmad
+EMB-01775,2026-04-28,7,6,1,Excellent or good,170.00,No,Ahmad
+EMB-01776,2026-04-28,7,8,1,Excellent or good,159.00,No,Ahmad
+EMB-01777,2026-04-28,7,6,2,Fair,192.00,No,Yaseen
+EMB-01778,2026-04-28,7,7,3,Poor,140.00,No,Yaseen
+EMB-01779,2026-04-28,7,5,1,Excellent or good,186.00,No,Yaseen
+EMB-01780,2026-04-28,7,7,1,Excellent or good,186.00,No,Yaseen
+EMB-01781,2026-04-28,7,5,2,Fair,157.00,No,Yaseen
+EMB-01782,2026-04-28,7,6,1,Excellent or good,180.00,No,Yaseen
+EMB-01783,2026-04-28,7,7,1,Excellent or good,161.00,No,Yaseen
+EMB-01784,2026-04-28,7,8,1,Excellent or good,174.00,No,Yaseen
+EMB-01785,2026-04-28,7,6,1,Excellent or good,168.00,No,Ahmad
+EMB-01786,2026-04-28,7,7,3,Poor,192.00,No,Ahmad
+EMB-01787,2026-04-28,7,5,2,Fair,172.00,No,Ahmad
+EMB-01788,2026-04-28,7,6,1,Excellent or good,147.00,No,Ahmad
+EMB-01789,2026-04-28,7,7,1,Excellent or good,180.00,No,Ahmad
+EMB-01790,2026-04-28,7,7,1,Excellent or good,140.00,No,Ahmad
+EMB-01791,2026-04-28,7,6,1,Excellent or good,142.00,No,Ahmad
+EMB-01792,2026-04-28,7,6,1,Excellent or good,184.00,No,Ahmad
+EMB-01793,2026-04-28,7,6,1,Excellent or good,160.00,No,Ahmad
+EMB-01794,2026-04-28,7,6,1,Excellent or good,170.00,No,Ahmad
+EMB-01795,2026-04-28,7,6,3,Poor,167.00,No,Ahmad
+EMB-01796,2026-04-28,7,7,1,Excellent or good,198.00,No,Ahmad
+EMB-01797,2026-04-28,7,7,1,Excellent or good,151.00,No,Ahmad
+EMB-01798,2026-04-28,7,7,1,Excellent or good,190.00,No,Ahmad
+EMB-01799,2026-04-28,7,7,3,Poor,173.00,No,Ahmad
+EMB-01800,2026-04-28,7,6,2,Fair,148.00,No,Ahmad
+EMB-01801,2026-04-28,7,7,1,Excellent or good,141.00,No,Ahmad
+EMB-01802,2026-04-28,7,5,1,Excellent or good,181.00,No,Ahmad
+EMB-01803,2026-04-28,7,5,2,Fair,199.00,No,Ahmad
+EMB-01804,2026-04-28,7,7,3,Poor,174.00,No,Ahmad
+EMB-01805,2026-04-28,7,5,3,Poor,146.00,No,Ahmad
+EMB-01806,2026-04-28,7,7,1,Excellent or good,162.00,No,Ahmad
+EMB-01807,2026-04-28,7,6,1,Excellent or good,194.00,No,Ahmad
+EMB-01808,2026-04-28,7,6,1,Excellent or good,191.00,No,Ahmad
+EMB-01809,2026-04-28,7,7,1,Excellent or good,187.00,No,Ahmad
+EMB-01810,2026-04-28,7,6,1,Excellent or good,190.00,No,Ahmad
+EMB-01811,2026-04-28,7,6,2,Fair,144.00,No,Yaseen
+EMB-01812,2026-04-28,7,6,1,Excellent or good,181.00,No,Yaseen
+EMB-01813,2026-04-28,7,5,2,Fair,169.00,No,Yaseen
+EMB-01814,2026-04-28,7,6,1,Excellent or good,180.00,No,Yaseen
+EMB-01815,2026-04-28,7,7,1,Excellent or good,155.00,No,Yaseen
+EMB-01816,2026-04-28,7,5,1,Excellent or good,160.00,No,Yaseen
+EMB-01817,2026-04-28,7,5,1,Excellent or good,155.00,No,Masroor
+EMB-01818,2026-04-28,7,8,1,Excellent or good,150.00,No,Masroor
+EMB-01819,2026-04-28,7,6,1,Excellent or good,141.00,No,Masroor
+EMB-01820,2026-04-28,7,6,2,Fair,198.00,No,Masroor
+EMB-01821,2026-04-28,7,7,2,Fair,197.00,No,Masroor
+EMB-01822,2026-04-28,7,7,1,Excellent or good,191.00,No,Masroor
+EMB-01823,2026-04-28,7,8,1,Excellent or good,172.00,No,Masroor
+EMB-01824,2026-04-28,7,6,1,Excellent or good,163.00,No,Masroor
+EMB-01825,2026-04-28,7,8,1,Excellent or good,159.00,No,Yaseen
+EMB-01826,2026-04-28,7,6,1,Excellent or good,200.00,No,Yaseen
+EMB-01827,2026-04-28,7,7,1,Excellent or good,152.00,No,Yaseen
+EMB-01828,2026-04-28,7,6,2,Fair,178.00,No,Yaseen
+EMB-01829,2026-05-05,7,7,1,Excellent or good,146.00,No,Masroor
+EMB-01830,2026-05-05,7,5,1,Excellent or good,169.00,No,Masroor
+EMB-01831,2026-05-05,7,6,4,Dead or degenerate,163.00,Yes,Masroor
+EMB-01832,2026-05-05,7,7,1,Excellent or good,164.00,No,Masroor
+EMB-01833,2026-05-05,7,6,4,Dead or degenerate,186.00,Yes,Ahmad
+EMB-01834,2026-05-05,7,5,1,Excellent or good,178.00,No,Ahmad
+EMB-01835,2026-05-05,7,8,2,Fair,179.00,No,Ahmad
+EMB-01836,2026-05-05,7,7,3,Poor,185.00,No,Ahmad
+EMB-01837,2026-05-05,7,7,4,Dead or degenerate,170.00,Yes,Ahmad
+EMB-01838,2026-05-05,7,8,1,Excellent or good,160.00,No,Ahmad
+EMB-01839,2026-05-05,7,6,2,Fair,166.00,No,Ahmad
+EMB-01840,2026-05-05,7,7,1,Excellent or good,143.00,No,Ahmad
+EMB-01841,2026-05-05,7,7,1,Excellent or good,197.00,No,Ahmad
+EMB-01842,2026-05-05,7,7,2,Fair,189.00,No,Ahmad
+EMB-01843,2026-05-05,7,7,2,Fair,193.00,No,Yaseen
+EMB-01844,2026-05-05,7,5,1,Excellent or good,178.00,No,Yaseen
+EMB-01845,2026-05-05,7,5,1,Excellent or good,153.00,No,Yaseen
+EMB-01846,2026-05-05,7,6,1,Excellent or good,163.00,No,Yaseen
+EMB-01847,2026-05-05,7,6,2,Fair,183.00,No,Yaseen
+EMB-01848,2026-05-05,7,7,1,Excellent or good,191.00,No,Yaseen
+EMB-01849,2026-05-05,7,7,1,Excellent or good,146.00,No,Yaseen
+EMB-01850,2026-05-05,7,7,1,Excellent or good,146.00,No,Masroor
+EMB-01851,2026-05-05,7,6,1,Excellent or good,182.00,No,Masroor
+EMB-01852,2026-05-05,7,5,1,Excellent or good,159.00,No,Masroor
+EMB-01853,2026-05-05,7,7,3,Poor,201.00,No,Ahmad
+EMB-01854,2026-05-05,7,7,3,Poor,202.00,No,Ahmad
+EMB-01855,2026-05-05,7,7,4,Dead or degenerate,204.00,Yes,Ahmad
+EMB-01856,2026-05-05,7,7,1,Excellent or good,204.00,No,Ahmad
+EMB-01857,2026-05-05,7,7,1,Excellent or good,178.00,No,Masroor
+EMB-01858,2026-05-05,7,6,2,Fair,193.00,No,Masroor
+EMB-01859,2026-05-05,7,6,4,Dead or degenerate,150.00,Yes,Masroor
+EMB-01860,2026-05-05,7,7,2,Fair,144.00,No,Masroor
+EMB-01861,2026-05-05,7,6,1,Excellent or good,173.00,No,Masroor
+EMB-01862,2026-05-05,7,7,2,Fair,176.00,No,Masroor
+EMB-01863,2026-05-05,7,6,4,Dead or degenerate,203.00,Yes,Masroor
+EMB-01864,2026-05-05,7,7,2,Fair,191.00,No,Masroor
+EMB-01865,2026-05-05,7,6,1,Excellent or good,150.00,No,Masroor
+EMB-01866,2026-05-05,7,6,1,Excellent or good,205.00,No,Masroor
+EMB-01867,2026-05-05,7,6,1,Excellent or good,199.00,No,Masroor
+EMB-01868,2026-05-05,7,6,1,Excellent or good,152.00,No,Masroor
+EMB-01869,2026-05-05,7,7,2,Fair,179.00,No,Masroor
+EMB-01870,2026-05-05,7,7,4,Dead or degenerate,180.00,Yes,Masroor
+EMB-01871,2026-05-05,7,6,2,Fair,180.00,No,Masroor
+EMB-01872,2026-05-05,7,6,2,Fair,181.00,No,Masroor
+EMB-01873,2026-05-05,7,7,1,Excellent or good,141.00,No,Masroor
+EMB-01874,2026-05-05,7,8,1,Excellent or good,171.00,No,Masroor
+EMB-01875,2026-05-05,7,7,1,Excellent or good,142.00,No,Masroor
+EMB-01876,2026-05-05,7,7,1,Excellent or good,203.00,No,Masroor
+EMB-01877,2026-05-05,7,7,1,Excellent or good,177.00,No,Masroor
+EMB-01878,2026-05-05,7,7,1,Excellent or good,166.00,No,Masroor
+EMB-01879,2026-05-05,7,7,1,Excellent or good,150.00,No,Masroor
+EMB-01880,2026-05-05,7,7,1,Excellent or good,194.00,No,Masroor
+EMB-01881,2026-05-05,7,7,1,Excellent or good,141.00,No,Masroor
+EMB-01882,2026-05-05,7,6,3,Poor,204.00,No,Masroor
+EMB-01883,2026-05-05,7,7,2,Fair,158.00,No,Masroor
+EMB-01884,2026-05-05,7,8,1,Excellent or good,189.00,No,Masroor
+EMB-01885,2026-05-05,7,6,1,Excellent or good,165.00,No,Masroor
+EMB-01886,2026-05-12,7,8,1,Excellent or good,165.00,No,Masroor
+EMB-01887,2026-05-12,7,5,1,Excellent or good,192.00,No,Masroor
+EMB-01888,2026-05-12,7,6,1,Excellent or good,182.00,No,Masroor
+EMB-01889,2026-05-12,7,7,2,Fair,172.00,No,Ahmad
+EMB-01890,2026-05-12,7,6,1,Excellent or good,179.00,No,Ahmad
+EMB-01891,2026-05-12,7,7,2,Fair,196.00,No,Ahmad
+EMB-01892,2026-05-12,7,8,1,Excellent or good,179.00,No,Yaseen
+EMB-01893,2026-05-12,7,7,3,Poor,194.00,No,Yaseen
+EMB-01894,2026-05-12,7,6,1,Excellent or good,165.00,No,Yaseen
+EMB-01895,2026-05-12,7,7,1,Excellent or good,154.00,No,Yaseen
+EMB-01896,2026-05-12,7,5,2,Fair,147.00,No,Yaseen
+EMB-01897,2026-05-12,7,6,1,Excellent or good,148.00,No,Yaseen
+EMB-01898,2026-05-12,7,6,1,Excellent or good,190.00,No,Masroor
+EMB-01899,2026-05-12,7,6,1,Excellent or good,190.00,No,Masroor
+EMB-01900,2026-05-12,7,7,1,Excellent or good,190.00,No,Masroor
+EMB-01901,2026-05-12,7,7,1,Excellent or good,197.00,No,Masroor
+EMB-01902,2026-05-12,7,7,1,Excellent or good,176.00,No,Masroor
+EMB-01903,2026-05-12,7,7,1,Excellent or good,174.00,No,Yaseen
+EMB-01904,2026-05-12,7,7,3,Poor,162.00,No,Yaseen
+EMB-01905,2026-05-12,7,7,1,Excellent or good,176.00,No,Yaseen
+EMB-01906,2026-05-12,7,7,4,Dead or degenerate,198.00,Yes,Yaseen
+EMB-01907,2026-05-12,7,7,2,Fair,160.00,No,Yaseen
+EMB-01908,2026-05-12,7,7,1,Excellent or good,167.00,No,Yaseen
+EMB-01909,2026-05-12,7,5,1,Excellent or good,199.00,No,Ahmad
+EMB-01910,2026-05-12,7,7,1,Excellent or good,195.00,No,Ahmad
+EMB-01911,2026-05-12,7,7,1,Excellent or good,162.00,No,Ahmad
+EMB-01912,2026-05-12,7,6,1,Excellent or good,144.00,No,Ahmad
+EMB-01913,2026-05-12,7,8,1,Excellent or good,201.00,No,Ahmad
+EMB-01914,2026-05-12,7,5,2,Fair,185.00,No,Ahmad
+EMB-01915,2026-05-12,7,7,1,Excellent or good,187.00,No,Yaseen
+EMB-01916,2026-05-12,7,5,1,Excellent or good,198.00,No,Yaseen
+EMB-01917,2026-05-12,7,7,1,Excellent or good,163.00,No,Yaseen
+EMB-01918,2026-05-12,7,7,1,Excellent or good,183.00,No,Yaseen
+EMB-01919,2026-05-12,7,7,1,Excellent or good,173.00,No,Yaseen
+EMB-01920,2026-05-12,7,6,1,Excellent or good,199.00,No,Yaseen
+EMB-01921,2026-05-12,7,6,1,Excellent or good,173.00,No,Ahmad
+EMB-01922,2026-05-12,7,5,1,Excellent or good,167.00,No,Ahmad
+EMB-01923,2026-05-12,7,8,1,Excellent or good,158.00,No,Ahmad
+EMB-01924,2026-05-12,7,7,1,Excellent or good,198.00,No,Ahmad
+EMB-01925,2026-05-12,7,6,1,Excellent or good,166.00,No,Yaseen
+EMB-01926,2026-05-12,7,7,4,Dead or degenerate,150.00,Yes,Yaseen
+EMB-01927,2026-05-12,7,5,1,Excellent or good,168.00,No,Yaseen
+EMB-01928,2026-05-12,7,7,1,Excellent or good,172.00,No,Yaseen
+EMB-01929,2026-05-12,7,8,1,Excellent or good,167.00,No,Yaseen
+EMB-01930,2026-05-12,7,6,1,Excellent or good,187.00,No,Yaseen
+EMB-01931,2026-05-12,7,7,3,Poor,202.00,No,Yaseen
+EMB-01932,2026-05-12,7,8,1,Excellent or good,192.00,No,Yaseen
+EMB-01933,2026-05-12,7,8,1,Excellent or good,168.00,No,Yaseen
+EMB-01934,2026-05-12,7,7,1,Excellent or good,177.00,No,Yaseen
+EMB-01935,2026-05-12,7,5,1,Excellent or good,152.00,No,Yaseen
+EMB-01936,2026-05-12,7,6,1,Excellent or good,173.00,No,Yaseen
+EMB-01937,2026-05-12,7,6,1,Excellent or good,165.00,No,Yaseen
+EMB-01938,2026-05-12,7,5,1,Excellent or good,177.00,No,Yaseen
+EMB-01939,2026-05-12,7,8,4,Dead or degenerate,153.00,Yes,Yaseen
+EMB-01940,2026-05-19,7,6,1,Excellent or good,197.00,No,Ahmad
+EMB-01941,2026-05-19,7,7,1,Excellent or good,204.00,No,Ahmad
+EMB-01942,2026-05-19,7,6,1,Excellent or good,180.00,No,Ahmad
+EMB-01943,2026-05-19,7,8,1,Excellent or good,171.00,No,Ahmad
+EMB-01944,2026-05-19,7,8,1,Excellent or good,173.00,No,Masroor
+EMB-01945,2026-05-19,7,7,3,Poor,185.00,No,Masroor
+EMB-01946,2026-05-19,7,6,4,Dead or degenerate,153.00,Yes,Masroor
+EMB-01947,2026-05-19,7,8,3,Poor,149.00,No,Masroor
+EMB-01948,2026-05-19,7,5,1,Excellent or good,197.00,No,Masroor
+EMB-01949,2026-05-19,7,7,4,Dead or degenerate,156.00,Yes,Yaseen
+EMB-01950,2026-05-19,7,5,1,Excellent or good,181.00,No,Yaseen
+EMB-01951,2026-05-19,7,7,1,Excellent or good,163.00,No,Yaseen
+EMB-01952,2026-05-19,7,6,1,Excellent or good,188.00,No,Yaseen
+EMB-01953,2026-05-19,7,6,1,Excellent or good,170.00,No,Yaseen
+EMB-01954,2026-05-19,7,6,1,Excellent or good,188.00,No,Yaseen
+EMB-01955,2026-05-19,7,7,1,Excellent or good,162.00,No,Yaseen
+EMB-01956,2026-05-19,7,8,1,Excellent or good,165.00,No,Yaseen
+EMB-01957,2026-05-19,7,7,1,Excellent or good,159.00,No,Yaseen
+EMB-01958,2026-05-19,7,8,1,Excellent or good,177.00,No,Yaseen
+EMB-01959,2026-05-19,7,6,1,Excellent or good,141.00,No,Masroor
+EMB-01960,2026-05-19,7,7,1,Excellent or good,146.00,No,Masroor
+EMB-01961,2026-05-19,7,5,1,Excellent or good,202.00,No,Masroor
+EMB-01962,2026-05-19,7,7,1,Excellent or good,159.00,No,Masroor
+EMB-01963,2026-05-19,7,6,3,Poor,204.00,No,Masroor
+EMB-01964,2026-05-19,7,7,1,Excellent or good,143.00,No,Masroor
+EMB-01965,2026-05-19,7,5,1,Excellent or good,186.00,No,Masroor
+EMB-01966,2026-05-19,7,7,1,Excellent or good,173.00,No,Masroor
+EMB-01967,2026-05-19,7,6,1,Excellent or good,173.00,No,Masroor
+EMB-01968,2026-05-19,7,7,1,Excellent or good,165.00,No,Masroor
+EMB-01969,2026-05-19,7,8,1,Excellent or good,162.00,No,Yaseen
+EMB-01970,2026-05-19,7,7,1,Excellent or good,201.00,No,Yaseen
+EMB-01971,2026-05-19,7,7,1,Excellent or good,149.00,No,Yaseen
+EMB-01972,2026-05-19,7,8,2,Fair,182.00,No,Yaseen
+EMB-01973,2026-05-19,7,6,1,Excellent or good,194.00,No,Yaseen
+EMB-01974,2026-05-19,7,6,1,Excellent or good,192.00,No,Yaseen
+EMB-01975,2026-05-19,7,6,2,Fair,152.00,No,Yaseen
+EMB-01976,2026-05-19,7,5,1,Excellent or good,140.00,No,Yaseen
+EMB-01977,2026-05-19,7,7,1,Excellent or good,156.00,No,Yaseen
+EMB-01978,2026-05-19,7,7,2,Fair,195.00,No,Yaseen
+EMB-01979,2026-05-19,7,8,1,Excellent or good,154.00,No,Yaseen
+EMB-01980,2026-05-19,7,6,4,Dead or degenerate,205.00,Yes,Yaseen
+EMB-01981,2026-05-19,7,6,2,Fair,176.00,No,Yaseen
+EMB-01982,2026-05-19,7,6,2,Fair,190.00,No,Yaseen
+EMB-01983,2026-05-19,7,7,1,Excellent or good,168.00,No,Yaseen
+EMB-01984,2026-05-19,7,7,1,Excellent or good,204.00,No,Yaseen
+EMB-01985,2026-05-19,7,7,1,Excellent or good,199.00,No,Yaseen
+EMB-01986,2026-05-19,7,6,1,Excellent or good,182.00,No,Yaseen
+EMB-01987,2026-05-19,7,7,4,Dead or degenerate,189.00,Yes,Yaseen
+EMB-01988,2026-05-19,7,6,2,Fair,164.00,No,Yaseen
+EMB-01989,2026-05-19,7,6,1,Excellent or good,178.00,No,Yaseen
+EMB-01990,2026-05-19,7,7,1,Excellent or good,190.00,No,Yaseen
+EMB-01991,2026-05-19,7,7,1,Excellent or good,197.00,No,Yaseen
+EMB-01992,2026-05-19,7,6,1,Excellent or good,190.00,No,Yaseen
+EMB-01993,2026-05-19,7,7,2,Fair,149.00,No,Yaseen
+EMB-01994,2026-05-19,7,7,2,Fair,203.00,No,Ahmad
+EMB-01995,2026-05-19,7,6,1,Excellent or good,192.00,No,Ahmad
+EMB-01996,2026-05-19,7,5,1,Excellent or good,155.00,No,Ahmad
+EMB-01997,2026-05-19,7,7,2,Fair,179.00,No,Ahmad
+EMB-01998,2026-05-19,7,8,1,Excellent or good,159.00,No,Ahmad
+EMB-01999,2026-05-19,7,7,1,Excellent or good,172.00,No,Ahmad
+EMB-02000,2026-05-26,7,6,1,Excellent or good,168.00,No,Masroor
+EMB-02001,2026-05-26,7,6,1,Excellent or good,190.00,No,Masroor
+EMB-02002,2026-05-26,7,6,1,Excellent or good,168.00,No,Masroor
+EMB-02003,2026-05-26,7,6,1,Excellent or good,182.00,No,Masroor
+EMB-02004,2026-05-26,7,6,1,Excellent or good,178.00,No,Ahmad
+EMB-02005,2026-05-26,7,6,1,Excellent or good,183.00,No,Ahmad
+EMB-02006,2026-05-26,7,6,1,Excellent or good,191.00,No,Ahmad
+EMB-02007,2026-05-26,7,6,2,Fair,199.00,No,Ahmad
+EMB-02008,2026-05-26,7,7,1,Excellent or good,142.00,No,Masroor
+EMB-02009,2026-05-26,7,8,1,Excellent or good,198.00,No,Masroor
+EMB-02010,2026-05-26,7,6,1,Excellent or good,168.00,No,Masroor
+EMB-02011,2026-05-26,7,6,1,Excellent or good,180.00,No,Masroor
+EMB-02012,2026-05-26,7,8,1,Excellent or good,150.00,No,Yaseen
+EMB-02013,2026-05-26,7,6,2,Fair,182.00,No,Yaseen
+EMB-02014,2026-05-26,7,5,1,Excellent or good,189.00,No,Yaseen
+EMB-02015,2026-05-26,7,7,1,Excellent or good,173.00,No,Yaseen
+EMB-02016,2026-05-26,7,6,2,Fair,166.00,No,Yaseen
+EMB-02017,2026-05-26,7,7,2,Fair,149.00,No,Yaseen
+EMB-02018,2026-05-26,7,6,2,Fair,160.00,No,Yaseen
+EMB-02019,2026-05-26,7,7,2,Fair,188.00,No,Yaseen
+EMB-02020,2026-05-26,7,6,1,Excellent or good,194.00,No,Ahmad
+EMB-02021,2026-05-26,7,7,1,Excellent or good,196.00,No,Ahmad
+EMB-02022,2026-05-26,7,5,1,Excellent or good,142.00,No,Ahmad
+EMB-02023,2026-05-26,7,6,1,Excellent or good,201.00,No,Masroor
+EMB-02024,2026-05-26,7,7,1,Excellent or good,158.00,No,Masroor
+EMB-02025,2026-05-26,7,7,2,Fair,196.00,No,Masroor
+EMB-02026,2026-05-26,7,6,1,Excellent or good,166.00,No,Yaseen
+EMB-02027,2026-05-26,7,7,1,Excellent or good,148.00,No,Yaseen
+EMB-02028,2026-05-26,7,8,2,Fair,198.00,No,Yaseen
+EMB-02029,2026-05-26,7,6,4,Dead or degenerate,177.00,Yes,Yaseen
+EMB-02030,2026-05-26,7,8,3,Poor,169.00,No,Yaseen
+EMB-02031,2026-05-26,7,6,1,Excellent or good,145.00,No,Yaseen
+EMB-02032,2026-05-26,7,5,3,Poor,145.00,No,Yaseen
+EMB-02033,2026-05-26,7,7,2,Fair,194.00,No,Yaseen
+EMB-02034,2026-05-26,7,7,1,Excellent or good,159.00,No,Yaseen
+EMB-02035,2026-05-26,7,5,1,Excellent or good,192.00,No,Ahmad
+EMB-02036,2026-05-26,7,6,1,Excellent or good,141.00,No,Ahmad
+EMB-02037,2026-06-02,7,6,3,Poor,182.00,No,Masroor
+EMB-02038,2026-06-02,7,6,2,Fair,151.00,No,Masroor
+EMB-02039,2026-06-02,7,8,2,Fair,170.00,No,Masroor
+EMB-02040,2026-06-02,7,6,1,Excellent or good,148.00,No,Masroor
+EMB-02041,2026-06-02,7,8,1,Excellent or good,200.00,No,Masroor
+EMB-02042,2026-06-02,7,7,2,Fair,191.00,No,Masroor
+EMB-02043,2026-06-02,7,7,1,Excellent or good,172.00,No,Ahmad
+EMB-02044,2026-06-02,7,6,1,Excellent or good,151.00,No,Ahmad
+EMB-02045,2026-06-02,7,7,1,Excellent or good,171.00,No,Ahmad
+EMB-02046,2026-06-02,7,6,1,Excellent or good,192.00,No,Ahmad
+EMB-02047,2026-06-02,7,5,1,Excellent or good,179.00,No,Ahmad
+EMB-02048,2026-06-02,7,8,1,Excellent or good,157.00,No,Ahmad
+EMB-02049,2026-06-02,7,6,1,Excellent or good,171.00,No,Ahmad
+EMB-02050,2026-06-02,7,6,1,Excellent or good,161.00,No,Masroor
+EMB-02051,2026-06-02,7,8,1,Excellent or good,164.00,No,Masroor
+EMB-02052,2026-06-02,7,7,2,Fair,149.00,No,Masroor
+EMB-02053,2026-06-02,7,7,1,Excellent or good,158.00,No,Masroor
+EMB-02054,2026-06-02,7,6,2,Fair,140.00,No,Masroor
+EMB-02055,2026-06-02,7,6,3,Poor,184.00,No,Masroor
+EMB-02056,2026-06-02,7,7,1,Excellent or good,176.00,No,Masroor
+EMB-02057,2026-06-02,7,6,1,Excellent or good,179.00,No,Yaseen
+EMB-02058,2026-06-02,7,6,2,Fair,176.00,No,Yaseen
+EMB-02059,2026-06-02,7,6,3,Poor,146.00,No,Yaseen
+EMB-02060,2026-06-02,7,6,1,Excellent or good,187.00,No,Yaseen
+EMB-02061,2026-06-02,7,7,1,Excellent or good,199.00,No,Yaseen
+EMB-02062,2026-06-02,7,6,1,Excellent or good,190.00,No,Yaseen
+EMB-02063,2026-06-02,7,6,2,Fair,157.00,No,Yaseen
+EMB-02064,2026-06-02,7,6,1,Excellent or good,192.00,No,Yaseen
+EMB-02065,2026-06-02,7,7,2,Fair,197.00,No,Yaseen
+EMB-02066,2026-06-02,7,6,1,Excellent or good,142.00,No,Yaseen
+EMB-02067,2026-06-02,7,7,1,Excellent or good,153.00,No,Yaseen
+EMB-02068,2026-06-02,7,5,1,Excellent or good,196.00,No,Yaseen
+EMB-02069,2026-06-02,7,7,1,Excellent or good,195.00,No,Yaseen
+EMB-02070,2026-06-02,7,7,1,Excellent or good,189.00,No,Yaseen
+EMB-02071,2026-06-02,7,5,1,Excellent or good,181.00,No,Yaseen
+EMB-02072,2026-06-02,7,7,2,Fair,189.00,No,Yaseen
+EMB-02073,2026-06-02,7,7,2,Fair,187.00,No,Yaseen
+EMB-02074,2026-06-02,7,6,1,Excellent or good,195.00,No,Yaseen
+EMB-02075,2026-06-02,7,8,1,Excellent or good,170.00,No,Yaseen
+EMB-02076,2026-06-02,7,7,1,Excellent or good,178.00,No,Yaseen
+EMB-02077,2026-06-02,7,7,1,Excellent or good,198.00,No,Yaseen
+EMB-02078,2026-06-02,7,5,2,Fair,145.00,No,Yaseen
+EMB-02079,2026-06-02,7,7,1,Excellent or good,170.00,No,Yaseen
+EMB-02080,2026-06-02,7,5,1,Excellent or good,177.00,No,Masroor
+EMB-02081,2026-06-02,7,6,1,Excellent or good,200.00,No,Masroor
+EMB-02082,2026-06-02,7,6,1,Excellent or good,154.00,No,Masroor
+EMB-02083,2026-06-02,7,6,2,Fair,142.00,No,Masroor
+EMB-02084,2026-06-02,7,5,1,Excellent or good,155.00,No,Masroor
+EMB-02085,2026-06-02,7,7,1,Excellent or good,152.00,No,Masroor
+EMB-02086,2026-06-02,7,8,4,Dead or degenerate,148.00,Yes,Masroor
+EMB-02087,2026-06-02,7,6,1,Excellent or good,184.00,No,Masroor
+EMB-02088,2026-06-02,7,7,1,Excellent or good,175.00,No,Masroor
+EMB-02089,2026-06-09,7,5,1,Excellent or good,168.00,No,Masroor
+EMB-02090,2026-06-09,7,7,2,Fair,153.00,No,Masroor
+EMB-02091,2026-06-09,7,6,2,Fair,151.00,No,Masroor
+EMB-02092,2026-06-09,7,5,3,Poor,155.00,No,Masroor
+EMB-02093,2026-06-09,7,6,1,Excellent or good,144.00,No,Masroor
+EMB-02094,2026-06-09,7,7,1,Excellent or good,165.00,No,Masroor
+EMB-02095,2026-06-09,7,6,1,Excellent or good,173.00,No,Masroor
+EMB-02096,2026-06-09,7,6,1,Excellent or good,161.00,No,Masroor
+EMB-02097,2026-06-09,7,6,1,Excellent or good,177.00,No,Masroor
+EMB-02098,2026-06-09,7,6,1,Excellent or good,198.00,No,Yaseen
+EMB-02099,2026-06-09,7,8,2,Fair,156.00,No,Yaseen
+EMB-02100,2026-06-09,7,5,1,Excellent or good,158.00,No,Yaseen
+EMB-02101,2026-06-09,7,5,1,Excellent or good,201.00,No,Yaseen
+EMB-02102,2026-06-09,7,7,2,Fair,158.00,No,Yaseen
+EMB-02103,2026-06-09,7,7,3,Poor,186.00,No,Ahmad
+EMB-02104,2026-06-09,7,6,1,Excellent or good,163.00,No,Masroor
+EMB-02105,2026-06-09,7,6,1,Excellent or good,173.00,No,Masroor
+EMB-02106,2026-06-09,7,7,1,Excellent or good,170.00,No,Masroor
+EMB-02107,2026-06-09,7,8,2,Fair,185.00,No,Masroor
+EMB-02108,2026-06-09,7,7,2,Fair,173.00,No,Masroor
+EMB-02109,2026-06-09,7,6,1,Excellent or good,193.00,No,Masroor
+EMB-02110,2026-06-09,7,6,1,Excellent or good,152.00,No,Masroor
+EMB-02111,2026-06-09,7,6,3,Poor,177.00,No,Masroor
+EMB-02112,2026-06-09,7,7,1,Excellent or good,191.00,No,Masroor
+EMB-02113,2026-06-09,7,6,2,Fair,178.00,No,Masroor
+EMB-02114,2026-06-09,7,6,1,Excellent or good,158.00,No,Masroor
+EMB-02115,2026-06-09,7,7,2,Fair,170.00,No,Yaseen
+EMB-02116,2026-06-09,7,5,1,Excellent or good,156.00,No,Yaseen
+EMB-02117,2026-06-09,7,6,1,Excellent or good,193.00,No,Yaseen
+EMB-02118,2026-06-09,7,6,2,Fair,142.00,No,Yaseen
+EMB-02119,2026-06-09,7,5,1,Excellent or good,158.00,No,Yaseen
+EMB-02120,2026-06-09,7,6,1,Excellent or good,203.00,No,Yaseen
+EMB-02121,2026-06-09,7,7,1,Excellent or good,147.00,No,Yaseen
+EMB-02122,2026-06-09,7,7,1,Excellent or good,188.00,No,Yaseen
+EMB-02123,2026-06-09,7,6,1,Excellent or good,154.00,No,Yaseen
+EMB-02124,2026-06-09,7,6,1,Excellent or good,162.00,No,Masroor
+EMB-02125,2026-06-09,7,6,1,Excellent or good,148.00,No,Masroor
+EMB-02126,2026-06-09,7,8,3,Poor,184.00,No,Masroor
+EMB-02127,2026-06-09,7,7,1,Excellent or good,147.00,No,Masroor
+EMB-02128,2026-06-09,7,5,1,Excellent or good,196.00,No,Ahmad
+EMB-02129,2026-06-09,7,7,3,Poor,201.00,No,Ahmad
+EMB-02130,2026-06-09,7,7,1,Excellent or good,188.00,No,Ahmad
+EMB-02131,2026-06-09,7,7,1,Excellent or good,179.00,No,Ahmad
+EMB-02132,2026-06-09,7,8,2,Fair,165.00,No,Ahmad
+EMB-02133,2026-06-16,7,8,1,Excellent or good,204.00,No,Ahmad
+EMB-02134,2026-06-16,7,7,2,Fair,153.00,No,Ahmad
+EMB-02135,2026-06-16,7,7,1,Excellent or good,155.00,No,Ahmad
+EMB-02136,2026-06-16,7,5,1,Excellent or good,181.00,No,Ahmad
+EMB-02137,2026-06-16,7,6,4,Dead or degenerate,163.00,Yes,Ahmad
+EMB-02138,2026-06-16,7,5,2,Fair,193.00,No,Masroor
+EMB-02139,2026-06-16,7,7,1,Excellent or good,142.00,No,Masroor
+EMB-02140,2026-06-16,7,7,1,Excellent or good,183.00,No,Masroor
+EMB-02141,2026-06-16,7,5,2,Fair,179.00,No,Masroor
+EMB-02142,2026-06-16,7,5,1,Excellent or good,176.00,No,Ahmad
+EMB-02143,2026-06-16,7,8,4,Dead or degenerate,175.00,Yes,Ahmad
+EMB-02144,2026-06-16,7,6,2,Fair,180.00,No,Ahmad
+EMB-02145,2026-06-16,7,7,1,Excellent or good,168.00,No,Ahmad
+EMB-02146,2026-06-16,7,6,2,Fair,163.00,No,Ahmad
+EMB-02147,2026-06-16,7,7,4,Dead or degenerate,169.00,Yes,Ahmad
+EMB-02148,2026-06-16,7,6,1,Excellent or good,198.00,No,Ahmad
+EMB-02149,2026-06-16,7,8,1,Excellent or good,155.00,No,Ahmad
+EMB-02150,2026-06-16,7,7,2,Fair,198.00,No,Ahmad
+EMB-02151,2026-06-16,7,7,4,Dead or degenerate,179.00,Yes,Ahmad
+EMB-02152,2026-06-16,7,5,2,Fair,188.00,No,Ahmad
+EMB-02153,2026-06-16,7,6,1,Excellent or good,165.00,No,Ahmad
+EMB-02154,2026-06-16,7,7,1,Excellent or good,153.00,No,Ahmad
+EMB-02155,2026-06-16,7,5,1,Excellent or good,200.00,No,Ahmad
+EMB-02156,2026-06-16,7,7,1,Excellent or good,145.00,No,Masroor
+EMB-02157,2026-06-16,7,7,1,Excellent or good,176.00,No,Masroor
+EMB-02158,2026-06-16,7,5,1,Excellent or good,179.00,No,Yaseen
+EMB-02159,2026-06-16,7,5,2,Fair,193.00,No,Yaseen
+EMB-02160,2026-06-16,7,7,1,Excellent or good,171.00,No,Yaseen
+EMB-02161,2026-06-16,7,6,1,Excellent or good,197.00,No,Yaseen
+EMB-02162,2026-06-16,7,6,3,Poor,204.00,No,Yaseen
+EMB-02163,2026-06-16,7,6,2,Fair,193.00,No,Yaseen
+EMB-02164,2026-06-16,7,7,1,Excellent or good,197.00,No,Yaseen
+EMB-02165,2026-06-16,7,6,1,Excellent or good,196.00,No,Yaseen
+EMB-02166,2026-06-16,7,7,2,Fair,168.00,No,Yaseen
+EMB-02167,2026-06-16,7,6,1,Excellent or good,162.00,No,Yaseen
+EMB-02168,2026-06-16,7,6,1,Excellent or good,198.00,No,Yaseen
+EMB-02169,2026-06-16,7,6,1,Excellent or good,165.00,No,Yaseen
+EMB-02170,2026-06-16,7,5,1,Excellent or good,174.00,No,Yaseen
+EMB-02171,2026-06-16,7,7,2,Fair,173.00,No,Masroor
+EMB-02172,2026-06-16,7,6,1,Excellent or good,147.00,No,Masroor
+EMB-02173,2026-06-16,7,6,1,Excellent or good,144.00,No,Masroor
+EMB-02174,2026-06-16,7,8,1,Excellent or good,187.00,No,Masroor
+EMB-02175,2026-06-16,7,6,1,Excellent or good,166.00,No,Masroor
+EMB-02176,2026-06-16,7,8,1,Excellent or good,197.00,No,Masroor
+EMB-02177,2026-06-16,7,8,1,Excellent or good,172.00,No,Masroor
+EMB-02178,2026-06-16,7,7,2,Fair,146.00,No,Masroor
+EMB-02179,2026-06-23,7,5,1,Excellent or good,147.00,No,Masroor
+EMB-02180,2026-06-23,7,6,1,Excellent or good,187.00,No,Masroor
+EMB-02181,2026-06-23,7,6,4,Dead or degenerate,191.00,Yes,Masroor
+EMB-02182,2026-06-23,7,7,3,Poor,167.00,No,Masroor
+EMB-02183,2026-06-23,7,7,1,Excellent or good,177.00,No,Masroor
+EMB-02184,2026-06-23,7,7,2,Fair,192.00,No,Ahmad
+EMB-02185,2026-06-23,7,7,1,Excellent or good,144.00,No,Ahmad
+EMB-02186,2026-06-23,7,6,1,Excellent or good,145.00,No,Ahmad
+EMB-02187,2026-06-23,7,8,2,Fair,172.00,No,Yaseen
+EMB-02188,2026-06-23,7,7,1,Excellent or good,153.00,No,Yaseen
+EMB-02189,2026-06-23,7,7,1,Excellent or good,154.00,No,Ahmad
+EMB-02190,2026-06-23,7,6,1,Excellent or good,149.00,No,Ahmad
+EMB-02191,2026-06-23,7,5,1,Excellent or good,145.00,No,Ahmad
+EMB-02192,2026-06-23,7,6,2,Fair,158.00,No,Ahmad
+EMB-02193,2026-06-23,7,5,1,Excellent or good,143.00,No,Ahmad
+EMB-02194,2026-06-23,7,5,1,Excellent or good,150.00,No,Ahmad
+EMB-02195,2026-06-23,7,7,1,Excellent or good,161.00,No,Ahmad
+EMB-02196,2026-06-23,7,6,1,Excellent or good,179.00,No,Yaseen
+EMB-02197,2026-06-23,7,5,1,Excellent or good,172.00,No,Yaseen
+EMB-02198,2026-06-23,7,6,2,Fair,141.00,No,Yaseen
+EMB-02199,2026-06-23,7,6,3,Poor,191.00,No,Yaseen
+EMB-02200,2026-06-23,7,7,1,Excellent or good,187.00,No,Yaseen
+EMB-02201,2026-06-23,7,7,1,Excellent or good,151.00,No,Masroor
+EMB-02202,2026-06-23,7,7,1,Excellent or good,183.00,No,Masroor
+EMB-02203,2026-06-23,7,6,2,Fair,179.00,No,Masroor
+EMB-02204,2026-06-23,7,7,1,Excellent or good,151.00,No,Masroor
+EMB-02205,2026-06-23,7,6,1,Excellent or good,187.00,No,Yaseen
+EMB-02206,2026-06-23,7,8,1,Excellent or good,192.00,No,Yaseen
+EMB-02207,2026-06-23,7,6,1,Excellent or good,186.00,No,Yaseen
+EMB-02208,2026-06-23,7,6,1,Excellent or good,159.00,No,Yaseen
+EMB-02209,2026-06-23,7,5,1,Excellent or good,179.00,No,Yaseen
+EMB-02210,2026-06-23,7,5,2,Fair,178.00,No,Yaseen
+EMB-02211,2026-06-23,7,7,1,Excellent or good,160.00,No,Yaseen
+EMB-02212,2026-06-23,7,6,1,Excellent or good,158.00,No,Ahmad
+EMB-02213,2026-06-23,7,6,1,Excellent or good,198.00,No,Ahmad
+EMB-02214,2026-06-23,7,7,1,Excellent or good,169.00,No,Ahmad
+EMB-02215,2026-06-23,7,7,1,Excellent or good,163.00,No,Ahmad
+EMB-02216,2026-06-30,7,5,1,Excellent or good,183.00,No,Yaseen
+EMB-02217,2026-06-30,7,6,1,Excellent or good,186.00,No,Yaseen
+EMB-02218,2026-06-30,7,8,1,Excellent or good,198.00,No,Yaseen
+EMB-02219,2026-06-30,7,5,1,Excellent or good,146.00,No,Ahmad
+EMB-02220,2026-06-30,7,5,1,Excellent or good,195.00,No,Ahmad
+EMB-02221,2026-06-30,7,6,1,Excellent or good,174.00,No,Ahmad
+EMB-02222,2026-06-30,7,8,1,Excellent or good,169.00,No,Ahmad
+EMB-02223,2026-06-30,7,6,1,Excellent or good,185.00,No,Ahmad
+EMB-02224,2026-06-30,7,8,1,Excellent or good,184.00,No,Ahmad
+EMB-02225,2026-06-30,7,5,1,Excellent or good,168.00,No,Ahmad
+EMB-02226,2026-06-30,7,6,1,Excellent or good,153.00,No,Yaseen
+EMB-02227,2026-06-30,7,7,4,Dead or degenerate,193.00,Yes,Masroor
+EMB-02228,2026-06-30,7,6,1,Excellent or good,193.00,No,Masroor
+EMB-02229,2026-06-30,7,6,1,Excellent or good,186.00,No,Masroor
+EMB-02230,2026-06-30,7,7,3,Poor,172.00,No,Yaseen
+EMB-02231,2026-06-30,7,7,4,Dead or degenerate,183.00,Yes,Yaseen
+EMB-02232,2026-06-30,7,6,1,Excellent or good,163.00,No,Yaseen
+EMB-02233,2026-06-30,7,7,1,Excellent or good,157.00,No,Yaseen
+EMB-02234,2026-06-30,7,8,2,Fair,141.00,No,Ahmad
+EMB-02235,2026-06-30,7,6,1,Excellent or good,187.00,No,Ahmad
+EMB-02236,2026-06-30,7,7,1,Excellent or good,143.00,No,Ahmad
+EMB-02237,2026-06-30,7,8,1,Excellent or good,181.00,No,Ahmad
+EMB-02238,2026-06-30,7,6,1,Excellent or good,190.00,No,Ahmad
+EMB-02239,2026-06-30,7,7,1,Excellent or good,204.00,No,Masroor
+EMB-02240,2026-06-30,7,6,1,Excellent or good,168.00,No,Masroor
+EMB-02241,2026-06-30,7,7,2,Fair,196.00,No,Masroor
+EMB-02242,2026-06-30,7,7,1,Excellent or good,168.00,No,Masroor
+EMB-02243,2026-06-30,7,5,1,Excellent or good,150.00,No,Masroor
+EMB-02244,2026-06-30,7,6,1,Excellent or good,204.00,No,Masroor
+EMB-02245,2026-06-30,7,6,2,Fair,141.00,No,Masroor
+EMB-02246,2026-06-30,7,6,2,Fair,193.00,No,Masroor
+EMB-02247,2026-06-30,7,8,1,Excellent or good,143.00,No,Yaseen
+EMB-02248,2026-06-30,7,6,1,Excellent or good,173.00,No,Yaseen
+EMB-02249,2026-06-30,7,6,1,Excellent or good,204.00,No,Yaseen
+EMB-02250,2026-06-30,7,6,1,Excellent or good,152.00,No,Yaseen
+EMB-02251,2026-07-07,7,6,3,Poor,185.00,No,Ahmad
+EMB-02252,2026-07-07,7,6,1,Excellent or good,187.00,No,Ahmad
+EMB-02253,2026-07-07,7,6,2,Fair,154.00,No,Ahmad
+EMB-02254,2026-07-07,7,7,1,Excellent or good,186.00,No,Masroor
+EMB-02255,2026-07-07,7,5,1,Excellent or good,177.00,No,Masroor
+EMB-02256,2026-07-07,7,6,1,Excellent or good,198.00,No,Masroor
+EMB-02257,2026-07-07,7,7,1,Excellent or good,157.00,No,Masroor
+EMB-02258,2026-07-07,7,6,1,Excellent or good,183.00,No,Masroor
+EMB-02259,2026-07-07,7,6,1,Excellent or good,182.00,No,Yaseen
+EMB-02260,2026-07-07,7,7,1,Excellent or good,176.00,No,Yaseen
+EMB-02261,2026-07-07,7,7,1,Excellent or good,163.00,No,Yaseen
+EMB-02262,2026-07-07,7,7,1,Excellent or good,188.00,No,Yaseen
+EMB-02263,2026-07-07,7,7,4,Dead or degenerate,205.00,Yes,Yaseen
+EMB-02264,2026-07-07,7,7,1,Excellent or good,148.00,No,Yaseen
+EMB-02265,2026-07-07,7,6,1,Excellent or good,187.00,No,Ahmad
+EMB-02266,2026-07-07,7,7,1,Excellent or good,196.00,No,Ahmad
+EMB-02267,2026-07-07,7,7,1,Excellent or good,148.00,No,Ahmad
+EMB-02268,2026-07-07,7,7,2,Fair,165.00,No,Yaseen
+EMB-02269,2026-07-07,7,6,1,Excellent or good,164.00,No,Yaseen
+EMB-02270,2026-07-07,7,6,1,Excellent or good,196.00,No,Yaseen
+EMB-02271,2026-07-07,7,6,1,Excellent or good,199.00,No,Yaseen
+EMB-02272,2026-07-07,7,6,1,Excellent or good,154.00,No,Yaseen
+EMB-02273,2026-07-07,7,5,1,Excellent or good,180.00,No,Yaseen
+EMB-02274,2026-07-07,7,8,1,Excellent or good,168.00,No,Masroor
+EMB-02275,2026-07-07,7,6,1,Excellent or good,151.00,No,Masroor
+EMB-02276,2026-07-07,7,5,2,Fair,190.00,No,Masroor
+EMB-02277,2026-07-07,7,8,1,Excellent or good,148.00,No,Masroor
+EMB-02278,2026-07-07,7,6,1,Excellent or good,158.00,No,Masroor
+EMB-02279,2026-07-07,7,7,2,Fair,167.00,No,Yaseen
+EMB-02280,2026-07-07,7,6,1,Excellent or good,185.00,No,Yaseen
+EMB-02281,2026-07-07,7,6,1,Excellent or good,156.00,No,Yaseen
+EMB-02282,2026-07-07,7,6,1,Excellent or good,172.00,No,Yaseen
+EMB-02283,2026-07-07,7,6,1,Excellent or good,200.00,No,Yaseen
+EMB-02284,2026-07-07,7,7,2,Fair,144.00,No,Yaseen
+EMB-02285,2026-07-07,7,6,1,Excellent or good,153.00,No,Yaseen
+EMB-02286,2026-07-07,7,7,1,Excellent or good,187.00,No,Masroor
+EMB-02287,2026-07-07,7,5,1,Excellent or good,176.00,No,Masroor
+EMB-02288,2026-07-07,7,5,1,Excellent or good,155.00,No,Masroor
+EMB-02289,2026-07-07,7,7,1,Excellent or good,186.00,No,Masroor
+EMB-02290,2026-07-07,7,6,1,Excellent or good,197.00,No,Masroor
+EMB-02291,2026-07-07,7,8,2,Fair,168.00,No,Masroor
+EMB-02292,2026-07-07,7,5,1,Excellent or good,191.00,No,Masroor
+EMB-02293,2026-07-14,7,7,2,Fair,166.00,No,Ahmad
+EMB-02294,2026-07-14,7,6,1,Excellent or good,152.00,No,Ahmad
+EMB-02295,2026-07-14,7,6,3,Poor,146.00,No,Ahmad
+EMB-02296,2026-07-14,7,6,1,Excellent or good,178.00,No,Ahmad
+EMB-02297,2026-07-14,7,6,1,Excellent or good,180.00,No,Ahmad
+EMB-02298,2026-07-14,7,8,4,Dead or degenerate,165.00,Yes,Ahmad
+EMB-02299,2026-07-14,7,6,1,Excellent or good,164.00,No,Ahmad
+EMB-02300,2026-07-14,7,7,2,Fair,152.00,No,Ahmad
+EMB-02301,2026-07-14,7,6,1,Excellent or good,169.00,No,Yaseen
+EMB-02302,2026-07-14,7,6,2,Fair,165.00,No,Yaseen
+EMB-02303,2026-07-14,7,6,1,Excellent or good,145.00,No,Yaseen
+EMB-02304,2026-07-14,7,5,1,Excellent or good,197.00,No,Yaseen
+EMB-02305,2026-07-14,7,7,1,Excellent or good,151.00,No,Masroor
+EMB-02306,2026-07-14,7,6,1,Excellent or good,200.00,No,Masroor
+EMB-02307,2026-07-14,7,5,1,Excellent or good,201.00,No,Masroor
+EMB-02308,2026-07-14,7,6,2,Fair,177.00,No,Masroor
+EMB-02309,2026-07-14,7,6,1,Excellent or good,144.00,No,Masroor
+EMB-02310,2026-07-14,7,5,1,Excellent or good,158.00,No,Yaseen
+EMB-02311,2026-07-14,7,5,1,Excellent or good,165.00,No,Yaseen
+EMB-02312,2026-07-14,7,6,1,Excellent or good,145.00,No,Yaseen
+EMB-02313,2026-07-14,7,7,1,Excellent or good,170.00,No,Yaseen
+EMB-02314,2026-07-14,7,7,1,Excellent or good,175.00,No,Yaseen
+EMB-02315,2026-07-14,7,5,1,Excellent or good,148.00,No,Yaseen
+EMB-02316,2026-07-14,7,8,2,Fair,182.00,No,Masroor
+EMB-02317,2026-07-14,7,7,1,Excellent or good,144.00,No,Masroor
+EMB-02318,2026-07-14,7,7,2,Fair,195.00,No,Masroor
+EMB-02319,2026-07-14,7,6,1,Excellent or good,158.00,No,Masroor
+EMB-02320,2026-07-14,7,5,2,Fair,167.00,No,Masroor
+EMB-02321,2026-07-14,7,7,1,Excellent or good,165.00,No,Masroor
+EMB-02322,2026-07-14,7,8,2,Fair,191.00,No,Ahmad
+EMB-02323,2026-07-14,7,6,1,Excellent or good,179.00,No,Ahmad
+EMB-02324,2026-07-14,7,8,1,Excellent or good,194.00,No,Masroor
+EMB-02325,2026-07-14,7,6,1,Excellent or good,186.00,No,Masroor
+EMB-02326,2026-07-14,7,5,3,Poor,170.00,No,Masroor
+EMB-02327,2026-07-14,7,7,2,Fair,143.00,No,Masroor
+EMB-02328,2026-07-14,7,5,1,Excellent or good,150.00,No,Masroor
+EMB-02329,2026-07-14,7,6,2,Fair,142.00,No,Yaseen
+EMB-02330,2026-07-14,7,6,1,Excellent or good,160.00,No,Yaseen
+EMB-02331,2026-07-14,7,7,2,Fair,142.00,No,Yaseen
+EMB-02332,2026-07-14,7,6,4,Dead or degenerate,191.00,Yes,Yaseen
+EMB-02333,2026-07-14,7,5,1,Excellent or good,202.00,No,Yaseen
+EMB-02334,2026-07-14,7,7,1,Excellent or good,143.00,No,Masroor
+EMB-02335,2026-07-14,7,5,1,Excellent or good,157.00,No,Masroor
+EMB-02336,2026-07-21,7,6,1,Excellent or good,204.00,No,Masroor
+EMB-02337,2026-07-21,7,6,3,Poor,196.00,No,Masroor
+EMB-02338,2026-07-21,7,7,3,Poor,160.00,No,Masroor
+EMB-02339,2026-07-21,7,6,2,Fair,142.00,No,Masroor
+EMB-02340,2026-07-21,7,7,1,Excellent or good,203.00,No,Ahmad
+EMB-02341,2026-07-21,7,6,2,Fair,199.00,No,Ahmad
+EMB-02342,2026-07-21,7,6,1,Excellent or good,171.00,No,Ahmad
+EMB-02343,2026-07-21,7,6,1,Excellent or good,178.00,No,Ahmad
+EMB-02344,2026-07-21,7,5,1,Excellent or good,185.00,No,Ahmad
+EMB-02345,2026-07-21,7,6,1,Excellent or good,172.00,No,Ahmad
+EMB-02346,2026-07-21,7,6,1,Excellent or good,153.00,No,Ahmad
+EMB-02347,2026-07-21,7,7,1,Excellent or good,178.00,No,Ahmad
+EMB-02348,2026-07-21,7,7,1,Excellent or good,183.00,No,Yaseen
+EMB-02349,2026-07-21,7,7,3,Poor,202.00,No,Yaseen
+EMB-02350,2026-07-21,7,7,1,Excellent or good,167.00,No,Yaseen
+EMB-02351,2026-07-21,7,5,1,Excellent or good,168.00,No,Yaseen
+EMB-02352,2026-07-21,7,7,1,Excellent or good,193.00,No,Yaseen
+EMB-02353,2026-07-21,7,5,1,Excellent or good,143.00,No,Yaseen
+EMB-02354,2026-07-21,7,6,1,Excellent or good,166.00,No,Yaseen
+EMB-02355,2026-07-21,7,7,1,Excellent or good,165.00,No,Yaseen
+EMB-02356,2026-07-21,7,6,1,Excellent or good,142.00,No,Ahmad
+EMB-02357,2026-07-21,7,6,1,Excellent or good,164.00,No,Ahmad
+EMB-02358,2026-07-21,7,8,2,Fair,165.00,No,Ahmad
+EMB-02359,2026-07-21,7,7,1,Excellent or good,176.00,No,Ahmad
+EMB-02360,2026-07-21,7,6,1,Excellent or good,165.00,No,Ahmad
+EMB-02361,2026-07-21,7,7,3,Poor,196.00,No,Ahmad
+EMB-02362,2026-07-21,7,6,2,Fair,190.00,No,Yaseen
+EMB-02363,2026-07-21,7,7,3,Poor,195.00,No,Yaseen
+EMB-02364,2026-07-21,7,7,3,Poor,183.00,No,Yaseen
+EMB-02365,2026-07-21,7,6,1,Excellent or good,193.00,No,Masroor
+EMB-02366,2026-07-21,7,6,2,Fair,150.00,No,Masroor
+EMB-02367,2026-07-21,7,5,1,Excellent or good,177.00,No,Masroor
+EMB-02368,2026-07-21,7,6,1,Excellent or good,153.00,No,Masroor
+EMB-02369,2026-07-21,7,6,1,Excellent or good,143.00,No,Masroor
+EMB-02370,2026-07-21,7,8,1,Excellent or good,177.00,No,Masroor
+EMB-02371,2026-07-21,7,7,3,Poor,150.00,No,Ahmad
+EMB-02372,2026-07-21,7,7,3,Poor,176.00,No,Ahmad
+EMB-02373,2026-07-21,7,5,1,Excellent or good,144.00,No,Ahmad
+EMB-02374,2026-07-21,7,7,1,Excellent or good,196.00,No,Ahmad
+EMB-02375,2026-07-21,7,6,1,Excellent or good,145.00,No,Ahmad
+EMB-02376,2026-07-21,7,6,2,Fair,157.00,No,Ahmad
+EMB-02377,2026-07-21,7,6,2,Fair,151.00,No,Ahmad
+EMB-02378,2026-07-21,7,6,1,Excellent or good,203.00,No,Ahmad
+EMB-02379,2026-07-21,7,7,1,Excellent or good,179.00,No,Ahmad
+EMB-02380,2026-07-28,7,6,1,Excellent or good,141.00,No,Ahmad
+EMB-02381,2026-07-28,7,7,2,Fair,173.00,No,Ahmad
+EMB-02382,2026-07-28,7,6,2,Fair,189.00,No,Ahmad
+EMB-02383,2026-07-28,7,7,2,Fair,196.00,No,Ahmad
+EMB-02384,2026-07-28,7,6,2,Fair,144.00,No,Ahmad
+EMB-02385,2026-07-28,7,6,4,Dead or degenerate,189.00,Yes,Masroor
+EMB-02386,2026-07-28,7,7,1,Excellent or good,197.00,No,Masroor
+EMB-02387,2026-07-28,7,7,1,Excellent or good,187.00,No,Masroor
+EMB-02388,2026-07-28,7,7,2,Fair,158.00,No,Masroor
+EMB-02389,2026-07-28,7,7,1,Excellent or good,162.00,No,Masroor
+EMB-02390,2026-07-28,7,5,2,Fair,164.00,No,Masroor
+EMB-02391,2026-07-28,7,5,1,Excellent or good,185.00,No,Masroor
+EMB-02392,2026-07-28,7,6,1,Excellent or good,161.00,No,Masroor
+EMB-02393,2026-07-28,7,7,1,Excellent or good,154.00,No,Masroor
+EMB-02394,2026-07-28,7,6,1,Excellent or good,174.00,No,Masroor
+EMB-02395,2026-07-28,7,8,1,Excellent or good,195.00,No,Masroor
+EMB-02396,2026-07-28,7,8,1,Excellent or good,177.00,No,Masroor
+EMB-02397,2026-07-28,7,7,1,Excellent or good,180.00,No,Masroor
+EMB-02398,2026-07-28,7,7,1,Excellent or good,203.00,No,Masroor
+EMB-02399,2026-07-28,7,6,1,Excellent or good,160.00,No,Masroor
+EMB-02400,2026-07-28,7,8,1,Excellent or good,151.00,No,Masroor
+EMB-02401,2026-07-28,7,5,1,Excellent or good,191.00,No,Ahmad
+EMB-02402,2026-07-28,7,7,4,Dead or degenerate,158.00,Yes,Ahmad
+EMB-02403,2026-07-28,7,7,4,Dead or degenerate,155.00,Yes,Ahmad
+EMB-02404,2026-07-28,7,6,1,Excellent or good,170.00,No,Ahmad
+EMB-02405,2026-07-28,7,8,1,Excellent or good,163.00,No,Ahmad
+EMB-02406,2026-07-28,7,5,1,Excellent or good,146.00,No,Ahmad
+EMB-02407,2026-07-28,7,6,1,Excellent or good,201.00,No,Ahmad
+EMB-02408,2026-07-28,7,7,1,Excellent or good,186.00,No,Ahmad
+EMB-02409,2026-07-28,7,6,1,Excellent or good,188.00,No,Ahmad
+EMB-02410,2026-07-28,7,6,2,Fair,192.00,No,Ahmad
+EMB-02411,2026-07-28,7,8,1,Excellent or good,196.00,No,Ahmad
+EMB-02412,2026-07-28,7,7,1,Excellent or good,175.00,No,Yaseen
+EMB-02413,2026-07-28,7,6,1,Excellent or good,154.00,No,Yaseen
+EMB-02414,2026-07-28,7,8,2,Fair,190.00,No,Yaseen
+EMB-02415,2026-07-28,7,8,1,Excellent or good,201.00,No,Yaseen
+EMB-02416,2026-07-28,7,8,1,Excellent or good,158.00,No,Masroor
+EMB-02417,2026-07-28,7,5,2,Fair,179.00,No,Masroor
+EMB-02418,2026-07-28,7,7,1,Excellent or good,168.00,No,Masroor
+EMB-02419,2026-07-28,7,6,1,Excellent or good,192.00,No,Masroor
+EMB-02420,2026-07-28,7,7,1,Excellent or good,161.00,No,Masroor
+EMB-02421,2026-07-28,7,8,1,Excellent or good,200.00,No,Yaseen
+EMB-02422,2026-07-28,7,6,2,Fair,172.00,No,Yaseen
+EMB-02423,2026-07-28,7,7,2,Fair,161.00,No,Yaseen
+EMB-02424,2026-07-28,7,6,2,Fair,171.00,No,Yaseen
+EMB-02425,2026-07-28,7,5,1,Excellent or good,197.00,No,Yaseen
+EMB-02426,2026-08-04,7,7,1,Excellent or good,196.00,No,Masroor
+EMB-02427,2026-08-04,7,7,3,Poor,176.00,No,Masroor
+EMB-02428,2026-08-04,7,6,1,Excellent or good,178.00,No,Masroor
+EMB-02429,2026-08-04,7,7,1,Excellent or good,154.00,No,Yaseen
+EMB-02430,2026-08-04,7,7,1,Excellent or good,203.00,No,Yaseen
+EMB-02431,2026-08-04,7,6,2,Fair,184.00,No,Yaseen
+EMB-02432,2026-08-04,7,7,3,Poor,184.00,No,Yaseen
+EMB-02433,2026-08-04,7,7,1,Excellent or good,163.00,No,Yaseen
+EMB-02434,2026-08-04,7,7,1,Excellent or good,151.00,No,Yaseen
+EMB-02435,2026-08-04,7,7,4,Dead or degenerate,169.00,Yes,Yaseen
+EMB-02436,2026-08-04,7,6,2,Fair,148.00,No,Yaseen
+EMB-02437,2026-08-04,7,8,1,Excellent or good,203.00,No,Ahmad
+EMB-02438,2026-08-04,7,7,2,Fair,142.00,No,Ahmad
+EMB-02439,2026-08-04,7,8,1,Excellent or good,162.00,No,Ahmad
+EMB-02440,2026-08-04,7,7,2,Fair,179.00,No,Ahmad
+EMB-02441,2026-08-04,7,6,1,Excellent or good,162.00,No,Ahmad
+EMB-02442,2026-08-04,7,7,1,Excellent or good,175.00,No,Ahmad
+EMB-02443,2026-08-04,7,7,2,Fair,157.00,No,Ahmad
+EMB-02444,2026-08-04,7,7,1,Excellent or good,166.00,No,Yaseen
+EMB-02445,2026-08-04,7,6,1,Excellent or good,197.00,No,Yaseen
+EMB-02446,2026-08-04,7,6,1,Excellent or good,178.00,No,Yaseen
+EMB-02447,2026-08-04,7,7,3,Poor,165.00,No,Yaseen
+EMB-02448,2026-08-04,7,7,2,Fair,166.00,No,Yaseen
+EMB-02449,2026-08-04,7,6,1,Excellent or good,192.00,No,Yaseen
+EMB-02450,2026-08-04,7,5,3,Poor,154.00,No,Ahmad
+EMB-02451,2026-08-04,7,6,1,Excellent or good,161.00,No,Ahmad
+EMB-02452,2026-08-04,7,6,1,Excellent or good,146.00,No,Ahmad
+EMB-02453,2026-08-04,7,6,2,Fair,168.00,No,Ahmad
+EMB-02454,2026-08-04,7,7,1,Excellent or good,184.00,No,Ahmad
+EMB-02455,2026-08-04,7,5,2,Fair,202.00,No,Ahmad
+EMB-02456,2026-08-04,7,6,2,Fair,169.00,No,Ahmad
+EMB-02457,2026-08-04,7,6,1,Excellent or good,190.00,No,Yaseen
+EMB-02458,2026-08-04,7,7,1,Excellent or good,174.00,No,Yaseen
+EMB-02459,2026-08-04,7,6,2,Fair,146.00,No,Yaseen
+EMB-02460,2026-08-04,7,7,1,Excellent or good,145.00,No,Yaseen
+EMB-02461,2026-08-11,7,7,1,Excellent or good,158.00,No,Masroor
+EMB-02462,2026-08-11,7,7,2,Fair,194.00,No,Masroor
+EMB-02463,2026-08-11,7,7,1,Excellent or good,194.00,No,Masroor
+EMB-02464,2026-08-11,7,5,3,Poor,164.00,No,Masroor
+EMB-02465,2026-08-11,7,7,1,Excellent or good,179.00,No,Masroor
+EMB-02466,2026-08-11,7,5,1,Excellent or good,155.00,No,Masroor
+EMB-02467,2026-08-11,7,5,1,Excellent or good,185.00,No,Masroor
+EMB-02468,2026-08-11,7,8,1,Excellent or good,163.00,No,Masroor
+EMB-02469,2026-08-11,7,6,3,Poor,159.00,No,Yaseen
+EMB-02470,2026-08-11,7,7,2,Fair,154.00,No,Yaseen
+EMB-02471,2026-08-11,7,6,3,Poor,157.00,No,Yaseen
+EMB-02472,2026-08-11,7,7,2,Fair,201.00,No,Yaseen
+EMB-02473,2026-08-11,7,6,1,Excellent or good,174.00,No,Yaseen
+EMB-02474,2026-08-11,7,6,1,Excellent or good,202.00,No,Yaseen
+EMB-02475,2026-08-11,7,5,1,Excellent or good,165.00,No,Yaseen
+EMB-02476,2026-08-11,7,6,1,Excellent or good,193.00,No,Yaseen
+EMB-02477,2026-08-11,7,7,1,Excellent or good,148.00,No,Yaseen
+EMB-02478,2026-08-11,7,6,1,Excellent or good,163.00,No,Yaseen
+EMB-02479,2026-08-11,7,6,1,Excellent or good,199.00,No,Yaseen
+EMB-02480,2026-08-11,7,8,1,Excellent or good,146.00,No,Yaseen
+EMB-02481,2026-08-11,7,7,1,Excellent or good,183.00,No,Ahmad
+EMB-02482,2026-08-11,7,7,1,Excellent or good,176.00,No,Ahmad
+EMB-02483,2026-08-11,7,6,1,Excellent or good,175.00,No,Ahmad
+EMB-02484,2026-08-11,7,6,1,Excellent or good,185.00,No,Ahmad
+EMB-02485,2026-08-11,7,5,1,Excellent or good,165.00,No,Ahmad
+EMB-02486,2026-08-11,7,6,2,Fair,184.00,No,Ahmad
+EMB-02487,2026-08-11,7,5,1,Excellent or good,142.00,No,Ahmad
+EMB-02488,2026-08-11,7,6,2,Fair,142.00,No,Ahmad
+EMB-02489,2026-08-11,7,5,1,Excellent or good,164.00,No,Ahmad
+EMB-02490,2026-08-11,7,6,4,Dead or degenerate,167.00,Yes,Ahmad
+EMB-02491,2026-08-11,7,6,1,Excellent or good,171.00,No,Masroor
+EMB-02492,2026-08-11,7,5,3,Poor,178.00,No,Masroor
+EMB-02493,2026-08-11,7,7,1,Excellent or good,204.00,No,Masroor
+EMB-02494,2026-08-11,7,7,1,Excellent or good,194.00,No,Masroor
+EMB-02495,2026-08-11,7,6,1,Excellent or good,192.00,No,Masroor
+EMB-02496,2026-08-11,7,5,1,Excellent or good,150.00,No,Yaseen
+EMB-02497,2026-08-11,7,7,1,Excellent or good,140.00,No,Yaseen
+EMB-02498,2026-08-11,7,7,1,Excellent or good,176.00,No,Yaseen
+EMB-02499,2026-08-11,7,7,1,Excellent or good,198.00,No,Yaseen
+EMB-02500,2026-08-11,7,8,1,Excellent or good,161.00,No,Yaseen
+EMB-02501,2026-08-11,7,6,1,Excellent or good,188.00,No,Yaseen
+EMB-02502,2026-08-11,7,7,1,Excellent or good,158.00,No,Yaseen
+EMB-02503,2026-08-11,7,7,1,Excellent or good,190.00,No,Yaseen
+EMB-02504,2026-08-11,7,6,1,Excellent or good,147.00,No,Yaseen
+EMB-02505,2026-08-11,7,5,3,Poor,152.00,No,Yaseen
+EMB-02506,2026-08-11,7,6,1,Excellent or good,180.00,No,Yaseen
+EMB-02507,2026-08-11,7,5,2,Fair,201.00,No,Yaseen
+EMB-02508,2026-08-11,7,5,3,Poor,165.00,No,Yaseen
+EMB-02509,2026-08-11,7,7,1,Excellent or good,180.00,No,Yaseen
+EMB-02510,2026-08-11,7,6,2,Fair,142.00,No,Yaseen
+EMB-02511,2026-08-11,7,6,1,Excellent or good,177.00,No,Yaseen
+EMB-02512,2026-08-11,7,6,1,Excellent or good,141.00,No,Yaseen
+EMB-02513,2026-08-11,7,7,2,Fair,202.00,No,Yaseen
+EMB-02514,2026-08-18,7,6,2,Fair,144.00,No,Ahmad
+EMB-02515,2026-08-18,7,6,2,Fair,167.00,No,Ahmad
+EMB-02516,2026-08-18,7,7,1,Excellent or good,154.00,No,Ahmad
+EMB-02517,2026-08-18,7,6,1,Excellent or good,173.00,No,Ahmad
+EMB-02518,2026-08-18,7,6,1,Excellent or good,145.00,No,Masroor
+EMB-02519,2026-08-18,7,5,1,Excellent or good,154.00,No,Masroor
+EMB-02520,2026-08-18,7,8,1,Excellent or good,202.00,No,Masroor
+EMB-02521,2026-08-18,7,7,2,Fair,154.00,No,Masroor
+EMB-02522,2026-08-18,7,5,1,Excellent or good,166.00,No,Masroor
+EMB-02523,2026-08-18,7,6,1,Excellent or good,198.00,No,Masroor
+EMB-02524,2026-08-18,7,7,1,Excellent or good,182.00,No,Ahmad
+EMB-02525,2026-08-18,7,6,2,Fair,181.00,No,Ahmad
+EMB-02526,2026-08-18,7,6,1,Excellent or good,158.00,No,Ahmad
+EMB-02527,2026-08-18,7,7,2,Fair,194.00,No,Ahmad
+EMB-02528,2026-08-18,7,7,1,Excellent or good,166.00,No,Ahmad
+EMB-02529,2026-08-18,7,7,4,Dead or degenerate,194.00,Yes,Ahmad
+EMB-02530,2026-08-18,7,6,2,Fair,175.00,No,Ahmad
+EMB-02531,2026-08-18,7,6,2,Fair,194.00,No,Masroor
+EMB-02532,2026-08-18,7,5,1,Excellent or good,169.00,No,Masroor
+EMB-02533,2026-08-18,7,7,1,Excellent or good,193.00,No,Masroor
+EMB-02534,2026-08-18,7,6,1,Excellent or good,201.00,No,Masroor
+EMB-02535,2026-08-18,7,7,1,Excellent or good,179.00,No,Masroor
+EMB-02536,2026-08-18,7,7,1,Excellent or good,193.00,No,Masroor
+EMB-02537,2026-08-18,7,6,1,Excellent or good,203.00,No,Masroor
+EMB-02538,2026-08-18,7,7,1,Excellent or good,144.00,No,Masroor
+EMB-02539,2026-08-18,7,7,1,Excellent or good,193.00,No,Masroor
+EMB-02540,2026-08-18,7,7,1,Excellent or good,169.00,No,Masroor
+EMB-02541,2026-08-18,7,7,1,Excellent or good,172.00,No,Masroor
+EMB-02542,2026-08-18,7,6,1,Excellent or good,147.00,No,Masroor
+EMB-02543,2026-08-18,7,6,1,Excellent or good,162.00,No,Masroor
+EMB-02544,2026-08-18,7,7,2,Fair,145.00,No,Yaseen
+EMB-02545,2026-08-18,7,6,1,Excellent or good,197.00,No,Yaseen
+EMB-02546,2026-08-18,7,7,1,Excellent or good,142.00,No,Yaseen
+EMB-02547,2026-08-18,7,5,1,Excellent or good,157.00,No,Yaseen
+EMB-02548,2026-08-18,7,6,1,Excellent or good,156.00,No,Yaseen
+EMB-02549,2026-08-18,7,7,2,Fair,182.00,No,Yaseen
+EMB-02550,2026-08-18,7,6,1,Excellent or good,195.00,No,Yaseen
+EMB-02551,2026-08-18,7,8,1,Excellent or good,146.00,No,Yaseen
+EMB-02552,2026-08-18,7,6,2,Fair,159.00,No,Masroor
+EMB-02553,2026-08-18,7,7,1,Excellent or good,162.00,No,Masroor
+EMB-02554,2026-08-18,7,7,4,Dead or degenerate,171.00,Yes,Masroor
+EMB-02555,2026-08-18,7,7,1,Excellent or good,193.00,No,Ahmad
+EMB-02556,2026-08-18,7,6,3,Poor,174.00,No,Ahmad
+EMB-02557,2026-08-18,7,7,2,Fair,145.00,No,Ahmad
+EMB-02558,2026-08-18,7,7,2,Fair,204.00,No,Ahmad
+EMB-02559,2026-08-18,7,6,1,Excellent or good,174.00,No,Ahmad
+EMB-02560,2026-08-18,7,7,1,Excellent or good,180.00,No,Ahmad
+EMB-02561,2026-08-18,7,6,1,Excellent or good,147.00,No,Ahmad
+EMB-02562,2026-08-18,7,7,1,Excellent or good,163.00,No,Ahmad
+EMB-02563,2026-08-18,7,6,1,Excellent or good,170.00,No,Ahmad
+EMB-02564,2026-08-18,7,7,2,Fair,144.00,No,Yaseen
+EMB-02565,2026-08-18,7,7,1,Excellent or good,176.00,No,Yaseen
+EMB-02566,2026-08-18,7,6,1,Excellent or good,159.00,No,Yaseen
+EMB-02567,2026-08-18,7,5,2,Fair,186.00,No,Yaseen
+EMB-02568,2026-08-18,7,8,1,Excellent or good,193.00,No,Yaseen
+EMB-02569,2026-08-18,7,6,1,Excellent or good,174.00,No,Yaseen
+EMB-02570,2026-08-18,7,7,3,Poor,187.00,No,Yaseen
+EMB-02571,2026-08-18,7,6,1,Excellent or good,198.00,No,Yaseen
+EMB-02572,2026-08-18,7,7,1,Excellent or good,144.00,No,Yaseen
+EMB-02573,2026-08-25,7,7,3,Poor,146.00,No,Masroor
+EMB-02574,2026-08-25,7,7,1,Excellent or good,147.00,No,Masroor
+EMB-02575,2026-08-25,7,6,1,Excellent or good,177.00,No,Masroor
+EMB-02576,2026-08-25,7,7,2,Fair,146.00,No,Masroor
+EMB-02577,2026-08-25,7,8,2,Fair,202.00,No,Masroor
+EMB-02578,2026-08-25,7,7,1,Excellent or good,158.00,No,Masroor
+EMB-02579,2026-08-25,7,6,1,Excellent or good,170.00,No,Masroor
+EMB-02580,2026-08-25,7,5,2,Fair,144.00,No,Yaseen
+EMB-02581,2026-08-25,7,8,1,Excellent or good,150.00,No,Yaseen
+EMB-02582,2026-08-25,7,7,2,Fair,174.00,No,Yaseen
+EMB-02583,2026-08-25,7,7,1,Excellent or good,149.00,No,Masroor
+EMB-02584,2026-08-25,7,5,4,Dead or degenerate,203.00,Yes,Masroor
+EMB-02585,2026-08-25,7,5,4,Dead or degenerate,199.00,Yes,Masroor
+EMB-02586,2026-08-25,7,6,3,Poor,184.00,No,Masroor
+EMB-02587,2026-08-25,7,7,1,Excellent or good,167.00,No,Masroor
+EMB-02588,2026-08-25,7,5,1,Excellent or good,144.00,No,Yaseen
+EMB-02589,2026-08-25,7,7,2,Fair,148.00,No,Yaseen
+EMB-02590,2026-08-25,7,8,1,Excellent or good,198.00,No,Yaseen
+EMB-02591,2026-08-25,7,7,1,Excellent or good,178.00,No,Yaseen
+EMB-02592,2026-08-25,7,6,2,Fair,173.00,No,Yaseen
+EMB-02593,2026-08-25,7,6,1,Excellent or good,146.00,No,Yaseen
+EMB-02594,2026-08-25,7,7,1,Excellent or good,141.00,No,Yaseen
+EMB-02595,2026-08-25,7,6,3,Poor,175.00,No,Yaseen
+EMB-02596,2026-08-25,7,7,1,Excellent or good,199.00,No,Yaseen
+EMB-02597,2026-08-25,7,6,4,Dead or degenerate,163.00,Yes,Yaseen
+EMB-02598,2026-08-25,7,7,1,Excellent or good,196.00,No,Yaseen
+EMB-02599,2026-08-25,7,6,1,Excellent or good,158.00,No,Yaseen
+EMB-02600,2026-08-25,7,7,1,Excellent or good,186.00,No,Yaseen
+EMB-02601,2026-08-25,7,6,1,Excellent or good,189.00,No,Yaseen
+EMB-02602,2026-08-25,7,8,1,Excellent or good,195.00,No,Masroor
+EMB-02603,2026-08-25,7,7,1,Excellent or good,204.00,No,Masroor
+EMB-02604,2026-08-25,7,7,1,Excellent or good,192.00,No,Masroor
+EMB-02605,2026-08-25,7,8,1,Excellent or good,169.00,No,Masroor
+EMB-02606,2026-08-25,7,6,1,Excellent or good,180.00,No,Masroor
+EMB-02607,2026-08-25,7,8,1,Excellent or good,168.00,No,Masroor
+EMB-02608,2026-08-25,7,6,1,Excellent or good,147.00,No,Masroor
+EMB-02609,2026-08-25,7,7,1,Excellent or good,199.00,No,Masroor
+EMB-02610,2026-08-25,7,6,1,Excellent or good,153.00,No,Masroor
+EMB-02611,2026-08-25,7,7,3,Poor,187.00,No,Yaseen
+EMB-02612,2026-08-25,7,6,1,Excellent or good,146.00,No,Yaseen
+EMB-02613,2026-08-25,7,6,1,Excellent or good,159.00,No,Yaseen
+EMB-02614,2026-08-25,7,6,4,Dead or degenerate,164.00,Yes,Yaseen
+EMB-02615,2026-08-25,7,7,1,Excellent or good,166.00,No,Yaseen
+EMB-02616,2026-08-25,7,7,1,Excellent or good,190.00,No,Yaseen
+EMB-02617,2026-08-25,7,8,1,Excellent or good,185.00,No,Yaseen
+EMB-02618,2026-08-25,7,7,1,Excellent or good,188.00,No,Yaseen
+EMB-02619,2026-08-25,7,7,2,Fair,205.00,No,Yaseen
+EMB-02620,2026-08-25,7,6,4,Dead or degenerate,178.00,Yes,Yaseen
+EMB-02621,2026-08-25,7,6,1,Excellent or good,171.00,No,Yaseen
+EMB-02622,2026-08-25,7,7,1,Excellent or good,158.00,No,Yaseen
