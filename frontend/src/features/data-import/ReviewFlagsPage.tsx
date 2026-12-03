@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
@@ -63,14 +63,31 @@ export default function ReviewFlagsPage() {
   // After an answer or a closing, the list is fetched again for the tab shown now; an answer that arrives after the
   // tab changed is ignored, so a slow reload of the old tab never replaces the new one.
   const [reloadKey, setReloadKey] = useState(0);
+  // The questions by category (the import's kind of question), counted in the tab shown; the choice is kept across tabs
+  // (owner, 3 December 2026). A category no longer in this tab stays in the list with 0, so the choice never vanishes.
+  const [kind, setKind] = useState("");
+  const [kindTexts, setKindTexts] = useState<Record<string, string>>({});
   useEffect(() => {
     let stale = false;
     api.get<FlagList>("/review-flags/", { params: { status: filter || undefined, limit: 500 } })
-      .then(({ data: list }) => { if (!stale) { setData(list); setError(""); } })
+      .then(({ data: list }) => {
+        if (stale) return;
+        setData(list);
+        setError("");
+        setKindTexts((known) => ({ ...known, ...Object.fromEntries(list.items.map((f) => [f.kind, f.kind_text])) }));
+      })
       .catch((err: unknown) => { if (!stale) setError(errorText(err)); });
     return () => { stale = true; };
   }, [filter, reloadKey]);
   const load = () => setReloadKey((key) => key + 1);
+
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const f of data?.items ?? []) counts.set(f.kind, (counts.get(f.kind) ?? 0) + 1);
+    if (kind && !counts.has(kind)) counts.set(kind, 0);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || (kindTexts[a[0]] ?? a[0]).localeCompare(kindTexts[b[0]] ?? b[0]));
+  }, [data, kind, kindTexts]);
+  const shown = (data?.items ?? []).filter((f) => !kind || f.kind === kind);
 
   const tabs: [Filter, string][] = [
     ["Open", `Open (${data?.open_count ?? "…"})`],
@@ -96,10 +113,18 @@ export default function ReviewFlagsPage() {
           </button>
         ))}
       </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="review-flag-category" className="text-sm font-medium dash-heading">Category</label>
+        <select id="review-flag-category" value={kind} onChange={(e) => setKind(e.target.value)} data-flag-category-filter
+          className="h-9 min-w-[18rem] rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 text-sm">
+          <option value="">All categories ({data?.items.length ?? "…"})</option>
+          {categories.map(([key, n]) => <option key={key} value={key}>{kindTexts[key] ?? key} ({n})</option>)}
+        </select>
+      </div>
       {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
-      {data && data.items.length === 0 && <p className="text-sm dash-muted">No flags here.</p>}
+      {data && shown.length === 0 && <p className="text-sm dash-muted">No flags here.</p>}
       <div className="space-y-2" aria-label="Review flags">
-        {data?.items.map((flag) => <FlagCard key={flag.flag_id} flag={flag} canClose={canClose} onChanged={load} />)}
+        {shown.map((flag) => <FlagCard key={flag.flag_id} flag={flag} canClose={canClose} onChanged={load} />)}
       </div>
     </div>
   );

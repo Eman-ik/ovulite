@@ -2154,6 +2154,17 @@ const flagRecords = await evaluate("[...document.querySelectorAll('[data-flag-re
 check("the review queue lists questions on sires and recipients, each linking to its record (FR2.48)",
   flagRecords.some((f) => /^sire\|\/animals\/sire-\d+$/.test(f)) && flagRecords.some((f) => /^recipient\|\/recipients\/\d+$/.test(f))
   && flagRecords.some((f) => f.startsWith("lab_sheet|")), flagRecords.slice(0, 6).join(" ; "));
+// The questions by category (owner, 3 December 2026): choosing one shows only its questions, as many as its count says.
+const categoryOptions = await evaluate("[...document.querySelectorAll('#review-flag-category option')].filter((o) => o.value).map((o) => [o.value, o.textContent])");
+const [categoryKind, categoryLabel] = categoryOptions?.[0] ?? ["", ""];
+await setValue(byId("review-flag-category"), categoryKind);
+const categoryShown = async () => evaluate(`[...document.querySelectorAll('[aria-label="Review flags"] [data-flag-id]')].map((c) => c.textContent)`);
+const categoryName = categoryLabel.replace(/ \(\d+\)$/, "");
+check("the review queue chooses its questions by category, each with its count (owner, 3 December 2026)",
+  Boolean(categoryKind) && await until(async () => { const shown = await categoryShown();
+    return shown.length === Number(/\((\d+)\)$/.exec(categoryLabel)?.[1]) && shown.every((c) => c.includes(categoryName)); }, 10000),
+  `${categoryLabel}: ${(await categoryShown()).length} shown`);
+await setValue(byId("review-flag-category"), "");
 
 // FR2.47: voided records stay visible to administrators in Settings.
 await open("/settings", /Voided records/);
