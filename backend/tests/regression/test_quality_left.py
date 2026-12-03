@@ -44,6 +44,22 @@ def test_rel_12_a_part_that_fails_says_so_and_stops_no_other(client, auth_header
     assert client.get("/health/ml", headers=auth_headers).json()["prediction_model"] == "v1"  # it looked for a file no build writes
 
 
+def test_rel_12_the_image_store_is_the_folder_grading_writes_to(client, auth_headers, monkeypatch, tmp_path):
+    # Without OVULITE_UPLOADS_DIR the status read backend/uploads/ while graded images went to the repository's uploads/.
+    from app.services import grading_record
+
+    monkeypatch.delenv("OVULITE_UPLOADS_DIR", raising=False)
+    monkeypatch.setattr(grading_record, "_REPOSITORY", tmp_path)
+
+    def image_store():
+        parts = client.get("/admin/system-status", headers=auth_headers).json()["parts"]
+        return next(p["state"] for p in parts if p["name"] == "Image store")
+
+    assert image_store() == "not reachable"
+    (tmp_path / "uploads").mkdir()
+    assert grading_record.uploads_dir() == tmp_path / "uploads" and image_store() == "working"
+
+
 def test_rel_14_the_application_does_not_start_on_a_schema_it_does_not_expect(monkeypatch):
     bind = SimpleNamespace()
     newest = system_status.expected_schema()

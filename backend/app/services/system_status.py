@@ -106,7 +106,11 @@ def status(db: Session) -> dict:
         return {"state": "working", "detail": f"migration {stored_schema(db.get_bind()) or 'not managed'}; this release expects {expected_schema() or 'not known'}"}
 
     def uploads():
-        folder = Path(os.getenv("OVULITE_UPLOADS_DIR", BACKEND / "uploads"))
+        # The folder grading writes to, from the same function: this read backend/uploads/ while images went to the
+        # repository's uploads/ when OVULITE_UPLOADS_DIR is not set (the development app, 3 December).
+        from app.services.grading_record import uploads_dir
+
+        folder = uploads_dir()
         return {"state": "working" if folder.is_dir() and os.access(folder, os.W_OK) else "not reachable", "detail": "where graded images are kept"}
 
     def email():
