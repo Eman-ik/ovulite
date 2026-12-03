@@ -445,6 +445,8 @@ export interface MenuEntry {
   path: string;
   label: string;
   icon: LucideIcon;
+  /** A sub-group inside the workspace; its name is shown above the first entry of each run of the same group. */
+  group?: string;
 }
 
 export interface MenuSection {
@@ -455,126 +457,123 @@ export interface MenuSection {
 type MenuRole = "admin" | "embryologist" | "veterinarian" | "researcher";
 
 /**
- * The sidebar of each staff role, from FRONTEND_SPEC §3 (proposed; confirmed or changed at PLAN step 4.1), built from
- * the existing pages: the role's own words and order, and only its work. A page left out of a role's menu is still
- * reached from links and global search when the role may read it; one the role may not read is never listed
- * (menuFor() checks every entry against NAV_SECTIONS). Viewers have no menu: they are sent to /welcome.
+ * The sidebar of each staff role, grouped into six workspaces (Overview, Herd Management, Laboratory, Reproduction,
+ * Analytics, Administration) after the restructuring proposal. Built from the existing pages, and only the role's own
+ * work. A page left out of a role's menu is still reached from links and global search when the role may read it; one
+ * the role may not read is never listed (menuFor() checks every entry against NAV_SECTIONS). Viewers have no menu:
+ * they are sent to /welcome. Imports are off the sidebar except for veterinarians who are data managers (SRS FR2.26).
  */
 export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
   admin: [
-    { label: "Today", entries: [
+    { label: "Overview", entries: [
       { path: "/dashboard", label: "The programme today", icon: LayoutDashboard },
       { path: "/activity", label: "Worklist", icon: Activity },
     ] },
-    { label: "Animals", entries: [
+    { label: "Herd Management", entries: [
       { path: "/animals", label: "Animal registry", icon: PawPrint },
-      { path: "/recipients", label: "Recipients", icon: CalendarHeart },
+      { path: "/recipients", label: "Recipients", icon: CalendarHeart, group: "Recipient selection" },
+      { path: "/farms", label: "Farms & clients", icon: Tractor, group: "Clients" },
+      { path: "/orders", label: "Client orders", icon: ClipboardList, group: "Clients" },
     ] },
     { label: "Laboratory", entries: [
       { path: "/opu", label: "OPU sessions", icon: Dna },
       { path: "/lab", label: "IVF laboratory", icon: FlaskConical },
       { path: "/embryos", label: "Embryos", icon: Beaker },
       { path: "/embryos/bank", label: "Frozen bank", icon: Snowflake },
-      { path: "/ai/embryo-grading", label: "Embryo grading", icon: Microscope },
-      { path: "/quality", label: "Quality control", icon: ShieldCheck },
+      { path: "/ai/embryo-grading", label: "Embryo grading", icon: Microscope, group: "Embryo assessment" },
+      { path: "/quality", label: "Quality control", icon: ShieldCheck, group: "Quality" },
     ] },
-    { label: "Transfers and pregnancy", entries: [
-      { path: "/treatments", label: "Synchronization", icon: Activity },
-      { path: "/transfers", label: "Embryo transfers", icon: HeartPulse },
-      { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope },
-      { path: "/pregnancy/results", label: "Enter results", icon: ClipboardCheck },
-      { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain },
-      { path: "/matching", label: "Matching", icon: Link2 },
-      { path: "/insemination", label: "Insemination", icon: Syringe },
+    { label: "Reproduction", entries: [
+      { path: "/treatments", label: "Synchronization", icon: Activity, group: "ET planning" },
+      { path: "/insemination", label: "Insemination", icon: Syringe, group: "ET planning" },
+      { path: "/matching", label: "Matching", icon: Link2, group: "ET planning" },
+      { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain, group: "ET planning" },
+      { path: "/transfers", label: "Embryo transfers", icon: HeartPulse, group: "Transfer and diagnosis" },
+      { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope, group: "Transfer and diagnosis" },
+      { path: "/pregnancy/results", label: "Enter results", icon: ClipboardCheck, group: "Transfer and diagnosis" },
     ] },
-    { label: "Clients and orders", entries: [
-      { path: "/farms", label: "Farms & clients", icon: Tractor },
-      { path: "/orders", label: "Client orders", icon: ClipboardList },
-      { path: "/reports", label: "Reports", icon: FileText },
-    ] },
-    { label: "Results", entries: [
+    { label: "Analytics", entries: [
       { path: "/analytics", label: "Analytics", icon: BarChart3 },
-      { path: "/ai/model-performance", label: "Model performance", icon: LineChart },
+      { path: "/reports", label: "Reports", icon: FileText },
       { path: "/assistant", label: "Literature", icon: BookOpen },
-    ] },
-    { label: "Data", entries: [
-      { path: "/data/import", label: "Imports", icon: Upload },
-      { path: "/data/review-flags", label: "Review flags", icon: ClipboardCheck },
     ] },
     { label: "Administration", entries: [
       { path: "/messages", label: "Messages", icon: MessageSquare },
       { path: "/settings/users", label: "Users & approvals", icon: Users },
+      { path: "/data/review-flags", label: "Review flags", icon: ClipboardCheck },
       { path: "/audit", label: "Audit trail", icon: History },
       { path: "/settings", label: "Settings", icon: Settings },
     ] },
   ],
   embryologist: [
-    { label: "Today", entries: [
+    { label: "Overview", entries: [
       { path: "/dashboard", label: "Today in the lab", icon: LayoutDashboard },
       { path: "/activity", label: "Worklist", icon: Activity },
     ] },
-    { label: "Laboratory", entries: [
+    { label: "Herd Management", entries: [
       { path: "/animals", label: "Donors and sires", icon: PawPrint },
+    ] },
+    { label: "Laboratory", entries: [
       { path: "/opu", label: "OPU sessions", icon: Dna },
       { path: "/lab", label: "IVF laboratory", icon: FlaskConical },
-    ] },
-    { label: "Embryos", entries: [
       { path: "/embryos", label: "Embryos", icon: Beaker },
-      { path: "/ai/embryo-grading", label: "Grading", icon: Microscope },
       { path: "/embryos/bank", label: "Frozen bank", icon: Snowflake },
+      { path: "/ai/embryo-grading", label: "Grading", icon: Microscope, group: "Embryo assessment" },
+      { path: "/quality", label: "Lab quality", icon: ShieldCheck, group: "Quality" },
     ] },
-    { label: "Decisions and quality", entries: [
-      { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain },
-      { path: "/matching", label: "Matching", icon: Link2 },
-      { path: "/quality", label: "Lab quality", icon: ShieldCheck },
+    { label: "Reproduction", entries: [
+      { path: "/matching", label: "Matching", icon: Link2, group: "ET planning" },
+      { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain, group: "ET planning" },
     ] },
-    { label: "More", entries: [
-      { path: "/assistant", label: "Literature", icon: BookOpen },
+    { label: "Analytics", entries: [
       { path: "/reports", label: "Reports", icon: FileText },
-      { path: "/data/import", label: "Imports", icon: Upload },
+      { path: "/assistant", label: "Literature", icon: BookOpen },
+    ] },
+    { label: "Administration", entries: [
       { path: "/settings", label: "Settings", icon: Settings },
     ] },
   ],
   veterinarian: [
-    { label: "Today", entries: [
+    { label: "Overview", entries: [
       { path: "/dashboard", label: "Today in the field", icon: LayoutDashboard },
       { path: "/activity", label: "Worklist", icon: Activity },
     ] },
-    { label: "Recipients", entries: [
-      { path: "/recipients", label: "Recipients", icon: CalendarHeart },
-      { path: "/treatments", label: "Synchronization", icon: Activity },
+    { label: "Herd Management", entries: [
       { path: "/animals", label: "Animal registry", icon: PawPrint },
+      { path: "/recipients", label: "Recipients", icon: CalendarHeart, group: "Recipient selection" },
     ] },
-    { label: "Transfers", entries: [
-      { path: "/transfers", label: "Embryo transfers", icon: HeartPulse },
-      { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope },
-      { path: "/pregnancy/results", label: "Enter results", icon: ClipboardCheck },
-      { path: "/insemination", label: "Insemination", icon: Syringe },
-      { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain },
-      { path: "/matching", label: "Matching", icon: Link2 },
+    { label: "Reproduction", entries: [
+      { path: "/treatments", label: "Synchronization", icon: Activity, group: "ET planning" },
+      { path: "/insemination", label: "Insemination", icon: Syringe, group: "ET planning" },
+      { path: "/matching", label: "Matching", icon: Link2, group: "ET planning" },
+      { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain, group: "ET planning" },
+      { path: "/transfers", label: "Embryo transfers", icon: HeartPulse, group: "Transfer and diagnosis" },
+      { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope, group: "Transfer and diagnosis" },
+      { path: "/pregnancy/results", label: "Enter results", icon: ClipboardCheck, group: "Transfer and diagnosis" },
     ] },
-    { label: "More", entries: [
+    { label: "Analytics", entries: [
       { path: "/reports", label: "Transfer reports", icon: FileText },
+      { path: "/assistant", label: "Literature", icon: BookOpen },
+    ] },
+    { label: "Administration", entries: [
       { path: "/data/review-flags", label: "Review flags", icon: ClipboardCheck },
       // SRS FR2.26: shown only to a veterinarian an administrator made a data manager (canImportData).
       { path: "/data/import", label: "Imports", icon: Upload },
-      { path: "/assistant", label: "Literature", icon: BookOpen },
       { path: "/settings", label: "Settings", icon: Settings },
     ] },
   ],
   // Analyses only (owner, 25 November, DEC-146): no record, no estimate, no client, farm or staff name.
   researcher: [
-    { label: "Results", entries: [
+    { label: "Overview", entries: [
       { path: "/dashboard", label: "Results", icon: LayoutDashboard },
+    ] },
+    { label: "Analytics", entries: [
       { path: "/analytics", label: "Comparisons", icon: BarChart3 },
       { path: "/analytics/research", label: "Research analyses", icon: FlaskConical },
-    ] },
-    { label: "Models", entries: [
-      { path: "/ai/model-performance", label: "Model performance", icon: LineChart },
-    ] },
-    { label: "More", entries: [
       { path: "/reports", label: "Files without names", icon: FileText },
       { path: "/assistant", label: "Literature", icon: BookOpen },
+    ] },
+    { label: "Administration", entries: [
       { path: "/settings", label: "Settings", icon: Settings },
     ] },
   ],

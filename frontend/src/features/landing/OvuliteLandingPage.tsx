@@ -111,17 +111,11 @@ export default function OvuliteLandingPage() {
       ref={containerRef}
       className="ov-root relative isolate min-h-screen w-full overflow-x-hidden"
       style={{
-        fontFamily: "'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif",
+        fontFamily: "var(--font-body)",
         // Explicit rather than inherited: --background is light so in-app
         // tables read well across a shift, and this page wants the opposite.
         color: "#000000",
-        // Pastel dreamscape: pink-to-white ground with vibrant amber light
-        // pooling in the top-right and bottom-left corners.
-        background:
-          "radial-gradient(60rem 40rem at 100% 0%, rgba(178, 205, 223, 0.55), transparent 60%)," +
-          "radial-gradient(52rem 40rem at 0% 100%, rgba(178, 205, 223, 0.45), transparent 58%)," +
-          "linear-gradient(135deg, #EAF1F1 0%, #DDE7EE 50%, #F5F9F9 100%)",
-        backgroundAttachment: "fixed",
+        background: "#FFFFFF",
       }}
     >
       <ScopedStyles />
@@ -167,7 +161,7 @@ function ScopedStyles() {
          Outer box-shadows paint only outside the box, so the glass face stays clear. */
       .ov-root { --lp-halo: -4px -4px 6px -3px rgba(255, 252, 244, 1), 4px -4px 6px -3px rgba(255, 252, 244, 1), -4px 4px 6px -3px rgba(255, 252, 244, 1), 4px 4px 6px -3px rgba(255, 252, 244, 1); }
       .ov-root .ov-serif {
-        font-family: 'Fraunces', 'Times New Roman', serif;
+        font-family: var(--font-display);
         font-optical-sizing: auto;
         letter-spacing: -0.022em;
       }
@@ -233,10 +227,7 @@ function ScopedStyles() {
 
       .ov-vignette {
         position: fixed; inset: 0; pointer-events: none; z-index: 0;
-        background:
-          radial-gradient(ellipse at 18% 0%, rgba(178, 205, 223, 0.16), transparent 55%),
-          radial-gradient(ellipse at 92% 8%, rgba(255, 255, 255, 0.12), transparent 50%),
-          radial-gradient(ellipse at 50% 100%, rgba(255, 255, 255, 0.6), transparent 60%);
+        background: none;
       }
 
       @keyframes ovFloat {
@@ -1393,7 +1384,7 @@ function BiologyScene({ reduceMotion }: { reduceMotion: boolean }) {
         <g transform="translate(300 540)">
           <motion.text
             textAnchor="middle"
-            fontFamily="Fraunces, serif"
+            fontFamily="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
             fontStyle="italic"
             fontSize="14"
             fill="#000000"

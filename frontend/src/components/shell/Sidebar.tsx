@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { activeEntry, menuFor } from "@/app/navigation";
@@ -53,21 +54,26 @@ export function Sidebar({
             ) : (
               <p className="nav-section-label mb-1.5">{section.label}</p>
             )}
-            {section.entries.map((item) => {
+            {section.entries.map((item, i) => {
               const isActive = active === item.path;
+              const previousGroup = section.entries[i - 1]?.group;
               return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  onClick={onNavigate}
-                  aria-current={isActive ? "page" : undefined}
-                  title={collapsed ? item.label : undefined}
-                  aria-label={collapsed ? item.label : undefined}
-                  className={cn("nav-item", isActive && "nav-item-active", collapsed && "justify-center px-0")}
-                >
-                  <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </Link>
+                <Fragment key={item.path}>
+                  {!collapsed && item.group && item.group !== previousGroup && (
+                    <p className="nav-section-label mt-2">{item.group}</p>
+                  )}
+                  <Link
+                    to={item.path}
+                    onClick={onNavigate}
+                    aria-current={isActive ? "page" : undefined}
+                    title={collapsed ? item.label : undefined}
+                    aria-label={collapsed ? item.label : undefined}
+                    className={cn("nav-item", isActive && "nav-item-active", collapsed && "justify-center px-0")}
+                  >
+                    <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </Link>
+                </Fragment>
               );
             })}
           </div>

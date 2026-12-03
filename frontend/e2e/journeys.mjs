@@ -1519,7 +1519,7 @@ check("the home gives the first-check rate with its counts and 95% interval, as 
   rateCard.includes(`${(100 * firstCheck?.numerator / firstCheck?.denominator).toFixed(1)}%`)
   && rateCard.includes(`${firstCheck?.numerator} of ${firstCheck?.denominator}; 95% interval`), rateCard);
 check("the menu holds analyses only: no record, no estimate, no client and no writing screen (FR1.17, DEC-146)",
-  ["Comparisons", "Model performance", "Files without names"].every((l) => researchMenu.includes(l))
+  ["Comparisons", "Files without names"].every((l) => researchMenu.includes(l))
   && !researchMenu.some((l) => /Imports|Review flags|Users|Synchronization|transfers|Animals|Embryos|IVF|Insemination|estimate|Client|Farms|Data issues/i.test(l)), researchMenu.join(" | "));
 check("the researcher's dashboard is the programme's charts, with no farm filter (FR7.11, DEC-146)",
   await until(async () => await evaluate("!!document.querySelector('[data-analysis-view]')"), 10000)
