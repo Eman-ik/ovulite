@@ -207,6 +207,9 @@ const modelInstalled = modelInfo.status === 200;
 // Each role's home and menu (SRS FR7.11, FR1.17; DEC-107 step 12): the sidebar's entries, and one figure's card.
 const menuLabels = () => evaluate(`[...document.querySelectorAll('nav[aria-label="Main"] a')].map((a) => a.textContent.trim())`);
 const homeCard = (key) => evaluate(`document.querySelector('[data-home="${key}"]')?.closest('a')?.innerText ?? ''`);
+// The administrator's dashboard (2d9eaec) shows the messages as a tile under "Pipeline and activity": its label and count.
+const messagesTile = () => evaluate(`[...document.querySelectorAll('main a[href="/messages"]')].find((a) => a.innerText.includes('Messages from visitors'))?.innerText ?? ''`);
+const messagesWaiting = (tile) => { const m = /Messages from visitors\s+([\d,]+)/.exec(tile); return m ? Number(m[1].replace(/,/g, "")) : null; };
 const homeOf = async (username, password) => {
   const token = await login(username, password);
   return (await api("GET", "/dashboard/home", undefined, { Authorization: `Bearer ${token}` })).data;
@@ -1099,14 +1102,18 @@ check("the home is the programme today, and the menu holds every team's work and
   ["Users & approvals", "Audit trail", "Frozen bank", "Synchronization", "Client orders", "Review flags"].every((l) => adminMenu.includes(l)),
   adminMenu.join(" | "));
 await waitText(/PC1 pregnancy rate/i, 20000);
-await until(async () => /with a result|No data for this selection/.test(await text()), 20000);
+// The administrator's dashboard (2d9eaec): "263 of 919 resolved" beside the rate, and how many have no result yet.
+await until(async () => /[\d,]+ of [\d,]+ resolved|Not enough resolved outcomes/.test(await text()), 20000);
 const dashboard = await text();
-check("the pregnancy rate shows its sample, never a bare figure (FR7.7)", /with a result/.test(dashboard));
+check("the pregnancy rate shows its sample, never a bare figure (FR7.7)",
+  /[\d,]+ of [\d,]+ resolved/.test(dashboard) && /without a result are excluded/.test(dashboard));
 check("the dashboard is the day's work and the counts: no chart gallery, and no model figure (DEC-146)",
   !(await evaluate("!!document.querySelector('[data-analysis-view]')")) && !/Model Discrimination|vs chance/i.test(dashboard));
 check("the home counts the viewers' messages and the menu opens them (FR1.25, CI-9)",
-  (await homeCard("messages_waiting")) !== "" && adminMenu.includes("Messages"), await homeCard("messages_waiting"));
+  messagesWaiting(await messagesTile()) !== null && adminMenu.includes("Messages"), await messagesTile());
 // Migration 022: most calvings are never recorded, so the funnel's live births say how many outcomes are recorded.
+// The administrator's funnel shows the lab first; live births are on its "Pregnancy outcomes" tab.
+await evaluate(`[...document.querySelectorAll('[role="tab"]')].find((b) => b.textContent.trim() === 'Pregnancy outcomes')?.click(); true`);
 check("the funnel says live births are recorded outcomes only, with no percentage (FR4.9)",
   await waitText(/Recorded outcomes only: \d+ of \d+ pregnancies/, 15000));
 await open(`/transfers/${et405?.transfer_id}`, /ET 405/);
@@ -1652,6 +1659,8 @@ check("narrows them to one breed; a group too small to show says so instead of a
   `${firstBreed}: ${await tileText("first-check")}`);
 // A consultation request (SRS FR1.25, migration 030): the viewer asks; an administrator sees it and marks it handled.
 await open("/welcome", /Request a consultation/);
+// The count the administrator's home shows before this message (earlier runs leave messages of their own behind).
+const waitingBefore = (await api("GET", "/dashboard/home")).data?.items?.find((i) => i.key === "messages_waiting")?.value;
 const CONSULT = `QA journey: we would like to discuss ${uniqueEt() % 1000} transfers`;
 await setValue(byId("consult_message"), CONSULT);
 await evaluate(`${byId("consultBtn")}.click(); true`);
@@ -1664,7 +1673,9 @@ await shot("8_viewer");
 await signIn("admin", ADMIN_PASSWORD);
 await open("/dashboard", /The programme today/);
 check("a viewer's message reaches the administrator's home (FR1.25, CI-9)",
-  await until(async () => /Needs attention/.test(await homeCard("messages_waiting")), 15000), await homeCard("messages_waiting"));
+  typeof waitingBefore === "number"
+  && await until(async () => messagesWaiting(await messagesTile()) === waitingBefore + 1, 15000),
+  `before ${waitingBefore}; now: ${await messagesTile()}`);
 await evaluate(`[...document.querySelectorAll('button[aria-label^="Alerts"]')][0]?.click(); true`);
 check("and the bell names it, with a link that opens Messages (CI-9)",
   await until(async () => /message[s]? from visitors/.test(await text()), 10000)
@@ -2190,6 +2201,244 @@ check("the IVF batches that break a rule are listed, marked Needs review with th
   reviewMarks.length >= 1 && reviewMarks.every((m) => /Needs review: .*cannot exceed/.test(m)),
   `${reviewMarks.length} marked on screen, ${apiIssues} on the first API page | ${reviewMarks[0] ?? ""}`);
 await shot("phase4b-needs-review");
+
+// ── 5b. Every screen in use (owner, 3 December 2026) ─────────────────────
+// The fifteen screens the walkthrough opened as every role and no journey step acted on: each is now used as its
+// role uses it, and what it shows is checked against the server or against another screen that counts the same.
+journey = "Every screen in use";
+refused.length = 0;
+const scTable = (caption) => `[...document.querySelectorAll('table')].find((t) => t.caption?.textContent === ${JSON.stringify(caption)})`;
+// A table's whole count, as its footer says ("Showing 1–25 of N"), or its rows when it has no footer.
+const scTotal = (caption) => evaluate(`(() => { const t = ${scTable(caption)}; if (!t) return null;
+  for (let el = t.parentElement; el && !el.matches('main'); el = el.parentElement) {
+    const m = /Showing [\\d,]+–[\\d,]+ of ([\\d,]+)/.exec(el.textContent); if (m) return Number(m[1].replace(/,/g, ''));
+  }
+  return t.tBodies[0]?.rows.length ?? 0; })()`);
+// The cells of one column on the page shown, by the column's header (textContent: headers are styled in capitals).
+const scColumn = (caption, header) => evaluate(`(() => { const t = ${scTable(caption)}; if (!t?.tHead) return [];
+  const i = [...t.tHead.rows[0].cells].findIndex((c) => c.textContent.trim().startsWith(${JSON.stringify(header)}));
+  return i < 0 ? [] : [...t.tBodies[0].rows].map((r) => r.cells[i]?.textContent.trim() ?? ''); })()`);
+// One filter button of a group ("Sires (43)"): clicked, and the count it states returned.
+const scFilter = (group, label) => evaluate(`(() => {
+  const b = [...document.querySelectorAll('[role="group"][aria-label=${JSON.stringify(group)}] button')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(label)}));
+  if (!b) return null; b.click(); const m = /\\(([\\d,]+)\\)/.exec(b.textContent); return m ? Number(m[1].replace(/,/g, '')) : null; })()`);
+const scFilterReady = (group) => until(async () => await evaluate(`[...document.querySelectorAll('[role="group"][aria-label=${JSON.stringify(group)}] button')].some((b) => /\\(\\d/.test(b.textContent))`), 30000);
+// A figure card's number, by its label, read inside that card only (null while it loads).
+const scMetric = (label) => evaluate(`(() => { const p = [...document.querySelectorAll('main p')].find((x) => x.textContent.trim() === ${JSON.stringify(label)});
+  const card = p?.parentElement?.parentElement; if (!card) return null;
+  const v = [...card.querySelectorAll('p')].find((x) => x !== p && /^[\\d,]+$/.test(x.textContent.trim()));
+  return v ? Number(v.textContent.trim().replace(/,/g, '')) : null; })()`);
+const scTab = (label) => evaluate(`(() => { const b = [...document.querySelectorAll('[role="tab"]')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(label)}));
+  if (!b) return false; b.click(); return true; })()`);
+const scField = (label) => `[...document.querySelectorAll('main label')].find((l) => l.textContent.trim().startsWith(${JSON.stringify(label)}))?.querySelector('input, select, textarea')`;
+const scTotalOf = async (path) => (await api("GET", path)).data?.total;
+
+// The embryologist: a session recorded, its oocytes graded, the embryo list and the animals.
+await signIn("qa_lab", PASSWORD);
+await open("/opu/new", /New OPU session/);
+await until(async () => await evaluate(`(${scField("Donor")})?.options.length > 1`));
+const scDonorId = await evaluate(`(${scField("Donor")}).options[1].value`);
+const scOpuDate = iso(-1);
+await setValue(scField("Donor"), scDonorId);
+await setValue(scField("Date"), scOpuDate);
+await setValue(scField("Follicles aspirated"), 15);
+await setValue(scField("Oocytes recovered"), 12);
+await setValue(scField("Viable oocytes"), 10);
+await clickButton("/^Review$/");
+await waitText(/Save session/, 10000);
+await clickButton("/Save session/");
+const scOpuOpened = await until(async () => /^\/opu\/\d+$/.test(await path()), 20000);
+const scOpuId = Number((await path()).split("/").pop());
+const scOpu = (await api("GET", `/opu-sessions/${scOpuId}`)).data;
+check("records an OPU session through the form: it is saved as entered and its page opens",
+  scOpuOpened && String(scOpu?.donor_id) === String(scDonorId) && scOpu?.opu_date === scOpuDate && scOpu?.oocytes_recovered === 12
+  && scOpu?.total_follicles === 15 && scOpu?.viable_oocytes === 10, `${await path()} ${JSON.stringify(scOpu ?? {}).slice(0, 200)}`);
+
+await open("/lab/oocytes", /Oocyte|OPU session/);
+const scSession = `[...document.querySelectorAll('main label')].find((l) => /OPU session/.test(l.textContent))?.querySelector('select')`;
+await until(async () => await evaluate(`!!(${scSession})?.querySelector('option[value="${scOpuId}"]')`));
+await setValue(scSession, scOpuId);
+check("the oocyte screen opens the new session with its oocytes recovered", await waitText(/recovered 12/, 15000), scOpuId);
+const scGrade = (label) => `[...document.querySelectorAll('main label')].find((l) => l.textContent.trim().startsWith(${JSON.stringify(label)}) && l.querySelector('input[type="number"]'))?.querySelector('input')`;
+const scSaveGrades = () => evaluate(`(() => { const b = [...document.querySelectorAll('main button')].find((x) => x.textContent.trim() === 'Save' && x.closest('div.rounded-2xl'));
+  if (!b) return false; b.click(); return true; })()`);
+await setValue(scGrade("Grade A"), 20);
+await scSaveGrades();
+check("grading more oocytes than were recovered is refused, saying both numbers", await waitText(/Graded oocytes \(20\) exceed oocytes recovered \(12\)/, 10000));
+for (let i = refused.length - 1; i >= 0; i--) if (/^4\d\d \/lab\/opu-sessions\/\d+\/oocyte-grades$/.test(refused[i])) refused.splice(i, 1);  // the refusal was the point
+await setValue(scGrade("Grade A"), 5);
+await setValue(scGrade("Grade B"), 4);
+await setValue(scGrade("Grade C"), 2);
+await setValue(scGrade("Degenerate"), 1);
+await scSaveGrades();
+await until(async () => (await api("GET", `/lab/opu-sessions/${scOpuId}/processing`)).data?.grade_a_oocytes === 5, 10000);
+const scGraded = (await api("GET", `/lab/opu-sessions/${scOpuId}/processing`)).data;
+check("the session's oocytes are graded on screen and kept as entered (5, 4, 2 and 1 degenerate)",
+  scGraded?.grade_a_oocytes === 5 && scGraded?.grade_b_oocytes === 4 && scGraded?.grade_c_oocytes === 2 && scGraded?.degenerated_oocytes === 1
+  && await waitText(/0 ungraded/, 10000), JSON.stringify(scGraded ?? {}).slice(0, 200));
+
+await open("/embryos", /Embryos/);
+await scFilterReady("Filter by source");
+// The first source that has embryos: a fresh copy of the records may hold no laboratory record.
+let scSource = null;
+for (const label of ["Lab record", "Recorded at transfer", "No batch or transfer"]) {
+  const n = await scFilter("Filter by source", label);
+  await sleep(600);
+  if (n > 0) { scSource = { label, n }; break; }
+}
+const scSources = await scColumn("Embryos", "Source");
+check("the embryo list shows one source alone when asked, as many as its button says",
+  Boolean(scSource) && (await scTotal("Embryos")) === scSource.n && scSources.length > 0 && scSources.every((s) => s === scSource.label),
+  `${scSource?.label}: ${scSource?.n} on the button, ${await scTotal("Embryos")} listed, sources ${[...new Set(scSources)].join(", ")}`);
+
+await open("/animals", /Animal Registry/);
+await scFilterReady("Filter by role");
+const scSires = await scFilter("Filter by role", "Sires");
+await sleep(600);
+const scRoles = await scColumn("Animal registry", "Role");
+const scSiresServer = await scTotalOf("/sires/?page_size=1");
+check("the animal registry lists the sires alone, as many as the server holds",
+  scSires === scSiresServer && (await scTotal("Animal registry")) === scSires && scRoles.length > 0 && scRoles.every((r) => r === "Sire"),
+  `button ${scSires}, listed ${await scTotal("Animal registry")}, server ${scSiresServer}`);
+// The sire with the most transfers in the registry, whose own page must count the same.
+await evaluate(`(() => { const t = ${scTable("Animal registry")}; const i = [...t.tHead.rows[0].cells].findIndex((c) => c.textContent.trim().startsWith('Transfers'));
+  t.tHead.rows[0].cells[i].querySelector('button')?.click(); return true; })()`);
+await sleep(300);
+await evaluate(`(() => { const t = ${scTable("Animal registry")}; const i = [...t.tHead.rows[0].cells].findIndex((c) => c.textContent.trim().startsWith('Transfers'));
+  if (t.tHead.rows[0].cells[i].getAttribute('aria-sort') !== 'descending') t.tHead.rows[0].cells[i].querySelector('button')?.click(); return true; })()`);
+await sleep(300);
+const scTopSire = await evaluate(`(() => { const t = ${scTable("Animal registry")}; const i = [...t.tHead.rows[0].cells].findIndex((c) => c.textContent.trim().startsWith('Transfers'));
+  const row = t.tBodies[0].rows[0]; return { href: row.querySelector('a[href^="/animals/sire-"]')?.getAttribute('href') ?? '', transfers: Number(row.cells[i].textContent.replace(/,/g, '')) }; })()`);
+const scSireId = Number(/sire-(\d+)/.exec(scTopSire?.href ?? "")?.[1]);
+await open(`/animals/sire-${scSireId}`, /Sire/);
+await until(async () => (await scMetric("Transfers")) !== null, 20000);
+const scSireTransfers = await scMetric("Transfers");
+await scTab("Transfers");
+await sleep(600);
+check("a sire's page counts the transfers the registry gives him, and lists each of them",
+  scTopSire?.transfers > 0 && scSireTransfers === scTopSire.transfers && (await scTotal(await evaluate(`document.querySelector('[role="tabpanel"] table caption')?.textContent ?? ''`))) === scSireTransfers,
+  `registry ${scTopSire?.transfers}, his page ${scSireTransfers} (${scTopSire?.href})`);
+
+await open(`/animals/donor-${scDonorId}`, /Donor/);
+await until(async () => (await scMetric("OPU sessions")) !== null, 20000);
+const scDonorSessions = await scMetric("OPU sessions");
+const scDonorServer = await scTotalOf(`/opu-sessions/?donor_id=${scDonorId}&page_size=1`);
+await scTab("OPU history");
+await sleep(600);
+check("a donor's page counts her OPU sessions as the server does, the one just recorded among them",
+  scDonorSessions >= 1 && scDonorSessions === scDonorServer && (await scTotal("OPU sessions for this donor")) === scDonorSessions
+  && await evaluate(`!!${scTable("OPU sessions for this donor")}?.querySelector('a[href="/opu/${scOpuId}"]')`),
+  `page ${scDonorSessions}, server ${scDonorServer}, listed ${await scTotal("OPU sessions for this donor")}`);
+
+// The veterinarian: the pregnancy worklist, its calendar, one transfer's follow-up and a transfer found by its ET number.
+await signIn("qa_vet", PASSWORD);
+await open("/pregnancy", /Pregnancy Monitoring/);
+await scFilterReady("Filter by status");
+const scPregnant = await scFilter("Filter by status", "Pregnant");
+await sleep(600);
+const scPc1 = await scColumn("Pregnancy worklist", "PC1");
+check("the pregnancy worklist shows the pregnant transfers alone, as many as the button says, and keeps the choice in the address",
+  scPregnant > 0 && (await scTotal("Pregnancy worklist")) === scPregnant && scPc1.length > 0 && scPc1.every((r) => /^Pregnant/.test(r))
+  && /status=pregnant/.test(await evaluate("location.search")), `button ${scPregnant}, listed ${await scTotal("Pregnancy worklist")}, ${[...new Set(scPc1)].join(", ")}`);
+
+await open("/pregnancy/calendar", /Check calendar/);
+await until(async () => await evaluate(`document.querySelectorAll('button[aria-label*="checks recorded"]').length > 0`), 30000);
+// A day with something on it: this month's, or else the months before, one at a time.
+const scBusyDay = () => evaluate(`(() => { const count = (x) => { const m = /: (\\d+) checks recorded, (\\d+) windows opening/.exec(x.getAttribute('aria-label') ?? '');
+    return m ? Number(m[1]) + Number(m[2]) : 0; };
+  const b = [...document.querySelectorAll('button[aria-label*="checks recorded"]')].find((x) => count(x) > 0);
+  if (!b) return null; b.click(); return { label: b.getAttribute('aria-label'), n: count(b) }; })()`);
+let scDay = await scBusyDay();
+for (let back = 0; !scDay && back < 36; back++) {
+  await evaluate(`document.querySelector('button[aria-label="Previous month"]').click(); true`);
+  await sleep(250);
+  scDay = await scBusyDay();
+}
+await sleep(600);
+const scDayCaption = await evaluate(`[...document.querySelectorAll('table caption')].map((c) => c.textContent).find((c) => c.startsWith('Pregnancy checks on ')) ?? ''`);
+check("the check calendar lists a day's checks when the day is chosen, as many as the day shows",
+  Boolean(scDay) && scDay.n > 0 && (await scTotal(scDayCaption)) === scDay.n, `${scDay?.label} | ${scDayCaption}: ${await scTotal(scDayCaption)}`);
+const scMonth = () => evaluate(`[...document.querySelectorAll('main h2, main h3')].map((h) => h.textContent.trim()).find((t) => /^(January|February|March|April|May|June|July|August|September|October|November|December) \\d{4}$/.test(t)) ?? ''`);
+const scMonthBefore = await scMonth();
+await evaluate(`document.querySelector('button[aria-label="Next month"]').click(); true`);
+await sleep(400);
+const scMonthAfter = await scMonth();
+const scNext = new Date(`${scMonthBefore} 1 UTC`);
+scNext.setUTCMonth(scNext.getUTCMonth() + 1);
+check("Next month moves the calendar one month on", Boolean(scMonthBefore) && scMonthAfter === scNext.toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }),
+  `${scMonthBefore} → ${scMonthAfter}`);
+
+// A transfer pregnant at the first check and not pregnant at the second (ET 81 in the records).
+const scLost = (await api("GET", "/transfers/?et_number=81")).data?.items?.[0];
+await open(`/pregnancy/${scLost?.transfer_id}`, /Pregnancy follow-up/);
+await until(async () => (await scTotal("Pregnancy checks")) >= 2, 20000);
+const scChain = (await api("GET", `/vet/transfers/${scLost?.transfer_id}/outcome-chain`)).data;
+const scChecks = await scColumn("Pregnancy checks", "Result");
+const scOverall = await evaluate(`[...document.querySelectorAll('dt')].find((d) => d.textContent.trim() === 'Overall status (API)')?.nextElementSibling?.textContent.trim() ?? ''`);
+check("a transfer's follow-up lists both checks, pregnant then not pregnant, and the server's overall status",
+  scLost?.pc1_result === "Pregnant" && (await scTotal("Pregnancy checks")) === 2 && scChecks.some((r) => /^Pregnant/.test(r)) && scChecks.some((r) => /^Not pregnant/.test(r))
+  && Boolean(scChain?.current_status) && scOverall === scChain.current_status,
+  `${await scTotal("Pregnancy checks")} checks; ${scChecks.join(" | ")}; shown ${scOverall}, server ${scChain?.current_status}`);
+check("and offers to record a check on this transfer", await evaluate(`!!document.querySelector('a[href="/pregnancy/diagnosis?transfer=${scLost?.transfer_id}"]')`));
+
+const scFound = (await api("GET", `/transfers/${awaiting.data?.transfer_id}`)).data;
+await open(`/transfers/by-et/${scFound?.et_number}`);
+check("a transfer is found by its ET number, a different number from its record's key, and its page opens",
+  scFound?.et_number !== scFound?.transfer_id && await until(async () => (await path()) === `/transfers/${scFound?.transfer_id}`, 15000), `${scFound?.et_number} → ${await path()}`);
+await open("/transfers/by-et/987654321");
+check("an ET number no transfer has is said so, and nothing is opened", await waitText(/No transfer has ET number 987654321/, 15000));
+
+// The administrator: farms, a registered site, the farm comparison, transfer analysis and the issue queue.
+await signIn("admin", ADMIN_PASSWORD);
+await open("/farms", /Farms/);
+await until(async () => (await scTotal("Farm names recorded on records")) > 0, 30000);
+const scFarmCols = await evaluate(`(() => { const t = ${scTable("Farm names recorded on records")}; const h = [...t.tHead.rows[0].cells].map((c) => c.textContent.trim());
+  const row = t.tBodies[0].rows[0]; return { name: row.cells[h.findIndex((x) => x.startsWith('Farm'))].textContent.trim(), transfers: Number(row.cells[h.findIndex((x) => x.startsWith('Transfers'))].textContent.replace(/,/g, '')) }; })()`);
+const scFarmServer = await scTotalOf(`/transfers/?farm=${encodeURIComponent(scFarmCols?.name ?? "")}&page_size=1`);
+check("the farm list counts each farm's transfers as the server does (the busiest farm)", scFarmCols?.transfers > 0 && scFarmCols.transfers === scFarmServer,
+  `${scFarmCols?.name}: list ${scFarmCols?.transfers}, server ${scFarmServer}`);
+const scSite = await evaluate(`(() => { const t = ${scTable("Registered sites")}; if (!t) return null; const h = [...t.tHead.rows[0].cells].map((c) => c.textContent.trim());
+  const i = h.findIndex((x) => x.startsWith('Transfers')); const row = [...t.tBodies[0].rows].find((r) => Number(r.cells[i].textContent.replace(/,/g, '')) > 0);
+  return row ? { href: row.querySelector('a[href^="/farms/site-"]')?.getAttribute('href') ?? '', transfers: Number(row.cells[i].textContent.replace(/,/g, '')) } : null; })()`);
+const scSiteId = Number(/site-(\d+)/.exec(scSite?.href ?? "")?.[1]);
+await open(`/farms/site-${scSiteId}`, /Registered site/);
+await until(async () => (await scMetric("Transfers")) !== null, 20000);
+check("a registered site's page counts the transfers the farm list gives it", scSite?.transfers > 0 && (await scMetric("Transfers")) === scSite.transfers,
+  `${scSite?.href}: list ${scSite?.transfers}, its page ${await scMetric("Transfers")}`);
+
+await open("/analytics/farms", /Farm comparison/);
+await until(async () => (await scTotal("PC1 pregnancy rate by farm")) > 0, 30000);
+const scCompared = await evaluate(`(() => { const t = ${scTable("PC1 pregnancy rate by farm")}; const h = [...t.tHead.rows[0].cells].map((c) => c.textContent.trim());
+  const row = [...t.tBodies[0].rows].find((r) => r.cells[0].textContent.trim() === ${JSON.stringify(scFarmCols?.name ?? "")});
+  return row ? Number(row.cells[h.findIndex((x) => x.startsWith('Transfers'))].textContent.replace(/,/g, '')) : null; })()`);
+check("the farm comparison counts the busiest farm's transfers as the farm list and the server do", scCompared === scFarmServer, `comparison ${scCompared}, server ${scFarmServer}`);
+
+await open("/analytics/et", /Transfer analysis/);
+await until(async () => (await scTotal("PC1 pregnancy rate by fresh or frozen")) > 0, 30000);
+const scGroups = (await api("GET", "/analytics/groups")).data?.by_fresh_or_frozen ?? [];
+const scShown = await evaluate(`(() => { const t = ${scTable("PC1 pregnancy rate by fresh or frozen")}; const h = [...t.tHead.rows[0].cells].map((c) => c.textContent.trim());
+  const at = (r, name) => Number(r.cells[h.findIndex((x) => x.startsWith(name))].textContent.replace(/,/g, ''));
+  return Object.fromEntries([...t.tBodies[0].rows].map((r) => [r.cells[0].textContent.trim(), { transfers: at(r, 'Transfers'), pregnant: at(r, 'Pregnant') }])); })()`);
+check("transfer analysis gives fresh and frozen embryos the transfers and pregnancies the server counts",
+  scGroups.length > 0 && scGroups.every((g) => scShown?.[g.key || "Not recorded"]?.transfers === Object.values(g.results).reduce((a, b) => a + b, 0)
+    && scShown?.[g.key || "Not recorded"]?.pregnant === (g.results.Pregnant ?? 0)),
+  `${JSON.stringify(scShown)} | ${JSON.stringify(scGroups)}`.slice(0, 300));
+
+await open("/quality/issues", /Issue queue/);
+// The buttons show their counts at once, 0 while the records load: wait for the issues themselves.
+await until(async () => (await scTotal("Data issues")) > 0, 60000);
+let scSeverity = null;
+for (const level of ["High", "Medium", "Low"]) {
+  const n = await scFilter("Filter by severity", level);
+  await sleep(500);
+  if (n > 0) { scSeverity = { level, n }; break; }
+}
+const scLevels = await scColumn("Data issues", "Severity");
+check("the issue queue shows one severity alone, as many as its button says",
+  Boolean(scSeverity) && (await scTotal("Data issues")) === scSeverity.n && scLevels.length > 0 && scLevels.every((s) => s === scSeverity.level),
+  `${scSeverity?.level} ${scSeverity?.n}, listed ${await scTotal("Data issues")}`);
+check("no request was refused on these screens", refused.length === 0, refused.join(", "));
+await shot("every_screen_in_use");
 
 // ── 6. Without a model (the server's answer replayed in the browser) ─────
 journey = "No model installed";
