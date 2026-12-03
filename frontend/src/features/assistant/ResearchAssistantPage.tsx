@@ -17,7 +17,6 @@ type Answer = { answer: string; citations: Citation[]; withheld?: Withheld[]; co
   model: string | null; fallback_reason: string | null; notice?: string | null; link?: string | null;
   /** SRS FR9.15: when the papers point different ways, each side quoted with its citations. */
   sides?: { reports: string; quotes: { citation: number; title: string; year: number; sentence: string }[] }[]; sides_note?: string | null };
-type RetractionCheck = { checked_on: string | null; papers: number; source?: string; notices: { paper: string; type: string }[] };
 
 const MODE_LABEL: Record<string, string> = {
   generative_rag: "Evidence-grounded synthesis",
@@ -31,7 +30,6 @@ export default function LiteraturePage() {
   const { user } = useAuth();
   const canCurate = ["admin", "organization_admin", "embryologist"].includes(user?.role ?? "");
   const [documents, setDocuments] = useState<Document[]>([]);
-  const [checked, setChecked] = useState<RetractionCheck | null>(null);
   const [marking, setMarking] = useState<{ id: number; on: string; note: string } | null>(null);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -45,7 +43,7 @@ export default function LiteraturePage() {
   const [working, setWorking] = useState("");
   const [adding, setAdding] = useState(false);
   const [loading, setLoading] = useState(true);
-  async function refresh() { const { data } = await api.get("/literature/documents"); setDocuments(data.items); setChecked(data.retraction_check ?? null); }
+  async function refresh() { const { data } = await api.get("/literature/documents"); setDocuments(data.items); }
   /** SRS FR9.16: a retracted paper is marked with its notice, stays listed and answers nothing; a wrong mark is taken back. */
   async function retraction(id: number, on: string | null, note: string) {
     setBusy(true); setError("");
@@ -91,7 +89,7 @@ export default function LiteraturePage() {
       {answer.citations.map((citation, i) => <Card key={`${citation.document_id}-${citation.passage}`}><CardHeader><CardTitle>[{i + 1}] {citation.title}</CardTitle><p>{citation.authors} · {citation.year} · {citation.source_kind === "approved_sop" ? "Approved SOP" : "Peer-reviewed source"} · Passage {citation.passage}</p></CardHeader><CardContent><blockquote className="border-l-4 border-amber-400 pl-4">{citation.excerpt}</blockquote><a className="mt-3 inline-block underline" href={citation.source_url} target="_blank" rel="noopener noreferrer">Open original source</a></CardContent></Card>)}
       {(answer.withheld?.length ?? 0) > 0 && <details aria-label="Passages kept from the model" className="rounded-lg border border-[var(--border)] p-3 text-sm"><summary className="cursor-pointer font-medium">{answer.withheld!.length} passage{answer.withheld!.length === 1 ? " was" : "s were"} kept from the model</summary>{answer.withheld!.map((w) => <div key={`${w.document_id}-${w.passage}`} className="mt-3"><p className="font-medium">{w.title} · {w.year} · Passage {w.passage}</p><p className="opacity-75">{w.reason}</p><blockquote className="mt-1 border-l-4 border-[var(--border)] pl-3">{w.excerpt}</blockquote></div>)}</details>}
     </section>}
-    <Card><CardHeader><CardTitle>Curated corpus {loading ? "…" : `(${documents.length} / 50 minimum target)`}</CardTitle></CardHeader><CardContent className="space-y-4">
+    <Card><CardHeader><CardTitle>Curated corpus</CardTitle></CardHeader><CardContent className="space-y-4">
       {!loading && !documents.length && <p>No sources have been added. A curator can add licensed paper text, abstracts, or approved SOPs with attribution.</p>}
       {canCurate && <Button type="button" onClick={() => setAdding(!adding)}>{adding ? "Close form" : "Add evidence source"}</Button>}
       {canCurate && <Button type="button" disabled={busy} onClick={seed}>Load 60-paper licensed starter corpus</Button>}
@@ -114,7 +112,6 @@ export default function LiteraturePage() {
           <label className="grow">The notice *<input required minLength={5} maxLength={2000} className="mt-1 block h-8 w-full rounded-lg border border-slate-400/40 px-2" value={marking.note} onChange={(e) => setMarking({ ...marking, note: e.target.value })} /></label>
           <Button type="submit" disabled={busy || !marking.on || marking.note.trim().length < 5}>Mark retracted</Button><Button type="button" variant="outline" onClick={() => setMarking(null)}>Cancel</Button></form>}
       </li>)}</ul>
-      {checked?.checked_on && <p className="text-xs text-[#3F4758]" data-retraction-check>The starter collection's {checked.papers} papers were last checked for retraction notices on {checked.checked_on} ({checked.source}): {checked.notices.length === 0 ? "none found" : `${checked.notices.length} found`}.</p>}
     </CardContent></Card>
   </div>;
 }

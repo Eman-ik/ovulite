@@ -5,7 +5,7 @@ import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel } from "@/components/common/Panel";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { fmtDate, fmtDateTime } from "@/lib/format";
+import { fmtDateTime } from "@/lib/format";
 import { useApiQuery } from "@/lib/useApiQuery";
 
 interface AuditEvent {
@@ -45,7 +45,6 @@ export default function AuditLogPage() {
       <PageHeader
         eyebrow="Administration"
         title="Audit Logs"
-        description={q.data?.earliest_event ? `Recorded from ${fmtDate(q.data.earliest_event)}. Nothing before that was observed, and none of it is reconstructed.` : "Who did what, and when."}
       />
       <Panel
         actions={
@@ -131,7 +130,7 @@ function ChainCheckPanel() {
     }
   };
   return (
-    <Panel title="Tamper check" description="Each entry carries a hash of itself and of the entry before it, set by the database when it is written. An entry changed, removed or slipped in breaks the chain (SRS FR10.12).">
+    <Panel title="Tamper check">
       <button id="chainCheckBtn" type="button" disabled={busy} onClick={() => void check()}
         className="h-9 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-semibold disabled:opacity-40">
         {busy ? "Checking every entry…" : "Check the audit trail"}

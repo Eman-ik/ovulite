@@ -332,7 +332,7 @@ entry to `.claude/launch.json` and use the preview tooling.
   `backups/demo/model/sample55-2026-12-03` since the night of 3 December (every row, `scripts/train_all_data_model.py`, DEC-162, DEC-163;
   before it `all-data-2026-12-03`, and `demo-2026-11-26`, DEC-157). Its sample was rebuilt that night like the programme's records
   (DEC-163: ET 2001 to 3584, 54.8% pregnant at the first check, grades 1, 2 and 3, recipients above id 1759; made through the API on a
-  copy by `.work/sample2/make_sample.py`, restored with `pg_restore --no-owner`); the clean backup is `backups\demo\2026-12-03_231452`, with
+  copy by `.work/sample2/make_sample.py`, restored with `pg_restore --no-owner`); the clean backup is `backups\demo\2026-12-04_002848` (with the owner's own entries of that night, DEC-164), with
   30 sample evaluations of 3 December for Matching (valid until 10 December) and the accounts' addresses; the demo emails resets through the owner's Gmail (DEC-153). Since 25 November: its own database plus sample records (DEC-147: ET 2001 and
   above; backup `backups\demo\2026-11-25_035627`; the database before it is `ovulite_before_2026_11_25` in the same server and
   `backups\demo\2026-11-25_031218`); its models are `backups/demo/ml-2026-11-25` (`DEMO_ML_DIR`). Never train on it:

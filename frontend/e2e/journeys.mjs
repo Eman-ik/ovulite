@@ -222,8 +222,8 @@ check("signs in and lands on the dashboard", (await signIn("qa_lab", PASSWORD)) 
 await open("/dashboard", /Today in the laboratory/);
 const labMenu = await menuLabels();
 check("the home is today in the laboratory, with the lab's own menu and nothing of the field's or the administrator's (FR7.11, FR1.17)",
-  /Today in the laboratory/.test(await text()) && ["Frozen bank", "Grading", "Lab quality"].every((l) => labMenu.includes(l))
-  && !labMenu.some((l) => /Synchronization|Users|Audit|Client orders/.test(l)), labMenu.join(" | "));
+  /Today in the laboratory/.test(await text()) && ["Embryos", "Grading", "Lab quality"].every((l) => labMenu.includes(l))
+  && !labMenu.some((l) => /Synchronization|Frozen bank|Users|Audit|Client orders/.test(l)), labMenu.join(" | "));
 // Quality control (SRS FR7.27, Phase 7f): an embryologist reads it, without the comparison of people.
 await open("/quality", /What needs an answer/);
 await evaluate("document.querySelector('[data-qc=details]') && (document.querySelector('[data-qc=details]').open = true); true");
@@ -524,7 +524,7 @@ const overdueChecks = figure(fieldHome, "checks_overdue")?.value;
 await until(async () => (await homeCard("checks_overdue")) !== "", 10000);
 const overdueCard = await homeCard("checks_overdue");
 check("the home is today in the field, with no laboratory in the menu (FR7.11, DEC-82)",
-  vetMenu.includes("Synchronization") && vetMenu.includes("Pregnancy checks")
+  vetMenu.includes("Recipients") && vetMenu.includes("Pregnancy checks") && !vetMenu.some((l) => /^(Synchronization|Enter results)$/.test(l))
   && !vetMenu.some((l) => /OPU|IVF|Frozen bank|Lab quality|Quality control|^Embryos$/.test(l)), vetMenu.join(" | "));
 check("the home shows the overdue checks as the server counts them, and opens them (FR7.11, FR4.21)",
   Number(overdueCard.match(/checks overdue\s+(\d+)/i)?.[1]) === overdueChecks
@@ -1099,7 +1099,8 @@ check("signs in and lands on the dashboard", (await signIn("admin", ADMIN_PASSWO
 await open("/dashboard", /The programme today/);
 const adminMenu = await menuLabels();
 check("the home is the programme today, and the menu holds every team's work and the administration (FR7.11, FR1.17)",
-  ["Users & approvals", "Audit trail", "Frozen bank", "Synchronization", "Client orders", "Review flags"].every((l) => adminMenu.includes(l)),
+  ["Users & approvals", "Audit trail", "Embryos", "Recipients", "Client orders", "Review flags"].every((l) => adminMenu.includes(l))
+  && !adminMenu.some((l) => /^(Frozen bank|Synchronization|Enter results)$/.test(l)),
   adminMenu.join(" | "));
 await waitText(/PC1 pregnancy rate/i, 20000);
 // The administrator's dashboard (2d9eaec): "263 of 919 resolved" beside the rate, and how many have no result yet.
@@ -1579,8 +1580,9 @@ const afterRetraction = await askLiterature("Does sorghum silage feeding change 
 check("a retracted paper is marked on the list and answers nothing (FR9.16)",
   (await sidesText()) === "" && !new RegExp("Journey paper A").test(afterRetraction.text)
   && /Retracted 2026-01-05/.test(await evaluate(`document.querySelector('[data-retracted]')?.innerText ?? ''`)), afterRetraction.text.slice(0, 160));
-check("the page says when the collection was last checked for retractions (FR9.16)",
-  /60 papers were last checked for retraction notices on 2026-/.test(await evaluate(`document.querySelector('[data-retraction-check]')?.innerText ?? ''`)));
+// The date of the last retraction check is no longer shown on the page (owner, 4 December 2026); FR9.16 needs the marks only.
+check("the papers' heading carries no target figure, and no retraction-check line (owner, 4 December 2026)",
+  !/minimum target/.test(await text()) && !(await evaluate(`Boolean(document.querySelector('[data-retraction-check]'))`)));
 // The model's versions, its monitoring and the retrain requests (FR5.14, FR5.15, FR5.23; Phase 7g).
 await open("/ai/model-performance", /Model versions/);
 const registryText = () => evaluate(`document.querySelector('[data-model-registry]')?.innerText ?? ''`);

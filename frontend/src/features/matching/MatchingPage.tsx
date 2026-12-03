@@ -62,7 +62,9 @@ export default function MatchingPage() {
   const status = useApiQuery<Status>("matching/status", (signal) => api.get<Status>("/matching/status", { signal }).then((r) => r.data));
   const embryos = useApiQuery<EmbryoChoice[]>("matching/embryos", (signal) => api.get<EmbryoChoice[]>("/matching/embryos", { signal }).then((r) => r.data));
   const past = useApiQuery<Recommendation[]>("matching/recommendations", (signal) => api.get<Recommendation[]>("/matching/recommendations", { signal }).then((r) => r.data));
-  const [form, setForm] = useState({ embryo_id: "", on_date: localToday(), estrus_date: "", farm: "", breed: "", bcs_min: "", bcs_max: "" });
+  const [form, setForm] = useState({ embryo_id: "", on_date: localToday(), estrus_date: "", farm: "", breed: "", bcs_min: "", bcs_max: "", shortlist: "" });
+  // How many to recommend: the owner asked for 5 to 10 (4 December 2026); Appendix F's value is the default.
+  const shortlist = Number(form.shortlist) || status.data?.shortlist || 5;
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const [found, setFound] = useState<{ eligible: Candidate[]; left_out: LeftOut[] } | null>(null);
   const [shown, setShown] = useState<Recommendation | null>(null);
@@ -89,7 +91,7 @@ export default function MatchingPage() {
     setError("");
     try {
       const { data } = await api.post<Recommendation>("/matching/recommendations", {
-        embryo_id: Number(form.embryo_id), planned_for: form.on_date, estrus_date: form.estrus_date || undefined, ...filters() });
+        embryo_id: Number(form.embryo_id), planned_for: form.on_date, estrus_date: form.estrus_date || undefined, shortlist, ...filters() });
       setShown(data);
       past.reload();
     } catch (err) {
@@ -141,10 +143,17 @@ export default function MatchingPage() {
           <label className="text-sm">to
             <input id="match_bcs_max" type="number" min={1} max={5} step={0.25} className={control} value={form.bcs_max} onChange={set("bcs_max")} />
           </label>
+          {status.data?.available && (
+            <label className="text-sm">Recipients to recommend
+              <select id="match_shortlist" className={control} value={String(shortlist)} onChange={set("shortlist")}>
+                {[5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          )}
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4">
             <button type="submit" className={primary} disabled={Boolean(busy) || !form.embryo_id}>List eligible recipients</button>
             {status.data?.available && (
-              <button type="button" className={plain} disabled={Boolean(busy) || !form.embryo_id} onClick={() => void rank()}>Rank them (top {status.data.shortlist})</button>
+              <button type="button" className={plain} disabled={Boolean(busy) || !form.embryo_id} onClick={() => void rank()}>Rank them (top {shortlist})</button>
             )}
             {busy && <Working label={busy} />}
             {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}

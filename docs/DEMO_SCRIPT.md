@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.19, 3 December 2026 |
+| **Version** | 1.20, 4 December 2026 |
 | **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0 (Phases 4a to 7d, DEC-133, DEC-135, DEC-137 and DEC-142; release 0.7.0 before 22 November), with the code of 26 November (`e7e8feb`, migration 059, DEC-155 to DEC-159). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -16,7 +16,7 @@
    refuses while another program holds either port. **Never `up` or `reset` before the demo:** both build the images
    from the code checked out now and migrate the demo database to it, so they refuse unless given `-Build`.
 2. **Start from a clean demo:** restore its clean backup, `scripts\demo.ps1 restore -From
-   backups\demo\2026-12-03_231452` (0.3 minutes): the demo with the sample rebuilt on 3 December (DEC-163), its 30 sample evaluations of
+   backups\demo\2026-12-04_002848` (0.3 minutes): the demo with the sample rebuilt on 3 December (DEC-163) and the owner's own entries of that night (DEC-164), its 30 sample evaluations of
    3 December that Matching needs until 10 December (§7, step 9) and the accounts' email addresses, so that **Forgot password?** reaches the owner's inbox (with the internet on). An older backup brings back the demo of its own day: the backend migrates it forward when it
    starts, so the app runs, but the 24 November backup holds none of the sample records of 25 and 26 November.
 3. **Take a backup:** `scripts\demo.ps1 backup`. It writes `backups\demo\<time>\`: the database dump, the uploads
@@ -94,7 +94,7 @@ Open `http://localhost:5174`, then **Our results**.
    images (Rocha 2017), 61 of 72 right on images it had never seen (85%, 95% range 74.7 to 91.2%), against 59.7% for
    always answering "usable". Upload an image; the answer sits beside the embryologist's own grade, which it never
    changes.
-5. **Frozen bank:** tanks, canisters and straws; one embryo per straw; a thaw is recorded once. **Record a frozen
+5. **Embryos › Embryo bank** (no longer in the sidebar, DEC-164): tanks, canisters and straws; one embryo per straw; a thaw is recorded once. **Record a frozen
    embryo** asks where it came from: made here (IVF, from its batch), MOET, or brought in; nothing is assumed, and
    one made here without its batch is refused (stages are not skipped).
 6. **IVF batches › New:** the semen type, then **Sorted to**: Female or Male for sexed semen, Not sorted for
@@ -125,7 +125,7 @@ Open `http://localhost:5174`, then **Our results**.
    loss**: its days from the insemination are worked out, an undated one kept as written, and the cow is free for
    a transfer again. A transfer checked Pregnant and then Open says **Pregnancy lost between checks**; the first
    result stays.
-9. **Matching:** an embryo and the day, then **Rank them (top 5)**. Each recipient shows **Match: n%**: the
+9. **Matching:** an embryo, the day and how many to recommend (5 to 10, DEC-164), then **Rank them**. Each recipient shows **Match: n%**: the
    demonstration model's estimated chance of pregnancy with this embryo, beside what is recorded about her and why.
    A recipient is estimated only with a CL measured at most 7 days before the day: the demo holds 30 sample evaluations
    dated 3 December (DEC-163), enough until 10 December; for a demo on a later day, take a backup and run
@@ -167,7 +167,7 @@ was trained on public images, not the programme's own. [STATUS.md](STATUS.md) li
 | "Network Error" on every page | The backend is starting or stopped: `scripts\demo.ps1 status`, then `start` |
 | A literature answer takes long | The local model needs about a minute on this laptop; it stops at 120 seconds and says so |
 | A record from the rehearsal is still there (ET 900000 or above, `REHEARSAL-…`, `DEMO-IMPORT-1`) | `scripts\demo.ps1 restore -From backups\demo\<time>` |
-| Anything else | `scripts\demo.ps1 restore` from the morning's backup, or the clean backup (`backups\demo\2026-12-03_231452`, DEC-163; the one before the sample was rebuilt is `backups\demo\2026-12-02_022252`); never `reset` before the demo (it builds today's code). Earlier demos are kept: 0.10.0 as `backups\demo\2026-11-24_204803` (048; its images are kept as `ovulite-demo-backend:0.10.0` and `ovulite-demo-frontend:0.10.0`), 0.9.0 as `backups\demo\2026-11-23_003340` (048), 0.8.0 as `backups\demo\2026-11-22_183806` (047) and 0.7.0 as `backups\demo\2026-11-22_135045` (044); each needs its own release's images |
+| Anything else | `scripts\demo.ps1 restore` from the morning's backup, or the clean backup (`backups\demo\2026-12-04_002848`, DEC-164; before the owner's entries `backups\demo\2026-12-03_231452`; the one before the sample was rebuilt is `backups\demo\2026-12-02_022252`); never `reset` before the demo (it builds today's code). Earlier demos are kept: 0.10.0 as `backups\demo\2026-11-24_204803` (048; its images are kept as `ovulite-demo-backend:0.10.0` and `ovulite-demo-frontend:0.10.0`), 0.9.0 as `backups\demo\2026-11-23_003340` (048), 0.8.0 as `backups\demo\2026-11-22_183806` (047) and 0.7.0 as `backups\demo\2026-11-22_135045` (044); each needs its own release's images |
 
 ## 11. After the demo
 

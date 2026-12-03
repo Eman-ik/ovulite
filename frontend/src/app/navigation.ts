@@ -19,7 +19,6 @@ import {
   PawPrint,
   Settings,
   ShieldCheck,
-  Snowflake,
   Syringe,
   Tractor,
   type LucideIcon,
@@ -463,6 +462,8 @@ type MenuRole = "admin" | "embryologist" | "veterinarian" | "researcher";
  * the role may not read is never listed (menuFor() checks every entry against NAV_SECTIONS). Viewers have no menu:
  * they are sent to /welcome. Imports are off the sidebar except for veterinarians who are data managers (SRS FR2.26).
  */
+// Frozen bank, Synchronization and Enter results are tabs of Embryos, Recipients and Pregnancy checks, not sidebar
+// entries (owner, 3 and 4 December 2026).
 export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
   admin: [
     { label: "Overview", entries: [
@@ -479,18 +480,15 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
       { path: "/opu", label: "OPU sessions", icon: Dna },
       { path: "/lab", label: "IVF laboratory", icon: FlaskConical },
       { path: "/embryos", label: "Embryos", icon: Beaker },
-      { path: "/embryos/bank", label: "Frozen bank", icon: Snowflake },
       { path: "/ai/embryo-grading", label: "Embryo grading", icon: Microscope, group: "Embryo assessment" },
       { path: "/quality", label: "Quality control", icon: ShieldCheck, group: "Quality" },
     ] },
     { label: "Reproduction", entries: [
-      { path: "/treatments", label: "Synchronization", icon: Activity, group: "ET planning" },
       { path: "/insemination", label: "Insemination", icon: Syringe, group: "ET planning" },
       { path: "/matching", label: "Matching", icon: Link2, group: "ET planning" },
       { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain, group: "ET planning" },
       { path: "/transfers", label: "Embryo transfers", icon: HeartPulse, group: "Transfer and diagnosis" },
       { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope, group: "Transfer and diagnosis" },
-      { path: "/pregnancy/results", label: "Enter results", icon: ClipboardCheck, group: "Transfer and diagnosis" },
     ] },
     { label: "Analytics", entries: [
       { path: "/analytics", label: "Analytics", icon: BarChart3 },
@@ -517,7 +515,6 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
       { path: "/opu", label: "OPU sessions", icon: Dna },
       { path: "/lab", label: "IVF laboratory", icon: FlaskConical },
       { path: "/embryos", label: "Embryos", icon: Beaker },
-      { path: "/embryos/bank", label: "Frozen bank", icon: Snowflake },
       { path: "/ai/embryo-grading", label: "Grading", icon: Microscope, group: "Embryo assessment" },
       { path: "/quality", label: "Lab quality", icon: ShieldCheck, group: "Quality" },
     ] },
@@ -543,13 +540,11 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
       { path: "/recipients", label: "Recipients", icon: CalendarHeart, group: "Recipient selection" },
     ] },
     { label: "Reproduction", entries: [
-      { path: "/treatments", label: "Synchronization", icon: Activity, group: "ET planning" },
       { path: "/insemination", label: "Insemination", icon: Syringe, group: "ET planning" },
       { path: "/matching", label: "Matching", icon: Link2, group: "ET planning" },
       { path: "/ai/pregnancy-prediction", label: "Pregnancy estimate", icon: Brain, group: "ET planning" },
       { path: "/transfers", label: "Embryo transfers", icon: HeartPulse, group: "Transfer and diagnosis" },
       { path: "/pregnancy", label: "Pregnancy checks", icon: Microscope, group: "Transfer and diagnosis" },
-      { path: "/pregnancy/results", label: "Enter results", icon: ClipboardCheck, group: "Transfer and diagnosis" },
     ] },
     { label: "Analytics", entries: [
       { path: "/reports", label: "Transfer reports", icon: FileText },
