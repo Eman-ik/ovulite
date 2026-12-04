@@ -504,14 +504,27 @@ check("the look's day does not fit the IVF date: kept, and flagged on the timeli
   await lookFlag());
 // The worklist for the laboratory: the transfer checks, but no inseminations, which the embryologist does not read.
 await open("/activity", /Pregnancy checks/);
-// The footer names the server's date once the worklist has arrived; read the page only then.
-await waitText(/relative to today's date on the server \(\d/, 15000);
+// The date box shows the server's date once the worklist has arrived; read the page only then (its footer line went into
+// the box's (i), DEC-168).
+await until(async () => /\d/.test(await evaluate(`document.querySelector('[data-server-date]')?.textContent ?? ''`)), 15000);
 const labWorklist = await text();
 // The bank's storage-end change above was refused once on purpose (422: the reason is asked for); nothing else may be.
 const labRefusals = refused.filter((r) => !/^(409|422) /.test(r));
 check("reads the worklist without the inseminations part, which this role does not read (FR4.12)",
   /Pregnancy checks/.test(labWorklist) && !/Inseminations awaiting a check/.test(labWorklist) && labRefusals.length === 0,
   labRefusals.join(", "));
+// DEC-168: a card's line is in the (i) beside its title, off the page: closed at first (yet the button's description,
+// for a screen reader), opened by a press or tap, closed by another.
+const todayTip = () => evaluate(`(() => { const b = document.querySelector('[aria-label="About Today"]');
+  const t = b && document.getElementById(b.getAttribute('aria-describedby'));
+  return t ? JSON.stringify({ hidden: t.hidden, text: t.textContent }) : 'none'; })()`);
+const tipClosed = await todayTip();
+await evaluate(`document.querySelector('[aria-label="About Today"]')?.click()`);
+check("keeps the worklist card's line in its (i): not on the page, shown when the (i) is pressed (DEC-168)",
+  /"hidden":true/.test(tipClosed) && /The worklist: treatment steps/.test(tipClosed) && !/The worklist: treatment steps/.test(labWorklist)
+    && await until(async () => /"hidden":false/.test(await todayTip()), 5000),
+  `${tipClosed} | ${await todayTip()}`);
+await evaluate(`document.querySelector('[aria-label="About Today"]')?.click()`);
 
 // ── 2. The veterinarian ───────────────────────────────────────────────────
 journey = "Veterinarian";

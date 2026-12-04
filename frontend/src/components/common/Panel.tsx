@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { InfoTip } from "./InfoTip";
 
 /** A titled card section. The glass `.dash-card` surface keeps text readable over the backdrop. */
 export function Panel({
   title,
   description,
+  info,
   actions,
   children,
   className,
@@ -12,6 +14,8 @@ export function Panel({
 }: {
   title?: ReactNode;
   description?: ReactNode;
+  /** What the section is, in an (i) beside the title instead of a line under it (DEC-168). */
+  info?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -22,7 +26,12 @@ export function Panel({
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
           <div className="min-w-0">
-            {title && <h2 className="text-[15px] font-semibold text-[var(--foreground)]">{title}</h2>}
+            {title && (
+              <div className="flex items-center gap-1">
+                <h2 className="text-[15px] font-semibold text-[var(--foreground)]">{title}</h2>
+                {info && <InfoTip label={`About ${typeof title === "string" ? title : "this section"}`}>{info}</InfoTip>}
+              </div>
+            )}
             {description && <div className="mt-0.5 text-xs text-[#3F4758]">{description}</div>}
           </div>
           {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}

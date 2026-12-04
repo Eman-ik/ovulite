@@ -3,19 +3,22 @@ import { Filter, Info } from "lucide-react";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { fmtDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { InfoTip } from "./InfoTip";
 
 /**
  * How a screen treats the topbar's farm and date selection. `true` applies it;
- * a string explains why it does not (shown to the user, so write it for them).
+ * a string explains why it does not (shown to the user, so write it for them); `false` means the page says so itself,
+ * in an (i) beside what it uses instead (the worklist's server date, DEC-168).
  */
 export interface ScopeSupport {
   farm?: true | string;
-  dates?: true | string;
+  dates?: true | string | false;
 }
 
 export function PageHeader({
   title,
   description,
+  info,
   eyebrow,
   actions,
   scope,
@@ -23,6 +26,8 @@ export function PageHeader({
 }: {
   title: ReactNode;
   description?: ReactNode;
+  /** What the page is, in an (i) beside the title instead of a line under it (DEC-168). */
+  info?: ReactNode;
   eyebrow?: ReactNode;
   actions?: ReactNode;
   scope?: ScopeSupport;
@@ -43,7 +48,10 @@ export function PageHeader({
             {eyebrow}
           </p>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)] sm:text-[1.7rem]">{title}</h1>
+        <div className="flex items-center gap-1.5">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)] sm:text-[1.7rem]">{title}</h1>
+          {info && <InfoTip label={`About ${typeof title === "string" ? title : "this page"}`}>{info}</InfoTip>}
+        </div>
         {description && <div className="mt-1 max-w-3xl text-sm text-[#3F4758]">{description}</div>}
         {scope && <ScopeLine scope={scope} />}
       </div>
@@ -65,7 +73,7 @@ function ScopeLine({ scope }: { scope: ScopeSupport }) {
   if (dateFrom || dateTo) {
     const range = `${dateFrom ? fmtDate(dateFrom) : "start"} – ${dateTo ? fmtDate(dateTo) : "today"}`;
     if (scope.dates === true) applied.push(`Dates: ${range}`);
-    else notes.push(scope.dates ?? "The date range does not apply here.");
+    else if (scope.dates !== false) notes.push(scope.dates ?? "The date range does not apply here.");
   }
   if (!applied.length && !notes.length) return null;
 

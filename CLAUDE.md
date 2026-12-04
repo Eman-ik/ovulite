@@ -584,7 +584,11 @@ route map and feature matrix.
 - **Shared UI** is in `src/components/common/` (PageHeader with its farm/date `scope` line, DataTable, MetricCard,
   StatusBadge/PregnancyBadge, EntityLink, Timeline, states). Record URLs come from `src/lib/entityPaths.ts`.
 - **Reads** use `useApiQuery()` (`src/lib/useApiQuery.ts`); the topbar's farm and date range are
-  `useWorkspace()`. A screen that cannot honour them says so through PageHeader `scope`.
+  `useWorkspace()`. A screen that cannot honour them says so through PageHeader `scope` (or in an (i) of its own, with
+  `dates: false`).
+- **A line that explains a heading goes in its (i)** (DEC-168): `components/common/InfoTip.tsx`, or `info` on `PageHeader`
+  and `Panel`, never a sentence under the heading. It opens on hover, tap and focus and is the button's description;
+  `document.body.innerText` leaves a closed one out.
 - **No planned module is left** (DEC-161): decision support is Matching (DEC-07), and the notice page with `PlannedFeature` was
   removed on 2 December. A feature not built is hidden, never shown as a notice or a button that does nothing.
 - **Farms' and clients' pages are the administrators'** (DEC-161): `canViewFarmsAndClients` gates them and the farm comparison;

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { Banner, Field, IconButton, Modal, SubmitRow } from "@/components/common/AdminUi";
+import { InfoTip } from "@/components/common/InfoTip";
 import { errorText, inputClass } from "@/lib/adminForm";
 import { ConsultationsPanel } from "./ConsultationsPanel";
 import { fmtDateTime } from "@/lib/format";
@@ -61,7 +62,15 @@ export default function AdminPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold dash-heading">Administration</h1>
+        {/* The last-admin rule is enforced server-side; the (i) says so, so that a deactivation does not meet it as a 409
+            (the notice that said it on the page went into the (i) at the owner's word, CHANGES_WANTED #26, DEC-168). */}
+        <div className="flex items-center gap-1.5">
+          <h1 className="text-2xl font-semibold dash-heading">Administration</h1>
+          <InfoTip label="About Administration">
+            The organization always keeps one active administrator: the last one cannot be demoted or deactivated. Add a
+            second administrator first.
+          </InfoTip>
+        </div>
         <p className="mt-1 text-sm dash-muted-strong">
           Accounts and roles for your organization. Changes here take effect on the
           user's next request.
@@ -166,10 +175,6 @@ function UsersPanel() {
     return (role: string | null) => (role ? map.get(role) ?? role : "—");
   }, [roles]);
 
-  const activeAdmins = users.filter(
-    (u) => u.active && (u.role === "admin" || u.role === "organization_admin"),
-  ).length;
-
   const run = async (action: () => Promise<void>, success: string) => {
     setBusy(true);
     setError(null);
@@ -215,21 +220,11 @@ function UsersPanel() {
         </button>
       </div>
 
-      {/* The last-admin rule is enforced server-side; saying so here stops the
-          operator discovering it as a 409 halfway through a deactivation. */}
       {awaitingApproval > 0 && (
         <Banner
           tone="warn"
           title={`${awaitingApproval} sign-up${awaitingApproval === 1 ? "" : "s"} awaiting approval`}
           body="A new account sees nothing until it is approved. Approve makes it a viewer; change the role with Edit."
-        />
-      )}
-
-      {activeAdmins === 1 && (
-        <Banner
-          tone="warn"
-          title="One active administrator"
-          body="This organization has a single admin account. It cannot be demoted or deactivated — add a second admin first."
         />
       )}
 

@@ -146,10 +146,10 @@ export default function ResultsEntryPage() {
   return (
     <div className="space-y-5">
       <PageHeader eyebrow="Pregnancy" title="Enter results"
-        description="Each transfer with its first and second check as recorded now. Choose a result only where the record is wrong or missing: the old value, your reason and your name are kept." />
+        info="Each transfer with its first and second check as recorded now. Choose a result only where the record is wrong or missing: the old value, your reason and your name are kept." />
       {unsavedWork.banner}
       <form onSubmit={save} onKeyDown={onKeyDown} data-results-form>
-        <Panel title="The corrections" description="One reason for the rows you change. Press Enter anywhere in the form to save; Tab moves between rows, and in a list a letter chooses (P, N, R).">
+        <Panel title="The corrections" info="One reason for the rows you change. Press Enter anywhere in the form to save; Tab moves between rows, and in a list a letter chooses (P, N, R).">
           <div className="flex flex-wrap items-end gap-3">
             <label className="min-w-[18rem] flex-1 text-sm text-[var(--foreground)]">
               Reason <span aria-hidden className="text-[#9d3730]">*</span>

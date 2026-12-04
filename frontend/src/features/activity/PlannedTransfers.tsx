@@ -68,7 +68,7 @@ export function PlannedTransfers({ plans, canWrite, onChanged }: { plans: Plan[]
   return (
     <Panel
       title="Planned transfers"
-      description="Embryos reserved for a recipient's transfer. Saving her transfer carries the plan out; a cancelled plan keeps its reason and the embryo's fate. A plan more than 2 days past its day is listed for action."
+      info="Embryos reserved for a recipient's transfer. Saving her transfer carries the plan out; a cancelled plan keeps its reason and the embryo's fate. A plan more than 2 days past its day is listed for action."
       actions={canWrite ? <button type="button" className={button} onClick={() => setPlanning((p) => !p)}>Plan a transfer</button> : undefined}
     >
       <div className="space-y-4" aria-label="Planned transfers">

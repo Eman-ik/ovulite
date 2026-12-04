@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Beaker, CalendarClock, Dna, FlaskConical, HeartPulse, Microscope, Stethoscope, Syringe, ClipboardList, type LucideIcon } from "lucide-react";
+import { Beaker, CalendarClock, Dna, FlaskConical, HeartPulse, Microscope, Stethoscope, Syringe, type LucideIcon } from "lucide-react";
 import api from "@/lib/api";
 import { DataTable } from "@/components/common/DataTable";
 import { EntityLink } from "@/components/common/EntityLink";
 import { PageHeader } from "@/components/common/PageHeader";
+import { InfoTip } from "@/components/common/InfoTip";
 import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
 import { Skeleton } from "@/components/common/states";
 import { useAuth } from "@/contexts/auth";
@@ -85,14 +86,15 @@ function taskSeverity(count: number | undefined, overdue: number | undefined): S
   return count > 0 ? "warning" : "ok";
 }
 
-/** A section card. The one card surface on this page. */
-function Card({ title, description, action, className = "", children }: { title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
+/** A section card. The one card surface on this page. What the card holds is in an (i) beside its title, not on the
+ *  page (the owner, 4 December 2026, CHANGES_WANTED #13; DEC-168). */
+function Card({ title, info, action, className = "", children }: { title: string; info?: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <section className={`dash-card flex min-w-0 flex-col gap-4 ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-1">
           <h2 className="text-base font-semibold dash-heading">{title}</h2>
-          {description && <p className="mt-1 text-xs dash-muted">{description}</p>}
+          {info && <InfoTip label={`About ${title}`}>{info}</InfoTip>}
         </div>
         {action}
       </div>
@@ -193,8 +195,8 @@ export default function ActivityPage() {
       <PageHeader
         eyebrow="Overview"
         title="Activity & Tasks"
-        description="Activity, tasks and key worklists for today and the coming week. Computed from the records on the server; nothing here is estimated."
-        scope={{ farm: true, dates: "Tasks are always relative to today, so the date range does not apply." }}
+        info="Activity, tasks and key worklists for today and the coming week. Computed from the records on the server; nothing here is estimated."
+        scope={{ farm: true, dates: false }}
         actions={
           <div className="flex items-center gap-3">
             <CattlePhoto className="hidden lg:block" />
@@ -202,8 +204,13 @@ export default function ActivityPage() {
             <span className="flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs dash-muted" style={{ borderColor: "var(--panel-border)", background: "var(--panel-bg)" }}>
               <CalendarClock className="h-4 w-4" aria-hidden />
               <span>
-                <span className="block text-sm font-semibold dash-heading">{fmtDate(w.today)}</span>
-                Server date (today)
+                <span className="block text-sm font-semibold dash-heading" data-server-date>{fmtDate(w.today)}</span>
+                <span className="inline-flex items-center gap-0.5">
+                  Server date
+                  <InfoTip label="About the server date">
+                    Today's date on the server. Every task on this page counts from it, so the date range in the top bar does not apply here.
+                  </InfoTip>
+                </span>
               </span>
             </span>
             ) : undefined}
@@ -218,10 +225,8 @@ export default function ActivityPage() {
         {/* Left: the day's work, then the pregnancy checks. */}
         <div className="flex min-w-0 flex-col gap-5 xl:col-span-8">
           <Card
-            title="Activity & Tasks"
-            description={
-              <>The worklist: treatment steps due this week, transfer days, pregnancy checks due or overdue, second checks to schedule and inseminations awaiting their check.</>
-            }
+            title="Today"
+            info="The worklist: treatment steps due this week, transfer days, pregnancy checks due or overdue, second checks to schedule and inseminations awaiting their check."
           >
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Today">
               <TaskCard
@@ -273,7 +278,7 @@ export default function ActivityPage() {
 
           <Card
             title="Pregnancy monitoring"
-            description={w
+            info={w
               ? `A first check is due ${w.windows.first_check_from} to ${w.windows.first_check_until} days after the transfer and overdue after that; a recheck is overdue ${w.windows.recheck_overdue_after} days after it was recorded (Appendix F). A cow pregnant at the first check is listed for her second check, which has no set day. A transfer lost to follow-up takes no check and is not listed.`
               : undefined}
             action={<Link to="/pregnancy" className="text-xs font-medium underline underline-offset-4">Pregnancy monitoring</Link>}
@@ -308,7 +313,7 @@ export default function ActivityPage() {
           {w?.inseminations && (
             <Card
               title="Inseminations awaiting a check"
-              description={`A check is due ${w.windows.insemination_check_due} days after the insemination and overdue after ${w.windows.insemination_check_overdue}; a recheck is overdue after ${w.windows.recheck_overdue_after} days. Kept apart from embryo transfer.`}
+              info={`A check is due ${w.windows.insemination_check_due} days after the insemination and overdue after ${w.windows.insemination_check_overdue}; a recheck is overdue after ${w.windows.recheck_overdue_after} days. Kept apart from embryo transfer.`}
               action={<ActionLink to="/insemination">Artificial insemination</ActionLink>}
             >
               <DataTable
@@ -338,7 +343,7 @@ export default function ActivityPage() {
 
           <Card
             title="Transfer days"
-            description="Recipients in synchronisation whose transfer day is today, or has passed with no transfer recorded, with their latest evaluation."
+            info="Recipients in synchronisation whose transfer day is today, or has passed with no transfer recorded, with their latest evaluation."
             action={permissions.canEnterETData ? <ActionLink to="/transfers/new">New transfer</ActionLink> : undefined}
           >
             <DataTable
@@ -360,7 +365,7 @@ export default function ActivityPage() {
 
           <Card
             title="Treatment steps"
-            description={treatmentDays === undefined ? "Overdue, due today, or due in the coming days, from active synchronisation enrolments." : `Overdue, due today, or due within ${treatmentDays} days, from active synchronisation enrolments.`}
+            info={treatmentDays === undefined ? "Overdue, due today, or due in the coming days, from active synchronisation enrolments." : `Overdue, due today, or due within ${treatmentDays} days, from active synchronisation enrolments.`}
             action={permissions.canEnterETData ? <ActionLink to="/treatments">Open synchronisation</ActionLink> : undefined}
           >
             <DataTable
@@ -385,7 +390,7 @@ export default function ActivityPage() {
           {w?.insemination_steps && (
             <Card
               title="Insemination protocol steps"
-              description={`Steps of the cows running an insemination protocol, overdue, due today or within ${w.windows.treatment_days_ahead} days, from the same templates as synchronization (FR4.33). Recorded on the cycle's page.`}
+              info={`Steps of the cows running an insemination protocol, overdue, due today or within ${w.windows.treatment_days_ahead} days, from the same templates as synchronization (FR4.33). Recorded on the cycle's page.`}
               action={<ActionLink to="/insemination">Artificial insemination</ActionLink>}
             >
               <DataTable
@@ -412,7 +417,7 @@ export default function ActivityPage() {
           <Card
             className="xl:col-span-12"
             title="Recent record changes"
-            description={`The last ${AUDIT_WINDOW_DAYS} days of the audit trail.`}
+            info={`The last ${AUDIT_WINDOW_DAYS} days of the audit trail.`}
             action={<Link to="/audit" className="text-xs font-medium underline underline-offset-4">Full audit log</Link>}
           >
             <DataTable
@@ -439,9 +444,6 @@ export default function ActivityPage() {
         )}
       </div>
 
-      <p className="flex items-center gap-1.5 text-xs text-[#3F4758]">
-        <ClipboardList className="h-3.5 w-3.5" aria-hidden /> Everything on this page is relative to today's date on the server ({w ? fmtDate(w.today) : "…"}).
-      </p>
     </div>
   );
 }
