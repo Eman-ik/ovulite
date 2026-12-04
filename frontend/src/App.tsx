@@ -51,6 +51,7 @@ const MessagesPage = lazy(() => import("@/features/settings/MessagesPage"));
 const ActivityPage = lazy(() => import("@/features/activity/ActivityPage"));
 const FarmsPage = lazy(() => import("@/features/farms/FarmsPage"));
 const FarmDetailPage = lazy(() => import("@/features/farms/FarmDetailPage"));
+const SitesPage = lazy(() => import("@/features/farms/SitesPage"));
 const ClientsPage = lazy(() => import("@/features/farms/ClientsPages").then((m) => ({ default: m.ClientsPage })));
 const ClientDetailPage = lazy(() => import("@/features/farms/ClientsPages").then((m) => ({ default: m.ClientDetailPage })));
 const AnimalsPage = lazy(() => import("@/features/animals/AnimalsPage"));
@@ -147,6 +148,7 @@ function AppRoutes() {
 
                     {/* Farm operations */}
                     <Route path="/farms" element={gate(<FarmsPage />, "canViewFarmsAndClients", "farms")} />
+                    <Route path="/farms/sites" element={gate(<SitesPage />, "canManageUsers", "site management")} />
                     <Route path="/farms/:farmId" element={gate(<FarmDetailPage />, "canViewFarmsAndClients", "farms")} />
                     <Route path="/clients" element={gate(<ClientsPage />, "canViewFarmsAndClients", "clients")} />
                     <Route path="/clients/:clientId" element={gate(<ClientDetailPage />, "canViewFarmsAndClients", "clients")} />

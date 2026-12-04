@@ -15,7 +15,9 @@ import { paths } from "@/lib/entityPaths";
 import { fmtDate, fmtFraction, inDateRange } from "@/lib/format";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useAllOpuSessions, useFilteredList, useRecord } from "@/lib/resources";
-import type { IVFBatch, OocyteGradeSummary, OPUSession } from "@/lib/types";
+import api from "@/lib/api";
+import { useApiQuery } from "@/lib/useApiQuery";
+import type { IVFBatch, LabBoardResponse, OocyteGradeSummary, OPUSession } from "@/lib/types";
 import { ivfColumns, opuColumns } from "@/features/lab/labColumns";
 
 const newButton = (
@@ -43,6 +45,10 @@ export function OpuListPage() {
   const both = rows.filter((r) => r.total_follicles != null && r.oocytes_recovered != null);
   const recoveryRate = both.length ? both.reduce((n, r) => n + r.oocytes_recovered!, 0) / both.reduce((n, r) => n + r.total_follicles!, 0) : null;
   const loading = q.loading && !q.data;
+  // Today's sessions, donors and oocytes, as the laboratory's board counts them on the server's date. They moved here
+  // from the laboratory's home (CHANGES_WANTED #38, DEC-167).
+  const board = useApiQuery<LabBoardResponse>("lab:board", (signal) => api.get<LabBoardResponse>("/lab/board", { signal }).then((r) => r.data));
+  const today = ["opu_sessions_today", "donors_today", "oocytes_today"].map((key) => board.data?.counts.find((c) => c.key === key));
 
   return (
     <div className="space-y-5">
@@ -53,6 +59,19 @@ export function OpuListPage() {
         scope={{ farm: true, dates: true }}
         actions={canWrite ? newButton : undefined}
       />
+      <div className="grid gap-4 sm:grid-cols-3" data-opu-today>
+        {today.map((c, i) => (
+          <MetricCard
+            key={i}
+            label={["OPU sessions today", "Donors aspirated today", "Oocytes collected today"][i]}
+            value={board.loading && !board.data ? undefined : c ? c.count : null}
+            loading={board.loading && !board.data}
+            icon={[Dna, Dna, TestTubes][i]}
+            detail={board.data ? `On ${fmtDate(board.data.as_of)}` : board.error ? "Could not be loaded" : undefined}
+            definition={c?.basis}
+          />
+        ))}
+      </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard label="Sessions" value={loading ? undefined : rows.length} loading={loading} icon={Dna} />
         <MetricCard

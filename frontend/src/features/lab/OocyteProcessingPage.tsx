@@ -1,6 +1,6 @@
 import { CHART_SERIES } from "@/lib/chartPalette";
 import { useCallback, useEffect, useState } from "react";
-import { Beaker, Info, Plus, Thermometer } from "lucide-react";
+import { Beaker, Plus, Thermometer } from "lucide-react";
 import api, { fetchAllPages } from "@/lib/api";
 import { apiErrorDetail } from "@/lib/useApiQuery";
 import { getPermissions } from "@/lib/roleRoutes";
@@ -257,10 +257,6 @@ export default function OocyteProcessingPage() {
                     </button>
                   </div>
                 </div>
-                <p className="mt-3 text-[11px] dash-muted">
-                  A partial tally is fine — grading often happens in a second pass. The total is
-                  rejected only if it exceeds the oocytes recovered.
-                </p>
               </div>
             )}
           </div>
@@ -393,14 +389,6 @@ export default function OocyteProcessingPage() {
               </div>
             )}
 
-            <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#f6faf7] px-3 py-2.5 text-[11px] leading-relaxed dash-muted">
-              <Info className="mt-px h-3.5 w-3.5 shrink-0" />
-              <span>
-                Maturation rate is shown only when both counts are present — a rate without its
-                denominator is not interpretable. Recording more matured than were put in is
-                rejected.
-              </span>
-            </div>
           </div>
         </>
       )}

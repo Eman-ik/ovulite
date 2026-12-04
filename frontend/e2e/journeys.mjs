@@ -207,9 +207,9 @@ const modelInstalled = modelInfo.status === 200;
 // Each role's home and menu (SRS FR7.11, FR1.17; DEC-107 step 12): the sidebar's entries, and one figure's card.
 const menuLabels = () => evaluate(`[...document.querySelectorAll('nav[aria-label="Main"] a')].map((a) => a.textContent.trim())`);
 const homeCard = (key) => evaluate(`document.querySelector('[data-home="${key}"]')?.closest('a')?.innerText ?? ''`);
-// The administrator's dashboard (2d9eaec) shows the messages as a tile under "Pipeline and activity": its label and count.
-const messagesTile = () => evaluate(`[...document.querySelectorAll('main a[href="/messages"]')].find((a) => a.innerText.includes('Messages from visitors'))?.innerText ?? ''`);
-const messagesWaiting = (tile) => { const m = /Messages from visitors\s+([\d,]+)/.exec(tile); return m ? Number(m[1].replace(/,/g, "")) : null; };
+// The viewers' messages waiting: the home figure the bell shows (the dashboard's tile went with "Pipeline and activity",
+// CHANGES_WANTED #8, DEC-167).
+const messagesFigure = async () => (await api("GET", "/dashboard/home")).data?.items?.find((i) => i.key === "messages_waiting")?.value ?? null;
 const homeOf = async (username, password) => {
   const token = await login(username, password);
   return (await api("GET", "/dashboard/home", undefined, { Authorization: `Bearer ${token}` })).data;
@@ -1111,7 +1111,7 @@ check("the pregnancy rate shows its sample, never a bare figure (FR7.7)",
 check("the dashboard is the day's work and the counts: no chart gallery, and no model figure (DEC-146)",
   !(await evaluate("!!document.querySelector('[data-analysis-view]')")) && !/Model Discrimination|vs chance/i.test(dashboard));
 check("the home counts the viewers' messages and the menu opens them (FR1.25, CI-9)",
-  messagesWaiting(await messagesTile()) !== null && adminMenu.includes("Messages"), await messagesTile());
+  typeof (await messagesFigure()) === "number" && adminMenu.includes("Messages"), `${await messagesFigure()} waiting`);
 // Migration 022: most calvings are never recorded, so the funnel's live births say how many outcomes are recorded.
 // The administrator's funnel shows the lab first; live births are on its "Pregnancy outcomes" tab.
 await evaluate(`[...document.querySelectorAll('[role="tab"]')].find((b) => b.textContent.trim() === 'Pregnancy outcomes')?.click(); true`);
@@ -1677,8 +1677,8 @@ await signIn("admin", ADMIN_PASSWORD);
 await open("/dashboard", /The programme today/);
 check("a viewer's message reaches the administrator's home (FR1.25, CI-9)",
   typeof waitingBefore === "number"
-  && await until(async () => messagesWaiting(await messagesTile()) === waitingBefore + 1, 15000),
-  `before ${waitingBefore}; now: ${await messagesTile()}`);
+  && await until(async () => (await messagesFigure()) === waitingBefore + 1, 15000),
+  `before ${waitingBefore}; now: ${await messagesFigure()}`);
 await evaluate(`[...document.querySelectorAll('button[aria-label^="Alerts"]')][0]?.click(); true`);
 check("and the bell names it, with a link that opens Messages (CI-9)",
   await until(async () => /message[s]? from visitors/.test(await text()), 10000)

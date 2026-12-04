@@ -99,10 +99,8 @@ export default function FarmDetailPage() {
                       items={[
                         { label: "Code", value: site.site.code },
                         { label: "Type", value: site.site.site_type },
-                        { label: "Address", value: [site.site.address, site.site.city, site.site.country].filter(Boolean).join(", ") },
-                        { label: "Contact", value: site.site.contact_name },
-                        { label: "Phone", value: site.site.contact_phone },
-                        { label: "Email", value: site.site.contact_email },
+                        // A site's city and contact are not shown (CHANGES_WANTED #28, DEC-167).
+                        { label: "Address", value: [site.site.address, site.site.country].filter(Boolean).join(", ") },
                         { label: "Notes", value: site.site.notes },
                       ]}
                     />

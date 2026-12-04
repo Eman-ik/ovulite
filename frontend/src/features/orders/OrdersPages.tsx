@@ -189,8 +189,7 @@ const listColumns: Column<OrderSummary>[] = [
     key: "delivered", header: "Delivered", align: "right", headerTitle: "Under the order's own definition; not counted where none is recorded",
     value: (o) => o.progress.delivered, cell: (o) => <Delivered p={o.progress} />,
   },
-  { key: "still", header: "Still to deliver", align: "right", value: (o) => o.progress.still_to_deliver },
-  { key: "awaiting", header: "Awaiting a check", align: "right", value: (o) => o.progress.awaiting },
+  // "Still to deliver" and "Awaiting a check" are shown on the order's own page only (CHANGES_WANTED #29, DEC-167).
   { key: "linked", header: "Linked records", align: "right", headerTitle: "Transfers and inseminations linked to the order's lines", value: (o) => o.progress.linked },
   { key: "lines", header: "Lines", align: "right", value: (o) => o.line_count, hidden: true },
   { key: "differences", header: "Differences", headerTitle: "Figures in the order sheets that the linked records do not give", align: "right", value: (o) => o.progress.differences },

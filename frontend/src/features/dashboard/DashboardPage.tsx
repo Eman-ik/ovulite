@@ -187,8 +187,6 @@ function WorkDashboard({ role }: { role: CanonicalRole }) {
         kpis={kpis}
         funnel={funnel}
         pipeline={pipeline}
-        alerts={filteredAlerts}
-        alertsError={alertsError}
         loadError={loadError}
       />
     );

@@ -18,7 +18,9 @@ const rate = (v: number | null | undefined) => (v == null ? null : fmtFraction(v
 export const opuColumns = (hide: string[] = []): Column<OPUSession>[] =>
   (
     [
-      { key: "opu_id", header: "OPU", value: (o) => o.opu_id, cell: (o) => <EntityLink to={paths.opu(o.opu_id)}>#{o.opu_id}</EntityLink> },
+      // SRS FR2.49, REL-10: a session that breaks a rule is listed and counted all the same, marked beside its number with
+      // the rule it breaks. The owner removed the mostly empty Review column (CHANGES_WANTED #88, DEC-167).
+      { key: "opu_id", header: "OPU", value: (o) => o.opu_id, cell: (o) => <><EntityLink to={paths.opu(o.opu_id)}>#{o.opu_id}</EntityLink>{o.data_issues?.length ? <span className="block"><NeedsReview issues={o.data_issues} /></span> : null}</> },
       { key: "date", header: "Date", value: (o) => o.opu_date, cell: (o) => fmtDate(o.opu_date) },
       {
         key: "donor",
@@ -29,9 +31,8 @@ export const opuColumns = (hide: string[] = []): Column<OPUSession>[] =>
           : <span className="font-mono">{o.donor_tag}</span>),
       },
       { key: "farm", header: "Farm", value: (o) => o.farm_location },
-      // SRS FR2.49, REL-10: listed and counted all the same; the rule it breaks is named.
-      { key: "review", header: "Review", value: (o) => (o.data_issues?.length ? "Needs review" : ""),
-        cell: (o) => (o.data_issues?.length ? <NeedsReview issues={o.data_issues} /> : "") },
+      // Hidden, never exported: searching "Needs review" still finds these sessions (FR2.49).
+      { key: "review", header: "Review", hidden: true, value: (o) => (o.data_issues?.length ? "Needs review" : "") },
       { key: "technician", header: "Operator", value: (o) => o.technician_name },
       { key: "follicles", header: "Follicles", align: "right", value: (o) => o.total_follicles },
       { key: "recovered", header: "Oocytes recovered", align: "right", value: (o) => o.oocytes_recovered },
@@ -50,10 +51,11 @@ export const opuColumns = (hide: string[] = []): Column<OPUSession>[] =>
 export const ivfColumns = (hide: string[] = []): Column<IVFBatch>[] =>
   (
     [
-      { key: "batch", header: "Batch", value: (b) => b.ivf_batch_id, cell: (b) => <EntityLink to={paths.ivfBatch(b.ivf_batch_id)}>#{b.ivf_batch_id}</EntityLink> },
+      // SRS FR2.49, REL-10: marked beside its number; the Review column was removed (CHANGES_WANTED #42, DEC-167).
+      { key: "batch", header: "Batch", value: (b) => b.ivf_batch_id, cell: (b) => <><EntityLink to={paths.ivfBatch(b.ivf_batch_id)}>#{b.ivf_batch_id}</EntityLink>{b.data_issues?.length ? <span className="block"><NeedsReview issues={b.data_issues} /></span> : null}</> },
       { key: "date", header: "IVF date", value: (b) => b.ivf_date, cell: (b) => fmtDate(b.ivf_date) },
-      { key: "review", header: "Review", value: (b) => (b.data_issues?.length ? "Needs review" : ""),
-        cell: (b) => (b.data_issues?.length ? <NeedsReview issues={b.data_issues} /> : "") },
+      // Hidden, never exported: searching "Needs review" still finds these batches (FR2.49).
+      { key: "review", header: "Review", hidden: true, value: (b) => (b.data_issues?.length ? "Needs review" : "") },
       {
         key: "opu",
         header: "From OPU",

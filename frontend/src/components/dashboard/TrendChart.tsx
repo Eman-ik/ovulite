@@ -55,9 +55,6 @@ export default function TrendChart({
 
   return (
     <div>
-      <p className="mb-2 text-xs dash-muted">
-        Granularity: {data.granularity} · points with few underlying records read as noisier
-      </p>
       <p className="mb-3 rounded-xl bg-white/65 px-3 py-2 text-[13px] leading-snug dash-heading" role="note">
         <span className="mr-1.5 font-semibold">What it shows:</span>
         {takeaway}

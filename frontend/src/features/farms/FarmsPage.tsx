@@ -43,8 +43,6 @@ const siteCols: Column<SiteRow>[] = [
   { key: "name", header: "Site", value: (r) => r.site.name, cell: (r) => <EntityLink to={paths.site(r.site.laboratory_id)}>{r.site.name}</EntityLink> },
   { key: "code", header: "Code", value: (r) => r.site.code, hidden: true },
   { key: "type", header: "Type", value: (r) => r.site.site_type },
-  { key: "city", header: "City", value: (r) => [r.site.city, r.site.country].filter(Boolean).join(", ") || null },
-  { key: "contact", header: "Contact", value: (r) => r.site.contact_name },
   {
     key: "active",
     header: "Status",
@@ -102,10 +100,10 @@ export default function FarmsPage() {
 
       <Panel
         title="Registered sites"
-        description="Sites carry contact details and are what new records link to."
+        description="Sites are what new records link to."
         actions={
           canManage ? (
-            <Link to="/settings/users" className="rounded-xl border border-[var(--border)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-black/[0.03]">
+            <Link to="/farms/sites" className="rounded-xl border border-[var(--border)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-black/[0.03]">
               Manage sites
             </Link>
           ) : undefined
@@ -122,7 +120,7 @@ export default function FarmsPage() {
           onRetry={d.reload}
           exportName="ovulite-sites"
           emptyTitle="No sites registered"
-          emptyDescription={canManage ? "Add sites under Users & Roles → Sites." : "An administrator can register sites."}
+          emptyDescription={canManage ? "Add sites under Farms & clients → Sites." : "An administrator can register sites."}
         />
       </Panel>
     </div>

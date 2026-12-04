@@ -36,6 +36,9 @@ function errorText(err: unknown): string {
   return err instanceof Error ? err.message : "Request failed";
 }
 
+/** The five cards the laboratory's home keeps (CHANGES_WANTED #38, DEC-167); the OPU session cards are on OPU Sessions. */
+const HOME_TILES = ["ivf_today", "in_culture", "pending_grading", "transferable", "frozen"];
+
 function BoardTile({ count }: { count: LabCount }) {
   return (
     <div className="dash-tile p-3.5" title={count.basis}>
@@ -44,8 +47,11 @@ function BoardTile({ count }: { count: LabCount }) {
           {count.label}
         </p>
         {count.is_estimated && (
-          <span className="shrink-0 rounded-full bg-[rgba(208,164,94,0.22)] px-1.5 py-0.5 text-[9px] font-semibold text-[#7a5a12]">
-            est.
+          <span
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[rgba(208,164,94,0.22)] px-1.5 py-0.5 text-[9px] font-semibold text-[#7a5a12]"
+            title="Estimated: inferred from dates rather than recorded state"
+          >
+            est. <Info className="h-2.5 w-2.5" aria-label="Estimated: inferred from dates rather than recorded state" />
           </span>
         )}
       </div>
@@ -199,7 +205,7 @@ export default function LaboratoryPage() {
         ) : (
           <>
             <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-              {board.counts.map((c) => (
+              {board.counts.filter((c) => HOME_TILES.includes(c.key)).map((c) => (
                 <BoardTile key={c.key} count={c} />
               ))}
             </div>
@@ -244,10 +250,6 @@ export default function LaboratoryPage() {
               </div>
             </div>
 
-            <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#f6faf7] px-3 py-2.5 text-[11px] leading-relaxed dash-muted">
-              <Info className="mt-px h-3.5 w-3.5 shrink-0" />
-              <span>{board.note} Hover a tile to see exactly what it counted.</span>
-            </div>
           </>
         )}
       </div>

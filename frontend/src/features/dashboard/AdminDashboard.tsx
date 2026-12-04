@@ -3,20 +3,13 @@ import { Link } from "react-router-dom";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import {
   ArrowDownRight,
-  ArrowRight,
   ArrowUpRight,
   Beaker,
   CalendarClock,
-  ClipboardCheck,
-  ClipboardList,
   Dna,
   FlaskConical,
   HeartPulse,
-  MessageSquare,
   PawPrint,
-  ShieldAlert,
-  Stethoscope,
-  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
@@ -28,21 +21,16 @@ import { MIN_RATE_N } from "@/components/common/PregnancySummary";
 import { Skeleton } from "@/components/common/states";
 import { Sparkline } from "@/components/dashboard/KpiCard";
 import { ACCENT_STYLE, DELTA_TONE_COLOR, deltaTone, kpiMeta, type DeltaTone } from "@/components/dashboard/kpiConfig";
-import { insightItems } from "@/components/dashboard/insights";
 import ReproductiveFunnel from "@/components/dashboard/ReproductiveFunnel";
 import ActivePipelineTable from "@/components/dashboard/ActivePipelineTable";
-import AlertsPanel from "@/components/dashboard/AlertsPanel";
 import FilterBar from "@/components/dashboard/FilterBar";
 import { fmtDate, fmtNumber, humanizeDates } from "@/lib/format";
 import { PREGNANCY_RATE_DEFINITION } from "@/lib/pregnancy";
 import type {
-  DashboardAlertItem,
   DashboardFunnelResponse,
   DashboardKpiResponse,
   DashboardPipelineRow,
-  HomeItem,
 } from "@/lib/types";
-import { stateOf, type HomeState } from "./homeConfig";
 import { useHomeQuery } from "./homeQuery";
 import { useProgrammeData } from "./programmeData";
 
@@ -54,23 +42,6 @@ import { useProgrammeData } from "./programmeData";
  */
 
 // ── Presentation tokens ─────────────────────────────────────────────────────────────────────────────
-
-type Severity = "critical" | "warning" | "info" | "neutral";
-
-/** Each severity's colours are the status tokens in index.css; the word on the card is what carries the meaning. */
-const SEVERITY_STYLE: Record<Severity, { bg: string; border: string; fg: string }> = {
-  critical: { bg: "var(--critical-bg)", border: "var(--critical-border)", fg: "var(--critical-fg)" },
-  warning: { bg: "var(--warning-bg)", border: "var(--warning-border)", fg: "var(--warning-fg)" },
-  info: { bg: "var(--info-bg)", border: "var(--info-border)", fg: "var(--info-fg)" },
-  neutral: { bg: "var(--neutral-bg)", border: "var(--neutral-border)", fg: "var(--neutral-fg)" },
-};
-
-/** A figure's severity follows its state: urgent is critical, active is a warning, anything else is neutral. */
-function severityOf(state: HomeState): Severity {
-  if (state === "urgent") return "critical";
-  if (state === "active") return "warning";
-  return "neutral";
-}
 
 /** The accent of each programme category (the tile's icon and its line), as tokens in index.css. */
 const CATEGORY = {
@@ -86,20 +57,6 @@ const CATEGORY = {
 
 /** The donut's colours: the resolved share is emerald, the remainder a pale track. */
 const DONUT = { resolved: "#10B981", track: "#E2E8F0" };
-
-/** The home figures the attention band shows, and the icon each one wears. */
-const ATTENTION_ICONS: Record<string, LucideIcon> = {
-  checks_overdue: Stethoscope,
-  review_flags_open: ClipboardCheck,
-  orders_open: ClipboardList,
-};
-
-const PIPELINE_ICONS: Record<string, LucideIcon> = {
-  messages_waiting: MessageSquare,
-  signups_waiting: UserPlus,
-  transfers_this_week: HeartPulse,
-  plans_for_action: CalendarClock,
-};
 
 /** The four KPIs in "Recent Trends", in the order they appear. Keys only: names and values come from the server. */
 const TREND_KEYS = ["blastocyst_rate", "transferable_embryos", "transfers_completed", "pregnancy_rate"] as const;
@@ -124,66 +81,6 @@ function Panel({ title, action, className = "", children }: { title: ReactNode; 
       </div>
       {children}
     </section>
-  );
-}
-
-/** A value and its label in the attention band. An unavailable figure says so; it is never shown as zero. */
-function AttentionCard({ item, state }: { item: HomeItem; state: HomeState }) {
-  const sev = SEVERITY_STYLE[severityOf(state)];
-  const Icon = ATTENTION_ICONS[item.key] ?? ClipboardCheck;
-  const detail = humanizeDates(item.detail ?? "");
-  return (
-    <Link
-      to={item.link}
-      data-state={state}
-      className="ov-float ov-zoom group flex min-w-0 items-start gap-3 rounded-2xl border p-4 transition-transform hover:-translate-y-0.5 motion-reduce:transform-none"
-      style={{ background: sev.bg, borderColor: sev.border, animationDelay: floatDelay(item.label) }}
-    >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/70" style={{ color: sev.fg }}>
-        <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold uppercase tracking-wide" style={{ color: sev.fg }}>
-          {item.label}
-        </span>
-        <span className="mt-1 block text-[28px] font-semibold leading-none tabular-nums dash-heading">
-          {item.value === null ? "—" : fmtNumber(item.value)}
-        </span>
-        <span className="mt-2 line-clamp-2 block text-xs dash-muted" title={detail}>
-          {detail}
-        </span>
-      </span>
-      <ArrowRight className="mt-1 h-4 w-4 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" aria-hidden />
-    </Link>
-  );
-}
-
-/** The laboratory QC status: a full-width strip. Unavailable is blue and says why; it is never a zero. */
-function QcStrip({ item, state }: { item: HomeItem | undefined; state: HomeState | undefined }) {
-  if (!item || !state) return null;
-  const unavailable = state === "unavailable";
-  const sev = SEVERITY_STYLE[unavailable ? "info" : severityOf(state)];
-  return (
-    <div
-      data-state={state}
-      className="flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3"
-      style={{ background: sev.bg, borderColor: sev.border }}
-    >
-      <ShieldAlert className="h-5 w-5 shrink-0" style={{ color: sev.fg }} aria-hidden />
-      <span className="text-sm font-semibold dash-heading">{item.label}</span>
-      <span
-        className="rounded-full border px-2.5 py-0.5 text-xs font-semibold"
-        style={{ color: sev.fg, borderColor: sev.border, background: "var(--panel-bg)" }}
-      >
-        {unavailable ? "No data" : fmtNumber(item.value)}
-      </span>
-      <span className="min-w-0 flex-1 line-clamp-2 text-xs dash-muted" title={humanizeDates(item.detail ?? "")}>
-        {humanizeDates(item.detail ?? "")}
-      </span>
-      <Link to={item.link} className="inline-flex items-center gap-1 text-xs font-semibold dash-heading">
-        View records <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-      </Link>
-    </div>
   );
 }
 
@@ -278,28 +175,18 @@ export interface AdminDashboardProps {
   kpis: DashboardKpiResponse | null;
   funnel: DashboardFunnelResponse | null;
   pipeline: DashboardPipelineRow[];
-  alerts: DashboardAlertItem[];
-  alertsError: boolean;
   loadError: string | null;
 }
 
-export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, alerts, alertsError, loadError }: AdminDashboardProps) {
+export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, loadError }: AdminDashboardProps) {
   const { user } = useAuth();
   const { farm, dateFrom, dateTo } = useWorkspace();
   const home = useHomeQuery();
   const programme = useProgrammeData({ showQc: false, showChecksDue: true });
   const [funnelTab, setFunnelTab] = useState<"lab" | "outcomes">("lab");
 
-  const items = home.data?.items ?? [];
-  const byKey = new Map(items.map((i) => [i.key, i]));
-  const stateFor = (item: HomeItem) => stateOf(item.key, item.value, item.denominator != null);
-  const attentionKeys = ["checks_overdue", "review_flags_open", "orders_open"];
-  const attention = attentionKeys.map((k) => byKey.get(k)).filter((i): i is HomeItem => i !== undefined);
-  const qc = byKey.get("qc_alerts_open");
-  const pipelineItems = Object.keys(PIPELINE_ICONS).map((k) => byKey.get(k)).filter((i): i is HomeItem => i !== undefined);
 
   const kpiByKey = new Map((kpis?.kpis ?? []).map((k) => [k.key, k]));
-  const changes = insightItems(kpis?.kpis ?? []);
 
   const k = programme.k;
   const rate = k && k.with_outcome >= MIN_RATE_N ? k.pregnant / k.with_outcome : null;
@@ -353,29 +240,8 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, aler
 
       {loadError && <div className="rounded-2xl border p-4 text-sm text-[#9d3730]" style={{ borderColor: "var(--critical-border)", background: "var(--critical-bg)" }}>{loadError}</div>}
 
-      {/* Needs your attention: the figures waiting, then the QC status underneath. */}
-      <Panel title={<span className="flex items-center gap-2"><ClipboardCheck className="h-4 w-4" aria-hidden />Needs your attention</span>}>
-        {home.loading && !home.data ? (
-          <div className="grid gap-3 md:grid-cols-3">
-            {[0, 1, 2].map((n) => <Skeleton key={n} className="h-28 rounded-2xl" />)}
-          </div>
-        ) : (
-          <>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {attention.map((item) => (
-                <AttentionCard key={item.key} item={item} state={stateFor(item)} />
-              ))}
-            </div>
-            <QcStrip item={qc} state={qc ? stateFor(qc) : undefined} />
-          </>
-        )}
-        {(alertsError || alerts.length > 0) && (
-          <div className="border-t pt-4" style={{ borderColor: "var(--panel-border)" }}>
-            {alertsError ? <p role="alert" className="text-sm text-[#9d3730]">Alerts could not be loaded.</p> : <AlertsPanel alerts={alerts} />}
-          </div>
-        )}
-      </Panel>
-
+      {/* The attention band, the pipeline tiles and "What changed" were removed at the owner's word (CHANGES_WANTED #2, #8, #9;
+         DEC-167): the bell lists what waits; the active pipeline stays. */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Programme overview: the registry and the outcomes under the filters. */}
         <Panel className="xl:col-span-5" title="Programme overview" action={<span className="text-xs dash-muted">{scope}</span>}>
@@ -459,42 +325,7 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, aler
           )}
         </Panel>
 
-        {/* Pipeline and activity: what is waiting today, from the home figures. */}
-        <Panel className="xl:col-span-5" title="Pipeline and activity">
-          <div className="grid grid-cols-2 gap-3">
-            {pipelineItems.map((item) => {
-              const Icon = PIPELINE_ICONS[item.key];
-              return (
-                <Link key={item.key} to={item.link} className="flex items-center gap-3 rounded-xl border p-3" style={{ borderColor: "var(--panel-border)" }}>
-                  <Icon className="h-4 w-4 shrink-0 dash-muted" strokeWidth={1.75} aria-hidden />
-                  <span className="min-w-0">
-                    <span className="block text-[11px] font-medium dash-muted">{item.label}</span>
-                    <span className="block text-lg font-semibold tabular-nums dash-heading">{item.value === null ? "—" : fmtNumber(item.value)}</span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </Panel>
-
-        {/* What changed: only when there is a change to state. */}
-        {changes.length > 0 && (
-          <Panel className="xl:col-span-4" title="What changed">
-            <ul className="space-y-3">
-              {changes.map((c) => {
-                const Arrow = c.direction === "up" ? ArrowUpRight : ArrowDownRight;
-                return (
-                  <li key={c.text} className="flex items-start gap-2.5 rounded-xl p-2.5 text-sm" style={{ background: "var(--surface-bg)" }}>
-                    <Arrow className="mt-0.5 h-4 w-4 shrink-0" style={{ color: DELTA_TONE_COLOR[c.tone] }} aria-hidden />
-                    <span className="dash-heading">{humanizeDates(c.text)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </Panel>
-        )}
-
-        <Panel className="xl:col-span-3" title="Active pipeline">
+        <Panel className="xl:col-span-12" title="Active pipeline">
           <ActivePipelineTable rows={pipeline} />
         </Panel>
       </div>

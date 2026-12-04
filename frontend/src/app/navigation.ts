@@ -112,6 +112,8 @@ export const NAV_SECTIONS: NavSection[] = [
         tabs: [
           { path: "/farms", label: "Farms" },
           { path: "/clients", label: "Clients" },
+          // Adding, editing and hiding sites, moved here from Administration (CHANGES_WANTED #24, #27; DEC-167).
+          { path: "/farms/sites", label: "Sites", permission: "canManageUsers" },
         ],
         keywords: ["site", "location", "customer"],
       },
@@ -372,9 +374,9 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Users & Roles",
         icon: Users,
         availability: "connected",
-        summary: "User accounts, roles and sites.",
+        summary: "User accounts and roles.",
         permission: "canManageUsers",
-        keywords: ["admin", "account", "role", "site", "laboratory"],
+        keywords: ["admin", "account", "role"],
       },
       {
         path: "/settings",
