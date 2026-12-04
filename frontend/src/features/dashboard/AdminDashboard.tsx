@@ -210,10 +210,10 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, load
     <div className="space-y-5">
       {/* Header: the greeting from the signed-in user, the server's subtitle and date. */}
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          {name && <p className="text-sm font-medium dash-muted">{greetingFor(new Date().getHours())}</p>}
-          <h1 className="text-[28px] font-semibold tracking-tight dash-heading">{name ? `${name}.` : home.data?.title ?? "Your home"}</h1>
-          <p className="mt-1 max-w-3xl text-sm dash-muted">{home.data?.subtitle ?? "Loading what your role looks at first…"}</p>
+        <div className="min-w-0 bg-transparent">
+          {name && <p className="text-sm font-medium text-white">{greetingFor(new Date().getHours())}</p>}
+          <h1 className="text-[28px] font-semibold tracking-tight text-white">{name ? `${name}.` : home.data?.title ?? "Your home"}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-white">{home.data?.subtitle ?? "Loading what your role looks at first…"}</p>
         </div>
         <div className="flex items-end gap-4">
           <CattlePhoto className="hidden md:block" />
@@ -254,7 +254,7 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, load
 
         {/* Reproductive funnel: the lab's production, or the pregnancy outcomes, one tab at a time. */}
         <Panel
-          className="xl:col-span-7"
+          className="xl:col-span-7 bg-white"
           title="Reproductive funnel"
           action={
             <div role="tablist" aria-label="Funnel" className="inline-flex rounded-xl border p-1" style={{ borderColor: "var(--panel-border)" }}>
@@ -282,7 +282,7 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, load
         </Panel>
 
         {/* Key performance: the pregnancy rate with its counts. No rate is shown as no rate, not as zero. */}
-        <Panel className="xl:col-span-5" title="Key performance">
+        <Panel className="xl:col-span-5 bg-white" title="Key performance">
           {programme.chartsLoading ? (
             <Skeleton className="h-44 w-full" />
           ) : k && rate !== null ? (
@@ -309,7 +309,7 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, load
         </Panel>
 
         {/* Recent trends: the KPIs' own sparklines and changes, against the previous period. */}
-        <Panel className="xl:col-span-7" title="Recent trends" action={kpis?.kpis[0] ? <span className="text-xs dash-muted">{humanizeDates(kpis.kpis[0].comparison_label)}</span> : null}>
+        <Panel className="xl:col-span-7 bg-white" title="Recent trends" action={kpis?.kpis[0] ? <span className="text-xs dash-muted">{humanizeDates(kpis.kpis[0].comparison_label)}</span> : null}>
           {kpis ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {TREND_KEYS.map((key) => (

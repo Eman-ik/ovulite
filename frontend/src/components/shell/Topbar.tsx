@@ -1,14 +1,11 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Bell, CalendarRange, ChevronDown, KeyRound, LogOut, Menu, Settings, X } from "lucide-react";
+import { AlertTriangle, Bell, ChevronDown, KeyRound, LogOut, Menu, Settings } from "lucide-react";
 import api from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
-import type { DashboardAlertsResponse, DashboardFilterOptions } from "@/lib/types";
+import type { DashboardAlertsResponse } from "@/lib/types";
 import { getRoleDisplayName, type PermissionSet } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
-import { useWorkspace } from "@/contexts/WorkspaceContext";
-import { datesReady } from "@/components/dashboard/dashboardFilters";
-import { fmtDate, isoDaysAgo, todayIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BellQcAlerts } from "./BellQcAlerts";
 import { WAITING, useWaitingCounts } from "./waiting";
@@ -24,152 +21,12 @@ export function Topbar({ permissions, onOpenMenu }: { permissions: PermissionSet
         <button type="button" className={cn(CONTROL, "w-10 justify-center px-0 lg:hidden")} onClick={onOpenMenu} aria-label="Open menu">
           <Menu className="h-5 w-5" aria-hidden />
         </button>
-        <div className="order-last flex w-full flex-wrap items-center gap-2 md:order-none md:w-auto">
-          {permissions.canViewRecords && <FarmSelector />}
-          <DateRangeMenu />
-        </div>
         <div className="ml-auto flex items-center gap-2">
           <NotificationsMenu permissions={permissions} />
           <UserMenu />
         </div>
       </div>
     </header>
-  );
-}
-
-/* ── Farm selector ────────────────────────────────────────────────────────── */
-
-function FarmSelector() {
-  const { farm, setFarm } = useWorkspace();
-  const { data } = useApiQuery<DashboardFilterOptions>(
-    "dashboard/filters",
-    (signal) => api.get<DashboardFilterOptions>("/dashboard/filters", { signal }).then((r) => r.data),
-    { staleMs: 5 * 60_000 }
-  );
-  const farms = data?.farm_locations ?? [];
-  return (
-    <label className="relative">
-      <span className="sr-only">Farm</span>
-      <select
-        value={farm ?? ""}
-        onChange={(e) => setFarm(e.target.value || undefined)}
-        className={cn(CONTROL, "max-w-[13rem] appearance-none pr-8", farm && "border-[#2E3645] font-medium")}
-        title="Farm, as recorded on recipients, OPU sessions and transfers"
-      >
-        <option value="">All farms</option>
-        {farms.map((f) => (
-          <option key={f} value={f}>
-            {f}
-          </option>
-        ))}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3F4758]" aria-hidden />
-    </label>
-  );
-}
-
-/* ── Date range ───────────────────────────────────────────────────────────── */
-
-const PRESETS: Array<{ label: string; from: () => string | undefined }> = [
-  { label: "Last 30 days", from: () => isoDaysAgo(30) },
-  { label: "Last 90 days", from: () => isoDaysAgo(90) },
-  { label: "Last 12 months", from: () => isoDaysAgo(365) },
-  { label: "This year", from: () => `${new Date().getFullYear()}-01-01` },
-];
-
-function DateRangeMenu() {
-  const { dateFrom, dateTo, setDateRange } = useWorkspace();
-  const [open, setOpen] = useState(false);
-  const [from, setFrom] = useState(dateFrom ?? "");
-  const [to, setTo] = useState(dateTo ?? "");
-  const ref = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setOpen(false), []);
-  useDismiss(ref, open, close);
-
-  const label =
-    dateFrom || dateTo ? `${dateFrom ? fmtDate(dateFrom) : "Start"} – ${dateTo ? fmtDate(dateTo) : "Today"}` : "All dates";
-  // Neither date or both, each from 2000 on, the first not after the second (datesReady): the server answers no half range.
-  const invalid = !datesReady(from || undefined, to || undefined);
-
-  return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => {
-          if (!open) {
-            setFrom(dateFrom ?? "");
-            setTo(dateTo ?? "");
-          }
-          setOpen(!open);
-        }}
-        aria-expanded={open}
-        className={cn(CONTROL, (dateFrom || dateTo) && "border-[#2E3645] font-medium")}
-      >
-        <CalendarRange className="h-4 w-4 text-[#3F4758]" aria-hidden />
-        <span className="whitespace-nowrap">{label}</span>
-      </button>
-      {(dateFrom || dateTo) && (
-        <button
-          type="button"
-          onClick={() => setDateRange(undefined, undefined)}
-          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[#3F4758] hover:text-[#2E3645]"
-          aria-label="Clear date range"
-        >
-          <X className="h-3 w-3" aria-hidden />
-        </button>
-      )}
-      {open && (
-        <div className="dash-card-tight absolute left-0 top-[calc(100%+0.4rem)] z-40 w-72 space-y-3 md:left-auto md:right-0">
-          <div className="flex flex-wrap gap-1.5">
-            {PRESETS.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => {
-                  setDateRange(p.from(), todayIso());
-                  setOpen(false);
-                }}
-                className="rounded-lg border border-[var(--border)] px-2 py-1 text-xs text-[var(--foreground)] hover:bg-[#F4F7F9]"
-              >
-                {p.label}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                setDateRange(undefined, undefined);
-                setOpen(false);
-              }}
-              className="rounded-lg border border-[var(--border)] px-2 py-1 text-xs text-[var(--foreground)] hover:bg-[#F4F7F9]"
-            >
-              All dates
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="text-xs text-[#3F4758]">
-              From
-              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-[var(--border)] px-2 text-sm text-[var(--foreground)]" />
-            </label>
-            <label className="text-xs text-[#3F4758]">
-              To
-              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-[var(--border)] px-2 text-sm text-[var(--foreground)]" />
-            </label>
-          </div>
-          {invalid && <p className="text-xs text-[#9d3730]">{from && to && from > to ? "The start date is after the end date." : "Choose both dates, from 2000 on, or neither."}</p>}
-          <button
-            type="button"
-            disabled={invalid}
-            onClick={() => {
-              setDateRange(from || undefined, to || undefined);
-              setOpen(false);
-            }}
-            className="h-9 w-full rounded-lg bg-[#2E3645] text-sm font-medium text-[#EAF1F1] disabled:opacity-50"
-          >
-            Apply
-          </button>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -181,8 +38,44 @@ const SEVERITY_TONE: Record<string, string> = {
   info: "text-[#35748a]",
 };
 
+/* What the bell has shown: opening it marks what is listed as seen, so only something new (or a count that rises) shows
+   again (owner, 3 December: "disappear until something new arrives"). Kept in this browser only. */
+const SEEN_KEY = "ovulite.bell.seen";
+const SEEN_EVENT = "ovulite-bell-seen";
+type SeenBell = { alerts: string[]; waiting: Record<string, number> };
+const alertKey = (a: DashboardAlertsResponse["alerts"][number]) => `${a.metric_key}|${a.detail}`;
+const WAITING_KEYS = Object.values(WAITING).map((x) => x.key);
+
+function parseSeen(raw: string): SeenBell {
+  try {
+    const v = JSON.parse(raw || "null");
+    if (v && Array.isArray(v.alerts) && v.waiting && typeof v.waiting === "object") return v as SeenBell;
+  } catch { /* unreadable: nothing seen yet */ }
+  return { alerts: [], waiting: {} };
+}
+
+function rawSeen(): string {
+  return localStorage.getItem(SEEN_KEY) ?? "";
+}
+
+function subscribeSeen(onChange: () => void): () => void {
+  window.addEventListener(SEEN_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(SEEN_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function writeSeen(next: SeenBell): void {
+  localStorage.setItem(SEEN_KEY, JSON.stringify(next));
+  window.dispatchEvent(new Event(SEEN_EVENT));
+}
+
 function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
   const [open, setOpen] = useState(false);
+  const raw = useSyncExternalStore(subscribeSeen, rawSeen);
+  const seen = useMemo(() => parseSeen(raw), [raw]);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
@@ -191,10 +84,31 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
     (signal) => api.get<DashboardAlertsResponse>("/dashboard/alerts", { signal }).then((r) => r.data),
     { staleMs: 2 * 60_000 }
   );
-  const alerts = data?.alerts ?? [];
-  const urgent = alerts.filter((a) => a.severity !== "info").length;
+  const alerts = useMemo(() => data?.alerts ?? [], [data]);
   const waiting = useWaitingCounts();
-  const waitingTotal = Object.values(WAITING).reduce((sum, x) => sum + (waiting[x.key] ?? 0), 0);
+  const seenAlerts = new Set(seen.alerts);
+  const shownAlerts = alerts.filter((a) => !seenAlerts.has(alertKey(a)));
+  // While the menu is open, everything it lists is seen, including counts or alerts that load after the click.
+  useEffect(() => {
+    if (!open) return;
+    const next: SeenBell = {
+      alerts: alerts.map(alertKey),
+      waiting: Object.fromEntries(WAITING_KEYS.filter((k) => typeof waiting[k] === "number").map((k) => [k, waiting[k] as number])),
+    };
+    if (JSON.stringify(next) !== JSON.stringify(seen)) writeSeen(next);
+  }, [open, alerts, waiting, seen]);
+  // A count that falls below what was seen (a message answered) lowers the seen mark, so a later arrival shows again.
+  useEffect(() => {
+    // Only a count that has loaded can fall: an absent one has not arrived yet, and must not reset the seen mark.
+    const lower = WAITING_KEYS.filter((k) => typeof waiting[k] === "number" && waiting[k] < (seen.waiting[k] ?? 0));
+    if (!lower.length) return;
+    const next: SeenBell = { ...seen, waiting: { ...seen.waiting } };
+    for (const k of lower) next.waiting[k] = waiting[k] ?? 0;
+    writeSeen(next);
+  }, [waiting, seen]);
+  const unseenWaiting = (key: string) => Math.max(0, (waiting[key] ?? 0) - (seen.waiting[key] ?? 0));
+  const waitingTotal = WAITING_KEYS.reduce((sum, k) => sum + unseenWaiting(k), 0);
+  const urgent = shownAlerts.filter((a) => a.severity !== "info").length;
   const badge = urgent + waitingTotal;
 
   return (
@@ -219,12 +133,12 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
             <p className="text-sm font-semibold text-[var(--foreground)]">Alerts</p>
             <p className="text-xs text-[#3F4758]">Computed from current records. Press Answer it to open the page that deals with it.</p>
           </div>
-          {Object.values(WAITING).some((x) => (waiting[x.key] ?? 0) > 0) && (
+          {WAITING_KEYS.some((k) => unseenWaiting(k) > 0) && (
             <div className="border-b border-[var(--border)] p-2">
-              {Object.values(WAITING).filter((x) => (waiting[x.key] ?? 0) > 0).map((x) => (
+              {Object.values(WAITING).filter((x) => unseenWaiting(x.key) > 0).map((x) => (
                 <Link key={x.key} to={x.path} onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--neutral-bg)]">
                   <span>{x.label}</span>
-                  <span className="min-w-[1.5rem] text-right font-semibold tabular-nums">{waiting[x.key]}</span>
+                  <span className="min-w-[1.5rem] text-right font-semibold tabular-nums">{unseenWaiting(x.key)}</span>
                 </Link>
               ))}
             </div>
@@ -233,7 +147,8 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
             {loading && <p className="px-2 py-3 text-sm text-[#3F4758]">Loading…</p>}
             {error && <p className="px-2 py-3 text-sm text-[#9d3730]">{error}</p>}
             {!loading && !error && alerts.length === 0 && <p className="px-2 py-3 text-sm text-[#3F4758]">No alerts right now.</p>}
-            {alerts.map((a, i) => (
+            {!loading && !error && alerts.length > 0 && shownAlerts.length === 0 && <p className="px-2 py-3 text-sm text-[#3F4758]">Nothing new since you last looked.</p>}
+            {shownAlerts.map((a, i) => (
               <div key={`${a.metric_key}-${i}`} className="flex gap-2.5 rounded-lg px-2 py-2">
                 <AlertTriangle className={cn("mt-0.5 h-4 w-4 shrink-0", SEVERITY_TONE[a.severity])} aria-hidden />
                 <div className="min-w-0">
