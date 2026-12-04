@@ -1,0 +1,79 @@
+{
+ "question": "poor (grade 3) against usable (grades 1 and 2)",
+ "trained_at": "2026-11-18T11:22:09Z",
+ "model_sha256": "6efd27bc03c5d470c2b7fbb2e5a0661a41e1eeae5c46d88fea34d7efae019867",
+ "chosen": "b. SVM C=1 trained for poor against usable",
+ "compared": {
+  "a. three-grade SVM C=1, read as poor against usable": {
+   "kind": "three_grades",
+   "cv_mean": 0.7763926528154171,
+   "cv_std": 0.03282726080934696
+  },
+  "b. SVM C=1 trained for poor against usable": {
+   "kind": "binary",
+   "cv_mean": 0.777612165010539,
+   "cv_std": 0.0377571445296859
+  },
+  "c. SVM C=3 trained for poor against usable": {
+   "kind": "binary",
+   "cv_mean": 0.7616305329719963,
+   "cv_std": 0.03800305600841226
+  },
+  "d. logistic regression C=1 trained for poor against usable": {
+   "kind": "binary",
+   "cv_mean": 0.7628199337548931,
+   "cv_std": 0.036844400624582024
+  }
+ },
+ "shuffled_labels": 0.5921810699588477,
+ "always_usable_on_the_407": 0.5945945945945945,
+ "out_of_fold": {
+  "accuracy": 0.7788697788697788,
+  "low_confidence_share": 0.14250614250614252,
+  "low_confidence_correct": 37,
+  "low_confidence_n": 58,
+  "confident_correct": 280,
+  "confident_n": 349
+ },
+ "locked": {
+  "correct": 61,
+  "n": 72,
+  "accuracy": 0.8472222222222222,
+  "wilson_95": [
+   0.7468,
+   0.9125
+  ],
+  "poor_found": 23,
+  "poor_n": 29,
+  "usable_found": 38,
+  "usable_n": 43,
+  "always_usable": 0.5972222222222222,
+  "beats_always_usable": true,
+  "low_confidence_share": 0.20833333333333334,
+  "low_confidence_correct": 8,
+  "low_confidence_n": 15,
+  "confident_correct": 53,
+  "confident_n": 57
+ },
+ "three_grade_locked": {
+  "correct": 46,
+  "n": 72,
+  "accuracy": 0.6388888888888888,
+  "wilson_95": [
+   0.5235,
+   0.7402
+  ],
+  "source": "evaluation_2026-11-05/results.json"
+ },
+ "low_confidence_below": 0.6,
+ "fitted_on": 407,
+ "data": {
+  "source": "Rocha et al. 2017, Scientific Data, doi:10.1038/sdata.2017.192; images CC0",
+  "species": "Bos indicus",
+  "images": 479,
+  "label": "the majority grade of three embryologists (IETS 1, 2, 3)",
+  "inputs": "this project's 36 measurements of each image (ml/grading/morphometrics.py)"
+ },
+ "locked_history": "These 72 images were read once on 5 November 2026 for the three-grade model; this run read them once more, for this model only, after choosing it on the other 407.",
+ "seconds": 11.9
+}

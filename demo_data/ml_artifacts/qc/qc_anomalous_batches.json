@@ -1,0 +1,17 @@
+[
+  {
+    "technician_name": "Ruben",
+    "year_month": "2025-03",
+    "transfer_count": 73,
+    "pregnancy_rate": 0.3561643835616438,
+    "avg_cl_measure": 12.98835616438356,
+    "avg_embryo_grade": 1.0,
+    "z_pregnancy_rate": 0.5053237351781121,
+    "z_avg_cl_measure": -1.3604483929713498,
+    "z_avg_embryo_grade": 0.0,
+    "period": "2025-03",
+    "anomaly_score": -0.0375668050604715,
+    "is_anomaly": true,
+    "anomaly_severity": "info"
+  }
+]

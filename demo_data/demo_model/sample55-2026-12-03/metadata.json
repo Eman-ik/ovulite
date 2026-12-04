@@ -1,0 +1,431 @@
+{
+  "version": "sample55-2026-12-03",
+  "created_at": "2026-12-03T22:54:37.519049",
+  "seed": 42,
+  "feature_schema_version": "pregnancy_features_v1.0",
+  "risk_band_thresholds": {
+    "low_max": 0.35,
+    "high_min": 0.65
+  },
+  "uncertainty_high_width": 0.3,
+  "n_features": 45,
+  "split": {
+    "train": {
+      "name": "Training",
+      "n_samples": 2346,
+      "n_pregnant": 1049,
+      "n_open": 1297,
+      "pregnancy_rate": 0.4471,
+      "n_donors": 176,
+      "date_range": "2025-05-01 to 2026-11-03"
+    },
+    "holdout": {
+      "name": "Holdout",
+      "n_samples": 2346,
+      "n_pregnant": 1049,
+      "n_open": 1297,
+      "pregnancy_rate": 0.4471,
+      "n_donors": 176,
+      "date_range": "2025-05-01 to 2026-11-03"
+    }
+  },
+  "best_model": "xgboost",
+  "models": {
+    "logistic": {
+      "name": "LogisticRegression",
+      "note": null,
+      "holdout_metrics_in_sample": {
+        "roc_auc": 0.6772051511407495,
+        "pr_auc": 0.6123976721590672,
+        "brier_score": 0.22636719433167218,
+        "confusion_matrix": {
+          "tn": 779,
+          "fp": 518,
+          "fn": 360,
+          "tp": 689
+        },
+        "accuracy": 0.6257459505541347,
+        "precision": 0.5708367854183927,
+        "recall": 0.6568160152526216,
+        "f1": 0.6108156028368793,
+        "calibration": {
+          "prob_true": [
+            0.12658227848101267,
+            0.22072072072072071,
+            0.3403693931398417,
+            0.3747276688453159,
+            0.47808764940239046,
+            0.6038834951456311,
+            0.723404255319149,
+            1.0
+          ],
+          "prob_pred": [
+            0.17411864288645817,
+            0.2555606806842099,
+            0.3599291821299412,
+            0.4477150920971729,
+            0.5493198506434158,
+            0.6488426111850607,
+            0.7312391006679084,
+            0.8127110754338356
+          ]
+        }
+      },
+      "calibrated_metrics_in_sample": {
+        "roc_auc": 0.683372863828164,
+        "pr_auc": 0.6215226824110792,
+        "brier_score": 0.22318746279756546,
+        "confusion_matrix": {
+          "tn": 995,
+          "fp": 302,
+          "fn": 544,
+          "tp": 505
+        },
+        "accuracy": 0.639386189258312,
+        "precision": 0.6257744733581165,
+        "recall": 0.48141086749285034,
+        "f1": 0.5441810344827587,
+        "calibration": {
+          "prob_true": [
+            0.0,
+            0.05405405405405406,
+            0.1853932584269663,
+            0.3423312883435583,
+            0.45454545454545453,
+            0.5748502994011976,
+            0.6979166666666666,
+            0.875,
+            1.0
+          ],
+          "prob_pred": [
+            0.006666666666666667,
+            0.16500039652239892,
+            0.2569837239422781,
+            0.36624431663036394,
+            0.4554452497209934,
+            0.5477840625175728,
+            0.6304685059382886,
+            0.7219385158326519,
+            0.8694593003834277
+          ]
+        }
+      }
+    },
+    "xgboost": {
+      "name": "XGBoost",
+      "note": null,
+      "holdout_metrics_in_sample": {
+        "roc_auc": 0.8814507777352296,
+        "pr_auc": 0.8612020118622936,
+        "brier_score": 0.15229830145835876,
+        "confusion_matrix": {
+          "tn": 1022,
+          "fp": 275,
+          "fn": 208,
+          "tp": 841
+        },
+        "accuracy": 0.7941176470588235,
+        "precision": 0.753584229390681,
+        "recall": 0.8017159199237369,
+        "f1": 0.776905311778291,
+        "calibration": {
+          "prob_true": [
+            0.0,
+            0.019704433497536946,
+            0.10915492957746478,
+            0.17827298050139276,
+            0.36454849498327757,
+            0.5120274914089347,
+            0.7026143790849673,
+            0.8811881188118812,
+            0.9689119170984456,
+            1.0
+          ],
+          "prob_pred": [
+            0.06979830672635752,
+            0.15653851419100034,
+            0.2506853038261474,
+            0.3481768295791488,
+            0.4495069559999932,
+            0.546790878182834,
+            0.6490210516780031,
+            0.7501681828656213,
+            0.8433719712835519,
+            0.9156630246535592
+          ]
+        }
+      },
+      "calibrated_metrics_in_sample": {
+        "roc_auc": 0.8699808092738761,
+        "pr_auc": 0.8505866362223838,
+        "brier_score": 0.18247824300722817,
+        "confusion_matrix": {
+          "tn": 1146,
+          "fp": 151,
+          "fn": 380,
+          "tp": 669
+        },
+        "accuracy": 0.7736572890025576,
+        "precision": 0.8158536585365853,
+        "recall": 0.6377502383222117,
+        "f1": 0.7158908507223114,
+        "calibration": {
+          "prob_true": [
+            0.0,
+            0.0,
+            0.026905829596412557,
+            0.18450704225352113,
+            0.46641074856046066,
+            0.7452830188679245,
+            0.9262672811059908,
+            1.0,
+            1.0
+          ],
+          "prob_pred": [
+            0.07182509345667702,
+            0.15200978835277698,
+            0.265062491127996,
+            0.35515394312395193,
+            0.45109660226186715,
+            0.5426608775809123,
+            0.6389850357710496,
+            0.7313357541116616,
+            0.8412729706083024
+          ]
+        }
+      }
+    },
+    "tabpfn": {
+      "name": "TabPFN (fallback: CalibratedLR)",
+      "note": "TabPFN not installed; used CalibratedLR as fallback",
+      "holdout_metrics_in_sample": {
+        "roc_auc": 0.683372863828164,
+        "pr_auc": 0.6215226824110792,
+        "brier_score": 0.22318746279756546,
+        "confusion_matrix": {
+          "tn": 995,
+          "fp": 302,
+          "fn": 544,
+          "tp": 505
+        },
+        "accuracy": 0.639386189258312,
+        "precision": 0.6257744733581165,
+        "recall": 0.48141086749285034,
+        "f1": 0.5441810344827587,
+        "calibration": {
+          "prob_true": [
+            0.0,
+            0.05405405405405406,
+            0.1853932584269663,
+            0.3423312883435583,
+            0.45454545454545453,
+            0.5748502994011976,
+            0.6979166666666666,
+            0.875,
+            1.0
+          ],
+          "prob_pred": [
+            0.006666666666666667,
+            0.16500039652239892,
+            0.2569837239422781,
+            0.36624431663036394,
+            0.4554452497209934,
+            0.5477840625175728,
+            0.6304685059382886,
+            0.7219385158326519,
+            0.8694593003834277
+          ]
+        }
+      },
+      "calibrated_metrics_in_sample": null
+    }
+  },
+  "shap_top_features": [],
+  "all_data": {
+    "trained_on": "2026-12-03",
+    "rows": 2346,
+    "real_rows": 929,
+    "sample_rows": 1417,
+    "chosen": "xgboost",
+    "cross_validated": {
+      "logistic": {
+        "all": {
+          "n": 2346,
+          "pregnant": 1049,
+          "auc": 0.633,
+          "auc_95": [
+            0.61,
+            0.656
+          ],
+          "accuracy": 0.59,
+          "balanced_accuracy": 0.593,
+          "sensitivity": 0.621,
+          "specificity": 0.566,
+          "always_the_commoner_answer": 0.553,
+          "confusion": {
+            "tn": 734,
+            "fp": 563,
+            "fn": 398,
+            "tp": 651
+          }
+        },
+        "real": {
+          "n": 929,
+          "pregnant": 273,
+          "auc": 0.528,
+          "auc_95": [
+            0.487,
+            0.567
+          ],
+          "accuracy": 0.6,
+          "balanced_accuracy": 0.479,
+          "sensitivity": 0.187,
+          "specificity": 0.771,
+          "always_the_commoner_answer": 0.706,
+          "confusion": {
+            "tn": 506,
+            "fp": 150,
+            "fn": 222,
+            "tp": 51
+          }
+        },
+        "sample": {
+          "n": 1417,
+          "pregnant": 776,
+          "auc": 0.597,
+          "auc_95": [
+            0.568,
+            0.627
+          ],
+          "accuracy": 0.584,
+          "balanced_accuracy": 0.564,
+          "sensitivity": 0.773,
+          "specificity": 0.356,
+          "always_the_commoner_answer": 0.548,
+          "confusion": {
+            "tn": 228,
+            "fp": 413,
+            "fn": 176,
+            "tp": 600
+          }
+        }
+      },
+      "xgboost": {
+        "all": {
+          "n": 2346,
+          "pregnant": 1049,
+          "auc": 0.639,
+          "auc_95": [
+            0.618,
+            0.663
+          ],
+          "accuracy": 0.602,
+          "balanced_accuracy": 0.603,
+          "sensitivity": 0.604,
+          "specificity": 0.601,
+          "always_the_commoner_answer": 0.553,
+          "confusion": {
+            "tn": 779,
+            "fp": 518,
+            "fn": 415,
+            "tp": 634
+          }
+        },
+        "real": {
+          "n": 929,
+          "pregnant": 273,
+          "auc": 0.559,
+          "auc_95": [
+            0.521,
+            0.597
+          ],
+          "accuracy": 0.64,
+          "balanced_accuracy": 0.537,
+          "sensitivity": 0.286,
+          "specificity": 0.788,
+          "always_the_commoner_answer": 0.706,
+          "confusion": {
+            "tn": 517,
+            "fp": 139,
+            "fn": 195,
+            "tp": 78
+          }
+        },
+        "sample": {
+          "n": 1417,
+          "pregnant": 776,
+          "auc": 0.608,
+          "auc_95": [
+            0.582,
+            0.639
+          ],
+          "accuracy": 0.577,
+          "balanced_accuracy": 0.563,
+          "sensitivity": 0.716,
+          "specificity": 0.409,
+          "always_the_commoner_answer": 0.548,
+          "confusion": {
+            "tn": 262,
+            "fp": 379,
+            "fn": 220,
+            "tp": 556
+          }
+        }
+      }
+    },
+    "later_months_real": {
+      "logistic": {
+        "n": 441,
+        "pregnant": 132,
+        "auc": 0.459,
+        "auc_95": [
+          0.395,
+          0.519
+        ],
+        "accuracy": 0.481,
+        "balanced_accuracy": 0.475,
+        "sensitivity": 0.462,
+        "specificity": 0.489,
+        "always_the_commoner_answer": 0.701,
+        "confusion": {
+          "tn": 151,
+          "fp": 158,
+          "fn": 71,
+          "tp": 61
+        }
+      },
+      "xgboost": {
+        "n": 441,
+        "pregnant": 132,
+        "auc": 0.52,
+        "auc_95": [
+          0.46,
+          0.581
+        ],
+        "accuracy": 0.544,
+        "balanced_accuracy": 0.503,
+        "sensitivity": 0.402,
+        "specificity": 0.605,
+        "always_the_commoner_answer": 0.701,
+        "confusion": {
+          "tn": 187,
+          "fp": 122,
+          "fn": 79,
+          "tp": 53
+        }
+      }
+    },
+    "pregnant_real": 0.294,
+    "pregnant_sample": 0.548
+  },
+  "demonstration": {
+    "trained_on": "2026-12-03",
+    "sample_rows": 1417,
+    "real_rows": 929,
+    "auc_sample": 0.608,
+    "n_sample_test": 1417,
+    "auc_real_later": 0.52,
+    "n_real_later": 441,
+    "how_measured": "auc_sample: donor-grouped 5-fold cross-validation over every row; auc_real_later: the same steps trained on every row before March 2026, tested on the programme's transfers from March 2026. The saved model is trained on every row."
+  }
+}

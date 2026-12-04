@@ -1,0 +1,46 @@
+[
+  {
+    "technician_name": "Hamid",
+    "transfer_count": 8,
+    "pregnancy_rate": 0.0,
+    "avg_cl_measure": 15.7,
+    "std_cl_measure": 1.5720777879699752,
+    "avg_embryo_grade": 1.0,
+    "avg_bc_score": NaN,
+    "avg_heat_day": 7.0,
+    "preg_rate_vs_mean": -0.28936170212765955
+  },
+  {
+    "technician_name": "Masroor",
+    "transfer_count": 34,
+    "pregnancy_rate": 0.041666666666666664,
+    "avg_cl_measure": 15.64782608695652,
+    "std_cl_measure": 1.5108304655560039,
+    "avg_embryo_grade": 1.0,
+    "avg_bc_score": 3.25,
+    "avg_heat_day": 7.0,
+    "preg_rate_vs_mean": -0.2476950354609929
+  },
+  {
+    "technician_name": "Ruben",
+    "transfer_count": 407,
+    "pregnancy_rate": 0.30864197530864196,
+    "avg_cl_measure": 13.886289926289926,
+    "std_cl_measure": 2.6973700463538988,
+    "avg_embryo_grade": 1.0,
+    "avg_bc_score": 3.295,
+    "avg_heat_day": 6.972677595628415,
+    "preg_rate_vs_mean": 0.01928027318098241
+  },
+  {
+    "technician_name": "Yaseen",
+    "transfer_count": 32,
+    "pregnancy_rate": 0.3125,
+    "avg_cl_measure": 16.03125,
+    "std_cl_measure": 2.306853393834374,
+    "avg_embryo_grade": 1.0,
+    "avg_bc_score": NaN,
+    "avg_heat_day": 7.0,
+    "preg_rate_vs_mean": 0.023138297872340452
+  }
+]

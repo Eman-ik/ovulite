@@ -1,0 +1,15 @@
+{
+  "type": "isolation_forest",
+  "n_samples": 7,
+  "n_features": 4,
+  "feature_names": [
+    "z_pregnancy_rate",
+    "z_avg_cl_measure",
+    "z_avg_embryo_grade",
+    "transfer_count"
+  ],
+  "contamination": 0.1,
+  "n_anomalies": 1,
+  "anomaly_rate": 0.1429,
+  "timestamp": "2026-10-30T15:27:35.600402+00:00"
+}

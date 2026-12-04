@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.23, 3 December 2026 |
+| **Version** | 1.24, 4 December 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -56,6 +56,8 @@ The development database is a PostgreSQL 17 cluster inside this folder, in **`.d
 127.0.0.1 only). The whole folder is ignored by git, so its data and passwords are never committed. It holds the
 import of the programme's workbook (931 transfers). `.devdb/README.md`, written when the cluster is built, repeats the
 details for that machine.
+
+**The demonstration's records instead.** `demo_data/load_data.ps1` puts the demonstration's database (2,515 transfers, cleaned of email addresses and passwords), its models and its graded images into a new, empty database of any PostgreSQL 17 server: [demo_data/README.md](../demo_data/README.md) (DEC-166).
 
 ### Start and stop an existing cluster
 

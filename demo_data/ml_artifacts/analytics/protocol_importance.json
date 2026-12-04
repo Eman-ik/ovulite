@@ -1,0 +1,30 @@
+{
+  "feature_importances": {
+    "cl_measure_mm": {
+      "mean": -0.0029,
+      "std": 0.0066
+    },
+    "heat_day": {
+      "mean": 0.001,
+      "std": 0.0016
+    },
+    "protocol_CIDR+E2+PGF+ECG": {
+      "mean": 0.0264,
+      "std": 0.0066
+    },
+    "protocol_CIDR+Estradiol+PGF+GnRH": {
+      "mean": 0.0032,
+      "std": 0.0029
+    },
+    "protocol_CIDR+GnRH+PGF+GnRH": {
+      "mean": 0.0721,
+      "std": 0.0263
+    },
+    "protocol_Natural heat": {
+      "mean": 0.0195,
+      "std": 0.0039
+    }
+  },
+  "protocol_total_importance": 0.1212,
+  "n_samples": 459
+}

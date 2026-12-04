@@ -1,0 +1,12 @@
+{
+  "total_records": 482,
+  "total_batches": 7,
+  "anomalous_batches": 1,
+  "anomaly_rate": 0.1429,
+  "chart_alerts": 0,
+  "total_alerts": 1,
+  "technicians_analyzed": 4,
+  "protocols_analyzed": 5,
+  "months_analyzed": 4,
+  "global_pregnancy_rate": 0.2894
+}

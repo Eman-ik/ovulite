@@ -1,0 +1,185 @@
+{
+  "features": [
+    {
+      "feature": "Radius ER",
+      "spearman": 0.97,
+      "note": ""
+    },
+    {
+      "feature": "Sum ER",
+      "spearman": -0.885,
+      "note": ""
+    },
+    {
+      "feature": "Mean grey ER",
+      "spearman": -0.11,
+      "note": ""
+    },
+    {
+      "feature": "Contrast RR",
+      "spearman": 1.0,
+      "note": ""
+    },
+    {
+      "feature": "Correlation RR",
+      "spearman": 0.306,
+      "note": ""
+    },
+    {
+      "feature": "Energy RR",
+      "spearman": 0.375,
+      "note": ""
+    },
+    {
+      "feature": "Homogeneity RR",
+      "spearman": 0.341,
+      "note": ""
+    },
+    {
+      "feature": "Deviation RR",
+      "spearman": -0.234,
+      "note": ""
+    },
+    {
+      "feature": "Mean grey RR",
+      "spearman": -0.405,
+      "note": ""
+    },
+    {
+      "feature": "Mode value RR",
+      "spearman": 0.003,
+      "note": ""
+    },
+    {
+      "feature": "Dark RR",
+      "spearman": 0.007,
+      "note": ""
+    },
+    {
+      "feature": "Bright RR",
+      "spearman": -0.037,
+      "note": ""
+    },
+    {
+      "feature": "Mean Count RR",
+      "spearman": -0.241,
+      "note": ""
+    },
+    {
+      "feature": "Contrast TE",
+      "spearman": 0.557,
+      "note": ""
+    },
+    {
+      "feature": "Correlation TE",
+      "spearman": 0.113,
+      "note": ""
+    },
+    {
+      "feature": "Energy TE",
+      "spearman": 1.0,
+      "note": ""
+    },
+    {
+      "feature": "Homogeneity TE",
+      "spearman": 0.724,
+      "note": ""
+    },
+    {
+      "feature": "Deviation TE",
+      "spearman": 0.41,
+      "note": ""
+    },
+    {
+      "feature": "Mean grey TE",
+      "spearman": -0.078,
+      "note": ""
+    },
+    {
+      "feature": "Mode grey TE",
+      "spearman": 1.0,
+      "note": ""
+    },
+    {
+      "feature": "Dark TE",
+      "spearman": 0.491,
+      "note": ""
+    },
+    {
+      "feature": "Bright TE",
+      "spearman": 0.495,
+      "note": ""
+    },
+    {
+      "feature": "Mean Count TE",
+      "spearman": -0.837,
+      "note": ""
+    },
+    {
+      "feature": "Area ICM",
+      "spearman": 0.546,
+      "note": ""
+    },
+    {
+      "feature": "Convex ICM",
+      "spearman": 0.082,
+      "note": ""
+    },
+    {
+      "feature": "Eccen ICM",
+      "spearman": 0.195,
+      "note": ""
+    },
+    {
+      "feature": "Mean ICM",
+      "spearman": -0.14,
+      "note": ""
+    },
+    {
+      "feature": "DC1",
+      "spearman": 0.282,
+      "note": ""
+    },
+    {
+      "feature": "Mean DC1",
+      "spearman": -0.105,
+      "note": ""
+    },
+    {
+      "feature": "LC1",
+      "spearman": 0.113,
+      "note": ""
+    },
+    {
+      "feature": "Mean LC1",
+      "spearman": 0.25,
+      "note": ""
+    },
+    {
+      "feature": "DC2",
+      "spearman": 0.147,
+      "note": ""
+    },
+    {
+      "feature": "Mean DC2",
+      "spearman": -0.056,
+      "note": ""
+    },
+    {
+      "feature": "LC2",
+      "spearman": -0.036,
+      "note": ""
+    },
+    {
+      "feature": "Mean LC2",
+      "spearman": -0.051,
+      "note": ""
+    },
+    {
+      "feature": "WSN",
+      "spearman": 0.427,
+      "note": ""
+    }
+  ],
+  "failures": []
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "protocol_name": "CIDR+E2+ECG+PGF+GnRH",
+    "n_transfers": 100,
+    "n_pregnant": 42.0,
+    "pregnancy_rate": 0.42,
+    "ci_lower": 0.32798224918511304,
+    "ci_upper": 0.5179369200110473
+  },
+  {
+    "protocol_name": "CIDR+Estradiol+PGF+GnRH",
+    "n_transfers": 24,
+    "n_pregnant": 7.0,
+    "pregnancy_rate": 0.2916666666666667,
+    "ci_lower": 0.14914460334164278,
+    "ci_upper": 0.49168063658709704
+  },
+  {
+    "protocol_name": "CIDR+GnRH+PGF+GnRH",
+    "n_transfers": 284,
+    "n_pregnant": 75.0,
+    "pregnancy_rate": 0.2640845070422535,
+    "ci_lower": 0.21620690425605432,
+    "ci_upper": 0.3182592743644092
+  },
+  {
+    "protocol_name": "CIDR+E2+PGF+ECG",
+    "n_transfers": 46,
+    "n_pregnant": 10.0,
+    "pregnancy_rate": 0.21739130434782608,
+    "ci_lower": 0.12260774618580751,
+    "ci_upper": 0.35573965839189464
+  },
+  {
+    "protocol_name": "Natural heat",
+    "n_transfers": 16,
+    "n_pregnant": 2.0,
+    "pregnancy_rate": 0.125,
+    "ci_lower": 0.034976749337057134,
+    "ci_upper": 0.3602333143674828
+  }
+]

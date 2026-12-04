@@ -1,0 +1,35 @@
+{
+  "coefficients": {
+    "cl_measure_mm": 0.024,
+    "heat_day": -0.0031,
+    "protocol_CIDR+E2+PGF+ECG": -0.4989,
+    "protocol_CIDR+Estradiol+PGF+GnRH": -0.3689,
+    "protocol_CIDR+GnRH+PGF+GnRH": -0.5649,
+    "protocol_Natural heat": -1.0636
+  },
+  "odds_ratios": {
+    "cl_measure_mm": 1.024,
+    "heat_day": 0.997,
+    "protocol_CIDR+E2+PGF+ECG": 0.607,
+    "protocol_CIDR+Estradiol+PGF+GnRH": 0.692,
+    "protocol_CIDR+GnRH+PGF+GnRH": 0.568,
+    "protocol_Natural heat": 0.345
+  },
+  "intercept": 0.1052,
+  "n_samples": 459,
+  "feature_names": [
+    "cl_measure_mm",
+    "heat_day",
+    "protocol_CIDR+E2+PGF+ECG",
+    "protocol_CIDR+Estradiol+PGF+GnRH",
+    "protocol_CIDR+GnRH+PGF+GnRH",
+    "protocol_Natural heat"
+  ],
+  "protocol_classes": [
+    "CIDR+E2+ECG+PGF+GnRH",
+    "CIDR+E2+PGF+ECG",
+    "CIDR+Estradiol+PGF+GnRH",
+    "CIDR+GnRH+PGF+GnRH",
+    "Natural heat"
+  ]
+}

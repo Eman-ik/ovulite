@@ -1,0 +1,43 @@
+{
+  "pregnancy_rate": {
+    "ewma": [],
+    "cusum": [],
+    "alerts": [],
+    "periods": [
+      "2025-01",
+      "2025-03",
+      "2025-12"
+    ],
+    "status": "insufficient_history",
+    "periods_available": 3,
+    "periods_required": 8
+  },
+  "avg_cl_measure": {
+    "ewma": [],
+    "cusum": [],
+    "alerts": [],
+    "periods": [
+      "2025-01",
+      "2025-03",
+      "2025-12",
+      "2026-04"
+    ],
+    "status": "insufficient_history",
+    "periods_available": 4,
+    "periods_required": 8
+  },
+  "avg_embryo_grade": {
+    "ewma": [],
+    "cusum": [],
+    "alerts": [],
+    "periods": [
+      "2025-01",
+      "2025-03",
+      "2025-12",
+      "2026-04"
+    ],
+    "status": "insufficient_history",
+    "periods_available": 4,
+    "periods_required": 8
+  }
+}

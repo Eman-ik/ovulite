@@ -1,0 +1,42 @@
+[
+  {
+    "year_month": "2025-01",
+    "transfer_count": 30,
+    "pregnancy_rate": 0.36666666666666664,
+    "avg_cl_measure": 15.286666666666667,
+    "std_cl_measure": 2.6408897838748793,
+    "avg_embryo_grade": 1.0,
+    "avg_bc_score": NaN,
+    "period": "2025-01"
+  },
+  {
+    "year_month": "2025-03",
+    "transfer_count": 73,
+    "pregnancy_rate": 0.3561643835616438,
+    "avg_cl_measure": 12.98835616438356,
+    "std_cl_measure": 2.5012707957371005,
+    "avg_embryo_grade": 1.0,
+    "avg_bc_score": NaN,
+    "period": "2025-03"
+  },
+  {
+    "year_month": "2025-12",
+    "transfer_count": 59,
+    "pregnancy_rate": 0.3389830508474576,
+    "avg_cl_measure": 15.213559322033898,
+    "std_cl_measure": 2.36799475965743,
+    "avg_embryo_grade": 1.0,
+    "avg_bc_score": 3.335,
+    "period": "2025-12"
+  },
+  {
+    "year_month": "2026-04",
+    "transfer_count": 10,
+    "pregnancy_rate": NaN,
+    "avg_cl_measure": 15.1,
+    "std_cl_measure": 1.264911064067352,
+    "avg_embryo_grade": 1.0,
+    "avg_bc_score": 3.25,
+    "period": "2026-04"
+  }
+]

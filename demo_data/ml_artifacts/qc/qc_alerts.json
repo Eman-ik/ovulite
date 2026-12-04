@@ -1,0 +1,14 @@
+[
+  {
+    "alert_type": "isolation_forest",
+    "entity_type": "technician_batch",
+    "entity_id": "Ruben/2025-03",
+    "severity": "info",
+    "metric": "composite_anomaly_score",
+    "metric_value": -0.0376,
+    "baseline_value": 0.0348,
+    "description": "Statistical anomaly detected (score: -0.038); no single metric past threshold, flagged on the combination",
+    "period": "2025-03",
+    "timestamp": "2026-10-30T15:27:35.616783+00:00"
+  }
+]

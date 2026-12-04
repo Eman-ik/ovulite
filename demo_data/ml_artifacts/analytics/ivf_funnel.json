@@ -1,0 +1,27 @@
+[
+  {
+    "stage": "Embryos Available",
+    "count": 482,
+    "rate_from_previous": 1.0
+  },
+  {
+    "stage": "CL Verified",
+    "count": 471,
+    "rate_from_previous": 0.9772
+  },
+  {
+    "stage": "Transferred",
+    "count": 482,
+    "rate_from_previous": 1.0234
+  },
+  {
+    "stage": "Outcome Recorded",
+    "count": 470,
+    "rate_from_previous": 0.9751
+  },
+  {
+    "stage": "Pregnant",
+    "count": 136,
+    "rate_from_previous": 0.2894
+  }
+]

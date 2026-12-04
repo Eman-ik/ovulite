@@ -1,0 +1,27 @@
+{
+  "made_from": "backups/demo/2026-12-04_002848 (the demonstration's clean backup of 4 December 2026, 00:28)",
+  "cleaned": "emails and phone numbers replaced by placeholders (example.com), every password ovulite2026, sign-in links, revoked tokens and stored answers removed, audit chain rebuilt and intact",
+  "migration": "059_grade_1_to_3",
+  "dump_sha256": "e889fd3d00e3ea03eca6495338aedd8b309e0cc2491d0209f29d3f7de6916c44",
+  "dump_bytes": 8409837,
+  "counts": {
+    "organizations": 1,
+    "users": 11,
+    "clients": 38,
+    "donors": 387,
+    "sires": 43,
+    "recipients": 1819,
+    "opu_sessions": 657,
+    "ivf_batches": 544,
+    "embryos": 2984,
+    "et_transfers": 2515,
+    "pregnancy_checks": 3030,
+    "insemination_cycles": 78,
+    "client_orders": 36,
+    "predictions": 354,
+    "embryo_ai_assessments": 4,
+    "review_flags": 192,
+    "literature_documents": 60,
+    "literature_chunks": 20
+  }
+}

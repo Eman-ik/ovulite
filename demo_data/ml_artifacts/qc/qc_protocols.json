@@ -1,0 +1,42 @@
+[
+  {
+    "protocol_name": "CIDR+E2+ECG+PGF+GnRH",
+    "transfer_count": 110,
+    "pregnancy_rate": 0.42,
+    "avg_cl_measure": 14.64090909090909,
+    "avg_embryo_grade": 1.0,
+    "preg_rate_vs_mean": 0.13063829787234044
+  },
+  {
+    "protocol_name": "CIDR+E2+PGF+ECG",
+    "transfer_count": 46,
+    "pregnancy_rate": 0.21739130434782608,
+    "avg_cl_measure": 16.055555555555557,
+    "avg_embryo_grade": 1.0,
+    "preg_rate_vs_mean": -0.07197039777983347
+  },
+  {
+    "protocol_name": "CIDR+Estradiol+PGF+GnRH",
+    "transfer_count": 24,
+    "pregnancy_rate": 0.2916666666666667,
+    "avg_cl_measure": 13.245833333333332,
+    "avg_embryo_grade": 1.0,
+    "preg_rate_vs_mean": 0.002304964539007137
+  },
+  {
+    "protocol_name": "CIDR+GnRH+PGF+GnRH",
+    "transfer_count": 286,
+    "pregnancy_rate": 0.2640845070422535,
+    "avg_cl_measure": 13.746223776223777,
+    "avg_embryo_grade": 1.0,
+    "preg_rate_vs_mean": -0.025277195085406046
+  },
+  {
+    "protocol_name": "Natural heat",
+    "transfer_count": 16,
+    "pregnancy_rate": 0.125,
+    "avg_cl_measure": 15.360000000000001,
+    "avg_embryo_grade": 1.0,
+    "preg_rate_vs_mean": -0.16436170212765955
+  }
+]

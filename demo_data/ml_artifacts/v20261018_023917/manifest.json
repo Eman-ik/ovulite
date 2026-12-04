@@ -1,0 +1,15 @@
+{
+  "model_version": "v20261018_023917",
+  "feature_schema_version": "pregnancy_features_v1.0",
+  "files": {
+    "background_summary.joblib": "d11e290a760b220946b9b44b86c69b511eec1037750c9433d9f345822ccd86fb",
+    "encoder_map.joblib": "9b36b0c0fb89670fb4a369d65b76fe2aafe0d77834efb87bff889b6fb7a5a706",
+    "feature_names.json": "c2bb7244af72696e1684b6edb72b7286fa4607ddff44d88859fbb07d18ac4879",
+    "logistic_model.joblib": "964f511ab6713be5d93fe88cba191a76a7218013c0fcf5e0164390342e013f00",
+    "metadata.json": "3a0961e7c97810bed92cf919f1948bfe0efd3d3836ea9a20c0f9ff9e84fcfe91",
+    "MODEL_COMPARISON.md": "76f766dc8d84af9e8bd86fbd371e72e9427ea387d3c5ac600256fdc074854920",
+    "reference_cases.joblib": "60ad75e585fce5d379949d8d068d807c2f5b450a1291145efae5d56a3f9aa83e",
+    "tabpfn_model.joblib": "b0dbf0a65f0a654601a8504202143201d1d0ead73af3766e54778498e39d7f26",
+    "xgboost_model.joblib": "7ca4b168d8c857097476a1bc2473d454884721d435148a74c4500ff114d28e1b"
+  }
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "donor_breed": "Fresian",
+    "n_transfers": 6,
+    "n_pregnant": 4.0,
+    "avg_cl": 15.5,
+    "pregnancy_rate": 0.6666666666666666
+  },
+  {
+    "donor_breed": "Braford",
+    "n_transfers": 46,
+    "n_pregnant": 18.0,
+    "avg_cl": 12.3,
+    "pregnancy_rate": 0.391304347826087
+  },
+  {
+    "donor_breed": "Nukra",
+    "n_transfers": 36,
+    "n_pregnant": 12.0,
+    "avg_cl": 13.7,
+    "pregnancy_rate": 0.3333333333333333
+  },
+  {
+    "donor_breed": "Red Brahman",
+    "n_transfers": 48,
+    "n_pregnant": 15.0,
+    "avg_cl": 14.4,
+    "pregnancy_rate": 0.3125
+  },
+  {
+    "donor_breed": "Cross Breed",
+    "n_transfers": 20,
+    "n_pregnant": 6.0,
+    "avg_cl": 15.0,
+    "pregnancy_rate": 0.3
+  },
+  {
+    "donor_breed": "Grey Brahman",
+    "n_transfers": 255,
+    "n_pregnant": 69.0,
+    "avg_cl": 14.3,
+    "pregnancy_rate": 0.27058823529411763
+  },
+  {
+    "donor_breed": "Beef Master",
+    "n_transfers": 17,
+    "n_pregnant": 4.0,
+    "avg_cl": 14.6,
+    "pregnancy_rate": 0.23529411764705882
+  },
+  {
+    "donor_breed": "Angus",
+    "n_transfers": 10,
+    "n_pregnant": 2.0,
+    "avg_cl": 13.2,
+    "pregnancy_rate": 0.2
+  },
+  {
+    "donor_breed": "Beef crossbred",
+    "n_transfers": 30,
+    "n_pregnant": 6.0,
+    "avg_cl": 15.2,
+    "pregnancy_rate": 0.2
+  }
+]

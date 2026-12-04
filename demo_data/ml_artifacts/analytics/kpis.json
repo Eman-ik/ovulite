@@ -1,0 +1,33 @@
+{
+  "total_transfers": 482,
+  "with_outcome": 470,
+  "pregnant": 136,
+  "open": 334,
+  "pregnancy_rate": 0.2894,
+  "embryo_utilization": null,
+  "unique_embryos": null,
+  "date_range": {
+    "first": "2025-05-01",
+    "last": "2026-02-04",
+    "span_months": 9
+  },
+  "entity_counts": {
+    "donors": 49,
+    "recipients": 0,
+    "technicians": 5,
+    "protocols": 5,
+    "sires": 18
+  },
+  "fresh_vs_frozen": {
+    "Fresh": {
+      "n": 357,
+      "pregnant": 100,
+      "rate": 0.2801
+    },
+    "Frozen": {
+      "n": 125,
+      "pregnant": 36,
+      "rate": 0.288
+    }
+  }
+}

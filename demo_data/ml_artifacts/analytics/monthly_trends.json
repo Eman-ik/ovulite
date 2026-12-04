@@ -1,0 +1,58 @@
+[
+  {
+    "month": "2025-05",
+    "n_transfers": 28,
+    "n_pregnant": 8.0,
+    "avg_cl": 16.4,
+    "pregnancy_rate": 0.2857
+  },
+  {
+    "month": "2025-06",
+    "n_transfers": 9,
+    "n_pregnant": 2.0,
+    "avg_cl": 14.4,
+    "pregnancy_rate": 0.2222
+  },
+  {
+    "month": "2025-07",
+    "n_transfers": 11,
+    "n_pregnant": 0.0,
+    "avg_cl": NaN,
+    "pregnancy_rate": 0.0
+  },
+  {
+    "month": "2025-09",
+    "n_transfers": 13,
+    "n_pregnant": 1.0,
+    "avg_cl": 16.1,
+    "pregnancy_rate": 0.0769
+  },
+  {
+    "month": "2025-10",
+    "n_transfers": 80,
+    "n_pregnant": 15.0,
+    "avg_cl": 15.0,
+    "pregnancy_rate": 0.1875
+  },
+  {
+    "month": "2025-11",
+    "n_transfers": 164,
+    "n_pregnant": 38.0,
+    "avg_cl": 13.4,
+    "pregnancy_rate": 0.2317
+  },
+  {
+    "month": "2025-12",
+    "n_transfers": 165,
+    "n_pregnant": 72.0,
+    "avg_cl": 13.9,
+    "pregnancy_rate": 0.4364
+  },
+  {
+    "month": "2026-02",
+    "n_transfers": 0,
+    "n_pregnant": 0.0,
+    "avg_cl": 15.1,
+    "pregnancy_rate": NaN
+  }
+]
