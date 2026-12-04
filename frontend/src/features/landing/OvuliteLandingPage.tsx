@@ -727,9 +727,6 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y1 = useTransform(scrollYProgress, [0, 1], [0, -80]);
-  const y2 = useTransform(scrollYProgress, [0, 1], [0, -160]);
-  const y3 = useTransform(scrollYProgress, [0, 1], [0, -240]);
-  const opacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
   const reduceMotion = useReducedMotion();
 
   return (
@@ -755,39 +752,14 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
             text stays readable. Decoration only. Sits under the content (z-10). */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <img
-            src="/landing/hero-farm.webp"
+            src="/landing/hero-picture.webp"
             alt=""
             loading="lazy"
             decoding="async"
             className="h-full w-full object-cover"
             style={{ opacity: 1 }}
           />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(180deg, rgba(255,248,239, 0.35) 0%, rgba(255,248,239, 0.45) 60%, rgba(255,248,239, 0.7) 100%)",
-            }}
-          />
         </div>
-
-        {/* Soft inner glow accents (parallax) — kept inside the panel */}
-        <motion.div
-          style={{ y: y3 }}
-          className="pointer-events-none absolute inset-0"
-          aria-hidden
-        >
-          <BackdropGlow />
-        </motion.div>
-        <motion.div
-          style={{ y: y2, opacity }}
-          className="pointer-events-none absolute inset-0 flex items-center justify-end"
-          aria-hidden
-        >
-          <div className="hidden h-[640px] w-[640px] translate-x-1/4 lg:block opacity-50">
-            <BackdropGlow />
-          </div>
-        </motion.div>
 
         {/* Subtle top-edge highlight */}
         <div
@@ -936,35 +908,6 @@ function Hero({ navigate }: { navigate: (p: string) => void }) {
         <ScrollIndicator />
       </div>
     </section>
-  );
-}
-
-/* ------ Hero cow portrait — premium framed image with amber glow ------ */
-function BackdropGlow() {
-  return (
-    <>
-      <div
-        className="absolute -left-32 top-10 h-[520px] w-[520px] rounded-full"
-        style={{
-          background: "radial-gradient(circle, rgba(255,183,71, 0.3), transparent 65%)",
-          filter: "blur(44px)",
-        }}
-      />
-      <div
-        className="absolute right-[-10%] top-[40%] h-[520px] w-[520px] rounded-full"
-        style={{
-          background: "radial-gradient(circle, rgba(255, 255, 255, 0.2), transparent 65%)",
-          filter: "blur(48px)",
-        }}
-      />
-      <div
-        className="absolute left-[40%] bottom-0 h-[420px] w-[420px] rounded-full"
-        style={{
-          background: "radial-gradient(circle, rgba(255,183,71, 0.16), transparent 65%)",
-          filter: "blur(50px)",
-        }}
-      />
-    </>
   );
 }
 

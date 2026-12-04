@@ -7,6 +7,7 @@ import { getRoleLandingPath } from "@/lib/roleRoutes";
 import { apiErrorDetail } from "@/lib/useApiQuery";
 import { ASK_PATH, useSignupOpen } from "@/lib/publicOptions";
 import ovuliteMark from "@/assets/ovulite-mark.png";
+import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 
 /** Underlined fields, as in the approved reference. The label sits above the field, not inside it. */
 const fieldClass =
@@ -63,10 +64,8 @@ export function LoginPage() {
   };
 
   return (
-    <div
-      className="flex min-h-screen w-full items-center justify-center px-4 py-10 sm:px-8"
-      style={{ background: "#FFD0AD" }}
-    >
+    <div className="relative isolate flex min-h-screen w-full items-center justify-center px-4 py-10 sm:px-8">
+      <SilkBackdrop />
       <div className="grid w-full max-w-[1160px] gap-3 rounded-[40px] border border-white/40 bg-white p-4 shadow-[0_30px_80px_-30px_rgba(120,40,0,0.45)] md:grid-cols-2 md:p-6">
         {/* The owner's farm illustration: decoration only. */}
         <div className="relative h-64 overflow-hidden rounded-[30px] md:h-auto md:min-h-[600px]">

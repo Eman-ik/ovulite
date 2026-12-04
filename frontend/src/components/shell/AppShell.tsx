@@ -79,7 +79,7 @@ export default function AppShell() {
   const tabs = (active?.tabs ?? []).filter((t) => canSee(permissions, t));
 
   return (
-    <div className="ov-app relative isolate flex min-h-screen text-[var(--foreground)]">
+    <div className="ov-app relative isolate flex min-h-screen bg-white text-[var(--foreground)]">
       <SilkBackdrop />
       <a
         href="#main"
@@ -90,7 +90,7 @@ export default function AppShell() {
 
       <aside
         className={cn(
-          "ov-sidebar sticky top-0 hidden h-screen shrink-0 border-r border-black/10 transition-[width] duration-200 lg:block",
+          "ov-sidebar sticky top-0 hidden h-screen shrink-0 rounded-r-[28px] border-r border-black/10 transition-[width] duration-200 lg:block",
           collapsed ? "w-[76px]" : "w-[264px]"
         )}
       >
@@ -100,7 +100,7 @@ export default function AppShell() {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 bg-[#1B2030]/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileOpen(false)}>
           <aside
-            className="ov-sidebar relative h-full w-[284px] max-w-[85vw]"
+            className="ov-sidebar relative h-full w-[284px] max-w-[85vw] rounded-r-[28px]"
             onClick={(e) => e.stopPropagation()}
             aria-label="Menu"
           >

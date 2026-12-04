@@ -39,7 +39,7 @@ export function PageHeader({
         "relative mb-5 flex flex-col gap-3 overflow-hidden rounded-3xl border px-5 py-4 sm:flex-row sm:items-end sm:justify-between",
         className
       )}
-      style={{ borderColor: "var(--panel-border)", background: "#DFF7EC" }}
+      style={{ borderColor: "transparent", background: "transparent" }}
     >
       <div className="relative min-w-0">
         {eyebrow && (

@@ -90,17 +90,19 @@
     --cat-emerald: #10b981;
     --cat-slate: #64748b;
 
-    /* Dark sidebar, from the palette's own dark shades. Measured: text 10.6:1,
-       muted 7.3:1, section labels 5.0:1 on #2E3645; text 12.1:1 on #262D3A. */
-    --sidebar-bg: #2E3645;
-    --sidebar-bg-end: #262D3A;
-    --sidebar-border: rgba(234, 241, 241, 0.09);
-    --sidebar-text: #EAF1F1;
-    --sidebar-muted: #B2CDDF;
-    --sidebar-label: #94A9BE;
-    --sidebar-hover: rgba(234, 241, 241, 0.07);
-    --sidebar-active: #EAF1F1;
-    --sidebar-active-text: #2E3645;
+    /* Black sidebar, slate current item, pale steel-blue text: sampled from the owner's screenshot (4 December). */
+    --sidebar-bg: #000000;
+    --sidebar-bg-end: #000000;
+    --sidebar-border: rgba(255, 255, 255, 0.08);
+    --sidebar-text: #F8F8F8;
+    --sidebar-muted: #E2E2E2;
+    --sidebar-label: #8E8E8E;
+    --sidebar-hover: rgba(255, 255, 255, 0.08);
+    --sidebar-active: #1B2426;
+    --sidebar-active-text: #BFD6E6;
+    /* The current sidebar item: slate with pale steel-blue text. */
+    --sidebar-current: #1B2426;
+    --sidebar-current-text: #BFD6E6;
 
     /* Brand teal: primary actions and focus rings, used sparingly. #0F766E is 5.5:1 on white. */
     --brand: #0f766e;
@@ -212,7 +214,7 @@
   .dash-card {
     border-radius: 1.5rem;
     padding: 1.5rem;
-    background: #DFF7EC;
+    background: rgba(251, 212, 172, 0.55);
     backdrop-filter: blur(14px) saturate(130%);
     -webkit-backdrop-filter: blur(14px) saturate(130%);
     border: 1px solid var(--border);
