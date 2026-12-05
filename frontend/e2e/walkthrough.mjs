@@ -153,6 +153,7 @@ for (const [role, username, password] of ROLES) {
     for (let waited = 0; waited < 15000; waited += 500) {
       await sleep(500);
       home = await evaluate(`({ heading: document.querySelector('h1')?.innerText.trim() ?? null,
+        account: document.querySelector('button[aria-label="Account menu"]')?.querySelectorAll('span')[1]?.textContent.trim() ?? null,
         links: [...document.querySelectorAll('nav[aria-label="Main"] a')].map((a) => a.getAttribute('href')) })`);
       if (home.heading && home.heading !== "Your home") break;
     }
@@ -270,7 +271,10 @@ const page = (role, route) => visits.find((v) => v.role === role && v.route === 
 for (const [role, title] of Object.entries(HOMES)) {
   const home = homes[role];
   if (!home) continue;  // the sign-in failure is reported above
-  if (home.heading !== title) failures.push(`FR7.11 ${role}'s home is headed "${home.heading}", not "${title}"`);
+  // Since 4 December the administrator's home is headed with the signed-in user's own name (AdminDashboard.tsx); the
+  // server's title stays its heading when the account has no name (Chapter 5, Phase 8).
+  const ownName = role === "admin" && home.account ? `${home.account}.` : null;
+  if (home.heading !== title && home.heading !== ownName) failures.push(`FR7.11 ${role}'s home is headed "${home.heading}", not "${title}"`);
   if (!home.links.length) failures.push(`FR1.17 ${role} has no menu`);
   for (const link of home.links) {
     const row = page(role, link);

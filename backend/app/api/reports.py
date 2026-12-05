@@ -258,6 +258,9 @@ def export(
                             f"Unknown dataset '{dataset}'. Available: {', '.join(report_datasets.DATASETS)}")
     if not report_datasets.may_read(current_user, dataset):
         raise HTTPException(status.HTTP_403_FORBIDDEN, f"Your role does not read the {dataset} report (SRS BR10.1).")
+    # DEF-04 (Chapter 5, Unit 10.2): a range that ends before it starts is refused, as the case search refuses it.
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The date range ends before it starts.")
     chosen = None
     if template is not None:
         chosen = report_datasets.TEMPLATES.get(template)

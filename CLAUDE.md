@@ -638,7 +638,9 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
 - **Takeaways:** the gallery, the two trend charts and the funnel each state a finding. The text is computed, and it
   must say when a difference is not clear. The donor takeaway also reports how many "clear" donors chance alone would
   give (about 5% of the donors tested).
-- **Dashboard interaction:** the filter bar drives every panel and chart on the homepage. *Drill level* (Auto / Day /
+- **Dashboard interaction:** the filter bar drives every panel and chart on the homepage. The administrator's programme
+  overview, donut and "No result yet" read `/dashboard/kpis` `scope` (the same records as its KPIs and funnel, in the
+  window the server resolves), never the top bar's workspace or a registry count (Chapter 5, DEF-08). *Drill level* (Auto / Day /
   Week / Month above the trends) passes `granularity` to `/dashboard/trends`; Day is refused over a year (422).
   *Slicing*: clicking a row or bar in the Performance panel sets the matching filter, and clicking it again clears it.
   Pivoting and zoom/pan are not built. Dates reach the server only as a whole range (`datesReady()` in

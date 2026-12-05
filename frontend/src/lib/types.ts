@@ -527,10 +527,25 @@ export interface DashboardKpiItem {
   delta_clear?: boolean | null;
 }
 
+/** The programme's counts under the dashboard's filters and window, from the same records as its KPIs and funnel. */
+export interface DashboardScope {
+  donors: number;
+  recipients: number;
+  opu_sessions: number;
+  ivf_batches: number;
+  embryos: number;
+  transfers: number;
+  pregnant: number;
+  not_pregnant: number;
+  with_result: number;
+  no_result: number;
+}
+
 export interface DashboardKpiResponse {
   kpis: DashboardKpiItem[];
   date_from: string;
   date_to: string;
+  scope?: DashboardScope | null;
 }
 
 export interface DashboardFunnelStage {
@@ -542,6 +557,9 @@ export interface DashboardFunnelStage {
   // conversion percentage is deliberately absent rather than nonsensical.
   cohort_break?: boolean;
   cohort_note?: string | null;
+  /** When the share is over the IVF batches that record both counts: the two counts it compares. */
+  paired_value?: number | null;
+  paired_previous?: number | null;
 }
 
 export interface DashboardOmittedStage {

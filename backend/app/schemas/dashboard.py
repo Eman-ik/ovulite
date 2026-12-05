@@ -29,10 +29,26 @@ class KpiItem(BaseModel):
     delta_clear: Optional[bool] = None
 
 
+class DashboardScope(BaseModel):
+    """What the dashboard counts under its filters and date window: the same records its KPIs and funnel are computed
+    from, so the programme's counts, the pregnancy rate, the trends and the funnel agree (owner, 5 December)."""
+    donors: int  # the donors of the OPU sessions counted (a pooled session counts each of its donors)
+    recipients: int  # the recipients of the transfers counted
+    opu_sessions: int
+    ivf_batches: int
+    embryos: int
+    transfers: int
+    pregnant: int  # first check
+    not_pregnant: int
+    with_result: int
+    no_result: int  # transfers without a first-check result: awaiting, recheck or lost to follow-up
+
+
 class KpiResponse(BaseModel):
     kpis: list[KpiItem]
     date_from: date
     date_to: date
+    scope: Optional[DashboardScope] = None
 
 
 class FunnelStage(BaseModel):
@@ -46,6 +62,9 @@ class FunnelStage(BaseModel):
     # which is how the funnel used to report a 243% conversion.
     cohort_break: bool = False
     cohort_note: Optional[str] = None
+    # When the share is taken over the records that hold both counts (IVF batches), the two counts it compares.
+    paired_value: Optional[int] = None
+    paired_previous: Optional[int] = None
 
 
 class OmittedFunnelStage(BaseModel):

@@ -13,10 +13,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
+import api from "@/lib/api";
+import { useApiQuery } from "@/lib/useApiQuery";
+import { InfoTip } from "@/components/common/InfoTip";
 import { SampleEmbryo } from "@/components/common/SampleEmbryo";
 import { CattlePhoto } from "@/components/common/CattlePhoto";
 import { floatDelay } from "@/lib/motion";
-import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { MIN_RATE_N } from "@/components/common/PregnancySummary";
 import { Skeleton } from "@/components/common/states";
 import { Sparkline } from "@/components/dashboard/KpiCard";
@@ -29,10 +31,10 @@ import { PREGNANCY_RATE_DEFINITION } from "@/lib/pregnancy";
 import type {
   DashboardFunnelResponse,
   DashboardKpiResponse,
+  DashboardOperationsResponse,
   DashboardPipelineRow,
 } from "@/lib/types";
 import { useHomeQuery } from "./homeQuery";
-import { useProgrammeData } from "./programmeData";
 
 /**
  * The administrator's dashboard, laid out as the approved reference: the figures waiting, the programme's counts, the
@@ -180,30 +182,32 @@ export interface AdminDashboardProps {
 
 export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, loadError }: AdminDashboardProps) {
   const { user } = useAuth();
-  const { farm, dateFrom, dateTo } = useWorkspace();
   const home = useHomeQuery();
-  const programme = useProgrammeData({ showQc: false, showChecksDue: true });
   const [funnelTab, setFunnelTab] = useState<"lab" | "outcomes">("lab");
-
 
   const kpiByKey = new Map((kpis?.kpis ?? []).map((k) => [k.key, k]));
 
-  const k = programme.k;
-  const rate = k && k.with_outcome >= MIN_RATE_N ? k.pregnant / k.with_outcome : null;
-  const scope = [farm, dateFrom || dateTo ? `${dateFrom ? fmtDate(dateFrom) : "start"} – ${dateTo ? fmtDate(dateTo) : "today"}` : "all dates"]
-    .filter(Boolean)
-    .join(" · ");
+  // Every panel reads one scope: the filter bar's filters in the window the server resolved for them. The counts and the
+  // pregnancy rate come with the KPIs (`scope`), from the same records as the trends and the funnel (owner, 5 December).
+  const counts = kpis?.scope ?? null;
+  const countsLoading = !kpis && !loadError;
+  const farm = filterBar.filters.farm_location;
+  const ops = useApiQuery<DashboardOperationsResponse>(`dashboard/operations:${farm ?? ""}`, (signal) =>
+    api.get<DashboardOperationsResponse>("/dashboard/operations", { params: { farm_location: farm }, signal }).then((r) => r.data)
+  );
+  const rate = counts && counts.with_result >= MIN_RATE_N ? counts.pregnant / counts.with_result : null;
+  const scope = [farm, kpis ? `${fmtDate(kpis.date_from)} – ${fmtDate(kpis.date_to)}` : null].filter(Boolean).join(" · ");
   const name = user?.full_name || user?.username;
 
   const tiles = [
-    { label: "Donors", value: programme.donors.data, loading: programme.donors.loading, ...CATEGORY.donors, to: "/animals?kind=donor" },
-    { label: "Recipients", value: programme.recipients.data, loading: programme.recipients.loading, ...CATEGORY.recipients, to: "/animals?kind=recipient" },
-    { label: "OPU sessions", value: programme.opu.data, loading: programme.opu.loading, ...CATEGORY.opu, to: "/opu" },
-    { label: "IVF batches", value: programme.ivf.data, loading: programme.ivf.loading, ...CATEGORY.ivf, to: "/lab/batches" },
-    { label: "Embryos recorded", value: programme.embryos.data, loading: programme.embryos.loading, ...CATEGORY.embryos, to: "/embryos" },
-    { label: "Transfers", value: k?.total_transfers, loading: programme.chartsLoading, ...CATEGORY.transfers, to: "/transfers" },
-    { label: "Pregnant (PC1)", value: k?.pregnant, loading: programme.chartsLoading, ...CATEGORY.pregnant, to: "/pregnancy?status=pregnant" },
-    { label: "Not pregnant (PC1)", value: k?.open, loading: programme.chartsLoading, ...CATEGORY.open, to: "/pregnancy?status=not_pregnant" },
+    { label: "Donors", value: counts?.donors, ...CATEGORY.donors, to: "/animals?kind=donor" },
+    { label: "Recipients", value: counts?.recipients, ...CATEGORY.recipients, to: "/animals?kind=recipient" },
+    { label: "OPU sessions", value: counts?.opu_sessions, ...CATEGORY.opu, to: "/opu" },
+    { label: "IVF batches", value: counts?.ivf_batches, ...CATEGORY.ivf, to: "/lab/batches" },
+    { label: "Embryos recorded", value: counts?.embryos, ...CATEGORY.embryos, to: "/embryos" },
+    { label: "Transfers", value: counts?.transfers, ...CATEGORY.transfers, to: "/transfers" },
+    { label: "Pregnant (PC1)", value: counts?.pregnant, ...CATEGORY.pregnant, to: "/pregnancy?status=pregnant" },
+    { label: "Not pregnant (PC1)", value: counts?.not_pregnant, ...CATEGORY.open, to: "/pregnancy?status=not_pregnant" },
   ];
 
   return (
@@ -243,11 +247,24 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, load
       {/* The attention band, the pipeline tiles and "What changed" were removed at the owner's word (CHANGES_WANTED #2, #8, #9;
          DEC-167): the bell lists what waits; the active pipeline stays. */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        {/* Programme overview: the registry and the outcomes under the filters. */}
-        <Panel className="xl:col-span-5" title="Programme overview" action={<span className="text-xs dash-muted">{scope}</span>}>
+        {/* Programme overview: the records and the outcomes under the filters, in the window shown. */}
+        <Panel
+          className="xl:col-span-5"
+          title={
+            <span className="inline-flex items-center gap-1.5">
+              Programme overview
+              <InfoTip label="What the programme overview counts">
+                Counted under the filters above, in the window shown: the donors of its OPU sessions, the recipients of its
+                transfers, and its OPU sessions, IVF batches, embryos (by OPU date) and transfers. The pregnancy rate, the
+                trends and the funnel are computed from the same records.
+              </InfoTip>
+            </span>
+          }
+          action={<span className="text-xs dash-muted">{scope}</span>}
+        >
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
             {tiles.map((t) => (
-              <ProgrammeTile key={t.label} label={t.label} value={t.value} loading={t.loading} color={t.color} icon={t.icon} to={t.to} />
+              <ProgrammeTile key={t.label} label={t.label} value={t.value} loading={countsLoading} color={t.color} icon={t.icon} to={t.to} />
             ))}
           </div>
         </Panel>
@@ -283,27 +300,27 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, load
 
         {/* Key performance: the pregnancy rate with its counts. No rate is shown as no rate, not as zero. */}
         <Panel className="xl:col-span-5 bg-white" title="Key performance">
-          {programme.chartsLoading ? (
+          {countsLoading ? (
             <Skeleton className="h-44 w-full" />
-          ) : k && rate !== null ? (
+          ) : counts && rate !== null ? (
             <div className="flex flex-wrap items-center gap-6">
-              <PregnancyDonut pregnant={k.pregnant} resolved={k.with_outcome} />
+              <PregnancyDonut pregnant={counts.pregnant} resolved={counts.with_result} />
               <div className="min-w-0 flex-1 space-y-3">
                 <p className="text-sm dash-heading">
-                  <span className="font-semibold">{fmtNumber(k.pregnant)}</span> of <span className="font-semibold">{fmtNumber(k.with_outcome)}</span> resolved
+                  <span className="font-semibold">{fmtNumber(counts.pregnant)}</span> of <span className="font-semibold">{fmtNumber(counts.with_result)}</span> resolved
                 </p>
                 <p className="text-xs dash-muted">
-                  {fmtNumber(programme.noResult)} without a result are excluded. {PREGNANCY_RATE_DEFINITION}
+                  {fmtNumber(counts.no_result)} without a result are excluded. {PREGNANCY_RATE_DEFINITION}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  <Stat label="No result yet" value={fmtNumber(programme.noResult)} to="/pregnancy?status=no_result" />
-                  <Stat label="Checks due" value={programme.ops.data ? fmtNumber(programme.ops.data.pregnancy_checks_due) : "—"} to="/pregnancy?status=due" />
+                  <Stat label="No result yet" value={fmtNumber(counts.no_result)} to="/pregnancy?status=no_result" />
+                  <Stat label="Checks due" value={ops.data ? fmtNumber(ops.data.pregnancy_checks_due) : "—"} to="/pregnancy?status=due" />
                 </div>
               </div>
             </div>
           ) : (
             <p className="text-sm dash-muted">
-              {k ? "Not enough resolved outcomes for a pregnancy rate under these filters." : "The pregnancy rate could not be loaded."}
+              {counts ? "Not enough resolved outcomes for a pregnancy rate under these filters." : "The pregnancy rate could not be loaded."}
             </p>
           )}
         </Panel>

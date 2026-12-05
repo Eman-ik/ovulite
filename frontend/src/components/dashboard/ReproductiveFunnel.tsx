@@ -44,8 +44,13 @@ export default function ReproductiveFunnel({
     (best, d) => (best == null || (d.s.conversion_pct_from_previous ?? 100) < (best.s.conversion_pct_from_previous ?? 100) ? d : best),
     null,
   );
+  // The counts behind the share: over the IVF batches that record both, when the server compared those (paired_*).
+  const carried = (d: (typeof drops)[number]) =>
+    d.s.paired_value != null && d.s.paired_previous != null
+      ? `${d.s.paired_value.toLocaleString()} of ${d.s.paired_previous.toLocaleString()}, in the batches that record both`
+      : `${d.s.value.toLocaleString()} of ${d.prev.value.toLocaleString()}`;
   const funnelTakeaway = steepest
-    ? `The steepest drop is from ${steepest.prev.name} to ${steepest.s.name}: ${steepest.s.conversion_pct_from_previous}% carry on (${steepest.s.value.toLocaleString()} of ${steepest.prev.value.toLocaleString()}).`
+    ? `The steepest drop is from ${steepest.prev.name} to ${steepest.s.name}: ${steepest.s.conversion_pct_from_previous}% carry on (${carried(steepest)}).`
     : "Not enough comparable stages to name a steepest drop.";
 
   return (

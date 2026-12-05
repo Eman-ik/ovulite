@@ -67,6 +67,7 @@ from app.schemas.dashboard import (
     AlertsResponse,
     DashboardFilterOptions,
     DataQualityResponse,
+    DashboardScope,
     DataQualityRow,
     FunnelResponse,
     FunnelStage,
@@ -336,6 +337,14 @@ def _fetch_embryos(db: Session, org_id: int, f: DashboardFilterValues, start: da
         Embryo.opu_date >= start,
         Embryo.opu_date <= end,
     )
+    # An embryo's farm and embryologist are its OPU session's and its IVF batch's, as the OPU and IVF counts take them;
+    # an embryo with neither (brought in) is left out under those filters (Chapter 5, DEF-08: they were not applied).
+    if f.farm_location:
+        q = q.filter(Embryo.opu_id.in_(db.query(OPUSession.opu_id).filter(
+            OPUSession.organization_id == org_id, OPUSession.farm_location == f.farm_location)))
+    if f.embryologist_id:
+        q = q.filter(Embryo.ivf_batch_id.in_(db.query(IVFBatch.ivf_batch_id).filter(
+            IVFBatch.organization_id == org_id, IVFBatch.embryologist_id == f.embryologist_id)))
     if f.donor_id:
         q = q.filter(Embryo.donor_id == f.donor_id)
     if f.sire_id:
@@ -722,7 +731,15 @@ def get_kpis(
 
     # The model's own test is on Model performance only (owner, 25 November): on a dashboard "-2.5%" read as a result.
     kpis = [k for k in kpis if _visible(current_user, "kpis", k.key)]
-    return KpiResponse(kpis=kpis, date_from=start, date_to=end)
+    # The programme's counts under the same filters and window, from the same records (owner, 5 December: every panel
+    # follows the filters and they agree). The pregnancy counts are the PC1 rate's own.
+    scope = DashboardScope(
+        donors=len({link.donor_id for o in opu_rows for link in o.donor_links if link.donor_id is not None}),
+        recipients=len({t.recipient_id for t in transfer_rows if t.recipient_id is not None}),
+        opu_sessions=len(opu_rows), ivf_batches=len(ivf_rows), embryos=len(embryo_rows), transfers=len(transfer_rows),
+        pregnant=k_now, not_pregnant=n_now - k_now, with_result=n_now, no_result=len(transfer_rows) - n_now,
+    )
+    return KpiResponse(kpis=kpis, date_from=start, date_to=end, scope=scope)
 
 
 def _count_sparkline(rows, date_field: str, start: date, end: date, granularity: str):
@@ -819,6 +836,10 @@ def get_funnel(
                                     ("Blastocysts", ivf_rows, "blastocysts", "blastocysts")):
         if rows and all(getattr(r, field) is None for r in rows):
             unrecorded[name] = f"Not recorded: none of the {len(rows)} IVF batches here holds its {what}."
+    # Between two counts of the same IVF batches, the share is taken over the batches that record both, as the KPI rates
+    # are (`_paired_sums`, FR7.22). Summed over every batch, a batch that records its cleaved embryos but not its mature
+    # oocytes made cleaved read "104.7% of" mature (Chapter 5, 5 December).
+    paired_steps = {"Cleaved Embryos": ("cleaved_embryos", "mature_oocytes"), "Blastocysts": ("blastocysts", "cleaved_embryos")}
     after_gap = False
     first_value = raw_stages[0][1] or None
     prev_value: Optional[int] = None
@@ -831,13 +852,23 @@ def get_funnel(
         if is_break:
             cohort_first = value or None
         compared = not is_break and not after_gap
+        share = _rate(value, prev_value) if compared else None
+        note = COHORT_NOTE if is_break else "The stage before it is not recorded, so no share is given." if after_gap else None
+        paired_value = paired_previous = None
+        if compared and name in paired_steps:
+            num_field, den_field = paired_steps[name]
+            num, den, _ = _paired_sums(ivf_rows, num_field, den_field)
+            share = _rate(num, den)
+            paired_value, paired_previous = (None if num is None else int(num)), (None if den is None else int(den))
+            both = sum(1 for r in ivf_rows if getattr(r, num_field) is not None and getattr(r, den_field) is not None)
+            if both < len(ivf_rows):
+                counts = f" ({paired_value:,} of {paired_previous:,})" if paired_value is not None and paired_previous is not None else ""
+                note = (f"Its share is over the {both} of {len(ivf_rows)} IVF batches that record both counts{counts}, "
+                        "as the KPI rate is.")
         stages.append(FunnelStage(
-            name=name, value=value,
-            conversion_pct_from_previous=_rate(value, prev_value) if compared else None,
+            name=name, value=value, conversion_pct_from_previous=share,
             conversion_pct_from_first=_rate(value, cohort_first) if not after_gap else None,
-            cohort_break=is_break,
-            cohort_note=COHORT_NOTE if is_break else
-            "The stage before it is not recorded, so no share is given." if after_gap else None,
+            cohort_break=is_break, cohort_note=note, paired_value=paired_value, paired_previous=paired_previous,
         ))
         after_gap = False
         prev_value = value

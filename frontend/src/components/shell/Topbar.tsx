@@ -76,8 +76,19 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
   const [open, setOpen] = useState(false);
   const raw = useSyncExternalStore(subscribeSeen, rawSeen);
   const seen = useMemo(() => parseSeen(raw), [raw]);
+  // What had been seen when the menu opened. The open menu lists against it, so what was new stays readable while the
+  // menu is open, although opening marks it seen at once and the badge clears (DEF-05, Chapter 5 Phase 8).
+  const [openedOn, setOpenedOn] = useState<SeenBell | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => {
+    setOpen(false);
+    setOpenedOn(null);
+  }, []);
+  const toggle = () => {
+    if (open) return close();
+    setOpenedOn(seen);
+    setOpen(true);
+  };
   useDismiss(ref, open, close);
   const { data, error, loading } = useApiQuery<DashboardAlertsResponse>(
     "dashboard/alerts:global",
@@ -86,8 +97,11 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
   );
   const alerts = useMemo(() => data?.alerts ?? [], [data]);
   const waiting = useWaitingCounts();
-  const seenAlerts = new Set(seen.alerts);
-  const shownAlerts = alerts.filter((a) => !seenAlerts.has(alertKey(a)));
+  // The list is read against what had been seen when the menu opened; the badge against what is seen now.
+  const listedAgainst = open && openedOn ? openedOn : seen;
+  const listedSeen = new Set(listedAgainst.alerts);
+  const shownAlerts = alerts.filter((a) => !listedSeen.has(alertKey(a)));
+  const seenNow = new Set(seen.alerts);
   // While the menu is open, everything it lists is seen, including counts or alerts that load after the click.
   useEffect(() => {
     if (!open) return;
@@ -106,16 +120,16 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
     for (const k of lower) next.waiting[k] = waiting[k] ?? 0;
     writeSeen(next);
   }, [waiting, seen]);
-  const unseenWaiting = (key: string) => Math.max(0, (waiting[key] ?? 0) - (seen.waiting[key] ?? 0));
-  const waitingTotal = WAITING_KEYS.reduce((sum, k) => sum + unseenWaiting(k), 0);
-  const urgent = shownAlerts.filter((a) => a.severity !== "info").length;
+  const unseenWaiting = (key: string, against: SeenBell = listedAgainst) => Math.max(0, (waiting[key] ?? 0) - (against.waiting[key] ?? 0));
+  const waitingTotal = WAITING_KEYS.reduce((sum, k) => sum + unseenWaiting(k, seen), 0);
+  const urgent = alerts.filter((a) => !seenNow.has(alertKey(a)) && a.severity !== "info").length;
   const badge = urgent + waitingTotal;
 
   return (
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         aria-expanded={open}
         aria-label={badge ? `Alerts and waiting work, ${badge} to look at` : "Alerts"}
         className={cn(CONTROL, "relative w-10 justify-center px-0")}
@@ -136,7 +150,7 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
           {WAITING_KEYS.some((k) => unseenWaiting(k) > 0) && (
             <div className="border-b border-[var(--border)] p-2">
               {Object.values(WAITING).filter((x) => unseenWaiting(x.key) > 0).map((x) => (
-                <Link key={x.key} to={x.path} onClick={() => setOpen(false)} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--neutral-bg)]">
+                <Link key={x.key} to={x.path} onClick={close} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--neutral-bg)]">
                   <span>{x.label}</span>
                   <span className="min-w-[1.5rem] text-right font-semibold tabular-nums">{unseenWaiting(x.key)}</span>
                 </Link>
@@ -157,15 +171,15 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
                   </p>
                   <p className="text-xs text-[#3F4758]">{a.detail}</p>
                   {a.link && a.metric_key !== "qc_alerts_open" && (
-                    <Link to={a.link} onClick={() => setOpen(false)} className="mt-1 inline-block rounded-md bg-[#2E3645] px-2.5 py-1 text-xs font-semibold text-[#EAF1F1]">Answer it</Link>
+                    <Link to={a.link} onClick={close} className="mt-1 inline-block rounded-md bg-[#2E3645] px-2.5 py-1 text-xs font-semibold text-[#EAF1F1]">Answer it</Link>
                   )}
                 </div>
               </div>
             ))}
-            {permissions.canManageUsers && <BellQcAlerts onLeave={() => setOpen(false)} />}
+            {permissions.canManageUsers && <BellQcAlerts onLeave={close} />}
           </div>
           {permissions.canViewRecords && <div className="border-t border-[var(--border)] px-4 py-2.5">
-            <Link to="/activity" onClick={() => setOpen(false)} className="text-xs font-medium text-[var(--foreground)] underline underline-offset-4">
+            <Link to="/activity" onClick={close} className="text-xs font-medium text-[var(--foreground)] underline underline-offset-4">
               Open activity & tasks
             </Link>
           </div>}

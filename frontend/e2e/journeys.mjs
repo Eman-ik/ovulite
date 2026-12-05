@@ -205,7 +205,8 @@ const modelInstalled = modelInfo.status === 200;
 
 
 // Each role's home and menu (SRS FR7.11, FR1.17; DEC-107 step 12): the sidebar's entries, and one figure's card.
-const menuLabels = () => evaluate(`[...document.querySelectorAll('nav[aria-label="Main"] a')].map((a) => a.textContent.trim())`);
+// A menu entry's name, without the count some entries carry since 4 December ("Review flags" and its open count).
+const menuLabels = () => evaluate(`[...document.querySelectorAll('nav[aria-label="Main"] a')].map((a) => a.textContent.trim().replace(/\\s*\\d+$/, ""))`);
 const homeCard = (key) => evaluate(`document.querySelector('[data-home="${key}"]')?.closest('a')?.innerText ?? ''`);
 // The viewers' messages waiting: the home figure the bell shows (the dashboard's tile went with "Pipeline and activity",
 // CHANGES_WANTED #8, DEC-167).
@@ -2137,8 +2138,10 @@ const madeManager = await until(async () => (await evaluate(`${labRow4b}?.innerT
 await signIn("qa_lab", PASSWORD);
 await open("/data/import", /Inspect|Validate|mapping|Import/i);
 const managerMenu = await evaluate("[...document.querySelectorAll('nav a')].map(a => a.textContent.trim())");
-check("made a data manager in Settings, the embryologist opens the import screen and sees Imports (FR2.26)",
-  madeManager && !/data import \(administrators/i.test(await text()) && managerMenu.includes("Imports"),
+// The menu lists Imports for veterinarians who are data managers only (5db832e); the owner kept it so on 5 December
+// (Chapter 5, DEF-06): the embryologist made a data manager reaches the screen, which is what FR2.26 asks.
+check("made a data manager in Settings, the embryologist opens the import screen (FR2.26); the menu keeps Imports off, as the owner decided",
+  madeManager && !/data import \(administrators/i.test(await text()) && !managerMenu.includes("Imports"),
   `${madeManager} | ${managerMenu.join(", ").slice(0, 160)}`);
 const labUser4b = ((await api("GET", "/admin/users?search=qa_lab&page_size=100")).data?.items ?? []).find((u) => u.username === "qa_lab");
 await api("PUT", `/admin/users/${labUser4b?.user_id}`, { data_manager: false });  // as the other journeys expect
