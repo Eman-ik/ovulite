@@ -1119,6 +1119,18 @@ check("the home is the programme today, and the menu holds every team's work and
 await waitText(/PC1 pregnancy rate/i, 20000);
 // The administrator's dashboard (2d9eaec): "263 of 919 resolved" beside the rate, and how many have no result yet.
 await until(async () => /[\d,]+ of [\d,]+ resolved|Not enough resolved outcomes/.test(await text()), 20000);
+// Since DEF-08 (Chapter 5, 5 December) the rate and the counts follow the dashboard's window: with no dates chosen, the 90
+// days to the latest transfer. On a fresh QA copy those are the live checks' own transfers, too few for a rate, and the
+// page says so; the programme's dates are chosen first, as a user would choose them.
+if (/Not enough resolved outcomes/.test(await text())) {
+  for (const [label, value] of [["From", "2025-05-01"], ["To", new Date().toISOString().slice(0, 10)]]) {
+    await evaluate(`(() => { const el = document.querySelector('input[aria-label="${label}"]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '${value}');
+      el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await sleep(300);
+  }
+  await until(async () => /[\d,]+ of [\d,]+ resolved/.test(await text()), 20000);
+}
 const dashboard = await text();
 check("the pregnancy rate shows its sample, never a bare figure (FR7.7)",
   /[\d,]+ of [\d,]+ resolved/.test(dashboard) && /without a result are excluded/.test(dashboard));

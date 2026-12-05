@@ -901,6 +901,13 @@ def test_pt06_under_load_an_image_is_graded_within_5_seconds(record_property):
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[3]
 
 
+def _installed(path):
+    """A model's file, or a skip where it is not installed: `ml/artifacts/` and `backups/` are not in git, so CI has none."""
+    if not path.exists():
+        pytest.skip(f"blocked: {path.relative_to(ROOT).as_posix()} is not installed here (models are not in git)")
+    return path
+
+
 def _figures(record_property, found):
     import json
     record_property("figures", json.dumps(found))
@@ -935,7 +942,7 @@ def test_ml_5_11_2_the_served_model_s_recorded_test_is_no_better_than_chance(rec
 
     from app.services.model_verdict import AUC_CHANCE_CEILING
 
-    meta = json.loads((ROOT / "ml" / "artifacts" / "v20261018_023917" / "metadata.json").read_text(encoding="utf-8"))
+    meta = json.loads(_installed(ROOT / "ml" / "artifacts" / "v20261018_023917" / "metadata.json").read_text(encoding="utf-8"))
     best = meta["models"][meta["best_model"]]
     m = best.get("calibrated_metrics") or best["holdout_metrics"]
     f = _figures(record_property, {"version": meta["version"], "model": best["name"], "holdout": meta["split"]["holdout"]["n_samples"],
@@ -950,7 +957,7 @@ def test_ml_5_11_2_the_demonstration_model_s_recorded_tests(record_property):
     """The demonstration's labelled model (DEC-157, DEC-162): its cross-validated and later-month figures, as recorded."""
     import json
 
-    meta = json.loads((ROOT / "backups" / "demo" / "model" / "sample55-2026-12-03" / "metadata.json").read_text(encoding="utf-8"))
+    meta = json.loads(_installed(ROOT / "backups" / "demo" / "model" / "sample55-2026-12-03" / "metadata.json").read_text(encoding="utf-8"))
     cv, later = meta["all_data"]["cross_validated"]["xgboost"], meta["all_data"]["later_months_real"]["xgboost"]
     f = _figures(record_property, {"version": meta["version"], "chosen": meta["all_data"]["chosen"],
                                    "all": {k: cv["all"][k] for k in ("n", "auc", "auc_95", "accuracy", "confusion")},
@@ -969,7 +976,7 @@ def test_ml_5_11_3_the_grading_dataset_is_as_the_chapter_describes(record_proper
     folder = ROOT / "docs" / "dataset" / "external" / "rocha2017_bovine_blastocyst"
     labels = pd.read_csv(folder / "labels_clean.csv")
     grades = labels["Modal value"].value_counts().to_dict()
-    meta = json.loads((ROOT / "ml" / "artifacts" / "grading" / "option_a_v1" / "metadata.json").read_text(encoding="utf-8"))
+    meta = json.loads(_installed(ROOT / "ml" / "artifacts" / "grading" / "option_a_v1" / "metadata.json").read_text(encoding="utf-8"))
     images = ROOT / "docs" / "Blastocystimages" / "Blastocyst images"
     f = _figures(record_property, {
         "rows": len(labels), "labelled": int(labels["Modal value"].notna().sum()),
@@ -990,7 +997,7 @@ def test_ml_5_11_3_the_grader_s_recorded_results_are_the_chapter_s(record_proper
     import json
 
     folder = ROOT / "ml" / "artifacts" / "grading" / "option_a_v1"
-    meta = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
+    meta = json.loads(_installed(folder / "metadata.json").read_text(encoding="utf-8"))
     locked = meta["locked"]
     tp, fn = locked["poor_found"], locked["poor_n"] - locked["poor_found"]
     tn, fp = locked["usable_found"], locked["usable_n"] - locked["usable_found"]
