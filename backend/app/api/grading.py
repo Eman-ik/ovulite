@@ -22,7 +22,7 @@ import logging
 import sys
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
@@ -39,10 +39,11 @@ from app.services import upload_limits
 from app.models.embryo import Embryo
 from app.models.embryo_ai_assessment import EmbryoAIAssessment
 from app.models.user import User
-from app.services import controlled_lists, grader_review, grading_record, review_flags
+from app.services import controlled_lists, grader_review, grading_choices, grading_record, review_flags
 from app.services.grader_scope import refuse_if_outside, refuse_if_stated_outside
 from app.schemas.grading import (
     EmbryoAIAssessmentResponse,
+    EmbryoChoice,
     EmbryoGradeComparison,
     GraderHeatmapResponse,
     GradingModelInfo,
@@ -172,6 +173,13 @@ async def grade_embryo(
     embryo = _embryo_of(db, current_user, embryo_id) if embryo_id is not None else None
     if embryo is not None:
         refuse_if_outside(embryo)
+        # The embryo's own record fills what was not entered (owner, 9 December): the page sends none of these for a
+        # chosen embryo, so what is kept with the image is what its record says.
+        recorded = grading_choices.describe(db, [embryo])[0]
+        for key, value in (("embryo_day", recorded["embryo_day"]), ("stage", recorded["stage"]),
+                           ("manual_grade", recorded["grade"]), ("donor_breed", recorded["donor_breed"])):
+            if value is not None:
+                metadata.setdefault(key, value)
     refuse_if_stated_outside(stage)
     graded = _grade(db, current_user, await image.read(), embryo, metadata)
     db.commit()
@@ -187,7 +195,17 @@ async def grade_embryo(
         image_sha256=kept.image_sha256, assessed_by=current_user.username, assessed_at=kept.assessed_at,
         image_metadata=metadata, image_quality=graded["quality"], warnings=graded["warnings"],
         review_flag_id=graded["flag"].flag_id if graded["flag"] is not None else None,
+        explanation=result.get("explanation", []),
     )
+
+
+@router.get("/embryos", response_model=list[EmbryoChoice])
+def embryos_to_grade(search: str | None = Query(None, max_length=50, description="An embryo ID or part of a donor tag"),
+                     db: Session = Depends(get_db),
+                     current_user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+    """The newest embryos the grader can assess (at most 100), each with the day, stage, grade and donor breed its record
+    gives (owner, 9 December): the grading page chooses from these instead of typing an ID."""
+    return grading_choices.choices(db, current_user.organization_id, search)
 
 
 def _image_quality(image_bytes: bytes) -> dict | None:
@@ -496,7 +514,8 @@ def grader_disagreements(db: Session = Depends(get_db),
 @router.post("/disagreements/{flag_id}/answer")
 def answer_disagreement(flag_id: int, payload: DisagreementAnswer, db: Session = Depends(get_db),
                         current_user: User = Depends(require_role(*LAB_WRITE_ROLES))) -> dict:
-    """The laboratory's answer to a flag of its own; an administrator closes it in the review queue."""
+    """The laboratory's answer to a flag of its own; an administrator closes it in the review queue. An administrator's
+    own answer closes it at once (DEC-170)."""
     flag = review_flags.owned(db, current_user, flag_id)
     if flag.kind != grader_review.KIND:
         raise HTTPException(404, "Review flag not found")

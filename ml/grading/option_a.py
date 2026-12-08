@@ -54,6 +54,48 @@ class ModelMismatch(ValueError):
     """The model file is not the one its recorded evaluation describes."""
 
 
+# "Why this answer" (owner, 9 December): the 36 measurements in five parts of the embryo, as morphometrics.py names them.
+PARTS = (("whole", "Whole embryo"), ("outer_ring", "Outer ring"), ("trophectoderm", "Trophectoderm"),
+         ("inner_cell_mass", "Inner cell mass"), ("clusters", "Cell clusters"))
+
+
+def part_of(feature: str) -> str:
+    """The part a measurement belongs to: ER the whole embryo, RR its outer ring, TE the trophectoderm, ICM and WSN
+    (the watershed count inside it) the inner cell mass, DC and LC the dark and light cell clusters."""
+    if feature.endswith(" ER"):
+        return "whole"
+    if feature.endswith(" RR"):
+        return "outer_ring"
+    if feature.endswith(" TE"):
+        return "trophectoderm"
+    if feature.endswith(" ICM") or feature == "WSN":
+        return "inner_cell_mass"
+    if feature.replace("Mean ", "")[:2] in ("DC", "LC"):
+        return "clusters"
+    raise ValueError(f"No part of the embryo for the measurement {feature!r}")
+
+
+def explain(model, features: list[str], row: np.ndarray, poor_class) -> list[dict]:
+    """How much each part moves this answer: the part's measurements are set to the average of the images the model was
+    fitted on (its scaler's mean) and the model asked again. ``points`` is the change in the probability of poor, in
+    percentage points: positive pushes toward poor, negative toward usable. It says what the answer rests on, not what is
+    wrong with the embryo."""
+    average = model.named_steps["standardscaler"].mean_
+    poor_at = list(model.classes_).index(poor_class)
+    poor = float(model.predict_proba(row)[0][poor_at])
+    out = []
+    for key, label in PARTS:
+        columns = [i for i, name in enumerate(features) if part_of(name) == key]
+        moved = row.copy()
+        moved[0, columns] = average[columns]
+        points = round((poor - float(model.predict_proba(moved)[0][poor_at])) * 100, 1)
+        out.append({"key": key, "label": label, "points": points,
+                    "toward": "poor" if points >= 0.5 else "usable" if points <= -0.5 else "neither",
+                    "measurements": [{"name": features[i], "value": round(float(row[0, i]), 4),
+                                      "average": round(float(average[i]), 4)} for i in columns]})
+    return sorted(out, key=lambda part: -abs(part["points"]))
+
+
 class PoorUsableClassifier:
     def __init__(self, artifact_dir: Path = ARTIFACT_DIR):
         import joblib
@@ -87,6 +129,7 @@ class PoorUsableClassifier:
             "probability": round(own, 4),
             "low_confidence": own < self.low_confidence_below,
             "features": measured,
+            "explanation": explain(self.model, self.features, row, self.poor_class),
         }
 
     def evaluation(self) -> dict:

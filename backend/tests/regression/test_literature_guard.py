@@ -1,18 +1,20 @@
-"""Regression: the literature assistant's own rules (SRS FR9.10, FR9.12, FR9.13, FR9.14, FR9.17; demo critical path
-step 13, DEC-107).
+"""Regression: the literature assistant's own rules (SRS FR9.10, FR9.12, FR9.13, FR9.14, FR9.17, FR9.18; demo critical
+path step 13, DEC-107; DEC-170).
 
 Before: a question about one animal went to the search and the model like any other; a passage telling the model what
 to do was given to it as evidence; a claim had only to cite a retrieved passage, not say what it says; nothing marked a
 dose question; generation waited 300 seconds; an empty collection answered "no matching evidence".
 """
 import json
+import threading
 from unittest.mock import Mock
 
 import pytest
 import requests
 
 from app.models.literature import LiteratureDocument
-from app.services.literature_guard import DECLINED, TREATMENT_NOTICE, WITHHELD_REASON
+from app.services import literature_rag
+from app.services.literature_guard import DECLINED, OFF_TOPIC, TREATMENT_NOTICE, WITHHELD_REASON, is_off_topic
 
 PAPER = ("Pregnancy rates after embryo transfer were higher in recipients with a corpus luteum of at least 18 mm. "
          "Plasma progesterone at transfer was associated with pregnancy in recipient heifers. "
@@ -67,6 +69,80 @@ def test_fr9_13_a_question_about_the_literature_is_answered(client, auth_headers
     _model(monkeypatch, ("Pregnancy rates after embryo transfer were higher with a corpus luteum of at least 18 mm.", [1]))
     body = _ask(client, auth_headers, question)
     assert body["mode"] == "generative_rag", body
+
+
+@pytest.mark.parametrize("question", [
+    "who are you", "Where are you?", "What is your name?", "Are you a robot?", "Who made you?", "How are u",
+    "What is the capital of France?", "Tell me a joke", "unrelated galaxies", "What is Ovulite?",
+    "Who are you, and what is IVF?"])
+def test_fr9_18_a_question_outside_the_papers_subject_is_not_related(client, auth_headers, monkeypatch, question):
+    """DEC-170 (the owner, 8 December): "who are you", "where are you" or anything but the papers' subject is answered
+    "not related", before any search; the model is not asked."""
+    _add(client, auth_headers, "Corpus luteum and pregnancy", PAPER)
+    post = _model(monkeypatch, ("Pregnancy rates were higher with a corpus luteum of at least 18 mm.", [1]))
+    body = _ask(client, auth_headers, question)
+    assert body["mode"] == "declined_off_topic" and body["answer"] == OFF_TOPIC
+    assert body["answer"].startswith("Not related")
+    assert body["citations"] == [] and body["claims"] == [] and body["link"] is None and body["notice"] is None
+    post.assert_not_called()
+
+
+@pytest.mark.parametrize("question", [
+    "Does sexed semen lower conception rates in heifers?", "What is BCS?", "How long are straws kept in liquid nitrogen?",
+    "Is vitrification better than slow freezing for blastocysts?", "How is IVF done in buffaloes?",
+    "What causes early embryonic loss?", "Does quinoa husk bedding change the pregnancy rate?", "progesterone evidence"])
+def test_fr9_18_a_question_on_the_subject_is_searched(question):
+    assert not is_off_topic(question)
+
+
+def test_fr9_18_words_that_only_begin_like_the_subject_do_not_count():
+    """As stems, "cow", "bull" and "straw" took in "coward", "bullet" and "strawberry"."""
+    assert is_off_topic("Is a coward afraid of a bullet?") and is_off_topic("What is a strawberry?")
+    assert not is_off_topic("Do cows and bulls differ?") and not is_off_topic("Which straw size?")
+
+
+def test_dec170_ollama_keeps_the_models_loaded(client, auth_headers, monkeypatch):
+    """Ollama unloads a model five idle minutes after a request unless told otherwise; the next question then waited
+    for a cold start and often ran past the time limit (the demo, 8 December)."""
+    _add(client, auth_headers, "Corpus luteum and pregnancy", PAPER)
+    post = _model(monkeypatch, ("Pregnancy rates after embryo transfer were higher with a corpus luteum of at least 18 mm.", [1]))
+    _ask(client, auth_headers, "What do pregnancy rates after embryo transfer depend on?")
+    assert post.call_args.kwargs["json"]["keep_alive"] == "24h"
+    monkeypatch.setenv("LITERATURE_KEEP_ALIVE", "-1")
+    _ask(client, auth_headers, "What do pregnancy rates after embryo transfer depend on?")
+    assert post.call_args.kwargs["json"]["keep_alive"] == "-1"
+
+
+def _warm_up_threads():
+    for thread in [t for t in threading.enumerate() if t.name == "literature-warm-up"]:
+        thread.join(5)
+
+
+def test_dec170_opening_the_page_loads_the_models_once(client, auth_headers, monkeypatch):
+    monkeypatch.setitem(literature_rag._last_warm_up, "at", None)
+    monkeypatch.setenv("LITERATURE_EMBEDDING_MODEL", "nomic-embed-text")
+    post = _model(monkeypatch)
+    assert client.get("/literature/documents", headers=auth_headers).status_code == 200
+    _warm_up_threads()
+    loaded = [(c.args[0].rsplit("/", 1)[-1], c.kwargs["json"]) for c in post.call_args_list]
+    assert loaded == [("generate", {"model": "qwen2.5:1.5b", "keep_alive": "24h"}),
+                      ("embed", {"model": "nomic-embed-text", "input": "warm up", "keep_alive": "24h"})]
+    client.get("/literature/documents", headers=auth_headers)  # within ten minutes: nothing more
+    _warm_up_threads()
+    assert post.call_count == 2
+
+
+def test_dec170_no_warm_up_without_the_model_and_a_failure_changes_nothing(client, auth_headers, monkeypatch):
+    monkeypatch.setitem(literature_rag._last_warm_up, "at", None)
+    post = _model(monkeypatch, failure=requests.ConnectionError)
+    monkeypatch.setenv("LITERATURE_RAG_ENABLED", "false")
+    assert client.get("/literature/documents", headers=auth_headers).status_code == 200
+    _warm_up_threads()
+    post.assert_not_called()
+    monkeypatch.setenv("LITERATURE_RAG_ENABLED", "true")
+    assert client.get("/literature/documents", headers=auth_headers).status_code == 200  # the page does not wait or fail
+    _warm_up_threads()
+    assert post.call_count == 1
 
 
 def test_fr9_12_a_passage_that_speaks_to_the_model_is_kept_from_it(client, auth_headers, monkeypatch):

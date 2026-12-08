@@ -95,6 +95,32 @@ def test_fr2_48_a_flag_is_answered_by_the_vet_team_and_closed_by_an_administrato
 
 
 @pytest.mark.filterwarnings("ignore:transaction already deassociated from connection")
+def test_dec170_an_administrators_answer_closes_the_flag_at_once(client, auth_headers, db_session, admin_org_id):
+    """The owner, 8 December: a flag the administrator answered stayed in the queue as Answered until it was closed in a
+    second step. Now an administrator's answer closes it, the answer standing as the action taken; a veterinarian's
+    answer still waits for an administrator."""
+    transfer = _flagged_transfer(db_session, admin_org_id)
+    sync_from_cases(db_session, admin_org_id)
+    add_user(db_session, admin_org_id, "flag_answer_vet", "veterinarian")
+    vet = headers(login(client, "flag_answer_vet"))
+    flags = client.get("/review-flags/", headers=auth_headers, params={"transfer_id": transfer.transfer_id}).json()["items"]
+    first, second = flags
+    by_admin = client.post(f"/review-flags/{first['flag_id']}/answer", headers=auth_headers,
+                           json={"answer": "Checked with the vet team: kept as recorded"})
+    body = by_admin.json()
+    assert by_admin.status_code == 200 and body["status"] == "Closed", by_admin.text
+    assert body["action_taken"] == body["answer"] == "Checked with the vet team: kept as recorded"
+    assert body["closed_by"] and body["closed_at"] and body["answered_at"] and not body["not_an_issue"]
+    assert client.post(f"/review-flags/{first['flag_id']}/close", headers=auth_headers,
+                       json={"action_taken": "again"}).status_code == 409
+
+    by_vet = client.post(f"/review-flags/{second['flag_id']}/answer", headers=vet, json={"answer": "The register is right"})
+    assert by_vet.json()["status"] == "Answered" and by_vet.json()["closed_at"] is None
+    queue = client.get("/review-flags/", headers=auth_headers, params={"transfer_id": transfer.transfer_id}).json()
+    assert (queue["open_count"], queue["answered_count"], queue["closed_count"]) == (0, 1, 1)
+    assert _open_questions(client, auth_headers, transfer.transfer_id) == 1  # the vet's answer waits for an administrator
+
+
 def test_fr2_48_the_database_refuses_a_flag_answered_or_closed_without_words(db_session, admin_org_id):
     transfer = _flagged_transfer(db_session, admin_org_id)
     for broken in ({"status": "Answered"}, {"status": "Closed"}, {"record_type": "transfer", "transfer_id": None}):

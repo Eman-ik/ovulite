@@ -33,6 +33,7 @@ import { getPermissions } from "@/lib/roleRoutes";
 import type { ModelPerformanceResponse, Protocol, Technician } from "@/lib/types";
 import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
 import Working from "@/components/common/Working";
+import { fmtDate } from "@/lib/format";
 
 /** One input's contribution, for an input this case has, with this case's value (SRS FR5.9). */
 interface ShapContribution {
@@ -419,6 +420,7 @@ export default function PredictionPage() {
     meanProbability: number | null;
     pregnancyRate: number | null;
     pregnancyRateDetail: string | null;
+    pregnancyRateWindow: string | null;
     pendingOutcome: number | null;
   }>({
     loading: true,
@@ -427,6 +429,7 @@ export default function PredictionPage() {
     meanProbability: null,
     pregnancyRate: null,
     pregnancyRateDetail: null,
+    pregnancyRateWindow: null,
     pendingOutcome: null,
   });
 
@@ -460,14 +463,20 @@ export default function PredictionPage() {
       }
       let pregnancyRate: number | null = null;
       let pregnancyRateDetail: string | null = null;
+      let pregnancyRateWindow: string | null = null;
       if (kpiResult.status === "fulfilled") {
-        const kpis = (kpiResult.value.data as { kpis?: { key: string; value: number | null; detail?: string | null }[] }).kpis ?? [];
+        const body = kpiResult.value.data as { kpis?: { key: string; value: number | null; detail?: string | null }[];
+          date_from?: string; date_to?: string };
+        const kpis = body.kpis ?? [];
+        // With no dates asked, the server counts every record from the first to the latest transfer (DEC-170); the card
+        // names that span, so it is never read as a recent rate.
+        pregnancyRateWindow = body.date_from && body.date_to ? `${fmtDate(body.date_from)} to ${fmtDate(body.date_to)}` : null;
         const rate = kpis.find((k) => k.key === "pregnancy_rate");
         pregnancyRate = rate?.value ?? null;
         // The sample behind it, with "low evidence" under 20 results (SRS FR7.7): 100% from one result read as a finding.
         pregnancyRateDetail = rate?.detail ?? null;
       }
-      setStats({ loading: false, total, sampled, meanProbability, pregnancyRate, pregnancyRateDetail, pendingOutcome });
+      setStats({ loading: false, total, sampled, meanProbability, pregnancyRate, pregnancyRateDetail, pregnancyRateWindow, pendingOutcome });
     });
     return () => {
       cancelled = true;
@@ -721,7 +730,7 @@ export default function PredictionPage() {
               icon={CheckCircle2}
               label="Observed PC1 pregnancy rate"
               value={stats.pregnancyRate === null ? "—" : `${stats.pregnancyRate}%`}
-              caption={stats.pregnancyRateDetail ? `Actual PC1 outcomes: ${stats.pregnancyRateDetail}` : "Actual PC1 outcomes, not predictions"}
+              caption={`Actual PC1 outcomes, not predictions, of every record${stats.pregnancyRateWindow ? ` (${stats.pregnancyRateWindow})` : ""}${stats.pregnancyRateDetail ? `: ${stats.pregnancyRateDetail}` : ""}`}
               delay={0.19}
             />
             <KpiCard

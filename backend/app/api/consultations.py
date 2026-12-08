@@ -2,6 +2,9 @@
 
 An approved viewer, a prospective client, sends a request with a short message and sees its status; administrators see
 the requests and mark them handled. Handling a request changes no other record. Audited (FR10.3).
+
+Since DEC-170 (the owner, 8 December) an administrator may delete a request or a visitor's question for good, after the
+screen asks. The audit trail keeps who deleted which message and when, never its text or the sender's details.
 """
 from datetime import datetime, timezone
 from typing import Literal, Optional
@@ -107,6 +110,18 @@ def handle_consultation(request_id: int, payload: ConsultationUpdate, db: Sessio
     return _response(row, db.get(User, row.requester_user_id))
 
 
+@router.delete("/{request_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_consultation(request_id: int, db: Session = Depends(get_db),
+                        current_user: User = Depends(require_role(*ADMIN_ROLES))) -> None:
+    """Delete a request for good (DEC-170); it leaves the requester's own list too. Nothing else changes."""
+    row = db.query(ConsultationRequest).filter(ConsultationRequest.request_id == request_id,
+                                               ConsultationRequest.organization_id == current_user.organization_id).first()
+    if row is None:
+        raise HTTPException(404, "Consultation request not found")
+    db.delete(row)
+    db.commit()
+
+
 # ── Visitors' questions from the public page (migration 055, DEC-150) ──
 
 class InquiryResponse(BaseModel):
@@ -151,3 +166,14 @@ def handle_inquiry(inquiry_id: int, payload: ConsultationUpdate, db: Session = D
     db.refresh(row)
     return _inquiry(db, row)
 
+
+@router.delete("/inquiries/{inquiry_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_inquiry(inquiry_id: int, db: Session = Depends(get_db),
+                   current_user: User = Depends(require_role(*ADMIN_ROLES))) -> None:
+    """Delete a visitor's question for good (DEC-170). Nothing else changes."""
+    row = db.query(PublicInquiry).filter(PublicInquiry.inquiry_id == inquiry_id,
+                                         PublicInquiry.organization_id == current_user.organization_id).first()
+    if row is None:
+        raise HTTPException(404, "Message not found")
+    db.delete(row)
+    db.commit()

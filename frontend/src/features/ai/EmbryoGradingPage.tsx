@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useRef, useState } from "react";
 import api from "@/lib/api";
 import { apiErrorDetail, apiErrorStatus, useApiQuery } from "@/lib/useApiQuery";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Microscope, Sparkles, Upload } from "lucide-react";
 import Working from "@/components/common/Working";
+import { InfoTip } from "@/components/common/InfoTip";
 import { useControlledList } from "@/lib/resources";
 import { GraderAgreement } from "./GraderAgreement";
 
@@ -80,9 +81,33 @@ interface GradeAnswer {
   warnings?: string[];
   review_flag_id?: number | null;
   image_metadata?: Record<string, string | number>;
+  explanation?: AnswerPart[];
 }
 
 interface Heatmap { heatmap_image_base64: string; note: string; strongest: number }
+
+/** Why this answer (owner, 9 December): one part of the embryo, and how far it moves the probability of poor. */
+interface AnswerPart {
+  key: string;
+  label: string;
+  points: number;
+  toward: "poor" | "usable" | "neither";
+  measurements: { name: string; value: number; average: number }[];
+}
+
+/** An embryo the page can name, with what its record says (owner, 9 December: chosen, never typed). */
+interface EmbryoChoice {
+  embryo_id: number;
+  status: string | null;
+  fresh_or_frozen: string | null;
+  stage: number | null;
+  grade: number | null;
+  embryo_day: number | null;
+  day_basis: string | null;
+  donor_tag: string | null;
+  donor_breed: string | null;
+  opu_date: string | null;
+}
 
 interface AIAssessment {
   assessment_id: number;
@@ -109,6 +134,20 @@ interface GradeComparison {
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const ANSWER_WORD: Record<string, string> = { usable: "Usable (grade 1 or 2)", poor: "Poor (grade 3)" };
 const ACCEPTED = "image/jpeg,image/png";
+const STAGES = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+const choiceLabel = (c: EmbryoChoice) => [`Embryo ${c.embryo_id}`, c.donor_tag ? `donor ${c.donor_tag}` : null,
+  c.stage != null ? `stage ${c.stage}` : null, c.grade != null ? `grade ${c.grade}` : null, c.status].filter(Boolean).join(" · ");
+const shown = (v: number) => String(Number(v.toPrecision(4)));
+
+function Recorded({ label, value }: { label: string; value: string | number | null }) {
+  return (
+    <div className="text-xs text-[#3F4758]">{label}
+      <p aria-label={label} aria-readonly="true" className="mt-1 flex h-9 items-center rounded-lg border border-[var(--border)] bg-[rgba(148,169,190,0.16)] px-2 text-sm text-[var(--foreground)]">
+        {value ?? "Not on the record"}
+      </p>
+    </div>
+  );
+}
 
 function About({ info }: { info: ModelInfo | undefined }) {
   if (!info) return null;
@@ -153,7 +192,12 @@ export default function GradingPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState<string | null>(null);
-  const [embryoId, setEmbryoId] = useState("");
+  // Owner, 9 December: the embryo is chosen from a list; its day, stage, grade and donor breed come from its record.
+  const [chosen, setChosen] = useState<EmbryoChoice | null>(null);
+  const [find, setFind] = useState("");
+  const findNow = useDeferredValue(find.trim());
+  const choices = useApiQuery<EmbryoChoice[]>(`grade/embryos?${findNow}`, (signal) =>
+    api.get<EmbryoChoice[]>("/grade/embryos", { signal, params: findNow ? { search: findNow } : {} }).then((r) => r.data));
   const [comparison, setComparison] = useState<GradeComparison | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   // SRS FR6.16: an embryo recorded as discarded or not a blastocyst gets no answer, only the server's sentence.
@@ -216,8 +260,12 @@ export default function GradingPage() {
     const form = new FormData();
     form.append("image", imageFile);
     // Named first, so an embryo outside what the grader can assess is refused before the image is measured.
-    if (embryoId.trim()) form.append("embryo_id", embryoId.trim());
-    for (const [key, value] of Object.entries(meta)) if (value.trim()) form.append(key, value.trim());
+    // A chosen embryo's day, stage, grade and breed are not sent: the server takes them from its record.
+    if (chosen) form.append("embryo_id", String(chosen.embryo_id));
+    for (const [key, value] of Object.entries(meta)) {
+      if (chosen && key !== "culture_medium") continue;
+      if (value.trim()) form.append(key, value.trim());
+    }
     try {
       // SRS FR6.9: the server keeps every answer, with the model's version, the image, who asked and when; with an
       // embryo named, beside the embryologist's grade, which is never written. One request: the image is graded once.
@@ -352,16 +400,42 @@ export default function GradingPage() {
             <CardHeader>
               <CardTitle className="text-lg">Keep it on the record</CardTitle>
               <CardDescription>
-                Give an embryo's ID to keep the answer beside that embryo's own grade. Every answer is kept with its image;
-                without an ID it belongs to no embryo. It never changes the embryologist's grade.
+                Choose the embryo the image shows: its day, stage, grade and donor breed come from its record. Without an
+                embryo the image gets a number of its own. It never changes the embryologist's grade.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              <Label htmlFor="embryo-id">Embryo ID</Label>
-              <Input id="embryo-id" inputMode="numeric" placeholder="Optional" value={embryoId} onChange={(e) => setEmbryoId(e.target.value)} />
+              <Label htmlFor="embryo-find">Embryo</Label>
+              <Input id="embryo-find" placeholder="Find by embryo ID or donor tag" value={find} onChange={(e) => setFind(e.target.value)} />
+              <select id="embryo-id" aria-label="Embryo" data-grader="embryo-choice" value={chosen ? String(chosen.embryo_id) : ""}
+                onChange={(e) => { const c = (choices.data ?? []).find((x) => String(x.embryo_id) === e.target.value) ?? null; setChosen(c); setResult(null); setComparison(null); setSavedNotice(null); }}
+                className="block h-9 w-full rounded-lg border border-[var(--border)] bg-white px-2 text-sm">
+                <option value="">No embryo: give the image a number</option>
+                {chosen && !(choices.data ?? []).some((c) => c.embryo_id === chosen.embryo_id) && <option value={String(chosen.embryo_id)}>{choiceLabel(chosen)}</option>}
+                {(choices.data ?? []).map((c) => <option key={c.embryo_id} value={String(c.embryo_id)}>{choiceLabel(c)}</option>)}
+              </select>
+              {choices.error && <p role="alert" className="text-xs text-[#9d3730]">The embryos could not be loaded: {choices.error}</p>}
+              {!choices.loading && !choices.error && (choices.data ?? []).length === 0 && (
+                <p className="text-xs text-[#3F4758]">No embryo the grader can assess{findNow ? ` matches "${findNow}"` : " is recorded"}.</p>
+              )}
+              {chosen ? (
+                <div className="grid grid-cols-2 gap-2 pt-2" data-grader="from-record">
+                  <Recorded label="Embryo day" value={chosen.embryo_day} />
+                  <Recorded label="Stage (IETS)" value={chosen.stage} />
+                  <Recorded label="Embryologist's grade" value={chosen.grade} />
+                  <Recorded label="Donor breed" value={chosen.donor_breed} />
+                  <p className="col-span-2 text-xs text-[#3F4758]">
+                    From embryo {chosen.embryo_id}'s record{chosen.embryo_day != null && chosen.day_basis ? ` (the day from ${chosen.day_basis})` : ""}; change them on the embryo's own page.
+                  </p>
+                </div>
+              ) : (
+                <p className="rounded-lg bg-[rgba(148,169,190,0.16)] px-3 py-2 text-sm text-[var(--foreground)]" data-grader="image-number">
+                  Image number: {result?.image_id != null ? <strong>#{result.image_id}</strong> : "given automatically when the image is graded"}
+                </p>
+              )}
               {/* SRS FR6.6: optional details kept with the image. Nothing is chosen in advance. */}
               <div className="grid grid-cols-2 gap-2 pt-2" data-grader="metadata">
-                {([["embryo_day", "Embryo day", ["6", "7", "8"]], ["stage", "Stage (IETS)", ["5", "6", "7", "8", "9", "4", "3", "2", "1"]], ["manual_grade", "Your grade", ["1", "2", "3"]]] as [string, string, string[]][]).map(([key, label, options]) => (
+                {!chosen && ([["embryo_day", "Embryo day", ["6", "7", "8"]], ["stage", "Stage (IETS)", STAGES], ["manual_grade", "Your grade", ["1", "2", "3"]]] as [string, string, string[]][]).map(([key, label, options]) => (
                   <label key={key} className="text-xs text-[#3F4758]">{label}
                     <select aria-label={label} value={meta[key] ?? ""} onChange={(e) => setMeta({ ...meta, [key]: e.target.value })} className="mt-1 block h-9 w-full rounded-lg border border-[var(--border)] bg-white px-2 text-sm">
                       <option value="">Not given</option>{options.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -371,8 +445,8 @@ export default function GradingPage() {
                   <select aria-label="Culture medium" value={meta.culture_medium ?? ""} onChange={(e) => setMeta({ ...meta, culture_medium: e.target.value })} className="mt-1 block h-9 w-full rounded-lg border border-[var(--border)] bg-white px-2 text-sm">
                     <option value="">Not given</option>{(media.data ?? []).map((m) => <option key={m.item_id} value={m.name}>{m.name}</option>)}
                   </select></label>
-                <label className="col-span-2 text-xs text-[#3F4758]">Donor breed
-                  <Input aria-label="Donor breed" maxLength={80} placeholder="Optional" value={meta.donor_breed ?? ""} onChange={(e) => setMeta({ ...meta, donor_breed: e.target.value })} /></label>
+                {!chosen && <label className="col-span-2 text-xs text-[#3F4758]">Donor breed
+                  <Input aria-label="Donor breed" maxLength={80} placeholder="Optional" value={meta.donor_breed ?? ""} onChange={(e) => setMeta({ ...meta, donor_breed: e.target.value })} /></label>}
               </div>
             </CardContent>
           </Card>
@@ -442,6 +516,41 @@ export default function GradingPage() {
                     </div>
                   ))}
                 </div>
+
+                {(result.explanation ?? []).length > 0 && (
+                  <div className="space-y-2 border-t border-[var(--border)] pt-3" data-grader="why">
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-sm font-semibold text-[var(--foreground)]">Why this answer</p>
+                      <InfoTip label="How this is worked out">
+                        Each part's measurements were set to the average of the images the grader was trained on, and the grader
+                        was asked again. The change in the probability of poor is how far that part pushes the answer, in points.
+                        It shows what the answer rests on, not what is wrong with the embryo.
+                      </InfoTip>
+                    </div>
+                    <ul className="space-y-1.5">
+                      {(result.explanation ?? []).map((part) => (
+                        <li key={part.key} data-part={part.key} data-toward={part.toward}>
+                          <details className="rounded-lg border border-[var(--border)] px-3 py-2">
+                            <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+                              <span className="font-medium text-[var(--foreground)]">{part.label}</span>
+                              <span className="text-[#3F4758]">
+                                {part.toward === "neither" ? "No clear push" : `Toward ${part.toward}: ${Math.abs(part.points).toFixed(1)} points`}
+                              </span>
+                            </summary>
+                            <table className="mt-2 w-full text-xs text-[#3F4758]">
+                              <thead><tr><th className="text-left font-medium">Measurement</th><th className="text-right font-medium">This image</th><th className="text-right font-medium">Training average</th></tr></thead>
+                              <tbody>
+                                {part.measurements.map((m) => (
+                                  <tr key={m.name}><td>{m.name}</td><td className="text-right font-mono">{shown(m.value)}</td><td className="text-right font-mono">{shown(m.average)}</td></tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </details>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 {savedNotice && <p data-grader="kept" className="break-all rounded-lg bg-[rgba(148,169,190,0.16)] px-3 py-2 text-xs text-[#3F4758]">{savedNotice}</p>}
 

@@ -206,7 +206,7 @@ function AppRoutes() {
                     <Route path="/ai/pregnancy-prediction" element={gate(<PregnancyPredictionPage />, "canViewPredictions", "pregnancy prediction")} />
                     <Route path="/ai/model-performance" element={gate(<ModelPerformancePage />, "canViewResearch", "model performance")} />
                     <Route path="/ai/embryo-grading" element={gate(<EmbryoGradingPage />, "canGradeEmbryos", "embryo grading")} />
-                    <Route path="/assistant" element={<ResearchAssistantPage />} />
+                    <Route path="/assistant" element={gate(<ResearchAssistantPage />, "canViewAnalytics", "the literature")} />
 
                     {/* Insights */}
                     <Route path="/analytics" element={gate(<AnalyticsPage />, "canViewAnalytics", "analytics")} />

@@ -36,7 +36,7 @@ interface FlagList {
   closed_count: number;
 }
 
-type Filter = "Open" | "Answered" | "Closed" | "";
+type Filter = "Open" | "Answered" | "Closed";
 
 function errorText(err: unknown): string {
   const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
@@ -69,7 +69,7 @@ export default function ReviewFlagsPage() {
   const [kindTexts, setKindTexts] = useState<Record<string, string>>({});
   useEffect(() => {
     let stale = false;
-    api.get<FlagList>("/review-flags/", { params: { status: filter || undefined, limit: 500 } })
+    api.get<FlagList>("/review-flags/", { params: { status: filter, limit: 500 } })
       .then(({ data: list }) => {
         if (stale) return;
         setData(list);
@@ -92,8 +92,8 @@ export default function ReviewFlagsPage() {
   const tabs: [Filter, string][] = [
     ["Open", `Open (${data?.open_count ?? "…"})`],
     ["Answered", `Answered (${data?.answered_count ?? "…"})`],
+    // Closed questions are kept here only, as history (owner, 8 December; DEC-170): no other list shows them.
     ["Closed", `Closed (${data?.closed_count ?? "…"})`],
-    ["", "All"],
   ];
 
   return (
@@ -101,8 +101,9 @@ export default function ReviewFlagsPage() {
       <div>
         <h1 className="text-2xl font-semibold dash-heading">Review Flags</h1>
         <p className="mt-1 text-sm dash-muted">
-          Questions the data raised and the import kept rather than guessed. Record the vet team's answer, then close
-          each with the action taken. Nothing is changed automatically.
+          Questions the data raised and the import kept rather than guessed. An administrator's answer closes a question at
+          once; a veterinarian's answer waits here until an administrator closes it. Closed questions are kept under
+          Closed. Nothing is changed automatically.
         </p>
       </div>
       <div className="flex gap-1 rounded-xl bg-black/[0.04] p-1" role="tablist">
@@ -159,7 +160,10 @@ function FlagCard({ flag, canClose, onChanged }: { flag: Flag; canClose: boolean
     }
   };
 
-  const label = { answer: "The vet team's answer", close: "The action taken", not_an_issue: "Why it is not an issue" };
+  const label = { answer: canClose ? "The answer (it closes the question)" : "The vet team's answer", close: "The action taken",
+    not_an_issue: "Why it is not an issue" };
+  // An administrator's answer closed the flag in one step (DEC-170): the answer and the action taken are the same words.
+  const closedByAnswer = flag.status === "Closed" && !flag.not_an_issue && flag.answer === flag.action_taken;
   return (
     <div className="dash-card space-y-1 p-3 text-sm" data-flag-id={flag.flag_id} data-flag-status={flag.status}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -172,10 +176,13 @@ function FlagCard({ flag, canClose, onChanged }: { flag: Flag; canClose: boolean
         <span className="text-xs font-semibold">{flag.status}</span>
       </div>
       {flag.detail && <p className="dash-muted-strong">{flag.detail}</p>}
-      {flag.answer && (
+      {flag.answer && !closedByAnswer && (
         <p className="text-xs dash-muted">Vet team's answer, recorded by {flag.answered_by ?? "—"}, {fmtDateTime(flag.answered_at)}: {flag.answer}</p>
       )}
-      {flag.status === "Closed" && (
+      {closedByAnswer && (
+        <p className="text-xs dash-muted">Answered and closed by {flag.closed_by ?? "—"}, {fmtDateTime(flag.closed_at)}: {flag.answer}</p>
+      )}
+      {flag.status === "Closed" && !closedByAnswer && (
         <p className="text-xs dash-muted">
           Closed{flag.not_an_issue ? " as not an issue" : ""} by {flag.closed_by ?? "—"}, {fmtDateTime(flag.closed_at)}: {flag.action_taken}
         </p>
@@ -184,7 +191,7 @@ function FlagCard({ flag, canClose, onChanged }: { flag: Flag; canClose: boolean
         <div className="flex flex-wrap gap-2 pt-1">
           {flag.status === "Open" && (
             <button type="button" className="rounded-lg px-2.5 py-1 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]"
-              onClick={() => setMode("answer")}>Record the answer</button>
+              onClick={() => setMode("answer")}>{canClose ? "Answer and close" : "Record the answer"}</button>
           )}
           {canClose && flag.status === "Answered" && (
             <button type="button" className="rounded-lg px-2.5 py-1 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]"

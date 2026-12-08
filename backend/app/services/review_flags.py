@@ -129,12 +129,20 @@ def _words(text: Optional[str], what: str) -> str:
 
 
 def answer(db: Session, user: User, flag_id: int, text: str) -> ReviewFlag:
-    """Open → Answered: the vet team's answer, as given."""
+    """Open → Answered: the vet team's answer, as given. An administrator's answer closes the flag in the same step, the
+    answer standing as the action taken (the owner, 8 December; DEC-170): only a veterinarian's answer waits for an
+    administrator to close it."""
+    from app.auth.dependencies import ADMIN_ROLES
+
     flag = owned(db, user, flag_id)
     if flag.status != OPEN:
         raise HTTPException(409, f"This flag is {flag.status}; only an Open flag takes the vet team's answer.")
     flag.answer = _words(text, "the vet team's answer")
-    flag.answered_by_user_id, flag.answered_at, flag.status = user.user_id, datetime.now(timezone.utc), ANSWERED
+    now = datetime.now(timezone.utc)
+    flag.answered_by_user_id, flag.answered_at, flag.status = user.user_id, now, ANSWERED
+    if user.role in ADMIN_ROLES:
+        flag.action_taken, flag.not_an_issue = flag.answer, False
+        flag.closed_by_user_id, flag.closed_at, flag.status = user.user_id, now, CLOSED
     db.flush()
     return flag
 

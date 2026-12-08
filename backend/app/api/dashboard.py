@@ -159,7 +159,10 @@ TRANSFERABLE_GRADES = (1, 2, 3)
 # result is not known yet; counting it would score every pending case as not pregnant.
 RESULTS = ("Pregnant", "Open")
 
-DEFAULT_RANGE_DAYS = 90
+# With no dates chosen, the dashboards count the whole programme: from its first record to its latest real transfer
+# (owner, 8 December 2026; DEC-170). It used to be the last 90 days, which the pregnancy estimate page then showed as
+# the programme's observed rate (on the demo 60.5% from 301 results, where the whole programme was 44.8% from 2,346).
+NOTHING_EARLIER = "all records; nothing earlier to compare with"
 
 
 # --------------------------------------------------------------------------
@@ -220,14 +223,37 @@ def _latest_activity_date(db: Session, org_id: int) -> date:
     return latest[0] if latest else date.today()
 
 
+def _first_activity_date(db: Session, org_id: int, until: date) -> Optional[date]:
+    """Start of the default date range: the earliest transfer, OPU session or IVF batch on record (from 1 January
+    2000, not after the range's end), so that with no dates chosen the dashboards count the whole programme (DEC-170).
+    None when the organization has none of them yet."""
+    firsts = [
+        db.query(func.min(column)).filter(model.organization_id == org_id, column >= EARLIEST_RECORD_DATE,
+                                          column <= until).scalar()
+        for model, column in ((ETTransfer, ETTransfer.et_date), (OPUSession, OPUSession.opu_date),
+                              (IVFBatch, IVFBatch.ivf_date))
+    ]
+    firsts = [d for d in firsts if d is not None]
+    return min(firsts) if firsts else None
+
+
+def _dashboard_window(db: Session, org_id: int, filters: DashboardFilterValues) -> tuple[date, date]:
+    """The chosen dates, or with none chosen the whole programme up to its latest real transfer (DEC-170)."""
+    if filters.date_from is not None or filters.date_to is not None:
+        return resolve_date_range(filters.date_from, filters.date_to)
+    end = _latest_activity_date(db, org_id)
+    return resolve_date_range(None, None, anchor=end, first=_first_activity_date(db, org_id, end))
+
+
 def resolve_date_range(
-    date_from: Optional[date], date_to: Optional[date], anchor: Optional[date] = None
+    date_from: Optional[date], date_to: Optional[date], anchor: Optional[date] = None, first: Optional[date] = None
 ) -> tuple[date, date]:
     if (date_from is None) != (date_to is None):
         raise HTTPException(400, "date_from and date_to must be provided together")
     if date_from is None:
         end = anchor or date.today()
-        return end - timedelta(days=DEFAULT_RANGE_DAYS - 1), end
+        start = first if first is not None and first <= end else end
+        return start, end
     if date_from > date_to:
         raise HTTPException(400, "date_from must be before date_to")
     # No record is older than 1 January 2000 (FR4.28), so an earlier start counts the same records. It is moved there so
@@ -632,10 +658,13 @@ def get_kpis(
     current_user: User = Depends(get_current_user),
 ):
     org_id = current_user.organization_id
-    start, end = resolve_date_range(filters.date_from, filters.date_to, anchor=_latest_activity_date(db, org_id))
+    start, end = _dashboard_window(db, org_id, filters)
     prev_start, prev_end = previous_period(start, end)
     granularity = bucket_granularity(start, end)
-    comparison_label = f"vs {prev_start.isoformat()} – {prev_end.isoformat()}"
+    # No dates chosen: the whole programme (DEC-170). Nothing was recorded before it, so no change is computed and the
+    # cards say so, rather than "vs" a period with no records.
+    whole = filters.date_from is None
+    comparison_label = NOTHING_EARLIER if whole else f"vs {prev_start.isoformat()} – {prev_end.isoformat()}"
 
     opu_rows = _fetch_opu(db, org_id, filters, start, end)
     opu_prev = _fetch_opu(db, org_id, filters, prev_start, prev_end)
@@ -717,7 +746,7 @@ def get_kpis(
     comparable = n_now >= LOW_EVIDENCE_RESULTS and n_prev >= LOW_EVIDENCE_RESULTS
     pregnancy = _build_kpi(
         "pregnancy_rate", outcome_counts.PC1_RATE, rate_now, rate_prev if comparable else None, "percent",
-        comparison_label if comparable else "too few results to compare with the previous period",
+        comparison_label if comparable or whole else "too few results to compare with the previous period",
         _pregnancy_rate_sparkline(transfer_rows, start, end, granularity),
     )
     pregnancy.n, pregnancy.awaiting = n_now, now["awaiting"]
@@ -729,6 +758,9 @@ def get_kpis(
         pregnancy.delta_clear = _clear_difference(k_now, n_now, k_prev, n_prev)
     kpis.append(pregnancy)
 
+    if whole:
+        for kpi in kpis:
+            kpi.delta_pct, kpi.delta_direction = None, None
     # The model's own test is on Model performance only (owner, 25 November): on a dashboard "-2.5%" read as a result.
     kpis = [k for k in kpis if _visible(current_user, "kpis", k.key)]
     # The programme's counts under the same filters and window, from the same records (owner, 5 December: every panel
@@ -785,7 +817,7 @@ def get_funnel(
     current_user: User = Depends(get_current_user),
 ):
     org_id = current_user.organization_id
-    start, end = resolve_date_range(filters.date_from, filters.date_to, anchor=_latest_activity_date(db, org_id))
+    start, end = _dashboard_window(db, org_id, filters)
 
     opu_rows = _fetch_opu(db, org_id, filters, start, end)
     ivf_rows = _fetch_ivf(db, org_id, filters, start, end)
@@ -895,7 +927,7 @@ def get_trends(
 ):
     _require_item(current_user, "trends", metric)
     org_id = current_user.organization_id
-    start, end = resolve_date_range(filters.date_from, filters.date_to, anchor=_latest_activity_date(db, org_id))
+    start, end = _dashboard_window(db, org_id, filters)
     # Drill-down/up: the caller may pick the bucket size; otherwise it follows the range.
     if granularity is None:
         granularity = bucket_granularity(start, end)
@@ -974,7 +1006,7 @@ def get_charts(
 ):
     """Programme charts, computed from transfer records under the dashboard filters.
 
-    With no date range, the whole programme is used, not the homepage's 90-day window.
+    With no date range, the whole programme is used, as on the homepage (DEC-170).
     Rates use transfers with a recorded pc1 outcome as the denominator.
     """
     org_id = current_user.organization_id
@@ -1405,7 +1437,7 @@ def get_performance(
 ):
     _require_item(current_user, "performance", dimension)
     org_id = current_user.organization_id
-    start, end = resolve_date_range(filters.date_from, filters.date_to, anchor=_latest_activity_date(db, org_id))
+    start, end = _dashboard_window(db, org_id, filters)
     transfers = _fetch_transfers(db, org_id, filters, start, end)
 
     groups: dict[int, list[ETTransfer]] = defaultdict(list)
@@ -1439,6 +1471,7 @@ def get_performance(
         rows.append(PerformanceRow(
             id=key, label=labels[key], n_transfers=len(items),
             pregnancy_rate=rate, insufficient_data=insufficient,
+            n_with_result=len(checked), pregnant=sum(1 for c in checked if c == "Pregnant"),
         ))
     # Select the most relevant rows by transfer volume, but DISPLAY them
     # grouped by label type (numeric-tagged donors/sires first in numeric
@@ -1448,7 +1481,16 @@ def get_performance(
     rows.sort(key=lambda r: r.n_transfers, reverse=True)
     top_rows = rows[:limit]
     top_rows.sort(key=_natural_label_key)
-    return PerformanceResponse(dimension=dimension, rows=top_rows)
+    # The yardstick (owner, 9 December; DEC-170): every transfer in the window under the filters, the same PC1 rate as the
+    # KPI, not the bars shown. The screen used the average of the bars it drew, weighted by every transfer, and never said it.
+    every = [_clean_pregnancy_result(t.pc1_result) for t in transfers]
+    with_result = [c for c in every if c in RESULTS]
+    pregnant = sum(1 for c in with_result if c == "Pregnant")
+    return PerformanceResponse(
+        dimension=dimension, rows=top_rows,
+        programme_rate=round(pregnant / len(with_result) * 100, 1) if with_result else None,
+        programme_with_result=len(with_result), programme_pregnant=pregnant,
+    )
 
 
 def _natural_label_key(row: PerformanceRow) -> tuple:

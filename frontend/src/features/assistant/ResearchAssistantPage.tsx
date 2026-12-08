@@ -22,13 +22,14 @@ const MODE_LABEL: Record<string, string> = {
   generative_rag: "Evidence-grounded synthesis",
   extractive_retrieval: "Retrieved evidence",
   declined_case_question: "Not answered: a question about one animal or case (FR9.13)",
+  declined_off_topic: "Not related: outside cattle reproduction, IVF and embryo transfer (FR9.18)",
   no_collection: "No collection loaded",
 };
 const empty = { title: "", authors: "", year: new Date().getFullYear(), source_url: "", source_kind: "peer_reviewed", rights: "", content: "" };
 
 export default function LiteraturePage() {
   const { user } = useAuth();
-  const canCurate = ["admin", "organization_admin", "embryologist"].includes(user?.role ?? "");
+  const canCurate = ["admin", "organization_admin"].includes(user?.role ?? "");
   const [documents, setDocuments] = useState<Document[]>([]);
   const [marking, setMarking] = useState<{ id: number; on: string; note: string } | null>(null);
   const [question, setQuestion] = useState("");
@@ -56,7 +57,7 @@ export default function LiteraturePage() {
   useEffect(() => { refresh().catch(showError).finally(() => setLoading(false)); }, []);
   async function ask(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setAnswer(null);
-    setWorking("Searching the papers for passages, then wording the answer from them (with the local model, about a minute)…");
+    setWorking("Searching the papers for passages…");
     try { setAnswer((await api.post("/literature/query", { question })).data); }
     catch (e) { showError(e); } finally { setBusy(false); setWorking(""); }
   }
@@ -74,14 +75,14 @@ export default function LiteraturePage() {
   return <div className="mx-auto max-w-5xl space-y-6 pb-10">
     <div><h1 className="text-3xl font-bold">Literature Intelligence</h1><p className="mt-2">Explore attributable evidence from your organization’s curated papers and approved SOPs.</p></div>
     {error && <p role="alert" className="rounded-lg border border-red-400 p-3">{error}</p>}
-    <Card><CardHeader><CardTitle>Ask the evidence</CardTitle></CardHeader><CardContent>
-      <p className="mb-3 text-sm text-[#3F4758]" data-notice="literature-limits">Answers come only from the papers and SOPs listed on this page, each claim citing its passages; a claim they do not support is not shown. Questions about one animal or case are not answered (use the pregnancy estimate), and nothing here is treatment advice: a dose in a paper is not a prescription. An answer can take up to two minutes.</p>
+    <Card><CardHeader><CardTitle>Search the papers</CardTitle></CardHeader><CardContent>
+      <p className="mb-3 text-sm text-[#3F4758]" data-notice="literature-limits">Results come only from the papers and SOPs listed on this page, each passage with its paper. Questions about one animal or case are not answered (use the pregnancy estimate), and nothing here is treatment advice: a dose in a paper is not a prescription.</p>
       <form onSubmit={ask} className="space-y-3"><label className="block">Your question *<textarea required minLength={3} maxLength={2000} className={inputClass} value={question} onChange={e => setQuestion(e.target.value)} placeholder="What evidence discusses progesterone and pregnancy after bovine embryo transfer?" /></label>
       <Button disabled={busy || loading} type="submit">{busy ? "Working…" : "Find evidence"}</Button></form>
       {working && <Working className="mt-3" label={working} />}
-      <p className="mt-3 text-sm dash-muted">Cited evidence and local AI synthesis when enabled • Human review required</p>
+      <p className="mt-3 text-sm dash-muted">Passages from the papers, each with its source • Human review required</p>
     </CardContent></Card>
-    {answer && <section aria-live="polite" aria-label="Answer" data-mode={answer.mode} className="space-y-4"><p className="text-sm font-medium">{MODE_LABEL[answer.mode] ?? answer.mode}{answer.mode === "generative_rag" && answer.model ? ` · ${answer.model}` : ""}</p>{answer.notice && <p role="note" data-note="treatment" className="rounded-lg border border-[#7a5a12]/40 bg-[#7a5a12]/5 p-3 text-sm font-medium text-[#7a5a12]">{answer.notice}</p>}<p className="whitespace-pre-line">{answer.answer}</p>{answer.link && <Link to={answer.link} className="inline-block text-sm font-semibold underline underline-offset-4">Open the pregnancy estimate</Link>}{answer.fallback_reason && <p role="status" className="text-sm">{answer.fallback_reason}</p>}{answer.mode !== "declined_case_question" && answer.mode !== "no_collection" && <p className="text-sm dash-muted">Searched {answer.corpus_size} documents. {answer.limitations}</p>}
+    {answer && <section aria-live="polite" aria-label="Answer" data-mode={answer.mode} className="space-y-4"><p className="text-sm font-medium">{MODE_LABEL[answer.mode] ?? answer.mode}{answer.mode === "generative_rag" && answer.model ? ` · ${answer.model}` : ""}</p>{answer.notice && <p role="note" data-note="treatment" className="rounded-lg border border-[#7a5a12]/40 bg-[#7a5a12]/5 p-3 text-sm font-medium text-[#7a5a12]">{answer.notice}</p>}<p className="whitespace-pre-line">{answer.answer}</p>{answer.link && <Link to={answer.link} className="inline-block text-sm font-semibold underline underline-offset-4">Open the pregnancy estimate</Link>}{answer.fallback_reason && <p role="status" className="text-sm">{answer.fallback_reason}</p>}{!["declined_case_question", "declined_off_topic", "no_collection"].includes(answer.mode) && <p className="text-sm dash-muted">Searched {answer.corpus_size} documents. {answer.limitations}</p>}
       {(answer.sides?.length ?? 0) > 1 && <div data-literature-sides role="note" className="space-y-2 rounded-lg border border-[#7a5a12]/40 bg-[#fbf3e0] p-3 text-sm text-[#5c440d]">
         <p className="font-semibold">{answer.sides_note}</p>
         {answer.sides!.map((side) => <div key={side.reports}><p className="font-medium">Reporting {side.reports}:</p><ul className="list-disc pl-5">{side.quotes.map((q) => <li key={`${q.citation}-${q.sentence.slice(0, 20)}`}>“{q.sentence}” [{q.citation}] {q.title}, {q.year}</li>)}</ul></div>)}

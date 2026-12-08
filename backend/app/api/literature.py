@@ -13,7 +13,7 @@ from app.database import get_db
 from app.schemas.rules import RecordDate, Written
 from app.models.literature import LiteratureDocument
 from app.models.user import User
-from app.services.literature_rag import answer_question, settings
+from app.services.literature_rag import answer_question, settings, warm_up
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +53,8 @@ def organization(user: User) -> int:
 @router.get("/documents")
 def documents(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     rows = db.query(LiteratureDocument).filter_by(organization_id=organization(user)).order_by(LiteratureDocument.document_id.desc()).all()
+    # DEC-170: the page has opened, so a question is likely soon; the models start loading now, without waiting.
+    warm_up()
     from app.services.literature_seed import retraction_check
     return {"total": len(rows), "target": 50, "retraction_check": retraction_check(), "items": [
         {key: getattr(row, key) for key in ("document_id", "retracted_on", "retraction_note", "retraction_source", "title", "authors", "year", "source_url", "source_kind", "rights", "created_by", "created_at")}

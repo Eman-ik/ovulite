@@ -57,8 +57,9 @@ function Flag({ flag: f, canAnswer, onDone }: { flag: Disagreement; canAnswer: b
     <li className="rounded-lg border border-[var(--border)] p-3 text-xs" data-flag-status={f.status}>
       <p><EntityLink to={paths.embryo(f.embryo_id)}>Embryo {f.embryo_id}</EntityLink> · {f.status} · {fmtDate(f.created_at)}</p>
       <p className="mt-1 text-[#3F4758]">{f.detail}</p>
-      {f.answer && <p className="mt-1">Answer: {f.answer}</p>}
-      {f.action_taken && <p className="mt-1">Closed: {f.action_taken}</p>}
+      {/* An administrator's answer closes the flag at once (DEC-170): the answer and the action taken are then the same words. */}
+      {f.answer && <p className="mt-1">{f.status === "Closed" && f.action_taken === f.answer ? "Answered and closed" : "Answer"}: {f.answer}</p>}
+      {f.action_taken && f.action_taken !== f.answer && <p className="mt-1">Closed: {f.action_taken}</p>}
       {f.status === "Open" && canAnswer && (
         <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (answer.trim().length >= 3) void send(); }}>
           <input aria-label={`Answer for embryo ${f.embryo_id}`} placeholder="What the laboratory decided" value={answer} maxLength={4000} onChange={(e) => setAnswer(e.target.value)}

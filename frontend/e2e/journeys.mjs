@@ -1266,26 +1266,25 @@ await evaluate(`[...${historyBox}.querySelectorAll('button')].find((b) => /Count
 check("counts a person recorded twice as one history, with the reason (FR8.16)",
   await until(async () => new RegExp(`${qcTwice?.name} is counted with ${qcOperator?.name}`).test(await evaluate(`${historyBox}?.textContent ?? ''`)), 10000),
   await evaluate(`${historyBox}?.textContent ?? ''`));
-// Review flags (SRS FR2.48, migration 032): the administrator records the vet team's answer, then closes the flag.
+// Review flags (SRS FR2.48, migration 032; DEC-170): the administrator's answer closes the flag in one step, and
+// a closed flag leaves the open list for the Closed tab.
 await open("/data/review-flags", /Review Flags/);
 await until(async () => await evaluate("!!document.querySelector('[data-flag-status=\"Open\"]')"), 15000);
 const flagId = await evaluate("document.querySelector('[data-flag-status=\"Open\"]')?.dataset.flagId ?? ''");
 const flagCard = `document.querySelector('[data-flag-id="${flagId}"]')`;
 const clickInCard = (label) => evaluate(`[...(${flagCard}?.querySelectorAll('button') ?? [])].find((b) => ${label}.test(b.textContent))?.click(); true`);
 const tab = (label) => evaluate(`[...document.querySelectorAll('[role="tab"]')].find((b) => ${label}.test(b.textContent))?.click(); true`);
-await clickInCard("/Record the answer/");
+const tabNames = await evaluate(`[...document.querySelectorAll('[role="tab"]')].map((b) => b.textContent.replace(/\\s*\\(.*\\)$/, '').trim())`);
+check("the queue's tabs are Open, Answered and Closed, with no list of every flag (DEC-170)",
+  tabNames.join("|") === "Open|Answered|Closed", tabNames.join("|"));
+await clickInCard("/^Answer and close$/");
 await setValue(`${flagCard}.querySelector('input')`, "Journey: the vet team confirms the register");
 await clickInCard("/^Save$/");
-await tab("/^Answered/");
-await until(async () => /Answered/.test(await evaluate(`${flagCard}?.dataset.flagStatus ?? ''`)), 10000);
-check("records the vet team's answer to an open question (FR2.48)",
-  Boolean(flagId) && /Journey: the vet team confirms the register/.test(await evaluate(`${flagCard}?.textContent ?? ''`)), flagId);
-await clickInCard("/Close with the action taken/");
-await setValue(`${flagCard}.querySelector('input')`, "Journey: nothing to change");
-await clickInCard("/^Save$/");
+check("the administrator's answer takes the flag out of the open list (DEC-170)",
+  Boolean(flagId) && await until(async () => !(await evaluate(`!!${flagCard}`)), 10000), flagId);
 await tab("/^Closed/");
-check("closes it with the action taken; the flag says who closed it and what was done (FR2.48)",
-  await until(async () => /Closed by [\s\S]*Journey: nothing to change/.test(await evaluate(`${flagCard}?.textContent ?? ''`)), 10000),
+check("the flag is closed by that answer and says who answered and closed it, and what they said (FR2.48, DEC-170)",
+  await until(async () => /Answered and closed by [\s\S]*Journey: the vet team confirms the register/.test(await evaluate(`${flagCard}?.textContent ?? ''`)), 10000),
   await evaluate(`${flagCard}?.textContent ?? ''`));
 await open("/settings/users", /qa_vet/);
 check("sees the users, including the QA accounts", /qa_vet/.test(await text()));
@@ -1570,7 +1569,7 @@ refused.length = 0;
 // The literature assistant (SRS FR9.10, FR9.13, FR9.14; DEC-107 step 13). The QA app runs without the local model, so
 // it shows passages; the demo stack's model was checked live (docs/STATUS.md).
 const askLiterature = async (question, watchProgress = false) => {
-  await open("/assistant", /Ask the evidence/);
+  await open("/assistant", /Search the papers/);
   // The button waits for the collection's list to load; a click before then does nothing.
   await until(async () => await evaluate(`[...document.querySelectorAll('button')].some((b) => /Find evidence/.test(b.textContent) && !b.disabled)`), 20000);
   await setValue("document.querySelector('textarea')", question);

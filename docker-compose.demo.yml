@@ -45,7 +45,9 @@ services:
       OVULITE_SMTP_FROM: ${OVULITE_SMTP_FROM:-}
       OVULITE_APP_URL: ${OVULITE_APP_URL:-http://localhost:5174}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      LITERATURE_RAG_ENABLED: "true"
+      # Written summaries off (owner, 9 December; DEC-170): the CPU model was slow and its answers were often refused
+      # by the citation guard. The page searches the papers; the embedding model below still ranks the passages.
+      LITERATURE_RAG_ENABLED: "false"
       LITERATURE_OLLAMA_URL: http://literature-model:11434
       LITERATURE_GENERATION_MODEL: qwen2.5:1.5b
       LITERATURE_EMBEDDING_MODEL: nomic-embed-text

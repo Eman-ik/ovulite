@@ -1443,7 +1443,17 @@ def test_fr6_6_fr6_17_fr6_18_the_images_details_the_same_file_and_the_disagreeme
     listed = client.get("/grade/disagreements", headers=h).json()
     assert listed[0]["flag_id"] == flag.flag_id and listed[0]["status"] == "Open"
     answered = client.post(f"/grade/disagreements/{flag.flag_id}/answer", headers=h, json={"answer": "Regraded by two embryologists: grade 1 stands"})
-    assert answered.status_code == 200 and answered.json()["status"] == "Answered"
+    # An administrator's answer closes the flag at once, its words the action taken (owner, 8 December; DEC-170).
+    assert answered.status_code == 200 and answered.json()["status"] == "Closed"
+    assert answered.json()["action_taken"] == answered.json()["answer"] == "Regraded by two embryologists: grade 1 stands"
+    # The laboratory's own answer to a new disagreement on the same embryo waits for an administrator.
+    from tests.regression.two_organizations import add_user, headers as role_headers, login
+    add_user(db_session, admin_org_id, "p7g_embryologist", "embryologist")
+    lab = role_headers(login(client, "p7g_embryologist"))
+    reopened = _send(client, h, _picture(53), embryo_id=embryo["embryo_id"])["review_flag_id"]
+    assert reopened and reopened != flag.flag_id
+    by_lab = client.post(f"/grade/disagreements/{reopened}/answer", headers=lab, json={"answer": "Seen again by the laboratory: grade 1 stands"})
+    assert by_lab.status_code == 200 and by_lab.json()["status"] == "Answered" and by_lab.json()["action_taken"] is None
     assert client.get(f"/embryos/{embryo['embryo_id']}", headers=h).json()["grade"] == 1  # never changed
     rate = client.get("/grade/agreement", headers=h).json()
     # The latest answer of each embryo this month: embryo (poor, 1) no, other (usable, 1) yes, two (poor, 2) no.

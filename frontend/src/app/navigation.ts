@@ -300,8 +300,9 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Research Assistant",
         icon: BookOpen,
         availability: "connected",
-        summary: "Ask the literature library; answers cite the documents they came from.",
-        permission: "canViewStaffData",
+        summary: "Search the literature library; each passage names its paper.",
+        // Administrators and researchers only (owner, 9 December; DEC-170).
+        permission: "canViewAnalytics",
         keywords: ["literature", "rag", "papers", "chat"],
       },
     ],
@@ -526,7 +527,6 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
     ] },
     { label: "Analytics", entries: [
       { path: "/reports", label: "Reports", icon: FileText },
-      { path: "/assistant", label: "Literature", icon: BookOpen },
     ] },
     { label: "Administration", entries: [
       { path: "/settings", label: "Settings", icon: Settings },
@@ -550,7 +550,6 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
     ] },
     { label: "Analytics", entries: [
       { path: "/reports", label: "Transfer reports", icon: FileText },
-      { path: "/assistant", label: "Literature", icon: BookOpen },
     ] },
     { label: "Administration", entries: [
       { path: "/data/review-flags", label: "Review flags", icon: ClipboardCheck },

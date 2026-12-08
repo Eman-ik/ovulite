@@ -156,11 +156,20 @@ class PerformanceRow(BaseModel):
     n_transfers: int
     pregnancy_rate: Optional[float] = None
     insufficient_data: bool = False
+    # The rate's own sample (owner, 9 December; DEC-170): transfers with a first-check result (Pregnant or Open) and the
+    # pregnant among them. A bar's interval is drawn from these, never from every transfer (awaiting ones have no result).
+    n_with_result: int = 0
+    pregnant: int = 0
 
 
 class PerformanceResponse(BaseModel):
     dimension: str
     rows: list[PerformanceRow]
+    # The yardstick the bars are coloured against: the programme's PC1 rate under the same filters and window, over every
+    # transfer with a result, not only the bars shown (owner, 9 December; DEC-170). None when nothing has a result.
+    programme_rate: Optional[float] = None
+    programme_with_result: int = 0
+    programme_pregnant: int = 0
 
 
 class DataQualityRow(BaseModel):

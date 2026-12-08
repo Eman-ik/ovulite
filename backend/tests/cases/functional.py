@@ -300,9 +300,9 @@ f("Anomalies, read by a researcher", "researcher", "Refused", RES, "GET", "/qc/a
 
 # ═════════════ Module 9 ═════════════
 f = http("Functional", "9 Literature", "Functional Testing 13: Literature assistant", "FR9.1")
-f("A question about one cow", "What should I give cow 123?", "Declined before any search", VET, "POST", "/literature/query", {"question": "What should I give cow 123 for her heat?"}, status=200, words="published literature only", show=lambda j: "declined: " + str(j)[:80], rule="FR9.13")
-f("An empty question", '""', "Asked for", VET, "POST", "/literature/query", {"question": ""}, status=422, words="question")
-f("A very long question", "3,000 characters", "Refused", VET, "POST", "/literature/query", {"question": "progesterone " * 250}, status=422, rule="SEC-14")
+f("A question about one cow", "What should I give cow 123?", "Declined before any search", RES, "POST", "/literature/query", {"question": "What should I give cow 123 for her heat?"}, status=200, words="published literature only", show=lambda j: "declined: " + str(j)[:80], rule="FR9.13")
+f("An empty question", '""', "Asked for", RES, "POST", "/literature/query", {"question": ""}, status=422, words="question")
+f("A very long question", "3,000 characters", "Refused", RES, "POST", "/literature/query", {"question": "progesterone " * 250}, status=422, rule="SEC-14")
 f("The documents", "researcher", "The papers on the shelf", RES, "GET", "/literature/documents", status=200, show=lambda j: f"{len(j if isinstance(j, list) else j.get('items', []))} documents", rule="FR9.2")
 f("A viewer asks", "viewer", "Refused", VIEW, "POST", "/literature/query", {"question": "What is progesterone?"}, status=403)
 

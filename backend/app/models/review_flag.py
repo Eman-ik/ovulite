@@ -2,7 +2,8 @@
 migration 032, DEC-104).
 
 Open → Answered (the vet team's answer recorded) → Closed (an administrator records the action taken), or Open → Closed
-as "not an issue" with a reason. Never closed automatically.
+as "not an issue" with a reason. An administrator's answer closes the flag in the same step, the answer standing as the
+action taken (DEC-170). Never closed without a person.
 """
 from datetime import datetime
 from typing import Optional

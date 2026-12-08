@@ -147,6 +147,7 @@ const STATE_TEXT: Record<State, [string, Tone]> = {
 };
 const STATUS_TONE: Record<OrderStatus, Tone> = { New: "neutral", "In progress": "info", Completed: "positive", Cancelled: "warning" };
 const SUPPLIERS = ["Client", "Programme"] as const;
+const NEW_CLIENT = "new";
 const control = "h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]";
 const button = "inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium hover:bg-black/[0.03] disabled:opacity-50";
 const small = "rounded-lg px-2.5 py-1 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]";
@@ -278,6 +279,11 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
     onRestore: setV });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  // "+ New client…" (owner, 9 December): a client not yet registered is named here and made when the order is saved.
+  const [newClient, setNewClient] = useState("");
+  const [made, setMade] = useState<{ client_id: number; name: string } | null>(null);
+  const known = [...(clients.data ?? []), ...(made && !(clients.data ?? []).some((c) => c.client_id === made.client_id) ? [made] : [])];
+  const sameName = newClient.trim() ? known.find((c) => c.name.trim().toLowerCase() === newClient.trim().toLowerCase()) : undefined;
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));
   const text = (s: string) => (s.trim() ? s.trim() : null);
   const num = (s: string) => (s.trim() ? Number(s) : null);
@@ -294,9 +300,17 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
       terms_recorded: text(v.terms_recorded), notes: text(v.notes), storage_years: num(v.storage_years),
     };
     try {
+      let clientId = Number(v.client_id);
+      if (!order && v.client_id === NEW_CLIENT) {
+        const { data } = await api.post<{ client_id: number; name: string }>("/clients/", { name: newClient.trim() });
+        setMade(data);
+        setV((s) => ({ ...s, client_id: String(data.client_id) }));
+        setNewClient("");
+        clientId = data.client_id;
+      }
       const saved = order
         ? await api.put<OrderFields>(`/orders/${order.order_id}`, body, { params: { version: order.version } })
-        : await api.post<OrderFields>("/orders/", { ...body, client_id: Number(v.client_id) });
+        : await api.post<OrderFields>("/orders/", { ...body, client_id: clientId });
       unsavedWork.saved();
       onSaved(saved.data);
     } catch (err) {
@@ -323,8 +337,15 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
           <Field label="Client" required>
             <select id="order_client" className={control} value={v.client_id} onChange={set("client_id")} required>
               <option value="">Choose the client</option>
-              {(clients.data ?? []).map((c) => <option key={c.client_id} value={c.client_id}>{c.name}</option>)}
+              {known.map((c) => <option key={c.client_id} value={c.client_id}>{c.name}</option>)}
+              <option value={NEW_CLIENT}>+ New client…</option>
             </select>
+          </Field>
+        )}
+        {!order && v.client_id === NEW_CLIENT && (
+          <Field label="New client's name" required>
+            <input id="order_new_client" className={control} value={newClient} onChange={(e) => setNewClient(e.target.value)} maxLength={200} required />
+            {sameName && <span className="mt-1 block text-xs text-[#7a5a12]">A client named {sameName.name} is already registered: choose it from the list if it is the same client.</span>}
           </Field>
         )}
         <Field label="Order code"><input id="order_code" className={control} value={v.code} onChange={set("code")} maxLength={50} /></Field>

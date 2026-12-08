@@ -250,12 +250,12 @@ def test_a_refused_value_is_not_repeated_back(client, lab):
     assert set(response.json()["detail"][0]) == {"type", "loc", "msg"}
 
 
-def test_the_literature_assistant_gives_a_fixed_message(client, lab, monkeypatch):
+def test_the_literature_assistant_gives_a_fixed_message(client, auth_headers, monkeypatch):
     def failing(*_args, **_kwargs):
         raise ValueError("Model produced a citation outside the retrieved evidence: doc 17")
 
     monkeypatch.setattr("app.api.literature.answer_question", failing)
-    response = client.post("/literature/query", headers=lab, json={"question": "CL size and pregnancy?"})
+    response = client.post("/literature/query", headers=auth_headers, json={"question": "CL size and pregnancy?"})
     assert response.status_code == 502
     assert "doc 17" not in response.text and response.json()["request_id"]
 

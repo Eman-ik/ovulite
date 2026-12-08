@@ -118,8 +118,8 @@ export default function TransferDetailPage() {
   // SRS FR4.24 (Phase 4d): pregnant at one check and open at a later one, worked out by the server from the checks.
   const lostBetween = (timeline.data?.events ?? []).some((e) => e.kind === "loss_between_checks");
   // Review flags from their records (migration 032): open and answered ones still need the vet team or an administrator.
-  const flags = timeline.data?.review_flags ?? [];
-  const openFlags = flags.filter((f) => f.status !== "Closed");
+  // A closed one is no longer shown here; Review flags › Closed keeps it (owner, 8 December; DEC-170).
+  const openFlags = (timeline.data?.review_flags ?? []).filter((f) => f.status !== "Closed");
   const canViewLab = getPermissions(user?.role).canViewLab;
   const history: TimelineItem[] = (timeline.data?.events ?? []).map((e, i) => ({
     id: `${e.kind}-${e.record_id}-${i}`,
@@ -211,20 +211,19 @@ export default function TransferDetailPage() {
         </div>
       )}
 
-      {flags.length > 0 && (
+      {openFlags.length > 0 && (
         <Panel
-          title={`Open questions (${openFlags.length} open of ${flags.length})`}
-          description="The source records disagree or are unclear here. The record keeps the values as written; each question is answered by the vet team and closed by an administrator, never automatically."
+          title={`Open questions (${openFlags.length})`}
+          description="The source records disagree or are unclear here. The record keeps the values as written; an administrator's answer closes a question, a veterinarian's waits for an administrator, never automatically."
         >
           <ul className="space-y-3">
-            {flags.map((flag) => (
+            {openFlags.map((flag) => (
               <li key={flag.flag_id} className="flex gap-2 text-sm text-[var(--foreground)]" data-flag-status={flag.status}>
-                <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${flag.status === "Closed" ? "text-[#94A9BE]" : "text-[#7a5a12]"}`} aria-hidden />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#7a5a12]" aria-hidden />
                 <div>
-                  <p className="font-medium">{flag.kind_text} <StatusBadge tone={flag.status === "Closed" ? "neutral" : "warning"}>{flag.status}</StatusBadge></p>
+                  <p className="font-medium">{flag.kind_text} <StatusBadge tone="warning">{flag.status}</StatusBadge></p>
                   {flag.detail && <p>{flag.detail}</p>}
                   {flag.answer && <p className="text-xs text-[#3F4758]">Vet team's answer: {flag.answer}</p>}
-                  {flag.action_taken && <p className="text-xs text-[#3F4758]">{flag.not_an_issue ? "Closed as not an issue: " : "Action taken: "}{flag.action_taken}</p>}
                 </div>
               </li>
             ))}

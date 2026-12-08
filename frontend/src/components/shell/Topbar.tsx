@@ -8,6 +8,8 @@ import { getRoleDisplayName, type PermissionSet } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { cn } from "@/lib/utils";
 import { BellQcAlerts } from "./BellQcAlerts";
+import { BellChecks } from "./BellChecks";
+import { checkKeys, type CheckAlerts } from "./checkAlerts";
 import { WAITING, useWaitingCounts } from "./waiting";
 import { useDismiss } from "./useDismiss";
 
@@ -30,7 +32,7 @@ export function Topbar({ permissions, onOpenMenu }: { permissions: PermissionSet
   );
 }
 
-/* ── Notifications: the dashboard's live alerts ──────────────────────────── */
+/* ── Notifications: the dashboard's live alerts and the pregnancy checks due ─ */
 
 const SEVERITY_TONE: Record<string, string> = {
   critical: "text-[#9d3730]",
@@ -38,115 +40,137 @@ const SEVERITY_TONE: Record<string, string> = {
   info: "text-[#35748a]",
 };
 
-/* What the bell has shown: opening it marks what is listed as seen, so only something new (or a count that rises) shows
-   again (owner, 3 December: "disappear until something new arrives"). Kept in this browser only. */
-const SEEN_KEY = "ovulite.bell.seen";
-const SEEN_EVENT = "ovulite-bell-seen";
-type SeenBell = { alerts: string[]; waiting: Record<string, number> };
+/* What the bell has cleared (owner, 8 December; DEC-170). An alert stays until "Clear notifications" is pressed: opening
+   the bell no longer clears it. Only something new (an alert, a count that rises, a check that falls due or becomes
+   overdue) shows again. Kept in this browser, for each account apart. */
+const CLEARED_PREFIX = "ovulite.bell.cleared.";
+const CLEARED_EVENT = "ovulite-bell-cleared";
+type ClearedBell = { alerts: string[]; waiting: Record<string, number>; checks: string[] };
 const alertKey = (a: DashboardAlertsResponse["alerts"][number]) => `${a.metric_key}|${a.detail}`;
 const WAITING_KEYS = Object.values(WAITING).map((x) => x.key);
+const LISTED_ONLY = new Set<string>([WAITING.reviewFlags.key]);
 
-function parseSeen(raw: string): SeenBell {
+function parseCleared(raw: string): ClearedBell {
   try {
     const v = JSON.parse(raw || "null");
-    if (v && Array.isArray(v.alerts) && v.waiting && typeof v.waiting === "object") return v as SeenBell;
-  } catch { /* unreadable: nothing seen yet */ }
-  return { alerts: [], waiting: {} };
+    if (v && Array.isArray(v.alerts) && v.waiting && typeof v.waiting === "object") {
+      return { alerts: v.alerts, waiting: v.waiting, checks: Array.isArray(v.checks) ? v.checks : [] };
+    }
+  } catch { /* unreadable: nothing cleared yet */ }
+  return { alerts: [], waiting: {}, checks: [] };
 }
 
-function rawSeen(): string {
-  return localStorage.getItem(SEEN_KEY) ?? "";
-}
-
-function subscribeSeen(onChange: () => void): () => void {
-  window.addEventListener(SEEN_EVENT, onChange);
+function subscribeCleared(onChange: () => void): () => void {
+  window.addEventListener(CLEARED_EVENT, onChange);
   window.addEventListener("storage", onChange);
   return () => {
-    window.removeEventListener(SEEN_EVENT, onChange);
+    window.removeEventListener(CLEARED_EVENT, onChange);
     window.removeEventListener("storage", onChange);
   };
 }
 
-function writeSeen(next: SeenBell): void {
-  localStorage.setItem(SEEN_KEY, JSON.stringify(next));
-  window.dispatchEvent(new Event(SEEN_EVENT));
+function writeCleared(key: string, next: ClearedBell): void {
+  localStorage.setItem(key, JSON.stringify(next));
+  window.dispatchEvent(new Event(CLEARED_EVENT));
 }
 
 function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
+  const { user } = useAuth();
+  const storeKey = `${CLEARED_PREFIX}${user?.user_id ?? "signed-out"}`;
   const [open, setOpen] = useState(false);
-  const raw = useSyncExternalStore(subscribeSeen, rawSeen);
-  const seen = useMemo(() => parseSeen(raw), [raw]);
-  // What had been seen when the menu opened. The open menu lists against it, so what was new stays readable while the
-  // menu is open, although opening marks it seen at once and the badge clears (DEF-05, Chapter 5 Phase 8).
-  const [openedOn, setOpenedOn] = useState<SeenBell | null>(null);
+  const snapshot = useCallback(() => localStorage.getItem(storeKey) ?? "", [storeKey]);
+  const raw = useSyncExternalStore(subscribeCleared, snapshot);
+  const cleared = useMemo(() => parseCleared(raw), [raw]);
   const ref = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => {
-    setOpen(false);
-    setOpenedOn(null);
-  }, []);
-  const toggle = () => {
-    if (open) return close();
-    setOpenedOn(seen);
-    setOpen(true);
-  };
+  const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
   const { data, error, loading } = useApiQuery<DashboardAlertsResponse>(
     "dashboard/alerts:global",
     (signal) => api.get<DashboardAlertsResponse>("/dashboard/alerts", { signal }).then((r) => r.data),
     { staleMs: 2 * 60_000 }
   );
+  // Pregnancy checks due: for those who do or oversee them (veterinarians, embryologists, administrators).
+  const checks = useApiQuery<CheckAlerts>(
+    permissions.canViewRecords ? "notifications/checks" : null,
+    (signal) => api.get<CheckAlerts>("/notifications/checks", { signal }).then((r) => r.data),
+    { staleMs: 2 * 60_000 }
+  );
   const alerts = useMemo(() => data?.alerts ?? [], [data]);
+  const checkGroups = useMemo(() => checks.data?.alerts ?? [], [checks.data]);
   const waiting = useWaitingCounts();
-  // The list is read against what had been seen when the menu opened; the badge against what is seen now.
-  const listedAgainst = open && openedOn ? openedOn : seen;
-  const listedSeen = new Set(listedAgainst.alerts);
-  const shownAlerts = alerts.filter((a) => !listedSeen.has(alertKey(a)));
-  const seenNow = new Set(seen.alerts);
-  // While the menu is open, everything it lists is seen, including counts or alerts that load after the click.
+  const clearedAlerts = new Set(cleared.alerts);
+  const clearedChecks = useMemo(() => new Set(cleared.checks), [cleared]);
+  const shownAlerts = alerts.filter((a) => !clearedAlerts.has(alertKey(a)));
+  // A count that falls below what was cleared (a message answered) lowers the mark, so a later arrival shows again.
   useEffect(() => {
-    if (!open) return;
-    const next: SeenBell = {
+    // Only a count that has loaded can fall: an absent one has not arrived yet, and must not reset the mark.
+    const lower = WAITING_KEYS.filter((k) => typeof waiting[k] === "number" && waiting[k] < (cleared.waiting[k] ?? 0));
+    if (!lower.length) return;
+    const next: ClearedBell = { ...cleared, waiting: { ...cleared.waiting } };
+    for (const k of lower) next.waiting[k] = waiting[k] ?? 0;
+    writeCleared(storeKey, next);
+  }, [waiting, cleared, storeKey]);
+  const unseenWaiting = (key: string) => Math.max(0, (waiting[key] ?? 0) - (cleared.waiting[key] ?? 0));
+  // The red number counts what needs someone (owner, 8 December): review flags and the second checks to schedule, which
+  // have no deadline, are listed but never counted.
+  const waitingTotal = WAITING_KEYS.filter((k) => !LISTED_ONLY.has(k)).reduce((sum, k) => sum + unseenWaiting(k), 0);
+  const freshChecks = checkKeys(checkGroups.filter((g) => g.severity !== "info")).filter((k) => !clearedChecks.has(k)).length;
+  const urgent = shownAlerts.filter((a) => a.severity !== "info").length;
+  const badge = urgent + waitingTotal + freshChecks;
+  const anything = badge > 0 || shownAlerts.length > 0 || WAITING_KEYS.some((k) => unseenWaiting(k) > 0)
+    || checkKeys(checkGroups).some((k) => !clearedChecks.has(k));
+  // Everything listed now is cleared; it comes back only when something new arrives.
+  const clearAll = () =>
+    writeCleared(storeKey, {
       alerts: alerts.map(alertKey),
       waiting: Object.fromEntries(WAITING_KEYS.filter((k) => typeof waiting[k] === "number").map((k) => [k, waiting[k] as number])),
-    };
-    if (JSON.stringify(next) !== JSON.stringify(seen)) writeSeen(next);
-  }, [open, alerts, waiting, seen]);
-  // A count that falls below what was seen (a message answered) lowers the seen mark, so a later arrival shows again.
-  useEffect(() => {
-    // Only a count that has loaded can fall: an absent one has not arrived yet, and must not reset the seen mark.
-    const lower = WAITING_KEYS.filter((k) => typeof waiting[k] === "number" && waiting[k] < (seen.waiting[k] ?? 0));
-    if (!lower.length) return;
-    const next: SeenBell = { ...seen, waiting: { ...seen.waiting } };
-    for (const k of lower) next.waiting[k] = waiting[k] ?? 0;
-    writeSeen(next);
-  }, [waiting, seen]);
-  const unseenWaiting = (key: string, against: SeenBell = listedAgainst) => Math.max(0, (waiting[key] ?? 0) - (against.waiting[key] ?? 0));
-  const waitingTotal = WAITING_KEYS.reduce((sum, k) => sum + unseenWaiting(k, seen), 0);
-  const urgent = alerts.filter((a) => !seenNow.has(alertKey(a)) && a.severity !== "info").length;
-  const badge = urgent + waitingTotal;
+      checks: checkKeys(checkGroups),
+    });
 
   return (
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={toggle}
+        onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-label={badge ? `Alerts and waiting work, ${badge} to look at` : "Alerts"}
-        className={cn(CONTROL, "relative w-10 justify-center px-0")}
+        aria-label={badge ? `Alerts: ${badge} new, not cleared` : "Alerts"}
+        data-bell={badge > 0 ? "new" : "quiet"}
+        className={cn(
+          CONTROL,
+          "relative justify-center",
+          badge > 0 ? "border-[#9d3730] bg-[#9d3730] px-3 font-semibold text-white hover:bg-[#86302a]" : "w-10 px-0"
+        )}
       >
-        <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
         {badge > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#9d3730] px-1 text-[10px] font-semibold text-white">
-            {badge}
+          <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-[14px] ring-2 ring-[#9d3730]/50 motion-safe:animate-pulse" />
+        )}
+        <Bell className="h-[18px] w-[18px]" strokeWidth={badge > 0 ? 2.25 : 1.75} fill={badge > 0 ? "currentColor" : "none"} aria-hidden />
+        {badge > 0 && (
+          <span className="tabular-nums">
+            {badge > 99 ? "99+" : badge}
+            <span className="hidden sm:inline"> new</span>
           </span>
         )}
       </button>
       {open && (
-        <div className="dash-card-tight absolute right-0 top-[calc(100%+0.4rem)] z-40 w-[min(22rem,calc(100vw-2rem))] !p-0">
-          <div className="border-b border-[var(--border)] px-4 py-3">
-            <p className="text-sm font-semibold text-[var(--foreground)]">Alerts</p>
-            <p className="text-xs text-[#3F4758]">Computed from current records. Press Answer it to open the page that deals with it.</p>
+        <div className="dash-card-tight absolute right-0 top-[calc(100%+0.4rem)] z-40 flex max-h-[calc(100dvh-5rem)] w-[min(24rem,calc(100vw-2rem))] flex-col !p-0 max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:w-auto">
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold text-[var(--foreground)]">Alerts</p>
+              <p className="text-xs text-[#3F4758]">Computed from current records. Each stays until you clear it.</p>
+            </div>
+            <button
+              type="button"
+              onClick={clearAll}
+              disabled={!anything}
+              data-bell-clear
+              className="shrink-0 rounded-lg border border-[#9d3730] px-2.5 py-1.5 text-xs font-semibold text-[#9d3730] transition hover:bg-[#9d3730] hover:text-white disabled:cursor-default disabled:border-[var(--border)] disabled:text-[#3F4758] disabled:hover:bg-transparent"
+            >
+              Clear notifications
+            </button>
           </div>
+          {/* Below the heading the menu scrolls, so the Clear button stays in sight however much is listed. */}
+          <div className="min-h-0 flex-1 overflow-y-auto" data-bell-list>
           {WAITING_KEYS.some((k) => unseenWaiting(k) > 0) && (
             <div className="border-b border-[var(--border)] p-2">
               {Object.values(WAITING).filter((x) => unseenWaiting(x.key) > 0).map((x) => (
@@ -157,11 +181,14 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
               ))}
             </div>
           )}
-          <div className="max-h-[26rem] overflow-y-auto p-2">
+          {checks.error && <p className="border-b border-[var(--border)] px-4 py-2 text-xs text-[#9d3730]">{checks.error}</p>}
+          <BellChecks groups={checkGroups} cleared={clearedChecks} onLeave={close} />
+          <div className="p-2">
             {loading && <p className="px-2 py-3 text-sm text-[#3F4758]">Loading…</p>}
             {error && <p className="px-2 py-3 text-sm text-[#9d3730]">{error}</p>}
-            {!loading && !error && alerts.length === 0 && <p className="px-2 py-3 text-sm text-[#3F4758]">No alerts right now.</p>}
-            {!loading && !error && alerts.length > 0 && shownAlerts.length === 0 && <p className="px-2 py-3 text-sm text-[#3F4758]">Nothing new since you last looked.</p>}
+            {!loading && !error && !anything && (
+              <p className="px-2 py-3 text-sm text-[#3F4758]">Nothing new. What you cleared comes back only when something new arrives.</p>
+            )}
             {shownAlerts.map((a, i) => (
               <div key={`${a.metric_key}-${i}`} className="flex gap-2.5 rounded-lg px-2 py-2">
                 <AlertTriangle className={cn("mt-0.5 h-4 w-4 shrink-0", SEVERITY_TONE[a.severity])} aria-hidden />
@@ -178,7 +205,8 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
             ))}
             {permissions.canManageUsers && <BellQcAlerts onLeave={close} />}
           </div>
-          {permissions.canViewRecords && <div className="border-t border-[var(--border)] px-4 py-2.5">
+          </div>
+          {permissions.canViewRecords && <div className="shrink-0 border-t border-[var(--border)] px-4 py-2.5">
             <Link to="/activity" onClick={close} className="text-xs font-medium text-[var(--foreground)] underline underline-offset-4">
               Open activity & tasks
             </Link>

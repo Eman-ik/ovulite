@@ -260,11 +260,11 @@ def test_fr6_20_an_embryo_is_described_by_its_id_and_fr9_16_a_retracted_paper_is
     assert "donor" in parts["Not recorded"]
     text = ("The trial recorded quinoa husk bedding in recipients over two seasons and described the housing, the feeding and the "
             "heat detection in detail. Quinoa husk bedding increased the pregnancy rate of recipients in this trial.")
-    paper = client.post("/literature/documents", headers=lab, json={"title": unique("QA paper"), "authors": "QA", "year": 2021,
+    paper = client.post("/literature/documents", headers=headers["admin"], json={"title": unique("QA paper"), "authors": "QA", "year": 2021,
                         "source_url": "https://example.org/qa", "source_kind": "peer_reviewed", "rights": "QA only", "content": text + " " + unique("QA")})
     assert paper.status_code == 201, paper.text
     url = f"/literature/documents/{paper.json()['document_id']}/retraction"
     assert client.put(url, headers=headers["veterinarian"], json={"retracted_on": "2026-01-05", "note": "QA notice"}).status_code == 403
-    assert client.put(url, headers=lab, json={"retracted_on": "2026-01-05", "note": "QA live check: retraction notice"}).status_code == 200
-    answer = client.post("/literature/query", headers=lab, json={"question": "Does quinoa husk bedding change the pregnancy rate?"}).json()
+    assert client.put(url, headers=headers["admin"], json={"retracted_on": "2026-01-05", "note": "QA live check: retraction notice"}).status_code == 200
+    answer = client.post("/literature/query", headers=headers["researcher"], json={"question": "Does quinoa husk bedding change the pregnancy rate?"}).json()
     assert paper.json()["document_id"] not in {c["document_id"] for c in answer["citations"]}

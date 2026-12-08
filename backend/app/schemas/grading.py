@@ -101,6 +101,37 @@ class GraderEvaluation(BaseModel):
     trained_at: str
 
 
+class PartMeasurement(BaseModel):
+    name: str
+    value: float
+    average: float = Field(..., description="The average of the images the grader was fitted on")
+
+
+class AnswerPart(BaseModel):
+    """One part of the embryo and how much it moves the answer (owner, 9 December): its measurements set to the fitted
+    images' average, the change in the probability of poor, in percentage points (positive toward poor)."""
+    key: str
+    label: str
+    points: float
+    toward: Literal["poor", "usable", "neither"]
+    measurements: list[PartMeasurement]
+
+
+class EmbryoChoice(BaseModel):
+    """An embryo the grading page can name, with the details its record gives (owner, 9 December: chosen from a list,
+    its day, stage, grade and donor breed taken from the record, never typed)."""
+    embryo_id: int
+    status: Optional[str] = None
+    fresh_or_frozen: Optional[str] = None
+    stage: Optional[int] = None
+    grade: Optional[int] = None
+    embryo_day: Optional[int] = None
+    day_basis: Optional[str] = None
+    donor_tag: Optional[str] = None
+    donor_breed: Optional[str] = None
+    opu_date: Optional[str] = None
+
+
 class PoorUsableResponse(BaseModel):
     """Option A's answer for one image, with the figures its own test gave (FR6.4, FR6.10, AIG-1, AIG-8)."""
     model_config = ConfigDict(protected_namespaces=())
@@ -129,6 +160,8 @@ class PoorUsableResponse(BaseModel):
     low_confidence_reasons: list[str] = []
     warnings: list[str] = []
     review_flag_id: int | None = None
+    # Why this answer (owner, 9 December): each part of the embryo, the one that moves it most first.
+    explanation: list[AnswerPart] = []
 
 
 class GraderHeatmapResponse(BaseModel):

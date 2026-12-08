@@ -40,6 +40,7 @@ from app.api.result_entry import router as result_entry_router
 from app.api.review_flags import router as review_flags_router
 from app.api.inseminations import router as inseminations_router
 from app.api.client_orders import router as client_orders_router
+from app.api.notifications import router as notifications_router
 from app.api.outsider import public_router, viewer_router
 from app.api.ivf_batches import router as ivf_batches_router
 from app.api.opu_sessions import router as opu_sessions_router
@@ -198,7 +199,8 @@ app.include_router(audit_router, prefix="/audit", tags=["audit"], dependencies=S
 app.include_router(reports_router, prefix="/reports", tags=["reports"], dependencies=STAFF_ONLY)
 app.include_router(organizations_router)
 app.include_router(health_router, tags=["health"])
-app.include_router(literature_router, prefix="/literature", tags=["literature"], dependencies=STAFF_ONLY)
+# The literature: administrators and researchers only (owner, 9 December; DEC-170).
+app.include_router(literature_router, prefix="/literature", tags=["literature"], dependencies=ANALYSTS_ONLY)
 app.include_router(canonical_intake_router, prefix="/intake", tags=["intake"], dependencies=RECORDS_ONLY)
 app.include_router(case_timeline_router, prefix="/case-timeline", tags=["cases"], dependencies=RECORDS_ONLY)
 app.include_router(corrections_router, prefix="/corrections", tags=["cases"], dependencies=RECORDS_ONLY)
@@ -212,6 +214,8 @@ app.include_router(review_flags_router, prefix="/review-flags", tags=["review fl
 app.include_router(inseminations_router, prefix="/inseminations", tags=["inseminations"], dependencies=RECORDS_ONLY)
 # Client orders (FR2.53–FR2.58, DEC-107 step 6): staff read progress and pairings; administrators write and read terms.
 app.include_router(client_orders_router, prefix="/orders", tags=["orders"], dependencies=RECORDS_ONLY)
+# Pregnancy checks due, for the bell of those who do or oversee them (DEC-170): administrators, embryologists, vets.
+app.include_router(notifications_router, prefix="/notifications", tags=["notifications"], dependencies=RECORDS_ONLY)
 # Outsiders (SEC-17): totals only, separate from every staff endpoint; the public one needs no sign-in.
 app.include_router(public_router, prefix="/public", tags=["public"])
 app.include_router(viewer_router, prefix="/viewer", tags=["viewer"])

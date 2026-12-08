@@ -1,7 +1,8 @@
 """The review queue (SRS FR2.48, UC-31; migration 032, DEC-104).
 
 Veterinarians and administrators read the queue and record the vet team's answer; only an administrator closes a flag,
-recording the action taken (or that it is not an issue, and why). Nothing changes any other record.
+recording the action taken (or that it is not an issue, and why). An administrator's answer closes the flag at once
+(DEC-170). Nothing changes any other record.
 """
 from datetime import datetime
 from typing import Literal, Optional
@@ -109,7 +110,7 @@ def list_flags(status: Optional[Literal["Open", "Answered", "Closed"]] = Query(N
 @router.post("/{flag_id}/answer", response_model=FlagResponse)
 def answer_flag(flag_id: int, payload: FlagAnswer, db: Session = Depends(get_db),
                 current_user: User = Depends(require_role(*ET_WRITE_ROLES))) -> FlagResponse:
-    """Record the vet team's answer (Open → Answered). Nothing else changes."""
+    """Record the vet team's answer (Open → Answered; an administrator's answer closes it, DEC-170). Nothing else changes."""
     flag = review_flags.answer(db, current_user, flag_id, payload.answer)
     db.commit()
     return _responses(db, [flag])[0]

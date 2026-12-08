@@ -10,6 +10,8 @@ step 13, DEC-107; SRS FR9.12, FR9.13, FR9.14).
   generated claim must be carried by the passages it cites (``supported``): a claim whose words are not in its cited
   passages is refused, and the passages are shown instead.
 * **Treatment and dose questions carry a notice (FR9.14).** Added by the server, so no answer or document can drop it.
+* **Off-topic questions are declined (FR9.18, DEC-170).** A question about the assistant itself ("who are you") or
+  naming nothing of cattle reproduction, IVF or embryo transfer is answered "not related" before any search.
 """
 from __future__ import annotations
 
@@ -44,6 +46,43 @@ def is_case_question(question: str) -> bool:
     """Whether the question is about one particular animal, embryo, transfer or case (FR9.13)."""
     return bool(_NAMED.search(question) or _HASH_ID.search(question) or _DEICTIC.search(question)
                 or _FORECAST.search(question))
+
+
+# A question outside the collection's subject (FR9.18, DEC-170): about the assistant itself ("who are you", "where are
+# you") or naming nothing of cattle reproduction, IVF or embryo transfer. Declined before any search, like a case
+# question; the rule reads the question's words only. A word counts when it starts with one of these stems, or is one
+# of the short terms the field writes as letters.
+_ABOUT_ASSISTANT = re.compile(
+    r"\b(?:who|where|what|how)\s+(?:are|r)\s+(?:you|u)\b|\bwho\s+(?:made|built|created|trained|owns|wrote)\s+(?:you|u)\b"
+    r"|\b(?:what\s+is|what's|whats)\s+your\s+name\b|\byour\s+name\b|\bwhere\s+do\s+(?:you|u)\s+(?:live|come\s+from)\b"
+    r"|\bare\s+(?:you|u)\s+(?:a|an)\s+(?:ai|bot|robot|human|person|chatbot|model|machine)\b",
+    re.IGNORECASE)
+_SUBJECT_STEMS = (
+    "cattl", "heifer", "bovin", "buffal", "calf", "calv", "herd", "dairy", "beef", "livestock", "holstein", "friesian",
+    "sahiwal", "cholistan", "brahman", "angus", "zebu", "indicus", "taurus", "breed", "veterin",
+    "embryo", "blastocyst", "morula", "zygote", "cleav", "oocyt", "follic", "ovar", "ovul", "luteal", "luteum", "luteo",
+    "luteinis", "luteiniz", "uter", "endometr", "cervi", "transfer", "recipient", "donor", "sire", "semen", "sperm",
+    "insemin", "pregnan", "gestat", "conceiv", "conception", "conceptus", "fertil", "infertil", "reproduc", "estr",
+    "oestr", "heat", "synchron", "progest", "prostagland", "cloprostenol", "dinoprost", "gonadotrop", "hormon",
+    "vitrif", "cryo", "frozen", "freez", "thaw", "maturat", "ultraso", "fetus", "fetal", "foet", "placent", "abort",
+    "twin", "partur", "postpartum", "lactat", "superovul", "laparoscop", "ivf", "ivm", "ivc", "ivp", "opu", "iets")
+# Whole words only: as stems these would take in "coward", "bullet" or "strawberry".
+_SUBJECT_TERMS = frozenset({
+    "cow", "cows", "bull", "bulls", "straw", "straws", "ovum", "ova", "corpus", "sexed",
+    "ai", "et", "cl", "p4", "e2", "lh", "fsh", "gnrh", "pgf", "pgf2a", "pgf2", "ecg", "hcg", "pmsg", "cidr", "prid",
+    "tai", "ftai", "moet", "bcs", "ovsynch", "cosynch", "presynch"})
+OFF_TOPIC = ("Not related to this assistant. It answers questions about cattle reproduction, IVF and embryo transfer "
+             "from the papers in Ovulite's literature collection, and nothing else. Ask, for example, whether the size "
+             "of the corpus luteum is related to pregnancy after embryo transfer.")
+
+
+def is_off_topic(question: str) -> bool:
+    """Whether the question is outside the literature's subject: about the assistant, or naming none of it."""
+    if _ABOUT_ASSISTANT.search(question):
+        return True
+    # The application's own name begins like "ovulation" and is no subject of the papers.
+    words = [word for word in re.findall(r"[a-z0-9]+", question.lower()) if not word.startswith("ovulite")]
+    return not any(word in _SUBJECT_TERMS or word.startswith(_SUBJECT_STEMS) for word in words)
 
 
 # Text addressed to an AI system inside a paper is out of place; such a passage is shown but not given to the model.

@@ -38,6 +38,46 @@ def test_fr1_25_a_visitor_asks_with_no_account_and_the_administrator_handles_it(
     assert client.patch("/consultations/inquiries/999999", headers=auth_headers, json={"status": "Handled"}).status_code == 404
 
 
+def test_dec170_an_administrator_deletes_a_message_for_good_and_the_audit_keeps_no_text(client, auth_headers, db_session, admin_org_id):
+    """The owner, 8 December: a message on Messages can be deleted. Gone from the database and from the waiting count;
+    the audit trail says who deleted which message and when, never what it said or who sent it."""
+    import json
+
+    from app.models import ConsultationRequest
+    assert client.post("/public/inquiries", json=ASK).status_code == 201
+    inquiry = db_session.query(PublicInquiry).one()
+    viewer = add_user(db_session, admin_org_id, "delete_viewer", "viewer")
+    sent = client.post("/consultations/", headers=headers(login(client, viewer.username)),
+                       json={"message": "Please call about forty heifers"})
+    assert sent.status_code == 201, sent.text
+    request_id = sent.json()["request_id"]
+    waiting = lambda: next(i for i in client.get("/dashboard/home", headers=auth_headers).json()["items"]
+                           if i["key"] == "messages_waiting")["value"]
+    assert waiting() == 2
+
+    vet = add_user(db_session, admin_org_id, "delete_vet", "veterinarian")
+    for who in (headers(login(client, vet.username)), headers(login(client, viewer.username)), {}):
+        assert client.delete(f"/consultations/inquiries/{inquiry.inquiry_id}", headers=who).status_code in (401, 403)
+        assert client.delete(f"/consultations/{request_id}", headers=who).status_code in (401, 403)
+
+    assert client.delete(f"/consultations/inquiries/{inquiry.inquiry_id}", headers=auth_headers).status_code == 204
+    assert client.delete(f"/consultations/{request_id}", headers=auth_headers).status_code == 204
+    db_session.expire_all()
+    assert db_session.query(PublicInquiry).count() == 0 and db_session.query(ConsultationRequest).count() == 0
+    assert client.get("/consultations/inquiries", headers=auth_headers).json() == []
+    assert client.get("/consultations/", headers=auth_headers).json() == []
+    assert waiting() == 0
+    for target_type, target_id in (("public_inquiry", inquiry.inquiry_id), ("consultation_request", request_id)):
+        deleted = db_session.query(AuditEvent).filter_by(target_type=target_type, target_id=str(target_id),
+                                                         event_type="record.deleted").one()
+        assert deleted.actor_label and deleted.occurred_at
+        kept = json.dumps(deleted.detail or {}) + (deleted.message or "")
+        for said in ("Ali Farm", "ali@example.com", "1234567", "heifers", "forty"):
+            assert said not in kept, said
+    assert client.delete(f"/consultations/inquiries/{inquiry.inquiry_id}", headers=auth_headers).status_code == 404
+    assert client.delete(f"/consultations/{request_id}", headers=auth_headers).status_code == 404
+
+
 @pytest.mark.parametrize("change", [{"name": ""}, {"email": "not an email"}, {"phone": "12345"}, {"phone": "00000000000"},
                                     {"phone": "call me"}, {"phone": ""}, {"message": "  "}, {"role": "admin"}, {"message": "x" * 2001}])
 def test_a_question_that_cannot_be_answered_is_refused_and_not_kept(client, db_session, change):

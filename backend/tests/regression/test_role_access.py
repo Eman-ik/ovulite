@@ -94,6 +94,8 @@ ACCESS = {
     "GET /consultations/": "A",
     "PATCH /consultations/inquiries/{inquiry_id}": "A",
     "PATCH /consultations/{request_id}": "A",
+    "DELETE /consultations/inquiries/{inquiry_id}": "A",  # deleted for good, after the screen asks (DEC-170)
+    "DELETE /consultations/{request_id}": "A",
     "GET /cases/": "AEV",
     "GET /cases/{transfer_id}": "AEV",
     "GET /dashboard/ai-summary": "A",
@@ -132,6 +134,7 @@ ACCESS = {
     "POST /grade/embryo/heatmap": "AE",  # the regions behind a kept answer (FR6.7; Phase 7g)
     "GET /grade/agreement": "AER",  # the grader beside the embryologist (FR6.18)
     "GET /grade/disagreements": "AE",
+    "GET /grade/embryos": "AE",  # the grading page's embryo list, details from each record (owner, 9 December)
     "POST /grade/disagreements/{flag_id}/answer": "AE",
     "POST /grade/embryo/{embryo_id}": "AE",
     "GET /grade/embryo/{embryo_id}/assessments": "AEV",
@@ -179,12 +182,13 @@ ACCESS = {
     "GET /laboratories/{laboratory_id}": "AEV",
     "PUT /laboratories/{laboratory_id}": "A",
     "GET /laboratories/{laboratory_id}/usage": "AEV",
-    "GET /literature/documents": "AEVR",
-    "POST /literature/documents": "AE",
-    "POST /literature/query": "AEVR",
-    "PUT /literature/documents/{document_id}/retraction": "AE",  # a retracted paper answers nothing (FR9.16)
-    "POST /literature/seed": "AE",
-    "GET /literature/status": "AEVR",
+    # The literature: administrators and researchers (owner, 9 December; DEC-170); the papers are curated by administrators.
+    "GET /literature/documents": "AR",
+    "POST /literature/documents": "A",
+    "POST /literature/query": "AR",
+    "PUT /literature/documents/{document_id}/retraction": "A",  # a retracted paper answers nothing (FR9.16)
+    "POST /literature/seed": "A",
+    "GET /literature/status": "AR",
     "GET /metrics": "A",
     "GET /opu-sessions/": "AE",
     "POST /opu-sessions/": "AE",
@@ -305,6 +309,7 @@ ACCESS = {
     "GET /vet/schedule": "AEV",
     # The veterinarian's worklist (FR4.12, FR4.21, DEC-107 step 10); inseminations in it only for their readers.
     "GET /vet/worklist": "AEV",
+    "GET /notifications/checks": "AEV",  # pregnancy checks due, for the bell (DEC-170)
     # Entering and correcting results on one page (owner, 25 November, DEC-146).
     "GET /vet/results": "AV",
     "POST /vet/results": "AV",
