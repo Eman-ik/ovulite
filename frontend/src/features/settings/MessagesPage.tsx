@@ -1,15 +1,14 @@
 import { PageHeader } from "@/components/common/PageHeader";
-import { ConsultationsPanel } from "./ConsultationsPanel";
 import { InquiriesPanel } from "./InquiriesPanel";
 
-/** Viewers' messages (SRS FR1.25, CI-9): on the administrator's home, menu and bell since the owner's feedback of 25 November. */
+/** Leads from the public page (SRS FR1.25, CI-9; DEC-171): on the administrator's home, menu and bell since the owner's feedback of
+ *  25 November. Only leads are taken since 10 December: consultation requests have no screen. */
 export default function MessagesPage() {
   return (
     <div className="space-y-5">
       <PageHeader eyebrow="Administration" title="Messages"
-        description="What visitors asked on the public page, the new ones first. Answer by WhatsApp or email, then mark it handled; nothing else changes." />
+        description="Visitors who wrote on the public page, the new ones first. Call them by WhatsApp or email, then make them a client (CL-n) or delete the lead." />
       <InquiriesPanel />
-      <ConsultationsPanel hideEmpty />
     </div>
   );
 }

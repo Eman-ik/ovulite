@@ -8,7 +8,8 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, todayIso } from "@/lib/format";
-import { useAllDonors, useAllSites, useAllTechnicians } from "@/lib/resources";
+import { useAllDonors, useAllSites, useAllTechnicians, useOpenOrderLines } from "@/lib/resources";
+import OrderLineSelect from "@/components/common/OrderLineSelect";
 import type { OPUSession } from "@/lib/types";
 import { apiErrorMessage, invalidateQueries } from "@/lib/useApiQuery";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ export default function NewOpuPage() {
   const donors = useAllDonors();
   const techs = useAllTechnicians();
   const sites = useAllSites();
+  const orderLines = useOpenOrderLines();
   const [form, setForm] = useState<Form>({ opu_date: todayIso() });
   // SRS USE-12: asked about before leaving, and kept as a draft until saved.
   const unsavedWork = useUnsavedWork({ form: "opu-new", values: form, initial: { opu_date: todayIso() }, onRestore: setForm });
@@ -76,6 +78,7 @@ export default function NewOpuPage() {
     oocytes_recovered: n("oocytes_recovered"),
     viable_oocytes: n("viable_oocytes"),
     notes: s("notes"),
+    order_line_id: n("order_line_id"),  // DEC-172: the client order line it serves, if any
   };
   const leave = () => {
     navigate("/opu"); // unsaved changes are asked about by the app's guard (useUnsavedWork)
@@ -151,7 +154,11 @@ export default function NewOpuPage() {
               <FarmSelect id="opu_farm" className={inputCls} value={form.farm_location ?? ""}
                 onChange={(v) => setForm((f) => ({ ...f, farm_location: v }))} />
             </Field>
-            <div />
+            <Field label="Client order" hint="The order line this session serves. Its IVF batch and embryos follow it; an empty donor is filled from the line.">
+              <OrderLineSelect id="opu_order_line" className={inputCls} value={form.order_line_id ?? ""}
+                onChange={(v) => setForm((f) => ({ ...f, order_line_id: v }))}
+                onPick={(line) => line?.donor_id && setForm((f) => (f.donor_id ? f : { ...f, donor_id: String(line.donor_id) }))} />
+            </Field>
             <Field label="Follicles aspirated" unit="count" error={err("total_follicles")}>
               <input className={inputCls} inputMode="numeric" value={form.total_follicles ?? ""} onChange={set("total_follicles")} aria-invalid={Boolean(err("total_follicles"))} />
             </Field>
@@ -181,6 +188,7 @@ export default function NewOpuPage() {
               { label: "Operator", value: techs.data?.find((t) => t.technician_id === body.technician_id)?.name },
               { label: "Site", value: sites.data?.find((x) => x.laboratory_id === body.laboratory_id)?.name },
               { label: "Farm name", value: body.farm_location },
+              { label: "Client order", value: orderLines.data?.find((l) => l.line_id === body.order_line_id)?.label },
               { label: "Follicles aspirated", value: body.total_follicles },
               { label: "Oocytes recovered", value: body.oocytes_recovered },
               { label: "Viable oocytes", value: body.viable_oocytes },

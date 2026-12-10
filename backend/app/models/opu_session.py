@@ -8,6 +8,7 @@ from app.database import Base
 from app.models.mixins import VoidableMixin, OrganizationScopedMixin, VersionedMixin
 
 if TYPE_CHECKING:
+    from app.models.client_order import ClientOrderLine
     from app.models.laboratory import Laboratory
     from app.models.donor import Donor
     from app.models.embryo import Embryo
@@ -55,6 +56,10 @@ class OPUSession(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     oocyte_morphology_notes: Mapped[Optional[str]] = mapped_column(Text)
 
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    # The client order line this work serves (migration 061, optional; the imported records have none).
+    order_line_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("client_order_lines.line_id", name="fk_opu_sessions_order_line"), index=True)
+    order_line: Mapped[Optional["ClientOrderLine"]] = relationship(foreign_keys=[order_line_id])
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 

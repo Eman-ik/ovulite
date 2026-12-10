@@ -62,7 +62,7 @@ BATCH = "OVULITE_DATASETS"
 # own and are found through the transfer that used them.
 TABLES: list[tuple[str, type, tuple[str, ...]]] = [
     ("intake_batches", IntakeBatch, ("checksum",)),
-    ("clients", Client, ("code",)),
+    ("clients", Client, ("source_code",)),  # the dataset's id; the code CL-n is the server's (DEC-171)
     ("laboratories", Laboratory, ("name",)),
     ("technicians", Technician, ("name",)),
     ("protocols", Protocol, ("name",)),
@@ -97,6 +97,8 @@ MODELS = {table: model for table, model, _ in TABLES}
 ANNOTATION_COLUMNS = {"notes", "description"}
 # Links a later migration added (023): the dataset is their only source, so a row already in the database gets them
 # when they are empty, without --fill-missing. A link that differs is still a conflict.
+# Required columns a flush listener fills: a client's code CL-n (app/services/client_codes.py, DEC-171).
+GIVEN_ON_FLUSH = {("clients", "code")}
 LINKS_ADDED_LATER = {"et_transfers": {"client_id", "order_line_id"}, "laboratories": {"client_id"}}
 # Columns that record the import itself rather than the animal, so a difference is not a conflict.
 NOT_COMPARED = {"intake_batches": None, "case_metadata": {"version", "updated_by"}}
@@ -321,7 +323,7 @@ def _plan_reference_data(plan: ImportPlan, farms: dict, load) -> None:
     owner_of = {}
     for c in load("clients.csv"):
         plan.add("clients", c["client_id"], {
-            "code": c["client_id"],
+            "source_code": c["client_id"],
             "name": c["client_name"],
             "also_recorded_as": _text(c["also_recorded_as"]),
             "notes": _sentence(c["notes"], f"Dataset record {c['client_id']}."),
@@ -1078,6 +1080,7 @@ def validate_plan(plan: ImportPlan) -> dict:
         if unparsed:
             unparsed_all[table_name] = unparsed
         required = [c.name for c in table.columns if not c.nullable and c.name != "organization_id"
+                    and (table_name, c.name) not in GIVEN_ON_FLUSH
                     and c.default is None and c.server_default is None
                     and not (c.primary_key and isinstance(c.type, Integer) and not c.foreign_keys)]
         uniques = [tuple(c.name for c in u.columns if c.name != "organization_id")

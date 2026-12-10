@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/auth";
 import { getPermissions, normalizeRole } from "@/lib/roleRoutes";
 import { invalidateQueries, useApiQuery } from "@/lib/useApiQuery";
 import { useUnsavedWork } from "@/lib/unsavedWork";
-import { useAllClients, useAllDonors, useAllSires } from "@/lib/resources";
+import { useAllClients, useAllDonors, useAllSires, useControlledList } from "@/lib/resources";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import { saveBase64File, type Base64File } from "@/lib/download";
@@ -18,8 +18,10 @@ import { Field } from "@/components/common/FormField";
 import { MetricCard } from "@/components/common/MetricCard";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DetailList, Panel } from "@/components/common/Panel";
+import { Modal } from "@/components/common/AdminUi";
 import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
+import { Timeline, type TimelineItem } from "@/components/common/Timeline";
 import Working from "@/components/common/Working";
 
 /**
@@ -45,6 +47,9 @@ interface Counts {
   pregnant_at_first_check: number;
   pregnant_at_second_check: number;
   ever_pregnant: number;
+  /** DEC-175: still awaited, split: no result yet, or pregnant with the confirming check still to come. */
+  awaiting_result?: number;
+  awaiting_confirmation?: number;
 }
 interface Difference { where: string; figure: string; reported: number; computed: number | null }
 interface LinkedRecord {
@@ -55,7 +60,21 @@ interface LinkedRecord {
   state: State;
   detail: string;
   delivered_then_lost: boolean;
+  /** DEC-175: the handover that gave this pregnancy to the client, if any. */
+  delivery_id?: number | null;
+  handed_over_on?: string | null;
 }
+/** A confirmed pregnancy handed to the client (DEC-175). */
+interface Delivery {
+  delivery_id: number;
+  kind: "transfer" | "insemination";
+  record_id: number;
+  label: string;
+  delivered_on: string;
+  note: string | null;
+  recorded_by: string | null;
+}
+interface OrderEvent { on: string | null; kind: string; what: string; detail: string | null; who: string | null; link: string | null }
 interface StoredEmbryo {
   embryo_id: number;
   order_line_id: number | null;
@@ -82,8 +101,17 @@ interface OrderFields {
   delivered_definition: string | null;
   delivered_basis: "First check" | "Second check" | "Days after" | null;
   delivered_min_days: number | null;
-  /** SRS FR3.18 (migration 047): years the client's embryos are stored, from the order's terms. */
-  storage_years?: number | null;
+  /** SRS FR3.18 (migration 061): months the client's embryos are stored; 0: not frozen. */
+  storage_months?: number | null;
+  /** DEC-173: the first work's planned day and whom it is for, once an administrator started the order. */
+  planned_start_on?: string | null;
+  assigned_to_id?: number | null;
+  assigned_to_name?: string | null;
+  started_at?: string | null;
+  first_work?: "OPU" | "Insemination";
+  donor_breed?: string | null;
+  sire_breed?: string | null;
+  recipient_breed?: string | null;
   donor_supplied_by: string | null;
   semen_supplied_by: string | null;
   recipients_supplied_by: string | null;
@@ -100,7 +128,7 @@ interface OrderFields {
   version: number;
 }
 interface OrderSummary extends OrderFields {
-  progress: Counts & Definition & { embryos_in_storage: number; differences: number };
+  progress: Counts & Definition & { embryos_in_storage: number; differences: number; handed_over?: number };
 }
 interface OrderLine {
   line_id: number;
@@ -133,12 +161,12 @@ interface OrderLine {
   differences: Difference[];
 }
 interface OrderDetail extends OrderFields {
-  progress: Counts & Definition & { embryos_in_storage: StoredEmbryo[]; differences: Difference[] };
+  progress: Counts & Definition & { embryos_in_storage: StoredEmbryo[]; differences: Difference[]; handed_over?: number; deliveries?: Delivery[] };
   lines: OrderLine[];
 }
 
 const STATE_TEXT: Record<State, [string, Tone]> = {
-  delivered: ["Delivered", "positive"],
+  delivered: ["Confirmed", "positive"],
   pregnant: ["Pregnant, not counted", "info"],
   awaiting: ["Awaiting a check", "pending"],
   failed: ["Not pregnant at the first check", "negative"],
@@ -153,6 +181,12 @@ const button = "inline-flex h-9 items-center gap-1.5 rounded-xl border border-[v
 const small = "rounded-lg px-2.5 py-1 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]";
 
 const orderName = (o: Pick<OrderFields, "code" | "order_id">) => o.code ?? `Order ${o.order_id}`;
+/** DEC-175: the programme commits to a pregnancy confirmed at the order's check, PC2 for a new order. */
+const confirmedLabel = (o: Pick<OrderFields, "delivered_basis" | "delivered_min_days">) =>
+  o.delivered_basis === "Second check" ? "Confirmed (PC2)"
+    : o.delivered_basis === "First check" ? "Confirmed (PC1)"
+      : o.delivered_basis === "Days after" ? `Confirmed (${o.delivered_min_days} days)` : "Confirmed";
+const EVENT_TONE: Record<string, Tone> = { order: "neutral", status: "info", laboratory: "neutral", transfer: "info", insemination: "info", check: "pending", calving: "positive", handover: "positive" };
 const lineName = (l: Pick<OrderLine, "line_number" | "line_id">) => (l.line_number != null ? `Line ${l.line_number}` : `Line record ${l.line_id}`);
 const pairing = (l: OrderLine) =>
   [l.donor_tag ? `Donor ${l.donor_tag}` : l.dam_recorded, l.sire_name ? `Sire ${l.sire_name}` : l.sire_recorded].filter(Boolean).join(" × ") || null;
@@ -187,14 +221,15 @@ const listColumns: Column<OrderSummary>[] = [
   { key: "status", header: "Status", value: (o) => o.status, cell: (o) => <StatusBadge tone={STATUS_TONE[o.status]}>{o.status}</StatusBadge> },
   { key: "ordered", header: "Ordered", headerTitle: "Pregnancies ordered", align: "right", value: (o) => o.pregnancies_ordered },
   {
-    key: "delivered", header: "Delivered", align: "right", headerTitle: "Under the order's own definition; not counted where none is recorded",
+    key: "delivered", header: "Confirmed", align: "right", headerTitle: "Pregnancies confirmed under the order's own definition (PC2 for a new order); not counted where none is recorded",
     value: (o) => o.progress.delivered, cell: (o) => <Delivered p={o.progress} />,
   },
   // "Still to deliver" and "Awaiting a check" are shown on the order's own page only (CHANGES_WANTED #29, DEC-167).
+  { key: "handed_over", header: "Handed over", align: "right", headerTitle: "Confirmed pregnancies an administrator recorded as handed to the client", value: (o) => o.progress.handed_over ?? 0 },
   { key: "linked", header: "Linked records", align: "right", headerTitle: "Transfers and inseminations linked to the order's lines", value: (o) => o.progress.linked },
   { key: "lines", header: "Lines", align: "right", value: (o) => o.line_count, hidden: true },
   { key: "differences", header: "Differences", headerTitle: "Figures in the order sheets that the linked records do not give", align: "right", value: (o) => o.progress.differences },
-  { key: "definition", header: "Counts as delivered", value: (o) => o.progress.definition ?? "Not recorded", hidden: true },
+  { key: "definition", header: "Counts as confirmed", value: (o) => o.progress.definition ?? "Not recorded", hidden: true },
 ];
 
 export function OrdersPage() {
@@ -256,22 +291,53 @@ export function OrdersPage() {
 
 // ── The order form (administrators) ──────────────────────────────────────────────────────────────────────────────────
 
+const BREED_FIELDS = [
+  { key: "donor_breed", label: "Donor breed", id: "order_donor_breed" },
+  { key: "sire_breed", label: "Sire breed", id: "order_sire_breed" },
+  { key: "recipient_breed", label: "Recipient breed", id: "order_recipient_breed" },
+] as const;
+type BreedKey = (typeof BREED_FIELDS)[number]["key"];
+const NEW_BREED = "__new__";
+/** Tags or names written one per line or separated by commas. */
+const listOf = (s: string) => s.split(/[\n,]+/).map((t) => t.trim()).filter(Boolean);
+
+/** Owner, 10 December (DEC-172): 0 months (not frozen) or 6 to 36. */
+function storageProblem(s: string): string | null {
+  if (!s.trim()) return null;
+  const n = Number(s);
+  if (!Number.isInteger(n) || (n !== 0 && (n < 6 || n > 36))) return "0 months (not frozen) or 6 to 36 months";
+  return null;
+}
+const storageText = (m: number | null | undefined) =>
+  m == null ? "Not recorded (the default of 2 years)" : m === 0 ? "Not frozen (0 months)" : `${m} months`;
+
 function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved: (o: OrderFields) => void; onCancel: () => void }) {
   const clients = useAllClients();
+  const breeds = useControlledList("breed");
   const [opened] = useState({
     client_id: order ? String(order.client_id) : "",
-    code: order?.code ?? "",
-    order_date: order?.order_date ?? "",
+    order_date: order?.order_date ?? (order ? "" : new Date().toLocaleDateString("en-CA")),
     pregnancies_ordered: order?.pregnancies_ordered != null ? String(order.pregnancies_ordered) : "",
-    delivered_basis: order?.delivered_basis ?? "",
+    purpose: "",
+    delivered_basis: order ? order.delivered_basis ?? "" : "Second check",  // DEC-175: the programme commits to PC2
     delivered_min_days: order?.delivered_min_days != null ? String(order.delivered_min_days) : "",
     delivered_definition: order?.delivered_definition ?? "",
     donor_supplied_by: order?.donor_supplied_by ?? "",
     semen_supplied_by: order?.semen_supplied_by ?? "",
     recipients_supplied_by: order?.recipients_supplied_by ?? "",
+    client_farm: "",
+    client_donors: "",
+    client_sires: "",
+    client_recipients: "",
+    donor_breed: order?.donor_breed ?? "",
+    sire_breed: order?.sire_breed ?? "",
+    recipient_breed: order?.recipient_breed ?? "",
+    new_donor_breed: "",
+    new_sire_breed: "",
+    new_recipient_breed: "",
     terms_recorded: order?.terms_recorded ?? "",
     notes: order?.notes ?? "",
-    storage_years: order?.storage_years != null ? String(order.storage_years) : "",
+    storage_months: order ? (order.storage_months != null ? String(order.storage_months) : "") : "6",
   });
   const [v, setV] = useState(opened);
   // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
@@ -287,18 +353,34 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));
   const text = (s: string) => (s.trim() ? s.trim() : null);
   const num = (s: string) => (s.trim() ? Number(s) : null);
+  const storageError = storageProblem(v.storage_months);
+  const clientBrings = !order && (v.donor_supplied_by === "Client" || v.recipients_supplied_by === "Client");
+  const breedOf = (k: BreedKey) => (v[k] === NEW_BREED ? text(v[`new_${k}` as const]) : text(v[k]));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (storageError) { setError(`Embryo storage: ${storageError}.`); return; }
     setSaving(true);
     setError("");
+    const newBreeds = [...new Set(BREED_FIELDS.filter((b) => v[b.key] === NEW_BREED).map((b) => breedOf(b.key)).filter((b): b is string => !!b))];
     const body: Record<string, unknown> = {
-      code: text(v.code), order_date: text(v.order_date), pregnancies_ordered: num(v.pregnancies_ordered),
+      order_date: text(v.order_date), pregnancies_ordered: num(v.pregnancies_ordered),
       delivered_basis: v.delivered_basis || null, delivered_min_days: v.delivered_basis === "Days after" ? num(v.delivered_min_days) : null,
       delivered_definition: text(v.delivered_definition), donor_supplied_by: v.donor_supplied_by || null,
       semen_supplied_by: v.semen_supplied_by || null, recipients_supplied_by: v.recipients_supplied_by || null,
-      terms_recorded: text(v.terms_recorded), notes: text(v.notes), storage_years: num(v.storage_years),
+      terms_recorded: text(v.terms_recorded), notes: text(v.notes), storage_months: num(v.storage_months),
+      donor_breed: breedOf("donor_breed"), sire_breed: breedOf("sire_breed"), recipient_breed: breedOf("recipient_breed"),
+      new_breeds: newBreeds,
     };
+    if (!order) {
+      Object.assign(body, {
+        purpose: v.purpose || null,
+        client_farm: clientBrings ? text(v.client_farm) : null,
+        client_donors: v.donor_supplied_by === "Client" ? listOf(v.client_donors) : [],
+        client_sires: v.semen_supplied_by === "Client" ? listOf(v.client_sires) : [],
+        client_recipients: v.recipients_supplied_by === "Client" ? listOf(v.client_recipients) : [],
+      });
+    }
     try {
       let clientId = Number(v.client_id);
       if (!order && v.client_id === NEW_CLIENT) {
@@ -311,6 +393,7 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
       const saved = order
         ? await api.put<OrderFields>(`/orders/${order.order_id}`, body, { params: { version: order.version } })
         : await api.post<OrderFields>("/orders/", { ...body, client_id: clientId });
+      invalidateQueries("list:controlled");
       unsavedWork.saved();
       onSaved(saved.data);
     } catch (err) {
@@ -322,11 +405,33 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
 
   const supplier = (k: "donor_supplied_by" | "semen_supplied_by" | "recipients_supplied_by", label: string) => (
     <Field label={label}>
-      <select className={control} value={v[k]} onChange={set(k)}>
+      <select id={`order_${k}`} className={control} value={v[k]} onChange={set(k)}>
         <option value="">Not recorded</option>
         {SUPPLIERS.map((s) => <option key={s} value={s}>{s === "Programme" ? "The programme" : "The client"}</option>)}
       </select>
     </Field>
+  );
+  const animals = (k: "client_donors" | "client_sires" | "client_recipients", label: string, hint: string) => (
+    <Field label={label} hint={hint}>
+      <textarea id={`order_${k}`} className={`${control} h-16 py-2`} value={v[k]} onChange={set(k)} maxLength={3000} />
+    </Field>
+  );
+  const breed = ({ key, label, id }: (typeof BREED_FIELDS)[number]) => (
+    <div key={key} className="space-y-2">
+      <Field label={label}>
+        <select id={id} className={control} value={v[key]} onChange={set(key)}>
+          <option value="">Any or not recorded</option>
+          {v[key] && v[key] !== NEW_BREED && !(breeds.data ?? []).some((b) => b.name === v[key]) && <option value={v[key]}>{v[key]}</option>}
+          {(breeds.data ?? []).map((b) => <option key={b.item_id} value={b.name}>{b.name}</option>)}
+          <option value={NEW_BREED}>+ New breed (the client brings it)…</option>
+        </select>
+      </Field>
+      {v[key] === NEW_BREED && (
+        <Field label={`New ${label.toLowerCase()}`} required hint="Added to the breed list for this order">
+          <input id={`${id}_new`} className={control} value={v[`new_${key}` as const]} onChange={set(`new_${key}` as const)} maxLength={100} required />
+        </Field>
+      )}
+    </div>
   );
 
   return (
@@ -348,12 +453,26 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
             {sameName && <span className="mt-1 block text-xs text-[#7a5a12]">A client named {sameName.name} is already registered: choose it from the list if it is the same client.</span>}
           </Field>
         )}
-        <Field label="Order code"><input id="order_code" className={control} value={v.code} onChange={set("code")} maxLength={50} /></Field>
-        <Field label="Ordered on"><input type="date" className={control} value={v.order_date} onChange={set("order_date")} /></Field>
+        <div className="block">
+          <span className="text-sm font-medium text-[var(--foreground)]">Order code</span>
+          <p className="mt-1 flex h-9 items-center text-sm text-[#2E3645]" data-order-code={order?.code ?? ""}>
+            {order?.code ?? "Given when saved (CO-year-number)"}
+          </p>
+        </div>
+        <Field label="Ordered on"><input id="order_date" type="date" className={control} value={v.order_date} onChange={set("order_date")} /></Field>
         <Field label="Pregnancies ordered"><input id="order_ordered" type="number" min={0} className={control} value={v.pregnancies_ordered} onChange={set("pregnancies_ordered")} /></Field>
+        {!order && (
+          <Field label="Service" hint="Every line of the order is for it">
+            <select id="order_purpose" className={control} value={v.purpose} onChange={set("purpose")}>
+              <option value="">Not recorded</option>
+              <option value="Embryo transfer">Embryo transfer</option>
+              <option value="Insemination">Insemination</option>
+            </select>
+          </Field>
+        )}
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Counts as delivered" hint="How the records decide a delivered pregnancy. Without it, none is counted.">
+        <Field label="Counts as confirmed" hint="How the records decide a confirmed pregnancy: the programme commits to the second check (PC2). Without it, none is counted.">
           <select id="order_basis" className={control} value={v.delivered_basis} onChange={set("delivered_basis")}>
             <option value="">Not recorded</option>
             <option value="First check">Pregnant at the first check</option>
@@ -370,14 +489,31 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
           <input className={control} value={v.delivered_definition} onChange={set("delivered_definition")} maxLength={500} />
         </Field>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {supplier("donor_supplied_by", "Donor supplied by")}
-        {supplier("semen_supplied_by", "Semen supplied by")}
-        {supplier("recipients_supplied_by", "Recipients supplied by")}
-      </div>
-      {/* SRS FR3.18: the storage period the terms give, as a number the bank uses (the terms are free text). */}
-      <Field label="Embryo storage, years" hint="From the terms; empty means the default of 2 years for this client's frozen embryos">
-        <input id="order_storage_years" type="number" min={1} max={30} className={control} value={v.storage_years} onChange={set("storage_years")} />
+      <fieldset className="space-y-3 rounded-xl border border-[var(--border)] p-3" aria-label="Who supplies what">
+        <legend className="px-1 text-sm font-semibold text-[#2E3645]">Who supplies what</legend>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {supplier("donor_supplied_by", "Donor supplied by")}
+          {supplier("semen_supplied_by", "Semen supplied by")}
+          {supplier("recipients_supplied_by", "Recipients supplied by")}
+        </div>
+        {!order && (v.donor_supplied_by === "Client" || v.semen_supplied_by === "Client" || v.recipients_supplied_by === "Client") && (
+          <div className="grid gap-4 sm:grid-cols-3" data-client-animals>
+            {v.donor_supplied_by === "Client" ? animals("client_donors", "The client's donors", "Tags, one per line or with commas. One line of the order each.") : <span />}
+            {v.semen_supplied_by === "Client" ? animals("client_sires", "The client's sires", "Names, one per line or with commas") : <span />}
+            {v.recipients_supplied_by === "Client" ? animals("client_recipients", "The client's recipients", "Tags, one per line or with commas") : <span />}
+          </div>
+        )}
+        {clientBrings && (
+          <Field label="The client's farm" hint="Where the client's animals are registered. Empty: the client's only farm; a new name is registered as the client's farm.">
+            <input id="order_client_farm" className={control} value={v.client_farm} onChange={set("client_farm")} maxLength={200} />
+          </Field>
+        )}
+        <div className="grid gap-4 sm:grid-cols-3">{BREED_FIELDS.map(breed)}</div>
+      </fieldset>
+      {/* SRS FR3.18, owner 10 December (DEC-172): months, 0 = the embryos are not frozen. */}
+      <Field label="Embryo storage" unit="months" error={storageError ?? undefined}
+        hint="0: the order's embryos are not frozen. Otherwise 6 to 36 months; 6 unless the terms say otherwise.">
+        <input id="order_storage_months" type="number" min={0} max={36} className={control} value={v.storage_months} onChange={set("storage_months")} />
       </Field>
       <Field label="Terms as written" hint="With any prices. Shown to administrators only.">
         <textarea className={`${control} h-20 py-2`} value={v.terms_recorded} onChange={set("terms_recorded")} maxLength={20000} />
@@ -387,6 +523,61 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
       <div className="flex gap-2">
         <button type="submit" className={button} disabled={saving}>{saving ? "Saving…" : order ? "Save the order" : "Record the order"}</button>
         <button type="button" className={button} onClick={() => { if (unsavedWork.cancel()) onCancel(); }}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+// ── Starting an order (DEC-173) ─────────────────────────────────────────────────────────────────────────────────
+
+interface StaffAccount { user_id: number; username: string; full_name: string | null; role: string | null; active: boolean }
+const WORK_ROLES = ["admin", "organization_admin", "veterinarian", "embryologist", "et team"];
+const ROLE_NAME: Record<string, string> = { admin: "administrator", organization_admin: "administrator", veterinarian: "veterinarian", embryologist: "embryologist", "et team": "ET team" };
+
+function StartOrderForm({ order, onDone, onCancel }: { order: OrderFields; onDone: () => void; onCancel: () => void }) {
+  const staff = useApiQuery<StaffAccount[]>("orders:staff-accounts", (signal) => fetchAllPages<StaffAccount>("/admin/users", {}, 100, 20, signal));
+  const [day, setDay] = useState(order.planned_start_on ?? "");
+  const [person, setPerson] = useState(order.assigned_to_id != null ? String(order.assigned_to_id) : "");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const work = order.first_work === "Insemination" ? "insemination" : "OPU";
+  const people = (staff.data ?? []).filter((a) => a.active && WORK_ROLES.includes(a.role ?? ""));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    const body = { planned_start_on: day, assigned_to_id: person ? Number(person) : null };
+    try {
+      if (order.status === "New") await api.post(`/orders/${order.order_id}/start`, body, { params: { version: order.version } });
+      else await api.put(`/orders/${order.order_id}`, body, { params: { version: order.version } });
+      onDone();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4" aria-label="Start the order">
+      <p className="text-sm text-[#3F4758]">
+        The {work} goes on the worklist of the veterinarians, embryologists and administrators, marked for the one you choose, until a
+        record serves the order. The order is In progress from now on.
+      </p>
+      <Field label={`${work === "OPU" ? "OPU" : "Insemination"} planned on`} required>
+        <input id="order_planned_start" type="date" className={control} value={day} min={order.order_date ?? undefined} onChange={(e) => setDay(e.target.value)} required autoFocus />
+      </Field>
+      <Field label="For" hint="Empty: anyone on the team">
+        <select id="order_assigned_to" className={control} value={person} onChange={(e) => setPerson(e.target.value)}>
+          <option value="">{staff.loading && !staff.data ? "Loading…" : "Anyone on the team"}</option>
+          {people.map((a) => <option key={a.user_id} value={a.user_id}>{a.full_name || a.username} ({ROLE_NAME[a.role ?? ""] ?? a.role})</option>)}
+        </select>
+      </Field>
+      {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" className={button} disabled={saving || !day}>{saving ? "Saving…" : order.status === "New" ? "Start the order" : "Save the plan"}</button>
+        <button type="button" className={button} onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );
@@ -403,6 +594,8 @@ export function OrderDetailPage() {
   const id = orderId && /^\d+$/.test(orderId) ? Number(orderId) : null;
   const q = useApiQuery<OrderDetail>(id != null ? `orders:${id}` : null, (signal) => api.get<OrderDetail>(`/orders/${id}`, { signal }).then((r) => r.data));
   const [editing, setEditing] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [handingOver, setHandingOver] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const o = q.data;
@@ -417,7 +610,14 @@ export function OrderDetailPage() {
 
   const open = o.status === "New" || o.status === "In progress";
   const p = o.progress;
-  const refresh = () => { invalidateQueries("orders:"); q.reload(); };
+  const refresh = () => { invalidateQueries("orders:"); invalidateQueries("notifications/orders"); q.reload(); };
+  // DEC-175: the confirmed pregnancies not handed over yet, which an administrator can hand to the client.
+  const toHandOver = o.lines.flatMap((l) => l.records).filter((r) => r.state === "delivered" && r.delivery_id == null);
+  const confirmed = confirmedLabel(o);
+  const voidHandover = (d: Delivery) => {
+    const reason = window.prompt(`Why is the handover of ${d.label} voided? It stays in the history.`);
+    if (reason && reason.trim().length >= 3) void act(() => api.post(`/orders/${o.order_id}/deliveries/${d.delivery_id}/void`, { reason: reason.trim() }));
+  };
 
   /** Every write answers with the order as it now stands; its errors (and the server's reasons) show above. */
   async function act(run: () => Promise<unknown>) {
@@ -471,7 +671,12 @@ export function OrderDetailPage() {
           {admin && !editing && o.status !== "Cancelled" && (
             <button type="button" className={button} onClick={() => setEditing(true)}><Pencil className="h-3.5 w-3.5" aria-hidden /> Edit order</button>
           )}
-          {admin && o.status === "New" && <button type="button" className={button} disabled={busy} onClick={() => void setStatus("In progress")}>Mark in progress</button>}
+          {/* DEC-173: an order starts with its first work planned, which goes on the worklist; never "in progress" by hand. */}
+          {admin && o.status === "New" && <button type="button" className={button} disabled={busy} onClick={() => setStarting(true)} data-start-order>Start order</button>}
+          {admin && o.status === "In progress" && o.started_at && <button type="button" className={button} disabled={busy} onClick={() => setStarting(true)}>Change the plan</button>}
+          {admin && (o.status === "In progress" || o.status === "Completed") && toHandOver.length > 0 && (
+            <button type="button" className={button} disabled={busy} onClick={() => setHandingOver(true)} data-hand-over>Hand over</button>
+          )}
           {admin && o.status === "In progress" && <button type="button" className={button} disabled={busy} onClick={() => void setStatus("Completed")}>Mark completed</button>}
           {admin && o.status === "Completed" && (
             <button type="button" className={button} disabled={busy} title="A correction: you are asked why" onClick={() => void setStatus("In progress")}>Reopen</button>
@@ -481,6 +686,18 @@ export function OrderDetailPage() {
         </>}
       />
       {error && <p role="alert" className="dash-card border-l-4 border-[#9d3730] text-sm text-[#9d3730]">{error}</p>}
+
+      {starting && (
+        <Modal title={o.status === "New" ? `Start ${orderName(o)}` : `The plan for ${orderName(o)}`} onClose={() => setStarting(false)}>
+          <StartOrderForm order={o} onCancel={() => setStarting(false)} onDone={() => { setStarting(false); refresh(); }} />
+        </Modal>
+      )}
+
+      {handingOver && (
+        <Modal title={`Hand over: ${orderName(o)}`} onClose={() => setHandingOver(false)}>
+          <HandOverForm order={o} records={toHandOver} confirmed={confirmed} onCancel={() => setHandingOver(false)} onDone={() => { setHandingOver(false); refresh(); }} />
+        </Modal>
+      )}
 
       {editing && (
         <Panel title="Edit order">
@@ -495,17 +712,19 @@ export function OrderDetailPage() {
         </div>
       ) : (
         <p className="text-sm text-[#3F4758]" aria-label="Definition of delivered">
-          <span className="font-semibold text-[var(--foreground)]">Counts as delivered:</span> {p.definition}.
+          <span className="font-semibold text-[var(--foreground)]">Counts as confirmed:</span> {p.definition}. The programme's commitment; a calving is welcome, not the promise.
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Order progress">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Order progress" data-order-progress>
         <MetricCard label="Pregnancies ordered" value={o.pregnancies_ordered ?? "Not recorded"} />
-        <MetricCard label="Delivered" value={<Delivered p={p} />} detail={p.delivered_then_lost ? `${p.delivered_then_lost} later lost; the terms decide a replacement` : p.delivered == null && p.pregnant ? `${p.pregnant} pregnant, not counted` : undefined} />
-        <MetricCard label="Still to deliver" value={p.still_to_deliver ?? "Not counted"} />
-        <MetricCard label="Awaiting a check" value={p.awaiting} detail={`of ${p.linked} linked transfers and inseminations`} />
+        <MetricCard label={confirmed} value={<Delivered p={p} />} detail={p.delivered_then_lost ? `${p.delivered_then_lost} lost after the confirmation: the commitment was met, not replaced` : p.delivered == null && p.pregnant ? `${p.pregnant} pregnant, not counted` : undefined} />
+        <MetricCard label="Handed over to the client" value={p.handed_over ?? 0} detail={p.delivered != null ? `of ${p.delivered} confirmed` : undefined} />
+        <MetricCard label="Still to confirm" value={p.still_to_deliver ?? "Not counted"} detail={o.pregnancies_ordered != null ? `to reach the ${o.pregnancies_ordered} ordered` : undefined} />
+        <MetricCard label={p.definition ? "Pregnant, awaiting the confirming check" : "Pregnant, awaiting a check"} value={p.awaiting_confirmation ?? 0} />
+        <MetricCard label="No result yet" value={p.awaiting_result ?? p.awaiting} detail={`of ${p.linked} linked transfers and inseminations`} />
         <MetricCard label="Not pregnant at the first check" value={p.failed} />
-        <MetricCard label="Lost" value={p.lost} detail="Pregnant, then a loss or a later open result" />
+        <MetricCard label="Lost before the confirmation" value={p.lost} detail="Pregnant, then a loss or a later open result" />
         <MetricCard label="Lost to follow-up" value={p.lost_to_follow_up} />
         <MetricCard label="Embryos in storage" value={p.embryos_in_storage.length} detail={p.embryos_in_storage.some((e) => e.past_storage_end) ? "Some are past their storage end date" : undefined} />
       </div>
@@ -514,9 +733,19 @@ export function OrderDetailPage() {
         <Panel title="The order">
           <DetailList
             items={[
+              {
+                label: "First work",
+                value: o.planned_start_on
+                  ? <span data-order-plan>{o.first_work ?? "OPU"} planned on {fmtDate(o.planned_start_on)}{o.assigned_to_name ? ` · for ${o.assigned_to_name}` : " · for anyone on the team"}</span>
+                  : o.status === "New" ? "Not started: Start order plans it" : "Not planned",
+              },
               { label: "Donor supplied by", value: o.donor_supplied_by },
               { label: "Semen supplied by", value: o.semen_supplied_by },
               { label: "Recipients supplied by", value: o.recipients_supplied_by },
+              { label: "Donor breed", value: o.donor_breed },
+              { label: "Sire breed", value: o.sire_breed },
+              { label: "Recipient breed", value: o.recipient_breed },
+              { label: "Embryo storage", value: storageText(o.storage_months) },
               { label: "Status in the order sheet", value: o.status_recorded },
               { label: "Notes", value: o.notes },
               { label: "Source", value: o.source_reference },
@@ -578,6 +807,25 @@ export function OrderDetailPage() {
         />
       )}
 
+      <Panel title={`Handed over to the client (${p.deliveries?.length ?? 0})`} info={`The ${confirmed.toLowerCase()} pregnancies an administrator recorded as handed to the client. The order is Completed when they reach the number ordered; a handover voided in error opens it again.`}>
+        {(p.deliveries ?? []).length === 0 ? (
+          <p className="text-sm text-[#3F4758]">{toHandOver.length > 0 ? `${toHandOver.length} confirmed, none handed over yet.` : "None handed over yet."}</p>
+        ) : (
+          <ul className="space-y-2" aria-label="Handovers" data-handovers>
+            {(p.deliveries ?? []).map((d) => (
+              <li key={d.delivery_id} className="flex flex-wrap items-center gap-2 text-sm" data-handover={d.label}>
+                <EntityLink to={d.kind === "transfer" ? paths.transfer(d.record_id) : seesInseminations ? `/insemination/${d.record_id}` : null}>{d.label}</EntityLink>
+                <span className="text-[#3F4758]">handed over on {fmtDate(d.delivered_on)}{d.recorded_by ? `, recorded by ${d.recorded_by}` : ""}</span>
+                {d.note && <span className="text-[#3F4758]">· {d.note}</span>}
+                {admin && <button type="button" className={small} disabled={busy} onClick={() => voidHandover(d)}>Void</button>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <OrderHistoryPanel orderId={o.order_id} version={o.version} />
+
       <Panel title="Embryos in storage" description="The client's frozen embryos: owned by the client or produced for one of this order's lines.">
         <DataTable
           caption={`Embryos in storage for ${orderName(o)}`}
@@ -591,6 +839,82 @@ export function OrderDetailPage() {
         />
       </Panel>
     </div>
+  );
+}
+
+// ── Handing over and the order's history (DEC-175) ──────────────────────────────────────────────────────────────
+
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+function HandOverForm({ order, records, confirmed, onDone, onCancel }: {
+  order: OrderDetail; records: LinkedRecord[]; confirmed: string; onDone: () => void; onCancel: () => void;
+}) {
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [day, setDay] = useState(todayIso());
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const key = (r: LinkedRecord) => `${r.kind}:${r.record_id}`;
+  const toggle = (k: string) => setChosen((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    const ids = (kind: string) => chosen.filter((k) => k.startsWith(`${kind}:`)).map((k) => Number(k.split(":")[1]));
+    try {
+      await api.post(`/orders/${order.order_id}/deliveries`, { transfer_ids: ids("transfer"), cycle_ids: ids("insemination"), delivered_on: day, note: note.trim() || null });
+      onDone();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4" aria-label="Hand over confirmed pregnancies">
+      <p className="text-sm text-[#3F4758]">
+        Only pregnancies {confirmed.toLowerCase()} under the order's definition are listed. The order is Completed once those handed over
+        reach the {order.pregnancies_ordered ?? "unrecorded number"} ordered.
+      </p>
+      <fieldset className="space-y-1.5">
+        <legend className="mb-1 text-sm font-semibold">Pregnancies handed over <span aria-hidden className="text-[#9d3730]">*</span></legend>
+        {records.map((r) => (
+          <label key={key(r)} className="flex items-start gap-2 text-sm" data-hand-over-record={r.label}>
+            <input type="checkbox" className="mt-1" checked={chosen.includes(key(r))} onChange={() => toggle(key(r))} />
+            <span><span className="font-medium">{r.label}</span> <span className="text-[#3F4758]">{r.detail}</span></span>
+          </label>
+        ))}
+      </fieldset>
+      <Field label="Handed over on" required>
+        <input id="handover_day" type="date" className={control} value={day} max={todayIso()} onChange={(e) => setDay(e.target.value)} required />
+      </Field>
+      <Field label="Note" hint="Optional: where, to whom">
+        <input id="handover_note" className={control} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+      {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" className={button} disabled={saving || chosen.length === 0 || !day}>{saving ? "Saving…" : `Record the handover (${chosen.length})`}</button>
+        <button type="button" className={button} onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function OrderHistoryPanel({ orderId, version }: { orderId: number; version: number }) {
+  const q = useApiQuery<{ events: OrderEvent[] }>(`orders:${orderId}:history:${version}`, (signal) =>
+    api.get<{ events: OrderEvent[] }>(`/orders/${orderId}/history`, { signal }).then((r) => r.data));
+  const items: TimelineItem[] = (q.data?.events ?? []).map((e, i) => ({
+    id: `${i}`, date: e.on, title: e.what, tone: EVENT_TONE[e.kind] ?? "neutral", href: e.link ?? undefined,
+    detail: [e.detail, e.who ? `Recorded by ${e.who}` : null].filter(Boolean).join(" · ") || undefined,
+  }));
+  return (
+    <Panel title="History" info="What happened to the order, from its records: the order, the laboratory, the transfers, their checks and the handovers, with who recorded each.">
+      {q.error && !q.data ? <ErrorState message={q.error} onRetry={q.reload} />
+        : !q.data ? <LoadingSkeleton rows={4} label="Loading the history" />
+          : <div data-order-history><Timeline items={items} /></div>}
+    </Panel>
   );
 }
 
@@ -720,6 +1044,7 @@ function LinePanel({ line, order, admin, seesInseminations, onClose, onChanged, 
                     <span className="text-[#3F4758]">{fmtDate(r.date)}</span>
                     <StatusBadge tone={tone}>{text}</StatusBadge>
                     <span className="text-[#3F4758]">{r.detail}</span>
+                    {r.handed_over_on && <StatusBadge tone="positive">Handed over {fmtDate(r.handed_over_on)}</StatusBadge>}
                     {admin && open && (
                       <button type="button" className={small} onClick={() => confirmAction("Unlink this record from the order line? The record itself stays.") && void run(() => api.delete(`/orders/lines/${line.line_id}/${r.kind === "transfer" ? "transfers" : "inseminations"}/${r.record_id}`))}>
                         Unlink

@@ -32,6 +32,8 @@ class IVFBatchFields(BaseModel):
     fertilization_medium: Optional[str] = None
     fertilization_hours: Optional[Decimal] = Field(default=None, ge=0, le=96)
     notes: Optional[str] = None
+    # The client order line it serves (migration 061, optional); a new batch takes its OPU session's when it names none.
+    order_line_id: Optional[int] = None
 
 
 class IVFBatchBase(IVFBatchFields):
@@ -99,6 +101,7 @@ class IVFBatchUpdate(BaseModel):
     fertilization_medium: Optional[str] = None
     fertilization_hours: Optional[Decimal] = Field(default=None, ge=0, le=96)
     notes: Optional[str] = None
+    order_line_id: Optional[int] = None
 
 
 class IVFBatchResponse(IVFBatchFields):
@@ -108,6 +111,8 @@ class IVFBatchResponse(IVFBatchFields):
     opu_date: Optional[date] = None
     sire_name: Optional[str] = None
     embryologist_name: Optional[str] = None
+    order_label: Optional[str] = None  # "CO-2026-05, line 1"
+    order_id: Optional[int] = None  # that line's order
     # SRS FR2.49, REL-10 (Phase 4b): the rules a stored record breaks; listed and counted all the same.
     data_issues: list[str] = []
     created_at: datetime

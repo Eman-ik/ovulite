@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useOpenOrderLines } from "@/lib/resources";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import api, { fetchAllPages } from "@/lib/api";
 import { apiErrorDetail, invalidateQueries } from "@/lib/useApiQuery";
@@ -103,11 +104,14 @@ export default function TransferFormPage() {
   const navigate = useNavigate();
   const isEdit = id && id !== "new";
 
-  const [form, setForm] = useState<FormData>(emptyForm);
+  // DEC-174: the worklist's "Record the transfer" opens the form on an order's embryo (?embryo=).
+  const [search] = useSearchParams();
+  const [start] = useState<FormData>(() => (isEdit ? emptyForm : { ...emptyForm, embryo_id: search.get("embryo") ?? "" }));
+  const [form, setForm] = useState<FormData>(start);
   // What the form held when it opened: empty for a new transfer, the record once loaded for an edit (SRS USE-12).
-  const [loaded, setLoaded] = useState<FormData | null>(isEdit ? null : emptyForm);
+  const [loaded, setLoaded] = useState<FormData | null>(isEdit ? null : start);
   const unsavedWork = useUnsavedWork({ form: isEdit ? `transfer-edit-${id}` : "transfer-new", values: form,
-    initial: loaded ?? emptyForm, onRestore: setForm, ready: loaded !== null });
+    initial: loaded ?? start, onRestore: setForm, ready: loaded !== null });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [initialLoading, setInitialLoading] = useState(false);
@@ -279,6 +283,17 @@ export default function TransferFormPage() {
       .catch(() => setEvaluation(null));
   };
   const chosenEmbryo = embryoOptions.find((e) => String(e.embryo_id) === form.embryo_id) ?? null;
+  // DEC-174 (the owner's option A): an order's embryo goes to a recipient of the breed the order asks for; only those
+  // are offered (the one chosen stays shown), and the server refuses another recorded breed.
+  const openLines = useOpenOrderLines();
+  const embryoOrder = chosenEmbryo?.order_line_id
+    ? (openLines.data ?? []).find((l) => l.line_id === chosenEmbryo.order_line_id) ?? null : null;
+  const wantedBreed = embryoOrder?.recipient_breed?.trim() || null;
+  const sameBreed = (breed: string | null | undefined) => (breed ?? "").trim().toLowerCase() === (wantedBreed ?? "").toLowerCase();
+  const offeredRecipients = wantedBreed
+    ? recipients.filter((r) => sameBreed(r.breed) || String(r.recipient_id) === form.recipient_id) : recipients;
+  const chosenRecipient = recipients.find((r) => String(r.recipient_id) === form.recipient_id) ?? null;
+  const wrongBreed = wantedBreed && chosenRecipient?.breed && !sameBreed(chosenRecipient.breed) ? chosenRecipient.breed : null;
   // FR4.27: on natural heat the observed estrus date is required, and the server fills the heat day from it.
   const naturalHeat = protocols.find((p) => String(p.protocol_id) === form.protocol_id)?.protocol_type === "Natural heat";
   const missingInputs = [!form.bc_score.trim() && "BCS", !form.heat_day.trim() && !form.estrus_date && "heat day"].filter(
@@ -532,7 +547,7 @@ export default function TransferFormPage() {
                 onChange={(e) => chooseRecipient(e.target.value)}
               >
                 <option value="">Select...</option>
-                {recipients.map((r) => {
+                {offeredRecipients.map((r) => {
                   const gone = goneOn(r, form.et_date);  // FR2.27: not offered on or after her status date
                   return (
                     <option key={r.recipient_id} value={r.recipient_id} disabled={gone !== null && String(r.recipient_id) !== form.recipient_id}>
@@ -543,6 +558,17 @@ export default function TransferFormPage() {
                   );
                 })}
               </Select>
+              {wantedBreed && (
+                <p className="text-xs text-[#3F4758]" data-note="order-breed">
+                  {embryoOrder?.label}: {wantedBreed} recipients only ({offeredRecipients.length} offered
+                  {recipients.length - offeredRecipients.length ? `; ${recipients.length - offeredRecipients.length} of another or unrecorded breed left out` : ""}).
+                </p>
+              )}
+              {wrongBreed && (
+                <p className="text-xs font-medium text-[#9d3730]" role="alert" data-note="wrong-breed">
+                  This recipient is {wrongBreed}; the order asks for {wantedBreed}. Saving is refused.
+                </p>
+              )}
               {recipientPlan && (
                 <p className="text-xs text-[#3F4758]" data-note="planned">
                   Planned transfer on {recipientPlan.planned_date} with embryo #{recipientPlan.embryo_id}, reserved for her (FR4.19).

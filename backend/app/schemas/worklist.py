@@ -40,6 +40,8 @@ class WorklistCheck(BaseModel):
     days_since_transfer: int
     last_check_date: Optional[date]
     last_result: Optional[str]
+    order_id: Optional[int] = None  # the client order the transfer serves (DEC-175)
+    order_code: Optional[str] = None
     kind: Literal["first", "recheck", "second"]
     state: Literal["due", "overdue", "to schedule"]
     detail: str
@@ -81,6 +83,43 @@ class WorklistWindows(BaseModel):
     treatment_days_ahead: int
 
 
+class WorklistOrderStart(BaseModel):
+    """A started client order whose first work (OPU or insemination) no record serves yet (DEC-173)."""
+    order_id: int
+    code: Optional[str]
+    client_name: Optional[str]
+    kind: Literal["OPU", "Insemination"]
+    planned_on: date
+    days_from_today: int
+    state: Literal["overdue", "today", "upcoming"]
+    assigned_to_id: Optional[int]
+    assigned_to_name: Optional[str]
+    assigned_to_me: bool
+    donors: list[str]
+    farm: Optional[str]
+    pregnancies_ordered: Optional[int]
+
+
+class WorklistOrderStep(BaseModel):
+    """A client order's next step after its first work, from the records (DEC-174): IVF, embryos or transfer."""
+    key: str
+    order_id: int
+    code: Optional[str]
+    client_name: Optional[str]
+    line_id: int
+    step: Literal["ivf", "embryos", "transfer"]
+    title: str
+    detail: str
+    team: Literal["Laboratory", "Veterinarians"]
+    due_on: Optional[date]
+    state: Literal["overdue", "due", "upcoming"]
+    link: str
+    count: Optional[int]
+    assigned_to_id: Optional[int]
+    assigned_to_name: Optional[str]
+    for_me: bool
+
+
 class WorklistResponse(BaseModel):
     today: date
     windows: WorklistWindows
@@ -93,3 +132,6 @@ class WorklistResponse(BaseModel):
     insemination_steps: Optional[list[WorklistInseminationStep]] = None
     # Open planned transfers (FR4.19), soonest first; a stale one (2 days past its day) is listed for action.
     planned_transfers: list[PlannedTransferResponse]
+    # DEC-173: started client orders waiting for their first work, soonest first.
+    orders_to_start: list[WorklistOrderStart] = []
+    order_steps: list[WorklistOrderStep] = []

@@ -4,8 +4,10 @@
 * Its thaw is recorded once (FR3.20). A thaw takes it out of the bank: Thawed if it survived, otherwise Discarded with
   the reason "failed thaw". A thawed embryo is never frozen again, and Thawed is set only by a thaw (§3.12.3).
 * A frozen embryo is transferred only after its thaw is recorded, and a Discarded embryo is never transferred (BR3.20).
-* A client-owned embryo's storage ends, by default, a set number of years after its freezing (FR3.18): 2, as the
-  owner answered in the vet session, or ``OVULITE_EMBRYO_STORAGE_YEARS``.
+* A client-owned embryo's storage ends the months its order gives after its freezing (FR3.18, migration 061); an order
+  of 0 months has its embryos not frozen at all. With no order, or an older order that gives none, a set number of
+  years: 2, as the owner answered in the vet session, or ``OVULITE_EMBRYO_STORAGE_YEARS``.
+* An embryo from an IVF batch that serves an order line serves it too, unless it names another (DEC-172).
 * What was never recorded is said so, never invented (FR3.23).
 """
 import os
@@ -280,7 +282,12 @@ def released_status(db, embryo) -> str:
 def check_owner(db, embryo) -> None:
     """FR3.18: a client-owned embryo's order line belongs to that client; its storage end date defaults from freezing."""
     from app.models.client_order import ClientOrder, ClientOrderLine
+    from app.models.ivf_batch import IVFBatch
 
+    if embryo.order_line_id is None and embryo.owner_client_id is None and embryo.ivf_batch_id is not None:
+        with db.no_autoflush:  # DEC-172: the batch's order line, when the embryo names none
+            embryo.order_line_id = db.query(IVFBatch.order_line_id).filter(
+                IVFBatch.ivf_batch_id == embryo.ivf_batch_id, IVFBatch.organization_id == embryo.organization_id).scalar()
     if embryo.order_line_id is not None:
         client = (db.query(ClientOrder.client_id).join(ClientOrderLine, ClientOrderLine.order_id == ClientOrder.order_id)
                   .filter(ClientOrderLine.line_id == embryo.order_line_id,
@@ -291,9 +298,14 @@ def check_owner(db, embryo) -> None:
             embryo.owner_client_id = client
         elif embryo.owner_client_id != client:
             raise HTTPException(422, "The order line belongs to another client than the embryo's owner.")
+    months = order_storage_months(db, embryo)
+    if months == 0 and is_frozen(embryo):
+        raise HTTPException(422, "This embryo's order stores none of its embryos (storage 0 months): it is not frozen. "
+                                 "Change the order's storage first if the client now wants it frozen.")
     if embryo.owner_client_id is not None and embryo.storage_end_date is None and embryo.freezing_date is not None:
-        # SRS FR3.18 (Phase 4c): the order's own storage years where it has them, else the default.
-        embryo.storage_end_date = add_years(embryo.freezing_date, order_storage_years(db, embryo) or STORAGE_YEARS)
+        # SRS FR3.18: the order's own storage months where it has them, else the default years.
+        embryo.storage_end_date = (add_months(embryo.freezing_date, months) if months
+                                   else add_years(embryo.freezing_date, STORAGE_YEARS))
 
 
 def check_freezing_date(db, embryo) -> None:
@@ -309,15 +321,23 @@ def check_freezing_date(db, embryo) -> None:
         raise HTTPException(422, "Freezing follows IVF: the freezing date is before the IVF batch's date (DR-5).")
 
 
-def order_storage_years(db, embryo) -> int | None:
-    """The storage years of the order the embryo's order line belongs to, if that order sets them (FR3.18)."""
+def order_storage_months(db, embryo) -> int | None:
+    """The storage months of the order the embryo's order line belongs to, if that order sets them (FR3.18)."""
     if embryo.order_line_id is None:
         return None
     from app.models.client_order import ClientOrder, ClientOrderLine
     with db.no_autoflush:
-        return (db.query(ClientOrder.storage_years).join(ClientOrderLine, ClientOrderLine.order_id == ClientOrder.order_id)
+        return (db.query(ClientOrder.storage_months).join(ClientOrderLine, ClientOrderLine.order_id == ClientOrder.order_id)
                 .filter(ClientOrderLine.line_id == embryo.order_line_id,
                         ClientOrder.organization_id == embryo.organization_id).scalar())
+
+
+def add_months(day: date, months: int) -> date:
+    import calendar
+
+    month = day.month - 1 + months
+    year, month = day.year + month // 12, month % 12 + 1
+    return day.replace(year=year, month=month, day=min(day.day, calendar.monthrange(year, month)[1]))
 
 
 def add_years(day: date, years: int) -> date:

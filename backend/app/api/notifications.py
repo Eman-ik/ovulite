@@ -4,6 +4,11 @@ The owner, 8 December: when a first pregnancy check (PC1), a recheck or a second
 or oversee it are told in the bell: veterinarians, embryologists and administrators. What is due is the worklist's own
 decision (``app/services/worklist.py``, Appendix F's windows); this only groups it, so the bell, the worklist and the home
 pages never disagree. Each group lists the transfers it counts, so the bell can tell a new one from one already cleared.
+
+The owner, 10 December (DEC-173): a started client order rings the bell of the person it is for (everyone's who does
+the work when it is for anyone on the team), and the administrators' too once its planned day has passed
+(``order_start.for_the_bell()``). After its first work, each next step rings the bell of the team, or the chosen
+person, that does it (``order_handoffs.for_the_bell()``, DEC-174).
 """
 from datetime import date
 from typing import Literal
@@ -15,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import get_current_user
 from app.database import get_db
 from app.models.user import User
-from app.services import worklist
+from app.services import order_handoffs, order_start, worklist
 
 router = APIRouter()
 
@@ -33,6 +38,7 @@ class CheckAlert(BaseModel):
     # The transfers counted, by their database key (the bell keeps the ones cleared) and by ET number (shown).
     transfer_ids: list[int]
     et_numbers: list[int | None]
+    orders: list[str] = []  # the client orders these checks serve (DEC-175), by code
     link: str
 
 
@@ -67,5 +73,46 @@ def checks_due(db: Session = Depends(get_db), current_user: User = Depends(get_c
         if counted:
             alerts.append(CheckAlert(key=key, kind=kind, state=state, severity=severity, title=title, detail=detail,
                                      count=len(counted), transfer_ids=[r["transfer_id"] for r in counted],
-                                     et_numbers=[r["et_number"] for r in counted], link=WORKLIST_PAGE))
+                                     et_numbers=[r["et_number"] for r in counted],
+                                     orders=sorted({r["order_code"] or f"Order {r['order_id']}" for r in counted
+                                                    if r["order_id"] is not None}),
+                                     link=WORKLIST_PAGE))
     return CheckAlerts(as_of=today, alerts=alerts)
+
+
+class OrderAlert(BaseModel):
+    key: str  # "start:<order>", "ivf:<opu>", "embryos:<batch>", "transfer:<line>"
+    order_id: int
+    code: str | None
+    client_name: str | None
+    title: str
+    detail: str
+    due_on: date | None
+    state: Literal["overdue", "today", "due", "upcoming"]
+    why: str
+    link: str
+
+
+class OrderAlerts(BaseModel):
+    as_of: date
+    alerts: list[OrderAlert]
+
+
+@router.get("/orders", response_model=OrderAlerts)
+def order_alerts(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> OrderAlerts:
+    """The client orders' work that rings this person's bell: an order to start (DEC-173) and the next step after its
+    first work, IVF, embryos or transfer (DEC-174). Overdue first, then by day."""
+    today = date.today()
+    org = current_user.organization_id
+    alerts = [OrderAlert(key=f"start:{r['order_id']}", order_id=r["order_id"], code=r["code"],
+                         client_name=r["client_name"], title=f"{r['kind']} to start",
+                         detail="The order's first work" + (f", donors {', '.join(r['donors'])}." if r["donors"] else "."),
+                         due_on=r["planned_on"],
+                         state=r["state"], why=r["why"], link=f"/orders/{r['order_id']}")
+              for r in order_start.for_the_bell(db, org, today, current_user)]
+    alerts += [OrderAlert(key=r["key"], order_id=r["order_id"], code=r["code"], client_name=r["client_name"],
+                          title=r["title"], detail=r["detail"], due_on=r["due_on"], state=r["state"], why=r["why"],
+                          link=r["link"])
+               for r in order_handoffs.for_the_bell(db, org, today, current_user)]
+    alerts.sort(key=lambda a: (a.state != "overdue", a.due_on or today, a.order_id))
+    return OrderAlerts(as_of=today, alerts=alerts)

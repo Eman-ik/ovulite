@@ -172,15 +172,16 @@ def test_an_edit_keeps_the_same_limits(client, who, made):
         assert answer.status_code == 422, (path, change, answer.text)
 
 
-def test_a_second_client_with_the_same_code_is_a_conflict_not_a_server_error(client, who, made):
-    assert client.post("/clients/", headers=who["admin"], json={"name": "With code", "code": "VT-1"}).status_code == 201
+def test_a_client_code_is_the_servers_and_is_never_written_by_a_request(client, who, made):
+    """DEC-171: CL-1, CL-2 ... are given on save; a request that writes a code is refused, never a server error."""
+    assert client.post("/clients/", headers=who["admin"], json={"name": "With code", "code": "VT-1"}).status_code == 422
     answer = client.put(f"/clients/{made['client']}", headers=who["admin"], json={"code": "VT-1"})
-    assert answer.status_code == 409, answer.text
+    assert answer.status_code == 422, answer.text
 
 
-def test_blank_codes_are_no_code(client, who):
-    for n in range(2):
-        assert client.post("/clients/", headers=who["admin"], json={"name": f"Blank code {n}", "code": " "}).status_code == 201
+def test_clients_saved_without_a_code_take_two_different_codes(client, who):
+    codes = {client.post("/clients/", headers=who["admin"], json={"name": f"No code {n}"}).json()["code"] for n in range(2)}
+    assert len(codes) == 2 and all(code.startswith("CL-") for code in codes)  # DEC-171
 
 
 def test_a_page_no_list_reaches_is_refused(client, who):

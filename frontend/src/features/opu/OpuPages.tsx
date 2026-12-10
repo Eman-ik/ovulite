@@ -14,7 +14,7 @@ import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, fmtFraction, inDateRange } from "@/lib/format";
 import { getPermissions } from "@/lib/roleRoutes";
-import { useAllOpuSessions, useFilteredList, useRecord } from "@/lib/resources";
+import { orderLineHref, useAllOpuSessions, useFilteredList, useRecord, type OrderLinked } from "@/lib/resources";
 import api from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
 import type { IVFBatch, LabBoardResponse, OocyteGradeSummary, OPUSession } from "@/lib/types";
@@ -165,6 +165,7 @@ export function OpuDetailPage() {
                     { label: "Date", value: fmtDate(o.opu_date) },
                     { label: "Operator", value: o.technician_name },
                     { label: "Farm", value: o.farm_location ? <FarmClientLink to={paths.farmLocation(o.farm_location)}>{o.farm_location}</FarmClientLink> : null },
+                    { label: "Client order", value: orderLineHref(o as OrderLinked) ? <EntityLink to={orderLineHref(o as OrderLinked)!}>{(o as OrderLinked).order_label}</EntityLink> : null },
                     { label: "Follicles aspirated", value: o.total_follicles },
                     { label: "Oocytes recovered", value: o.oocytes_recovered },
                     { label: "Viable oocytes", value: o.viable_oocytes },

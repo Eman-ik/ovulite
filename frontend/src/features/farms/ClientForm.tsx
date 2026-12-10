@@ -7,12 +7,13 @@ import type { Client } from "@/lib/types";
 const control = "h-9 w-full rounded-xl border border-[var(--border)] bg-white px-3 text-sm";
 
 /**
- * SRS FR2.51 (Phase 4c): an administrator adds a client or changes one: name, code, contact details and notes. A
- * client that may be another stays a separate record (BR2.51): this form never merges two.
+ * SRS FR2.51 (Phase 4c): an administrator adds a client or changes one: name, contact details and notes. A
+ * client that may be another stays a separate record (BR2.51): this form never merges two. The code (CL-1, CL-2 ...) is
+ * given by the server when the client is saved and is never typed (owner, 10 December; DEC-171).
  */
 export function ClientForm({ client, onSaved, onCancel }: { client?: Client; onSaved: (c: Client) => void; onCancel: () => void }) {
   const [opened] = useState({
-    name: client?.name ?? "", code: client?.code ?? "", also_recorded_as: client?.also_recorded_as ?? "",
+    name: client?.name ?? "", also_recorded_as: client?.also_recorded_as ?? "",
     contact_name: client?.contact_name ?? "", contact_phone: client?.contact_phone ?? "",
     contact_email: client?.contact_email ?? "", notes: client?.notes ?? "",
   });
@@ -30,7 +31,7 @@ export function ClientForm({ client, onSaved, onCancel }: { client?: Client; onS
     setSaving(true);
     setError("");
     const body = {
-      name: v.name.trim(), code: text(v.code), also_recorded_as: text(v.also_recorded_as), contact_name: text(v.contact_name),
+      name: v.name.trim(), also_recorded_as: text(v.also_recorded_as), contact_name: text(v.contact_name),
       contact_phone: text(v.contact_phone), contact_email: text(v.contact_email), notes: text(v.notes),
     };
     try {
@@ -53,9 +54,11 @@ export function ClientForm({ client, onSaved, onCancel }: { client?: Client; onS
       <label className="text-sm">Name *
         <input id="client_name" className={control} value={v.name} onChange={set("name")} required maxLength={200} />
       </label>
-      <label className="text-sm">Code
-        <input id="client_code" className={control} value={v.code} onChange={set("code")} maxLength={50} />
-      </label>
+      <div className="text-sm">Code
+        <p id="client_code" data-client-code className={`${control} flex items-center bg-black/[0.03]`}>
+          {client?.code ?? "Given when saved (CL-1, CL-2 …)"}
+        </p>
+      </div>
       <label className="text-sm">Also recorded as
         <input className={control} value={v.also_recorded_as} onChange={set("also_recorded_as")} />
       </label>

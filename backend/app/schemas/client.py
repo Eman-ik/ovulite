@@ -4,13 +4,14 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.schemas.rules import ContactEmail, ContactPhone, OptionalCode, RecordDate
+from app.schemas.rules import ContactEmail, ContactPhone, RecordDate
 
 
 class ClientFields(BaseModel):
     """A client as stored, with no input rules (responses use this, PLAN 2.6)."""
 
-    code: Optional[str] = None
+    code: Optional[str] = None  # CL-1, CL-2 ...: given by the server (migration 060, DEC-171)
+    source_code: Optional[str] = None  # the dataset's own id, when the client came from it
     name: str
     also_recorded_as: Optional[str] = None
     active: bool = True
@@ -24,8 +25,7 @@ class ClientContact(BaseModel):
 
 
 class ClientCreate(ClientContact):
-    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    code: OptionalCode = None
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14); the code is the server's (DEC-171)
     name: str = Field(min_length=1, max_length=200)
     also_recorded_as: Optional[str] = None
     active: bool = True
@@ -40,8 +40,7 @@ class ClientCreate(ClientContact):
 
 
 class ClientUpdate(ClientContact):
-    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    code: OptionalCode = None
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14); the code is the server's (DEC-171)
     name: Optional[str] = Field(default=None, min_length=1, max_length=200)
     also_recorded_as: Optional[str] = None
     active: Optional[bool] = None

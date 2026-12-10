@@ -5,14 +5,16 @@ and inseminations that serve a line, and read the order's terms (FR2.58). Viewer
 for staff). Every query filters the caller's organization: the mixin does not.
 
 Progress is computed from the linked records (``app/services/order_progress.py``); no figure is typed in. States
-follow §3.12.9: New, In progress (on the first line or linked record), Completed (only when the delivered pregnancies
-reach the number ordered, under a recorded definition), Cancelled (with a reason). A Completed order returns to In
-progress only as a correction, with its reason kept (FR2.46).
+follow §3.12.9: New, In progress (started, DEC-173, or on the first linked record), Completed (only when the confirmed
+pregnancies reach the number ordered, under a recorded definition, or by itself once those handed over to the client
+do, DEC-175), Cancelled (with a reason). A Completed order returns to In progress only as a correction, with its
+reason kept (FR2.46). A new order's definition is the second check (PC2) unless another is given (DEC-175).
 """
 import math
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -27,11 +29,11 @@ from app.models.insemination import InseminationCycle
 from app.models.sire import Sire
 from app.models.user import User
 from app.schemas.client_order import (
-    ClientOrderCreate, ClientOrderUpdate, InseminationLink, OrderDetail, OrderLineCreate, OrderLineUpdate, OrderSummary,
-    TransferLink,
+    ClientOrderCreate, ClientOrderUpdate, DeliveryCreate, DeliveryVoid, InseminationLink, OrderDetail, OrderHistory,
+    OrderLineCreate, OrderLineUpdate, OrderStart, OrderSummary, TransferLink,
 )
 from app.schemas.common import PaginatedResponse
-from app.services import order_progress
+from app.services import order_deliveries, order_progress, order_spine, order_start
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -52,12 +54,15 @@ def _fields(order: ClientOrder, user: User, line_count: int) -> dict:
         d["terms_recorded"] = None  # the terms and any prices in them are for administrators only (FR2.58)
     d["client_name"] = order.client.name if order.client else None
     d["line_count"] = line_count
+    d["first_work"] = order_start.kind_of(order.lines)
+    person = order.assigned_to
+    d["assigned_to_name"] = (person.full_name or person.username) if person else None
     return d
 
 
 def _summary(db: Session, order: ClientOrder, user: User) -> dict:
     p = order_progress.progress(db, order, user.organization_id)
-    summary = {k: v for k, v in p.items() if k not in ("lines", "embryos_in_storage", "differences")}
+    summary = {k: v for k, v in p.items() if k not in ("lines", "embryos_in_storage", "differences", "deliveries")}
     summary.update(embryos_in_storage=len(p["embryos_in_storage"]), differences=len(p["differences"]))
     return {**_fields(order, user, len(p["lines"])), "progress": summary}
 
@@ -143,29 +148,79 @@ def list_orders(
                              page_size=page_size, pages=math.ceil(total / page_size) if total else 0)
 
 
+class OpenLine(BaseModel):
+    line_id: int
+    order_id: int
+    label: str  # "CO-2026-05, line 1"
+    client_name: Optional[str]
+    purpose: Optional[str]
+    donor_tag: Optional[str]
+    sire_name: Optional[str]
+    # What the laboratory's and the transfer's forms fill from the order (DEC-174).
+    donor_id: Optional[int] = None
+    sire_id: Optional[int] = None
+    donor_breed: Optional[str] = None
+    sire_breed: Optional[str] = None
+    recipient_breed: Optional[str] = None
+
+
+@router.get("/open-lines", response_model=list[OpenLine])
+def open_lines(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """The lines of orders that are New or In progress, not for insemination: what an OPU session or IVF batch can
+    serve (DEC-172). Staff read them, as they read orders."""
+    org = current_user.organization_id
+    rows = (db.query(ClientOrderLine, ClientOrder, Client.name, Donor.tag_id, Sire.name)
+            .join(ClientOrder, ClientOrder.order_id == ClientOrderLine.order_id)
+            .join(Client, Client.client_id == ClientOrder.client_id)
+            .outerjoin(Donor, Donor.donor_id == ClientOrderLine.donor_id)
+            .outerjoin(Sire, Sire.sire_id == ClientOrderLine.sire_id)
+            .filter(ClientOrderLine.organization_id == org, ClientOrder.organization_id == org,
+                    Client.organization_id == org, ClientOrder.status.in_(OPEN),
+                    (ClientOrderLine.purpose.is_(None)) | (ClientOrderLine.purpose != "Insemination"))
+            .order_by(ClientOrder.order_id.desc(), ClientOrderLine.line_number, ClientOrderLine.line_id).all())
+    return [OpenLine(line_id=line.line_id, order_id=order.order_id, client_name=client, purpose=line.purpose,
+                     donor_tag=tag, sire_name=sire, donor_id=line.donor_id, sire_id=line.sire_id,
+                     donor_breed=order.donor_breed, sire_breed=order.sire_breed, recipient_breed=order.recipient_breed,
+                     label=f"{order.code or f'Order {order.order_id}'}, {_line_name(line)}")
+            for line, order, client, tag, sire in rows]
+
+
 @router.get("/{order_id}", response_model=OrderDetail)
 def get_order(order_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return _detail(db, _order(db, order_id, current_user), current_user)
 
 
-# ── Orders ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+@router.get("/{order_id}/history", response_model=OrderHistory)
+def order_history(order_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """What happened to the order, from its records, with who recorded each (DEC-175). Staff read it, as the order."""
+    order = _order(db, order_id, current_user)
+    return {"order_id": order.order_id, "events": order_deliveries.history(db, order, current_user)}
 
-def _code_free(db: Session, code: Optional[str], user: User, order_id: Optional[int] = None) -> None:
-    if not code:
-        return
-    q = db.query(ClientOrder.order_id).filter(ClientOrder.organization_id == user.organization_id,
-                                              ClientOrder.code == code)
-    if order_id is not None:
-        q = q.filter(ClientOrder.order_id != order_id)
-    if q.first():
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Another order already has the code {code}")
+
+# ── Orders ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+# The code is the server's (CO-<year>-<nn>, app/services/order_codes.py); a new order sets up its client's animals and
+# its lines (app/services/order_spine.py, DEC-172).
+
+SET_UP = ("purpose", "new_breeds", "client_farm", "client_donors", "client_sires", "client_recipients")
 
 
 @router.post("/", response_model=OrderDetail, status_code=status.HTTP_201_CREATED)
 def create_order(payload: ClientOrderCreate, db: Session = Depends(get_db), current_user: User = Depends(ADMIN_ONLY)):
-    _code_free(db, payload.code, current_user)
-    order = ClientOrder(**payload.model_dump(), status="New", organization_id=current_user.organization_id)
+    org = current_user.organization_id
+    values = payload.model_dump()
+    setup = {name: values.pop(name) for name in SET_UP}
+    if values["delivered_basis"] is None:  # DEC-175: the programme commits to a pregnancy confirmed at PC2
+        values["delivered_basis"] = "Second check"
+    if db.query(Client.client_id).filter(Client.client_id == payload.client_id, Client.organization_id == org).first() is None:
+        raise HTTPException(422, "client_id does not identify a client in your organization")
+    added = order_spine.add_breeds(db, org, setup["new_breeds"])  # the breeds the client brings (+ New breed)
+    order = ClientOrder(**order_spine.check_breeds(db, org, values), status="New", organization_id=org)
     db.add(order)
+    db.flush()
+    for item in added:
+        item.added_for_order_id = order.order_id
+    order_spine.set_up(db, order, purpose=setup["purpose"], farm_written=setup["client_farm"],
+                       donors=setup["client_donors"], sires=setup["client_sires"], recipients=setup["client_recipients"])
     db.commit()
     db.refresh(order)
     return _detail(db, order, current_user)
@@ -180,16 +235,32 @@ def update_order(order_id: int, payload: ClientOrderUpdate, version: int | None 
     changes = checked_changes(order, payload, ClientOrderCreate)
     new_status = changes.pop("status", None)
     cancel_reason = changes.pop("cancel_reason", None)
-    if "code" in changes:
-        _code_free(db, changes["code"], current_user, order_id)
+    order_spine.add_breeds(db, current_user.organization_id, changes.pop("new_breeds", None) or [], order)
+    order_spine.check_breeds(db, current_user.organization_id, changes, order)
+    if "planned_start_on" in changes or "assigned_to_id" in changes:  # DEC-173: a started order's plan, moved
+        if order.started_at is None:
+            raise HTTPException(422, "The plan is set when the order is started (Start order)")
+        if changes.get("planned_start_on", order.planned_start_on) is None:
+            raise HTTPException(422, "A started order keeps its planned day")
+        order_start.check_plan(db, order, changes.get("planned_start_on"), changes.get("assigned_to_id"))
+    # A plan is moved, not corrected: no reason is asked for it (the audit trail keeps the change).
+    plan = {name: changes.pop(name) for name in ("planned_start_on", "assigned_to_id") if name in changes}
+    if changes.get("storage_months") == 0 and order.storage_months != 0:
+        frozen = len(order_progress.progress(db, order, current_user.organization_id)["embryos_in_storage"])
+        if frozen:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"{frozen} of this order's embryos are frozen in the bank: "
+                                "storage cannot be 0 months (not frozen) while they are there")
     reopening = order.status == "Completed" and new_status == "In progress"
     # A recorded date changes only with a reason; so does reopening a Completed order (§3.12.9, FR2.46).
     note_corrections(db, order, changes, reason, current_user,
                      also={"status": (order.status, new_status)} if reopening else None)
-    for name, value in changes.items():
+    for name, value in {**changes, **plan}.items():
         setattr(order, name, value)
 
     if new_status and new_status != order.status:
+        if order.status == "New" and new_status == "In progress":  # DEC-173: started with its plan, or by its work
+            raise HTTPException(422, "Start the order with its first work's planned day (Start order); a record "
+                                     "linked to its lines starts it too")
         if new_status not in TRANSITIONS[order.status]:
             raise HTTPException(status.HTTP_409_CONFLICT,
                                 f"An order cannot go from {order.status} to {new_status} (SRS §3.12.9)")
@@ -212,6 +283,45 @@ def update_order(order_id: int, payload: ClientOrderUpdate, version: int | None 
         if order.status != "Cancelled":
             raise HTTPException(422, "A cancellation reason is given only when the order is cancelled")
         order.cancel_reason = cancel_reason
+    db.commit()
+    db.refresh(order)
+    return _detail(db, order, current_user)
+
+
+@router.post("/{order_id}/start", response_model=OrderDetail)
+def start_order(order_id: int, payload: OrderStart, version: int | None = EXPECTED_VERSION,
+                db: Session = Depends(get_db), current_user: User = Depends(ADMIN_ONLY)):
+    """Start a New order (DEC-173): the day its first work (OPU, or insemination) is planned and, if chosen, whom it
+    is for. It is In progress from then on, and its first work is on the worklist until a record serves it."""
+    order = _order(db, order_id, current_user)
+    check_version(db, order, version)
+    order_start.start(db, order, payload.planned_start_on, payload.assigned_to_id, current_user)
+    db.commit()
+    db.refresh(order)
+    return _detail(db, order, current_user)
+
+
+# ── Handovers to the client (DEC-175) ─────────────────────────────────────────────────────────────────────────────────
+
+@router.post("/{order_id}/deliveries", response_model=OrderDetail, status_code=status.HTTP_201_CREATED)
+def hand_over(order_id: int, payload: DeliveryCreate, db: Session = Depends(get_db),
+              current_user: User = Depends(ADMIN_ONLY)):
+    """Record the order's confirmed pregnancies handed to the client on one day; the order is Completed once those
+    handed over reach the number ordered."""
+    order = _order(db, order_id, current_user)
+    order_deliveries.hand_over(db, order, payload.transfer_ids, payload.cycle_ids, payload.delivered_on, payload.note,
+                               current_user)
+    db.commit()
+    db.refresh(order)
+    return _detail(db, order, current_user)
+
+
+@router.post("/{order_id}/deliveries/{delivery_id}/void", response_model=OrderDetail)
+def void_handover(order_id: int, delivery_id: int, payload: DeliveryVoid, db: Session = Depends(get_db),
+                  current_user: User = Depends(ADMIN_ONLY)):
+    """A handover recorded in error, voided with its reason (never deleted)."""
+    order = _order(db, order_id, current_user)
+    order_deliveries.void_handover(db, order, delivery_id, payload.reason, current_user)
     db.commit()
     db.refresh(order)
     return _detail(db, order, current_user)
@@ -339,6 +449,9 @@ def unlink_transfer(line_id: int, transfer_id: int, db: Session = Depends(get_db
                                            ETTransfer.organization_id == current_user.organization_id).first()
     if transfer is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "That transfer is not linked to this line")
+    order_deliveries.refuse_unlinking(db, current_user.organization_id, transfer_id=transfer_id,
+                                      what=f"ET {transfer.et_number}" if transfer.et_number is not None
+                                      else f"Transfer record {transfer_id}")
     transfer.order_line_id = None
     db.commit()
     db.refresh(order)
@@ -382,6 +495,8 @@ def unlink_insemination(line_id: int, cycle_id: int, db: Session = Depends(get_d
                                                InseminationCycle.organization_id == current_user.organization_id).first()
     if cycle is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "That insemination is not linked to this line")
+    order_deliveries.refuse_unlinking(db, current_user.organization_id, cycle_id=cycle_id,
+                                      what=f"Insemination {cycle.code or cycle_id}")
     cycle.order_line_id = None
     db.commit()
     db.refresh(order)

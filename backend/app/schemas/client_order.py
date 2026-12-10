@@ -9,7 +9,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.schemas.rules import OptionalCode
+from app.schemas.rules import RecordDate, Written
 
 from app.services import semen
 from app.services.record_dates import check_record_date
@@ -20,13 +20,35 @@ Basis = Literal["First check", "Second check", "Days after"]
 OrderStatus = Literal["New", "In progress", "Completed", "Cancelled"]
 Purpose = Literal["Embryo transfer", "Insemination"]
 SemenType = Literal["Conventional", "Sexed"]
+Breed = Optional[str]
+MAX_ANIMALS = 50  # the animals one order names, of each kind
+
+
+def _storage(value: Optional[int]) -> Optional[int]:
+    """Owner, 10 December (migration 061): 0 months (the embryos are not frozen) or 6 to 36 months."""
+    if value is not None and value != 0 and not 6 <= value <= 36:
+        raise ValueError("Storage is 0 months (the embryos are not frozen) or 6 to 36 months")
+    return value
+
+
+def _planned_day(value: Optional[date]) -> Optional[date]:
+    """DEC-173: a planned day may be ahead, but not before 2000 nor more than a year ahead (a typing mistake)."""
+    if value is not None and (value.year < 2000 or value > dt.date.today() + dt.timedelta(days=366)):
+        raise ValueError("The planned day is from 2000 to a year from today")
+    return value
+
+
+def _names(values: list[str], what: str) -> list[str]:
+    cleaned = [v.strip() for v in values]
+    if len({v.lower() for v in cleaned}) != len(cleaned):
+        raise ValueError(f"A {what} is named twice")
+    return cleaned
 
 
 class ClientOrderCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     client_id: int
-    code: OptionalCode = None
     order_date: Optional[date] = None
     pregnancies_ordered: Optional[int] = Field(None, ge=0, le=10000)
     delivered_definition: Optional[str] = Field(None, max_length=500)
@@ -37,8 +59,53 @@ class ClientOrderCreate(BaseModel):
     recipients_supplied_by: Optional[Supplier] = None
     terms_recorded: Optional[str] = Field(None, max_length=20000)
     notes: Optional[str] = Field(None, max_length=5000)
-    # SRS FR3.18 (migration 047): the years the client's embryos are stored, from the order's terms.
-    storage_years: Optional[int] = Field(None, ge=1, le=30)
+    # SRS FR3.18 (migration 061): the months the client's embryos are stored; 0: they are not frozen. 6 by default.
+    storage_months: Optional[int] = 6
+    donor_breed: Breed = Field(None, max_length=100)
+    sire_breed: Breed = Field(None, max_length=100)
+    recipient_breed: Breed = Field(None, max_length=100)
+    # Set up with a new order only (app/services/order_spine.py); an edit changes lines and animals on their own.
+    purpose: Optional[Purpose] = None
+    new_breeds: list[Written] = Field(default_factory=list, max_length=6)
+    client_farm: Optional[str] = Field(None, max_length=200)
+    client_donors: list[Written] = Field(default_factory=list, max_length=MAX_ANIMALS)
+    client_sires: list[Written] = Field(default_factory=list, max_length=MAX_ANIMALS)
+    client_recipients: list[Written] = Field(default_factory=list, max_length=MAX_ANIMALS)
+
+    @field_validator("storage_months")
+    @classmethod
+    def _storage_months(cls, value: Optional[int]) -> Optional[int]:
+        return _storage(value)
+
+    @field_validator("new_breeds")
+    @classmethod
+    def _new_breeds(cls, value: list[str]) -> list[str]:
+        if any(len(v.strip()) > 100 for v in value):
+            raise ValueError("A breed is at most 100 characters")
+        return _names(value, "breed")
+
+    @field_validator("client_donors", "client_recipients")
+    @classmethod
+    def _tags(cls, value: list[str]) -> list[str]:
+        if any(len(v.strip()) > 50 for v in value):
+            raise ValueError("A tag is at most 50 characters")
+        return _names(value, "tag")
+
+    @field_validator("client_sires")
+    @classmethod
+    def _sire_names(cls, value: list[str]) -> list[str]:
+        if any(len(v.strip()) > 200 for v in value):
+            raise ValueError("A sire's name is at most 200 characters")
+        return _names(value, "sire")
+
+    @model_validator(mode="after")
+    def _supplied(self):
+        for animals, supplier, what in ((self.client_donors, self.donor_supplied_by, "donors"),
+                                        (self.client_sires, self.semen_supplied_by, "sires"),
+                                        (self.client_recipients, self.recipients_supplied_by, "recipients")):
+            if animals and supplier != "Client":
+                raise ValueError(f"The client's {what} are named only when the client supplies them")
+        return self
 
     @field_validator("order_date")
     @classmethod
@@ -55,10 +122,9 @@ class ClientOrderCreate(BaseModel):
 
 
 class ClientOrderUpdate(BaseModel):
-    """Every field optional; a state change follows SRS §3.12.9 (checked by the route)."""
+    """Every field optional; a state change follows SRS §3.12.9 (checked by the route). The code is the server's."""
     model_config = ConfigDict(extra="forbid")
 
-    code: OptionalCode = None
     order_date: Optional[date] = None
     pregnancies_ordered: Optional[int] = Field(None, ge=0, le=10000)
     delivered_definition: Optional[str] = Field(None, max_length=500)
@@ -71,7 +137,36 @@ class ClientOrderUpdate(BaseModel):
     notes: Optional[str] = Field(None, max_length=5000)
     status: Optional[OrderStatus] = None
     cancel_reason: Optional[str] = Field(None, min_length=3, max_length=500)
-    storage_years: Optional[int] = Field(None, ge=1, le=30)
+    # A started order's plan, moved (DEC-173); the order is started with POST /orders/{id}/start.
+    planned_start_on: Optional[date] = None
+    assigned_to_id: Optional[int] = None
+    storage_months: Optional[int] = None
+
+    @field_validator("planned_start_on")
+    @classmethod
+    def _planned(cls, value: Optional[date]) -> Optional[date]:
+        return _planned_day(value)
+    donor_breed: Breed = Field(None, max_length=100)
+    sire_breed: Breed = Field(None, max_length=100)
+    recipient_breed: Breed = Field(None, max_length=100)
+    new_breeds: list[Written] = Field(default_factory=list, max_length=6)
+
+    @field_validator("storage_months")
+    @classmethod
+    def _storage_months(cls, value: Optional[int]) -> Optional[int]:
+        return _storage(value)
+
+
+class OrderStart(BaseModel):
+    """Starting a New order (DEC-173): the day its first work is planned and, if chosen, whom it is for."""
+    model_config = ConfigDict(extra="forbid")
+    planned_start_on: date
+    assigned_to_id: Optional[int] = None
+
+    @field_validator("planned_start_on")
+    @classmethod
+    def _planned(cls, value: date) -> date:
+        return _planned_day(value)
 
 
 class OrderLineCreate(BaseModel):
@@ -109,6 +204,31 @@ class InseminationLink(BaseModel):
     cycle_id: int
 
 
+MAX_HANDOVER = 200  # the pregnancies one handover records
+
+
+class DeliveryCreate(BaseModel):
+    """A handover (DEC-175): the order's confirmed pregnancies handed to the client on one day."""
+    model_config = ConfigDict(extra="forbid")
+    transfer_ids: list[int] = Field(default_factory=list, max_length=MAX_HANDOVER)
+    cycle_ids: list[int] = Field(default_factory=list, max_length=MAX_HANDOVER)
+    delivered_on: RecordDate
+    note: Optional[Written] = Field(None, max_length=2000)
+
+    @model_validator(mode="after")
+    def _something(self):
+        if not self.transfer_ids and not self.cycle_ids:
+            raise ValueError("Choose the confirmed pregnancies handed over")
+        if len(set(self.transfer_ids)) != len(self.transfer_ids) or len(set(self.cycle_ids)) != len(self.cycle_ids):
+            raise ValueError("A pregnancy is named twice")
+        return self
+
+
+class DeliveryVoid(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: Written = Field(..., max_length=500)
+
+
 # ── Answers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 class ProgressCounts(BaseModel):
@@ -124,6 +244,9 @@ class ProgressCounts(BaseModel):
     pregnant_at_first_check: int
     pregnant_at_second_check: int
     ever_pregnant: int
+    # DEC-175: what is still awaited, split: no result yet, or pregnant with the confirming check still to come.
+    awaiting_result: int = 0
+    awaiting_confirmation: int = 0
 
 
 class Difference(BaseModel):
@@ -145,6 +268,36 @@ class LinkedRecord(BaseModel):
     pregnant_at_second: bool
     ever_pregnant: bool
     delivered_then_lost: bool
+    delivery_id: Optional[int] = None  # DEC-175: the handover that gave this pregnancy to the client, if any
+    handed_over_on: Optional[dt.date] = None
+
+
+class Delivery(BaseModel):
+    """A handover of one confirmed pregnancy to the client (DEC-175)."""
+    delivery_id: int
+    order_id: int
+    kind: Literal["transfer", "insemination"]
+    record_id: int
+    label: str
+    delivered_on: date
+    note: Optional[str]
+    recorded_by: Optional[str]
+    created_at: Optional[datetime]
+
+
+class OrderEvent(BaseModel):
+    """One event of an order's history (DEC-175): from its records, with who recorded it from the audit trail."""
+    on: Optional[date]  # null: the record carries no date; listed last, never estimated
+    kind: str
+    what: str
+    detail: Optional[str]
+    who: Optional[str]
+    link: Optional[str]
+
+
+class OrderHistory(BaseModel):
+    order_id: int
+    events: list[OrderEvent]
 
 
 class StoredEmbryo(BaseModel):
@@ -163,6 +316,7 @@ class ProgressSummary(ProgressCounts):
     definition_missing: Optional[str]
     ordered: Optional[int]
     still_to_deliver: Optional[int]
+    handed_over: int = 0
     embryos_in_storage: int
     differences: int
 
@@ -172,6 +326,8 @@ class OrderProgress(ProgressCounts):
     definition_missing: Optional[str]
     ordered: Optional[int]
     still_to_deliver: Optional[int]
+    handed_over: int = 0
+    deliveries: list[Delivery] = []
     embryos_in_storage: list[StoredEmbryo]
     differences: list[Difference]
 
@@ -186,7 +342,15 @@ class OrderFields(BaseModel):
     delivered_definition: Optional[str]
     delivered_basis: Optional[str]
     delivered_min_days: Optional[int]
-    storage_years: Optional[int] = None
+    storage_months: Optional[int] = None
+    donor_breed: Optional[str] = None
+    sire_breed: Optional[str] = None
+    recipient_breed: Optional[str] = None
+    planned_start_on: Optional[date] = None  # DEC-173: the first work's planned day, and whom it is for
+    assigned_to_id: Optional[int] = None
+    assigned_to_name: Optional[str] = None
+    started_at: Optional[datetime] = None
+    first_work: Literal["OPU", "Insemination"] = "OPU"
     donor_supplied_by: Optional[str]
     semen_supplied_by: Optional[str]
     recipients_supplied_by: Optional[str]

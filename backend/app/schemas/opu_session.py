@@ -28,6 +28,7 @@ class OPUSessionFields(BaseModel):
     degenerated_oocytes: Optional[int] = Field(default=None, ge=0, le=200)
     oocyte_morphology_notes: Optional[str] = None
     notes: Optional[str] = None
+    order_line_id: Optional[int] = None  # the client order line it serves (migration 061, optional)
 
 
 class OPUSessionBase(OPUSessionFields):
@@ -128,6 +129,7 @@ class OPUSessionUpdate(BaseModel):
     degenerated_oocytes: Optional[int] = Field(default=None, ge=0, le=200)
     oocyte_morphology_notes: Optional[str] = None
     notes: Optional[str] = None
+    order_line_id: Optional[int] = None
 
 
 class OPUSessionDonorOut(BaseModel):
@@ -145,6 +147,8 @@ class OPUSessionResponse(OPUSessionFields):
     donors: list[OPUSessionDonorOut] = []
     pooled: bool = False
     technician_name: Optional[str] = None
+    order_label: Optional[str] = None  # "CO-2026-05, line 1"
+    order_id: Optional[int] = None  # that line's order
     # SRS FR2.49, REL-10 (Phase 4b): the rules a stored record breaks; listed and counted all the same.
     data_issues: list[str] = []
     created_at: datetime

@@ -24,6 +24,7 @@ from typing import Optional
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.calving_record import CalvingRecord
+from app.models.client_order import ClientOrder, ClientOrderLine
 from app.models.et_transfer import ETTransfer
 from app.models.pregnancy_check import PregnancyCheck
 from app.models.insemination import InseminationCycle
@@ -72,6 +73,14 @@ def transfer_checks(db: Session, org_id: int, today: date) -> list[dict]:
         calved = {t for (t,) in db.query(CalvingRecord.transfer_id).filter(
             CalvingRecord.transfer_id.in_(ids), CalvingRecord.organization_id == org_id)}
 
+    # The order each transfer serves, so a check names it (DEC-175: the order waits on its PC1 and PC2).
+    line_ids = {t.order_line_id for t in transfers} - {None}
+    orders = {line_id: (order_id, code) for line_id, order_id, code in (
+        db.query(ClientOrderLine.line_id, ClientOrder.order_id, ClientOrder.code)
+        .join(ClientOrder, ClientOrder.order_id == ClientOrderLine.order_id)
+        .filter(ClientOrderLine.line_id.in_(line_ids), ClientOrderLine.organization_id == org_id,
+                ClientOrder.organization_id == org_id))} if line_ids else {}
+
     items = []
     for t in transfers:
         days = (today - t.et_date).days
@@ -97,7 +106,8 @@ def transfer_checks(db: Session, org_id: int, today: date) -> list[dict]:
                           "recipient_id": t.recipient_id, "recipient_tag": t.recipient.tag_id if t.recipient else None,
                           "farm": t.farm_location, "days_since_transfer": days,
                           "last_check_date": last[0] if last else None, "last_result": last[1] if last else None,
-                          **item})
+                          "order_id": orders.get(t.order_line_id, (None, None))[0],
+                          "order_code": orders.get(t.order_line_id, (None, None))[1], **item})
     order = {"overdue": 0, "due": 1, "to schedule": 2}
     return sorted(items, key=lambda i: (order[i["state"]], -i["days_since_transfer"]))
 

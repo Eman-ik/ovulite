@@ -8,8 +8,8 @@ import { getRoleDisplayName, type PermissionSet } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { cn } from "@/lib/utils";
 import { BellQcAlerts } from "./BellQcAlerts";
-import { BellChecks } from "./BellChecks";
-import { checkKeys, type CheckAlerts } from "./checkAlerts";
+import { BellChecks, BellOrders } from "./BellChecks";
+import { checkKeys, orderKey, type CheckAlerts, type OrderAlerts } from "./checkAlerts";
 import { WAITING, useWaitingCounts } from "./waiting";
 import { useDismiss } from "./useDismiss";
 
@@ -45,7 +45,7 @@ const SEVERITY_TONE: Record<string, string> = {
    overdue) shows again. Kept in this browser, for each account apart. */
 const CLEARED_PREFIX = "ovulite.bell.cleared.";
 const CLEARED_EVENT = "ovulite-bell-cleared";
-type ClearedBell = { alerts: string[]; waiting: Record<string, number>; checks: string[] };
+type ClearedBell = { alerts: string[]; waiting: Record<string, number>; checks: string[]; orders: string[] };
 const alertKey = (a: DashboardAlertsResponse["alerts"][number]) => `${a.metric_key}|${a.detail}`;
 const WAITING_KEYS = Object.values(WAITING).map((x) => x.key);
 const LISTED_ONLY = new Set<string>([WAITING.reviewFlags.key]);
@@ -54,10 +54,10 @@ function parseCleared(raw: string): ClearedBell {
   try {
     const v = JSON.parse(raw || "null");
     if (v && Array.isArray(v.alerts) && v.waiting && typeof v.waiting === "object") {
-      return { alerts: v.alerts, waiting: v.waiting, checks: Array.isArray(v.checks) ? v.checks : [] };
+      return { alerts: v.alerts, waiting: v.waiting, checks: Array.isArray(v.checks) ? v.checks : [], orders: Array.isArray(v.orders) ? v.orders : [] };
     }
   } catch { /* unreadable: nothing cleared yet */ }
-  return { alerts: [], waiting: {}, checks: [] };
+  return { alerts: [], waiting: {}, checks: [], orders: [] };
 }
 
 function subscribeCleared(onChange: () => void): () => void {
@@ -95,11 +95,19 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
     (signal) => api.get<CheckAlerts>("/notifications/checks", { signal }).then((r) => r.data),
     { staleMs: 2 * 60_000 }
   );
+  // Client orders to start (DEC-173): the server sends only this person's (theirs, anyone's, or overdue for an administrator).
+  const orders = useApiQuery<OrderAlerts>(
+    permissions.canViewRecords ? "notifications/orders" : null,
+    (signal) => api.get<OrderAlerts>("/notifications/orders", { signal }).then((r) => r.data),
+    { staleMs: 2 * 60_000 }
+  );
+  const orderAlerts = useMemo(() => orders.data?.alerts ?? [], [orders.data]);
   const alerts = useMemo(() => data?.alerts ?? [], [data]);
   const checkGroups = useMemo(() => checks.data?.alerts ?? [], [checks.data]);
   const waiting = useWaitingCounts();
   const clearedAlerts = new Set(cleared.alerts);
   const clearedChecks = useMemo(() => new Set(cleared.checks), [cleared]);
+  const clearedOrders = useMemo(() => new Set(cleared.orders), [cleared]);
   const shownAlerts = alerts.filter((a) => !clearedAlerts.has(alertKey(a)));
   // A count that falls below what was cleared (a message answered) lowers the mark, so a later arrival shows again.
   useEffect(() => {
@@ -116,15 +124,18 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
   const waitingTotal = WAITING_KEYS.filter((k) => !LISTED_ONLY.has(k)).reduce((sum, k) => sum + unseenWaiting(k), 0);
   const freshChecks = checkKeys(checkGroups.filter((g) => g.severity !== "info")).filter((k) => !clearedChecks.has(k)).length;
   const urgent = shownAlerts.filter((a) => a.severity !== "info").length;
-  const badge = urgent + waitingTotal + freshChecks;
+  // Every order still to start that is this person's counts: it is work handed to them.
+  const freshOrders = orderAlerts.filter((o) => !clearedOrders.has(orderKey(o))).length;
+  const badge = urgent + waitingTotal + freshChecks + freshOrders;
   const anything = badge > 0 || shownAlerts.length > 0 || WAITING_KEYS.some((k) => unseenWaiting(k) > 0)
-    || checkKeys(checkGroups).some((k) => !clearedChecks.has(k));
+    || checkKeys(checkGroups).some((k) => !clearedChecks.has(k)) || freshOrders > 0;
   // Everything listed now is cleared; it comes back only when something new arrives.
   const clearAll = () =>
     writeCleared(storeKey, {
       alerts: alerts.map(alertKey),
       waiting: Object.fromEntries(WAITING_KEYS.filter((k) => typeof waiting[k] === "number").map((k) => [k, waiting[k] as number])),
       checks: checkKeys(checkGroups),
+      orders: orderAlerts.map(orderKey),
     });
 
   return (
@@ -182,6 +193,8 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
             </div>
           )}
           {checks.error && <p className="border-b border-[var(--border)] px-4 py-2 text-xs text-[#9d3730]">{checks.error}</p>}
+          {orders.error && <p className="border-b border-[var(--border)] px-4 py-2 text-xs text-[#9d3730]">{orders.error}</p>}
+          <BellOrders orders={orderAlerts} cleared={clearedOrders} onLeave={close} />
           <BellChecks groups={checkGroups} cleared={clearedChecks} onLeave={close} />
           <div className="p-2">
             {loading && <p className="px-2 py-3 text-sm text-[#3F4758]">Loading…</p>}

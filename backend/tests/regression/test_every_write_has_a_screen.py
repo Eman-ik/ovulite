@@ -23,6 +23,9 @@ NO_SCREEN = {
     "DELETE /donors/{donor_id}": "'In use' on the donor's page", "DELETE /recipients/{recipient_id}": "'In use' on the recipient's page",
     "DELETE /sires/{sire_id}": "'In use' on the sire's page", "DELETE /protocols/{protocol_id}": "'Offered on forms' on the protocol",
     "DELETE /technicians/{technician_id}": "'Offered on forms' in Settings",
+    "POST /consultations/": "only leads from the public page are taken (owner, 10 December; DEC-171)",
+    "PATCH /consultations/{request_id}": "consultation requests have no screen since DEC-171; the kept ones stay readable",
+    "DELETE /consultations/{request_id}": "consultation requests have no screen since DEC-171",
 }
 # Calls whose address this test cannot read from the text: the file, and what it must hold.
 NAMED_ANOTHER_WAY = {

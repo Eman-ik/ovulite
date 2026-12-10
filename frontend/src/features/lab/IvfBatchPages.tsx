@@ -10,7 +10,7 @@ import { LabFunnelRows, STAGE_KEYS } from "@/components/common/LabFunnel";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, fmtFraction, inDateRange } from "@/lib/format";
-import { useAllDonors, useAllEmbryos, useAllIvfBatches, useRecord } from "@/lib/resources";
+import { orderLineHref, useAllDonors, useAllEmbryos, useAllIvfBatches, useRecord, type OrderLinked } from "@/lib/resources";
 import type { IVFBatch } from "@/lib/types";
 import { embryoColumns } from "@/features/embryos/embryoColumns";
 import { ivfColumns } from "./labColumns";
@@ -112,6 +112,7 @@ export function IvfBatchDetailPage() {
               { label: "Sire", value: b.sire_id ? <EntityLink to={paths.sire(b.sire_id)}>{b.sire_name ?? `Sire #${b.sire_id}`}</EntityLink> : null },
               // SRS FR3.3, DR-7 (migration 047): what the straw was, as recorded.
               { label: "Semen", value: b.semen_type ? `${b.semen_type}${b.sorted_sex ? ` · ${b.sorted_sex === "Not sorted" ? "not sorted" : `sorted to ${b.sorted_sex.toLowerCase()}`}` : ""}` : null },
+              { label: "Client order", value: orderLineHref(b as OrderLinked) ? <EntityLink to={orderLineHref(b as OrderLinked)!}>{(b as OrderLinked).order_label}</EntityLink> : null },
               { label: "Embryologist", value: b.embryologist_name },
               { label: "Culture media", value: b.culture_media },
               { label: "Mature oocytes", value: b.mature_oocytes },

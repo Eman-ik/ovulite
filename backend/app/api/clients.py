@@ -1,7 +1,7 @@
 """Clients (migration 023, SRS FR2.51). Every query filters the caller's organization: the mixin does not.
 
 Contact details are personal data (DATA_PROTECTION.md): administrators read and change them; other staff see the
-name, notes and counts. Clients are created and changed by administrators. A client's transfers are linked from the
+name, notes and counts. The code (CL-1, CL-2 ...) is given by the server and never written by a request (DEC-171). Clients are created and changed by administrators. A client's transfers are linked from the
 transfer (``et_transfers.client_id``).
 """
 import math
@@ -60,16 +60,6 @@ def _owned(db: Session, client_id: int, user: User) -> Client:
     return client
 
 
-def _code_free(db: Session, code: Optional[str], user: User, client_id: Optional[int] = None) -> None:
-    if not code:
-        return
-    q = db.query(Client.client_id).filter(Client.organization_id == user.organization_id, Client.code == code)
-    if client_id is not None:
-        q = q.filter(Client.client_id != client_id)
-    if q.first():
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Another client already has the code {code}")
-
-
 @router.get("/", response_model=PaginatedResponse[ClientResponse])
 def list_clients(
     page: int = Query(1, ge=1, le=100_000),
@@ -81,7 +71,8 @@ def list_clients(
     q = db.query(Client).filter(Client.organization_id == current_user.organization_id)
     if search:
         like = f"%{search.strip()}%"
-        q = q.filter(Client.name.ilike(like) | Client.code.ilike(like) | Client.also_recorded_as.ilike(like))
+        q = q.filter(Client.name.ilike(like) | Client.code.ilike(like) | Client.source_code.ilike(like)
+                     | Client.also_recorded_as.ilike(like))
     total = q.count()
     rows = q.order_by(Client.name, Client.client_id).offset((page - 1) * page_size).limit(page_size).all()
     return PaginatedResponse(items=_answers(db, rows, current_user), total=total, page=page, page_size=page_size,
@@ -96,7 +87,6 @@ def get_client(client_id: int, db: Session = Depends(get_db), current_user: User
 @router.post("/", response_model=ClientResponse, status_code=status.HTTP_201_CREATED)
 def create_client(payload: ClientCreate, db: Session = Depends(get_db),
                   current_user: User = Depends(require_role(*ADMIN_ROLES))):
-    _code_free(db, payload.code, current_user)
     client = Client(**payload.model_dump(), organization_id=current_user.organization_id)
     db.add(client)
     db.commit()
@@ -131,8 +121,6 @@ def update_client(client_id: int, payload: ClientUpdate, version: int | None = E
     client = _owned(db, client_id, current_user)
     check_version(db, client, version)
     changes = checked_changes(client, payload, ClientCreate)
-    if "code" in changes:
-        _code_free(db, changes["code"], current_user, client_id)
     for field, value in changes.items():
         setattr(client, field, value)
     db.commit()

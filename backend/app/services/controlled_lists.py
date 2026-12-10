@@ -15,11 +15,12 @@ from sqlalchemy.orm import Session
 
 from app.models.controlled_list import ControlledListItem
 
-LABELS = {"culture_medium": "culture media", "semen_supplier": "semen suppliers"}
+LABELS = {"culture_medium": "culture media", "semen_supplier": "semen suppliers", "breed": "breeds"}
 # The fields each list controls, by the record that holds them.
 FIELDS = {"ivm": {"medium": "culture_medium"},
           "ivf": {"culture_media": "culture_medium", "fertilization_medium": "culture_medium"},
-          "sire": {"semen_supplier": "semen_supplier"}}
+          "sire": {"semen_supplier": "semen_supplier"},
+          "order": {"donor_breed": "breed", "sire_breed": "breed", "recipient_breed": "breed"}}
 
 
 def checked(db: Session, organization_id: int, list_name: str, value: Optional[str]) -> Optional[str]:
@@ -31,8 +32,10 @@ def checked(db: Session, organization_id: int, list_name: str, value: Optional[s
                     func.lower(ControlledListItem.name) == str(value).strip().lower(),
                     ControlledListItem.active.is_(True)).first())
     if item is None:
+        how = ("a breed the client brings is added with + New breed on the order" if list_name == "breed"
+               else "an administrator or the laboratory adds it there first")
         raise HTTPException(status_code=422, detail=f"'{str(value).strip()}' is not on the list of {LABELS[list_name]}; "
-                                                    "an administrator or the laboratory adds it there first (SRS FR2.12).")
+                                                    f"{how} (SRS FR2.12).")
     return item.name
 
 

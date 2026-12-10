@@ -1335,20 +1335,35 @@ check("the audit trail's hash chain is checked, entry by entry, and is intact (F
 
 // Client orders (SRS FR2.53–FR2.56, §3.12.9; DEC-107 step 7, DEC-108), after the check above: completing the order is
 // refused on purpose. An order recorded on screen, a line added, the veterinarian's transfer linked by its ET number.
-const orderCode = `JRN-${uniqueEt()}`;
 await open("/orders", /Client Orders/);
 await clickButton("/New order/");
 await until(async () => await evaluate(`[...(${byId("order_client")}?.options ?? [])].length > 1`));
 await setValue(byId("order_client"), await evaluate(`[...${byId("order_client")}.options].find((o) => o.value)?.value ?? ''`));
-await setValue(byId("order_code"), orderCode);
+check("the order's code is the server's: the form shows none to type (DEC-172)",
+  await evaluate(`!${byId("order_code")} && /Given when saved/.test(document.querySelector('[data-order-code]')?.textContent ?? '')`));
 await setValue(byId("order_ordered"), 1);
+await setValue(byId("order_purpose"), "Embryo transfer");
+// Storage is in months (owner, 10 December, DEC-172): 0 (not frozen) or 6 to 36; 6 unless changed.
+check("a new order's embryos are stored 6 months unless changed (DEC-172)", (await evaluate(`${byId("order_storage_months")}.value`)) === "6");
+await setValue(byId("order_storage_months"), 5);
+check("the form refuses 5 months of storage before saving (0 or 6 to 36, DEC-172)", await waitText(/0 months \(not frozen\) or 6 to 36 months/, 5000));
+await setValue(byId("order_storage_months"), 12);
+// A breed the client brings is added from the order (+ New breed), and the order asks for it.
+const journeyBreed = `Journey breed ${uniqueEt()}`;
+await setValue(byId("order_recipient_breed"), "__new__");
+await until(async () => await evaluate(`!!${byId("order_recipient_breed_new")}`), 5000);
+await setValue(byId("order_recipient_breed_new"), journeyBreed);
 await setValue(byId("order_basis"), "Days after");
 await until(async () => await evaluate(`!!${byId("order_min_days")}`), 5000);
 await setValue(byId("order_min_days"), 83);
 await clickButton("/^Record the order$/");
-check("records an order on screen, with what counts as delivered (FR2.53, DEC-108)",
-  await waitText(new RegExp(`${orderCode}[\\s\\S]*Counts as delivered:[\\s\\S]*at least 83 days after`), 15000), await path());
-await clickButton("/Add a line/");
+const orderYear = new Date().getFullYear();
+check("records an order on screen, numbered CO-year-number, with what counts as delivered, its breed and storage (FR2.53, DEC-108, DEC-172)",
+  await waitText(new RegExp(`CO-${orderYear}-\\d{2,}[\\s\\S]*Counts as delivered:[\\s\\S]*at least 83 days after[\\s\\S]*${journeyBreed}[\\s\\S]*12 months`), 15000), await path());
+const orderCode = (await text()).match(new RegExp(`CO-${orderYear}-\\d{2,}`))?.[0] ?? "";
+check("the breed is on the breed list, added for this order (DEC-172)",
+  ((await api("GET", "/lists/breed")).data ?? []).some((b) => b.name === journeyBreed && b.added_for_order_id != null));
+// The order is made with its line (the "supplied by" part makes the lines, DEC-172); Line 1 serves the transfer.
 await waitText(/Line 1/, 10000);
 await clickButton("/^Line 1$/");
 await waitText(/Records serving this line/, 10000);
@@ -1685,45 +1700,14 @@ check("narrows them to one breed; a group too small to show says so instead of a
     : (await tileText("first-check")).includes(`${breedData?.first_check?.rate_pct?.toFixed(1)}%`))
     && (await tileText("transfers")).startsWith(`Transfers performed${breedData?.transfers_total?.toLocaleString("en-US")}`), 10000),
   `${firstBreed}: ${await tileText("first-check")}`);
-// A consultation request (SRS FR1.25, migration 030): the viewer asks; an administrator sees it and marks it handled.
-await open("/welcome", /Request a consultation/);
-// The count the administrator's home shows before this message (earlier runs leave messages of their own behind).
-const waitingBefore = (await api("GET", "/dashboard/home")).data?.items?.find((i) => i.key === "messages_waiting")?.value;
-const CONSULT = `QA journey: we would like to discuss ${uniqueEt() % 1000} transfers`;
-await setValue(byId("consult_message"), CONSULT);
-await evaluate(`${byId("consultBtn")}.click(); true`);
-// This request's own row (earlier runs leave requests of their own behind).
-const myRequest = `[...document.querySelectorAll('[aria-label="Your requests"] li')].find((li) => li.textContent.includes(${JSON.stringify(CONSULT)}))?.textContent ?? ''`;
-check("sends a consultation request and sees it open (FR1.25)", await waitText(/Request sent/, 10000)
-  && await until(async () => /^Open/.test(await evaluate(myRequest)), 10000), await evaluate(myRequest));
 await shot("8_viewer");
-// The administrator: the message is on the home and the bell, and Messages opens it (owner, 25 November, DEC-146).
+// ET 150's CL size, read by an administrator (DR-1). Consultation requests have no screen since DEC-171: only leads.
 await signIn("admin", ADMIN_PASSWORD);
-await open("/dashboard", /The programme today/);
-check("a viewer's message reaches the administrator's home (FR1.25, CI-9)",
-  typeof waitingBefore === "number"
-  && await until(async () => (await messagesFigure()) === waitingBefore + 1, 15000),
-  `before ${waitingBefore}; now: ${await messagesFigure()}`);
-await evaluate(`[...document.querySelectorAll('button[aria-label^="Alerts"]')][0]?.click(); true`);
-check("and the bell names it, with a link that opens Messages (CI-9)",
-  await until(async () => /message[s]? from visitors/.test(await text()), 10000)
-  && await evaluate(`[...document.querySelectorAll('header a')].some((a) => a.getAttribute('href') === '/messages')`));
-await open("/messages", /Messages/);
 const at150 = (await api("GET", "/transfers/?et_number=150")).data?.items?.[0];
-const adminCard = `[...document.querySelectorAll('[aria-label="Consultation requests"] > div')].find((d) => d.textContent.includes(${JSON.stringify(CONSULT)}))`;
-const seenByAdmin = await until(async () => await evaluate(`!!${adminCard}`), 10000);
-const adminText = await evaluate(`${adminCard}?.textContent ?? ''`);
-await evaluate(`[...(${adminCard}?.querySelectorAll('button') ?? [])].find((b) => /Mark handled/.test(b.textContent))?.click(); true`);
-const markedHandled = await until(async () => /Reopen/.test(await evaluate(`${adminCard}?.textContent ?? ''`)), 10000);
-await shot("8_admin_consultations");
 await open(`/transfers/${at150?.transfer_id}`, /ET 150/);
 check("ET 150's CL size is read to 0.01 mm, as recorded (DR-1)", await waitText(/CL[\s\S]{0,40}10\.25 mm/, 15000), at150?.transfer_id);
-await signIn("qa_viewer", PASSWORD);
-await open("/welcome", /Request a consultation/);
-check("an administrator sees who asked and marks it handled; the viewer sees Handled",
-  seenByAdmin && /QA Viewer/.test(adminText) && /qa_viewer@ovulite-qa\.org/.test(adminText) && markedHandled
-  && await until(async () => /^Handled/.test(await evaluate(myRequest)), 10000),
-  adminText.slice(0, 200));
+// The count the administrator's home shows before the visitor's lead below (earlier runs leave leads of their own behind).
+const waitingBefore = await messagesFigure();
 
 // ── 4b. A visitor with no account (owner, 25 November; SRS FR1.25; DEC-150) ──
 journey = "A visitor with no account";
@@ -1741,23 +1725,57 @@ await setValue(byId("ask_name"), "QA Visitor");
 await setValue(byId("ask_email"), "qa_visitor@ovulite-qa.org");
 await setValue(byId("ask_phone"), "12345");
 await setValue(byId("ask_message"), ASKED);
+const LEAD_FARM = `QA Lead Farm ${uniqueEt()}`;
+await setValue(byId("ask_farm"), LEAD_FARM);
+await setValue(byId("ask_city"), "Okara");
+await setValue(byId("ask_animals"), "Recipients");
+await setValue(byId("ask_animal_count"), "40");
+await setValue(byId("ask_breed"), "Sahiwal");
+await setValue(byId("ask_service"), "Embryo transfer");
+await setValue(byId("ask_pregnancies"), "7");
 await evaluate(`document.querySelector('[data-ask-form] button[type=submit]').click(); true`);
 check("a number that cannot be reached is refused, and the page says which to give", await waitText(/Give a phone number we can reach/, 10000), (await text()).slice(-300));
 refused.length = 0;  // the refusal above was the point
 await setValue(byId("ask_phone"), "0300-1234567");
 await evaluate(`(() => { const f = document.querySelector('[data-ask-form]'); f.requestSubmit(); f.requestSubmit(); return true; })()`);
-check("sends the question with a name, an email and a number (FR1.25)", await until(async () => await evaluate("!!document.querySelector('[data-ask-sent]')"), 10000), (await text()).slice(-300));
+check("sends the lead with a name, an email, a number and the farm (FR1.25, DEC-171)", await until(async () => await evaluate("!!document.querySelector('[data-ask-sent]')"), 10000), (await text()).slice(-300));
 await shot("8a_visitor_asks");
 await signIn("admin", ADMIN_PASSWORD);
-await open("/messages", /From the public page/);
+await open("/dashboard", /The programme today/);
+check("the lead reaches the administrator's home (FR1.25, CI-9)",
+  typeof waitingBefore === "number" && await until(async () => (await messagesFigure()) === waitingBefore + 1, 15000),
+  `before ${waitingBefore}; now: ${await messagesFigure()}`);
+await evaluate(`[...document.querySelectorAll('button[aria-label^="Alerts"]')][0]?.click(); true`);
+check("and the bell names it, with a link that opens Messages (CI-9)",
+  await until(async () => /message[s]? from visitors/.test(await text()), 10000)
+  && await evaluate(`[...document.querySelectorAll('header a')].some((a) => a.getAttribute('href') === '/messages')`));
+await open("/messages", /Leads from the public page/);
 const askedCards = `[...document.querySelectorAll('[data-inquiry]')].filter((d) => d.textContent.includes(${JSON.stringify(ASKED)}))`;
 await until(async () => (await evaluate(`${askedCards}.length`)) > 0, 10000);
 const askedCard = await evaluate(`(() => { const c = ${askedCards}; const d = c[0]; return { count: c.length, text: d?.textContent ?? '', links: [...(d?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('href')) }; })()`);
 check("it reaches the administrator once, with WhatsApp and email to answer (FR1.25, REL-9)", askedCard.count === 1 && /QA Visitor/.test(askedCard.text)
   && askedCard.links.includes("https://wa.me/923001234567") && askedCard.links.some((h) => h.startsWith("mailto:qa_visitor@ovulite-qa.org")), JSON.stringify(askedCard));
 await shot("8a_admin_messages");
-await evaluate(`[...${askedCards}[0].querySelectorAll('button')].find((b) => /Mark handled/.test(b.textContent)).click(); true`);
-check("and the administrator marks it handled", await until(async () => /Handled by/.test(await evaluate(`${askedCards}[0]?.textContent ?? ''`)), 10000));
+check("the table shows the farm, the animals, the breed, the service and the pregnancies (DEC-171)",
+  [LEAD_FARM, "Okara", "Recipient cows", "about 40", "Sahiwal", "Embryo transfer"].every((w) => askedCard.text.includes(w)), askedCard.text.slice(0, 300));
+// The administrator makes a client from the lead: the form is filled from it; the server gives the code CL-n.
+await evaluate(`${askedCards}[0].querySelector('[data-make-client]').click(); true`);
+await until(async () => await evaluate("!!document.querySelector('[data-lead-client-form]')"), 10000);
+const leadForm = await evaluate(`({ name: ${byId("lead_client_name")}.value, farm: ${byId("lead_client_farm")}.value })`);
+check("the client form opens filled from the lead", leadForm.name === LEAD_FARM && leadForm.farm === LEAD_FARM, JSON.stringify(leadForm));
+await evaluate(`document.querySelector('[data-lead-client-form] button[type=submit]').click(); true`);
+const madeCode = await until(async () => await evaluate(`document.querySelector('[data-lead-made]')?.dataset.leadMade ?? ''`), 10000)
+  ? await evaluate(`document.querySelector('[data-lead-made]').dataset.leadMade`) : "";
+const madeClient = (await api("GET", `/clients/?search=${encodeURIComponent(madeCode)}`)).data?.items?.[0];
+check("and saves the client with the next code CL-n, the farm registered with it, the lead marked as the client (DEC-171)",
+  /^CL-\d+$/.test(madeCode) && madeClient?.name === LEAD_FARM && madeClient?.farms?.includes(LEAD_FARM)
+  && await until(async () => (await evaluate(`${askedCards}[0]?.textContent ?? ''`)).includes(`Client ${madeCode}`), 10000),
+  `${madeCode} ${JSON.stringify(madeClient?.farms)}`);
+await shot("8a_lead_made_client");
+// The client's new farm is in the Farms table, registered, before any record names it (owner, 10 December).
+await open("/farms", /Farms/);
+check("the new client's farm is listed under Farms, registered, with no records yet",
+  await until(async () => await evaluate(`[...document.querySelectorAll('table')].find((t) => t.caption?.textContent.trim() === "Farms")?.innerText.includes(${JSON.stringify(LEAD_FARM)}) ?? false`), 20000));
 check("no request was refused", refused.length === 0, refused.join(", "));
 
 // ── 4c. Matching an embryo to a recipient (SRS Module 11, UC-12; DEC-152) ──
@@ -2414,8 +2432,8 @@ check("an ET number no transfer has is said so, and nothing is opened", await wa
 // The administrator: farms, a registered site, the farm comparison, transfer analysis and the issue queue.
 await signIn("admin", ADMIN_PASSWORD);
 await open("/farms", /Farms/);
-await until(async () => (await scTotal("Farm names recorded on records")) > 0, 30000);
-const scFarmCols = await evaluate(`(() => { const t = ${scTable("Farm names recorded on records")}; const h = [...t.tHead.rows[0].cells].map((c) => c.textContent.trim());
+await until(async () => (await scTotal("Farms")) > 0, 30000);
+const scFarmCols = await evaluate(`(() => { const t = ${scTable("Farms")}; const h = [...t.tHead.rows[0].cells].map((c) => c.textContent.trim());
   const row = t.tBodies[0].rows[0]; return { name: row.cells[h.findIndex((x) => x.startsWith('Farm'))].textContent.trim(), transfers: Number(row.cells[h.findIndex((x) => x.startsWith('Transfers'))].textContent.replace(/,/g, '')) }; })()`);
 const scFarmServer = await scTotalOf(`/transfers/?farm=${encodeURIComponent(scFarmCols?.name ?? "")}&page_size=1`);
 check("the farm list counts each farm's transfers as the server does (the busiest farm)", scFarmCols?.transfers > 0 && scFarmCols.transfers === scFarmServer,

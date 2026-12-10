@@ -17,7 +17,7 @@ from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.opu_session import OPUSessionBase, OPUSessionCreate, OPUSessionResponse, OPUSessionUpdate
 from app.services.record_issues import broken_rules
-from app.services import animal_status, lab_chain
+from app.services import animal_status, lab_chain, order_spine
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.tenancy import check_values
 from app.services.update_rules import checked_changes
@@ -35,6 +35,8 @@ def _build_detail(s: OPUSession) -> dict:
                    for link in s.donor_links]
     d["pooled"] = s.pooled
     d["technician_name"] = s.technician.name if s.technician else None
+    d["order_label"] = order_spine.order_label(s)
+    d["order_id"] = s.order_line.order_id if s.order_line else None
     d["data_issues"] = broken_rules(OPUSessionBase, d)  # FR2.49, REL-10
     return d
 
@@ -116,6 +118,7 @@ def create_opu_session(
 ):
     donor_ids = _donor_ids(payload)
     _check_donors_available(db, donor_ids, payload.opu_date)  # FR2.27
+    order_spine.check_lab_link(db, current_user.organization_id, payload.order_line_id, "an OPU session")  # DEC-172
     s = OPUSession(**payload.model_dump(exclude={"donor_id", "donor_ids"}), organization_id=current_user.organization_id)
     db.add(s)
     _set_donors(db, s, donor_ids)
@@ -148,6 +151,8 @@ def update_opu_session(
                                 changes.get("opu_date", s.opu_date))
     # FR3.13: the session's IVM and IVF batches must still fit; its embryos follow a corrected date or donors.
     lab_chain.check_opu(db, s, changes)
+    if changes.get("order_line_id") not in (None, s.order_line_id):
+        order_spine.check_lab_link(db, current_user.organization_id, changes["order_line_id"], "an OPU session")
     before = {"opu_date": s.opu_date, **({"donor_ids": list(s.donor_ids)} if donor_ids is not None else {})}
     note_corrections(db, s, changes, reason, current_user,
                      also={"donors": (s.donor_ids, donor_ids)} if donor_ids is not None else None)

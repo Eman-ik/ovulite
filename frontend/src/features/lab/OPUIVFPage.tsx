@@ -1,9 +1,11 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { goneOn } from "@/lib/animalStatus";
 import { useUnsavedWork } from "@/lib/unsavedWork";
-import api from "@/lib/api";
+import api, { fetchAllPages } from "@/lib/api";
 import SitePicker from "@/components/SitePicker";
 import ListSelect from "@/components/common/ListSelect";
+import OrderLineSelect from "@/components/common/OrderLineSelect";
+import { useOpenOrderLines, type OpenOrderLine, type OrderLinked } from "@/lib/resources";
 import { SortedSexSelect } from "@/components/common/SortedSexSelect";
 import type {
   PaginatedResponse,
@@ -283,9 +285,9 @@ function IVFBatchesTab({ technicians, sires }: { technicians: Technician[]; sire
   const [editing, setEditing] = useState<IVFBatch | null>(null);
 
   useEffect(() => {
-    api
-      .get<PaginatedResponse<OPUSession>>("/opu-sessions/", { params: { page_size: 100 } })
-      .then((res) => setOpuSessions(res.data.items));
+    // Every session, newest first: the first page alone left a new session out of the form (found 10 December).
+    fetchAllPages<OPUSession>("/opu-sessions/")
+      .then((rows) => setOpuSessions([...rows].sort((x, y) => (y.opu_date ?? "").localeCompare(x.opu_date ?? "") || y.opu_id - x.opu_id)));
   }, [refreshNonce]);
 
   // Loading while the last settled request is for another page, filter or refresh (saving bumps refreshNonce).
@@ -511,6 +513,7 @@ function OPUSessionModal({
     oocytes_recovered: editing?.oocytes_recovered?.toString() ?? "",
     viable_oocytes: editing?.viable_oocytes?.toString() ?? "",
     notes: editing?.notes ?? "",
+    order_line_id: (editing as (OPUSession & OrderLinked) | null)?.order_line_id?.toString() ?? "",
   });
   const [form, setForm] = useState(opened);
   // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
@@ -545,6 +548,8 @@ function OPUSessionModal({
     if (form.oocytes_recovered) payload.oocytes_recovered = parseInt(form.oocytes_recovered);
     if (form.viable_oocytes) payload.viable_oocytes = parseInt(form.viable_oocytes);
     if (form.notes) payload.notes = form.notes;
+    // DEC-172: the client order line it serves; an edit that clears it sends null.
+    if (form.order_line_id || editing) payload.order_line_id = form.order_line_id ? parseInt(form.order_line_id) : null;
 
     try {
       if (editing) {
@@ -613,6 +618,14 @@ function OPUSessionModal({
             <Label htmlFor="opu-viable">Viable Oocytes</Label>
             <Input id="opu-viable" type="number" min="0" value={form.viable_oocytes} onChange={set("viable_oocytes")} />
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="opu-order-line">Client order</Label>
+            <OrderLineSelect id="opu-order-line" value={form.order_line_id}
+              currentLabel={(editing as (OPUSession & OrderLinked) | null)?.order_label}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              onChange={(v) => setForm((f) => ({ ...f, order_line_id: v }))}
+              onPick={(line) => line?.donor_id && setForm((f) => (f.donor_id ? f : { ...f, donor_id: String(line.donor_id) }))} />
+          </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="opu-notes">Notes</Label>
@@ -658,6 +671,7 @@ function IVFBatchModal({
     embryologist_id: editing?.embryologist_id?.toString() ?? "",
     laboratory_id: editing?.laboratory_id?.toString() ?? "",
     notes: editing?.notes ?? "",
+    order_line_id: (editing as (IVFBatch & OrderLinked) | null)?.order_line_id?.toString() ?? "",
   });
   const [form, setForm] = useState(opened);
   // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
@@ -666,6 +680,19 @@ function IVFBatchModal({
   const close = () => { if (unsavedWork.cancel()) onClose(); };
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // DEC-174: the order the batch serves (its own line, else its session's) fills the sire and puts the sires of the
+  // order's breed first.
+  const openLines = useOpenOrderLines();
+  const sessionLine = (opuId: string) =>
+    (opuSessions.find((o) => String(o.opu_id) === opuId) as (OPUSession & OrderLinked) | undefined)?.order_line_id ?? null;
+  const lineOf = (id: number | string | null | undefined) =>
+    id ? (openLines.data ?? []).find((l) => String(l.line_id) === String(id)) ?? null : null;
+  const orderLine = lineOf(form.order_line_id || sessionLine(form.opu_id));
+  const fillSire = (line: OpenOrderLine | null) =>
+    line?.sire_id && setForm((f) => (f.sire_id ? f : { ...f, sire_id: String(line.sire_id) }));
+  const breed = orderLine?.sire_breed?.trim().toLowerCase() ?? "";
+  const ofBreed = breed ? sires.filter((s) => (s.breed ?? "").trim().toLowerCase() === breed) : [];
+  const otherSires = breed ? sires.filter((s) => (s.breed ?? "").trim().toLowerCase() !== breed) : sires;
   // IVM batches for the chosen OPU session. The lab sequence is OPU -> IVM -> IVF,
   // so an IVF batch needs one of these.
   const [ivmOptions, setIvmOptions] = useState<IVMBatch[]>([]);
@@ -723,6 +750,8 @@ function IVFBatchModal({
     payload.laboratory_id = form.laboratory_id ? parseInt(form.laboratory_id) : null;  // SRS FR2.12
     if (form.embryologist_id) payload.embryologist_id = parseInt(form.embryologist_id);
     if (form.notes) payload.notes = form.notes;
+    // DEC-172: the client order line; a new batch left empty takes its OPU session's.
+    if (form.order_line_id || editing) payload.order_line_id = form.order_line_id ? parseInt(form.order_line_id) : null;
 
     try {
       if (editing) {
@@ -749,7 +778,8 @@ function IVFBatchModal({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="ivf-opu">OPU Session *</Label>
-            <Select id="ivf-opu" value={form.opu_id} onChange={set("opu_id")} required>
+            <Select id="ivf-opu" value={form.opu_id} required
+              onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, opu_id: v })); fillSire(lineOf(sessionLine(v))); }}>
               <option value="">Select...</option>
               {opuSessions.map((s) => <option key={s.opu_id} value={s.opu_id}>{opuLabel(s)}</option>)}
             </Select>
@@ -774,8 +804,18 @@ function IVFBatchModal({
             <Label htmlFor="ivf-sire">Sire</Label>
             <Select id="ivf-sire" value={form.sire_id} onChange={set("sire_id")}>
               <option value="">Select...</option>
-              {sires.map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
+              {ofBreed.length > 0 && (
+                <optgroup label={`The order's breed: ${orderLine?.sire_breed}`} data-order-breed-sires>
+                  {ofBreed.map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
+                </optgroup>
+              )}
+              {ofBreed.length > 0
+                ? <optgroup label="Other sires">{otherSires.map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}{s.breed ? ` · ${s.breed}` : ""}</option>)}</optgroup>
+                : otherSires.map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
             </Select>
+            {orderLine?.sire_breed && ofBreed.length === 0 && (
+              <p className="text-xs text-[#7a5a12]">No sire of the order's breed ({orderLine.sire_breed}) is registered.</p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="ivf-semen-type">Semen type</Label>
@@ -834,6 +874,14 @@ function IVFBatchModal({
             <Label htmlFor="ivf-site">Site</Label>
             <SitePicker id="ivf-site" value={form.laboratory_id ? Number(form.laboratory_id) : null}
               onChange={(v) => setForm((f) => ({ ...f, laboratory_id: v == null ? "" : String(v) }))} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ivf-order-line">Client order</Label>
+            <OrderLineSelect id="ivf-order-line" value={form.order_line_id}
+              currentLabel={(editing as (IVFBatch & OrderLinked) | null)?.order_label}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              onChange={(v) => setForm((f) => ({ ...f, order_line_id: v }))} onPick={fillSire} />
+            {!editing && !form.order_line_id && <p className="text-xs text-[#3F4758]">Empty: the OPU session's order, if it has one.</p>}
           </div>
         </div>
         <div className="space-y-2">

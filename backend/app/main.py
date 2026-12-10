@@ -138,6 +138,16 @@ async def lifespan(_: FastAPI):
         except Exception:  # noqa: BLE001 - never stop the start over the record; say so instead
             db.rollback()
             logger.exception("The configuration record could not be kept (migration 041 not applied?)")
+        # Every client has a code (owner, 9 December 2026): clients saved before the rule are given theirs.
+        from app.services import client_codes
+        try:
+            given = client_codes.fill_missing(db)
+            db.commit()
+            if given:
+                logger.info("Gave %d client(s) a code", given)
+        except Exception:  # noqa: BLE001 - never stop the start over it; say so instead
+            db.rollback()
+            logger.exception("Client codes could not be filled in")
         # SRS FR5.23 (Phase 7g): the installed model versions are registered; the one in use the first time serves.
         from app.services import model_registry
         try:

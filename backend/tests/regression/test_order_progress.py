@@ -69,10 +69,11 @@ def _link(client, h, line_id, transfer_id, expected=200):
 def test_fr2_53_fr2_58_administrators_record_orders_and_staff_read_them_without_the_terms(
         client, auth_headers, db_session, admin_org_id):
     farm = _client(db_session, admin_org_id)
-    order = _order(client, auth_headers, farm.client_id, code="ORD-T1", pregnancies_ordered=2,
+    order = _order(client, auth_headers, farm.client_id, order_date="2026-03-02", pregnancies_ordered=2,
                    terms_recorded="2 pregnancies of 3 months at 150,000 each", recipients_supplied_by="Programme",
                    delivered_basis="Second check")
-    assert (order["status"], order["version"], order["client_name"]) == ("New", 1, "Order Farm")
+    assert (order["status"], order["client_name"]) == ("New", "Order Farm")
+    assert order["code"] == "CO-2026-01"  # the server's code, in the year of the order (DEC-172)
     assert order["progress"]["definition"] == "Pregnant at the second check"
 
     add_user(db_session, admin_org_id, "orders_vet", "veterinarian")
@@ -91,7 +92,7 @@ def test_fr2_53_fr2_58_administrators_record_orders_and_staff_read_them_without_
     assert refused.status_code == 422 and "days after" in refused.text.lower()
     assert client.post("/orders/", json={"client_id": farm.client_id, "price": 5}, headers=auth_headers).status_code == 422
     assert client.post("/orders/", json={"client_id": farm.client_id, "code": "ORD-T1"},
-                       headers=auth_headers).status_code == 409
+                       headers=auth_headers).status_code == 422  # the code is the server's (DEC-172)
 
 
 def test_fr2_56_progress_counts_only_what_the_linked_records_say_under_the_definition(
@@ -163,10 +164,14 @@ def test_fr2_55_a_record_serves_one_line_of_its_own_client_and_its_kind(client, 
                                                                         admin_org_id):
     farm, other_farm = _client(db_session, admin_org_id), _client(db_session, admin_org_id, "Another Farm")
     first = _order(client, auth_headers, farm.client_id)
-    second = _order(client, auth_headers, farm.client_id, code="ORD-SECOND")
-    et_line = _line(client, auth_headers, first["order_id"], purpose="Embryo transfer")["lines"][0]["line_id"]
-    ai_line = _line(client, auth_headers, second["order_id"], purpose="Insemination")["lines"][0]["line_id"]
-    open_line = _line(client, auth_headers, second["order_id"])["lines"][1]["line_id"]
+    second = _order(client, auth_headers, farm.client_id)
+    for made in (first, second):  # as the imported orders: no definition
+        db_session.get(ClientOrder, made["order_id"]).delivered_basis = None
+    db_session.flush()
+    # Each order is made with a line of its own (DEC-172); the lines added here come after it.
+    et_line = _line(client, auth_headers, first["order_id"], purpose="Embryo transfer")["lines"][-1]["line_id"]
+    ai_line = _line(client, auth_headers, second["order_id"], purpose="Insemination")["lines"][-1]["line_id"]
+    open_line = _line(client, auth_headers, second["order_id"])["lines"][-1]["line_id"]
     transfer = _transfer(db_session, admin_org_id, (30, "Pregnant"), client_id=farm.client_id)
 
     _link(client, auth_headers, et_line, transfer.transfer_id)
@@ -187,7 +192,7 @@ def test_fr2_55_a_record_serves_one_line_of_its_own_client_and_its_kind(client, 
                        headers=auth_headers).status_code == 422
     served = client.post(f"/orders/lines/{ai_line}/inseminations", json={"cycle_id": cycle.cycle_id},
                          headers=auth_headers).json()
-    record = served["lines"][0]["records"][0]
+    record = next(line for line in served["lines"] if line["line_id"] == ai_line)["records"][0]
     assert (record["kind"], record["state"], record["detail"]) == (
         "insemination", "pregnant", "Pregnant at a check 35 days after the insemination; not counted as delivered: "
                                     "the order records no definition")
@@ -216,6 +221,7 @@ def test_3_12_9_an_order_completes_only_on_its_delivered_pregnancies_and_reopens
     line_id = _line(client, auth_headers, oid)["lines"][0]["line_id"]
     version = _link(client, auth_headers, line_id, _transfer(db_session, admin_org_id, (30, "Pregnant")).transfer_id)[
         "version"]
+    version = put({"delivered_basis": None}, version)["version"]  # a new order's PC2 (DEC-175), cleared
     assert "not recorded" in put({"status": "Completed"}, version, expected=409)["detail"]
     order = put({"delivered_basis": "Second check"}, version)
     assert "0 delivered of 1" in put({"status": "Completed"}, order["version"], expected=409)["detail"]

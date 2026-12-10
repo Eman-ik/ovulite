@@ -1,29 +1,132 @@
-import { useCallback, useEffect, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { Trash2, UserPlus } from "lucide-react";
 import api from "@/lib/api";
+import { Modal } from "@/components/common/AdminUi";
 import { confirmAction } from "@/lib/confirmAction";
-import { apiErrorMessage } from "@/lib/useApiQuery";
+import { paths } from "@/lib/entityPaths";
+import { apiErrorMessage, invalidateQueries } from "@/lib/useApiQuery";
+import { useUnsavedWork } from "@/lib/unsavedWork";
 import { fmtDateTime } from "@/lib/format";
 
-interface Inquiry {
+interface Lead {
   inquiry_id: number;
   name: string;
   email: string;
   phone: string;
   message: string;
+  farm: string | null;
+  city: string | null;
+  animals: string | null;
+  animal_count: number | null;
+  breed: string | null;
+  service: string | null;
+  pregnancies_wanted: number | null;
   status: "Open" | "Handled";
   created_at: string;
   handled_at: string | null;
   handled_by: string | null;
+  client_id: number | null;
+  client_code: string | null;
 }
 
-/** Visitors' questions from the public results page (SRS FR1.25; migration 055, DEC-150): answered by WhatsApp or email.
- *  An administrator may delete one for good after the page asks (owner, 8 December; DEC-170). */
-export function InquiriesPanel() {
-  const [rows, setRows] = useState<Inquiry[] | null>(null);
+interface Made { client_id: number; code: string; farm: string | null; farm_note: string | null }
+
+const control = "h-9 w-full rounded-xl border border-[var(--border)] bg-white px-3 text-sm";
+const ANIMALS: Record<string, string> = { Recipients: "Recipient cows", Donors: "Donor cows", Both: "Recipients and donors", None: "None yet" };
+
+/** What the visitor told about their farm, in the notes of the client made from it. */
+function leadNotes(q: Lead): string {
+  const parts = [
+    q.city && `City or area: ${q.city}`,
+    q.animals && `Animals: ${ANIMALS[q.animals] ?? q.animals}${q.animal_count != null ? ` (about ${q.animal_count})` : ""}`,
+    q.breed && `Breed wanted: ${q.breed}`,
+    q.service && `Service: ${q.service}`,
+    q.pregnancies_wanted != null && `Pregnancies wanted: ${q.pregnancies_wanted}`,
+    `Their message: ${q.message}`,
+  ].filter(Boolean);
+  return `From the public page, ${fmtDateTime(q.created_at)}. ${parts.map((p) => String(p).replace(/[.\s]+$/, "")).join(". ")}.`;
+}
+
+/** The client form, filled from the lead. The server gives the code (CL-n) and registers the farm with the client. */
+function MakeClient({ lead, onMade, onCancel }: { lead: Lead; onMade: (m: Made) => void; onCancel: () => void }) {
+  const [opened] = useState({
+    name: lead.farm ?? lead.name, farm: lead.farm ?? "", contact_name: lead.name, contact_phone: lead.phone,
+    contact_email: lead.email, notes: leadNotes(lead),
+  });
+  const [v, setV] = useState(opened);
+  const unsavedWork = useUnsavedWork({ form: `lead-client-${lead.inquiry_id}`, values: v, initial: opened, onRestore: setV });
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));
+  const text = (s: string) => (s.trim() ? s.trim() : null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      const { data } = await api.post<Made>(`/consultations/inquiries/${lead.inquiry_id}/client`, {
+        name: v.name.trim(), farm: text(v.farm), contact_name: text(v.contact_name), contact_phone: text(v.contact_phone),
+        contact_email: text(v.contact_email), notes: text(v.notes),
+      });
+      invalidateQueries("list:clients");
+      unsavedWork.saved();
+      onMade(data);
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="grid gap-3" aria-label={`Make ${lead.name} a client`} data-lead-client-form>
+      {unsavedWork.banner && <div className="sm:col-span-2">{unsavedWork.banner}</div>}
+      <label className="text-sm">Client name *
+        <input id="lead_client_name" autoFocus className={control} value={v.name} onChange={set("name")} required maxLength={200} />
+      </label>
+      <div className="text-sm">Code
+        <p className={`${control} flex items-center bg-black/[0.03]`}>Given when saved (CL-1, CL-2 …)</p>
+      </div>
+      <label className="text-sm">Farm (registered with the client)
+        <input id="lead_client_farm" className={control} value={v.farm} onChange={set("farm")} maxLength={120} />
+      </label>
+      <label className="text-sm">Contact name
+        <input className={control} value={v.contact_name} onChange={set("contact_name")} maxLength={200} />
+      </label>
+      <label className="text-sm">Contact phone
+        <input className={control} value={v.contact_phone} onChange={set("contact_phone")} maxLength={50} />
+      </label>
+      <label className="text-sm">Contact email
+        <input type="email" className={control} value={v.contact_email} onChange={set("contact_email")} maxLength={200} />
+      </label>
+      <label className="text-sm sm:col-span-2">Notes
+        <textarea className={`${control} h-24 py-2`} value={v.notes} onChange={set("notes")} />
+      </label>
+      {error && <p role="alert" className="text-sm text-[#9d3730] sm:col-span-2">{error}</p>}
+      <div className="flex gap-2 sm:col-span-2">
+        <button type="submit" disabled={saving || !v.name.trim()} className="h-9 rounded-xl bg-[#2E3645] px-4 text-sm font-medium text-[#EAF1F1] disabled:opacity-60">
+          {saving ? "Saving…" : "Save the client"}
+        </button>
+        <button type="button" className="h-9 rounded-xl border border-[var(--border)] bg-white px-4 text-sm" onClick={() => { if (unsavedWork.cancel()) onCancel(); }}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Leads: visitors' messages from the public page (SRS FR1.25; migration 055, DEC-150; owner, 10 December, DEC-171). One row
+ *  per lead; the administrator calls them (WhatsApp or email), then makes them a client (CL-n) or deletes the lead. A delete
+ *  asks first and cannot be undone (DEC-170). */
+export function InquiriesPanel() {
+  const [rows, setRows] = useState<Lead[] | null>(null);
+  const [error, setError] = useState("");
+  const [making, setMaking] = useState<number | null>(null);
+  const [made, setMade] = useState<Made | null>(null);
   const load = useCallback(() => {
-    api.get<Inquiry[]>("/consultations/inquiries")
+    api.get<Lead[]>("/consultations/inquiries")
       .then(({ data }) => { setRows(data); setError(""); })
       .catch((err: unknown) => setError(apiErrorMessage(err)));
   }, []);
@@ -37,8 +140,8 @@ export function InquiriesPanel() {
       setError(apiErrorMessage(err));
     }
   };
-  const remove = async (q: Inquiry) => {
-    if (!confirmAction(`Delete the message from ${q.name} for good? It cannot be brought back; the audit trail keeps only who deleted it and when.`)) return;
+  const remove = async (q: Lead) => {
+    if (!confirmAction(`Delete the lead from ${q.name} for good? It cannot be brought back; the audit trail keeps only who deleted it and when.`)) return;
     try {
       await api.delete(`/consultations/inquiries/${q.inquiry_id}`);
       load();
@@ -46,31 +149,91 @@ export function InquiriesPanel() {
       setError(apiErrorMessage(err));
     }
   };
+  const cell = "px-3 py-2 align-top";
 
   return (
-    <div className="dash-card space-y-3 p-4" aria-label="Questions from visitors">
-      <h2 className="text-base font-semibold dash-heading">From the public page</h2>
+    <div className="dash-card space-y-3 p-4" aria-label="Leads">
+      <h2 className="text-base font-semibold dash-heading">Leads from the public page</h2>
       {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+      {made && (
+        <p role="status" data-lead-made={made.code} className="rounded-lg bg-black/[0.04] p-3 text-sm dash-heading">
+          Client <Link className="font-semibold underline" to={paths.client(made.client_id)}>{made.code}</Link> saved
+          {made.farm ? `, with the farm ${made.farm}` : ""}. {made.farm_note ?? ""}
+        </p>
+      )}
       {rows !== null && rows.length === 0 && <p className="text-sm dash-muted">No visitor has written yet.</p>}
-      {rows?.map((q) => (
-        <div key={q.inquiry_id} className="rounded-lg border border-[var(--border)] p-3 text-sm" data-inquiry={q.inquiry_id}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-medium dash-heading">{q.name}<span className="ml-2 text-xs dash-muted">{q.email} · {q.phone}</span></span>
-            <span className="text-xs dash-muted">{q.status === "Open" ? "New" : `Handled${q.handled_by ? ` by ${q.handled_by}` : ""}`} · {fmtDateTime(q.created_at)}</span>
-          </div>
-          <p className="mt-1 whitespace-pre-wrap dash-muted-strong">{q.message}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <a href={`https://wa.me/${q.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="rounded-md bg-[#2E3645] px-3 py-1.5 text-xs font-semibold text-[#EAF1F1]">Answer on WhatsApp</a>
-            <a href={`mailto:${q.email}?subject=${encodeURIComponent("Your question to Ovulite")}`} className="rounded-md bg-[#2E3645] px-3 py-1.5 text-xs font-semibold text-[#EAF1F1]">Answer by email</a>
-            <button type="button" onClick={() => void mark(q.inquiry_id, q.status === "Open" ? "Handled" : "Open")} className="rounded-md px-3 py-1.5 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]">
-              {q.status === "Open" ? "Mark handled" : "Reopen"}
-            </button>
-            <button type="button" onClick={() => void remove(q)} data-delete-inquiry={q.inquiry_id} className="inline-flex items-center gap-1 rounded-md border border-[#9d3730] px-3 py-1.5 text-xs font-semibold text-[#9d3730] transition hover:bg-[#9d3730] hover:text-white">
-              <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
-            </button>
-          </div>
+      {rows !== null && rows.length > 0 && (
+        <div className="custom-scrollbar overflow-x-auto">
+          <table className="w-full min-w-[880px] text-sm" data-leads>
+            <thead>
+              <tr className="border-b border-[var(--border)] text-left text-xs uppercase tracking-wide dash-muted">
+                <th className="px-3 py-2 font-medium">Received</th>
+                <th className="px-3 py-2 font-medium">Name and contact</th>
+                <th className="px-3 py-2 font-medium">Farm</th>
+                <th className="px-3 py-2 font-medium">Animals</th>
+                <th className="px-3 py-2 font-medium">Breed</th>
+                <th className="px-3 py-2 font-medium">Service</th>
+                <th className="px-3 py-2 font-medium">Pregnancies</th>
+                <th className="px-3 py-2 font-medium">Message</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-3 py-2 font-medium text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((q) => (
+                  <tr key={q.inquiry_id} className="border-b border-[var(--border)] last:border-0" data-inquiry={q.inquiry_id}>
+                    <td className={`${cell} whitespace-nowrap text-xs dash-muted`}>{fmtDateTime(q.created_at)}</td>
+                    <td className={cell}>
+                      <span className="font-medium dash-heading">{q.name}</span>
+                      <span className="block text-xs dash-muted">{q.phone}</span>
+                      <span className="block text-xs dash-muted">{q.email}</span>
+                    </td>
+                    <td className={cell}>{q.farm ?? "—"}{q.city && <span className="block text-xs dash-muted">{q.city}</span>}</td>
+                    <td className={cell}>{q.animals ? ANIMALS[q.animals] ?? q.animals : "—"}{q.animal_count != null && <span className="block text-xs dash-muted">about {q.animal_count}</span>}</td>
+                    <td className={cell}>{q.breed ?? "—"}</td>
+                    <td className={cell}>{q.service ?? "—"}</td>
+                    <td className={cell}>{q.pregnancies_wanted ?? "—"}</td>
+                    <td className={`${cell} max-w-[200px] dash-muted-strong`} title={q.message}><span className="line-clamp-4 whitespace-pre-wrap">{q.message}</span></td>
+                    <td className={`${cell} text-xs`}>
+                      {q.client_id
+                        ? <>Client <Link className="font-semibold underline" to={paths.client(q.client_id)}>{q.client_code}</Link></>
+                        : q.status === "Open" ? "New" : `Handled${q.handled_by ? ` by ${q.handled_by}` : ""}`}
+                    </td>
+                    <td className={`${cell} w-[124px]`}>
+                      <div className="flex flex-col items-stretch gap-1.5 text-center">
+                        {!q.client_id && (
+                          <button type="button" data-make-client={q.inquiry_id} onClick={() => { setMade(null); setMaking(making === q.inquiry_id ? null : q.inquiry_id); }}
+                            className="inline-flex items-center justify-center gap-1 rounded-md bg-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#EAF1F1]">
+                            <UserPlus className="h-3.5 w-3.5" aria-hidden /> {making === q.inquiry_id ? "Close" : "Make client"}
+                          </button>
+                        )}
+                        <a href={`https://wa.me/${q.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="rounded-md border border-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#2E3645]">WhatsApp</a>
+                        <a href={`mailto:${q.email}?subject=${encodeURIComponent("Your message to Ovulite")}`} className="rounded-md border border-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#2E3645]">Email</a>
+                        {!q.client_id && (
+                          <button type="button" onClick={() => void mark(q.inquiry_id, q.status === "Open" ? "Handled" : "Open")} className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]">
+                            {q.status === "Open" ? "Mark handled" : "Reopen"}
+                          </button>
+                        )}
+                        <button type="button" onClick={() => void remove(q)} data-delete-inquiry={q.inquiry_id} className="inline-flex items-center justify-center gap-1 rounded-md border border-[#9d3730] px-2.5 py-1.5 text-xs font-semibold text-[#9d3730] transition hover:bg-[#9d3730] hover:text-white">
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      ))}
+      )}
+      {(() => {
+        const lead = rows?.find((q) => q.inquiry_id === making);
+        // A dialog in the middle of the screen: below the table the form opened out of sight (owner, 10 December).
+        return lead ? (
+          <Modal title={`Make ${lead.farm ?? lead.name} a client`} onClose={() => setMaking(null)}>
+            <MakeClient key={lead.inquiry_id} lead={lead} onCancel={() => setMaking(null)} onMade={(m) => { setMaking(null); setMade(m); load(); }} />
+          </Modal>
+        ) : null;
+      })()}
     </div>
   );
 }

@@ -39,12 +39,15 @@ def _transfer(db, org, **fields):
 
 # ── messages and the bell ──
 
-def test_a_viewers_message_is_on_the_administrators_home_and_bell_and_nobody_elses(client, auth_headers, db_session, admin_org_id):
+def test_a_visitors_lead_is_on_the_administrators_home_and_bell_and_nobody_elses(client, auth_headers, db_session, admin_org_id):
+    """Since DEC-171 only leads from the public page are taken: a viewer's consultation request is not counted."""
     add_user(db_session, admin_org_id, "of_asker", "viewer")
     viewer = headers(login(client, "of_asker"))
-    sent = client.post("/consultations/", headers=viewer, json={"message": "How do I start?"})
+    assert client.post("/consultations/", headers=viewer, json={"message": "Not counted"}).status_code == 201
+    sent = client.post("/public/inquiries", json={"name": "Of Asker", "email": "asker@example.org", "phone": "0300-1234567",
+                                                  "message": "How do I start?", "farm": "Asker Farm"})
     assert sent.status_code == 201, sent.text
-    assert db_session.query(ConsultationRequest).filter_by(message="How do I start?").count() == 1
+    assert db_session.query(ConsultationRequest).filter_by(message="Not counted").count() == 1
     home = {i["key"]: i for i in client.get("/dashboard/home", headers=auth_headers).json()["items"]}
     assert home["messages_waiting"]["value"] == 1 and home["messages_waiting"]["link"] == "/messages"
     bell = {a["metric_key"]: a for a in client.get("/dashboard/alerts", headers=auth_headers).json()["alerts"]}

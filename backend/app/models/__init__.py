@@ -19,6 +19,7 @@ from app.models.ivf_batch import IVFBatch
 from app.models.laboratory import Laboratory
 from app.models.client import Client
 from app.models.client_order import ClientOrder, ClientOrderLine
+from app.models.order_delivery import OrderDelivery
 from app.models.consultation import ConsultationRequest
 from app.models.account_link import AccountLink
 from app.models.match_recommendation import MatchRecommendation
@@ -70,6 +71,7 @@ __all__ = [
     "PlannedTransfer",
     "ClientOrder",
     "ClientOrderLine",
+    "OrderDelivery",
     "ConsultationRequest",
     "AccountLink",
     "MatchRecommendation",

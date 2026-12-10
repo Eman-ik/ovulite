@@ -39,7 +39,7 @@ from app.models.synchronization_enrollment import SynchronizationEnrollment
 from app.models.technician import Technician
 from app.models.user import User
 from app.services.synchronization import build_schedule
-from app.services import protocol_rules, worklist
+from app.services import order_handoffs, order_start, protocol_rules, worklist
 from app.services import field_rules
 from app.models.planned_transfer import PlannedTransfer
 from app.schemas.field_rules import CycleEnd, PlannedTransferCancel, PlannedTransferCreate, PlannedTransferResponse
@@ -1249,6 +1249,8 @@ def vet_worklist(db: Session = Depends(get_db), current_user: User = Depends(get
         "transfer_days": transfer_days,
         "checks": worklist.transfer_checks(db, org_id, today),
         "inseminations": cycles_due,
+        "orders_to_start": order_start.due(db, org_id, today, current_user),  # DEC-173
+        "order_steps": order_handoffs.for_worklist(db, org_id, today, current_user),  # DEC-174
         "planned_transfers": [_plan_response(db, p, today) for p in (
             db.query(PlannedTransfer).options(joinedload(PlannedTransfer.embryo), joinedload(PlannedTransfer.recipient))
             .filter(PlannedTransfer.organization_id == org_id, PlannedTransfer.status == "Planned")

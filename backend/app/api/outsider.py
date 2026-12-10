@@ -155,9 +155,27 @@ class InquiryCreate(BaseModel):
     email: EmailStr = Field(max_length=200)
     phone: str = Field(max_length=25)  # its own rule says what to give
     message: str = Field(min_length=5, max_length=2000)
+    # A lead (owner, 10 December; DEC-171): the farm is required, the rest helps the administrator before the call.
+    farm: str = Field(min_length=2, max_length=120)
+    city: Optional[str] = Field(None, max_length=80)
+    animals: Optional[Literal["Recipients", "Donors", "Both", "None"]] = None
+    animal_count: Optional[int] = Field(None, ge=0, le=100000)
+    breed: Optional[str] = Field(None, max_length=80)
+    service: Optional[Literal["Embryo transfer", "IVF", "Insemination", "Not sure"]] = None
+    pregnancies_wanted: Optional[int] = Field(None, ge=1, le=10000)
     website: str = Field("", max_length=200)  # hidden on the page: an automatic sender fills it
 
-    @field_validator("name", "message")
+    @field_validator("city", "breed", mode="before")
+    @classmethod
+    def _blank_is_none(cls, value):
+        return value.strip() or None if isinstance(value, str) else value
+
+    @field_validator("animals", "service", "animal_count", "pregnancies_wanted", mode="before")
+    @classmethod
+    def _empty_choice(cls, value):
+        return None if value == "" else value
+
+    @field_validator("name", "message", "farm")
     @classmethod
     def _not_blank(cls, value: str) -> str:
         if len(value.strip()) < 2:
@@ -189,7 +207,9 @@ def ask(payload: InquiryCreate, request: Request, db: Session = Depends(get_db))
                   .filter(PublicInquiry.organization_id == org_id, PublicInquiry.email == email, PublicInquiry.message == payload.message,
                           PublicInquiry.created_at >= datetime.now(timezone.utc) - timedelta(minutes=10)).first())
     if sent_again is None:  # the same question pressed twice is kept once (REL-9)
-        db.add(PublicInquiry(organization_id=org_id, name=payload.name, email=email, phone=payload.phone, message=payload.message))
+        db.add(PublicInquiry(organization_id=org_id, name=payload.name, email=email, phone=payload.phone, message=payload.message,
+                             **payload.model_dump(include={"farm", "city", "animals", "animal_count", "breed", "service",
+                                                           "pregnancies_wanted"})))
         db.commit()
     return InquiryReceived(received=True)
 

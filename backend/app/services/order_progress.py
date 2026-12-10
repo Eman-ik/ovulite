@@ -31,6 +31,7 @@ from app.models.client_order import ClientOrder, ClientOrderLine
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
 from app.models.insemination import InseminationCheck, InseminationCycle
+from app.models.order_delivery import OrderDelivery
 from app.models.pregnancy_check import PregnancyCheck
 from app.services.pregnancy_results import normalize_pregnancy_result
 
@@ -185,6 +186,9 @@ def tally(rows: list[dict], basis: Optional[str]) -> dict:
         "pregnant_at_first_check": sum(1 for r in rows if r["pregnant_at_first"]),
         "pregnant_at_second_check": sum(1 for r in rows if r["pregnant_at_second"]),
         "ever_pregnant": sum(1 for r in rows if r["ever_pregnant"]),
+        # DEC-175: still awaited, split: no result yet, or pregnant with the confirming check still to come.
+        "awaiting_result": sum(1 for r in rows if r["state"] == "awaiting" and not r["ever_pregnant"]),
+        "awaiting_confirmation": sum(1 for r in rows if r["state"] == "awaiting" and r["ever_pregnant"]),
     }
 
 
@@ -215,6 +219,28 @@ def progress(db: Session, order: ClientOrder, org_id: int) -> dict:
         records[line_of[(course.kind, course.record_id)]].append(
             {"kind": course.kind, "record_id": course.record_id, "label": course.label,
              "date": course.on.isoformat() if course.on else None, **classify(course, basis, min_days)})
+
+    # The handovers to the client (DEC-175): each record handed over carries its handover.
+    handovers = (db.query(OrderDelivery).filter(OrderDelivery.order_id == order.order_id,
+                                                OrderDelivery.organization_id == org_id)
+                 .order_by(OrderDelivery.delivered_on, OrderDelivery.delivery_id).all())
+    handed = {(("transfer", d.transfer_id) if d.transfer_id is not None else ("insemination", d.cycle_id)): d
+              for d in handovers}
+    labels = {}
+    for rows in records.values():
+        for r in rows:
+            d = handed.get((r["kind"], r["record_id"]))
+            r["delivery_id"] = d.delivery_id if d else None
+            r["handed_over_on"] = d.delivered_on.isoformat() if d else None
+            labels[(r["kind"], r["record_id"])] = r["label"]
+    deliveries = []
+    for key, d in handed.items():
+        person = d.recorded_by
+        deliveries.append({"delivery_id": d.delivery_id, "order_id": d.order_id, "kind": key[0], "record_id": key[1],
+                           "label": labels.get(key) or f"{key[0].capitalize()} record {key[1]}",
+                           "delivered_on": d.delivered_on, "note": d.note,
+                           "recorded_by": (person.full_name or person.username) if person else None,
+                           "created_at": d.created_at})
 
     stored = embryos_in_storage(db, order, line_ids, org_id)
     stored_by_line: dict[int, int] = {}
@@ -257,6 +283,8 @@ def progress(db: Session, order: ClientOrder, org_id: int) -> dict:
         "ordered": ordered,
         **total,
         "still_to_deliver": still,
+        "handed_over": len(handovers),
+        "deliveries": deliveries,
         "embryos_in_storage": stored,
         "differences": order_diffs + differences,
         "lines": line_answers,

@@ -93,6 +93,7 @@ ACCESS = {
     "GET /consultations/mine": "W",
     "GET /consultations/": "A",
     "PATCH /consultations/inquiries/{inquiry_id}": "A",
+    "POST /consultations/inquiries/{inquiry_id}/client": "A",  # a lead made a client (DEC-171)
     "PATCH /consultations/{request_id}": "A",
     "DELETE /consultations/inquiries/{inquiry_id}": "A",  # deleted for good, after the screen asks (DEC-170)
     "DELETE /consultations/{request_id}": "A",
@@ -310,6 +311,7 @@ ACCESS = {
     # The veterinarian's worklist (FR4.12, FR4.21, DEC-107 step 10); inseminations in it only for their readers.
     "GET /vet/worklist": "AEV",
     "GET /notifications/checks": "AEV",  # pregnancy checks due, for the bell (DEC-170)
+    "GET /notifications/orders": "AEV",  # client orders to start, for the bell (DEC-173)
     # Entering and correcting results on one page (owner, 25 November, DEC-146).
     "GET /vet/results": "AV",
     "POST /vet/results": "AV",
@@ -341,7 +343,12 @@ ACCESS = {
     # Client orders (FR2.53–FR2.58, DEC-107 step 6): progress and pairings for staff, writes and terms for admins.
     "GET /orders/": "AEV",
     "GET /orders/{order_id}": "AEV",
+    "GET /orders/open-lines": "AEV",
     "POST /orders/": "A",
+    "POST /orders/{order_id}/start": "A",
+    "GET /orders/{order_id}/history": "AEV",
+    "POST /orders/{order_id}/deliveries": "A",
+    "POST /orders/{order_id}/deliveries/{delivery_id}/void": "A",
     "PUT /orders/{order_id}": "A",
     "POST /orders/{order_id}/lines": "A",
     "PUT /orders/lines/{line_id}": "A",

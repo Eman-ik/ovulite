@@ -40,6 +40,7 @@ interface Worklist {
     transfer_due_date: string; state: "today" | "overdue"; eligibility: string | null }[];
   checks: { transfer_id: number; et_number: number | null; et_date: string; recipient_id: number | null; recipient_tag: string | null;
     farm: string | null; days_since_transfer: number; last_check_date: string | null; last_result: string | null;
+    order_id?: number | null; order_code?: string | null;
     kind: "first" | "recheck" | "second"; state: "due" | "overdue" | "to schedule"; detail: string }[];
   inseminations: { cycle_id: number; code: string | null; animal_tag: string; client: string | null; insemination_date: string | null;
     sire: string | null; status: string; days_since: number | null; overdue: boolean }[] | null;
@@ -47,7 +48,24 @@ interface Worklist {
   insemination_steps?: { cycle_id: number; recipient_id: number | null; animal_tag: string; protocol_name: string | null;
     step_name: string; due_date: string; days_from_today: number; state: string; treatment: string | null }[] | null;
   planned_transfers: Plan[];
+  /** DEC-173: started client orders waiting for their first work (OPU or insemination), soonest first. */
+  orders_to_start?: OrderToStart[];
+  /** DEC-174: each order's next step after its first work (IVM and IVF, embryos, transfer), for the team that does it. */
+  order_steps?: OrderStep[];
 }
+interface OrderStep {
+  key: string; order_id: number; code: string | null; client_name: string | null; line_id: number;
+  step: "ivf" | "embryos" | "transfer"; title: string; detail: string; team: "Laboratory" | "Veterinarians";
+  due_on: string | null; state: "overdue" | "due" | "upcoming"; link: string; count: number | null;
+  assigned_to_id: number | null; assigned_to_name: string | null; for_me: boolean;
+}
+const STEP_STATE: Record<OrderStep["state"], [string, Tone]> = { overdue: ["Overdue", "danger"], due: ["Due", "warning"], upcoming: ["Coming", "info"] };
+interface OrderToStart {
+  order_id: number; code: string | null; client_name: string | null; kind: "OPU" | "Insemination"; planned_on: string;
+  days_from_today: number; state: "overdue" | "today" | "upcoming"; assigned_to_id: number | null; assigned_to_name: string | null;
+  assigned_to_me: boolean; donors: string[]; farm: string | null; pregnancies_ordered: number | null;
+}
+const ORDER_STATE: Record<OrderToStart["state"], [string, Tone]> = { overdue: ["Overdue", "danger"], today: ["Today", "warning"], upcoming: ["Planned", "info"] };
 type Check = Worklist["checks"][number];
 
 interface AuditEvent {
@@ -189,6 +207,12 @@ export default function ActivityPage() {
   const stepsOverdue = w?.treatments.filter((s) => s.state === "Overdue").length;
   const inseminationsOverdue = w?.inseminations?.filter((c) => c.overdue).length;
   const treatmentDays = w?.windows.treatment_days_ahead;
+  const ordersToStart = w?.orders_to_start ?? [];
+  const ordersOverdue = ordersToStart.filter((o) => o.state === "overdue").length;
+  const ordersMine = ordersToStart.filter((o) => o.assigned_to_me).length;
+  const orderSteps = w?.order_steps ?? [];
+  const orderStepsOverdue = orderSteps.filter((o) => o.state === "overdue").length;
+  const orderStepsMine = orderSteps.filter((o) => o.for_me).length;
 
   return (
     <div className="space-y-5">
@@ -253,6 +277,22 @@ export default function ActivityPage() {
                 severity={taskSeverity(w?.treatments.length, stepsOverdue)}
                 detail={w ? `${fmtNumber(stepsOverdue ?? 0)} overdue` : undefined}
               />
+              <TaskCard
+                label="Client orders to start"
+                icon={Dna}
+                value={w ? ordersToStart.length : undefined}
+                loading={loading}
+                severity={taskSeverity(w ? ordersToStart.length : undefined, w ? ordersOverdue : undefined)}
+                detail={w ? `${fmtNumber(ordersOverdue)} overdue · ${fmtNumber(ordersMine)} for you` : undefined}
+              />
+              <TaskCard
+                label="Client orders: next steps"
+                icon={FlaskConical}
+                value={w ? orderSteps.length : undefined}
+                loading={loading}
+                severity={taskSeverity(w ? orderSteps.length : undefined, w ? orderStepsOverdue : undefined)}
+                detail={w ? `${fmtNumber(orderStepsOverdue)} overdue · ${fmtNumber(orderStepsMine)} for you` : undefined}
+              />
               {/* Only once the worklist says this role reads inseminations: while it loads, nothing is shown for them. */}
               {w?.inseminations && (
                 <TaskCard
@@ -301,6 +341,8 @@ export default function ActivityPage() {
                 { key: "days", header: "Days since ET", align: "right", value: (c) => c.days_since_transfer },
                 { key: "recipient", header: "Recipient", value: (c) => c.recipient_tag, cell: (c) => <EntityLink mono to={c.recipient_id ? paths.recipient(c.recipient_id) : null}>{c.recipient_tag}</EntityLink> },
                 { key: "farm", header: "Farm", value: (c) => c.farm },
+                { key: "order", header: "Order", headerTitle: "The client order the transfer serves", value: (c) => c.order_code ?? (c.order_id != null ? `Order ${c.order_id}` : null),
+                  cell: (c) => (c.order_id != null ? <EntityLink to={paths.order(c.order_id)}>{c.order_code ?? `Order ${c.order_id}`}</EntityLink> : null) },
                 { key: "detail", header: "Why", value: (c) => c.detail },
                 ...(permissions.canEnterETData ? [{
                   key: "record", header: "", inert: true,
@@ -339,6 +381,57 @@ export default function ActivityPage() {
 
         {/* Right: what to do next, one card per kind of task. */}
         <div className="flex min-w-0 flex-col gap-5 xl:col-span-4">
+          <Card
+            title="Client orders to start"
+            info="Orders an administrator started, with the day their first work (the OPU, or the insemination) is planned. Each stays here until an OPU session, IVF batch, transfer or insemination is linked to the order; overdue after its day."
+            action={<ActionLink to="/orders">Client orders</ActionLink>}
+          >
+            <DataTable
+              caption="Client orders to start"
+              rows={loading ? undefined : ordersToStart}
+              loading={loading}
+              rowKey={(o) => o.order_id}
+              rowHref={(o) => paths.order(o.order_id)}
+              searchable={false}
+              emptyTitle="No started order is waiting for its first work"
+              columns={[
+                { key: "state", header: "State", value: (o) => ORDER_STATE[o.state][0], cell: (o) => <StatusBadge tone={ORDER_STATE[o.state][1]}>{ORDER_STATE[o.state][0]}</StatusBadge> },
+                { key: "order", header: "Order", value: (o) => o.code, cell: (o) => <span data-order-to-start={o.order_id}><EntityLink to={paths.order(o.order_id)}>{o.code ?? `Order ${o.order_id}`}</EntityLink></span> },
+                { key: "work", header: "Work", value: (o) => o.kind },
+                { key: "day", header: "Planned", value: (o) => o.planned_on, cell: (o) => fmtDate(o.planned_on) },
+                { key: "for", header: "For", value: (o) => (o.assigned_to_me ? "You" : o.assigned_to_name ?? "Anyone"), cell: (o) => (o.assigned_to_me ? <StatusBadge tone="info">You</StatusBadge> : o.assigned_to_name ?? "Anyone") },
+                { key: "client", header: "Client", value: (o) => o.client_name },
+                { key: "donors", header: "Donors", value: (o) => o.donors.join(", ") || null },
+                { key: "farm", header: "Farm", value: (o) => o.farm },
+              ]}
+            />
+          </Card>
+
+          <Card
+            title="Client orders: next steps"
+            info="After an order's OPU, each next step for the team that does it: the laboratory records the IVM and IVF, then the embryos (day 7); the veterinarians transfer the embryos that are ready. Worked out from the records, each goes when it is recorded. The days are proposed until the vet team confirms them."
+            action={<ActionLink to="/orders">Client orders</ActionLink>}
+          >
+            <DataTable
+              caption="Client orders: next steps"
+              rows={loading ? undefined : orderSteps}
+              loading={loading}
+              rowKey={(o) => o.key}
+              rowHref={(o) => o.link}
+              searchable={false}
+              emptyTitle="No order is waiting for your team's next step"
+              columns={[
+                { key: "state", header: "State", value: (o) => STEP_STATE[o.state][0], cell: (o) => <StatusBadge tone={STEP_STATE[o.state][1]}>{STEP_STATE[o.state][0]}</StatusBadge> },
+                { key: "step", header: "Next step", value: (o) => o.title, cell: (o) => <span data-order-step={o.key}><EntityLink to={o.link}>{o.title}</EntityLink></span> },
+                { key: "order", header: "Order", value: (o) => o.code, cell: (o) => <EntityLink to={paths.order(o.order_id)}>{o.code ?? `Order ${o.order_id}`}</EntityLink> },
+                { key: "due", header: "Due", value: (o) => o.due_on, cell: (o) => (o.due_on ? fmtDate(o.due_on) : "Not recorded") },
+                { key: "for", header: "For", value: (o) => (o.for_me ? "You" : o.team), cell: (o) => (o.for_me ? <StatusBadge tone="info">You</StatusBadge> : o.team) },
+                { key: "what", header: "Record", value: (o) => o.detail },
+                { key: "client", header: "Client", value: (o) => o.client_name },
+              ]}
+            />
+          </Card>
+
           {w && <PlannedTransfers plans={w.planned_transfers} canWrite={permissions.canEnterETData} onChanged={work.reload} />}
 
           <Card

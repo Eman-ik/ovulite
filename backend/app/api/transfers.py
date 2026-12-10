@@ -32,7 +32,9 @@ from app.schemas.et_transfer import (
     ETTransferResponse,
     ETTransferUpdate,
 )
-from app.services import case_search, field_checks, field_rules, lab_timing, protocol_rules
+from app.services import (
+    case_search, field_checks, field_rules, lab_timing, order_deliveries, order_handoffs, protocol_rules,
+)
 from app.services.corrections import CORRECTION_REASON, follow_outcome, note_corrections
 from app.services.embryo_bank import check_transferable, link_thaw, released_status
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -336,6 +338,8 @@ def create_transfer(
                                           override_reason)
     override = field_checks.no_cl_override(payload.cl_measure_mm, override_reason) or override  # FR4.17: no CL
     plan = field_rules.check_plans(db, payload.embryo_id, payload.recipient_id, current_user.organization_id)
+    # DEC-174: an order's embryo goes to a recipient of the breed the order asks for.
+    order_handoffs.check_recipient_breed(db, payload.embryo_id, payload.recipient_id, current_user.organization_id)
     # FR4.27: on natural heat, the observed estrus date; the heat day follows from it.
     heat = protocol_rules.transfer_heat(db, payload.protocol_id, payload.et_date, payload.estrus_date,
                                         payload.heat_day, payload.heat_observed)
@@ -343,6 +347,7 @@ def create_transfer(
         **{**payload.model_dump(), **heat}, organization_id=current_user.organization_id,
         eligibility_override_reason=override,
     )
+    order_handoffs.follow_embryo(db, transfer, current_user.organization_id)  # DEC-174: it serves the embryo's order
     db.add(transfer)
     db.flush()
     _mark_embryo_transferred(db, transfer.embryo_id, current_user.organization_id, transfer)
@@ -415,6 +420,7 @@ def update_transfer(
     plan = None
     if new_embryo != old_embryo or new_recipient != t.recipient_id:
         plan = field_rules.check_plans(db, new_embryo, new_recipient, current_user.organization_id)
+        order_handoffs.check_recipient_breed(db, new_embryo, new_recipient, current_user.organization_id)  # DEC-174
     # Asked last, once the edit is otherwise acceptable: a reason for each recorded key field it changes.
     before_pc1 = t.pc1_result
     corrections = note_corrections(db, t, payload.model_dump(exclude_unset=True), reason, current_user)
@@ -428,6 +434,7 @@ def update_transfer(
     if new_embryo != old_embryo:
         _release_embryo(db, old_embryo, current_user.organization_id, transfer_id)
         _mark_embryo_transferred(db, new_embryo, current_user.organization_id, t)
+        order_handoffs.follow_embryo(db, t, current_user.organization_id)  # DEC-174
     if plan is not None:
         field_rules.carry_out(db, plan, t, current_user)
     follow_outcome(db, t, before_pc1, reason, current_user)
@@ -466,6 +473,7 @@ def delete_transfer(
     refuse_while_used(db.query(CalvingRecord).filter(CalvingRecord.transfer_id == transfer_id,
                                                      CalvingRecord.organization_id == org).count(),
                       "calving or loss record(s)")
+    order_deliveries.refuse_unlinking(db, org, transfer_id=transfer_id, what=et_label(t))  # DEC-175
     void(t, current_user, reason)
     for check in db.query(PregnancyCheck).filter(PregnancyCheck.transfer_id == transfer_id,
                                                  PregnancyCheck.organization_id == org).all():

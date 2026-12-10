@@ -10,6 +10,7 @@ from app.models.mixins import VoidableMixin, OrganizationScopedMixin, VersionedM
 from app.services import semen
 
 if TYPE_CHECKING:
+    from app.models.client_order import ClientOrderLine
     from app.models.embryo import Embryo
     from app.models.ivm_batch import IVMBatch
     from app.models.opu_session import OPUSession
@@ -57,6 +58,10 @@ class IVFBatch(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     fertilization_hours: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 2))
 
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    # The client order line this work serves (migration 061, optional; the imported records have none).
+    order_line_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("client_order_lines.line_id", name="fk_ivf_batches_order_line"), index=True)
+    order_line: Mapped[Optional["ClientOrderLine"]] = relationship(foreign_keys=[order_line_id])
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 

@@ -121,7 +121,7 @@ export function ClientsPage() {
         actions={admin ? (
           <button type="button" onClick={() => setAdding((a) => !a)} data-new-client
             className="inline-flex h-10 items-center rounded-xl bg-[#2E3645] px-4 text-sm font-medium text-[#EAF1F1] hover:bg-[#3a4356]">
-            {adding ? "Close" : "New client"}
+            {adding ? "Close" : "+ Create client"}
           </button>
         ) : undefined}
         description="The client each transfer was done for. Counts are individual transfers with their recorded results; they are not orders and not client-reported pregnancy totals. Clients that may be another client stay separate until the review answers are applied."
@@ -133,7 +133,7 @@ export function ClientsPage() {
         <MetricCard label="Transfers without a client" value={loading ? undefined : withoutClient} loading={loading} icon={MapPin} />
       </div>
       {admin && adding && (
-        <Panel title="New client" description="A client that may be another stays a separate record until the review answers say otherwise.">
+        <Panel title="Create client" description="A client that may be another stays a separate record until the review answers say otherwise.">
           <ClientForm onSaved={() => { setAdding(false); records.reload(); }} onCancel={() => setAdding(false)} />
         </Panel>
       )}

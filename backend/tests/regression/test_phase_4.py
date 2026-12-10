@@ -40,7 +40,7 @@ def _client(client, h, name=None):
 
 def test_fr2_51_a_client_is_added_and_edited_and_its_farms_belong_to_it(client, auth_headers):
     h = auth_headers
-    c = client.post("/clients/", headers=h, json={"name": f"New Dairy {next_et_number()}", "code": f"CL-{next_et_number()}",
+    c = client.post("/clients/", headers=h, json={"name": f"New Dairy {next_et_number()}",
                                                  "contact_name": "Ali", "contact_phone": "0300 0000000"})
     assert c.status_code == 201, c.text
     c = c.json()
@@ -128,27 +128,34 @@ def test_fr2_54_an_order_line_names_the_sex_its_semen_was_sorted_to(client, auth
 # ── FR3.18 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def test_fr3_18_a_client_embryo_is_stored_as_long_as_its_order_says(client, auth_headers):
+    """Storage is in months since migration 061 (owner, 10 December): 0 (not frozen) or 6 to 36, 6 by default."""
     h = auth_headers
-    order = _order(client, h, storage_years=5)
-    assert order["storage_years"] == 5
+    order = _order(client, h, storage_months=30)
+    assert order["storage_months"] == 30
     line = client.post(f"/orders/{order['order_id']}/lines", headers=h, json={"purpose": "Embryo transfer"}).json()["lines"][-1]
-    frozen = date(2026, 1, 10)
+    frozen = date(2026, 1, 31)
 
-    def embryo(**owner):
+    def embryo(expected=201, **owner):
         made = client.post("/embryos/", headers=h, json={"origin": "Brought in", "stage": 7, "grade": 1, "status": "Frozen",
                                                          "fresh_or_frozen": "Frozen", "freezing_date": frozen.isoformat(),
                                                          **owner})
-        assert made.status_code == 201, made.text
+        assert made.status_code == expected, made.text
         return made.json()
 
     by_order = embryo(owner_client_id=order["client_id"], order_line_id=line["line_id"])
-    assert by_order["storage_end_date"] == "2031-01-10"  # five years, from the order
-    other = _order(client, h)  # no storage years: the default
-    other_line = client.post(f"/orders/{other['order_id']}/lines", headers=h, json={}).json()["lines"][-1]
-    by_default = embryo(owner_client_id=other["client_id"], order_line_id=other_line["line_id"])
-    assert by_default["storage_end_date"] == "2028-01-10"
-    assert client.put(f"/orders/{order['order_id']}", headers=h, json={"storage_years": 0}).status_code == 422
-    assert client.put(f"/orders/{order['order_id']}", headers=h, json={"storage_years": 31}).status_code == 422
+    assert by_order["storage_end_date"] == "2028-07-31"  # thirty months, from the order
+    six = _order(client, h)  # none given: six months
+    assert six["storage_months"] == 6
+    six_line = six["lines"][0]
+    assert embryo(owner_client_id=six["client_id"], order_line_id=six_line["line_id"])["storage_end_date"] == "2026-07-31"
+    unfrozen = _order(client, h, storage_months=0)
+    refused = embryo(422, owner_client_id=unfrozen["client_id"], order_line_id=unfrozen["lines"][0]["line_id"])
+    assert "not frozen" in refused["detail"]
+    for months in (3, 37, -1):
+        assert client.put(f"/orders/{order['order_id']}", headers=h, json={"storage_months": months}).status_code == 422
+    stored = client.put(f"/orders/{order['order_id']}", headers=h, json={"storage_months": 0},
+                        params={"version": client.get(f"/orders/{order['order_id']}", headers=h).json()["version"]})
+    assert stored.status_code == 409 and "frozen in the bank" in stored.text
 
 
 # ══ Laboratory and veterinary work (4d) ═════════════════════════════════════════════════════════════════════

@@ -14,7 +14,7 @@ from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
-from app.services import lab_chain
+from app.services import lab_chain, order_spine
 from app.schemas.ivf_batch import IVFBatchBase, IVFBatchCreate, IVFBatchResponse, IVFBatchUpdate
 from app.services.record_issues import broken_rules
 from app.services.corrections import CORRECTION_REASON, note_corrections
@@ -34,6 +34,8 @@ def _build_detail(b: IVFBatch) -> dict:
     d["opu_date"] = b.opu_session.opu_date if b.opu_session else None
     d["sire_name"] = b.sire.name if b.sire else None
     d["embryologist_name"] = b.embryologist.name if b.embryologist else None
+    d["order_label"] = order_spine.order_label(b)
+    d["order_id"] = b.order_line.order_id if b.order_line else None
     d["data_issues"] = broken_rules(IVFBatchBase, d)  # FR2.49, REL-10
     return d
 
@@ -110,6 +112,9 @@ def create_ivf_batch(
     _check_ivm_stage(db, current_user.organization_id, payload.opu_id, payload.ivm_batch_id)
     values = controlled_lists.check_values(db, current_user.organization_id, "ivf", payload.model_dump())  # FR2.12
     lab_chain.check_ivf(db, None, values, current_user.organization_id)  # FR3.13: fits its OPU and IVM
+    if values.get("order_line_id") is None:  # DEC-172: the OPU session's order line, when the batch names none
+        values["order_line_id"] = order_spine.line_of_session(db, values["opu_id"], current_user.organization_id)
+    order_spine.check_lab_link(db, current_user.organization_id, values["order_line_id"], "an IVF batch")
     b = IVFBatch(**values, organization_id=current_user.organization_id)
     db.add(b)
     db.commit()
@@ -137,6 +142,8 @@ def update_ivf_batch(
                          changes.get("ivm_batch_id", b.ivm_batch_id))
     # FR3.13: still fits its OPU session and IVM batch, and its embryos; they follow a corrected sire or session.
     lab_chain.check_ivf(db, b, changes, current_user.organization_id)
+    if changes.get("order_line_id") not in (None, b.order_line_id):
+        order_spine.check_lab_link(db, current_user.organization_id, changes["order_line_id"], "an IVF batch")
     before = {"sire_id": b.sire_id, "opu_id": b.opu_id}
     note_corrections(db, b, changes, reason, current_user)
     for key, value in changes.items():

@@ -32,10 +32,11 @@ const rateCols = <T extends LocationRow | SiteRow>(): Column<T>[] => [
 const locationCols: Column<LocationRow>[] = [
   {
     key: "name",
-    header: "Farm (as recorded)",
+    header: "Farm",
     value: (r) => r.name,
-    cell: (r) => <EntityLink to={paths.farmLocation(r.name)}>{r.name}</EntityLink>,
+    cell: (r) => <EntityLink to={r.site && !r.transfers.length && !r.recipients.length && !r.opu.length ? paths.site(r.site.laboratory_id) : paths.farmLocation(r.name)}>{r.name}</EntityLink>,
   },
+  { key: "registered", header: "Registered", value: (r) => (r.site ? "Yes" : "No"), headerTitle: "Whether the farm is in the register (Farms & clients › Sites), as a client's farm is when it is made" },
   ...rateCols<LocationRow>(),
 ];
 
@@ -65,12 +66,12 @@ export default function FarmsPage() {
       <PageHeader
         eyebrow="Farm operations"
         title="Farms"
-        description="Every farm known to the system: sites registered by an administrator, and farm names recorded on transfers, recipients and OPU sessions. The two lists are not merged by name, because nothing in the data says a recorded name and a registered site are the same place."
+        description="Every farm known to the system: the farms in the register (a client's farm is registered when the client is made) and the farm names recorded on transfers, recipients and OPU sessions, one row per name as the server matches them."
         scope={{ farm: "Every farm is listed here; open one to see its records.", dates: true }}
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <MetricCard label="Farm names on records" value={d.loading ? undefined : d.locations.length} loading={d.loading} icon={MapPin} detail="Distinct farm_location values" />
+        <MetricCard label="Farms" value={d.loading ? undefined : d.locations.length} loading={d.loading} icon={MapPin} detail="Registered farms and farm names on records" />
         <MetricCard label="Registered sites" value={d.loading ? undefined : d.sites.length} loading={d.loading} icon={Building2} detail="Labs, satellites, farms and customers" />
         <MetricCard
           label="Transfers without a farm"
@@ -81,9 +82,9 @@ export default function FarmsPage() {
         />
       </div>
 
-      <Panel title="Farm names recorded on records" description="Counts and rates are computed from individual transfer records, not from client reports.">
+      <Panel title="Farms" description="Every registered farm, a new client's farm too, and every farm name written on records. Counts and rates are computed from individual transfer records, not from client reports.">
         <DataTable
-          caption="Farm names recorded on records"
+          caption="Farms"
           rows={d.loading ? undefined : d.locations}
           columns={d.labVisible ? locationCols : withoutLab(locationCols)}
           rowKey={(r) => r.name}
@@ -93,8 +94,8 @@ export default function FarmsPage() {
           onRetry={d.reload}
           exportName="ovulite-farm-locations"
           initialSort={{ key: "transfers", dir: "desc" }}
-          emptyTitle="No farm names recorded"
-          emptyDescription="No transfer, recipient or OPU session in range has a farm recorded."
+          emptyTitle="No farms"
+          emptyDescription="No farm is registered, and no transfer, recipient or OPU session in range has a farm recorded."
         />
       </Panel>
 

@@ -95,8 +95,8 @@ export const useDonorSummary = (donorId: number | null) =>
   useRecord<DonorSummary>(donorId ? `donor-summary:${donorId}` : null, donorId ? `/lab/donors/${donorId}/summary` : null);
 
 /** SRS FR2.12 (migration 045): an entry of a controlled list. */
-export interface ListItem { item_id: number; list_name: string; name: string; active: boolean; merged_into_id?: number | null; merged_reason?: string | null }
-export type ListName = "culture_medium" | "semen_supplier";
+export interface ListItem { item_id: number; list_name: string; name: string; active: boolean; merged_into_id?: number | null; merged_reason?: string | null; added_for_order_id?: number | null }
+export type ListName = "culture_medium" | "semen_supplier" | "breed";
 
 /** The active entries of a controlled list, for a form's choices; the server refuses a value not on it. */
 export const useControlledList = (listName: ListName, enabled = true) =>
@@ -105,3 +105,31 @@ export const useControlledList = (listName: ListName, enabled = true) =>
     (signal) => api.get<ListItem[]>(`/lists/${listName}`, { signal }).then((r) => r.data),
     { staleMs: LIST_STALE }
   );
+
+/** A line of an open client order that laboratory work can serve (GET /orders/open-lines, DEC-172). */
+export interface OpenOrderLine {
+  line_id: number;
+  order_id: number;
+  label: string;
+  client_name: string | null;
+  purpose: string | null;
+  donor_tag: string | null;
+  sire_name: string | null;
+  // What the laboratory's and the transfer's forms fill from the order (DEC-174).
+  donor_id?: number | null;
+  sire_id?: number | null;
+  donor_breed?: string | null;
+  sire_breed?: string | null;
+  recipient_breed?: string | null;
+}
+
+export const useOpenOrderLines = (enabled = true) =>
+  useApiQuery<OpenOrderLine[]>(enabled ? "list:order-open-lines" : null,
+    (signal) => api.get<OpenOrderLine[]>("/orders/open-lines", { signal }).then((r) => r.data));
+
+/** What an OPU session or IVF batch answer carries about the order line it serves (migration 061). */
+export interface OrderLinked { order_line_id?: number | null; order_label?: string | null; order_id?: number | null }
+
+/** The order line a record serves, linked to its order with the line open; null when it serves none. */
+export const orderLineHref = (r: OrderLinked) =>
+  r.order_id != null && r.order_line_id != null ? `/orders/${r.order_id}?line=${r.order_line_id}` : null;

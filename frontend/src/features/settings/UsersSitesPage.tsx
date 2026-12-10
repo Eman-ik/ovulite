@@ -5,19 +5,16 @@ import {
   Clock,
   KeyRound,
   LockOpen,
-  MessageSquare,
   Pencil,
   Plus,
   Search,
   ShieldCheck,
-  UserCog,
   X,
 } from "lucide-react";
 import api from "@/lib/api";
 import { Banner, Field, IconButton, Modal, SubmitRow } from "@/components/common/AdminUi";
 import { InfoTip } from "@/components/common/InfoTip";
 import { errorText, inputClass } from "@/lib/adminForm";
-import { ConsultationsPanel } from "./ConsultationsPanel";
 import { fmtDateTime } from "@/lib/format";
 import { useAuth } from "@/contexts/auth";
 import { InvitationsSection } from "./InvitationsSection";
@@ -54,11 +51,7 @@ function isLocked(u: AdminUser): boolean {
   return Boolean(u.locked_until && new Date(u.locked_until).getTime() > Date.now());
 }
 
-type Tab = "users" | "consultations";
-
 export default function AdminPage() {
-  const [tab, setTab] = useState<Tab>("users");
-
   return (
     <div className="space-y-5">
       <div>
@@ -77,38 +70,10 @@ export default function AdminPage() {
         </p>
       </div>
 
-      <div className="flex gap-1 rounded-xl bg-black/[0.04] p-1" role="tablist">
-        {(
-          [
-            { key: "users", label: "Users & Roles", icon: UserCog },
-            { key: "consultations", label: "Consultations", icon: MessageSquare },
-          ] as const
-        ).map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => setTab(key)}
-            className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
-              tab === key
-                ? "bg-[var(--card)] dash-heading shadow-sm"
-                : "dash-muted-strong hover:bg-black/[0.03]"
-            }`}
-          >
-            <Icon className="h-4 w-4" />
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === "users" ? <UsersPanel /> : <ConsultationsPanel />}
+      <UsersPanel />
     </div>
   );
 }
-
-/* ─────────────────────────── Consultations ─────────────────────────── */
-
 
 /* ─────────────────────────────── Users ─────────────────────────────── */
 

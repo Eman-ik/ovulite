@@ -2,83 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { useAuth } from "@/contexts/auth";
-import { useUnsavedWork } from "@/lib/unsavedWork";
 import { getPermissions } from "@/lib/roleRoutes";
 import { SilkBackdrop } from "@/components/backdrop/SilkBackdrop";
 import api from "@/lib/api";
 import { apiErrorDetail } from "@/lib/useApiQuery";
 import { ResultsPanel, type OutsiderResults } from "@/features/landing/ResultsPanel";
 
-interface Consultation {
-  request_id: number;
-  message: string;
-  status: "Open" | "Handled";
-  created_at: string;
-  handled_at: string | null;
-}
-
-/** A prospective client's consultation requests: send one, see each one's status (SRS FR1.25). */
-function ConsultationRequests() {
-  const [mine, setMine] = useState<Consultation[]>([]);
-  const [message, setMessage] = useState("");
-  // SRS USE-12: a request typed and not sent is asked about before leaving, and kept as a draft.
-  const unsavedWork = useUnsavedWork({ form: "consultation-new", values: message, initial: "", onRestore: setMessage });
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const [sending, setSending] = useState(false);
-  const load = () => api.get<Consultation[]>("/consultations/mine").then(({ data }) => setMine(data)).catch(() => setMine([]));
-  useEffect(() => { void load(); }, []);
-
-  return (
-    <section className="mt-8 space-y-3 text-[15px] text-[#2E3645]" aria-label="Consultation requests">
-      <h2 className="text-lg font-medium">Request a consultation</h2>
-      {unsavedWork.banner}
-      <p className="text-[#3F4758]">Tell the programme what you would like to discuss. An administrator will contact you.</p>
-      <textarea
-        id="consult_message"
-        rows={3}
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        placeholder="What would you like to discuss?"
-        className="w-full resize-none rounded-2xl border border-white/70 bg-white/70 px-4 py-3 text-[15px] outline-none focus:ring-4 focus:ring-[#2E3645]/15"
-      />
-      <button
-        id="consultBtn"
-        type="button"
-        disabled={sending || message.trim().length < 3}
-        onClick={async () => {
-          setSending(true);
-          setNote(null);
-          try {
-            await api.post("/consultations/", { message: message.trim() });
-            unsavedWork.saved();
-            setMessage("");
-            setNote({ ok: true, text: "Request sent. Its status shows below." });
-            await load();
-          } catch (err) {
-            setNote({ ok: false, text: apiErrorDetail(err) ?? "The request could not be sent" });
-          } finally {
-            setSending(false);
-          }
-        }}
-        className="rounded-full bg-[#2E3645] px-5 py-2.5 text-sm font-semibold text-[#EAF1F1] transition hover:bg-[#3F4758] disabled:opacity-50"
-      >
-        {sending ? "Sending…" : "Send request"}
-      </button>
-      {note && <p className={`text-sm ${note.ok ? "text-[#3F4758]" : "text-[#9d3730]"}`}>{note.text}</p>}
-      {mine.length > 0 && (
-        <ul className="space-y-2" aria-label="Your requests">
-          {mine.map((c) => (
-            <li key={c.request_id} className="rounded-2xl bg-white/60 px-4 py-3 text-sm">
-              <span className="font-semibold">{c.status === "Handled" ? "Handled" : "Open"}</span>
-              {" · "}{new Date(c.created_at).toLocaleDateString()}
-              <span className="block text-[#3F4758]">{c.message}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
 
 const field = "mt-1 h-10 w-full rounded-xl border border-white/70 bg-white/80 px-3 text-sm text-[#2E3645]";
 
@@ -156,7 +85,6 @@ export default function ViewerWelcomePage() {
           </p>
         </div>
         <ViewerResults />
-        <ConsultationRequests />
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <button
             type="button"

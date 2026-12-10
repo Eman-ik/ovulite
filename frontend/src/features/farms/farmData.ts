@@ -26,7 +26,12 @@ export interface FarmRecords {
 
 export interface LocationRow extends FarmRecords {
   name: string;
+  /** The registered farm of this name, when there is one (a farm made with a client may have no records yet). */
+  site?: Laboratory;
 }
+
+/** A farm's name as the server matches it: any letter case, no spaces around (app/services/farms.py). */
+const farmKey = (name: string) => name.trim().toLowerCase();
 
 export interface SiteRow extends FarmRecords {
   site: Laboratory;
@@ -62,18 +67,24 @@ export function useFarmData() {
   const opu = useMemo(() => (opuQ.data ?? []).filter((o) => inDateRange(o.opu_date, dateFrom, dateTo)), [opuQ.data, dateFrom, dateTo]);
   const recipients = useMemo(() => recipientsQ.data ?? [], [recipientsQ.data]);
 
+  // Every farm: the names written on records and the registered farms (sites that keep animals), one row per name as the
+  // server matches them (owner, 10 December: a client's new farm has no records yet and must still be listed).
   const locations = useMemo<LocationRow[]>(() => {
-    const names = new Set<string>();
-    for (const r of [...transfers, ...recipients, ...opu]) if (r.farm_location) names.add(r.farm_location);
-    return [...names].sort().map((name) => ({
+    const names = new Map<string, string>();
+    for (const r of [...transfers, ...recipients, ...opu]) if (r.farm_location && !names.has(farmKey(r.farm_location))) names.set(farmKey(r.farm_location), r.farm_location);
+    const farms = new Map((sitesQ.data ?? []).filter((s) => s.is_farm).map((s) => [farmKey(s.name), s] as const));
+    for (const [key, site] of farms) if (!names.has(key)) names.set(key, site.name);
+    const on = (value: string | null | undefined, key: string) => Boolean(value) && farmKey(value as string) === key;
+    return [...names.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([key, name]) => ({
       name,
+      site: farms.get(key),
       ...summarise(
-        transfers.filter((t) => t.farm_location === name),
-        recipients.filter((r) => r.farm_location === name),
-        opu.filter((o) => o.farm_location === name)
+        transfers.filter((t) => on(t.farm_location, key)),
+        recipients.filter((r) => on(r.farm_location, key)),
+        opu.filter((o) => on(o.farm_location, key))
       ),
     }));
-  }, [transfers, recipients, opu]);
+  }, [transfers, recipients, opu, sitesQ.data]);
 
   const sites = useMemo<SiteRow[]>(
     () =>

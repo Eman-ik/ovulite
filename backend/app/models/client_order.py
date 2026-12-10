@@ -23,6 +23,7 @@ from app.services import semen
 
 if TYPE_CHECKING:
     from app.models.client import Client
+    from app.models.user import User
 
 ORDER_STATES = ("New", "In progress", "Completed", "Cancelled")
 SUPPLIERS = ("Client", "Programme")
@@ -36,8 +37,8 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     __table_args__ = (
         UniqueConstraint("organization_id", "code", name="uq_client_orders_org_code"),
         CheckConstraint("status IN ('New', 'In progress', 'Completed', 'Cancelled')", name="ck_client_orders_status"),
-        CheckConstraint("storage_years IS NULL OR storage_years BETWEEN 1 AND 30",
-                        name="ck_client_orders_storage_years"),
+        CheckConstraint("storage_months IS NULL OR storage_months = 0 OR storage_months BETWEEN 6 AND 36",
+                        name="ck_client_orders_storage_months"),
         CheckConstraint("status <> 'Cancelled' OR cancel_reason IS NOT NULL", name="ck_client_orders_cancel_reason"),
         CheckConstraint("pregnancies_ordered IS NULL OR pregnancies_ordered >= 0", name="ck_client_orders_ordered"),
         *(CheckConstraint(f"{column} IS NULL OR {column} IN ('Client', 'Programme')", name=f"ck_client_orders_{column}")
@@ -52,7 +53,8 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     )
 
     order_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    # The dataset's id (ORD-...), unique in the organization when set.
+    # CO-<year>-<nn>, given by the server when an order is made (app/services/order_codes.py, migration 061); an
+    # imported order keeps the dataset's id (ORD-...). Unique in the organization when set.
     code: Mapped[Optional[str]] = mapped_column(String(50))
     client_id: Mapped[int] = mapped_column(ForeignKey("clients.client_id"), nullable=False, index=True)
     order_date: Mapped[Optional[date]] = mapped_column(Date)
@@ -75,15 +77,26 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     reported_first_check: Mapped[Optional[int]] = mapped_column(Integer)
     reported_second_check: Mapped[Optional[int]] = mapped_column(Integer)
     reported_remaining: Mapped[Optional[int]] = mapped_column(Integer)
-    # SRS FR3.18 (migration 047): how long the client's embryos are stored, entered from the order's terms; the
-    # default (Appendix F) when empty.
-    storage_years: Mapped[Optional[int]] = mapped_column(SmallInteger)
+    # SRS FR3.18 (migration 061, owner 10 December): how many months the client's embryos are stored: 0 means they
+    # are not frozen, else 6 to 36 (6 when a new order gives none). Empty on older orders: the default (Appendix F).
+    storage_months: Mapped[Optional[int]] = mapped_column(SmallInteger)
+    # The breeds the order asks for, from the breed list (migration 061): the donor's, the sire's and the recipients'.
+    donor_breed: Mapped[Optional[str]] = mapped_column(String(100))
+    sire_breed: Mapped[Optional[str]] = mapped_column(String(100))
+    recipient_breed: Mapped[Optional[str]] = mapped_column(String(100))
+    # Started by an administrator (migration 062, DEC-173): the day the first work (OPU, or insemination) is planned,
+    # the account it is for, and who started it when. Its first work is on the worklist until a record serves it.
+    planned_start_on: Mapped[Optional[date]] = mapped_column(Date)
+    assigned_to_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id", name="fk_client_orders_assigned_to"))
+    started_at: Mapped[Optional[datetime]] = mapped_column()
+    started_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id", name="fk_client_orders_started_by"))
     notes: Mapped[Optional[str]] = mapped_column(Text)
     source_reference: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
     client: Mapped["Client"] = relationship()
+    assigned_to: Mapped[Optional["User"]] = relationship(foreign_keys=[assigned_to_id])
     lines: Mapped[list["ClientOrderLine"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", passive_deletes=True)
 

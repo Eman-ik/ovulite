@@ -276,7 +276,9 @@ def test_clients_are_imported_and_linked(db_session, plan):
     apply_plan(plan, db_session, org.organization_id)
     clients = db_session.query(Client).filter_by(organization_id=org.organization_id).all()
     assert len(clients) == 35 and len({c.code for c in clients}) == 35
-    assert {"CL-AHMAD", "CL-DAYZEE-FAHAD", "CL-FAIZAN-MAIDAN"} <= {c.code for c in clients}
+    # DEC-171: the dataset's id is source_code; the code is the server's CL-n.
+    assert {"CL-AHMAD", "CL-DAYZEE-FAHAD", "CL-FAIZAN-MAIDAN"} <= {c.source_code for c in clients}
+    assert all(c.code.removeprefix("CL-").isdigit() for c in clients)
     linked = db_session.query(ETTransfer).filter(ETTransfer.organization_id == org.organization_id,
                                                  ETTransfer.client_id.isnot(None))
     assert linked.count() == 592

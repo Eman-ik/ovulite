@@ -114,7 +114,7 @@ def main() -> int:
     check("is refused the records", call("GET", "/transfers/")[0] == 401)
     asked = f"{tag}: how many heifers can you take?"
     status, answer = call("POST", "/public/inquiries", {"name": "Rehearsal Visitor", "email": "rehearsal@example.com",
-                                                        "phone": "0300-1234567", "message": asked})
+                                                        "phone": "0300-1234567", "message": asked, "farm": "Rehearsal Farm"})
     check("asks a question with no account", status == 201, f"{status} {str(answer)[:120]}")
 
     # ── The administrator: home, users, a client's report (FR10.14) ────────────────────────────────────────────────

@@ -15,26 +15,29 @@ def _client(client, h, **fields):
 
 
 def test_an_administrator_keeps_clients_and_only_they_see_contacts(client, auth_headers, db_session, admin_org_id):
-    created = _client(client, auth_headers, code="CL-TEST", contact_phone="0300-0000000", notes="As recorded")
+    created = _client(client, auth_headers, contact_phone="0300-0000000", notes="As recorded")
     assert created.status_code == 201, created.text
-    client_id = created.json()["client_id"]
+    client_id, code = created.json()["client_id"], created.json()["code"]
     assert created.json()["contact_phone"] == "0300-0000000"
     add_user(db_session, admin_org_id, "clients_vet", "veterinarian")
     research = headers(login(client, "clients_vet"))
     seen = client.get(f"/clients/{client_id}", headers=research)
     assert seen.status_code == 200 and seen.json()["name"] == "Client A" and seen.json()["contact_phone"] is None
-    listed = client.get("/clients/", headers=research, params={"search": "CL-TEST"}).json()["items"]
+    listed = client.get("/clients/", headers=research, params={"search": code}).json()["items"]
     assert [c["contact_phone"] for c in listed] == [None]
     assert _client(client, research).status_code == 403
     assert client.put(f"/clients/{client_id}", headers=research, json={"name": "Renamed"}).status_code == 403
 
 
 def test_names_are_not_unique_but_codes_are(client, auth_headers):
-    """Clients that may be another client stay separate rows until the review answers say otherwise (PLAN 5.4)."""
-    assert _client(client, auth_headers, name="Ahmad").status_code == 201
-    assert _client(client, auth_headers, name="Ahmad").status_code == 201
-    assert _client(client, auth_headers, code="CL-ONE").status_code == 201
-    assert _client(client, auth_headers, code="CL-ONE").status_code == 409
+    """Clients that may be another client stay separate rows until the review answers say otherwise (PLAN 5.4). Each takes
+    the next code CL-n from the server; no request writes a code (DEC-171)."""
+    first = _client(client, auth_headers, name="Ahmad").json()
+    second = _client(client, auth_headers, name="Ahmad").json()
+    n = int(first["code"].removeprefix("CL-"))
+    assert second["code"] == f"CL-{n + 1}"
+    assert _client(client, auth_headers, code="CL-ONE").status_code == 422
+    assert client.put(f"/clients/{first['client_id']}", headers=auth_headers, json={"code": "CL-9"}).status_code == 422
     for body in ({"name": "  "}, {"name": "x", "bogus": 1}):
         assert client.post("/clients/", headers=auth_headers, json=body).status_code == 422
 

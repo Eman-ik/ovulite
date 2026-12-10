@@ -10,7 +10,8 @@ from app.models import AuditEvent, PublicInquiry, User
 
 from .two_organizations import PASSWORD, add_user, headers, login
 
-ASK = {"name": "Ali Farm", "email": "Ali@Example.com", "phone": "0300-1234567", "message": "How many heifers can you take?"}
+ASK = {"name": "Ali Farm", "email": "Ali@Example.com", "phone": "0300-1234567", "message": "How many heifers can you take?",
+       "farm": "Ali Dairy"}
 
 
 def test_fr1_25_a_visitor_asks_with_no_account_and_the_administrator_handles_it(client, auth_headers, db_session, admin_org_id):
@@ -53,7 +54,7 @@ def test_dec170_an_administrator_deletes_a_message_for_good_and_the_audit_keeps_
     request_id = sent.json()["request_id"]
     waiting = lambda: next(i for i in client.get("/dashboard/home", headers=auth_headers).json()["items"]
                            if i["key"] == "messages_waiting")["value"]
-    assert waiting() == 2
+    assert waiting() == 1  # consultation requests are not counted since DEC-171: no screen answers them
 
     vet = add_user(db_session, admin_org_id, "delete_vet", "veterinarian")
     for who in (headers(login(client, vet.username)), headers(login(client, viewer.username)), {}):
@@ -79,7 +80,9 @@ def test_dec170_an_administrator_deletes_a_message_for_good_and_the_audit_keeps_
 
 
 @pytest.mark.parametrize("change", [{"name": ""}, {"email": "not an email"}, {"phone": "12345"}, {"phone": "00000000000"},
-                                    {"phone": "call me"}, {"phone": ""}, {"message": "  "}, {"role": "admin"}, {"message": "x" * 2001}])
+                                    {"phone": "call me"}, {"phone": ""}, {"message": "  "}, {"role": "admin"}, {"message": "x" * 2001},
+                                    {"farm": ""}, {"farm": " "}, {"animals": "Goats"}, {"service": "Cloning"},
+                                    {"animal_count": -1}, {"pregnancies_wanted": 0}, {"breed": "x" * 81}])
 def test_a_question_that_cannot_be_answered_is_refused_and_not_kept(client, db_session, change):
     refused = client.post("/public/inquiries", json={**ASK, **change})
     assert refused.status_code == 422

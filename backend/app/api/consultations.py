@@ -3,6 +3,9 @@
 An approved viewer, a prospective client, sends a request with a short message and sees its status; administrators see
 the requests and mark them handled. Handling a request changes no other record. Audited (FR10.3).
 
+Since DEC-171 (the owner, 10 December) a visitor's message is a lead: an administrator makes a client from it or deletes it.
+Consultation requests have no screen any more (only leads are taken); their routes stay for the records already kept.
+
 Since DEC-170 (the owner, 8 December) an administrator may delete a request or a visitor's question for good, after the
 screen asks. The audit trail keeps who deleted which message and when, never its text or the sender's details.
 """
@@ -16,9 +19,13 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import ADMIN_ROLES, require_role
 from app.database import get_db
 from app.schemas.rules import Written
+from app.models.client import Client
 from app.models.consultation import ConsultationRequest
+from app.models.laboratory import Laboratory
 from app.models.public_inquiry import PublicInquiry
 from app.models.user import User
+from app.schemas.client import ClientCreate
+from app.services import farms
 
 router = APIRouter()
 
@@ -130,17 +137,44 @@ class InquiryResponse(BaseModel):
     email: str
     phone: str
     message: str
+    farm: Optional[str] = None
+    city: Optional[str] = None
+    animals: Optional[str] = None
+    animal_count: Optional[int] = None
+    breed: Optional[str] = None
+    service: Optional[str] = None
+    pregnancies_wanted: Optional[int] = None
     status: str
     created_at: datetime
     handled_at: Optional[datetime] = None
     handled_by: Optional[str] = None
+    # The client an administrator made from this lead (DEC-171).
+    client_id: Optional[int] = None
+    client_code: Optional[str] = None
 
 
 def _inquiry(db: Session, row: PublicInquiry) -> InquiryResponse:
     handler = db.get(User, row.handled_by_user_id) if row.handled_by_user_id else None
+    made = db.get(Client, row.client_id) if row.client_id else None
     return InquiryResponse(inquiry_id=row.inquiry_id, name=row.name, email=row.email, phone=row.phone, message=row.message,
+                           farm=row.farm, city=row.city, animals=row.animals, animal_count=row.animal_count, breed=row.breed,
+                           service=row.service, pregnancies_wanted=row.pregnancies_wanted,
                            status=row.status, created_at=row.created_at, handled_at=row.handled_at,
-                           handled_by=(handler.full_name or handler.username) if handler else None)
+                           handled_by=(handler.full_name or handler.username) if handler else None,
+                           client_id=row.client_id, client_code=made.code if made else None)
+
+
+class LeadToClient(ClientCreate):
+    """The client an administrator makes from a lead: the client form's fields, and the farm to register with it."""
+    farm: Optional[str] = Field(None, max_length=120)
+
+
+class LeadMadeClient(BaseModel):
+    client_id: int
+    code: str
+    farm: Optional[str] = None
+    farm_note: Optional[str] = None
+    lead: InquiryResponse
 
 
 @router.get("/inquiries", response_model=list[InquiryResponse])
@@ -165,6 +199,44 @@ def handle_inquiry(inquiry_id: int, payload: ConsultationUpdate, db: Session = D
     db.commit()
     db.refresh(row)
     return _inquiry(db, row)
+
+
+@router.post("/inquiries/{inquiry_id}/client", response_model=LeadMadeClient, status_code=status.HTTP_201_CREATED)
+def make_client(inquiry_id: int, payload: LeadToClient, db: Session = Depends(get_db),
+                current_user: User = Depends(require_role(*ADMIN_ROLES))) -> LeadMadeClient:
+    """Make a client from a visitor's lead (owner, 10 December; DEC-171). The client takes its code (CL-n) from the server;
+    the farm named is registered as a farm of that client, or an existing farm with no client is linked to it (a farm of
+    another client is left as it is, and the answer says so). The lead is marked handled and keeps the client it gave."""
+    row = db.query(PublicInquiry).filter(PublicInquiry.inquiry_id == inquiry_id,
+                                         PublicInquiry.organization_id == current_user.organization_id).first()
+    if row is None:
+        raise HTTPException(404, "Message not found")
+    if row.client_id is not None:
+        made = db.get(Client, row.client_id)
+        raise HTTPException(409, f"This lead is already the client {made.code if made else row.client_id}.")
+    org_id = current_user.organization_id
+    client = Client(**payload.model_dump(exclude={"farm"}), organization_id=org_id)
+    db.add(client)
+    db.flush()
+    farm_name, note = (payload.farm or "").strip() or None, None
+    if farm_name:
+        site = farms.find(db, org_id, farm_name)
+        if site is None:
+            db.add(Laboratory(organization_id=org_id, name=farm_name, site_type="Farm", is_farm=True, client_id=client.client_id,
+                              city=row.city))
+        elif site.client_id is None:
+            site.client_id, site.is_farm = client.client_id, True
+            farm_name = site.name
+        else:
+            other = db.get(Client, site.client_id)
+            note = f"The farm {site.name} belongs to {other.name if other else 'another client'} and was left as it is."
+            farm_name = None
+    row.client_id = client.client_id
+    row.status, row.handled_by_user_id, row.handled_at = "Handled", current_user.user_id, datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(client)
+    db.refresh(row)
+    return LeadMadeClient(client_id=client.client_id, code=client.code, farm=farm_name, farm_note=note, lead=_inquiry(db, row))
 
 
 @router.delete("/inquiries/{inquiry_id}", status_code=status.HTTP_204_NO_CONTENT)

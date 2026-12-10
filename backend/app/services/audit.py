@@ -196,6 +196,7 @@ AUDITED_TABLES = {
     "clients": "client",
     "client_orders": "client_order",
     "client_order_lines": "client_order_line",
+    "order_deliveries": "order_delivery",  # handovers to the client (migration 063, DEC-175)
     "insemination_cycles": "insemination_cycle",
     "insemination_treatments": "insemination_treatment",
     "insemination_checks": "insemination_check",

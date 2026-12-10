@@ -4,16 +4,18 @@ import { Panel } from "@/components/common/Panel";
 import { apiErrorMessage, invalidateQueries, useApiQuery } from "@/lib/useApiQuery";
 import type { ListItem, ListName } from "@/lib/resources";
 
-const LISTS: { name: ListName; title: string; usedBy: string }[] = [
+const LISTS: { name: ListName; title: string; usedBy: string; addedOnOrder?: boolean }[] = [
   { name: "culture_medium", title: "Culture media", usedBy: "an IVM batch's medium, an IVF batch's culture and fertilization media" },
   { name: "semen_supplier", title: "Semen suppliers", usedBy: "a sire's semen supplier" },
+  // DEC-172: a new breed is one a client brings, added on that client's order (Client orders, + New breed).
+  { name: "breed", title: "Breeds", usedBy: "an order's donor, sire and recipient breeds", addedOnOrder: true },
 ];
 
 /**
  * SRS FR2.12 (Phase 4a, migration 045): the controlled lists the laboratory's forms choose from. An entry is retired,
  * never deleted, so the records that name it still read; the server refuses a value not on its list.
  */
-function ListEditor({ name, title, usedBy }: { name: ListName; title: string; usedBy: string }) {
+function ListEditor({ name, title, usedBy, addedOnOrder }: { name: ListName; title: string; usedBy: string; addedOnOrder?: boolean }) {
   const items = useApiQuery<ListItem[]>(`list:controlled-all:${name}`, (signal) =>
     api.get<ListItem[]>(`/lists/${name}`, { params: { include_inactive: true }, signal }).then((r) => r.data));
   const [draft, setDraft] = useState("");
@@ -54,6 +56,9 @@ function ListEditor({ name, title, usedBy }: { name: ListName; title: string; us
         ))}
         {items.data && items.data.length === 0 && <li className="text-xs text-[#3F4758]">Nothing on this list yet.</li>}
       </ul>
+      {addedOnOrder ? (
+        <p className="text-xs text-[#3F4758]">A new breed is added on the order of the client who brings it (Client orders, + New breed).</p>
+      ) : (
       <form className="flex gap-2" onSubmit={(e) => {
         e.preventDefault();
         if (!draft.trim()) return;
@@ -65,6 +70,7 @@ function ListEditor({ name, title, usedBy }: { name: ListName; title: string; us
           Add
         </button>
       </form>
+      )}
       {error && <p role="alert" className="text-xs text-[#9d3730]">{error}</p>}
     </section>
   );

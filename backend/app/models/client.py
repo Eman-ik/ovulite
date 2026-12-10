@@ -24,11 +24,14 @@ if TYPE_CHECKING:
 
 class Client(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "clients"
-    __table_args__ = (UniqueConstraint("organization_id", "code", name="uq_clients_org_code"),)
+    __table_args__ = (UniqueConstraint("organization_id", "code", name="uq_clients_org_code"),
+                      UniqueConstraint("organization_id", "source_code", name="uq_clients_org_source_code"))
 
     client_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    # The dataset's id (CL-...), unique in the organization when set.
-    code: Mapped[Optional[str]] = mapped_column(String(50))
+    # CL-1, CL-2 ... in the order clients were made; never empty, given by the server (migration 060, DEC-171,
+    # app/services/client_codes.py). source_code is the dataset's own id (CL-AQ ...), which the importer finds a client by.
+    code: Mapped[str] = mapped_column(String(50), nullable=False)
+    source_code: Mapped[Optional[str]] = mapped_column(String(50))
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     also_recorded_as: Mapped[Optional[str]] = mapped_column(Text)
     contact_name: Mapped[Optional[str]] = mapped_column(String(200))

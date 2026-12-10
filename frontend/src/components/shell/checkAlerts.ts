@@ -10,6 +10,8 @@ export type CheckAlert = {
   count: number;
   transfer_ids: number[];
   et_numbers: (number | null)[];
+  /** DEC-175: the client orders these checks serve, by code. */
+  orders?: string[];
   link: string;
 };
 export type CheckAlerts = { as_of: string; alerts: CheckAlert[] };
@@ -17,3 +19,22 @@ export type CheckAlerts = { as_of: string; alerts: CheckAlert[] };
 /** Each transfer in a group is one item the bell can clear: a transfer that moves to another group (due to overdue) is new. */
 export const checkKey = (group: CheckAlert, index: number) => `${group.key}:${group.transfer_ids[index]}`;
 export const checkKeys = (groups: CheckAlert[]) => groups.flatMap((g) => g.transfer_ids.map((_, i) => checkKey(g, i)));
+
+/** A client order's work that rings this person's bell: an order to start (DEC-173), then each next step, IVM and IVF,
+ *  embryos, transfer (DEC-174). Theirs, their team's, or overdue for an administrator. */
+export type OrderAlert = {
+  key: string;
+  order_id: number;
+  code: string | null;
+  client_name: string | null;
+  title: string;
+  detail: string;
+  due_on: string | null;
+  state: "overdue" | "today" | "due" | "upcoming";
+  why: string;
+  link: string;
+};
+export type OrderAlerts = { as_of: string; alerts: OrderAlert[] };
+
+/** A step shows again when its day, its state or whose it is changes (a plan moved, a day that passes). */
+export const orderKey = (a: OrderAlert) => `order:${a.key}:${a.due_on ?? ""}:${a.state}:${a.why}`;

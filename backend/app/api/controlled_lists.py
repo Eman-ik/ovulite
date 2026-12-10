@@ -1,5 +1,5 @@
 """The controlled lists (SRS FR2.12; Phase 4a, migration 045): read by every staff role, kept by administrators and
-the laboratory. An entry is never deleted, only made inactive, so the records that name it still read."""
+the laboratory. Breeds (migration 061) are added only on an order's form (app/services/order_spine.py). An entry is never deleted, only made inactive, so the records that name it still read."""
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -15,7 +15,7 @@ from app.models.user import User
 from app.services import one_history
 
 router = APIRouter()
-ListName = Literal["culture_medium", "semen_supplier"]
+ListName = Literal["culture_medium", "semen_supplier", "breed"]
 
 
 class ItemIn(BaseModel):
@@ -44,6 +44,7 @@ class ItemOut(BaseModel):
     active: bool
     merged_into_id: Optional[int] = None
     merged_reason: Optional[str] = None
+    added_for_order_id: Optional[int] = None  # a breed added on that order's form (migration 061)
 
 
 def _clash(db: Session, user: User, list_name: str, name: str, exclude: Optional[int] = None) -> None:
@@ -69,6 +70,9 @@ def list_items(list_name: ListName, include_inactive: bool = False, db: Session 
 @router.post("/{list_name}", response_model=ItemOut, status_code=status.HTTP_201_CREATED)
 def add_item(list_name: ListName, payload: ItemIn, db: Session = Depends(get_db),
              user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+    if list_name == "breed":  # owner, 10 December (DEC-172): a new breed is one a client brings, named on its order
+        raise HTTPException(status_code=422, detail="A new breed is added on the order of the client who brings it "
+                                                    "(Client orders, + New breed).")
     _clash(db, user, list_name, payload.name)
     item = ControlledListItem(organization_id=user.organization_id, list_name=list_name, name=payload.name.strip())
     db.add(item)
