@@ -126,9 +126,11 @@ def test_fr4_15_pregnant_recipient_is_refused(client, headers):
     assert response.status_code == 409 and "recorded pregnant" in response.json()["detail"]
 
 
-def test_fr2_3_et_number_is_required(client, headers, sample):
+def test_fr2_3_a_new_transfer_is_numbered_by_the_system(client, headers, sample):
+    """DEC-178: a new transfer sent with no ET number takes the next one, the organization's last plus one."""
     response = new_transfer(client, headers, omit=("et_number",), recipient_id=fresh_recipient(client, headers))
-    assert response.status_code == 422
+    assert response.status_code == 201, response.text
+    assert isinstance(response.json()["et_number"], int) and response.json()["et_number"] > 0
 
 
 def test_fr4_28_future_date_is_refused(client, headers, sample):
