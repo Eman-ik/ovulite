@@ -29,6 +29,9 @@ from app.models.opu_session import OPUSession
 from app.models.user import User
 
 WORK_ROLES = ("admin", "organization_admin", "veterinarian", "embryologist", "et team")
+# Whom an order's first work (the OPU, or an insemination) may be planned for: it is done at the farm, by the
+# veterinarian (owner, 10 December 2026, DEC-178), or by an administrator.
+ASSIGNABLE_ROLES = ("admin", "organization_admin", "veterinarian", "et team")
 DAYS_AHEAD = 366  # a first work planned more than a year ahead is a typing mistake
 
 
@@ -48,9 +51,9 @@ def check_plan(db: Session, order: ClientOrder, planned_on: Optional[date], assi
     if assigned_to_id is not None:
         person = db.query(User).filter(User.user_id == assigned_to_id,
                                        User.organization_id == order.organization_id).first()
-        if person is None or not person.active or person.role not in WORK_ROLES:
-            raise HTTPException(422, "assigned_to_id does not name an active veterinarian, embryologist or "
-                                     "administrator of your organization")
+        if person is None or not person.active or person.role not in ASSIGNABLE_ROLES:
+            raise HTTPException(422, "assigned_to_id does not name an active veterinarian or administrator of your "
+                                     "organization")
 
 
 def start(db: Session, order: ClientOrder, planned_on: date, assigned_to_id: Optional[int], user: User) -> None:
@@ -93,6 +96,11 @@ def due(db: Session, org: int, today: date, user: User) -> list[dict]:
                                                      Donor.organization_id == org).first() or (None,))[0]
         person = db.get(User, order.assigned_to_id) if order.assigned_to_id else None
         days = (order.planned_start_on - today).days
+        # The work opens on its own form, filled from the order (owner, 10 December 2026, DEC-178): the OPU's form with
+        # the line, its donor and the planned day; an insemination from the order's page.
+        first_line = next((line for line in sorted(lines, key=lambda x: x.line_id)), None)
+        link = (f"/opu/new?line={first_line.line_id}&day={min(order.planned_start_on, today).isoformat()}"
+                if kind == "OPU" and first_line is not None else f"/orders/{order.order_id}")
         out.append({
             "order_id": order.order_id, "code": order.code,
             "client_name": db.query(Client.name).filter(Client.client_id == order.client_id).scalar(),
@@ -102,6 +110,7 @@ def due(db: Session, org: int, today: date, user: User) -> list[dict]:
             "assigned_to_name": (person.full_name or person.username) if person else None,
             "assigned_to_me": order.assigned_to_id == user.user_id,
             "donors": sorted(donors), "farm": farm, "pregnancies_ordered": order.pregnancies_ordered,
+            "line_id": first_line.line_id if first_line else None, "link": link,
         })
     return out
 
@@ -121,6 +130,8 @@ def for_the_bell(db: Session, org: int, today: date, user: User) -> list[dict]:
     admin = user.role in ADMINISTRATORS
     out = []
     for row in due(db, org, today, user):
+        if row["kind"] == "OPU" and user.role not in ASSIGNABLE_ROLES:
+            continue  # the OPU is the veterinarian's (DEC-178): the laboratory's bell waits for its session
         if row["assigned_to_id"] is None:
             why = "for anyone on the team"
         elif row["assigned_to_me"]:

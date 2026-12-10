@@ -98,6 +98,8 @@ class WorklistOrderStart(BaseModel):
     donors: list[str]
     farm: Optional[str]
     pregnancies_ordered: Optional[int]
+    line_id: Optional[int] = None
+    link: str = ""  # the form the work starts on, filled from the order (DEC-178)
 
 
 class WorklistOrderStep(BaseModel):

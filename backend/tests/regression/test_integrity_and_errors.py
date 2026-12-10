@@ -82,15 +82,15 @@ def test_an_update_cannot_remove_what_a_new_record_must_have(client, lab, donor)
     assert refused.json()["detail"][0]["loc"] == ["body", "tag_id"]
 
 
-def test_an_update_cannot_break_a_rule_across_fields(client, lab, donor, db_session, admin_org_id):
+def test_an_update_cannot_break_a_rule_across_fields(client, lab, donor, db_session, admin_org_id, auth_headers):
     session = OPUSession(organization_id=admin_org_id, donor_id=donor.donor_id, opu_date=date(2026, 3, 2),
                          total_follicles=10, oocytes_recovered=8)
     db_session.add(session)
     db_session.flush()
-    refused = client.put(f"/opu-sessions/{session.opu_id}", headers=lab, json={"oocytes_recovered": 50})
+    refused = client.put(f"/opu-sessions/{session.opu_id}", headers=auth_headers, json={"oocytes_recovered": 50})  # DEC-178
     assert refused.status_code == 422
     assert "cannot exceed total_follicles" in refused.json()["detail"][0]["msg"]
-    assert client.put(f"/opu-sessions/{session.opu_id}", headers=lab, json={"oocytes_recovered": 9}).status_code == 200
+    assert client.put(f"/opu-sessions/{session.opu_id}", headers=auth_headers, json={"oocytes_recovered": 9}).status_code == 200
 
 
 def test_an_embryo_update_gets_a_clear_answer_not_a_server_error(client, lab, db_session, admin_org_id, donor):
@@ -106,14 +106,14 @@ def test_an_embryo_update_gets_a_clear_answer_not_a_server_error(client, lab, db
         assert why in refused.json()["detail"][0]["msg"]
 
 
-def test_an_older_record_that_breaks_a_rule_stays_editable(client, lab, db_session, admin_org_id, donor):
+def test_an_older_record_that_breaks_a_rule_stays_editable(client, lab, db_session, admin_org_id, donor, auth_headers):
     """A rule the record already broke is not blamed on an edit that leaves it alone."""
     session = OPUSession(organization_id=admin_org_id, donor_id=donor.donor_id, opu_date=date(2025, 5, 1),
                          total_follicles=10, oocytes_recovered=12)  # imported before the rule
     db_session.add(session)
     db_session.flush()
-    assert client.put(f"/opu-sessions/{session.opu_id}", headers=lab, json={"notes": "checked"}).status_code == 200
-    assert client.put(f"/opu-sessions/{session.opu_id}", headers=lab, json={"total_follicles": 12}).status_code == 200
+    assert client.put(f"/opu-sessions/{session.opu_id}", headers=auth_headers, json={"notes": "checked"}).status_code == 200  # DEC-178
+    assert client.put(f"/opu-sessions/{session.opu_id}", headers=auth_headers, json={"total_follicles": 12}).status_code == 200
 
 
 def test_a_value_an_update_sets_must_pass_its_rule_even_on_an_older_record():

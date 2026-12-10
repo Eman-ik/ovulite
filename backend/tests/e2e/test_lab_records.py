@@ -30,7 +30,7 @@ def test_fr3_12_the_imported_pooled_sessions_keep_their_donors(client, headers):
 def test_fr3_9_a_pooled_session_counts_for_each_donor_flagged(client, headers):
     lab = headers["embryologist"]
     donors = [client.post("/donors/", headers=lab, json={"tag_id": unique("QA-POOL")}).json()["donor_id"] for _ in range(2)]
-    created = client.post("/opu-sessions/", headers=lab, json={"opu_date": "2026-01-15", "donor_ids": donors,
+    created = client.post("/opu-sessions/", headers=headers["veterinarian"], json={"opu_date": "2026-01-15", "donor_ids": donors,
                                                                "oocytes_recovered": 18})
     assert created.status_code == 201, created.text
     assert created.json()["pooled"] is True and [d["donor_id"] for d in created.json()["donors"]] == donors
@@ -49,8 +49,8 @@ def test_fr3_16_to_3_20_a_frozen_embryo_waits_in_one_straw_until_its_thaw(client
     from tests.et_numbers import next_et_number
 
     lab, vet = headers["embryologist"], headers["veterinarian"]
-    straw = client.post("/storage-locations/", headers=lab, json={"tank": unique("QA-TANK"), "canister": "C1",
-                                                                 "cane": "K1", "position": "1"})
+    straw = client.post("/storage-locations/", headers=lab, json={"tank": unique("QA-TANK"), "canister": "C",
+                                                                 "cane": "1", "position": "1"})
     assert straw.status_code == 201, straw.text
     embryos = [client.post("/embryos/", headers=lab, json={"origin": "Brought in", "stage": 7, "grade": 1, "fresh_or_frozen": "Frozen",
                                                            "status": "Frozen"}).json()["embryo_id"] for _ in range(2)]

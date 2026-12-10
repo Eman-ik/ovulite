@@ -169,10 +169,14 @@ function AppRoutes() {
 
                     {/* Clinical & laboratory. The laboratory is for admins, embryologists and researchers;
                         veterinarians do no lab work (DEC-82). */}
-                    <Route element={<RequirePermission permission="canViewLab" what="the laboratory" />}>
+                    {/* The OPU (DEC-178): done at the farm and recorded by the veterinarian or the administrator; the
+                        laboratory reads it to take its oocytes on. */}
+                    <Route element={<RequirePermission permission="canViewOPU" what="OPU sessions" />}>
                       <Route path="/opu" element={<OpuListPage />} />
-                      <Route path="/opu/new" element={gate(<NewOpuPage />, "canEnterLabData", "recording OPU sessions")} />
+                      <Route path="/opu/new" element={gate(<NewOpuPage />, "canRecordOPU", "recording OPU sessions")} />
                       <Route path="/opu/:opuId" element={<OpuDetailPage />} />
+                    </Route>
+                    <Route element={<RequirePermission permission="canViewLab" what="the laboratory" />}>
                       <Route path="/lab" element={<RouteByPermission permission="canEnterLabData" otherwise="/lab/batches"><LaboratoryPage /></RouteByPermission>} />
                       <Route path="/lab/batches" element={<IvfBatchesPage />} />
                       <Route path="/lab/batches/:batchId" element={<IvfBatchDetailPage />} />

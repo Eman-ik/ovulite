@@ -404,7 +404,7 @@ def test_fr3_9_a_pooled_sessions_embryos_count_whole_for_each_donor(client, auth
 
 
 def _place_7c(client, h, tank, position):
-    made = client.post("/storage-locations/", headers=h, json={"tank": tank, "canister": "C1", "cane": "K1",
+    made = client.post("/storage-locations/", headers=h, json={"tank": tank, "canister": "C", "cane": "1",
                                                                 "position": position})
     assert made.status_code == 201, made.text
     return made.json()

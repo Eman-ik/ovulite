@@ -5,6 +5,7 @@ from datetime import date
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 from pydantic import ValidationError
 from fastapi.encoders import jsonable_encoder
@@ -320,6 +321,14 @@ def _release_embryo(db: Session, embryo_id, organization_id: int, transfer_id: i
         embryo.status = released_status(db, embryo)
 
 
+def next_et_number(db: Session, organization_id: int) -> int:
+    """The organization's last ET number plus one, voided transfers included, so a number is never given twice
+    (DEC-178). Called under the organization's row lock, which every transfer save takes first (_validate_links)."""
+    last = (db.query(func.max(ETTransfer.et_number)).filter(ETTransfer.organization_id == organization_id)
+            .execution_options(include_voided=True).scalar())
+    return (last or 0) + 1
+
+
 @router.post("/", response_model=ETTransferResponse, status_code=status.HTTP_201_CREATED)
 def create_transfer(
     payload: ETTransferNew,
@@ -343,8 +352,11 @@ def create_transfer(
     # FR4.27: on natural heat, the observed estrus date; the heat day follows from it.
     heat = protocol_rules.transfer_heat(db, payload.protocol_id, payload.et_date, payload.estrus_date,
                                         payload.heat_day, payload.heat_observed)
+    values = payload.model_dump()
+    if values.get("et_number") is None:  # DEC-178: the next ET number, under the organization's lock (_validate_links)
+        values["et_number"] = next_et_number(db, current_user.organization_id)
     transfer = ETTransfer(
-        **{**payload.model_dump(), **heat}, organization_id=current_user.organization_id,
+        **{**values, **heat}, organization_id=current_user.organization_id,
         eligibility_override_reason=override,
     )
     order_handoffs.follow_embryo(db, transfer, current_user.organization_id)  # DEC-174: it serves the embryo's order

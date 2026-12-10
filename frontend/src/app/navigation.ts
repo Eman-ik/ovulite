@@ -158,11 +158,11 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "OPU Sessions",
         icon: Dna,
         availability: "connected",
-        summary: "Ovum pick-up sessions: follicles, oocytes recovered and linked IVF batches.",
-        permission: "canViewLab",
+        summary: "Ovum pick-up sessions at the farm: follicles, oocytes recovered and linked IVF batches.",
+        permission: "canViewOPU",
         tabs: [
           { path: "/opu", label: "Sessions", end: true },
-          { path: "/opu/new", label: "New session", permission: "canEnterLabData" },
+          { path: "/opu/new", label: "New session", permission: "canRecordOPU" },
         ],
         keywords: ["ovum pick-up", "oocyte", "collection"],
       },
@@ -478,9 +478,9 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
       { path: "/recipients", label: "Recipients", icon: CalendarHeart, group: "Recipient selection" },
       { path: "/farms", label: "Farms & clients", icon: Tractor, group: "Clients" },
       { path: "/orders", label: "Client orders", icon: ClipboardList, group: "Clients" },
+      { path: "/opu", label: "OPU sessions", icon: Dna, group: "At the farm" },  // DEC-178: done and recorded at the farm
     ] },
     { label: "Laboratory", entries: [
-      { path: "/opu", label: "OPU sessions", icon: Dna },
       { path: "/lab", label: "IVF laboratory", icon: FlaskConical },
       { path: "/embryos", label: "Embryos", icon: Beaker },
       { path: "/ai/embryo-grading", label: "Embryo grading", icon: Microscope, group: "Embryo assessment" },
@@ -513,9 +513,9 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
     ] },
     { label: "Herd Management", entries: [
       { path: "/animals", label: "Donors and sires", icon: PawPrint },
+      { path: "/opu", label: "OPU sessions", icon: Dna, group: "At the farm" },  // DEC-178: done and recorded at the farm
     ] },
     { label: "Laboratory", entries: [
-      { path: "/opu", label: "OPU sessions", icon: Dna },
       { path: "/lab", label: "IVF laboratory", icon: FlaskConical },
       { path: "/embryos", label: "Embryos", icon: Beaker },
       { path: "/ai/embryo-grading", label: "Grading", icon: Microscope, group: "Embryo assessment" },
@@ -540,6 +540,7 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
     { label: "Herd Management", entries: [
       { path: "/animals", label: "Animal registry", icon: PawPrint },
       { path: "/recipients", label: "Recipients", icon: CalendarHeart, group: "Recipient selection" },
+      { path: "/opu", label: "OPU sessions", icon: Dna, group: "At the farm" },  // DEC-178: done and recorded at the farm
     ] },
     { label: "Reproduction", entries: [
       { path: "/insemination", label: "Insemination", icon: Syringe, group: "ET planning" },

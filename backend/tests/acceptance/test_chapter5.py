@@ -391,7 +391,7 @@ def test_e2e01_s03_the_embryologist_signs_in_to_the_laboratory(qa):
 
 def test_e2e01_s04_an_opu_session_keeps_its_donor_and_collection(qa):
     donor, = _need("donor")
-    opu = _ok(qa.http.post("/opu-sessions/", headers=qa.embryologist, json={
+    opu = _ok(qa.http.post("/opu-sessions/", headers=qa.veterinarian, json={  # DEC-178: the vet records the OPU
         "donor_id": donor, "opu_date": TODAY.isoformat(), "oocytes_recovered": 12}), 201)
     kept = _ok(qa.http.get(f"/opu-sessions/{opu['opu_id']}", headers=qa.embryologist), 200)
     assert (kept["donor_id"], kept["opu_date"], kept["oocytes_recovered"]) == (donor, TODAY.isoformat(), 12)
@@ -449,7 +449,7 @@ def test_e2e01_s08_s09_the_microscopy_image_is_kept_and_graded(qa):
 
 def test_e2e01_s10_the_veterinarian_signs_in_with_no_laboratory_work(qa):
     assert _ok(qa.http.get("/auth/me", headers=qa.veterinarian), 200)["role"] == "veterinarian"
-    assert qa.http.get("/opu-sessions/", headers=qa.veterinarian).status_code == 403
+    assert qa.http.get("/ivf-batches/", headers=qa.veterinarian).status_code == 403  # the OPU is the vet's since DEC-178
 
 
 def test_e2e01_s11_the_recipient_evaluation_is_kept(qa):
@@ -680,7 +680,7 @@ def test_pt02_an_animal_record_opens_within_2_seconds(qa, record_property):
 
 
 def test_pt03_a_reproductive_record_is_created_within_3_seconds(qa, record_property):
-    h = {**qa.embryologist, **_from(qa, 30)}
+    h = {**qa.admin, **_from(qa, 30)}  # DEC-178: the OPU is recorded by the vet or an administrator
     donor = _ok(qa.http.post("/donors/", headers=h, json={"tag_id": f"{qa.tag}-PT03"}), 201)["donor_id"]
     _clock(record_property, "PT-03", 3.0, [
         (f"POST /opu-sessions/ day -{d}", lambda d=d: qa.http.post("/opu-sessions/", headers=h, json={
@@ -1157,8 +1157,9 @@ def test_def09_the_funnel_compares_ivf_counts_over_the_batches_that_record_both(
     farm = f"{qa.tag} funnel farm"
     donor = _ok(qa.http.post("/donors/", headers=qa.admin, json={"tag_id": f"{qa.tag}-F"}), 201)["donor_id"]
     sire = _ok(qa.http.post("/sires/", headers=qa.admin, json={"name": f"{qa.tag}-FS"}), 201)["sire_id"]
-    opu = _ok(qa.http.post("/opu-sessions/", headers=h, json={"donor_id": donor, "opu_date": TODAY.isoformat(),
-                                                               "oocytes_recovered": 40, "farm_location": farm}), 201)["opu_id"]
+    opu = _ok(qa.http.post("/opu-sessions/", headers={**qa.admin, "X-Forwarded-For": "10.66.8.2"},  # DEC-178
+                           json={"donor_id": donor, "opu_date": TODAY.isoformat(), "oocytes_recovered": 40,
+                                 "farm_location": farm}), 201)["opu_id"]
     ivm = _ok(qa.http.post(f"/lab/opu-sessions/{opu}/ivm-batches", headers=h,
                            json={"ivm_date": TODAY.isoformat(), "oocytes_in": 40, "mature_oocytes_out": 30}), 200, 201)["ivm_batch_id"]
     # One batch records every count; the other its cleaved embryos and blastocysts but not its mature oocytes.

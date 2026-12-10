@@ -14,6 +14,7 @@ SRC = Path(__file__).resolve().parents[3] / "frontend" / "src"
 FILES = {p.relative_to(SRC).as_posix(): p.read_text(encoding="utf-8") for p in SRC.rglob("*.ts*")}
 
 NO_SCREEN = {
+    "POST /storage-locations/": "one place, for scripts and older callers: the bank's screen adds a cane's positions through /storage-locations/batch (DEC-179)",
     "POST /auth/register-organization": "answers 410 for everyone: OVULITE runs as one organization",
     "POST /auth/seed": "the first administrator of a development server",
     "POST /grade/upload": "the grading routes keep the image they grade",

@@ -26,7 +26,7 @@ def test_fr1_26_an_administrator_sees_exactly_what_the_role_sees(client, seen_as
     assert (me["role"], me["viewing_as"], me["username"]) == ("veterinarian", "veterinarian", "admin")
     assert client.get("/auth/me", headers=auth_headers).json()["viewing_as"] is None
     asked = lambda role, path: client.get(path, headers=seen_as(role)).status_code  # noqa: E731
-    assert asked("veterinarian", "/transfers/") == 200 and asked("veterinarian", "/opu-sessions/") == 403 and asked("veterinarian", "/admin/users") == 403
+    assert asked("veterinarian", "/transfers/") == 200 and asked("veterinarian", "/opu-sessions/") == 200 and asked("veterinarian", "/admin/users") == 403
     assert asked("embryologist", "/opu-sessions/") == 200 and asked("researcher", "/transfers/") == 403 and asked("viewer", "/transfers/") == 403
     assert asked("viewer", "/viewer/results") == 200
     home = lambda role: client.get("/dashboard/home", headers=seen_as(role)).json()  # noqa: E731

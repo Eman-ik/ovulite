@@ -21,8 +21,23 @@ export function AskForm() {
   const box = useRef<HTMLElement>(null);
   const sending = useRef(false);  // a second press in the same moment sends nothing (REL-9)
   const set = (key: keyof typeof EMPTY) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  // No animals yet means none: the count is 0 and closed (DEC-178).
+  const setAnimals = (e: { target: { value: string } }) => setForm((f) => ({ ...f, animals: e.target.value,
+    animal_count: e.target.value === "None" ? "0" : f.animals === "None" ? "" : f.animal_count }));
+  const [breeds, setBreeds] = useState<string[]>([]);
+  // More than one breed may be wanted (owner, 10 December 2026, DEC-178): up to three, kept as one line.
+  const MAX_BREEDS = 3;
+  const chosen = form.breed ? form.breed.split(", ").filter(Boolean) : [];
+  const toggleBreed = (b: string) => setForm((f) => {
+    const now = f.breed ? f.breed.split(", ").filter(Boolean) : [];
+    const next = b === "Not sure" ? (now.includes(b) ? [] : [b])
+      : now.includes(b) ? now.filter((x) => x !== b) : [...now.filter((x) => x !== "Not sure"), b].slice(0, MAX_BREEDS);
+    return { ...f, breed: next.join(", ") };
+  });
   useEffect(() => {
     if (window.location.hash === "#ask") box.current?.scrollIntoView({ block: "start" });
+    // The breed list's names (DEC-178); with none, the choice still offers "Not sure".
+    api.get<string[]>("/public/breeds").then((r) => setBreeds(Array.isArray(r.data) ? r.data : [])).catch(() => setBreeds([]));
   }, []);
 
   const submit = async (e: FormEvent) => {
@@ -76,7 +91,7 @@ export function AskForm() {
             <input id="ask_city" maxLength={80} autoComplete="address-level2" value={form.city} onChange={set("city")} className={field} />
           </label>
           <label className="text-sm text-[#2E3645]">Animals you have
-            <select id="ask_animals" value={form.animals} onChange={set("animals")} className={field}>
+            <select id="ask_animals" value={form.animals} onChange={setAnimals} className={field}>
               <option value="">Choose</option>
               <option value="Recipients">Recipient cows</option>
               <option value="Donors">Donor cows</option>
@@ -85,11 +100,25 @@ export function AskForm() {
             </select>
           </label>
           <label className="text-sm text-[#2E3645]">About how many animals
-            <input id="ask_animal_count" type="number" min={0} max={100000} step={1} inputMode="numeric" value={form.animal_count} onChange={set("animal_count")} className={field} />
+            <input id="ask_animal_count" type="number" min={0} max={100000} step={1} inputMode="numeric" value={form.animal_count} onChange={set("animal_count")} className={field}
+              disabled={form.animals === "None"} aria-describedby={form.animals === "None" ? "ask_none_yet" : undefined} />
+            {form.animals === "None" && <span id="ask_none_yet" className="mt-1 block text-xs text-[#3F4758]">None yet: 0 animals</span>}
           </label>
-          <label className="text-sm text-[#2E3645]">Breed you want
-            <input id="ask_breed" maxLength={80} placeholder="Sahiwal, Cholistani, Holstein…" value={form.breed} onChange={set("breed")} className={field} />
-          </label>
+          <fieldset className="text-sm text-[#2E3645] sm:col-span-2" id="ask_breed">
+            <legend>Breeds you want <span className="text-[#3F4758]">(up to {MAX_BREEDS})</span></legend>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {[...breeds, "Not sure"].map((b) => {
+                const on = chosen.includes(b);
+                return (
+                  <label key={b} className={`cursor-pointer rounded-full border px-3 py-1.5 text-[13px] ${on ? "border-[#2E3645] bg-[#2E3645] text-white" : "border-white/80 bg-white/80 text-[#0F1B24]"}`}>
+                    <input type="checkbox" className="sr-only" checked={on} onChange={() => toggleBreed(b)}
+                      disabled={!on && b !== "Not sure" && chosen.filter((x) => x !== "Not sure").length >= MAX_BREEDS} data-breed={b} />
+                    {b === "Not sure" ? "Not sure yet" : b}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
           <label className="text-sm text-[#2E3645]">Service
             <select id="ask_service" value={form.service} onChange={set("service")} className={field}>
               <option value="">Choose</option>

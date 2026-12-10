@@ -334,10 +334,10 @@ export default function TransferFormPage() {
         return;
       }
 
-      // SRS FR2.3, FR2.16: a new transfer needs its ET number, and a recorded one cannot be removed. Older records
-      // saved without one stay editable.
-      if (!form.et_number && (!isEdit || hadEtNumber)) {
-        setError(isEdit ? "The ET number cannot be removed" : "ET number is required for a new transfer");
+      // SRS FR2.3, FR2.16: a recorded ET number cannot be removed; older records saved without one stay editable. A new
+      // transfer's number is the next one, given by the server (DEC-178).
+      if (isEdit && !form.et_number && hadEtNumber) {
+        setError("The ET number cannot be removed");
         setSaving(false);
         return;
       }
@@ -362,7 +362,7 @@ export default function TransferFormPage() {
       const payload: Record<string, unknown> = {
         et_date: form.et_date,
       };
-      if (form.et_number) payload.et_number = parseInt(form.et_number);
+      if (isEdit && form.et_number) payload.et_number = parseInt(form.et_number);
       if (form.customer_id) payload.customer_id = form.customer_id;
       if (form.laboratory_id !== null) payload.laboratory_id = form.laboratory_id;
       if (form.recipient_id)
@@ -444,15 +444,22 @@ export default function TransferFormPage() {
             <CardDescription>Basic ET transfer details</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-2">
-              <Label htmlFor="et_number">ET Number{isEdit && !hadEtNumber ? "" : " *"}</Label>
-              <Input
-                id="et_number"
-                type="number"
-                value={form.et_number}
-                onChange={set("et_number")}
-              />
-            </div>
+            {isEdit ? (
+              <div className="space-y-2">
+                <Label htmlFor="et_number">ET Number{hadEtNumber ? " *" : ""}</Label>
+                <Input
+                  id="et_number"
+                  type="number"
+                  value={form.et_number}
+                  onChange={set("et_number")}
+                />
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <span className="text-sm font-medium">ET Number</span>
+                <p className="flex h-9 items-center text-sm text-[#2E3645]" data-et-number="next">Given when saved: the next ET number</p>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="et_date">
                 ET Date <span className="text-destructive">*</span>

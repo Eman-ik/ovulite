@@ -38,6 +38,7 @@ from app.models.client_order import ClientOrder, ClientOrderLine
 from app.models.embryo import Embryo
 from app.models.embryo_bank import EmbryoThaw
 from app.models.ivf_batch import IVFBatch
+from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
 from app.models.recipient import Recipient
 from app.models.user import User
@@ -108,12 +109,16 @@ def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]
                                             OPUSession.order_line_id.in_(list(lines))).all())
     with_batch = {opu for (opu,) in db.query(IVFBatch.opu_id).filter(
         IVFBatch.organization_id == org, IVFBatch.opu_id.in_([s.opu_id for s in sessions] or [0]))}
+    with_ivm = {opu for (opu,) in db.query(IVMBatch.opu_id).filter(
+        IVMBatch.organization_id == org, IVMBatch.opu_id.in_([s.opu_id for s in sessions] or [0]))}
     for s in sessions:
         if s.opu_id in with_batch:
             continue
         out.append(_row(orders, lines[s.order_line_id], "ivf", f"ivf:{s.opu_id}", "IVM and IVF to record",
                         f"OPU of {day(s.opu_date)}, {s.donor_label or 'donor not recorded'}: no IVF batch yet.",
-                        "Laboratory", s.opu_date, _state(today, s.opu_date, IVF_OVERDUE_AFTER), f"/opu/{s.opu_id}"))
+                        "Laboratory", s.opu_date, _state(today, s.opu_date, IVF_OVERDUE_AFTER),
+                        # DEC-178: straight to the form, this session chosen: its IVF once its IVM is recorded.
+                        f"/lab/manage?ivf_opu={s.opu_id}" if s.opu_id in with_ivm else f"/lab/oocytes?opu={s.opu_id}"))
 
     # Embryos: an IVF batch of the order with no embryo recorded.
     batches = (db.query(IVFBatch).filter(IVFBatch.organization_id == org,
@@ -130,10 +135,13 @@ def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]
                         due_on, _state(today, due_on, EMBRYOS_OVERDUE_AFTER - EMBRYOS_DUE),
                         f"/lab/batches/{b.ivf_batch_id}"))
 
-    # Transfer: embryos of the order ready to go to a recipient.
-    ready = (db.query(Embryo).filter(Embryo.organization_id == org, Embryo.order_line_id.in_(list(lines)),
-                                     Embryo.status.in_(("Transferable", "Thawed")))
-             .order_by(Embryo.embryo_id).all())
+    # Transfer: embryos of the order ready to go to a recipient; on an order without storage, never those left over
+    # after its transfer, which are the laboratory's to discard (DEC-178).
+    left = {e["embryo_id"] for o in orders.values() if o.storage_months == 0
+            for e in fu.leftovers(db, o, org, today)["embryos"]}
+    ready = [e for e in (db.query(Embryo).filter(Embryo.organization_id == org, Embryo.order_line_id.in_(list(lines)),
+                                                 Embryo.status.in_(("Transferable", "Thawed")))
+                         .order_by(Embryo.embryo_id).all()) if e.embryo_id not in left]
     thawed = {e: t.date() for e, t in db.query(EmbryoThaw.embryo_id, EmbryoThaw.thawed_at).filter(
         EmbryoThaw.organization_id == org, EmbryoThaw.embryo_id.in_([e.embryo_id for e in ready] or [0]))}
     by_line: dict[int, list[Embryo]] = {}

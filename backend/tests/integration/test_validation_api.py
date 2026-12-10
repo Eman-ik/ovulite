@@ -52,7 +52,7 @@ class TestTransferValidationAPI:
         assert response.status_code == 422
         assert _error_fields(response) == {field}, response.text
 
-    @pytest.mark.parametrize("missing", ["et_date", "recipient_id", "et_number"])
+    @pytest.mark.parametrize("missing", ["et_date", "recipient_id"])  # DEC-178: a missing ET number is the server's to give
     def test_missing_required_field_returns_422(self, client, auth_headers, valid_transfer, missing):
         """CT-7, and SRS FR2.3 / BR4.3: the date, the recipient and the ET number are required."""
         body = {k: v for k, v in valid_transfer.items() if k != missing}

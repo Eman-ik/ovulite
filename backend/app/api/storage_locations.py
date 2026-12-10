@@ -14,7 +14,8 @@ from app.database import get_db
 from app.models.embryo import Embryo
 from app.models.embryo_bank import StorageLocation
 from app.models.user import User
-from app.schemas.embryo_bank import StorageLocationCreate, StorageLocationResponse, StorageLocationUpdate
+from app.schemas.embryo_bank import (StorageLocationCreate, StorageLocationResponse, StorageLocationUpdate,
+                                     StoragePlacesAdd)
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
 
@@ -64,10 +65,47 @@ def list_storage_locations(include_inactive: bool = Query(False), free_only: boo
     return [_response(p, occupants) for p in places if not (free_only and p.location_id in occupants)]
 
 
+def _cane_positions(db: Session, org: int, tank: str, canister: str, cane: str) -> list[int]:
+    """The positions a cane already has, every one counted, an inactive one too (a number is never given twice)."""
+    return sorted(int(p) for (p,) in db.query(StorageLocation.position).filter(
+        StorageLocation.organization_id == org, StorageLocation.tank == tank, StorageLocation.canister == canister,
+        StorageLocation.cane == cane) if str(p).isdigit())
+
+
+def _next_position(db: Session, org: int, names: dict) -> int:
+    have = _cane_positions(db, org, names["tank"], names["canister"], names["cane"])
+    return (max(have) if have else 0) + 1
+
+
+@router.post("/batch", response_model=list[StorageLocationResponse], status_code=status.HTTP_201_CREATED)
+def add_storage_places(payload: StoragePlacesAdd, db: Session = Depends(get_db),
+                       current_user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+    """A cane's next straw positions, numbered on from its last (DEC-179): all of them, or none."""
+    org = current_user.organization_id
+    names = payload.model_dump(exclude={"count"})
+    first = _next_position(db, org, names)
+    if first + payload.count - 1 > 99:
+        raise HTTPException(422, f"Cane {payload.cane} of canister {payload.canister} has positions up to {first - 1}; "
+                                 f"{payload.count} more would pass 99, the most a label holds")
+    places = [StorageLocation(**names, position=str(n), organization_id=org)
+              for n in range(first, first + payload.count)]
+    db.add_all(places)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, TAKEN)
+    return [_response(p, {}) for p in places]
+
+
 @router.post("/", response_model=StorageLocationResponse, status_code=status.HTTP_201_CREATED)
 def create_storage_location(payload: StorageLocationCreate, db: Session = Depends(get_db),
                             current_user: User = Depends(require_role(*LAB_WRITE_ROLES))):
     _refuse_taken(db, current_user.organization_id, payload.model_dump())
+    nxt = _next_position(db, current_user.organization_id, payload.model_dump())
+    if int(payload.position) > nxt:  # numbered from 1 with no gap (DEC-179)
+        raise HTTPException(422, f"The next straw position on cane {payload.cane} of canister {payload.canister} is "
+                                 f"{nxt}; positions are numbered from 1 without a gap")
     place = StorageLocation(**payload.model_dump(), organization_id=current_user.organization_id)
     db.add(place)
     try:

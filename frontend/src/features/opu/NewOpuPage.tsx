@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import api from "@/lib/api";
 import { Field } from "@/components/common/FormField";
@@ -28,6 +28,7 @@ type Form = Record<string, string>;
 function validate(f: Form): Record<string, string> {
   const e: Record<string, string> = {};
   if (!f.donor_id) e.donor_id = "Choose the donor.";
+  if (!f.technician_id) e.technician_id = "Choose who did the OPU.";  // DEC-178: the session names its operator
   if (f.pooled_with && f.pooled_with === f.donor_id) e.pooled_with = "A session cannot be pooled with the same donor.";
   if (!f.opu_date) e.opu_date = "Enter the session date.";
   else if (f.opu_date > todayIso()) e.opu_date = "The date is in the future.";
@@ -49,22 +50,31 @@ export default function NewOpuPage() {
   const techs = useAllTechnicians();
   const sites = useAllSites();
   const orderLines = useOpenOrderLines();
-  const [form, setForm] = useState<Form>({ opu_date: todayIso() });
+  // Opened from an order's notification or its page (DEC-178): the line and the planned day come with it, and the line's
+  // donor is filled in once the order's lines are read; nothing already known is asked again.
+  const [params] = useSearchParams();
+  const fromOrder = params.get("line");
+  const day = params.get("day");
+  const opened: Form = { opu_date: day && day <= todayIso() ? day : todayIso(), ...(fromOrder ? { order_line_id: fromOrder } : {}) };
+  const [form, setForm] = useState<Form>(opened);
+  const lineDonor = fromOrder ? (orderLines.data ?? []).find((l) => String(l.line_id) === fromOrder)?.donor_id : null;
   // SRS USE-12: asked about before leaving, and kept as a draft until saved.
-  const unsavedWork = useUnsavedWork({ form: "opu-new", values: form, initial: { opu_date: todayIso() }, onRestore: setForm });
+  const unsavedWork = useUnsavedWork({ form: fromOrder ? `opu-new-line-${fromOrder}` : "opu-new", values: form, initial: opened, onRestore: setForm });
   const [touched, setTouched] = useState(false);
   const [step, setStep] = useState<"edit" | "review">("edit");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const errors = validate(form);
+  // The order line's donor stands until another is chosen.
+  const eff: Form = { ...form, donor_id: form.donor_id || (lineDonor ? String(lineDonor) : "") };
+  const errors = validate(eff);
   const tagOf = (id?: string) => donors.data?.find((d) => String(d.donor_id) === id)?.tag_id;
   const donorTag = form.pooled_with && tagOf(form.pooled_with)
-    ? `${tagOf(form.donor_id)} + ${tagOf(form.pooled_with)} (pooled)` : tagOf(form.donor_id);
+    ? `${tagOf(eff.donor_id)} + ${tagOf(form.pooled_with)} (pooled)` : tagOf(eff.donor_id);
 
   const set = (k: string) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const err = (k: string) => (touched ? errors[k] : undefined);
-  const n = (k: string) => (form[k]?.trim() ? Number(form[k]) : null);
-  const s = (k: string) => (form[k]?.trim() ? form[k].trim() : null);
+  const n = (k: string) => (eff[k]?.trim() ? Number(eff[k]) : null);
+  const s = (k: string) => (eff[k]?.trim() ? eff[k].trim() : null);
   // A pooled session (two donors' oocytes collected together) sends both donors; its totals are the session's (DEC-94).
   const donorFields = form.pooled_with?.trim()
     ? { donor_ids: [n("donor_id"), n("pooled_with")] } : { donor_id: n("donor_id") };
@@ -119,7 +129,7 @@ export default function NewOpuPage() {
             }}
           >
             <Field label="Donor" required error={err("donor_id")}>
-              <select className={cn(inputCls, "font-mono")} value={form.donor_id ?? ""} onChange={set("donor_id")} aria-invalid={Boolean(err("donor_id"))}>
+              <select className={cn(inputCls, "font-mono")} value={eff.donor_id ?? ""} onChange={set("donor_id")} aria-invalid={Boolean(err("donor_id"))}>
                 <option value="">{donors.loading ? "Loading donors…" : "Choose a donor"}</option>
                 {(donors.data ?? []).slice().sort((a, b) => a.tag_id.localeCompare(b.tag_id, "en", { numeric: true })).map((d) => (
                   <option key={d.donor_id} value={d.donor_id}>{d.tag_id}{d.breed ? ` · ${d.breed}` : ""}</option>
@@ -137,9 +147,9 @@ export default function NewOpuPage() {
             <Field label="Date" required error={err("opu_date")}>
               <input type="date" className={inputCls} value={form.opu_date ?? ""} max={todayIso()} onChange={set("opu_date")} aria-invalid={Boolean(err("opu_date"))} />
             </Field>
-            <Field label="Operator">
-              <select className={inputCls} value={form.technician_id ?? ""} onChange={set("technician_id")}>
-                <option value="">Not recorded</option>
+            <Field label="Operator" required error={err("technician_id")}>
+              <select className={inputCls} value={form.technician_id ?? ""} onChange={set("technician_id")} required aria-invalid={Boolean(err("technician_id"))}>
+                <option value="">Choose who did it</option>
                 {(techs.data ?? []).filter((t) => t.active).map((t) => <option key={t.technician_id} value={t.technician_id}>{t.name}</option>)}
               </select>
             </Field>

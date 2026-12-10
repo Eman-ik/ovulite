@@ -97,13 +97,29 @@ def _lab_busy(db: Session, org: int, line_ids: list[int]) -> bool:
     return bool(set(batches) - with_embryos)
 
 
+def _served(db: Session, org: int, line_ids: list[int]) -> bool:
+    """Whether any record serves the order's lines yet: an OPU session, an IVF batch, an embryo, a transfer or an
+    insemination."""
+    if not line_ids:
+        return False
+    from app.models.insemination import InseminationCycle
+
+    for model in (OPUSession, IVFBatch, Embryo, ETTransfer, InseminationCycle):
+        if db.query(model).filter(model.organization_id == org, model.order_line_id.in_(line_ids)).first() is not None:
+            return True
+    return False
+
+
 def shortfall(db: Session, order: ClientOrder, org: int, p: Optional[dict] = None) -> Optional[dict]:
     """How many pregnancies the order's running work cannot give, and how it is being made up; None when none."""
     if order.status != "In progress" or order.pregnancies_ordered is None or not order.delivered_basis:
         return None
-    p = p or order_progress.progress(db, order, org)
     line_ids = _line_ids(db, order, org)
-    ready = len(_embryos(db, org, line_ids, READY))
+    if not _served(db, org, line_ids):
+        return None  # nothing done for it yet: its first work is still to come, nothing can fall short (DEC-178)
+    p = p or order_progress.progress(db, order, org)
+    left = {e["embryo_id"] for e in leftovers(db, order, org, date.today())["embryos"]}
+    ready = len([e for e in _embryos(db, org, line_ids, READY) if e.embryo_id not in left])
     potential = (p["delivered"] or 0) + p["awaiting_confirmation"] + p["awaiting_result"] + ready
     short = order.pregnancies_ordered - potential
     if short <= 0:

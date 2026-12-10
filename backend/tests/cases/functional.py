@@ -163,7 +163,7 @@ def frozen(c, **v):
     return c.embryo(fresh_or_frozen="Frozen", status="Frozen", freezing_date=day(-20), freezing_method="Vitrification", **v)
 
 
-f("A new storage place", "tank, canister, cane, position", "Saved", LAB, "POST", "/storage-locations/", lambda c: {"tank": f"T{number()}", "canister": "1", "cane": "2", "position": "3"}, status=201, show=lambda j: j["label"])
+f("A new storage place", "tank, canister, cane, position", "Saved", LAB, "POST", "/storage-locations/", lambda c: {"tank": f"T{number()}", "canister": "A", "cane": "2", "position": "1"}, status=201, show=lambda j: j["label"])
 f("A frozen embryo is placed", "a free straw", "Saved", LAB, "POST", lambda c: f"/embryos/{frozen(c)}/moves", lambda c: {"to_location_id": place(c), "moved_on": day(-19)}, status=(200, 201), show=lambda j: f"placed: {j.get('to_location', 'moved')}")
 f("Two embryos in one straw", "a straw that is full", "Refused", LAB, "POST", lambda c: (c.kept.__setitem__("p", place(c)), c.made(LAB, f"/embryos/{frozen(c)}/moves", {"to_location_id": c.kept["p"], "moved_on": day(-19)}, None), f"/embryos/{frozen(c)}/moves")[2], lambda c: {"to_location_id": c.kept["p"], "moved_on": day(-19)}, status=409, rule="FR3.17")
 f("A thaw that survived", "thawed today, survived", "Saved", VET, "POST", lambda c: f"/embryos/{frozen(c)}/thaw", {"thawed_at": f"{day(0)}T00:01:00", "survived": True}, status=(200, 201), show=lambda j: "thawed, survived", rule="FR3.20")

@@ -13,6 +13,7 @@ import { useAuth } from "@/contexts/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, fmtFraction, inDateRange } from "@/lib/format";
+import { CorrectRecord } from "@/components/common/CorrectRecord";
 import { getPermissions } from "@/lib/roleRoutes";
 import { orderLineHref, useAllOpuSessions, useFilteredList, useRecord, type OrderLinked } from "@/lib/resources";
 import api from "@/lib/api";
@@ -34,7 +35,9 @@ function recorded(rows: OPUSession[], key: "total_follicles" | "oocytes_recovere
 
 export function OpuListPage() {
   const { user } = useAuth();
-  const canWrite = getPermissions(user?.role).canEnterLabData;
+  // DEC-178: the veterinarian records the OPU; the laboratory's board is the laboratory's.
+  const canWrite = getPermissions(user?.role).canRecordOPU;
+  const lab = getPermissions(user?.role).canViewLab;
   const { farm, dateFrom, dateTo } = useWorkspace();
   const q = useAllOpuSessions();
   const rows = useMemo(
@@ -47,7 +50,7 @@ export function OpuListPage() {
   const loading = q.loading && !q.data;
   // Today's sessions, donors and oocytes, as the laboratory's board counts them on the server's date. They moved here
   // from the laboratory's home (CHANGES_WANTED #38, DEC-167).
-  const board = useApiQuery<LabBoardResponse>("lab:board", (signal) => api.get<LabBoardResponse>("/lab/board", { signal }).then((r) => r.data));
+  const board = useApiQuery<LabBoardResponse>(lab ? "lab:board" : null, (signal) => api.get<LabBoardResponse>("/lab/board", { signal }).then((r) => r.data));
   const today = ["opu_sessions_today", "donors_today", "oocytes_today"].map((key) => board.data?.counts.find((c) => c.key === key));
 
   return (
@@ -113,11 +116,16 @@ export function OpuListPage() {
 
 export function OpuDetailPage() {
   const { opuId } = useParams();
+  const { user } = useAuth();
   const id = Number(opuId);
   const valid = Number.isInteger(id) && id > 0;
+  // DEC-178: the veterinarian and the administrator correct the session; the oocytes' processing and the IVF batches
+  // are the laboratory's, read only by those who read the laboratory.
+  const lab = getPermissions(user?.role).canViewLab;
+  const canCorrect = getPermissions(user?.role).canRecordOPU;
   const opu = useRecord<OPUSession>(valid ? `opu:${id}` : null, valid ? `/opu-sessions/${id}` : null);
-  const processing = useRecord<OocyteGradeSummary>(valid ? `opu-processing:${id}` : null, valid ? `/lab/opu-sessions/${id}/processing` : null);
-  const batches = useFilteredList<IVFBatch>(valid ? `ivf:opu:${id}` : null, "/ivf-batches/", { opu_id: id });
+  const processing = useRecord<OocyteGradeSummary>(valid && lab ? `opu-processing:${id}` : null, valid && lab ? `/lab/opu-sessions/${id}/processing` : null);
+  const batches = useFilteredList<IVFBatch>(valid && lab ? `ivf:opu:${id}` : null, "/ivf-batches/", { opu_id: id });
   const donorId = opu.data?.donor_id ?? null;
   const donorSessions = useFilteredList<OPUSession>(donorId ? `opu:donor:${donorId}` : null, "/opu-sessions/", { donor_id: donorId });
 
@@ -142,8 +150,16 @@ export function OpuDetailPage() {
         <MetricCard label="Follicles aspirated" value={o.total_follicles} />
         <MetricCard label="Oocytes recovered" value={o.oocytes_recovered} detail={o.recovery_rate != null ? `${fmtFraction(o.recovery_rate)} of follicles` : undefined} />
         <MetricCard label="Viable oocytes" value={o.viable_oocytes} />
-        <MetricCard label="IVF batches" value={batches.data?.length} loading={batches.loading} icon={FlaskConical} />
+        {lab && <MetricCard label="IVF batches" value={batches.data?.length} loading={batches.loading} icon={FlaskConical} />}
       </div>
+      {canCorrect && (
+        <CorrectRecord name="OPU session" title="Correct the session (its day may change)" method="put" url={(n) => `/opu-sessions/${n}`}
+          onDone={opu.reload} voidable="the OPU session"
+          items={[{ id: o.opu_id, label: `OPU of ${fmtDate(o.opu_date)}`, version: o.version, values: o }]}
+          fields={[{ key: "opu_date", label: "OPU day", kind: "date", required: true }, { key: "farm_location", label: "Farm", kind: "farm" },
+            { key: "total_follicles", label: "Follicles aspirated", kind: "number" }, { key: "oocytes_recovered", label: "Oocytes recovered", kind: "number" },
+            { key: "viable_oocytes", label: "Viable oocytes", kind: "number" }, { key: "notes", label: "Notes" }]} />
+      )}
       <SectionTabs
         label="OPU session sections"
         tabs={[
@@ -175,7 +191,7 @@ export function OpuDetailPage() {
               </Panel>
             ),
           },
-          {
+          ...(!lab ? [] : [{
             key: "oocytes",
             label: "Oocytes & IVM",
             count: p?.ivm_batches.length,
@@ -233,7 +249,7 @@ export function OpuDetailPage() {
                 <DataTable caption="IVF batches from this session" rows={batches.data} loading={batches.loading} error={batches.error} onRetry={batches.reload} columns={ivfColumns(["opu"])} rowKey={(b) => b.ivf_batch_id} rowHref={(b) => paths.ivfBatch(b.ivf_batch_id)} emptyTitle="No IVF batch made from this session" />
               </Panel>
             ),
-          },
+          }]),
           {
             key: "donor",
             label: "Donor's sessions",

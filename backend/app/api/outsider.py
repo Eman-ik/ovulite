@@ -11,13 +11,14 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import ADMIN_ROLES, require_role
 from app.auth.signup import signup_open
 from app.auth.throttle import note_attempt, refuse_if_throttled
 from app.database import get_db
+from app.models.controlled_list import ControlledListItem
 from app.models.public_inquiry import PublicInquiry
 from app.models.user import User
 from app.services import mailer, outsider_results, page_visits
@@ -133,6 +134,18 @@ def public_options() -> PublicOptions:
     return PublicOptions(signup=signup_open(), password_reset=mailer.configured())
 
 
+@public_router.get("/breeds", response_model=list[str])
+def public_breeds(db: Session = Depends(get_db)) -> list[str]:
+    """The breed list's names, for the Ask us form's choice (owner, 10 December 2026, DEC-178): names only, no record."""
+    org_id = outsider_results.organization_id(db)
+    if org_id is None:
+        return []
+    return [n for (n,) in db.query(ControlledListItem.name).filter(ControlledListItem.organization_id == org_id,
+                                                                   ControlledListItem.list_name == "breed",
+                                                                   ControlledListItem.active.is_(True))
+            .order_by(ControlledListItem.name)]
+
+
 def phone_with_country(value: str) -> str:
     """A number that can be called or messaged, with its country: "0300-1234567" and "+92 300 1234567" are the same."""
     digits = re.sub(r"[\s().-]", "", value.strip())
@@ -186,6 +199,13 @@ class InquiryCreate(BaseModel):
     @classmethod
     def _phone(cls, value: str) -> str:
         return phone_with_country(value)
+
+    @model_validator(mode="after")
+    def _none_yet_has_none(self):
+        """A visitor with no animals yet has 0 of them (owner, 10 December 2026, DEC-178)."""
+        if self.animals == "None":
+            self.animal_count = 0
+        return self
 
 
 class InquiryReceived(BaseModel):

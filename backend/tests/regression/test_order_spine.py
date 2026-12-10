@@ -271,12 +271,14 @@ def test_an_order_rings_the_bell_of_the_one_it_is_for_and_the_administrators_onc
     vet_h = headers(login(client, "bell_order_vet"))
     lab_h = headers(login(client, "bell_order_lab"))
     mine = bell(vet_h)[order["order_id"]]
-    assert (mine["why"], mine["state"], mine["title"], mine["key"], mine["link"]) == (
-        "for you", "upcoming", "OPU to start", f"start:{order['order_id']}", f"/orders/{order['order_id']}")
+    assert (mine["why"], mine["state"], mine["title"], mine["key"]) == (
+        "for you", "upcoming", "OPU to start", f"start:{order['order_id']}")
+    assert mine["link"].startswith("/opu/new?line=")  # DEC-178: the OPU's own form, filled from the order
     assert order["order_id"] not in bell(lab_h)  # chosen for the vet: on the lab's worklist, not in its bell
     assert order["order_id"] not in bell(h)  # nor in the administrator's, while it is not overdue
-    for who in (vet_h, lab_h, h):
+    for who in (vet_h, h):
         assert bell(who)[anyone["order_id"]]["why"] == "for anyone on the team"
+    assert anyone["order_id"] not in bell(lab_h)  # DEC-178: the OPU is the vet's; the lab's bell waits for its session
     assert client.get("/notifications/orders", headers=headers(login(client, "bell_order_researcher"))).status_code == 403
 
     # Its day passes with no OPU: the administrator's bell rings too, naming whose it is.
@@ -326,7 +328,7 @@ def test_an_order_is_handed_from_the_opu_to_the_laboratory_and_on_to_the_veterin
                                                             "oocytes_recovered": 12, "order_line_id": line}))
     [ivf_step] = worklist(lab_h)
     assert (ivf_step["step"], ivf_step["team"], ivf_step["state"], ivf_step["for_me"], ivf_step["link"]) == (
-        "ivf", "Laboratory", "overdue", True, f"/opu/{opu['opu_id']}")
+        "ivf", "Laboratory", "overdue", True, f"/lab/oocytes?opu={opu['opu_id']}")  # DEC-178: the IVM form, this session
     assert worklist(vet_h) == []  # the laboratory's step is not on the veterinarians' list
     assert [(a["key"], a["why"]) for a in bell(lab_h)] == [(f"ivf:{opu['opu_id']}", "for the laboratory")]
     assert bell(vet_h) == []  # the OPU was the vet's, and is done

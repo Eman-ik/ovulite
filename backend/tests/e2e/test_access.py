@@ -6,7 +6,7 @@ from tests.e2e.helpers import PASSWORD, login, unique
 pytestmark = pytest.mark.e2e
 
 # Read endpoints that answer without signing in, on purpose; the public results carry totals only (FR7.30).
-PUBLIC_READS = {"/", "/health", "/public/options", "/public/results"}
+PUBLIC_READS = {"/", "/health", "/public/options", "/public/breeds", "/public/results"}
 
 # Staff data an outsider must never read (SEC-17). Today every one of them answers a viewer.
 STAFF_READS = ["/transfers/", "/cases/", "/donors/", "/recipients/", "/sires/", "/embryos/", "/opu-sessions/",
@@ -129,13 +129,19 @@ def test_fr9_1_viewer_cannot_use_the_literature_assistant(client, headers):
     assert response.status_code in (401, 403)
 
 
-LAB_READS = ["/opu-sessions/", "/ivf-batches/", "/lab/board", "/lab/inventory", "/qc/summary"]
+LAB_READS = ["/ivf-batches/", "/lab/board", "/lab/inventory", "/qc/summary"]
 
 
 @pytest.mark.parametrize("path", LAB_READS)
 def test_dec82_veterinarians_do_no_lab_work(client, headers, path):
     assert client.get(path, headers=headers["veterinarian"]).status_code == 403
     assert client.get(path, headers=headers["embryologist"]).status_code == 200
+
+
+def test_dec178_the_vet_records_the_opu_and_the_lab_reads_it(client, headers):
+    for role in ("veterinarian", "embryologist"):
+        assert client.get("/opu-sessions/", headers=headers[role]).status_code == 200, role
+    assert client.post("/opu-sessions/", headers=headers["embryologist"], json={"opu_date": "2026-01-15"}).status_code == 403
 
 
 def test_dec82_grading_runs_in_the_lab_only(client, headers):

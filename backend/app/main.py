@@ -56,7 +56,7 @@ from app.api.admin import router as admin_router
 from app.api.laboratories import router as laboratories_router
 from app.api.technicians import router as technicians_router
 from app.api.transfers import router as transfers_router
-from app.auth.dependencies import ANALYTICS_ROLES, LAB_READ_ROLES, RECORD_ROLES, STAFF_ROLES, require_role
+from app.auth.dependencies import ANALYTICS_ROLES, LAB_READ_ROLES, OPU_READ_ROLES, RECORD_ROLES, STAFF_ROLES, require_role
 from app.middleware import (
     error_handling_middleware,
     rate_limit_middleware,
@@ -186,7 +186,8 @@ app.include_router(donors_router, prefix="/donors", tags=["donors"], dependencie
 app.include_router(sires_router, prefix="/sires", tags=["sires"], dependencies=RECORDS_ONLY)
 app.include_router(recipients_router, prefix="/recipients", tags=["recipients"], dependencies=RECORDS_ONLY)
 app.include_router(embryos_router, prefix="/embryos", tags=["embryos"], dependencies=RECORDS_ONLY)
-app.include_router(opu_sessions_router, prefix="/opu-sessions", tags=["opu_sessions"], dependencies=LAB_ONLY)
+app.include_router(opu_sessions_router, prefix="/opu-sessions", tags=["opu_sessions"],
+                   dependencies=[Depends(require_role(*OPU_READ_ROLES))])  # DEC-178: the vet records the OPU
 app.include_router(ivf_batches_router, prefix="/ivf-batches", tags=["ivf_batches"], dependencies=LAB_ONLY)
 app.include_router(transfers_router, prefix="/transfers", tags=["transfers"], dependencies=RECORDS_ONLY)
 app.include_router(technicians_router, prefix="/technicians", tags=["technicians"], dependencies=RECORDS_ONLY)

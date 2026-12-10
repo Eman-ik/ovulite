@@ -57,11 +57,20 @@ def _mkuser(db, admin_org_id, role: str, username: str | None = None) -> str:
     return username
 
 
+# DEC-178 (10 December 2026): the OPU is recorded by the veterinarian or an administrator, not the laboratory. A chain
+# the laboratory records starts from an OPU its organization's veterinarian recorded: each embryologist's headers
+# remember one veterinarian's, which `_opu` uses.
+_OPU_BY = {}
+
+
 def _h(client, db, admin_org_id, role: str) -> dict:
     user = _mkuser(db, admin_org_id, role)
     r = client.post("/auth/login", data={"username": user, "password": PASSWORD})
     assert r.status_code == 200, r.text
-    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+    headers = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    if role == "embryologist":
+        _OPU_BY[headers["Authorization"]] = _h(client, db, admin_org_id, "veterinarian")
+    return headers
 
 
 def _ok(r, *codes):
@@ -79,6 +88,7 @@ def _sire(client, h):
 
 
 def _opu(client, h, donor_id, oocytes=10):
+    h = _OPU_BY.get(h.get("Authorization"), h)  # DEC-178: the veterinarian records it
     return _ok(client.post("/opu-sessions/", headers=h, json={
         "donor_id": donor_id, "opu_date": TODAY, "oocytes_recovered": oocytes}), 201)
 
@@ -266,22 +276,28 @@ def test_F1_1_admin_login_and_access(client, db_session, admin_org_id):
 
 
 def test_F1_2_embryologist_login_and_access(client, db_session, admin_org_id):
-    """SDS F1-2 · SRS FR1.4: an embryologist records lab work and is refused user management."""
+    """SDS F1-2 · SRS FR1.4: an embryologist records lab work and is refused user management. Since DEC-178 the OPU is
+    the veterinarian's: the embryologist reads it and takes its oocytes on."""
     r = _sign_in(client, _mkuser(db_session, admin_org_id, "embryologist", "emb1"))
     h = {"Authorization": f"Bearer {_ok(r, 200)['access_token']}"}
     donor = _donor(client, h)
-    assert client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": TODAY}).status_code == 201
+    vet = _h(client, db_session, admin_org_id, "veterinarian")
+    opu = _ok(client.post("/opu-sessions/", headers=vet, json={"donor_id": donor["donor_id"], "opu_date": TODAY}), 201)
+    assert client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": TODAY}).status_code == 403
+    assert client.get(f"/opu-sessions/{opu['opu_id']}", headers=h).status_code == 200
+    _ivm(client, h, opu["opu_id"])
     assert client.get("/admin/users", headers=h).status_code == 403
 
 
 def test_F1_3_veterinarian_login_and_access(client, db_session, admin_org_id):
-    """SDS F1-3 · SRS FR1.4 and DEC-82: a veterinarian records recipients and transfers, and no lab work."""
+    """SDS F1-3 · SRS FR1.4, DEC-82 and DEC-178: a veterinarian records recipients, transfers and the OPU, and no lab work."""
     r = _sign_in(client, _mkuser(db_session, admin_org_id, "veterinarian", "vet1"))
     h = {"Authorization": f"Bearer {_ok(r, 200)['access_token']}"}
     assert client.post("/recipients/", headers=h, json={"tag_id": _tag("RCP")}).status_code == 201
     donor = _donor(client, _h(client, db_session, admin_org_id, "admin"))
-    assert client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": TODAY}).status_code == 403
-    assert client.get("/opu-sessions/", headers=h).status_code == 403
+    opu = _ok(client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": TODAY}), 201)
+    assert client.post(f"/lab/opu-sessions/{opu['opu_id']}/ivm-batches", headers=h, json={"ivm_date": TODAY}).status_code == 403
+    assert client.get("/ivf-batches/", headers=h).status_code == 403
 
 
 def test_F1_4_wrong_password_rejected(client, db_session, admin_org_id):
@@ -505,7 +521,7 @@ def test_BR02_admin_opens_user_management(client, db_session, admin_org_id):
 
 
 def test_BR03_embryologist_records_opu_then_ivm(client, db_session, admin_org_id):
-    """SDS BR-03 · SRS FR3.1, FR3.2: an embryologist records an OPU session and then its IVM batch."""
+    """SDS BR-03 · SRS FR3.1, FR3.2: an OPU session is recorded (by the veterinarian since DEC-178) and then the embryologist records its IVM batch."""
     h = _h(client, db_session, admin_org_id, "embryologist")
     opu = _opu(client, h, _donor(client, h)["donor_id"])
     assert _ivm(client, h, opu["opu_id"])["ivm_batch_id"]
@@ -645,10 +661,12 @@ def _change_role_then_sign_in(client, db, org, new_role):
 
 
 def test_I6_1_embryologist_role_grants_lab_access(client, db_session, admin_org_id):
-    """SDS I6-1 · SRS FR1.20: once an administrator makes a user an embryologist, lab writes are allowed."""
+    """SDS I6-1 · SRS FR1.20: once an administrator makes a user an embryologist, lab writes are allowed (the OPU is the
+    veterinarian's since DEC-178, so the IVM that follows it)."""
     admin, h = _change_role_then_sign_in(client, db_session, admin_org_id, "embryologist")
     donor = _donor(client, admin)
-    assert client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": TODAY}).status_code == 201
+    opu = _ok(client.post("/opu-sessions/", headers=admin, json={"donor_id": donor["donor_id"], "opu_date": TODAY}), 201)
+    assert client.post(f"/lab/opu-sessions/{opu['opu_id']}/ivm-batches", headers=h, json={"ivm_date": TODAY}).status_code in (200, 201)
 
 
 def test_I6_2_veterinarian_role_grants_et_access(client, db_session, admin_org_id):

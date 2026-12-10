@@ -87,7 +87,7 @@ def made(client, who):
         assert answer.status_code == 201, answer.text
         return answer.json()[key]
     donor = record("lab", "/donors/", {"tag_id": "RULES-D"}, "donor_id")
-    opu = record("lab", "/opu-sessions/", {"donor_ids": [donor], "opu_date": str(TODAY - dt.timedelta(days=20)), "oocytes_recovered": 10}, "opu_id")
+    opu = record("vet", "/opu-sessions/", {"donor_ids": [donor], "opu_date": str(TODAY - dt.timedelta(days=20)), "oocytes_recovered": 10}, "opu_id")
     protocol = record("admin", "/protocols/", {"name": "RULES-P"}, "protocol_id")
     return {"donor": donor, "opu": opu, "protocol": protocol, "recipient": record("vet", "/recipients/", {"tag_id": "RULES-R"}, "recipient_id"),
             "embryo": record("lab", "/embryos/", {"origin": "Brought in", "stage": 7, "grade": 1}, "embryo_id"), "client": record("admin", "/clients/", {"name": "RULES-C"}, "client_id"),
@@ -106,8 +106,8 @@ WRONG = [  # role, path, a right body, what is wrong with it
     ("admin", "/laboratories/", {"name": "A"}, {"city": LONG}), ("admin", "/laboratories/", {"name": "A"}, {"contact_email": "x"}), ("admin", "/laboratories/", {"name": "A"}, {"contact_phone": "call me"}),
     ("admin", "/protocols/", {"name": "A"}, {"name": "  "}), ("admin", "/protocols/", {"name": "A"}, {"name": LONG}),
     ("admin", "/lists/culture_medium", {"name": "A"}, {"name": "  "}),
-    ("lab", "/opu-sessions/", "opu", {"opu_date": AHEAD}), ("lab", "/opu-sessions/", "opu", {"opu_date": YEAR_1850}), ("lab", "/opu-sessions/", "opu", {"total_follicles": 99_999}),
-    ("lab", "/opu-sessions/", "opu", {"total_follicles": 2 ** 31}), ("lab", "/opu-sessions/", "opu", {"viable_oocytes": -1}), ("lab", "/opu-sessions/", "opu", {"farm_location": LONG}),
+    ("vet", "/opu-sessions/", "opu", {"opu_date": AHEAD}), ("vet", "/opu-sessions/", "opu", {"opu_date": YEAR_1850}), ("vet", "/opu-sessions/", "opu", {"total_follicles": 99_999}),
+    ("vet", "/opu-sessions/", "opu", {"total_follicles": 2 ** 31}), ("vet", "/opu-sessions/", "opu", {"viable_oocytes": -1}), ("vet", "/opu-sessions/", "opu", {"farm_location": LONG}),
     ("lab", "/ivf-batches/", "ivf", {"ivf_date": AHEAD}), ("lab", "/ivf-batches/", "ivf", {"blastocysts": -1}), ("lab", "/ivf-batches/", "ivf", {"degenerated_embryos": 99_999}),
     ("lab", "/ivf-batches/", "ivf", {"semen_batch": LONG}),
     ("lab", "/lab/opu-sessions/{opu}/ivm-batches", {"oocytes_in": 1}, {"mature_oocytes_out": 6}), ("lab", "/lab/opu-sessions/{opu}/ivm-batches", {}, {"ivm_date": AHEAD}),
@@ -157,7 +157,7 @@ def test_a_wrong_value_is_refused_with_a_message_and_nothing_is_saved(client, wh
 def test_right_values_at_the_limits_are_accepted(client, who, made):
     for role, path, body in (
         ("lab", "/donors/", {"tag_id": "x" * 50}), ("vet", "/recipients/", {"tag_id": "LIMIT-1", "birth_date": str(TODAY), "cow_or_heifer": "Heifer", "reproductive_status": ""}),
-        ("lab", "/sires/", {"name": "LIMIT", "semen_type": ""}), ("lab", "/opu-sessions/", {"donor_ids": [made["donor"]], "opu_date": str(TODAY), "total_follicles": 500, "oocytes_recovered": 500}),
+        ("lab", "/sires/", {"name": "LIMIT", "semen_type": ""}), ("vet", "/opu-sessions/", {"donor_ids": [made["donor"]], "opu_date": str(TODAY), "total_follicles": 500, "oocytes_recovered": 500}),
         ("admin", "/clients/", {"name": "LIMIT", "contact_phone": "0300-1234567 / 042 35761234", "contact_email": ""}),
         ("vet", "/vet/enrollments", {"recipient_id": made["recipient"], "protocol_id": made["protocol"], "start_date": str(TODAY + dt.timedelta(days=60))}),
     ):
@@ -168,7 +168,7 @@ def test_right_values_at_the_limits_are_accepted(client, who, made):
 def test_an_edit_keeps_the_same_limits(client, who, made):
     for path, change in ((f"/donors/{made['donor']}", {"tag_id": "  "}), (f"/donors/{made['donor']}", {"breed": LONG}), (f"/opu-sessions/{made['opu']}", {"total_follicles": 99_999}),
                          (f"/embryos/{made['embryo']}", {"storage_end_date": "0001-01-01"})):
-        answer = client.put(path, headers=who["lab"], json=change)
+        answer = client.put(path, headers=who["vet" if path.startswith("/opu-sessions/") else "lab"], json=change)  # DEC-178
         assert answer.status_code == 422, (path, change, answer.text)
 
 

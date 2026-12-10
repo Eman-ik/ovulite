@@ -31,6 +31,7 @@ from app.models.ivf_batch import IVFBatch
 from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
 from app.models.opu_session_donor import OPUSessionDonor
+from app.models.planned_transfer import PlannedTransfer
 from app.models.technician import Technician
 from app.models.user import User
 from app.services import embryo_bank, lab_chain, lab_timing
@@ -386,6 +387,13 @@ def set_status(
 
     if payload.status == "Discarded" and not (payload.discarded_reason or embryo.discarded_reason):
         raise HTTPException(422, "discarded_reason is required when discarding an embryo")
+    # DEC-178: an embryo reserved by a planned transfer is not discarded under it; the veterinarian cancels the plan,
+    # naming the embryo's fate, as a release already requires (FR4.19).
+    if payload.status == "Discarded" and db.query(PlannedTransfer.planned_id).filter(
+            PlannedTransfer.organization_id == current_user.organization_id, PlannedTransfer.embryo_id == embryo_id,
+            PlannedTransfer.status == "Planned").first() is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Embryo {embryo_id} is reserved by a planned transfer: cancel the "
+                                                      "plan first, naming the embryo's fate (FR4.19).")
 
     transfer = (
         db.query(ETTransfer).filter(ETTransfer.embryo_id == embryo_id).first()

@@ -47,7 +47,7 @@ def vet_headers(client, db_session, admin_user):
 @pytest.mark.integration
 def test_case_timeline_shows_opu_ivm_ivf_and_transfer_in_order(client, lab_headers, vet_headers):
     donor = _post(client, lab_headers, "/donors/", {"tag_id": "TL-DONOR", "breed": "Holstein"})
-    opu = _post(client, lab_headers, "/opu-sessions/",
+    opu = _post(client, vet_headers, "/opu-sessions/",  # DEC-178: the vet records the OPU
                 {"donor_id": donor["donor_id"], "opu_date": "2026-01-10"})
     ivm = _post(client, lab_headers, f"/lab/opu-sessions/{opu['opu_id']}/ivm-batches",
                 {"ivm_date": "2026-01-11", "oocytes_in": 9, "mature_oocytes_out": 6})

@@ -20,7 +20,7 @@ NOW = datetime.now(timezone.utc)
 
 def _place(client, h, **names):
     tank = names.pop("tank", f"T{next_et_number()}")
-    body = {"tank": tank, "canister": "C1", "cane": "K1", "position": "1", **names}
+    body = {"tank": tank, "canister": "C", "cane": "1", "position": "1", **names}
     created = client.post("/storage-locations/", headers=h, json=body)
     assert created.status_code == 201, created.text
     return created.json()
@@ -57,9 +57,9 @@ def _transfer(client, h, embryo):
 
 def test_storage_places_are_a_controlled_list(client, auth_headers):
     place = _place(client, auth_headers, tank="LIST-1")
-    assert place["label"] == "Tank LIST-1 · Canister C1 · Cane K1 · Straw 1" and place["embryo_id"] is None
+    assert place["label"] == "Tank LIST-1 · Canister C · Cane 1 · Straw 1" and place["embryo_id"] is None
     again = client.post("/storage-locations/", headers=auth_headers,
-                        json={"tank": "LIST-1", "canister": "C1", "cane": "K1", "position": "1"})
+                        json={"tank": "LIST-1", "canister": "C", "cane": "1", "position": "1"})
     assert again.status_code == 409
     embryo = _frozen(client, auth_headers)
     _store(client, auth_headers, embryo, place)

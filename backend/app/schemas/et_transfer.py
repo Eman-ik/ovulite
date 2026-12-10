@@ -139,7 +139,8 @@ class ETTransferCreate(ETTransferBase):
 
 
 class ETTransferNew(ETTransferCreate):
-    """A new transfer: the recipient (SRS BR4.3) and the ET number (FR2.3, FR2.16) are required.
+    """A new transfer: the recipient (SRS BR4.3) is required; its ET number (FR2.3, FR2.16) is the next one, given by the
+    server when the request sends none (owner, 10 December 2026, DEC-178), as an order's code and a client's are.
 
     Not on ETTransferCreate: the update route validates a merged record through that class, and older rows
     without a recipient or an ET number must stay editable. The CL measure stays optional; the SRS does not
@@ -148,7 +149,7 @@ class ETTransferNew(ETTransferCreate):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     recipient_id: int
-    et_number: EtNumber
+    et_number: Optional[EtNumber] = None  # DEC-178: none sent, the next one after the organization's last
 
 
 class ETTransferUpdate(BaseModel):

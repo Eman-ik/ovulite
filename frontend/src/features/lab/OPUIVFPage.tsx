@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { goneOn } from "@/lib/animalStatus";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import api, { fetchAllPages } from "@/lib/api";
@@ -64,7 +65,10 @@ function formatRate(value: number | null): string {
 /* ─── Page ──────────────────────────────────────────────── */
 
 export default function OPUIVFPage() {
-  const [activeTab, setActiveTab] = useState<"opu" | "ivf">("opu");
+  // Opened from an order's step (DEC-178): ?ivf_opu= opens the IVF batch form for that session, its IVM chosen.
+  const [params] = useSearchParams();
+  const ivfFor = Number(params.get("ivf_opu")) || null;
+  const [activeTab, setActiveTab] = useState<"opu" | "ivf">(ivfFor ? "ivf" : "opu");
 
   const [donors, setDonors] = useState<Donor[]>([]);
   const [sires, setSires] = useState<Sire[]>([]);
@@ -107,7 +111,7 @@ export default function OPUIVFPage() {
         </TabsContent>
 
         <TabsContent value="ivf">
-          <IVFBatchesTab technicians={technicians} sires={sires} />
+          <IVFBatchesTab technicians={technicians} sires={sires} openFor={ivfFor} />
         </TabsContent>
       </Tabs>
     </div>
@@ -271,7 +275,7 @@ function OPUSessionsTab({ donors, technicians }: { donors: Donor[]; technicians:
 
 /* ─── IVF Batches tab ───────────────────────────────────── */
 
-function IVFBatchesTab({ technicians, sires }: { technicians: Technician[]; sires: Sire[] }) {
+function IVFBatchesTab({ technicians, sires, openFor }: { technicians: Technician[]; sires: Sire[]; openFor?: number | null }) {
   const [items, setItems] = useState<IVFBatch[]>([]);
   const [opuSessions, setOpuSessions] = useState<OPUSession[]>([]);
   const [total, setTotal] = useState(0);
@@ -281,8 +285,9 @@ function IVFBatchesTab({ technicians, sires }: { technicians: Technician[]; sire
   const [error, setError] = useState<string | null>(null);
   const [refreshNonce, setRefreshNonce] = useState(0);
 
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(Boolean(openFor))  // DEC-178: opened for a session of an order;
   const [editing, setEditing] = useState<IVFBatch | null>(null);
+  const presetOpu = openFor ?? null;
 
   useEffect(() => {
     // Every session, newest first: the first page alone left a new session out of the form (found 10 December).
@@ -332,7 +337,7 @@ function IVFBatchesTab({ technicians, sires }: { technicians: Technician[]; sire
     }
   };
 
-  const opuLabel = (s: OPUSession) => `${s.donor_tag ?? s.donor_id} · ${s.opu_date}`;
+  const opuLabel = (s: OPUSession) => [s.donor_tag ?? `Donor ${s.donor_id}`, s.opu_date, (s as OPUSession & OrderLinked).order_label].filter(Boolean).join(" · ");
 
   return (
     <div className="space-y-4">
@@ -433,6 +438,7 @@ function IVFBatchesTab({ technicians, sires }: { technicians: Technician[]; sire
 
       {modalOpen && (
         <IVFBatchModal
+          presetOpu={editing ? null : presetOpu}
           opuSessions={opuSessions}
           sires={sires}
           technicians={technicians}
@@ -646,8 +652,9 @@ function OPUSessionModal({
 /* ─── IVF Batch create/edit modal ───────────────────────── */
 
 function IVFBatchModal({
-  opuSessions, sires, technicians, editing, onClose, onSaved,
+  presetOpu, opuSessions, sires, technicians, editing, onClose, onSaved,
 }: {
+  presetOpu?: number | null;
   opuSessions: OPUSession[];
   sires: Sire[];
   technicians: Technician[];
@@ -656,7 +663,7 @@ function IVFBatchModal({
   onSaved: () => void;
 }) {
   const [opened] = useState({
-    opu_id: editing?.opu_id?.toString() ?? "",
+    opu_id: editing?.opu_id?.toString() ?? (presetOpu ? String(presetOpu) : ""),
     ivm_batch_id: editing?.ivm_batch_id?.toString() ?? "",
     sire_id: editing?.sire_id?.toString() ?? "",
     semen_type: editing?.semen_type ?? "",
@@ -675,7 +682,7 @@ function IVFBatchModal({
   });
   const [form, setForm] = useState(opened);
   // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
-  const unsavedWork = useUnsavedWork({ form: editing ? `ivf-modal-edit-${editing.ivf_batch_id}` : "ivf-modal-new", values: form,
+  const unsavedWork = useUnsavedWork({ form: editing ? `ivf-modal-edit-${editing.ivf_batch_id}` : presetOpu ? `ivf-modal-new-${presetOpu}` : "ivf-modal-new", values: form,
     initial: opened, onRestore: setForm });
   const close = () => { if (unsavedWork.cancel()) onClose(); };
   const [saving, setSaving] = useState(false);
@@ -690,6 +697,8 @@ function IVFBatchModal({
   const orderLine = lineOf(form.order_line_id || sessionLine(form.opu_id));
   const fillSire = (line: OpenOrderLine | null) =>
     line?.sire_id && setForm((f) => (f.sire_id ? f : { ...f, sire_id: String(line.sire_id) }));
+  // DEC-178: opened for a session of an order, the order's sire is filled in as soon as the order is read.
+  const orderSire = !editing && orderLine?.sire_id ? String(orderLine.sire_id) : "";
   const breed = orderLine?.sire_breed?.trim().toLowerCase() ?? "";
   const ofBreed = breed ? sires.filter((s) => (s.breed ?? "").trim().toLowerCase() === breed) : [];
   const otherSires = breed ? sires.filter((s) => (s.breed ?? "").trim().toLowerCase() !== breed) : sires;
@@ -706,7 +715,17 @@ function IVFBatchModal({
     api
       .get<{ ivm_batches: IVMBatch[] }>(`/lab/opu-sessions/${form.opu_id}/processing`)
       .then((r) => {
-        if (!cancelled) setIvmOptions(r.data.ivm_batches);
+        if (cancelled) return;
+        setIvmOptions(r.data.ivm_batches);
+        // DEC-178: a new batch takes the session's latest IVM, its day and its mature oocytes, unless already given.
+        const last = [...r.data.ivm_batches].sort((a, b) => (a.ivm_date ?? "").localeCompare(b.ivm_date ?? "") || a.ivm_batch_id - b.ivm_batch_id).pop();
+        if (!editing && last) setForm((f) => ({
+          ...f,
+          ivm_batch_id: f.ivm_batch_id || String(last.ivm_batch_id),
+          ivf_date: f.ivf_date || (last.ivm_date ?? ""),
+          oocytes_used: f.oocytes_used || (last.mature_oocytes_out != null ? String(last.mature_oocytes_out) : ""),
+          mature_oocytes: f.mature_oocytes || (last.mature_oocytes_out != null ? String(last.mature_oocytes_out) : ""),
+        }));
       })
       .catch(() => {
         if (!cancelled) setIvmOptions([]);
@@ -714,7 +733,7 @@ function IVFBatchModal({
     return () => {
       cancelled = true;
     };
-  }, [form.opu_id]);
+  }, [form.opu_id, editing]);
 
   const set = (field: keyof typeof form) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -734,7 +753,7 @@ function IVFBatchModal({
     setSaving(true);
     const payload: Record<string, unknown> = { opu_id: parseInt(form.opu_id) };
     if (form.ivm_batch_id) payload.ivm_batch_id = parseInt(form.ivm_batch_id);
-    if (form.sire_id) payload.sire_id = parseInt(form.sire_id);
+    if (form.sire_id || orderSire) payload.sire_id = parseInt(form.sire_id || orderSire);
     // SRS FR3.3 (Phase 4d): an edit that clears either sends null; a sex that no longer fits the semen is dropped.
     if (form.semen_type || editing) payload.semen_type = form.semen_type || null;
     const sexFits = form.semen_type === "Sexed" ? ["Female", "Male"].includes(form.sorted_sex)
@@ -769,7 +788,7 @@ function IVFBatchModal({
     }
   };
 
-  const opuLabel = (s: OPUSession) => `${s.donor_tag ?? s.donor_id} · ${s.opu_date}`;
+  const opuLabel = (s: OPUSession) => [s.donor_tag ?? `Donor ${s.donor_id}`, s.opu_date, (s as OPUSession & OrderLinked).order_label].filter(Boolean).join(" · ");
 
   return (
     <ModalShell title={editing ? `Edit IVF Batch #${editing.ivf_batch_id}` : "New IVF Batch"} icon={TestTube} onClose={close}>
@@ -790,7 +809,8 @@ function IVFBatchModal({
               <option value="">Select...</option>
               {ivmOptions.map((b) => (
                 <option key={b.ivm_batch_id} value={b.ivm_batch_id}>
-                  IVM #{b.ivm_batch_id}{b.ivm_date ? ` · ${b.ivm_date}` : ""}
+                  {/* DEC-178: by its day and oocytes, never a number to remember */}
+                  IVM of {b.ivm_date ?? "day not recorded"}{b.oocytes_in != null ? ` · ${b.oocytes_in} in` : ""}{b.mature_oocytes_out != null ? ` → ${b.mature_oocytes_out} mature` : ""}
                 </option>
               ))}
             </Select>
@@ -802,7 +822,7 @@ function IVFBatchModal({
           </div>
           <div className="space-y-2">
             <Label htmlFor="ivf-sire">Sire</Label>
-            <Select id="ivf-sire" value={form.sire_id} onChange={set("sire_id")}>
+            <Select id="ivf-sire" value={form.sire_id || orderSire} onChange={set("sire_id")}>
               <option value="">Select...</option>
               {ofBreed.length > 0 && (
                 <optgroup label={`The order's breed: ${orderLine?.sire_breed}`} data-order-breed-sires>

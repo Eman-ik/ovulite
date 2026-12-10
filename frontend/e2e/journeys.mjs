@@ -195,7 +195,7 @@ const labToken = await login("qa_lab", PASSWORD);
 const lab = { Authorization: `Bearer ${labToken}`, "Content-Type": "application/json" };
 const embryo = await api("POST", "/embryos/", {"origin": "Brought in",  stage: 7, grade: 1, fresh_or_frozen: "Fresh", status: "Transferable" }, lab);
 const recipient = await api("POST", "/recipients/", { tag_id: `JOURNEY-${uniqueEt()}` });
-const etNumber = uniqueEt();
+let etNumber = uniqueEt();  // DEC-178: the server gives a new transfer its number; read back after the save
 const transferDate = iso(-30);
 // Another transfer, saved today and awaiting its first check: this month's figures are still incomplete (FR7.22).
 const waiting = await api("POST", "/recipients/", { tag_id: `JOURNEY-WAIT-${uniqueEt()}` });
@@ -338,7 +338,7 @@ check("a pooled session's page names each of its donors (FR3.12)",
   /Donors \(pooled\)/i.test(pooledPage) && (pooledSession?.donors ?? []).every((d) => pooledPage.includes(d.tag_id)), pooledSession?.opu_id);
 // Void instead of delete (migration 026, DEC-98): a session entered in error is voided with a reason, never removed.
 // Donor 1 is among the donors the page's filter offers; the session is made through the API (set-up).
-const mistaken = await api("POST", "/opu-sessions/", { donor_id: 1, opu_date: iso(-2) }, lab);
+const mistaken = await api("POST", "/opu-sessions/", { donor_id: 1, opu_date: iso(-2) }, admin);  // DEC-178: the OPU is recorded by the vet or an administrator
 const VOID_REASON = "entered twice (journey)";
 await open("/lab/manage", /total OPU sessions/);
 const donorFilter = "[...document.querySelectorAll('select')].find(s => [...s.options].some(o => o.text === 'All Donors'))";
@@ -411,7 +411,7 @@ await shot("1b_embryologist_bank");
 // its IVF batch; the server gives every one the batch's OPU session, donor, sire and OPU date. The session and batch
 // are made through the API (set-up); donor 1 and the first sire are imported records.
 const freshSire = (await api("GET", "/sires/?page_size=1", undefined, lab)).data?.items?.[0];
-const freshOpu = await api("POST", "/opu-sessions/", { donor_id: 1, opu_date: iso(-9) }, lab);
+const freshOpu = await api("POST", "/opu-sessions/", { donor_id: 1, opu_date: iso(-9) }, admin);  // DEC-178: the OPU is recorded by the vet or an administrator
 // An IVF batch follows its IVM batch (the server refuses one without it).
 const freshIvm = await api("POST", `/lab/opu-sessions/${freshOpu.data?.opu_id}/ivm-batches`, { ivm_date: iso(-9) }, lab);
 const freshBatch = await api("POST", "/ivf-batches/", { opu_id: freshOpu.data?.opu_id, ivm_batch_id: freshIvm.data?.ivm_batch_id,
@@ -549,8 +549,8 @@ check("the home shows the overdue checks as the server counts them, and opens th
 const draftKeys = (suffix) => evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('ovulite:draft:') && k.endsWith(${JSON.stringify(suffix)}))`);
 await evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('ovulite:draft:')).forEach((k) => localStorage.removeItem(k)); true`);
 await open("/transfers/new", /New ET Transfer/);
-const draftEt = String(uniqueEt());
-await setValue(byId("et_number"), draftEt);
+const draftEt = `Journey draft ${uniqueEt()}`;  // DEC-178: the ET number is the server's, so the draft is a note
+await setValue(byId("transfer_notes"), draftEt);
 const draftHolds = async () => (await draftKeys(":transfer-new")).length === 1
   && await evaluate(`localStorage.getItem(${JSON.stringify((await draftKeys(":transfer-new"))[0] ?? "")})?.includes(${JSON.stringify(draftEt)}) ?? false`);
 check("what is typed on a form is kept on this computer before it is saved (USE-12)", await until(draftHolds, 5000));
@@ -559,14 +559,14 @@ await evaluate(`document.querySelector('nav[aria-label="Main"] a[href="/dashboar
 await sleep(800);
 check("leaving the form with changes not saved asks first, and staying keeps what was typed (USE-12)",
   (await path()) === "/transfers/new" && /changes that are not saved/.test(await evaluate("window.__asked"))
-    && (await evaluate(`${byId("et_number")}.value`)) === draftEt, `${await path()} | ${await evaluate("window.__asked")}`);
+    && (await evaluate(`${byId("transfer_notes")}.value`)) === draftEt, `${await path()} | ${await evaluate("window.__asked")}`);
 await send("Page.reload"); // as after a dropped connection or a closed tab
 await waitText(/New ET Transfer/);
 const draftOffered = () => evaluate(`!!document.querySelector('[data-draft="transfer-new"]')`);
 const offeredAgain = await until(draftOffered, 10000);
 await evaluate(`document.querySelector('[data-draft-action="restore"]')?.click(); true`);
 check("opened again, the form offers the draft and restores it when asked, never by itself (USE-12)",
-  offeredAgain && await until(async () => (await evaluate(`${byId("et_number")}.value`)) === draftEt, 5000)
+  offeredAgain && await until(async () => (await evaluate(`${byId("transfer_notes")}.value`)) === draftEt, 5000)
     && !(await draftOffered()));
 await evaluate(`document.querySelector('button[aria-label="Account menu"]')?.click(); true`);
 await until(async () => await evaluate(`[...document.querySelectorAll('button')].some((b) => /Log out/.test(b.textContent))`), 5000);
@@ -581,9 +581,8 @@ for (let i = refused.length - 1; i >= beforeSignOut; i--) if (/^401 /.test(refus
 await open("/transfers/new", /New ET Transfer/);
 await until(async () => (await evaluate(`[...${byId("embryo_id")}?.options ?? []].length`)) > 1);
 await setValue(byId("et_date"), transferDate);
-await evaluate(`${byId("saveBtn")}.click(); true`);
-check("is told the ET number is required (FR2.3)", await waitText(/ET number is required/, 5000));
-await setValue(byId("et_number"), etNumber);
+check("a new transfer's ET number is given by the system when saved (DEC-178)",
+  await evaluate(`!!document.querySelector('[data-et-number="next"]') && !${byId("et_number")}`));
 await until(async () => await evaluate(`[...${byId("recipient_id")}.options].some(o => o.value === '${recipient.data.recipient_id}')`));
 await setValue(byId("recipient_id"), recipient.data.recipient_id);
 check("finds the lab's Transferable embryo in the list (FR4.3)",
@@ -624,7 +623,8 @@ await evaluate(`${byId("saveBtn")}.click(); true`);
 check("saves the transfer", await until(async () => (await path()) === "/transfers/manage", 10000), await path());
 check("a saved form leaves no draft behind and asks nothing on leaving (USE-12)",
   (await draftKeys(":transfer-new")).length === 0);
-const saved = (await api("GET", `/transfers/?et_number=${etNumber}`)).data?.items?.[0];
+const saved = (await api("GET", `/transfers/?search=${encodeURIComponent(recipient.data.tag_id)}`)).data?.items?.[0];
+etNumber = saved?.et_number ?? etNumber;
 check("keeps the side, location, difficulty and notes of the transfer (FR4.3)",
   saved?.transfer_side === "Left" && saved?.transfer_location === "Uterine horn, upper third"
     && saved?.transfer_difficulty === "Easy" && saved?.notes === "Journey: calm cow",
@@ -883,7 +883,7 @@ check("the other person's change stands",
 
 // The frozen embryo bank (SRS FR3.16 to FR3.20, migration 029): the lab keeps a frozen embryo in a straw (set-up, API);
 // the veterinarian records its thaw on the transfer form, and only then can choose it.
-const straw = await api("POST", "/storage-locations/", { tank: `JOURNEY-${uniqueEt()}`, canister: "C1", cane: "K1", position: "1" });
+const straw = await api("POST", "/storage-locations/", { tank: `JOURNEY-${uniqueEt()}`, canister: "C", cane: "1", position: "1" });
 const frozenEmbryo = await api("POST", "/embryos/", {"origin": "Brought in",  stage: 7, grade: 1, fresh_or_frozen: "Frozen", status: "Frozen",
   freezing_date: iso(-20) }, lab);
 const stored = await api("POST", `/embryos/${frozenEmbryo.data?.embryo_id}/moves`,

@@ -1,4 +1,5 @@
 """Schemas for the frozen embryo bank (migration 029; SRS FR3.16 to FR3.20, FR3.23)."""
+import re
 from datetime import date, datetime
 from typing import Optional
 
@@ -16,6 +17,36 @@ def _filled(value: str) -> str:
     return cleaned
 
 
+# The bank's names (owner, 11 December 2026, DEC-179), as the programme's tanks are written: a tank has a name, a
+# canister is a letter, a cane (or goblet) and a straw's position are whole numbers from 1. Two digits are the format
+# (the most a written label holds), not a capacity: a cane holds the positions added to it, numbered from 1.
+_TANK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 \-]{0,38}[A-Za-z0-9]$|^[A-Za-z0-9]$")
+_NUMBER = re.compile(r"^[1-9][0-9]?$")
+
+
+def _tank(value: str) -> str:
+    v = " ".join(_filled(value).split())
+    if not _TANK.match(v):
+        raise ValueError("a tank's name is letters, numbers, spaces and hyphens, for example Tank 5")
+    return v
+
+
+def _canister(value: str) -> str:
+    v = _filled(value).upper()
+    if not re.fullmatch(r"[A-Z]", v):
+        raise ValueError("a canister is one letter, A to Z")
+    return v
+
+
+def _number(what: str):
+    def check(value: str) -> str:
+        v = _filled(str(value))
+        if not _NUMBER.match(v):
+            raise ValueError(f"{what} is a whole number from 1 to 99")
+        return v
+    return check
+
+
 class StorageLocationCreate(BaseModel):
     """One straw position: tank, canister, cane (or goblet), position, as the bank names them."""
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
@@ -25,7 +56,23 @@ class StorageLocationCreate(BaseModel):
     position: str = Field(max_length=20)
     notes: Optional[str] = None
 
-    _filled = field_validator("tank", "canister", "cane", "position")(lambda cls, v: _filled(v))
+    _tank_ok = field_validator("tank")(lambda cls, v: _tank(v))
+    _canister_ok = field_validator("canister")(lambda cls, v: _canister(v))
+    _cane_ok = field_validator("cane")(lambda cls, v: _number("a cane or goblet")(v))
+    _position_ok = field_validator("position")(lambda cls, v: _number("a straw's position")(v))
+
+
+class StoragePlacesAdd(BaseModel):
+    """Straw positions added to one cane (DEC-179): the next numbers after its last, as many as asked (1 to 50)."""
+    model_config = ConfigDict(extra="forbid")
+    tank: str = Field(max_length=40)
+    canister: str = Field(max_length=40)
+    cane: str = Field(max_length=40)
+    count: int = Field(ge=1, le=50, description="How many positions to add, at most 50 at a time")
+
+    _tank_ok = field_validator("tank")(lambda cls, v: _tank(v))
+    _canister_ok = field_validator("canister")(lambda cls, v: _canister(v))
+    _cane_ok = field_validator("cane")(lambda cls, v: _number("a cane or goblet")(v))
 
 
 class StorageLocationUpdate(BaseModel):

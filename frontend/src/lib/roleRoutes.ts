@@ -109,6 +109,10 @@ export type PermissionSet = {
   canEnterLabData: boolean;
   /** Write recipient / transfer / pregnancy-diagnosis records. */
   canEnterETData: boolean;
+  /** See OPU sessions (owner, 10 December 2026, DEC-178): the veterinarian who does them, the lab that takes them on. */
+  canViewOPU: boolean;
+  /** Record and correct an OPU session: the veterinarian and the administrator, not the laboratory (DEC-178). */
+  canRecordOPU: boolean;
   /** Use the AI grading tool and record a manual grade. */
   canGradeEmbryos: boolean;
   canEditSettings: boolean;
@@ -140,6 +144,8 @@ const VET_PERMISSIONS: PermissionSet = {
   canViewAllData: false,
   canEnterLabData: false,
   canEnterETData: true,
+  canViewOPU: true,
+  canRecordOPU: true,
   canGradeEmbryos: false,
   canEditSettings: false,
   canExportReports: true,
@@ -159,6 +165,8 @@ const ADMIN_PERMISSIONS: PermissionSet = {
   canViewAllData: true,
   canEnterLabData: true,
   canEnterETData: true,
+  canViewOPU: true,
+  canRecordOPU: true,
   canGradeEmbryos: true,
   canEditSettings: true,
   canExportReports: true,
@@ -188,6 +196,8 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
     canViewAllData: false,
     canEnterLabData: true,
     canEnterETData: false,
+    canViewOPU: true,
+    canRecordOPU: false,
     canGradeEmbryos: true,
     canEditSettings: false,
     canExportReports: true,
@@ -214,6 +224,8 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
     canViewAllData: false,
     canEnterLabData: false,
     canEnterETData: false,
+    canViewOPU: false,
+    canRecordOPU: false,
     canGradeEmbryos: false,
     canEditSettings: false,
     canExportReports: true,
@@ -237,6 +249,8 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
     canViewAllData: false,
     canEnterLabData: false,
     canEnterETData: false,
+    canViewOPU: false,
+    canRecordOPU: false,
     canGradeEmbryos: false,
     canEditSettings: false,
     canExportReports: false,

@@ -6,7 +6,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.auth.dependencies import LAB_WRITE_ROLES, get_current_user, require_role
+from app.auth.dependencies import OPU_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.donor import Donor
 from app.models.embryo import Embryo
@@ -114,7 +114,7 @@ def get_opu_session(opu_id: int, db: Session = Depends(get_db), current_user: Us
 
 @router.post("/", response_model=OPUSessionResponse, status_code=status.HTTP_201_CREATED)
 def create_opu_session(
-    payload: OPUSessionCreate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
+    payload: OPUSessionCreate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*OPU_WRITE_ROLES)),
 ):
     donor_ids = _donor_ids(payload)
     _check_donors_available(db, donor_ids, payload.opu_date)  # FR2.27
@@ -130,7 +130,7 @@ def create_opu_session(
 @router.put("/{opu_id}", response_model=OPUSessionResponse)
 def update_opu_session(
     opu_id: int, payload: OPUSessionUpdate, reason: Optional[str] = CORRECTION_REASON, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
+    current_user: User = Depends(require_role(*OPU_WRITE_ROLES)),
 ):
     """Edit an OPU session. Changing its recorded date or donors needs `reason` (SRS FR2.46)."""
     s = db.query(OPUSession).filter(
@@ -168,7 +168,7 @@ def update_opu_session(
 
 @router.delete("/{opu_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_opu_session(opu_id: int, reason: str = VOID_REASON, db: Session = Depends(get_db),
-                       current_user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+                       current_user: User = Depends(require_role(*OPU_WRITE_ROLES))):
     """Void an OPU session entered in error (SRS FR2.47): kept, left out of every count."""
     s = db.query(OPUSession).filter(
         OPUSession.opu_id == opu_id, OPUSession.organization_id == current_user.organization_id

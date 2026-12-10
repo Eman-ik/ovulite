@@ -108,7 +108,7 @@ def order_alerts(db: Session = Depends(get_db), current_user: User = Depends(get
                          client_name=r["client_name"], title=f"{r['kind']} to start",
                          detail="The order's first work" + (f", donors {', '.join(r['donors'])}." if r["donors"] else "."),
                          due_on=r["planned_on"],
-                         state=r["state"], why=r["why"], link=f"/orders/{r['order_id']}")
+                         state=r["state"], why=r["why"], link=r["link"])
               for r in order_start.for_the_bell(db, org, today, current_user)]
     alerts += [OrderAlert(key=r["key"], order_id=r["order_id"], code=r["code"], client_name=r["client_name"],
                           title=r["title"], detail=r["detail"], due_on=r["due_on"], state=r["state"], why=r["why"],

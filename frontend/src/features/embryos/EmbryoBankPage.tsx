@@ -164,7 +164,7 @@ export function EmbryoBankPage() {
       </div>
 
       {form === "record" && <RecordFrozenEmbryo onDone={(id) => { setForm(null); refresh(); open(id); }} onCancel={() => setForm(null)} />}
-      {form === "places" && <AddPlaces onDone={() => { refresh(); }} onCancel={() => setForm(null)} />}
+      {form === "places" && <AddPlaces places={places.data ?? []} onDone={() => { refresh(); }} onCancel={() => setForm(null)} />}
 
       {selected && (
         <EmbryoBankPanel key={selected} embryoId={selected} places={active} canWrite={canWrite} clients={clients.data ?? []}
@@ -295,8 +295,42 @@ function EmbryoBankPanel({ embryoId, places, canWrite, clients, onChanged, onClo
           </div>
         )}
         {inBank && <p className="text-xs text-[#3F4758]">The thaw is recorded on the transfer form, when the embryo is chosen for a transfer (FR3.20).</p>}
+        {canWrite && inBank && (
+          <DiscardFrozen embryoId={embryoId} onDone={(text) => { setError(""); setNote(text); reload(); }} onError={setError} />
+        )}
       </div>
     </Panel>
+  );
+}
+
+/** A frozen embryo found unsuitable, damaged or no longer wanted is discarded by the laboratory or an administrator,
+ *  with the reason (owner, 10 December 2026, DEC-178): it leaves its straw and every count, and its record stays. */
+function DiscardFrozen({ embryoId, onDone, onError }: { embryoId: number; onDone: (t: string) => void; onError: (m: string) => void }) {
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async (ev: FormEvent) => {
+    ev.preventDefault();
+    if (!reason.trim()) return;
+    if (!confirmAction(`Discard frozen embryo #${embryoId}? It leaves its straw and every count; this is final, and its record and the reason stay.`)) return;
+    setBusy(true);
+    try {
+      await api.patch(`/lab/embryos/${embryoId}/status`, { status: "Discarded", discarded_reason: reason.trim() });
+      setReason("");
+      onDone(`Embryo #${embryoId} discarded: ${reason.trim()}.`);
+    } catch (err) {
+      onError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={save} className="space-y-2 rounded-xl border border-[var(--border)] p-3" aria-label="Discard the frozen embryo" data-discard-frozen>
+      <h3 className="text-sm font-semibold">Discard this frozen embryo</h3>
+      <Field label="Why it is discarded" required hint="For example: straw damaged, not viable, client asked">
+        <input id={`discard_reason_${embryoId}`} className={control} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} required />
+      </Field>
+      <button type="submit" className={button} disabled={busy || !reason.trim()}>Discard the embryo</button>
+    </form>
   );
 }
 
@@ -514,58 +548,120 @@ function RecordFrozenEmbryo({ onDone, onCancel }: { onDone: (id: number) => void
 }
 
 /** "1-10", "1, 2, 5" or "A3": the positions to add, at most 50 at once. */
-function positionsOf(text: string): string[] {
-  const out: string[] = [];
-  for (const part of text.split(",").map((p) => p.trim()).filter(Boolean)) {
-    const range = part.match(/^(\d+)\s*-\s*(\d+)$/);
-    if (range) {
-      for (let n = Number(range[1]); n <= Number(range[2]) && out.length < 50; n += 1) out.push(String(n));
-    } else if (out.length < 50) {
-      out.push(part);
-    }
-  }
-  return out;
-}
+const NEW = "__new__";
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const byNumber = (a: string, b: string) => (Number(a) || 0) - (Number(b) || 0) || a.localeCompare(b);
+const counts = (ps: Place[]) => ({ total: ps.length, occupied: ps.filter((p) => p.embryo_id != null).length });
 
-function AddPlaces({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
-  const [v, setV] = useState({ tank: "", canister: "", cane: "", positions: "" });
+/** Adding straw positions (owner, 11 December 2026, DEC-179): the tank, its canister and its cane are chosen from what
+ *  the bank has, or a new one is named (the next letter or number is offered); the positions are the cane's next
+ *  numbers, as many as asked, numbered by the server. Nothing is typed that the bank already knows. */
+function AddPlaces({ places, onDone, onCancel }: { places: Place[]; onDone: () => void; onCancel: () => void }) {
+  const blank = { tank: "", newTank: "", canister: "", newCanister: "", cane: "", newCane: "", count: "" };
+  const [v, setV] = useState(blank);
   const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   // SRS USE-12: asked about before leaving or closing, and kept as a draft until the places are added.
-  const unsavedWork = useUnsavedWork({ form: "bank-places-new", values: v,
-    initial: { tank: "", canister: "", cane: "", positions: "" }, onRestore: setV });
+  const unsavedWork = useUnsavedWork({ form: "bank-places-new", values: v, initial: blank, onRestore: setV });
   const set = (k: keyof typeof v) => (ev: { target: { value: string } }) => setV((s) => ({ ...s, [k]: ev.target.value }));
+  const tanks = [...new Set(places.map((p) => p.tank))].sort(byNumber);
+  const tank = v.tank === NEW ? v.newTank.trim() : v.tank;
+  const inTank = places.filter((p) => p.tank === tank);
+  const canisters = [...new Set(inTank.map((p) => p.canister))].sort();
+  const nextLetter = LETTERS.find((l) => !canisters.includes(l)) ?? "";
+  const canister = v.canister === NEW ? (v.newCanister || nextLetter) : v.canister;
+  const inCanister = inTank.filter((p) => p.canister === canister);
+  const canes = [...new Set(inCanister.map((p) => p.cane))].sort(byNumber);
+  const nextCane = String(Math.max(0, ...canes.map((c) => Number(c) || 0)) + 1);
+  const cane = v.cane === NEW ? (v.newCane || nextCane) : v.cane;
+  const onCane = inCanister.filter((p) => p.cane === cane);
+  const lastPosition = Math.max(0, ...onCane.map((p) => Number(p.position) || 0));
+  const count = Number(v.count);
+  const tankNumber = Math.max(0, ...tanks.map((t) => Number(t.replace(/^\D+/, "")) || 0)) + 1;
+  // What each field says is wrong, before anything is sent; the server says the same.
+  const problems: Record<string, string> = {};
+  if (v.tank === NEW && !/^[A-Za-z0-9]([A-Za-z0-9 -]{0,38}[A-Za-z0-9])?$/.test(v.newTank.trim())) problems.tank = "Letters, numbers, spaces and hyphens, for example Tank " + tankNumber;
+  if (v.tank === NEW && tanks.includes(v.newTank.trim())) problems.tank = "This tank is on the list already: choose it above";
+  if (v.canister === NEW && v.newCanister && canisters.includes(v.newCanister)) problems.canister = "This canister is in the tank already";
+  if (v.cane === NEW && v.newCane && !/^[1-9][0-9]?$/.test(v.newCane)) problems.cane = "A whole number from 1 to 99";
+  if (v.cane === NEW && v.newCane && canes.includes(v.newCane)) problems.cane = "This cane is in the canister already";
+  if (v.count && (!Number.isInteger(count) || count < 1 || count > 50)) problems.count = "From 1 to 50 at a time";
+  else if (v.count && lastPosition + count > 99) problems.count = `This cane has positions up to ${lastPosition}; at most ${99 - lastPosition} more`;
+  const ready = tank && canister && cane && v.count && !Object.keys(problems).length;
   const save = async (ev: FormEvent) => {
     ev.preventDefault();
-    const wanted = positionsOf(v.positions);
-    let added = 0;
-    const refused: string[] = [];
-    for (const position of wanted) {
-      try {
-        await api.post("/storage-locations/", { tank: v.tank.trim(), canister: v.canister.trim(), cane: v.cane.trim(), position });
-        added += 1;
-      } catch (err) {
-        refused.push(`${position}: ${errorText(err)}`);
-      }
+    if (!ready) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await api.post<Place[]>("/storage-locations/batch", { tank, canister, cane, count });
+      setNote(`${data.length} place${data.length === 1 ? "" : "s"} added: ${tank} · canister ${canister} · cane ${cane}, positions ${data[0]?.position} to ${data[data.length - 1]?.position}.`);
+      unsavedWork.saved();
+      setV({ ...blank, tank: v.tank === NEW ? v.newTank.trim() : v.tank, canister, cane });
+      onDone();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
     }
-    setNote(`${added} place${added === 1 ? "" : "s"} added.${refused.length ? ` Not added: ${refused.join("; ")}` : ""}`);
-    if (added) unsavedWork.saved();
-    onDone();
   };
+  const summary = (label: string, ps: Place[]) => { const c = counts(ps); return `${label}: ${c.total} place${c.total === 1 ? "" : "s"}, ${c.occupied} holding an embryo, ${c.total - c.occupied} free`; };
   return (
-    <Panel title="Add storage places" description="The bank's controlled list: tank, canister, cane (or goblet) and straw position (FR3.16). A place that holds an embryo cannot be removed.">
-      <form onSubmit={save} className="space-y-3" aria-label="Add storage places">
+    <Panel title="Add storage places" description="Choose the tank, its canister and its cane, or add a new one; the straw positions are numbered on from the cane's last. A place that holds an embryo cannot be removed.">
+      <form onSubmit={save} className="space-y-3" aria-label="Add storage places" data-add-places>
         {unsavedWork.banner}
         <div className="grid gap-3 sm:grid-cols-4">
-          <Field label="Tank" required><input id="place_tank" className={control} value={v.tank} onChange={set("tank")} required maxLength={40} /></Field>
-          <Field label="Canister" required><input id="place_canister" className={control} value={v.canister} onChange={set("canister")} required maxLength={40} /></Field>
-          <Field label="Cane or goblet" required><input id="place_cane" className={control} value={v.cane} onChange={set("cane")} required maxLength={40} /></Field>
-          <Field label="Positions" required hint={'For example "1-10" or "1, 2, 5"; at most 50'}>
-            <input id="place_positions" className={control} value={v.positions} onChange={set("positions")} required />
+          <div className="space-y-2">
+            <Field label="Tank" required error={problems.tank}>
+              <select id="place_tank" className={control} value={v.tank} onChange={(e) => setV({ ...v, tank: e.target.value, canister: "", cane: "" })} required>
+                <option value="">Choose the tank</option>
+                {tanks.map((t) => <option key={t} value={t}>{t}</option>)}
+                <option value={NEW}>+ New tank…</option>
+              </select>
+            </Field>
+            {v.tank === NEW && <input id="place_new_tank" className={control} value={v.newTank} onChange={set("newTank")} maxLength={40} placeholder={`Tank ${tankNumber}`} aria-label="New tank's name" required />}
+          </div>
+          <div className="space-y-2">
+            <Field label="Canister" required hint="One letter, A to Z" error={problems.canister}>
+              <select id="place_canister" className={control} value={v.canister} onChange={(e) => setV({ ...v, canister: e.target.value, cane: "" })} disabled={!tank} required>
+                <option value="">{tank ? "Choose the canister" : "Choose the tank first"}</option>
+                {canisters.map((c) => <option key={c} value={c}>{c}</option>)}
+                {nextLetter && <option value={NEW}>+ New canister…</option>}
+              </select>
+            </Field>
+            {v.canister === NEW && (
+              <select id="place_new_canister" className={control} value={v.newCanister || nextLetter} onChange={set("newCanister")} aria-label="New canister's letter">
+                {LETTERS.filter((l) => !canisters.includes(l)).map((l) => <option key={l} value={l}>{l}</option>)}
+              </select>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Field label="Cane or goblet" required hint="A number from 1" error={problems.cane}>
+              <select id="place_cane" className={control} value={v.cane} onChange={set("cane")} disabled={!canister} required>
+                <option value="">{canister ? "Choose the cane" : "Choose the canister first"}</option>
+                {canes.map((c) => <option key={c} value={c}>{c}</option>)}
+                <option value={NEW}>+ New cane…</option>
+              </select>
+            </Field>
+            {v.cane === NEW && <input id="place_new_cane" type="number" min={1} max={99} step={1} className={control} value={v.newCane || nextCane} onChange={set("newCane")} aria-label="New cane's number" />}
+          </div>
+          <Field label="How many straw positions" required error={problems.count}
+            hint={cane ? `Numbered ${lastPosition + 1}${count > 1 ? ` to ${lastPosition + count}` : ""}; at most 50 at a time` : "At most 50 at a time"}>
+            <input id="place_count" type="number" min={1} max={50} step={1} className={control} value={v.count} onChange={set("count")} disabled={!cane} required placeholder="1 to 50" />
           </Field>
         </div>
+        {tank && (
+          <ul className="space-y-0.5 text-sm text-[#3F4758]" data-place-counts>
+            <li>{summary(tank, inTank)}</li>
+            {canister && v.canister !== NEW && <li>{summary(`Canister ${canister}`, inCanister)}</li>}
+            {cane && v.cane !== NEW && <li>{summary(`Cane ${cane}`, onCane)}</li>}
+          </ul>
+        )}
+        {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
         {note && <p role="status" className="text-sm text-[#3F4758]">{note}</p>}
         <div className="flex gap-2">
-          <button type="submit" className={button}>Add the places</button>
+          <button type="submit" className={button} disabled={!ready || busy}>Add the places</button>
           <button type="button" className={button} onClick={() => { if (unsavedWork.cancel()) onCancel(); }}>Close</button>
         </div>
       </form>

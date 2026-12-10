@@ -11,6 +11,7 @@ import { useUnsavedWork } from "@/lib/unsavedWork";
 import { useAllClients, useAllDonors, useAllSires, useControlledList } from "@/lib/resources";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
+import { stepAction } from "@/lib/orderSteps";
 import { saveBase64File, type Base64File } from "@/lib/download";
 import { DataTable, type Column } from "@/components/common/DataTable";
 import { EmbryoLink, EntityLink, FarmClientLink } from "@/components/common/EntityLink";
@@ -309,6 +310,15 @@ const BREED_FIELDS = [
 ] as const;
 type BreedKey = (typeof BREED_FIELDS)[number]["key"];
 const NEW_BREED = "__new__";
+/** Who supplies each kind, its breed and, for the client's own animals, their tags if known (DEC-178). */
+const SUPPLY_COLUMNS = [
+  { supplierKey: "donor_supplied_by", supplierLabel: "Donor supplied by", breedIndex: 0, tagsKey: "client_donors", tagsLabel: "The client's donor tags",
+    tagsHint: "If known: one per line or with commas. Each becomes a donor and a line of the order." },
+  { supplierKey: "semen_supplied_by", supplierLabel: "Semen supplied by", breedIndex: 1, tagsKey: "client_sires", tagsLabel: "The client's sire names",
+    tagsHint: "If known: one per line or with commas" },
+  { supplierKey: "recipients_supplied_by", supplierLabel: "Recipients supplied by", breedIndex: 2, tagsKey: "client_recipients", tagsLabel: "The client's recipient tags",
+    tagsHint: "If known: one per line or with commas" },
+] as const;
 /** Tags or names written one per line or separated by commas. */
 const listOf = (s: string) => s.split(/[\n,]+/).map((t) => t.trim()).filter(Boolean);
 
@@ -502,24 +512,27 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
       </div>
       <fieldset className="space-y-3 rounded-xl border border-[var(--border)] p-3" aria-label="Who supplies what">
         <legend className="px-1 text-sm font-semibold text-[#2E3645]">Who supplies what</legend>
+        {/* Owner, 10 December (DEC-178): each kind has its supplier and, beside it, the breed wanted, whoever supplies it;
+            the client's tags are optional, given only when known (each given tag registers the animal on the order). */}
         <div className="grid gap-4 sm:grid-cols-3">
-          {supplier("donor_supplied_by", "Donor supplied by")}
-          {supplier("semen_supplied_by", "Semen supplied by")}
-          {supplier("recipients_supplied_by", "Recipients supplied by")}
+          {SUPPLY_COLUMNS.map(({ supplierKey, supplierLabel, breedIndex, tagsKey, tagsLabel, tagsHint }) => (
+            <div key={supplierKey} className="space-y-2" data-supply={supplierKey}>
+              {supplier(supplierKey, supplierLabel)}
+              {breed(BREED_FIELDS[breedIndex])}
+              {!order && v[supplierKey] === "Client" && (
+                <details className="text-sm" open={!!v[tagsKey]}>
+                  <summary className="cursor-pointer text-[#3F4758]">{tagsLabel} (optional)</summary>
+                  {animals(tagsKey, tagsLabel, tagsHint)}
+                </details>
+              )}
+            </div>
+          ))}
         </div>
-        {!order && (v.donor_supplied_by === "Client" || v.semen_supplied_by === "Client" || v.recipients_supplied_by === "Client") && (
-          <div className="grid gap-4 sm:grid-cols-3" data-client-animals>
-            {v.donor_supplied_by === "Client" ? animals("client_donors", "The client's donors", "Tags, one per line or with commas. One line of the order each.") : <span />}
-            {v.semen_supplied_by === "Client" ? animals("client_sires", "The client's sires", "Names, one per line or with commas") : <span />}
-            {v.recipients_supplied_by === "Client" ? animals("client_recipients", "The client's recipients", "Tags, one per line or with commas") : <span />}
-          </div>
-        )}
         {clientBrings && (
           <Field label="The client's farm" hint="Where the client's animals are registered. Empty: the client's only farm; a new name is registered as the client's farm.">
             <input id="order_client_farm" className={control} value={v.client_farm} onChange={set("client_farm")} maxLength={200} />
           </Field>
         )}
-        <div className="grid gap-4 sm:grid-cols-3">{BREED_FIELDS.map(breed)}</div>
       </fieldset>
       {/* SRS FR3.18, owner 10 December (DEC-172): months, 0 = the embryos are not frozen. */}
       <Field label="Embryo storage" unit="months" error={storageError ?? undefined}
@@ -542,7 +555,8 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
 // ── Starting an order (DEC-173) ─────────────────────────────────────────────────────────────────────────────────
 
 interface StaffAccount { user_id: number; username: string; full_name: string | null; role: string | null; active: boolean }
-const WORK_ROLES = ["admin", "organization_admin", "veterinarian", "embryologist", "et team"];
+/** Whom the first work (the OPU at the farm) is planned for: active veterinarians and administrators (DEC-178). */
+const WORK_ROLES = ["admin", "organization_admin", "veterinarian", "et team"];
 const ROLE_NAME: Record<string, string> = { admin: "administrator", organization_admin: "administrator", veterinarian: "veterinarian", embryologist: "embryologist", "et team": "ET team" };
 
 function StartOrderForm({ order, onDone, onCancel }: { order: OrderFields; onDone: () => void; onCancel: () => void }) {
@@ -573,7 +587,7 @@ function StartOrderForm({ order, onDone, onCancel }: { order: OrderFields; onDon
   return (
     <form onSubmit={submit} className="space-y-4" aria-label="Start the order">
       <p className="text-sm text-[#3F4758]">
-        The {work} goes on the worklist of the veterinarians, embryologists and administrators, marked for the one you choose, until a
+        The {work} is done at the farm: it goes on the worklist, marked for the veterinarian or administrator you choose, until a
         record serves the order. The order is In progress from now on.
       </p>
       <Field label={`${work === "OPU" ? "OPU" : "Insemination"} planned on`} required>
@@ -741,6 +755,7 @@ export function OrderDetailPage() {
         <MetricCard label="Embryos in storage" value={p.embryos_in_storage.length} detail={p.embryos_in_storage.some((e) => e.past_storage_end) ? "Some are past their storage end date" : undefined} />
       </div>
 
+      <NextSteps orderId={o.order_id} />
       {o.follow_up?.shortfall && <ShortfallPanel order={o} sf={o.follow_up.shortfall} admin={admin} busy={busy} act={act} />}
       {o.follow_up?.leftover && (o.follow_up.leftover.embryos.length > 0 || o.follow_up.leftover.to_tell > 0 || o.follow_up.leftover.told_on) && (
         <LeftoverPanel order={o} lo={o.follow_up.leftover} admin={admin} lab={labWrites} busy={busy} act={act} />
@@ -916,6 +931,41 @@ function HandOverForm({ order, records, confirmed, onDone, onCancel }: {
         <button type="button" className={button} onClick={onCancel}>Cancel</button>
       </div>
     </form>
+  );
+}
+
+// ── What comes next on this order, each with the button that starts it (DEC-178) ──────────────────────────────────
+
+interface StepRow { key: string; step: string; title: string; detail: string; team: string; state: string; link: string;
+  due_on: string | null; assigned_to_name: string | null; order_id: number }
+interface StartRow { order_id: number; kind: string; planned_on: string; state: string; link?: string; assigned_to_name: string | null }
+
+function NextSteps({ orderId }: { orderId: number }) {
+  const w = useApiQuery<{ orders_to_start?: StartRow[]; order_steps?: StepRow[] }>(`orders:next:${orderId}`,
+    (signal) => api.get("/vet/worklist", { signal }).then((r) => r.data));
+  const starts = (w.data?.orders_to_start ?? []).filter((r) => r.order_id === orderId);
+  const steps = (w.data?.order_steps ?? []).filter((r) => r.order_id === orderId && !["shortfall", "discard", "tell"].includes(r.step));
+  if (!w.data || (!starts.length && !steps.length)) return null;
+  const rows = [
+    ...starts.map((r) => ({ key: `start:${r.order_id}`, title: `${r.kind} to start`, who: r.assigned_to_name ? `for ${r.assigned_to_name}` : "the veterinarians",
+      when: r.planned_on, state: r.state, link: r.link || `/orders/${r.order_id}`, action: stepAction("start", r.link ?? "", r.kind) })),
+    ...steps.map((r) => ({ key: r.key, title: r.title, who: r.assigned_to_name ? `for ${r.assigned_to_name}` : `the ${r.team === "Team" ? "team" : r.team.toLowerCase()}`,
+      when: r.due_on, state: r.state, link: r.link, action: stepAction(r.step, r.link) })),
+  ];
+  return (
+    <Panel title="Next step" info="What this order waits for now, and whose it is. The button opens the work's own form with the order's details already filled in; the same steps are on each person's bell and worklist.">
+      <ul className="space-y-2" data-next-steps>
+        {rows.map((r) => (
+          <li key={r.key} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/70 px-3 py-2" data-next-step={r.key}>
+            <span className="text-sm">
+              <span className="font-semibold">{r.title}</span>
+              <span className="text-[#3F4758]"> · {r.who}{r.when ? ` · ${r.state === "overdue" ? "overdue since" : "due"} ${fmtDate(r.when)}` : ""}</span>
+            </span>
+            <Link to={r.link} className="inline-flex h-9 items-center rounded-xl bg-[#2E3645] px-3 text-sm font-semibold text-[#EAF1F1]">{r.action}</Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 

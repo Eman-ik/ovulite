@@ -1,5 +1,6 @@
 import { CHART_SERIES } from "@/lib/chartPalette";
 import { useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Beaker, Plus, Thermometer } from "lucide-react";
 import api, { fetchAllPages } from "@/lib/api";
 import { apiErrorDetail } from "@/lib/useApiQuery";
@@ -12,7 +13,10 @@ import ListSelect from "@/components/common/ListSelect";
 import { useAllSites } from "@/lib/resources";
 import type { OocyteGradeSummary } from "@/lib/types";
 
-type OpuOption = { opu_id: number; opu_date: string; donor_id: number; donor_tag?: string | null };
+type OpuOption = { opu_id: number; opu_date: string; donor_id: number; donor_tag?: string | null; order_label?: string | null;
+  oocytes_recovered?: number | null; viable_oocytes?: number | null };
+/** A session by what people know it by, never its number (DEC-178): the donor, the day and the order. */
+const sessionLabel = (s: OpuOption) => [s.donor_tag ?? "Donor not recorded", s.opu_date, s.order_label].filter(Boolean).join(" · ");
 
 const GRADE_COLORS = CHART_SERIES.slice(0, 4);
 
@@ -30,6 +34,8 @@ export default function OocyteProcessingPage() {
   const { user } = useAuth();
   const canWrite = getPermissions(user?.role).canEnterLabData;
 
+  const [params] = useSearchParams();
+  const asked = Number(params.get("opu")) || null;  // opened from the order's step: this session (DEC-178)
   const [sessions, setSessions] = useState<OpuOption[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [summary, setSummary] = useState<OocyteGradeSummary | null>(null);
@@ -49,6 +55,15 @@ export default function OocyteProcessingPage() {
     laboratory_id: "",
   });
   const [ivm, setIvm] = useState(blankIvm);
+  const [ivmSaved, setIvmSaved] = useState(false);
+  // What the session already says is not asked again (DEC-178): its day and its oocytes fill a new IVM batch.
+  const session = sessions.find((x) => x.opu_id === selected);
+  useEffect(() => {
+    setIvmSaved(false);
+    if (!session) return;
+    setIvm((v) => ({ ...v, ivm_date: session.opu_date && session.opu_date <= todayISO() ? session.opu_date : v.ivm_date,
+      oocytes_in: v.oocytes_in || String(session.viable_oocytes ?? session.oocytes_recovered ?? "") }));
+  }, [session]);
   const sites = useAllSites();
   // SRS USE-12: grading compared with the session as recorded, the IVM batch with a blank one; each asked about
   // before leaving and kept as a draft for its session until saved.
@@ -64,7 +79,7 @@ export default function OocyteProcessingPage() {
       .then((rows) => {
         const sorted = [...rows].sort((a, b) => (a.opu_date < b.opu_date ? 1 : -1));
         setSessions(sorted);
-        if (sorted.length && selected === null) setSelected(sorted[0].opu_id);
+        if (sorted.length && selected === null) setSelected(sorted.find((x) => x.opu_id === asked)?.opu_id ?? sorted[0].opu_id);
       })
       .catch((err) => setError(errorText(err)));
     // Reference data; loaded once.
@@ -135,6 +150,7 @@ export default function OocyteProcessingPage() {
       });
       ivmUnsaved.saved();
       setIvm(blankIvm());
+      setIvmSaved(true);
       await load(selected);
     } catch (err) {
       setError(errorText(err));
@@ -179,7 +195,7 @@ export default function OocyteProcessingPage() {
           >
             {sessions.map((s) => (
               <option key={s.opu_id} value={s.opu_id}>
-                #{s.opu_id} · {s.opu_date}
+                {sessionLabel(s)}
               </option>
             ))}
           </select>
@@ -271,6 +287,12 @@ export default function OocyteProcessingPage() {
                   ({summary.ivm_batches.length})
                 </span>
               </h2>
+              {canWrite && selected !== null && summary.ivm_batches.length > 0 && (
+                <Link to={`/lab/manage?ivf_opu=${selected}`} data-next-ivf
+                  className={`ml-auto inline-flex h-9 items-center rounded-xl px-3 text-sm font-semibold ${ivmSaved ? "bg-[#2E3645] text-[#EAF1F1]" : "border border-[var(--border)] bg-white"}`}>
+                  Next: record the IVF batch
+                </Link>
+              )}
             </div>
 
             {summary.ivm_batches.length === 0 ? (
@@ -326,7 +348,7 @@ export default function OocyteProcessingPage() {
             )}
             {canWrite && <CorrectRecord name="ivm" title="Correct an IVM batch" url={(n) => `/lab/ivm-batches/${n}`} onDone={() => { if (selected !== null) void load(selected); }}
               items={summary.ivm_batches.map((b) => ({ id: b.ivm_batch_id, label: `${b.ivm_date ?? "date not recorded"} · ${b.oocytes_in ?? "?"} in`, version: b.version, values: b }))}
-              fields={[{ key: "ivm_date", label: "Date", kind: "date" }, { key: "medium", label: "Medium", kind: "list", list: "culture_medium" }, { key: "medium_lot", label: "Lot" },
+              fields={[{ key: "ivm_date", label: "Date", kind: "date" }, { key: "medium", label: "Medium", kind: "list", list: "culture_medium" }, { key: "medium_lot", label: "Medium lot (on the bottle)" },
                 { key: "incubation_hours", label: "Hours", kind: "number", min: "0", max: "96", step: "0.1" }, { key: "temperature_c", label: "Temperature (°C)", kind: "number", min: "30", max: "42", step: "0.1" },
                 { key: "co2_percent", label: "CO₂ (%)", kind: "number", min: "0", max: "20", step: "0.1" }, { key: "oocytes_in", label: "Oocytes in", kind: "number", min: "0", max: "500" },
                 { key: "mature_oocytes_out", label: "Mature oocytes out", kind: "number", min: "0", max: "500" }, { key: "notes", label: "Notes" }]} />}
@@ -341,7 +363,7 @@ export default function OocyteProcessingPage() {
                   {(
                     [
                       ["ivm_date", "Date", "date"],
-                      ["medium_lot", "Lot", "text"],
+                      ["medium_lot", "Medium lot (on the bottle)", "text"],
                       ["incubation_hours", "Hours", "number"],
                       ["temperature_c", "Temp °C", "number"],
                       ["co2_percent", "CO₂ %", "number"],

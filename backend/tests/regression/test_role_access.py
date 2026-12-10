@@ -77,6 +77,7 @@ ACCESS = {
     "POST /lists/{list_name}/{item_id}/merge": "AE",  # merged media lots, one history (FR8.16)
     "GET /storage-locations/": "AE",
     "POST /storage-locations/": "AE",
+    "POST /storage-locations/batch": "AE",  # a cane's next positions, all or none (DEC-179)
     "PUT /storage-locations/{location_id}": "AE",
     "DELETE /storage-locations/{location_id}": "AE",
     "GET /embryos/{embryo_id}/bank": "AEV",
@@ -191,11 +192,11 @@ ACCESS = {
     "POST /literature/seed": "A",
     "GET /literature/status": "AR",
     "GET /metrics": "A",
-    "GET /opu-sessions/": "AE",
-    "POST /opu-sessions/": "AE",
-    "DELETE /opu-sessions/{opu_id}": "AE",
-    "GET /opu-sessions/{opu_id}": "AE",
-    "PUT /opu-sessions/{opu_id}": "AE",
+    "GET /opu-sessions/": "AEV",  # DEC-178: the vet records the OPU, the lab reads it
+    "POST /opu-sessions/": "AV",
+    "DELETE /opu-sessions/{opu_id}": "AV",
+    "GET /opu-sessions/{opu_id}": "AEV",
+    "PUT /opu-sessions/{opu_id}": "AV",
     # Module 11, matching (DEC-152): the people who read records; the researcher and the viewer do not.
     "GET /matching/status": "AEV",
     "GET /matching/embryos": "AEV",
@@ -327,6 +328,7 @@ ACCESS = {
     "POST /vet/transfers/{transfer_id}/lost-to-follow-up": "AV",  # migration 033, FR4.20
     "DELETE /vet/transfers/{transfer_id}/lost-to-follow-up": "A",  # a correction (FR2.46)
     "GET /public/options": "public",  # whether sign-up is open (DEC-150)
+    "GET /public/breeds": "public",  # the breed list's names for the Ask us form (DEC-178)
     "GET /public/results": "public",  # outsiders, totals only (FR7.30, SEC-17)
     "POST /public/inquiries": "public",  # a visitor's question, kept for administrators (FR1.25, DEC-150)
     "POST /public/visit": "public",  # counts a visit, the page only (FR7.34)
@@ -444,8 +446,8 @@ VET_IN_LAB = {"GET /embryos/", "GET /embryos/{embryo_id}", "GET /grade/embryo/{e
 
 def test_veterinarians_do_no_lab_work():
     """DEC-82: a veterinarian chooses an embryo, sees its grade and thaws a frozen one for a transfer, and nothing else
-    of the lab."""
-    lab = ("/opu-sessions", "/ivf-batches", "/lab/", "/qc/", "/grade/", "/embryos/")
+    of the lab. The OPU is the veterinarian's own since DEC-178, so it is not in the lab's list here."""
+    lab = ("/ivf-batches", "/lab/", "/qc/", "/grade/", "/embryos/")
     reached = {op for op, roles in ACCESS.items() if "V" in roles and op.split(" ", 1)[1].startswith(lab)}
     assert reached == VET_IN_LAB
 
@@ -503,7 +505,7 @@ def test_only_sign_in_and_the_health_check_need_no_account():
     # An invitation link is opened by someone who has no account yet (FR1.19, PLAN step 2.5); the public results page
     # shows totals only (FR7.30, SEC-17; demo critical path item 3).
     assert {op for op, roles in ACCESS.items() if roles == "public"} == {
-        "GET /public/options", "GET /public/results", "POST /public/inquiries", "POST /public/visit", "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
+        "GET /public/options", "GET /public/breeds", "GET /public/results", "POST /public/inquiries", "POST /public/visit", "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
         "POST /auth/seed", "POST /auth/google", "POST /auth/google/mock", "GET /health",
         "POST /auth/confirm-email", "POST /auth/forgot-password", "POST /auth/reset-password", "POST /auth/google/sign-up",
         "GET /auth/invitations/{token}", "POST /auth/invitations/{token}/accept",

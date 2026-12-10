@@ -195,6 +195,11 @@ MATCH_ROLES = RECORD_ROLES
 # choose one for a transfer. Not the researcher (DEC-146).
 LAB_READ_ROLES = (*ADMIN_ROLES, "embryologist")
 
+# The OPU (owner, 10 December 2026, DEC-178): the veterinarian performs it at the farm, so the veterinarian and the
+# administrator record and correct the session; the laboratory reads it, to take its oocytes on to IVM and IVF.
+OPU_WRITE_ROLES = (*ADMIN_ROLES, "veterinarian", "et team")
+OPU_READ_ROLES = (*ADMIN_ROLES, "embryologist", "veterinarian", "et team")
+
 _SYNONYMS = {"organization_admin": "admin", "et team": "veterinarian"}
 
 

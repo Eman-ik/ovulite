@@ -93,8 +93,9 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     filters, and their files are `coded-transfers` and `analytics` only. On screen: `canViewRecords`. The analysis pages read
     counts (`GET /analytics/groups`, `/analytics/laboratory`, `app/services/analysis_groups.py`), never lists of records.
   - PLAN 2.1 (DEC-85): viewers reach no staff endpoint (only `/auth/me`, `/auth/logout`, `/organizations/me`) and
-    land on `/welcome`; veterinarians do no lab work (OPU, IVF, lab, QC, grading runs; they still read embryos to choose
-    one). Routers are guarded by group in `app/main.py` (`STAFF_ROLES`, `LAB_READ_ROLES`, `ANALYTICS_ROLES`).
+    land on `/welcome`; veterinarians do no lab work (IVF, lab, QC, grading runs; they still read embryos to choose
+    one). The OPU is the exception since DEC-178: the vet and the admin record and correct it (`OPU_WRITE_ROLES`), the
+    lab reads it (`OPU_READ_ROLES`; screens `canViewOPU`, `canRecordOPU`). Routers are guarded by group in `app/main.py` (`STAFF_ROLES`, `LAB_READ_ROLES`, `ANALYTICS_ROLES`).
     `tests/regression/test_role_access.py` lists every operation with its roles: a new endpoint fails it until you
     decide who may use it and add it there.
   - Account security (PLAN 1.1, migration `019_account_security`, DEC-86): five failed sign-ins lock an account for
@@ -237,8 +238,9 @@ entry to `.claude/launch.json` and use the preview tooling.
   `useAllTransfers()` / `fetchAllPagesIsolating()`, which re-reads a failed page in smaller pages, drops only the
   refused rows and shows a banner with the count; against this backend no page fails, so it only matters with an
   older server.
-- **Transfer rules (PLAN 2.2, DEC-87).** A new transfer needs a unique ET number and an edit cannot remove one; tests
-  take one from `tests/et_numbers.py` (`next_et_number()`). A recipient awaiting a check, or recorded pregnant within
+- **Transfer rules (PLAN 2.2, DEC-87).** A new transfer's ET number is the organization's last plus one, given by the
+  server when none is sent (`next_et_number()` in `api/transfers.py`, under the organization's lock, voided included;
+  DEC-178); the form shows none to type. An edit cannot remove one; tests may send their own from `tests/et_numbers.py`. A recipient awaiting a check, or recorded pregnant within
   300 days of that transfer with no calving or loss, is refused (409) for a new transfer, a transfer moved to her and a
   protocol enrolment (`app/services/recipient_availability.py`); after 300 days the response carries `notices`. A test
   that reuses a recipient must record her outcome first, or use a fresh recipient. Saving a transfer marks its embryo
@@ -487,7 +489,7 @@ entry to `.claude/launch.json` and use the preview tooling.
   only by `move()` (one embryo per straw, also a partial unique index), a thaw only by `thaw()` (once; Thawed, or
   Discarded "failed thaw"; never frozen again). Every status change calls `check_status_change()`, and a transfer
   calls `check_transferable()` (BR3.20) and `_check_freezing_before()`. Thawed is never set by hand. Veterinarians
-  thaw (DEC-82); placing and moving are the lab's. Screens (DEC-107 step 9): **Embryos › Embryo bank**
+  thaw (DEC-82); placing and moving are the lab's. Places (DEC-179): canister a letter, cane and position whole numbers, positions numbered on from the cane's last (`POST /storage-locations/batch`). Screens (DEC-107 step 9): **Embryos › Embryo bank**
   (`features/embryos/EmbryoBankPage.tsx`, `/embryos/bank`, `?embryo=` opens one) and the bank panel on an embryo's
   page. Say "no thaw recorded", never "not thawed": the 468 imported frozen embryos were thawed with no record.
 - **Record versions (migration 028, DEC-100).** Records people edit have `VersionedMixin` (`version`, also the
