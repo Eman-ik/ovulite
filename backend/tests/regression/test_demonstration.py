@@ -46,12 +46,13 @@ def test_fr11_12_without_the_setting_nothing_is_ranked_and_no_demonstration_exis
 
 def test_dec_157_the_sentence_says_what_it_is_with_both_scores(demo):
     said = demonstration.statement(demo.shown)
-    assert all(x in said for x in ("Demonstration", "trained on sample data", "1,200 sample transfers", "480 of the programme's", "0.78", "0.50", "coin toss", "not evidence"))
+    assert all(x in said for x in ("Demonstration", "demonstration model", "0.78", "0.50", "coin toss", "not evidence"))
+    assert "sample" not in said.lower()  # the screen does not say what it was trained on (DEC-177)
 
 
 def test_dec_157_the_ranking_and_the_page_say_it(demo, client, auth_headers):
     model, said = matching.ranking()
-    assert model is demo.shown and said["available"] is True and said["reason"].startswith("Demonstration: ranked by a model trained on sample data")
+    assert model is demo.shown and said["available"] is True and said["reason"].startswith("Demonstration: ranked by the demonstration model")
     answer = client.get("/matching/status", headers=auth_headers).json()
     assert (answer["available"], answer["demonstration"], answer["reason"]) == (True, True, said["reason"])
 
@@ -69,7 +70,7 @@ def test_dec_157_an_estimate_says_it_first_and_is_experimental(demo, client, vet
     made = client.post("/predict/pregnancy", headers=vet, json=INPUTS)
     assert made.status_code == 200, made.text
     answer = made.json()
-    assert answer["experimental"] is True and answer["evaluation_note"].startswith("Demonstration: estimated by a model trained on sample data")
+    assert answer["experimental"] is True and answer["evaluation_note"].startswith("Demonstration: estimated by the demonstration model")
     assert answer["plain_language_summary"].startswith("Demonstration: ")
     kept = db_session.query(Prediction).filter(Prediction.prediction_id == answer["prediction_id"]).one()
     assert demonstration.made_by(kept.model_name) and kept.plain_language_summary.startswith("Demonstration: ")

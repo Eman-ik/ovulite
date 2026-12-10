@@ -215,9 +215,10 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("Hold on a recipient recorded pregnant with no calving or loss", "FR4.15", "300 days (OI-21)", RELEASE,
             "app/services/recipient_availability.py GESTATION_HOLD_DAYS",
             lambda: __import__("app.services.recipient_availability", fromlist=["x"]).GESTATION_HOLD_DAYS),
-    Setting("QC minimum observations for a run", "FR8.8", "12 operator-period observations", RELEASE,
+    Setting("QC minimum observations for a run", "FR8.8", "12 operator months", RELEASE,
             "ml/qc/config.py MIN_OBSERVATIONS", lambda: _qc().MIN_OBSERVATIONS,
-            note="An operator's month with at least the minimum cases; with fewer of them a run stops and says so"),
+            note="An operator's month with at least one transfer (DEC-177); with fewer of them a run stops and says so. "
+                 "A month under the minimum cases counts here and is never judged"),
     Setting("QC baseline period", "FR8.15", "every month on record", DEPLOYMENT,
             "OVULITE_QC_BASELINE_FROM, OVULITE_QC_BASELINE_TO (ml/qc/config.py)",
             lambda: _qc_settings(lambda s: s.baseline_text())),

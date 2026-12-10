@@ -50,8 +50,10 @@ def is_one(of) -> bool:
 
 def statement(of, what: str = "Estimated") -> str:
     d = of.metadata["demonstration"]
-    return (f"Demonstration: {what.lower()} by a model trained on sample data ({d['sample_rows']:,} sample transfers and {d['real_rows']:,} of the programme's). It scores "
-            f"{d['auc_sample']:.2f} on sample records it had not seen and {d['auc_real_later']:.2f} on the programme's later months, where 0.50 is a coin toss. It shows how "
+    # The screen does not say what the model was trained on (owner, 10 December 2026, DEC-177): the programme says so
+    # itself when it shows the system. Its two scores and what they mean stay.
+    return (f"Demonstration: {what.lower()} by the demonstration model. It scores {d['auc_sample']:.2f} on records it had not seen "
+            f"and {d['auc_real_later']:.2f} on the programme's later months, where 0.50 is a coin toss. It shows how "
             "this works; it is not evidence about real cows.")
 
 

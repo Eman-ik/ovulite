@@ -46,7 +46,8 @@ SEVERITY_LEVELS = ["warning", "critical"]
 # FR8.13: an operator's month, a medium's month (or an operator or a protocol in all) with fewer cases than this is
 # left out of the anomaly flags and listed as "too few cases". Appendix F: 10 (proposed).
 MIN_GROUP_CASES = 10
-# FR8.8: a run stops, saying why, with fewer operator-period observations than this (those that pass FR8.13).
+# FR8.8: a run stops, saying why, with fewer operator months than this: an operator's month with at least one transfer
+# counts (owner, 10 December 2026, DEC-177); MIN_GROUP_CASES still decides which months are judged.
 MIN_OBSERVATIONS = 12
 MIN_MONTHLY_RECORDS = 3   # the programme's month enters its chart with at least this many transfers
 # A chart tests points against a baseline estimated from the same series, so a short one flags its own noise.

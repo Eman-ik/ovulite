@@ -70,7 +70,7 @@ def _estimate() -> dict:
 
     shown = demonstration.model()
     if shown is not None:
-        return {"state": "working", "detail": f"{shown.version}; a demonstration's, trained on sample data (DEC-157)"}
+        return {"state": "working", "detail": f"{shown.version}; the demonstration model (DEC-157)"}
     try:
         from ml.predict import get_predictor
 

@@ -50,7 +50,7 @@ def run_qc_pipeline(
     has status "stopped" with its reason, and raises no alert (FR8.8)."""
     from ml.qc.config import ARTIFACTS_DIR, MIN_CHART_PERIODS, Settings, SettingsError, load_settings
     from ml.qc.detect import METRICS, OPERATOR, detect
-    from ml.qc.features import load_et_data, too_few_cases, transfer_observations
+    from ml.qc.features import load_et_data, operator_months_worked, too_few_cases, transfer_observations
 
     if df is None:
         df = load_et_data(csv_path)
@@ -66,7 +66,7 @@ def run_qc_pipeline(
         df, truth = inject_synthetic_anomalies(df)
 
     observations = transfer_observations(df) + list(extra or [])
-    found = detect(observations, settings, confound=confound)
+    found = detect(observations, settings, confound=confound, worked=operator_months_worked(df))
     if problem:
         found.update(status="stopped", reason=f"{problem} No alert is raised until it is corrected.", alerts=[],
                      flagged_operator_months=0)
@@ -76,11 +76,11 @@ def run_qc_pipeline(
     for metric, chart in charts.items():
         chart["alerts"] = [a for a in alerts if a["entity_type"] == "programme" and a["metric"] == metric]
         chart.pop("out", None)
-    assessed = found["observations"]
+    assessed = found["assessed"]
     stopped = found["status"] == "stopped"
     summary = {
         "status": found["status"], "reason": found["reason"],
-        "observations": assessed, "observations_required": found["observations_required"],
+        "observations": found["observations"], "observations_required": found["observations_required"],
         "total_records": len(df), "total_batches": assessed,
         "anomalous_batches": found["flagged_operator_months"],
         # Nothing was assessed when the run stopped, so there is no rate; 0.0 would read as "no anomalies".

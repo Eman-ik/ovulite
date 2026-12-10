@@ -109,8 +109,9 @@ Open `http://localhost:5174`, then **Our results**.
 2. **Embryo transfers › New ET transfer:** a recipient, a Transferable embryo, today. Saved, the embryo becomes
    Transferred; the transfer page shows its case history from OPU to transfer.
 3. **Estimate pregnancy chance** from the transfer page: on the demo the estimate is made by the labelled demonstration
-   model (DEC-157; trained on every row since 3 December, DEC-162). Before anything is entered the screen says so: trained on sample data
-   (1,417 sample transfers and 929 of the programme's; DEC-163), 0.61 on sample records it had not seen and 0.52 on the programme's later months, where 0.50 is a coin toss; elsewhere the served model's ROC-AUC 0.49
+   model (DEC-157; trained on every row since 3 December, DEC-162). Before anything is entered the screen says so: "by the demonstration model",
+   0.61 on records it had not seen and 0.52 on the programme's later months, where 0.50 is a coin toss (since DEC-177 the screen
+   no longer says what it was trained on: 1,417 sample transfers and 929 of the programme's, DEC-163, said aloud); elsewhere the served model's ROC-AUC 0.49
    on 165 later transfers. Grade 3 gives a lower estimate than grades 1 and 2. The estimate is marked
    experimental, with its band's thresholds said to be proposed. Inputs outside the training cases are named in words.
 4. **Pregnancy checks:** record the first check. The follow-up table lists it once.

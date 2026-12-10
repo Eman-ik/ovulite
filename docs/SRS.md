@@ -779,7 +779,7 @@ explains, and tracks each finding to its resolution. **Actors:** administrator (
 | FR8.5 | S | The system shall support review of QC findings. | BR8.5: review actions are audited. | SDS FR8.5 |
 | FR8.6 | S | Alerts shall follow the lifecycle in §3.12.10: Open → Acknowledged (optionally assigned to a person) → Resolved, with times and the resolution recorded. A new run replaces only alerts still Open. | | SDS STD-5; AU roadmap 5.5 |
 | FR8.7 | S | Only administrators shall run the analysis, after confirming. Each run is identified, and its alerts carry the run identifier. | | SDS SD-3, 3.5.3 |
-| FR8.8 | S | A run shall stop, saying why, when there is too little data (default fewer than 12 operator-period observations). | | SDS AD-5 |
+| FR8.8 | S | A run shall stop, saying why, when there is too little data (default fewer than 12 operator months: one operator's month with at least one transfer counts, DEC-177; the minimum cases of FR8.13 still decide which months are judged). | | SDS AD-5 |
 | FR8.9 | S | Detection shall be verified with synthetic anomalies. | An injected anomalous batch is flagged within one run (AT-5). | RQ AT-5 |
 | FR8.10 | S | Open QC alerts should appear on the administrator's and embryologist's dashboards, linked to their detail. | | SRS FR-7.3 |
 | FR8.11 | C | The system may raise drift in prediction-model performance (FR5.14) as a QC finding. | | SRS M4 FE-3 |
@@ -1809,7 +1809,7 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | Insemination block on embryo transfer | 60 days without a later Open result (*proposed*) | FR4.35 | A release |
 | Trend period incomplete while its outcomes may still arrive | A transfer from the last 60 days with no result (the first-check window); an IVF batch from the last 7 days not counted yet (fixed; changed only by a release) | FR7.22 | A release |
 | Hold on a recipient recorded pregnant with no calving or loss | 300 days after the transfer (fixed; changed only by a release until the vet team confirms it, OI-21) | FR4.15 | A release |
-| QC minimum observations for a run | 12 operator-period observations | FR8.8 | A release |
+| QC minimum observations for a run | 12 operator months | FR8.8 | A release |
 | QC baseline period | Every month on record | FR8.15 | A deployment setting |
 | QC known seasons | None declared | FR8.15 | A deployment setting |
 | QC minimum cases per operator, batch or lot | 10 (*proposed*) | FR8.13 | A release |

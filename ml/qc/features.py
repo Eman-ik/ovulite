@@ -158,6 +158,18 @@ def transfer_observations(df: pd.DataFrame) -> list:
     return found
 
 
+def operator_months_worked(df: pd.DataFrame) -> set[tuple[str, str, str]]:
+    """FR8.8 (owner, 10 December 2026, DEC-177): every operator's month with at least one transfer counts towards the
+    run's minimum, keyed as `transfer_observations` keys its observations. The minimum cases (FR8.13) still decide which
+    months are judged: a month with one transfer is counted, never flagged."""
+    if df.empty or "year_month" not in df.columns:
+        return set()
+    df = df.dropna(subset=["year_month"])
+    keys = df["technician_key"].where(df["technician_key"].notna(), df["technician_name"])
+    return {(TRANSFERS, f"technician:{key}", str(month)) for (key, month), part in df.groupby([keys, "year_month"])
+            if str(part["technician_name"].iloc[-1]) != NOT_RECORDED}
+
+
 def too_few_cases(df: pd.DataFrame) -> dict:
     """SRS FR8.13, AT-50: the technicians, protocols and technicians' months left out of the anomaly flags because they
     have fewer than MIN_GROUP_CASES transfers, each with its count, so a screen lists them as "too few cases" instead of

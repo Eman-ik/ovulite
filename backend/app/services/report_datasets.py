@@ -302,7 +302,7 @@ def _qc_audit(db, org, date_from, date_to, f, user):
     runs = qc_alerts.runs(db, user, 10)
     few = result["too_few_cases"]
     notes = [
-        f"Run {summary['run_key']}: {summary['observations']} operator-period observations; {summary['observations_required']} "
+        f"Run {summary['run_key']}: {summary['observations']} operator months; {summary['observations_required']} "
         "are needed" + (f". STOPPED: {summary['reason']}" if summary["status"] == "stopped" else ""),
         f"Baseline: {summary['baseline']}. Known seasons: {summary['seasons']}",
         "Severity: critical when at least 2 of the 3 methods agree; warning when one signals. No finding says why",

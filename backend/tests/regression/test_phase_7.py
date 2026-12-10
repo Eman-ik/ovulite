@@ -877,21 +877,27 @@ def test_fr8_8_a_run_with_too_little_data_stops_and_says_why(client, auth_header
     import numpy as np
     few = _qc(_qc_records(np.random.default_rng(1), operators=1, months=11, wrong={(0, 3): {"rate": 0.0, "per": 80}}))
     assert few["summary"]["status"] == "stopped" and few["alerts"] == []
-    assert "11 operator-period observations" in few["summary"]["reason"] and "12 are needed" in few["summary"]["reason"]
+    assert "11 operator months" in few["summary"]["reason"] and "12 are needed" in few["summary"]["reason"]
     assert few["summary"]["anomaly_rate"] is None
     enough = _qc(_qc_records(np.random.default_rng(1), operators=1, months=12, wrong={(0, 3): {"rate": 0.0, "per": 80}}))
     assert enough["summary"]["status"] == "complete" and enough["alerts"]
     # What these records can show is said: from what size a month with no pregnancy can be told from an ordinary one.
     note = next(n for n in enough["summary"]["notes"] if "no pregnancy at all" in n)
     assert 10 <= int(note.split("range from ")[1].split(" ")[0]) <= 80, note
-    # A month under the minimum cases is not an observation (FR8.13).
+    # A month under the minimum cases counts towards the run (DEC-177) and is never judged (FR8.13): no operator alert.
     thin = _qc(_qc_records(np.random.default_rng(1), operators=3, months=12, per=9))
-    assert thin["summary"]["observations"] == 0 and thin["summary"]["status"] == "stopped"
+    assert (thin["summary"]["observations"], thin["summary"]["total_batches"], thin["summary"]["status"]) == (36, 0, "complete")
+    assert not [a for a in thin["alerts"] if a["entity_type"] == "operator"]
+    assert any("never judged" in n for n in thin["summary"]["notes"])
+    # One transfer in a month counts: 11 operators' months of one transfer each stop the run, a twelfth lets it run.
+    lone = _qc(_qc_records(np.random.default_rng(1), operators=1, months=11, per=1))
+    assert lone["summary"]["status"] == "stopped" and "11 operator months" in lone["summary"]["reason"]
+    assert _qc(_qc_records(np.random.default_rng(1), operators=1, months=12, per=1))["summary"]["observations"] == 12
     body = client.post("/qc/run", headers=auth_headers).json()
-    assert body["stopped"] is True and "operator-period observation" in body["reason"]
+    assert body["stopped"] is True and "operator month" in body["reason"]
     # Nothing was assessed: the home page shows no figure and the reason, never 0.
     home = next(i for i in client.get("/dashboard/home", headers=auth_headers).json()["items"] if i["key"] == "qc_alerts_open")
-    assert home["value"] is None and "operator-period observation" in str(home)
+    assert home["value"] is None and "operator month" in str(home)
     kept = client.get("/qc/runs", headers=auth_headers).json()[0]
     assert kept["status"] == "stopped" and kept["reason"] == body["reason"] and kept["run_key"] == body["run_key"]
     # FR8.2, BR8.2: every threshold and model setting is kept with the run.

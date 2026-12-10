@@ -142,7 +142,7 @@ entry to `.claude/launch.json` and use the preview tooling.
   differ; retracted ones are left out (`scripts/check_retractions.py`, by hand).
 - **Phase 7f (migration 053, DEC-144).** Quality control is `ml/qc/detect.py` (observations, three methods, alerts) fed by
   `app/services/qc_data.py` and `lab_qc.observations()`; settings in `ml/qc/config.py` (`load_settings()` reads the
-  deployment's). A run under 12 operator months stops (`.devdb` has 11): show no figure then, never 0
+  deployment's). A run under 12 operator months (an operator's month with one transfer counts, DEC-177; `.devdb` has 19, 11 judged) stops: show no figure then, never 0
   (`qc_alerts.stopped_reason()`). A finding's fingerprint is subject|id|measure|month, with the technician's id. Alerts
   about people go through `qc_alerts.visible()` (administrators; the researcher reads no quality control). Runs: `keep_run()`, `qc_runs`.
   One history: `app/services/one_history.py`; group by `operators()` and `media()`, never by a stored name.

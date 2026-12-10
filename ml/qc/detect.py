@@ -10,7 +10,7 @@ measured as its distance from the baseline in its own sampling errors, so a mont
 * the Isolation Forest: a month whose measures together are unlike ordinary months.
 
 A finding (subject, measure, month) signalled by two of the three is Critical, by one Warning. Nothing says why: an alert
-is a statistical signal about the records. A run with too few operator-period observations stops and says so.
+is a statistical signal about the records. A run with too few operator months stops and says so.
 """
 from __future__ import annotations
 
@@ -210,10 +210,13 @@ class _Finding:
     combined: Optional[tuple] = None              # (total, usual) when no measure leads
 
 
-def detect(observations: list[Observation], settings: Settings, *, confound: Optional[dict] = None) -> dict:
+def detect(observations: list[Observation], settings: Settings, *, confound: Optional[dict] = None,
+           worked: Optional[set] = None) -> dict:
     """The run. `confound`: group -> {"v", "strong", "text"}, measured before any operator-level alert is raised
-    (FR8.17). Returns status, reason, how many operator-period observations, what each method could do, the programme's
-    charts and the alerts (none when the run stops)."""
+    (FR8.17). `worked`: every operator's month with at least one record, (group, entity id, period), which counts
+    towards the minimum (FR8.8, DEC-177) beside the months judged. Returns status, reason, how many operator months
+    count and how many were judged, what each method could do, the programme's charts and the alerts (none when the
+    run stops)."""
     groups: dict[tuple[str, str], list[Observation]] = defaultdict(list)
     for o in observations:
         groups[(o.group, o.metric)].append(o)
@@ -234,16 +237,21 @@ def detect(observations: list[Observation], settings: Settings, *, confound: Opt
             charts[o.metric] = control_chart([p for p in usable if p.entity_type == PROGRAMME and p.metric == o.metric],
                                              settings)
     operator_months = {(o.group, o.entity_id, o.period) for o in observations if o.entity_type == OPERATOR}
-    result = {"status": "complete", "reason": None, "observations": len(operator_months),
+    counted = operator_months | set(worked or ())
+    result = {"status": "complete", "reason": None, "observations": len(counted), "assessed": len(operator_months),
               "observations_required": config.MIN_OBSERVATIONS, "notes": notes, "charts": charts, "alerts": [],
               "flagged_operator_months": 0}
-    if len(operator_months) < config.MIN_OBSERVATIONS:
+    if len(counted) < config.MIN_OBSERVATIONS:
         result["status"] = "stopped"
         result["reason"] = (
-            f"Too little data: {len(operator_months)} operator-period observation{'' if len(operator_months) == 1 else 's'} "
-            f"(one operator in one month) with at least {config.MIN_GROUP_CASES} cases; {config.MIN_OBSERVATIONS} are "
-            "needed before the methods can tell an unusual month from an ordinary one. No alert is raised.")
+            f"Too little data: {len(counted)} operator month{'' if len(counted) == 1 else 's'} (one operator in one "
+            f"month, with at least one record); {config.MIN_OBSERVATIONS} are needed before the methods can tell an "
+            "unusual month from an ordinary one. No alert is raised.")
         return result
+    if len(operator_months) < len(counted):
+        notes.append(f"{len(counted) - len(operator_months)} of the {len(counted)} operator months have fewer than "
+                     f"{config.MIN_GROUP_CASES} cases: they count towards the run, and are listed as too few cases, "
+                     "never judged.")
 
     notes.append(BY_CHANCE)
     findings: dict[tuple, _Finding] = {}

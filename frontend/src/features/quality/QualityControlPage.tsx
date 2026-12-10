@@ -310,7 +310,7 @@ export default function QCDashboardPage() {
             </CardHeader>
             <CardContent>
               <p className="text-xs text-muted-foreground">
-                {summary.total_batches} operator months with enough cases, of {summary.observations_required ?? 12} needed
+                {summary.observations ?? summary.total_batches} operator months on record, of {summary.observations_required ?? 12} needed; {summary.total_batches} with enough cases to judge
               </p>
             </CardContent>
           </Card>
