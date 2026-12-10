@@ -332,7 +332,8 @@ entry to `.claude/launch.json` and use the preview tooling.
 - **The demo (DEC-106, DEC-107).** Work follows the critical path in PLAN §3, one tested commit per item. The
   demo runs in Docker (`scripts/demo.ps1`, `docker-compose.demo.yml`), production mode, its own volumes; its
   secrets are in the git-ignored `.env.demo`. Stop the development servers before `start` or `up` (ports 8000, 5174).
-  Since 26 November the demo runs `e7e8feb` (migration 059; the backup before it is `backups\demo\2026-11-26_160121`) and backs up
+  Since 10 December the demo runs `d170069` (migration 063, images `:handovers-2026-12-10`; the backup before it is
+  `backups\demo\2026-12-10_170311`, the images before it `:orders-2026-12-10`) and backs up
   each day it runs (`backup-daily`, into `backups\demo\daily`); `DEMO_MODEL` in `.env.demo` names its labelled model,
   `backups/demo/model/sample55-2026-12-03` since the night of 3 December (every row, `scripts/train_all_data_model.py`, DEC-162, DEC-163;
   before it `all-data-2026-12-03`, and `demo-2026-11-26`, DEC-157). Its sample was rebuilt that night like the programme's records
