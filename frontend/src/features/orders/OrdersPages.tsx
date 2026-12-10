@@ -74,6 +74,16 @@ interface Delivery {
   note: string | null;
   recorded_by: string | null;
 }
+/** DEC-176: what the running work cannot give, and how it is being made up. */
+interface Shortfall {
+  short: number; ordered: number; on_the_way: number; ready: number; frozen: number; first_frozen_id: number | null;
+  laboratory_busy: boolean; plan: "Frozen embryos" | "Another OPU" | null; another_opu_on: string | null; needs_choice: boolean;
+}
+/** DEC-176: on an order without storage, the embryos left after the transfer, and telling the client. */
+interface Leftover {
+  embryos: { embryo_id: number; since: string; status: string }[]; to_tell: number; since: string | null;
+  told_on: string | null; told_by: string | null; message: string | null; client_phone: string | null; client_email: string | null;
+}
 interface OrderEvent { on: string | null; kind: string; what: string; detail: string | null; who: string | null; link: string | null }
 interface StoredEmbryo {
   embryo_id: number;
@@ -163,6 +173,7 @@ interface OrderLine {
 interface OrderDetail extends OrderFields {
   progress: Counts & Definition & { embryos_in_storage: StoredEmbryo[]; differences: Difference[]; handed_over?: number; deliveries?: Delivery[] };
   lines: OrderLine[];
+  follow_up?: { shortfall: Shortfall | null; leftover: Leftover | null } | null;
 }
 
 const STATE_TEXT: Record<State, [string, Tone]> = {
@@ -186,7 +197,7 @@ const confirmedLabel = (o: Pick<OrderFields, "delivered_basis" | "delivered_min_
   o.delivered_basis === "Second check" ? "Confirmed (PC2)"
     : o.delivered_basis === "First check" ? "Confirmed (PC1)"
       : o.delivered_basis === "Days after" ? `Confirmed (${o.delivered_min_days} days)` : "Confirmed";
-const EVENT_TONE: Record<string, Tone> = { order: "neutral", status: "info", laboratory: "neutral", transfer: "info", insemination: "info", check: "pending", calving: "positive", handover: "positive" };
+const EVENT_TONE: Record<string, Tone> = { order: "neutral", status: "info", laboratory: "neutral", transfer: "info", insemination: "info", check: "pending", calving: "positive", handover: "positive", "follow-up": "warning", discard: "danger" };
 const lineName = (l: Pick<OrderLine, "line_number" | "line_id">) => (l.line_number != null ? `Line ${l.line_number}` : `Line record ${l.line_id}`);
 const pairing = (l: OrderLine) =>
   [l.donor_tag ? `Donor ${l.donor_tag}` : l.dam_recorded, l.sire_name ? `Sire ${l.sire_name}` : l.sire_recorded].filter(Boolean).join(" × ") || null;
@@ -591,6 +602,7 @@ export function OrderDetailPage() {
   const admin = useIsAdmin();
   const { user } = useAuth();
   const seesInseminations = getPermissions(user?.role).canEnterETData || getPermissions(user?.role).canViewAnalytics;
+  const labWrites = getPermissions(user?.role).canEnterLabData;
   const id = orderId && /^\d+$/.test(orderId) ? Number(orderId) : null;
   const q = useApiQuery<OrderDetail>(id != null ? `orders:${id}` : null, (signal) => api.get<OrderDetail>(`/orders/${id}`, { signal }).then((r) => r.data));
   const [editing, setEditing] = useState(false);
@@ -728,6 +740,11 @@ export function OrderDetailPage() {
         <MetricCard label="Lost to follow-up" value={p.lost_to_follow_up} />
         <MetricCard label="Embryos in storage" value={p.embryos_in_storage.length} detail={p.embryos_in_storage.some((e) => e.past_storage_end) ? "Some are past their storage end date" : undefined} />
       </div>
+
+      {o.follow_up?.shortfall && <ShortfallPanel order={o} sf={o.follow_up.shortfall} admin={admin} busy={busy} act={act} />}
+      {o.follow_up?.leftover && (o.follow_up.leftover.embryos.length > 0 || o.follow_up.leftover.to_tell > 0 || o.follow_up.leftover.told_on) && (
+        <LeftoverPanel order={o} lo={o.follow_up.leftover} admin={admin} lab={labWrites} busy={busy} act={act} />
+      )}
 
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel title="The order">
@@ -899,6 +916,102 @@ function HandOverForm({ order, records, confirmed, onDone, onCancel }: {
         <button type="button" className={button} onClick={onCancel}>Cancel</button>
       </div>
     </form>
+  );
+}
+
+// ── The order's follow-up (DEC-176) ────────────────────────────────────────────────────────────────────────────
+
+type Act = (run: () => Promise<unknown>) => Promise<void>;
+
+function ShortfallPanel({ order, sf, admin, busy, act }: { order: OrderDetail; sf: Shortfall; admin: boolean; busy: boolean; act: Act }) {
+  const [planning, setPlanning] = useState(false);
+  const choose = (body: Record<string, unknown>) => act(() => api.post(`/orders/${order.order_id}/shortfall`, body, { params: { version: order.version } }));
+  return (
+    <Panel title={`Short by ${sf.short}`} info="The pregnancies the order's running work cannot give: the confirmed ones, those awaiting a check and the embryos ready to transfer fall short of the number ordered. An administrator chooses how it is made up: the order's frozen embryos, which the veterinarians thaw and transfer, or another OPU, whose IVF, embryos and transfer follow as before.">
+      <div className="space-y-3 text-sm" data-shortfall>
+        <p>The running work gives {sf.on_the_way} of the {sf.ordered} pregnancies ordered{sf.ready ? `, ${sf.ready} of them embryos ready to transfer` : ""}. {sf.frozen} of the order's embryos are frozen in the bank.</p>
+        {sf.laboratory_busy && <p className="text-[#3F4758]">Work of this order is still in the laboratory: its embryos may make up the number.</p>}
+        {sf.plan === "Frozen embryos" && <p data-shortfall-plan>Chosen: the order's frozen embryos. The veterinarians are asked to thaw and transfer them.</p>}
+        {sf.plan === "Another OPU" && <p data-shortfall-plan>Chosen: another OPU, on {fmtDate(sf.another_opu_on)}. The team is asked to record it.</p>}
+        {admin && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={button} disabled={busy || sf.frozen === 0} onClick={() => void choose({ plan: "Frozen embryos" })} data-use-frozen>
+              Use frozen embryos ({sf.frozen})
+            </button>
+            <button type="button" className={button} disabled={busy} onClick={() => setPlanning(true)} data-plan-opu>Plan another OPU</button>
+          </div>
+        )}
+      </div>
+      {planning && (
+        <Modal title={`Another OPU for ${orderName(order)}`} onClose={() => setPlanning(false)}>
+          <AnotherOpuForm onCancel={() => setPlanning(false)} onSave={(body) => { setPlanning(false); void choose(body); }} />
+        </Modal>
+      )}
+    </Panel>
+  );
+}
+
+function AnotherOpuForm({ onSave, onCancel }: { onSave: (body: Record<string, unknown>) => void; onCancel: () => void }) {
+  const staff = useApiQuery<StaffAccount[]>("orders:staff-accounts", (signal) => fetchAllPages<StaffAccount>("/admin/users", {}, 100, 20, signal));
+  const [day, setDay] = useState("");
+  const [person, setPerson] = useState("");
+  const people = (staff.data ?? []).filter((a) => a.active && WORK_ROLES.includes(a.role ?? ""));
+  return (
+    <form className="space-y-4" aria-label="Plan another OPU" onSubmit={(e) => { e.preventDefault(); onSave({ plan: "Another OPU", opu_on: day, for_id: person ? Number(person) : null }); }}>
+      <p className="text-sm text-[#3F4758]">A new round: the OPU goes on the worklist of the team, marked for the one you choose, until it is recorded on the order.</p>
+      <Field label="OPU planned on" required>
+        <input id="another_opu_on" type="date" className={control} value={day} min={todayIso()} onChange={(e) => setDay(e.target.value)} required autoFocus />
+      </Field>
+      <Field label="For" hint="Empty: anyone on the team">
+        <select id="another_opu_for" className={control} value={person} onChange={(e) => setPerson(e.target.value)}>
+          <option value="">{staff.loading && !staff.data ? "Loading…" : "Anyone on the team"}</option>
+          {people.map((a) => <option key={a.user_id} value={a.user_id}>{a.full_name || a.username} ({ROLE_NAME[a.role ?? ""] ?? a.role})</option>)}
+        </select>
+      </Field>
+      <div className="flex gap-2">
+        <button type="submit" className={button} disabled={!day}>Plan the OPU</button>
+        <button type="button" className={button} onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+/** A Pakistani number written 03xx goes to WhatsApp as 923xx. */
+const whatsAppNumber = (phone: string) => { const d = phone.replace(/\D/g, ""); return d.startsWith("0") ? `92${d.slice(1)}` : d; };
+
+function LeftoverPanel({ order, lo, admin, lab, busy, act }: { order: OrderDetail; lo: Leftover; admin: boolean; lab: boolean; busy: boolean; act: Act }) {
+  const n = lo.embryos.length;
+  const since = lo.embryos.map((e) => e.since).sort()[0];
+  const discard = () => {
+    if (!confirmAction(`Discard these ${n} embryos? The order keeps no storage. Discarding is final, and the reason is written for you.`)) return;
+    void act(() => api.post(`/orders/${order.order_id}/leftover/discard`, { embryo_ids: lo.embryos.map((e) => e.embryo_id) }));
+  };
+  return (
+    <Panel title="Embryos left over without storage" info="This order keeps no embryos frozen (storage 0 months): the fresh embryos left the day after the transfer are discarded by the laboratory, and an administrator tells the client.">
+      <div className="space-y-3 text-sm" data-leftover>
+        {n > 0 ? (
+          <p>
+            {n === 1 ? "1 embryo" : `${n} embryos`} left after the transfer of {fmtDate(since)}:{" "}
+            {lo.embryos.map((e, i) => <span key={e.embryo_id}>{i ? ", " : ""}<EmbryoLink id={e.embryo_id}>#{e.embryo_id}</EmbryoLink></span>)}.
+          </p>
+        ) : <p>No embryo is left over now.</p>}
+        {lab && n > 0 && <button type="button" className={button} disabled={busy} onClick={discard} data-discard-leftover>Discard these {n}</button>}
+        {lo.to_tell > 0 && admin && lo.message && (
+          <div className="space-y-2" data-tell-client>
+            <p className="font-semibold">Tell the client</p>
+            <p className="rounded-xl bg-white/70 px-3 py-2" data-client-message>{lo.message}</p>
+            <div className="flex flex-wrap gap-2">
+              {lo.client_phone && <a className={button} href={`https://wa.me/${whatsAppNumber(lo.client_phone)}?text=${encodeURIComponent(lo.message)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
+              {lo.client_email && <a className={button} href={`mailto:${lo.client_email}?subject=${encodeURIComponent(`Your order ${orderName(order)}`)}&body=${encodeURIComponent(lo.message)}`}>Email</a>}
+              <button type="button" className={button} disabled={busy} onClick={() => void act(() => api.post(`/orders/${order.order_id}/leftover/told`, null, { params: { version: order.version } }))} data-client-told>Client told</button>
+            </div>
+            {!lo.client_phone && !lo.client_email && <p className="text-[#3F4758]">No phone or email is recorded for this client.</p>}
+          </div>
+        )}
+        {lo.to_tell > 0 && !admin && <p className="text-[#3F4758]">An administrator is to tell the client.</p>}
+        {lo.told_on && <p className="text-[#3F4758]">Client told on {fmtDate(lo.told_on)}{lo.told_by ? ` by ${lo.told_by}` : ""}.</p>}
+      </div>
+    </Panel>
   );
 }
 

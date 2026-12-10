@@ -103,7 +103,7 @@ def test_fr10_14_a_clients_report_holds_its_records_only_with_progress_embryos_a
     assert any("Counts as delivered for ORD-RPT: Pregnant at the first check" in line for line in head)
     assert any(f"Embryo in storage: Embryo {s['kept'].embryo_id};" in line and "(past)" in line for line in head)
     assert not any(f"Embryo {s['theirs'].embryo_id};" in line for line in head)
-    assert any(line.startswith("# Definition: Delivered:") for line in head)
+    assert any(line.startswith("# Definition: Confirmed (delivered):") for line in head)
 
 
 def test_fr10_14_an_orders_report_as_pdf_and_who_may_produce_one(client, auth_headers, db_session, admin_org_id):

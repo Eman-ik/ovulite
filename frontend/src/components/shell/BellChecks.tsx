@@ -74,7 +74,8 @@ export function BellOrders({ orders, cleared, onLeave }: { orders: OrderAlert[];
               {o.client_name ?? "Client not recorded"} · {o.detail} ({when})
             </p>
             <Link to={o.link} onClick={onLeave} className="mt-1 inline-block rounded-md bg-[#2E3645] px-2.5 py-1 text-xs font-semibold text-[#EAF1F1]">
-              {o.key.startsWith("start:") ? "Open the order" : o.key.startsWith("transfer:") ? "Record the transfer" : "Open the record"}
+              {/^(start|shortfall|opu|discard|tell):/.test(o.key) ? "Open the order" : o.key.startsWith("transfer:") ? "Record the transfer"
+                : /^(frozen|storage):/.test(o.key) ? "Open the embryo bank" : "Open the record"}
             </Link>
           </div>
         );

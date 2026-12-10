@@ -106,11 +106,13 @@ class WorklistOrderStep(BaseModel):
     order_id: int
     code: Optional[str]
     client_name: Optional[str]
-    line_id: int
-    step: Literal["ivf", "embryos", "transfer"]
+    line_id: Optional[int]  # null: a step of the whole order (DEC-176)
+    # DEC-176: a shortfall to choose for, frozen embryos to thaw and transfer, another OPU, embryos to discard, the
+    # client to tell, a storage ending.
+    step: Literal["ivf", "embryos", "transfer", "shortfall", "frozen", "opu", "discard", "tell", "storage"]
     title: str
     detail: str
-    team: Literal["Laboratory", "Veterinarians"]
+    team: Literal["Laboratory", "Veterinarians", "Administrators", "Team"]
     due_on: Optional[date]
     state: Literal["overdue", "due", "upcoming"]
     link: str

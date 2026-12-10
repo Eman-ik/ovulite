@@ -11,6 +11,7 @@ do, DEC-175), Cancelled (with a reason). A Completed order returns to In progres
 reason kept (FR2.46). A new order's definition is the second check (PC2) unless another is given (DEC-175).
 """
 import math
+from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -18,7 +19,7 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import ADMIN_ROLES, get_current_user, require_role
+from app.auth.dependencies import ADMIN_ROLES, LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.client import Client
 from app.models.client_order import ClientOrder, ClientOrderLine
@@ -29,11 +30,11 @@ from app.models.insemination import InseminationCycle
 from app.models.sire import Sire
 from app.models.user import User
 from app.schemas.client_order import (
-    ClientOrderCreate, ClientOrderUpdate, DeliveryCreate, DeliveryVoid, InseminationLink, OrderDetail, OrderHistory,
-    OrderLineCreate, OrderLineUpdate, OrderStart, OrderSummary, TransferLink,
+    ClientOrderCreate, ClientOrderUpdate, DeliveryCreate, DeliveryVoid, InseminationLink, LeftoverDiscard, OrderDetail,
+    OrderHistory, OrderLineCreate, OrderLineUpdate, OrderStart, OrderSummary, ShortfallChoice, TransferLink,
 )
 from app.schemas.common import PaginatedResponse
-from app.services import order_deliveries, order_progress, order_spine, order_start
+from app.services import order_deliveries, order_follow_up, order_progress, order_spine, order_start
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -79,12 +80,13 @@ def _detail(db: Session, order: ClientOrder, user: User) -> dict:
     names = dict(db.query(Sire.sire_id, Sire.name).filter(Sire.sire_id.in_(sire_ids),
                                                          Sire.organization_id == user.organization_id)) \
         if sire_ids else {}
+    follow_up = order_follow_up.for_the_order(db, order, user, p, user.role in ADMIN_ROLES)  # DEC-176
     answers = []
     for computed in p.pop("lines"):
         line = lines[computed["line_id"]]
         answers.append({**{col.name: getattr(line, col.name) for col in line.__table__.columns},
                         "donor_tag": tags.get(line.donor_id), "sire_name": names.get(line.sire_id), **computed})
-    return {**_fields(order, user, len(answers)), "progress": p, "lines": answers}
+    return {**_fields(order, user, len(answers)), "progress": p, "lines": answers, "follow_up": follow_up}
 
 
 def _order(db: Session, order_id: int, user: User) -> ClientOrder:
@@ -322,6 +324,44 @@ def void_handover(order_id: int, delivery_id: int, payload: DeliveryVoid, db: Se
     """A handover recorded in error, voided with its reason (never deleted)."""
     order = _order(db, order_id, current_user)
     order_deliveries.void_handover(db, order, delivery_id, payload.reason, current_user)
+    db.commit()
+    db.refresh(order)
+    return _detail(db, order, current_user)
+
+
+# ── The order's follow-up (DEC-176) ─────────────────────────────────────────────────────────────────────────────────
+
+@router.post("/{order_id}/shortfall", response_model=OrderDetail)
+def choose_shortfall_plan(order_id: int, payload: ShortfallChoice, version: int | None = EXPECTED_VERSION,
+                          db: Session = Depends(get_db), current_user: User = Depends(ADMIN_ONLY)):
+    """How a shortfall is made up: the order's frozen embryos (the veterinarians thaw and transfer them) or another
+    OPU on its day, for the person chosen (its IVF, embryos and transfer follow as hand-offs)."""
+    order = _order(db, order_id, current_user)
+    check_version(db, order, version)
+    order_follow_up.choose(db, order, payload.plan, payload.opu_on, payload.for_id, current_user)
+    db.commit()
+    db.refresh(order)
+    return _detail(db, order, current_user)
+
+
+@router.post("/{order_id}/leftover/discard", response_model=OrderDetail)
+def discard_leftovers(order_id: int, payload: LeftoverDiscard, db: Session = Depends(get_db),
+                      current_user: User = Depends(require_role(*LAB_WRITE_ROLES))):
+    """The laboratory discards the embryos left over on an order without storage, the reason written for it."""
+    order = _order(db, order_id, current_user)
+    order_follow_up.discard_leftovers(db, order, payload.embryo_ids, current_user, date.today())
+    db.commit()
+    db.refresh(order)
+    return _detail(db, order, current_user)
+
+
+@router.post("/{order_id}/leftover/told", response_model=OrderDetail)
+def client_told(order_id: int, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db),
+                current_user: User = Depends(ADMIN_ONLY)):
+    """An administrator told the client that the embryos left over without storage are discarded."""
+    order = _order(db, order_id, current_user)
+    check_version(db, order, version)
+    order_follow_up.tell(db, order, current_user, date.today())
     db.commit()
     db.refresh(order)
     return _detail(db, order, current_user)

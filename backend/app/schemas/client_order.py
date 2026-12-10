@@ -229,6 +229,33 @@ class DeliveryVoid(BaseModel):
     reason: Written = Field(..., max_length=500)
 
 
+class ShortfallChoice(BaseModel):
+    """How a shortfall is made up (DEC-176): the order's frozen embryos, or another OPU on its day, for a person."""
+    model_config = ConfigDict(extra="forbid")
+    plan: Literal["Frozen embryos", "Another OPU"]
+    opu_on: Optional[date] = None
+    for_id: Optional[int] = None
+
+    @field_validator("opu_on")
+    @classmethod
+    def _opu_day(cls, value: Optional[date]) -> Optional[date]:
+        return _planned_day(value)
+
+    @model_validator(mode="after")
+    def _opu_needs_day(self):
+        if self.plan == "Another OPU" and self.opu_on is None:
+            raise ValueError("Give the day of the new OPU")
+        if self.plan == "Frozen embryos" and (self.opu_on is not None or self.for_id is not None):
+            raise ValueError("A day and a person are given only for another OPU")
+        return self
+
+
+class LeftoverDiscard(BaseModel):
+    """The embryos left over without storage that the laboratory discards, as the order showed them (DEC-176)."""
+    model_config = ConfigDict(extra="forbid")
+    embryo_ids: list[int] = Field(..., min_length=1, max_length=MAX_HANDOVER)
+
+
 # ── Answers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 class ProgressCounts(BaseModel):
@@ -300,6 +327,43 @@ class OrderHistory(BaseModel):
     events: list[OrderEvent]
 
 
+class Shortfall(BaseModel):
+    """DEC-176: the pregnancies the order's running work cannot give, and how they are being made up."""
+    short: int
+    ordered: int
+    on_the_way: int
+    ready: int
+    frozen: int
+    first_frozen_id: Optional[int]
+    laboratory_busy: bool
+    plan: Optional[Literal["Frozen embryos", "Another OPU"]]
+    another_opu_on: Optional[date]
+    needs_choice: bool
+
+
+class LeftoverEmbryo(BaseModel):
+    embryo_id: int
+    since: date
+    status: str
+
+
+class Leftover(BaseModel):
+    """DEC-176: on an order without storage, the embryos left over after the transfer, and telling the client."""
+    embryos: list[LeftoverEmbryo]
+    to_tell: int
+    since: Optional[date]
+    told_on: Optional[date]
+    told_by: Optional[str]
+    message: Optional[str]
+    client_phone: Optional[str]  # administrators only
+    client_email: Optional[str]
+
+
+class FollowUp(BaseModel):
+    shortfall: Optional[Shortfall]
+    leftover: Optional[Leftover]
+
+
 class StoredEmbryo(BaseModel):
     embryo_id: int
     order_line_id: Optional[int]
@@ -350,6 +414,10 @@ class OrderFields(BaseModel):
     assigned_to_id: Optional[int] = None
     assigned_to_name: Optional[str] = None
     started_at: Optional[datetime] = None
+    shortfall_plan: Optional[str] = None  # DEC-176
+    another_opu_on: Optional[date] = None
+    another_opu_for_id: Optional[int] = None
+    leftover_told_on: Optional[date] = None
     first_work: Literal["OPU", "Insemination"] = "OPU"
     donor_supplied_by: Optional[str]
     semen_supplied_by: Optional[str]
@@ -411,3 +479,4 @@ class OrderLineDetail(BaseModel):
 class OrderDetail(OrderFields):
     progress: OrderProgress
     lines: list[OrderLineDetail]
+    follow_up: Optional[FollowUp] = None

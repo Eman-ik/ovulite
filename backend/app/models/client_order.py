@@ -50,6 +50,11 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
                         "THEN delivered_min_days IS NOT NULL AND delivered_min_days BETWEEN 1 AND 300 "
                         "ELSE delivered_min_days IS NULL END",
                         name="ck_client_orders_delivered_min_days"),
+        # DEC-176 (migration 064): a shortfall is made up by the order's frozen embryos or by another OPU, with its day.
+        CheckConstraint("CASE WHEN shortfall_plan IS NULL THEN true "
+                        "WHEN shortfall_plan = 'Another OPU' THEN another_opu_on IS NOT NULL "
+                        "ELSE shortfall_plan = 'Frozen embryos' END",
+                        name="ck_client_orders_shortfall_plan"),
     )
 
     order_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -90,6 +95,18 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     assigned_to_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id", name="fk_client_orders_assigned_to"))
     started_at: Mapped[Optional[datetime]] = mapped_column()
     started_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id", name="fk_client_orders_started_by"))
+    # Its follow-up (migration 064, DEC-176): how a shortfall is made up (the order's frozen embryos, or another OPU on
+    # its day, for a person), and when the client was told that the embryos left over without storage are discarded.
+    shortfall_plan: Mapped[Optional[str]] = mapped_column(String(20))
+    shortfall_planned_at: Mapped[Optional[datetime]] = mapped_column()
+    shortfall_planned_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.user_id", name="fk_client_orders_shortfall_by"))
+    another_opu_on: Mapped[Optional[date]] = mapped_column(Date)
+    another_opu_for_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.user_id", name="fk_client_orders_another_opu_for"))
+    leftover_told_on: Mapped[Optional[date]] = mapped_column(Date)
+    leftover_told_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.user_id", name="fk_client_orders_leftover_told_by"))
     notes: Mapped[Optional[str]] = mapped_column(Text)
     source_reference: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

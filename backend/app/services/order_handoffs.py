@@ -12,6 +12,11 @@ records, never stored:
 
 The days are proposed, like ``lab_timing``'s, until the vet team confirms them.
 
+The order's follow-up (DEC-176, ``order_follow_up``) adds its steps here too: a shortfall for the administrators to
+choose how it is made up, the frozen embryos for the veterinarians to thaw and transfer, another OPU for the team,
+embryos left over without storage for the laboratory to discard and the administrators to tell the client of, and the
+bank's storage ends for the laboratory (the administrators' too once ended).
+
 A step is the work of a team: the order's chosen person when they belong to that team, else everyone in it. The
 worklist lists every step of the team for its members, and all of them for administrators; the bell rings for the
 step's people, and for the administrators once it is overdue (``for_the_bell``).
@@ -36,11 +41,13 @@ from app.models.ivf_batch import IVFBatch
 from app.models.opu_session import OPUSession
 from app.models.recipient import Recipient
 from app.models.user import User
+from app.services import order_follow_up as fu
 
 ADMINISTRATORS = ("admin", "organization_admin")
 LABORATORY = ("embryologist",)
 VETERINARIANS = ("veterinarian", "et team")
-TEAMS = {"Laboratory": LABORATORY, "Veterinarians": VETERINARIANS}
+TEAMS = {"Laboratory": LABORATORY, "Veterinarians": VETERINARIANS, "Administrators": ADMINISTRATORS,
+         "Team": ADMINISTRATORS + VETERINARIANS + LABORATORY}  # the team: an OPU is the vets' and recorded by the lab
 OPEN = ("New", "In progress")
 
 # Proposed (DEC-174), until the vet team confirms them.
@@ -70,10 +77,26 @@ def _open_orders(db: Session, org: int) -> dict[int, ClientOrder]:
 
 
 def steps(db: Session, org: int, today: date) -> list[dict]:
-    """Every next step of the open orders, worked out from the records."""
+    """Every next step of the orders, worked out from the records."""
     orders = _open_orders(db, org)
-    if not orders:
-        return []
+    out = _handoffs(db, org, today, orders) if orders else []
+    out += _follow_up(db, org, today)
+
+    # The names the rows show.
+    clients = dict(db.query(Client.client_id, Client.name).filter(
+        Client.organization_id == org, Client.client_id.in_({r["client_id"] for r in out} or {0})))
+    people = {u.user_id: u for u in db.query(User).filter(
+        User.organization_id == org, User.user_id.in_({r["assigned_to_id"] for r in out if r["assigned_to_id"]} or {0}))}
+    for r in out:
+        r["client_name"] = clients.get(r.pop("client_id"))
+        person = people.get(r["assigned_to_id"])
+        r["assigned_to_name"] = (person.full_name or person.username) if person else None
+        r["assigned_to_role"] = person.role if person else None
+    out.sort(key=lambda r: (r["state"] != "overdue", r["due_on"] or today, r["order_id"]))
+    return out
+
+
+def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]) -> list[dict]:
     lines = {line.line_id: line for line in db.query(ClientOrderLine).filter(
         ClientOrderLine.organization_id == org, ClientOrderLine.order_id.in_(list(orders)))}
     if not lines:
@@ -130,27 +153,81 @@ def steps(db: Session, org: int, today: date) -> list[dict]:
                         f"{' and more' if n > 4 else ''}).", "Veterinarians", due_on,
                         _state(today, due_on, TRANSFER_OVERDUE_AFTER), f"/transfers/new?embryo={embryos[0].embryo_id}",
                         count=n))
+    return out
 
-    # The names the rows show.
-    clients = dict(db.query(Client.client_id, Client.name).filter(
-        Client.organization_id == org, Client.client_id.in_({r["client_id"] for r in out} or {0})))
-    people = {u.user_id: u for u in db.query(User).filter(
-        User.organization_id == org, User.user_id.in_({r["assigned_to_id"] for r in out if r["assigned_to_id"]} or {0}))}
-    for r in out:
-        r["client_name"] = clients.get(r.pop("client_id"))
-        person = people.get(r["assigned_to_id"])
-        r["assigned_to_name"] = (person.full_name or person.username) if person else None
-        r["assigned_to_role"] = person.role if person else None
-    out.sort(key=lambda r: (r["state"] != "overdue", r["due_on"] or today, r["order_id"]))
+
+def _follow_up(db: Session, org: int, today: date) -> list[dict]:
+    """DEC-176: a shortfall and its remedy, embryos left over without storage, and the bank's storage ends."""
+    out: list[dict] = []
+    orders = {o.order_id: o for o in db.query(ClientOrder).filter(ClientOrder.organization_id == org)}
+    for o in orders.values():
+        if o.status == "In progress":
+            sf = fu.shortfall(db, o, org)
+            if sf and sf["needs_choice"]:
+                out.append(_order_row(o, "shortfall", f"shortfall:{o.order_id}", f"Order short by {sf['short']}",
+                                      f"The running work gives {sf['on_the_way']} of the {sf['ordered']} pregnancies "
+                                      f"ordered; {fu.plural(sf['frozen'], 'frozen embryo')} of the order in the bank. "
+                                      "Choose: frozen embryos or another OPU.", "Administrators", today, "due",
+                                      f"/orders/{o.order_id}", count=sf["short"], assigned=None))
+            elif sf and sf["plan"] == "Frozen embryos":
+                n = min(sf["short"], sf["frozen"])
+                due_on = o.shortfall_planned_at.date() if o.shortfall_planned_at else today
+                out.append(_order_row(o, "frozen", f"frozen:{o.order_id}", f"Thaw and transfer {fu.plural(n, 'frozen embryo')}",
+                                      f"The order is short by {sf['short']}; the administrator chose its frozen embryos.",
+                                      "Veterinarians", due_on, _state(today, due_on, fu.FROZEN_OVERDUE_AFTER),
+                                      f"/embryos/bank?embryo={sf['first_frozen_id']}", count=n))
+            elif sf and sf["plan"] == "Another OPU":
+                due_on = sf["another_opu_on"]
+                out.append(_order_row(o, "opu", f"opu:{o.order_id}", "Another OPU to record",
+                                      f"The order is short by {sf['short']}: a new round, OPU planned on {day(due_on)}.",
+                                      "Team", due_on, _state(today, due_on, 0), f"/orders/{o.order_id}",
+                                      assigned=o.another_opu_for_id))
+        if o.storage_months == 0:
+            left = fu.leftovers(db, o, org, today)
+            if left["embryos"]:
+                since = min(r["since"] for r in left["embryos"])
+                n = len(left["embryos"])
+                out.append(_order_row(o, "discard", f"discard:{o.order_id}", f"{fu.plural(n, 'embryo')} to discard",
+                                      f"No storage on this order: left over after the transfer of {day(since)}.",
+                                      "Laboratory", since + timedelta(days=1),
+                                      _state(today, since + timedelta(days=1), fu.DISCARD_OVERDUE_AFTER),
+                                      f"/orders/{o.order_id}", count=n, assigned=None))
+            if left["to_tell"]:
+                due_on = left["since"] + timedelta(days=1)
+                out.append(_order_row(o, "tell", f"tell:{o.order_id}", "Tell the client: embryos discarded",
+                                      f"{fu.plural(left['to_tell'], 'embryo')} left over without storage; the message is "
+                                      "ready on the order.", "Administrators", due_on,
+                                      _state(today, due_on, fu.TELL_OVERDUE_AFTER), f"/orders/{o.order_id}",
+                                      count=left["to_tell"], assigned=None))
+    for (order_id, ends), embryos in fu.storage_ending(db, org, today).items():
+        o = orders.get(order_id)
+        if o is None:
+            continue
+        due_on = ends - timedelta(days=fu.STORAGE_WARNING_DAYS)
+        n = len(embryos)
+        out.append(_order_row(o, "storage", f"storage:{order_id}:{ends.isoformat()}",
+                              f"Storage {'ended' if ends < today else 'ends'} for {fu.plural(n, 'frozen embryo')}",
+                              f"Storage {'ended' if ends < today else 'ends'} on {day(ends)}: ask the client to renew, "
+                              "take them back or discard them.", "Laboratory", due_on,
+                              _state(today, due_on, fu.STORAGE_WARNING_DAYS), f"/embryos/bank?embryo={embryos[0].embryo_id}",
+                              count=n, assigned=None))
     return out
 
 
 def _row(orders, line, step, key, title, detail, team, due_on, state, link, count=None) -> dict:
-    order = orders[line.order_id]
+    return {**_order_row(orders[line.order_id], step, key, title, detail, team, due_on, state, link, count),
+            "line_id": line.line_id}
+
+
+_ORDER_PERSON = object()
+
+
+def _order_row(order, step, key, title, detail, team, due_on, state, link, count=None, assigned=_ORDER_PERSON) -> dict:
+    """A step of the order (no one line); it is the order's chosen person's unless another is named."""
     return {"key": key, "order_id": order.order_id, "code": order.code, "client_id": order.client_id,
-            "line_id": line.line_id, "step": step, "title": title, "detail": detail, "team": team,
+            "line_id": None, "step": step, "title": title, "detail": detail, "team": team,
             "due_on": due_on, "state": state, "link": link, "count": count,
-            "assigned_to_id": order.assigned_to_id}
+            "assigned_to_id": order.assigned_to_id if assigned is _ORDER_PERSON else assigned}
 
 
 def _theirs(row: dict, user: User) -> bool:

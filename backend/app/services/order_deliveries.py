@@ -44,6 +44,10 @@ def day(d: Optional[date]) -> str:
     return f"{d.day} {d:%b %Y}" if d else "an unrecorded day"
 
 
+def plural(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
 def _key(delivery: OrderDelivery) -> tuple[str, int]:
     return ("transfer", delivery.transfer_id) if delivery.transfer_id is not None else ("insemination", delivery.cycle_id)
 
@@ -167,10 +171,20 @@ def history(db: Session, order: ClientOrder, user: User) -> list[dict]:
                                        AuditEvent.organization_id == org,
                                        AuditEvent.target_id == str(order.order_id))
                                .order_by(AuditEvent.audit_id)):
-        new = ((after or {}).get("after") or {}).get("status")
+        now = (after or {}).get("after") or {}
+        new = now.get("status")
         old = ((after or {}).get("before") or {}).get("status")
         if new and new != old and not (old == "New" and new == "In progress" and order.started_at):
             events.append(_event(when, "status", f"Order {new}", f"From {old}" if old else None, label))
+        # DEC-176: a shortfall's remedy chosen, and the client told of left-over embryos.
+        if now.get("shortfall_plan") == "Frozen embryos":
+            events.append(_event(when, "follow-up", "Shortfall: the order's frozen embryos chosen", None, label))
+        elif now.get("shortfall_plan") == "Another OPU" or (now.get("another_opu_on") and order.shortfall_plan == "Another OPU"):
+            planned = now.get("another_opu_on") or (order.another_opu_on.isoformat() if order.another_opu_on else None)
+            events.append(_event(when, "follow-up", "Shortfall: another OPU planned",
+                                 f"OPU on {day(date.fromisoformat(planned))}" if planned else None, label))
+        if now.get("leftover_told_on"):
+            events.append(_event(when, "follow-up", "Client told: left-over embryos discarded", None, label))
 
     lines = db.query(ClientOrderLine).filter(ClientOrderLine.order_id == order.order_id,
                                              ClientOrderLine.organization_id == org).all()
@@ -244,6 +258,25 @@ def history(db: Session, order: ClientOrder, user: User) -> list[dict]:
                       .order_by(InseminationCheck.check_date, InseminationCheck.check_id)):
                 events.append(_event(k.check_date, "check", f"{label}: {k.result}", None, None,
                                      f"/insemination/{c.cycle_id}"))
+
+    # Embryos discarded (DEC-176: left over without storage, or any other reason), from the audit trail, by day and person.
+    if line_ids:
+        embryo_ids = [i for (i,) in db.query(Embryo.embryo_id).filter(Embryo.organization_id == org,
+                                                                      Embryo.order_line_id.in_(line_ids),
+                                                                      Embryo.status == "Discarded")]
+        discards: dict[tuple, list] = {}
+        if embryo_ids:
+            for when, label, detail in (db.query(AuditEvent.occurred_at, AuditEvent.actor_label, AuditEvent.detail)
+                                        .filter(AuditEvent.event_type == RECORD_UPDATED,
+                                                AuditEvent.target_type == "embryo", AuditEvent.organization_id == org,
+                                                AuditEvent.target_id.in_([str(i) for i in embryo_ids]))
+                                        .order_by(AuditEvent.audit_id)):
+                now = (detail or {}).get("after") or {}
+                if now.get("status") == "Discarded":
+                    discards.setdefault((when.date(), label, now.get("discarded_reason")), []).append(when)
+        for (on, label, reason), times in discards.items():
+            events.append(_event(on, "discard", f"{plural(len(times), 'embryo')} discarded", reason, label,
+                                 at=min(times)))
 
     handovers = (db.query(OrderDelivery).filter(OrderDelivery.order_id == order.order_id,
                                                 OrderDelivery.organization_id == org)

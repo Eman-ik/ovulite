@@ -43,8 +43,12 @@ DEFINITIONS = [
                                   "result as recorded. \"Open\" means not pregnant. A blank result is not yet known."),
     ("Loss or calving", "A loss or calving as recorded. \"Date not recorded\" is kept as written; no date is estimated."),
     ("Lost to follow-up", "The cow could not be checked (sold, died or moved); this is not a result."),
-    ("Delivered", "Under the order's own definition only. An order that records none counts no delivered pregnancy; "
-                  "\"Not counted\" says so instead of a number."),
+    ("Confirmed (delivered)", "Pregnant under the order's own definition: the second check (PC2) for a new order, the "
+                              "programme's commitment; a calving is welcome, not the promise. An order that records "
+                              "none counts no confirmed pregnancy; \"Not counted\" says so instead of a number."),
+    ("Handed over", "A confirmed pregnancy an administrator recorded as handed to the client, with its day."),
+    ("Embryos discarded without storage", "On an order with no embryo storage, the fresh embryos left after the "
+                                          "transfer, discarded by the laboratory."),
     ("Figures from the order sheets", "Shown beside the counts from the records and never added to them."),
     ("Embryos in storage", "The client's frozen embryos, with the date their storage ends."),
 ]
@@ -191,6 +195,20 @@ def build(db: Session, user, client_id: Optional[int] = None, order_id: Optional
                 "storage_ends": e["storage_end_date"].isoformat() if e["storage_end_date"] else None,
                 "past_storage_end": "yes" if e["past_storage_end"] else "no", "where": e["location"]} for e in stored]
 
+    # DEC-176: the pregnancies handed over, and the embryos discarded because the order kept no storage.
+    handovers, discarded = [], []
+    for o in orders:
+        for d in order_progress.progress(db, o, org)["deliveries"]:
+            handovers.append({"order": o.code or f"Order {o.order_id}", "record": d["label"],
+                              "on": d["delivered_on"].isoformat(), "note": d["note"]})
+    if lines:
+        for e in (db.query(Embryo).filter(Embryo.organization_id == org, Embryo.order_line_id.in_(list(lines)),
+                                          Embryo.status == "Discarded", Embryo.discarded_reason.like("Client: no storage%"))
+                  .order_by(Embryo.embryo_id)):
+            o, line = line_text(e.order_line_id)
+            discarded.append({"order": o, "order_line": line, "embryo": f"Embryo {e.embryo_id}",
+                              "reason": e.discarded_reason})
+
     now = datetime.now(timezone.utc)
     return {
         "client_id": client.client_id,  # for the archive (FR10.15); not printed
@@ -206,6 +224,8 @@ def build(db: Session, user, client_id: Optional[int] = None, order_id: Optional
         "inseminations": len(cycles),
         "progress": progress,
         "embryos": embryos,
+        "handovers": handovers,
+        "discarded": discarded,
         "definitions": DEFINITIONS,
     }
 
@@ -242,6 +262,10 @@ def as_csv(report: dict) -> str:
     head += [f"Embryo in storage: {e['embryo']}; frozen on {e['frozen_on'] or 'not recorded'}; storage ends "
              f"{e['storage_ends'] or 'not recorded'}{' (past)' if e['past_storage_end'] == 'yes' else ''}; "
              f"{e['where'] or 'place not recorded'}" for e in report["embryos"]] or ["Embryos in storage: none"]
+    head += [f"Handed over: {h['record']} of {h['order']} on {h['on']}{' (' + h['note'] + ')' if h['note'] else ''}"
+             for h in report.get("handovers", [])] or ["Handed over: none"]
+    head += [f"Discarded without storage: {d['embryo']} of {d['order']} {d['order_line'] or ''}".rstrip()
+             for d in report.get("discarded", [])]
     head += [f"Definition: {term}: {meaning}" for term, meaning in report["definitions"]]
     head.append("Text that begins with = + - or @ starts with an apostrophe so a spreadsheet does not run it as a formula")
     buffer = io.StringIO()
@@ -326,6 +350,19 @@ def as_pdf(report: dict) -> bytes:
                            [w * width for w in (.12, .1, .07, .07, .12, .12, .1, .3)]))
     else:
         story.append(Paragraph("No frozen embryo is recorded for this client.", body))
+
+    story += [Paragraph(f"Handed over to the client ({len(report.get('handovers', []))})", head)]
+    if report.get("handovers"):
+        story.append(table(["Order", "Pregnancy", "Handed over on", "Note"],
+                           [[h["order"], h["record"], h["on"], h["note"]] for h in report["handovers"]],
+                           [w * width for w in (.15, .25, .15, .45)]))
+    else:
+        story.append(Paragraph("No confirmed pregnancy is recorded as handed over yet.", body))
+    if report.get("discarded"):
+        story += [Paragraph(f"Embryos discarded without storage ({len(report['discarded'])})", head)]
+        story.append(table(["Order", "Line", "Embryo", "Reason"],
+                           [[d["order"], d["order_line"], d["embryo"], d["reason"]] for d in report["discarded"]],
+                           [w * width for w in (.15, .15, .2, .5)]))
 
     story += [Spacer(1, 4 * mm), Paragraph("Definitions", head)]
     story += [Paragraph(f"<b>{escape(term)}</b>: {escape(meaning)}", body) for term, meaning in report["definitions"]]
