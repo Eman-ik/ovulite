@@ -333,10 +333,12 @@ entry to `.claude/launch.json` and use the preview tooling.
 - **The demo (DEC-106, DEC-107).** Work follows the critical path in PLAN §3, one tested commit per item. The
   demo runs in Docker (`scripts/demo.ps1`, `docker-compose.demo.yml`), production mode, its own volumes; its
   secrets are in the git-ignored `.env.demo`. Stop the development servers before `start` or `up` (ports 8000, 5174).
-  Since the evening of 10 December the demo runs `7d3d252` (migration 064, images `:followup-2026-12-10`; the backup
-  before it is `backups\demo\2026-12-10_190004`, the images before it `:handovers-2026-12-10`) and backs up
+  Since the night of 10 December the demo runs `c720fe5` (migration 064, images `:qc-2026-12-10`; the backup before
+  it is `backups\demo\2026-12-10_202639`, the images before it `:followup-2026-12-10`; its records carry no "(sample)"
+  label since then, `.work/sample_labels/remove_sample_labels.sql`, DEC-177) and backs up
   each day it runs (`backup-daily`, into `backups\demo\daily`); `DEMO_MODEL` in `.env.demo` names its labelled model,
-  `backups/demo/model/sample55-2026-12-03` since the night of 3 December (every row, `scripts/train_all_data_model.py`, DEC-162, DEC-163;
+  `backups/demo/model/ovulite-2026-12-03` (the same files as `sample55-2026-12-03`, renamed on 10 December so the screens
+  show no "sample"; its metadata's version and manifest follow; backup before it `2026-12-10_203941`) since the night of 3 December (every row, `scripts/train_all_data_model.py`, DEC-162, DEC-163;
   before it `all-data-2026-12-03`, and `demo-2026-11-26`, DEC-157). Its sample was rebuilt that night like the programme's records
   (DEC-163: ET 2001 to 3584, 54.8% pregnant at the first check, grades 1, 2 and 3, recipients above id 1759; made through the API on a
   copy by `.work/sample2/make_sample.py`, restored with `pg_restore --no-owner`); the clean backup is `backups\demo\2026-12-04_002848` (with the owner's own entries of that night, DEC-164), with
