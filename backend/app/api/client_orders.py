@@ -245,6 +245,7 @@ def update_order(order_id: int, payload: ClientOrderUpdate, version: int | None 
     changes.pop("embryo_fates", None)
     order_spine.add_breeds(db, current_user.organization_id, changes.pop("new_breeds", None) or [], order)
     order_spine.check_breeds(db, current_user.organization_id, changes, order)
+    order_spine.check_breed_change(db, current_user.organization_id, order, changes)  # DEC-186: the work agrees
     if "planned_start_on" in changes or "assigned_to_id" in changes:  # DEC-173: a started order's plan, moved
         if order.started_by_id is None:  # begun by a record, an order has no plan to move (DEC-181)
             raise HTTPException(422, "The plan is set when the order is started (Start order)")

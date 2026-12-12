@@ -16,7 +16,7 @@ import { apiErrorDetail, useApiQuery } from "@/lib/useApiQuery";
  * old value kept. Enter saves, so a long list is entered without the mouse: Tab moves, a letter chooses a result.
  */
 type Row = { transfer_id: number; version: number; et_number: number | null; recipient_tag: string | null; et_date: string | null; farm: string | null;
-  pc1_result: string | null; pc1_date: string | null; pc2_result: string | null; pc2_date: string | null; corrected: boolean; lost_to_follow_up: boolean };
+  pc1_result: string | null; pc1_date: string | null; pc2_result: string | null; pc2_date: string | null; corrected: boolean; lost_to_follow_up: boolean; failed_transfer?: boolean };
 type Draft = { pc1_result?: string; pc1_date?: string; pc2_result?: string; pc2_date?: string };
 type Drafts = Record<string, Draft>;
 type Saved = { saved: number[]; refused: { transfer_id: number; message: string }[] };
@@ -214,7 +214,7 @@ export default function ResultsEntryPage() {
                         <td className="px-2 py-2" data-pc2>{word(r.pc2_result)}{r.pc2_date && <span className="block text-xs text-[#3F4758]">{fmtDate(r.pc2_date)}</span>}</td>
                         <td className="px-2 py-2">{choice(r, "pc2_result", "Second check")}</td>
                         <td className="px-2 py-2">{day(r, "pc2_date", "Second check day")}
-                          {r.lost_to_follow_up && <span className="block text-xs text-[#3F4758]">Lost to follow-up: takes no result</span>}
+                          {r.lost_to_follow_up && <span className="block text-xs text-[#3F4758]">{r.failed_transfer ? "Transfer failed (embryo not deposited)" : "Lost to follow-up"}: takes no result</span>}
                           {refused[r.transfer_id] && <span role="alert" className="mt-1 block max-w-[16rem] text-xs text-[#9d3730]">{refused[r.transfer_id]}</span>}
                         </td>
                       </tr>

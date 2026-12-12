@@ -109,10 +109,10 @@ def describe(db: Session, user: User, embryo: Embryo) -> dict:
     if transfer is None:
         parts.append({"title": "Transfer", "text": "No transfer of this embryo is recorded.", "ai": False})
     else:
-        from app.services.transfer_labels import et_label
+        from app.services.transfer_labels import FAILED_TEXT, et_label, failed
 
         result = normalize_pregnancy_result(transfer.pc1_result)
-        outcome = ("She was lost to follow-up." if transfer.follow_up_lost_on else
+        outcome = ((f"{FAILED_TEXT}." if failed(transfer) else "She was lost to follow-up.") if transfer.follow_up_lost_on else
                    f"The first check says {result}{' (not pregnant)' if result == 'Open' else ''}"
                    + (f", on {_day(transfer.pc1_date)}" if transfer.pc1_date else "") + "." if result else "No first-check result is recorded.")
         parts.append({"title": "Transfer", "ai": False, "text": join(

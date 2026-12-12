@@ -102,9 +102,15 @@ def events(db: Session, transfer: ETTransfer, org_id: int, metadata=None) -> lis
                                   transfer.transfer_id, tone=RESULT_TONE.get(result, "pending")))
 
     if transfer.follow_up_lost_on:
-        out.append(_event("lost_to_follow_up", transfer.follow_up_lost_on, "Lost to follow-up", transfer.transfer_id,
-                          " · ".join(p for p in (transfer.follow_up_lost_reason, transfer.follow_up_lost_note) if p),
-                          "warning"))
+        from app.services.transfer_labels import FAILED_TEXT, failed
+
+        if failed(transfer):  # DEC-186: the embryo was not deposited
+            out.append(_event("failed_transfer", transfer.follow_up_lost_on, FAILED_TEXT, transfer.transfer_id,
+                              transfer.follow_up_lost_note or "", "warning"))
+        else:
+            out.append(_event("lost_to_follow_up", transfer.follow_up_lost_on, "Lost to follow-up", transfer.transfer_id,
+                              " · ".join(p for p in (transfer.follow_up_lost_reason, transfer.follow_up_lost_note) if p),
+                              "warning"))
 
     calvings = (db.query(CalvingRecord).filter(CalvingRecord.transfer_id == transfer.transfer_id,
                                                CalvingRecord.organization_id == org_id).all())

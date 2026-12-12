@@ -17,10 +17,10 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import ADMIN_ROLES, ET_WRITE_ROLES, get_current_user
 from app.database import get_db
 from app.models.user import User
-from app.services import order_handoffs, order_start, worklist
+from app.services import field_rules, order_handoffs, order_start, worklist
 
 router = APIRouter()
 
@@ -29,15 +29,17 @@ WORKLIST_PAGE = "/activity"
 
 class CheckAlert(BaseModel):
     key: str
-    kind: Literal["first", "recheck", "second"]
+    kind: Literal["first", "recheck", "second", "plan"]
     state: Literal["overdue", "due", "to schedule"]
     severity: Literal["critical", "warning", "info"]
     title: str
     detail: str
     count: int
-    # The transfers counted, by their database key (the bell keeps the ones cleared) and by ET number (shown).
+    # The transfers counted, by their database key (the bell keeps the ones cleared) and by ET number (shown). For a
+    # "plan" group (DEC-186): the planned transfers' keys, named by ``labels``.
     transfer_ids: list[int]
     et_numbers: list[int | None]
+    labels: list[str] = []
     orders: list[str] = []  # the client orders these checks serve (DEC-175), by code
     link: str
 
@@ -77,6 +79,19 @@ def checks_due(db: Session = Depends(get_db), current_user: User = Depends(get_c
                                      orders=sorted({r["order_code"] or f"Order {r['order_id']}" for r in counted
                                                     if r["order_id"] is not None}),
                                      link=WORKLIST_PAGE))
+    if current_user.role in (*ADMIN_ROLES, *ET_WRITE_ROLES):
+        # DEC-186: a planned transfer whose recipient was sold, died, was culled or deactivated, at once (the vets').
+        gone = field_rules.plans_with_recipient_gone(db, current_user.organization_id)
+        if gone:
+            alerts.insert(0, CheckAlert(
+                key="plan_recipient_gone", kind="plan", state="overdue", severity="critical",
+                title="Planned transfer: the recipient is no longer available",
+                detail="Recorded sold, dead, culled or deactivated by the plan's day: cancel the plan (the embryo's "
+                       "fate) and plan another recipient.",
+                count=len(gone), transfer_ids=[p.planned_id for p, _ in gone], et_numbers=[None] * len(gone),
+                labels=[f"{p.recipient.tag_id if p.recipient else 'recipient'}, plan of {p.planned_date.isoformat()}"
+                        for p, _ in gone],
+                link=WORKLIST_PAGE))
     return CheckAlerts(as_of=today, alerts=alerts)
 
 

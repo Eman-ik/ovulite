@@ -16,6 +16,10 @@ services:
     environment:
       - ENVIRONMENT=production
       - OVULITE_CORS_ORIGINS=https://${APP_DOMAIN:-app.localhost}
+      # DEC-186: the organization's zone (TZ in .env, for example Asia/Karachi). The API refuses to start without it, and
+      # at UTC unless OVULITE_ALLOW_UTC=true: every date rule uses the server's today.
+      - TZ=${TZ:-}
+      - OVULITE_ALLOW_UTC=${OVULITE_ALLOW_UTC:-}
     command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]  # no --reload
     depends_on:
       backup-before-upgrade:  # SRS REL-14: a backup before the new release migrates the database

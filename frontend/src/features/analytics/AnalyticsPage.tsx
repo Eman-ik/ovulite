@@ -377,7 +377,9 @@ function KpiRow({ kpis }: { kpis: FetchState<AnalyticsKPIResponse> }) {
           subtitle={
             // SRS FR7.23, FR4.20: what the denominator leaves out is counted apart, never as Open.
             [d.pregnancy_rate !== null ? `${fmtNum(d.pregnant)} pregnant / n=${fmtNum(d.with_outcome)}` : "No outcomes recorded yet",
-             ...[[d.recheck, "recheck"], [d.awaiting, "awaiting a result"], [d.lost_to_follow_up, "lost to follow-up"]]
+             ...[[d.recheck, "recheck"], [d.awaiting, "awaiting a result"], [d.lost_to_follow_up, "lost to follow-up"],
+               // DEC-186 (lib/types.ts is held for the chart prototype, so the new count is read here).
+               [(d as { failed_transfer?: number }).failed_transfer, "failed transfer (embryo not deposited)"]]
                .filter(([n]) => Number(n) > 0).map(([n, what]) => `${fmtNum(Number(n))} ${what}`)].join(" · ")
           }
           icon={<TrendingUp className="h-6 w-6" />}

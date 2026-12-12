@@ -32,6 +32,7 @@ export interface Plan {
   state: "upcoming" | "today" | "past" | "stale" | null;
   version: number;
   order_code?: string | null; // the client order of its embryo (DEC-184)
+  recipient_gone?: string | null; // DEC-186: why she can no longer take it (sold, dead, culled, deactivated)
 }
 
 const STATE: Record<NonNullable<Plan["state"]>, [string, Tone]> = {
@@ -84,9 +85,21 @@ export function PlannedTransfers({ plans, canWrite, onChanged }: { plans: Plan[]
           searchable={false}
           emptyTitle="No transfer is planned"
           columns={[
-            { key: "state", header: "State", value: (p) => p.state, cell: (p) => (p.state ? <StatusBadge tone={STATE[p.state][1]}>{STATE[p.state][0]}</StatusBadge> : null) },
+            { key: "state", header: "State", value: (p) => (p.recipient_gone ? "recipient gone" : p.state),
+              cell: (p) => (p.recipient_gone
+                ? <StatusBadge tone="danger">Recipient gone</StatusBadge>
+                : p.state ? <StatusBadge tone={STATE[p.state][1]}>{STATE[p.state][0]}</StatusBadge> : null) },
             { key: "date", header: "Planned for", value: (p) => p.planned_date, cell: (p) => fmtDate(p.planned_date) },
-            { key: "recipient", header: "Recipient", value: (p) => p.recipient_tag, cell: (p) => <EntityLink mono to={paths.recipient(p.recipient_id)}>{p.recipient_tag}</EntityLink> },
+            { key: "recipient", header: "Recipient", value: (p) => p.recipient_tag, cell: (p) => (
+              <>
+                <EntityLink mono to={paths.recipient(p.recipient_id)}>{p.recipient_tag}</EntityLink>
+                {p.recipient_gone && (
+                  <span className="mt-0.5 block min-w-[14rem] max-w-xs whitespace-normal text-xs text-[#9d3730]" data-plan-recipient-gone>
+                    {p.recipient_gone.split(": nothing can")[0].split(": it stays")[0]}. Cancel this plan and plan another recipient.
+                  </span>
+                )}
+              </>
+            ) },
             { key: "embryo", header: "Embryo reserved", value: (p) => p.embryo_id, cell: (p) => <><EmbryoLink id={p.embryo_id}>#{p.embryo_id}</EmbryoLink> <span className="text-[#3F4758]">{p.embryo} · {p.embryo_status}</span></> },
             { key: "order", header: "For order", value: (p) => p.order_code ?? null },
             ...(canWrite ? [{

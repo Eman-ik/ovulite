@@ -82,6 +82,7 @@ def organization_analytics_records(db: Session, organization_id: int) -> list[di
             "pregnant": _OUTCOME.get(result),
             # FR4.20: lost to follow-up is not a result; counted apart (not a column of the analytics frame).
             "lost_to_follow_up": t.follow_up_lost_on is not None,
+            "follow_up_lost_reason": t.follow_up_lost_reason,  # Failed: embryo not deposited (DEC-186)
         })
     return records
 
@@ -155,10 +156,11 @@ def _compute(db: Session, organization_id: int) -> dict:
     result = compute_analytics(frame, results_arrive_within_days=PC1_RESULTS_ARRIVE_WITHIN_DAYS)
     # SRS FR7.23, FR4.20 (Phase 4e): the rate is named, and what its denominator leaves out is counted apart.
     counts = outcome_counts.first_check(SimpleNamespace(pc1_result=r["pc1_result"],
-                                                        follow_up_lost_on=True if r["lost_to_follow_up"] else None)
+                                                        follow_up_lost_on=True if r["lost_to_follow_up"] else None,
+                                                        follow_up_lost_reason=r.get("follow_up_lost_reason"))
                                         for r in records)
     result["kpis"].update(rate_name=counts["rate_name"], recheck=counts["recheck"], awaiting=counts["awaiting"],
-                          lost_to_follow_up=counts["lost_to_follow_up"])
+                          lost_to_follow_up=counts["lost_to_follow_up"], failed_transfer=counts["failed_transfer"])
     available, transferred = embryo_use(db, organization_id)
     result["kpis"].update(embryos_available=available, embryos_transferred=transferred,
                           embryo_utilization=round(transferred / available, 4) if available else None)

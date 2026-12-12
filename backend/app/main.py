@@ -12,6 +12,7 @@ from app.models import user  # noqa: F401  (the account model, registered before
 from app.models.organization import Organization
 from app.version import VERSION
 from app.services.log_safety import loggable_path
+from app.services import server_clock
 from app.api.auth import router as auth_router
 from app.api.auth import ensure_default_admin, ensure_default_organization
 from app.api.analytics import router as analytics_router
@@ -112,6 +113,7 @@ def _create_schema_if_unmanaged() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     """Lifespan context for the FastAPI app."""
+    server_clock.check()  # DEC-186: production's today is the organization's, never UTC by accident
     init_db()
     _create_schema_if_unmanaged()
     system_status.refuse_unexpected_schema(engine)  # SRS REL-14

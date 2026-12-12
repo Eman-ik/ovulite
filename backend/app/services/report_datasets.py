@@ -262,6 +262,7 @@ def _analytics(db, org, date_from, date_to, f):
         low, high = _wilson(pregnant, with_result) if with_result else (None, None)
         rows.append({"month": month, "transfers": n, "with_a_result": with_result, "recheck": counts["recheck"],
                      "awaiting": counts["awaiting"], "lost_to_follow_up": counts["lost_to_follow_up"],
+                     "failed_transfer": counts["failed_transfer"],  # DEC-186: embryo not deposited
                      "pregnant": pregnant,
                      "first_check_rate_pct": round(pregnant / with_result * 100, 1) if with_result else None,
                      "ci95_low_pct": None if low is None else round(low * 100, 1),

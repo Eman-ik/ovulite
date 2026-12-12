@@ -194,6 +194,25 @@ def plan_state(plan: PlannedTransfer, today: date) -> str:
     return "stale" if (today - plan.planned_date).days > STALE_AFTER_DAYS else "past"
 
 
+def recipient_gone(plan: PlannedTransfer) -> Optional[str]:
+    """Why an open plan's recipient can no longer take it (the review's N7, DEC-186): recorded sold, dead or culled, or
+    deactivated, on or before the plan's day. Said at once, on the plan and on the bell of the veterinarians and the
+    administrators; never cancelled for them, since a cancellation decides the embryo's fate."""
+    if plan.status != "Planned" or plan.recipient is None:
+        return None
+    from app.services.animal_status import unavailable
+
+    return unavailable(plan.recipient, plan.planned_date)
+
+
+def plans_with_recipient_gone(db: Session, org_id: int) -> list[tuple[PlannedTransfer, str]]:
+    plans = (db.query(PlannedTransfer).join(Recipient, Recipient.recipient_id == PlannedTransfer.recipient_id)
+             .filter(PlannedTransfer.organization_id == org_id, PlannedTransfer.status == "Planned",
+                     (Recipient.status != "Active") | (Recipient.active.is_(False)))
+             .order_by(PlannedTransfer.planned_date, PlannedTransfer.planned_id).all())
+    return [(p, why) for p in plans if (why := recipient_gone(p))]
+
+
 # ── The treatment cycle's outcome (FR4.29) ──────────────────────────────────────────────────────────────────────────
 
 def end_cycle(db: Session, user, cycle: SynchronizationEnrollment, outcome: str, reason: Optional[str],

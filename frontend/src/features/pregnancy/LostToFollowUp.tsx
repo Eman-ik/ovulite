@@ -6,7 +6,9 @@ import { getPermissions } from "@/lib/roleRoutes";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import type { ETTransfer } from "@/lib/types";
 
-const REASONS = ["Sold", "Died", "Moved", "Other"] as const;
+// DEC-186: Failed is a transfer whose embryo was not deposited, recorded on the transfer's own day.
+const REASONS: [string, string][] = [["Sold", "Sold"], ["Died", "Died"], ["Moved", "Moved"], ["Other", "Other"],
+  ["Failed", "Transfer failed: embryo not deposited"]];
 
 function errorText(err: unknown): string {
   const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
@@ -68,6 +70,26 @@ export function LostToFollowUp({ transferId, hasResult, canWrite, onChanged }: {
   };
 
   if (!transfer) return null;
+  if (transfer.follow_up_lost_on && transfer.follow_up_lost_reason === "Failed") {
+    return (
+      <div className="mt-5 rounded-2xl bg-[#faf6ef] p-4 text-sm" aria-label="Transfer failed" data-failed-transfer>
+        <p className="font-semibold dash-heading">Transfer failed on {transfer.follow_up_lost_on}: embryo not deposited</p>
+        {transfer.follow_up_lost_note && <p className="mt-1 dash-muted">{transfer.follow_up_lost_note}</p>}
+        <p className="mt-1 text-[11px] dash-muted">
+          Takes no pregnancy check, is left out of every pregnancy rate and counted on its own; on a client order it counts as failed.
+        </p>
+        {isAdmin && (
+          <button type="button" disabled={busy}
+            onClick={() => confirmAction("Clear the failed-transfer record? The transfer then awaits its check again.")
+              && void run(() => api.delete(`/vet/transfers/${transferId}/lost-to-follow-up`))}
+            className="mt-2 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]">
+            Undo (a correction, with a reason)
+          </button>
+        )}
+        {error && <p role="alert" className="mt-2 text-xs text-[#9d3730]">{error}</p>}
+      </div>
+    );
+  }
   if (transfer.follow_up_lost_on) {
     return (
       <div className="mt-5 rounded-2xl bg-[#faf6ef] p-4 text-sm" aria-label="Lost to follow-up">
@@ -91,6 +113,7 @@ export function LostToFollowUp({ transferId, hasResult, canWrite, onChanged }: {
     );
   }
   if (!canWrite || hasResult) return null;
+  const failedChosen = form.reason === "Failed";
   return (
     <div className="mt-5 rounded-2xl bg-[#faf6ef] p-4" aria-label="Could not be checked">
       <p className="text-xs font-semibold uppercase tracking-wide dash-muted">Could not be checked</p>
@@ -98,7 +121,8 @@ export function LostToFollowUp({ transferId, hasResult, canWrite, onChanged }: {
       <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
         <label className="text-[11px] dash-muted">
           Found on
-          <input id="lost_on" type="date" value={form.lost_on} onChange={(e) => setForm({ ...form, lost_on: e.target.value })}
+          <input id="lost_on" type="date" value={failedChosen ? (transfer.et_date ?? form.lost_on) : form.lost_on}
+            disabled={failedChosen} onChange={(e) => setForm({ ...form, lost_on: e.target.value })}
             className="mt-1 h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]" />
         </label>
         <label className="text-[11px] dash-muted">
@@ -106,7 +130,7 @@ export function LostToFollowUp({ transferId, hasResult, canWrite, onChanged }: {
           <select id="lost_reason" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })}
             className="mt-1 h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]">
             <option value="" disabled>Choose why</option>
-            {REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+            {REASONS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
           </select>
         </label>
         <label className="text-[11px] dash-muted">
@@ -117,14 +141,16 @@ export function LostToFollowUp({ transferId, hasResult, canWrite, onChanged }: {
         <div className="flex items-end">
           <button id="lostBtn" type="button" disabled={busy || !form.reason}
             onClick={() => void run(() => api.post(`/vet/transfers/${transferId}/lost-to-follow-up`,
-              { lost_on: form.lost_on, reason: form.reason, note: form.note.trim() || null }))}
+              { lost_on: failedChosen ? (transfer.et_date ?? form.lost_on) : form.lost_on, reason: form.reason,
+                note: form.note.trim() || null }))}
             className="h-9 w-full rounded-xl bg-[var(--primary)] text-xs font-semibold text-[var(--primary-foreground)] disabled:opacity-40">
-            Record lost to follow-up
+            {failedChosen ? "Record the failed transfer" : "Record lost to follow-up"}
           </button>
         </div>
       </div>
       <p className="mt-3 text-[11px] dash-muted">
-        For a recipient sold, dead or moved before her check: not Open, and left out of every rate.
+        For a recipient sold, dead or moved before her check, or a transfer whose embryo was not deposited (recorded on
+        the transfer's day): not Open, takes no check, and left out of every rate.
       </p>
       {error && <p role="alert" className="mt-2 text-xs text-[#9d3730]">{error}</p>}
     </div>

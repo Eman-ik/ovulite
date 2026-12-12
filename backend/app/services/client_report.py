@@ -30,6 +30,7 @@ from app.models.laboratory import Laboratory
 from app.models.sire import Sire
 from app.services import order_progress
 from app.services.pregnancy_results import normalize_pregnancy_result
+from app.services.transfer_labels import lost_text
 
 RESULT_TEXT = {"Pregnant": "Pregnant", "Open": "Open (not pregnant)", "Recheck": "Recheck", "Lost": "Lost"}
 OUTCOME_TEXT = {"Live Birth": "Calving: live birth", "Stillbirth": "Calving: stillbirth", "Abortion": "Pregnancy lost (abortion)"}
@@ -138,7 +139,7 @@ def build(db: Session, user, client_id: Optional[int] = None, order_id: Optional
     rows = []
     for t in transfers:
         o, line = line_text(t.order_line_id)
-        lost = f"Lost to follow-up ({t.follow_up_lost_reason})" if t.follow_up_lost_on else None
+        lost = lost_text(t)  # lost to follow-up with its reason, or a failed transfer (DEC-186)
         rows.append({
             "record": "Embryo transfer",
             "reference": f"ET {t.et_number}" if t.et_number is not None else f"Transfer record {t.transfer_id}",

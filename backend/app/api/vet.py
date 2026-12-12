@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.services.pregnancy_course import sync_first_check as _sync_pc1  # the rule, shared with the results form
 from app.services.recipient_availability import recipient_availability
+from app.services.transfer_labels import FAILED, failed
 from app.auth.dependencies import ADMIN_ROLES, ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
 from app.models.calving_record import CalvingRecord
@@ -418,7 +419,7 @@ def create_check(
 class FollowUpLost(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     lost_on: date
-    reason: Literal["Sold", "Died", "Moved", "Other"]
+    reason: Literal["Sold", "Died", "Moved", "Other", "Failed"]  # Failed: embryo not deposited (DEC-186)
     note: Optional[str] = Field(None, max_length=2000)
 
     @field_validator("lost_on")
@@ -432,9 +433,10 @@ class FollowUpLost(BaseModel):
 def _refuse_check_after_lost(transfer: ETTransfer) -> None:
     """A transfer lost to follow-up takes no check, until an administrator corrects that record (FR2.46)."""
     if transfer.follow_up_lost_on is not None:
-        raise HTTPException(409, f"This transfer was recorded as lost to follow-up on "
-                                 f"{transfer.follow_up_lost_on.isoformat()} ({transfer.follow_up_lost_reason}); a check "
-                                 "cannot follow. An administrator corrects that record first.")
+        what = (f"as failed (embryo not deposited) on {transfer.follow_up_lost_on.isoformat()}" if failed(transfer) else
+                f"as lost to follow-up on {transfer.follow_up_lost_on.isoformat()} ({transfer.follow_up_lost_reason})")
+        raise HTTPException(409, f"This transfer was recorded {what}; a check cannot follow. An administrator "
+                                 "corrects that record first.")
 
 
 @router.post("/transfers/{transfer_id}/lost-to-follow-up")
@@ -452,6 +454,9 @@ def record_lost_to_follow_up(transfer_id: int, payload: FollowUpLost, db: Sessio
                                  "follow-up.")
     if transfer.et_date and payload.lost_on < transfer.et_date:
         raise HTTPException(422, "The recipient cannot be lost to follow-up before the transfer.")
+    if payload.reason == FAILED and transfer.et_date and payload.lost_on != transfer.et_date:
+        raise HTTPException(422, f"A failed transfer is recorded on the transfer's day, {transfer.et_date.isoformat()}: "
+                                 "the embryo was not deposited then.")
     note = (payload.note or "").strip() or None
     if payload.reason == "Other" and not note:
         raise HTTPException(422, "Say what happened: the reason is Other.")
@@ -1278,6 +1283,7 @@ def _plan_response(db: Session, plan, today: date) -> dict:
         "embryo": described, "embryo_status": embryo.status if embryo else None, "planned_date": plan.planned_date,
         "enrollment_id": plan.enrollment_id, "status": plan.status,
         "state": field_rules.plan_state(plan, today) if plan.status == "Planned" else None,
+        "recipient_gone": field_rules.recipient_gone(plan),  # DEC-186
         "cancel_reason": plan.cancel_reason, "embryo_fate": plan.embryo_fate, "transfer_id": plan.transfer_id,
         "notes": plan.notes, "created_at": plan.created_at, "ended_at": plan.ended_at, "version": plan.version,
         "order_code": order_recipients.order_code_of_line(db, embryo.order_line_id) if embryo else None,  # DEC-184

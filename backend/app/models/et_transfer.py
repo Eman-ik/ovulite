@@ -157,7 +157,7 @@ class ETTransfer(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
             "pc1_result IN ('Pregnant', 'Open', 'Recheck') OR pc1_result IS NULL",
             name="ck_et_transfers_pc1_result",
         ),
-        CheckConstraint("follow_up_lost_reason IN ('Sold', 'Died', 'Moved', 'Other')",
+        CheckConstraint("follow_up_lost_reason IN ('Sold', 'Died', 'Moved', 'Other', 'Failed')",  # Failed: DEC-186
                         name="ck_et_transfers_follow_up_reason"),
         CheckConstraint("(follow_up_lost_on IS NULL) = (follow_up_lost_reason IS NULL)",
                         name="ck_et_transfers_follow_up_both"),

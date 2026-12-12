@@ -34,6 +34,7 @@ from app.models.insemination import InseminationCheck, InseminationCycle
 from app.models.order_delivery import OrderDelivery
 from app.models.pregnancy_check import PregnancyCheck
 from app.services.pregnancy_results import normalize_pregnancy_result
+from app.services.transfer_labels import FAILED_TEXT, failed
 
 STATES = ("delivered", "pregnant", "awaiting", "failed", "lost", "lost_to_follow_up")
 RESULTS = ("Pregnant", "Open", "Lost")  # Recheck is not a result
@@ -62,6 +63,7 @@ class Course:
     live_birth: bool = False
     loss_recorded: bool = False  # an abortion or stillbirth
     lost_to_follow_up: bool = False
+    failed_transfer: bool = False  # the embryo was not deposited (DEC-186): a failed record, never awaiting
 
 
 def _days(start: Optional[date], end: Optional[date]) -> Optional[int]:
@@ -84,7 +86,8 @@ def transfer_courses(db: Session, transfers: list[ETTransfer], org_id: int) -> l
     courses = []
     for t in transfers:
         label = f"ET {t.et_number}" if t.et_number is not None else f"Transfer record {t.transfer_id}"
-        course = Course("transfer", t.transfer_id, label, t.et_date, lost_to_follow_up=t.follow_up_lost_on is not None)
+        course = Course("transfer", t.transfer_id, label, t.et_date, lost_to_follow_up=t.follow_up_lost_on is not None,
+                        failed_transfer=failed(t))
         if checks[t.transfer_id]:  # the checks as recorded; older records carry theirs on the transfer
             course.results = [(c.days_post_transfer if c.days_post_transfer is not None else _days(t.et_date, c.check_date),
                                c.result) for c in checks[t.transfer_id] if c.result in RESULTS]
@@ -117,6 +120,9 @@ def insemination_courses(db: Session, cycles: list[InseminationCycle], org_id: i
 def classify(course: Course, basis: Optional[str], min_days: Optional[int]) -> dict:
     """The record's state under the definition, with a sentence saying why (``delivered`` None without one)."""
     results = course.results
+    if course.failed_transfer:
+        return {"state": "failed", "pregnant_at_first": False, "pregnant_at_second": False, "ever_pregnant": False,
+                "delivered_then_lost": False, "detail": FAILED_TEXT}
     facts = {
         "pregnant_at_first": bool(results) and results[0][1] == "Pregnant",
         "pregnant_at_second": len(results) > 1 and results[0][1] == results[1][1] == "Pregnant",

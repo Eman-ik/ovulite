@@ -36,6 +36,7 @@ class KPIResponse(BaseModel):
     recheck: int = 0
     awaiting: int = 0
     lost_to_follow_up: int = 0
+    failed_transfer: int = 0  # DEC-186: embryo not deposited; left out like a recipient lost to follow-up
     # SRS FR7.1: embryos transferred / embryos available, from the embryo records (None when none was available).
     embryo_utilization: float | None
     unique_embryos: int | None

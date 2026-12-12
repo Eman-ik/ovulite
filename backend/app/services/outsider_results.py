@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from typing import Iterable, Optional
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models.calving_record import CalvingRecord
@@ -24,6 +24,7 @@ from app.models.pregnancy_check import PregnancyCheck
 from app.models.recipient import Recipient
 from app.models.review_flag import ReviewFlag
 from app.services.pregnancy_results import normalize_pregnancy_result
+from app.services.transfer_labels import FAILED
 from app.services.trend_periods import PC1_RESULTS_ARRIVE_WITHIN_DAYS, still_arriving
 
 MIN_GROUP = 20  # FR7.32
@@ -67,12 +68,15 @@ def organization_id(db: Session) -> Optional[int]:
 
 
 def load_rows(db: Session, org_id: int) -> list[Row]:
+    """The transfers outsiders' figures count. A failed transfer (embryo not deposited, DEC-186) placed no embryo,
+    so by the page's own definition of a transfer it is none: left out of every figure, never "could not be checked"."""
     rows = (db.query(ETTransfer.transfer_id, ETTransfer.et_date, ETTransfer.pc1_result, ETTransfer.pc2_result,
                      ETTransfer.follow_up_lost_on, ETTransfer.farm_location, Embryo.fresh_or_frozen, Recipient.breed)
             .outerjoin(Embryo, Embryo.embryo_id == ETTransfer.embryo_id)
             .outerjoin(Recipient, Recipient.recipient_id == ETTransfer.recipient_id)
             .filter(ETTransfer.organization_id == org_id, ETTransfer.voided_at.is_(None),
-                    ETTransfer.et_date.isnot(None)))
+                    ETTransfer.et_date.isnot(None),
+                    or_(ETTransfer.follow_up_lost_reason.is_(None), ETTransfer.follow_up_lost_reason != FAILED)))
     return [Row(et_date=r.et_date, pc1=normalize_pregnancy_result(r.pc1_result),
                 pc2=normalize_pregnancy_result(r.pc2_result), lost=r.follow_up_lost_on is not None,
                 farm=(r.farm_location or "").strip().lower() or None, fresh_or_frozen=r.fresh_or_frozen,

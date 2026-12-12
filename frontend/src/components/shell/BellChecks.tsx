@@ -20,10 +20,13 @@ export function BellChecks({ groups, cleared, onLeave }: { groups: CheckAlert[];
   if (!shown.length) return null;
   return (
     <div className="border-b border-[var(--border)] p-2" data-bell-checks>
-      <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-[#3F4758]">Pregnancy checks</p>
+      <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-[#3F4758]">
+        {shown.some(({ g }) => g.kind === "plan") ? "Planned transfers and pregnancy checks" : "Pregnancy checks"}
+      </p>
       {shown.map(({ g, fresh }) => {
         const tone = TONE[g.severity];
-        const named = fresh.slice(0, NAMED).map((i) => etLabel({ et_number: g.et_numbers[i], transfer_id: g.transfer_ids[i] }));
+        const named = fresh.slice(0, NAMED).map((i) => (g.labels && g.labels[i])
+          ?? etLabel({ et_number: g.et_numbers[i], transfer_id: g.transfer_ids[i] }));
         return (
           <div key={g.key} className={cn("mb-1.5 rounded-lg border-l-4 bg-white/60 px-3 py-2", tone.bar)} data-check-group={g.key}>
             <div className="flex items-start justify-between gap-3">

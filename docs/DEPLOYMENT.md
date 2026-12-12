@@ -37,7 +37,7 @@ Set in `.env` (root, for Docker) or `backend/.env`; the examples are `.env.examp
 |---|---|---|
 | `DATABASE_URL` | The PostgreSQL address | Required; the backend refuses to start without it (REL-11) |
 | `ENVIRONMENT` | `development`, `test` or `production` | Required |
-| `TZ` | The server's clock: the backend's "today" for every date rule (no transfer, check or calving in the future) | Set it to the organization's zone. A container left in UTC refused a transfer dated today between midnight and 5 a.m. in Pakistan; the demo stack passes the laptop's offset (`scripts/demo.ps1`) |
+| `TZ` | The server's clock: the backend's "today" for every date rule (no transfer, check or calving in the future) | Required in production: set it to the organization's zone (`TZ=Asia/Karachi`). The API refuses to start without it, and at UTC unless `OVULITE_ALLOW_UTC=true` (DEC-186): a container left in UTC refused a transfer dated today between midnight and 5 a.m. in Pakistan. The demo stack passes the laptop's offset (`scripts/demo.ps1`) |
 | `SECRET_KEY` | Signs the tokens | Production refuses a missing, published or short (under 32 characters) key |
 | `OVULITE_INITIAL_ADMIN_PASSWORD` | The first administrator's password in production | 12 characters or more; without it no administrator is created |
 | `OVULITE_ENABLE_DEMO_GOOGLE` | The password-less demonstration sign-in | Never in production; off unless `true` |

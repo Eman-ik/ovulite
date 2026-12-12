@@ -57,6 +57,75 @@ def check_breeds(db: Session, organization_id: int, values: dict, record: object
     return controlled_lists.check_values(db, organization_id, "order", values, record)
 
 
+def _breeds_of_work(db: Session, org: int, order: ClientOrder, field: str) -> list[tuple[str, str]]:
+    """(what, its recorded breed) for every record of the order that has the breed ``field`` names: the recipients of
+    its transfers, evaluations and open plans; the donors of its lines and OPU sessions; the sires of its lines, IVF
+    batches and inseminations."""
+    from app.models.embryo import Embryo
+    from app.models.et_transfer import ETTransfer
+    from app.models.insemination import InseminationCycle
+    from app.models.ivf_batch import IVFBatch
+    from app.models.opu_session import OPUSession
+    from app.models.opu_session_donor import OPUSessionDonor
+    from app.models.planned_transfer import PlannedTransfer
+    from app.models.recipient_evaluation import RecipientEvaluation
+
+    lines = [line_id for (line_id,) in db.query(ClientOrderLine.line_id).filter(
+        ClientOrderLine.order_id == order.order_id, ClientOrderLine.organization_id == org)]
+    if not lines:
+        return []
+    out: list[tuple[str, str]] = []
+    if field == "recipient_breed":
+        for what, query in (
+            ("transfer", db.query(Recipient.tag_id, Recipient.breed).join(
+                ETTransfer, ETTransfer.recipient_id == Recipient.recipient_id).filter(ETTransfer.order_line_id.in_(lines))),
+            ("evaluation", db.query(Recipient.tag_id, Recipient.breed).join(
+                RecipientEvaluation, RecipientEvaluation.recipient_id == Recipient.recipient_id)
+                .filter(RecipientEvaluation.order_line_id.in_(lines))),
+            ("planned transfer", db.query(Recipient.tag_id, Recipient.breed)
+                .join(PlannedTransfer, PlannedTransfer.recipient_id == Recipient.recipient_id)
+                .join(Embryo, Embryo.embryo_id == PlannedTransfer.embryo_id)
+                .filter(Embryo.order_line_id.in_(lines), PlannedTransfer.status == "Planned")),
+        ):
+            out += [(f"recipient {tag} ({what})", breed) for tag, breed in query.filter(Recipient.organization_id == org)]
+    elif field == "donor_breed":
+        out += [(f"donor {tag} (order line)", breed) for tag, breed in db.query(Donor.tag_id, Donor.breed).join(
+            ClientOrderLine, ClientOrderLine.donor_id == Donor.donor_id).filter(ClientOrderLine.line_id.in_(lines))]
+        out += [(f"donor {tag} (OPU)", breed) for tag, breed in db.query(Donor.tag_id, Donor.breed)
+                .join(OPUSessionDonor, OPUSessionDonor.donor_id == Donor.donor_id)
+                .join(OPUSession, OPUSession.opu_id == OPUSessionDonor.opu_id)
+                .filter(OPUSession.order_line_id.in_(lines), Donor.organization_id == org)]
+    elif field == "sire_breed":
+        for what, link, column in (("order line", ClientOrderLine, ClientOrderLine.line_id),
+                                   ("IVF batch", IVFBatch, IVFBatch.order_line_id),
+                                   ("insemination", InseminationCycle, InseminationCycle.order_line_id)):
+            out += [(f"sire {name} ({what})", breed) for name, breed in db.query(Sire.name, Sire.breed)
+                    .join(link, link.sire_id == Sire.sire_id).filter(column.in_(lines), Sire.organization_id == org)]
+    return [(what, breed) for what, breed in out if breed and breed.strip()]
+
+
+def check_breed_change(db: Session, org: int, order: ClientOrder, changes: dict) -> None:
+    """The review's N4 (DEC-186): once work is linked to the order, a breed it asks for changes only if no record that
+    agreed with the old breed would disagree with the new one. Correcting the order to the breed its records already
+    have is allowed; an animal whose breed is not recorded is not counted."""
+    for field, word in (("recipient_breed", "recipients"), ("donor_breed", "donors"), ("sire_breed", "sires")):
+        if field not in changes:
+            continue
+        old, new = getattr(order, field), changes[field]
+        norm = lambda b: (b or "").strip().lower()  # noqa: E731
+        if norm(old) == norm(new) or not old:
+            continue
+        agreed = [what for what, breed in _breeds_of_work(db, org, order, field)
+                  if norm(breed) == norm(old) and norm(breed) != norm(new)]
+        if agreed:
+            n = len(agreed)
+            raise HTTPException(status.HTTP_409_CONFLICT,
+                                f"{n} record{'s' if n != 1 else ''} of this order {'are' if n != 1 else 'is'} {old}: "
+                                f"{', '.join(agreed[:3])}{' and more' if n > 3 else ''}. The order cannot ask for "
+                                f"{new or 'no'} {word} while its work is {old}; correct those records first, or keep "
+                                f"the order's breed.")
+
+
 def client_farm(db: Session, organization_id: int, client_id: int, written: Optional[str]) -> Laboratory:
     """The farm the client's animals are kept at."""
     if written and written.strip():

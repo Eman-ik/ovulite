@@ -28,10 +28,13 @@ export function daysSince(isoDate: string | null | undefined, today = new Date()
   return Math.round((now - then) / MS_PER_DAY);
 }
 
-export function checkDue(t: { et_date: string | null; pc1_result: string | null; follow_up_lost_on?: string | null }, today = new Date()): DueReading {
+export function checkDue(t: { et_date: string | null; pc1_result: string | null; follow_up_lost_on?: string | null;
+  follow_up_lost_reason?: string | null }, today = new Date()): DueReading {
   const days = daysSince(t.et_date, today);
   if (readPregnancy(t.pc1_result).status !== "no_result") return { state: "has_result", label: "Checked", days };
-  if (t.follow_up_lost_on) return { state: "lost_to_follow_up", label: "Lost to follow-up", days };
+  // DEC-186: a failed transfer (embryo not deposited) takes no check either, and says so.
+  if (t.follow_up_lost_on) return { state: "lost_to_follow_up", days,
+    label: t.follow_up_lost_reason === "Failed" ? "Transfer failed" : "Lost to follow-up" };
   if (days == null) return { state: "undated", label: "No transfer date", days };
   if (days > PC_DUE_WINDOW.overdue) return { state: "overdue", label: "Overdue", days };
   if (days >= PC_DUE_WINDOW.due) return { state: "due", label: "Due", days };

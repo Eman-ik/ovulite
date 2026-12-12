@@ -56,3 +56,5 @@ class PlannedTransferResponse(BaseModel):
     ended_at: Optional[datetime]
     version: int
     order_code: Optional[str] = None  # the order of its embryo (DEC-184)
+    # DEC-186: why her open plan cannot be carried out (sold, dead, culled or deactivated by its day), or None.
+    recipient_gone: Optional[str] = None

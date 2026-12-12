@@ -2,7 +2,7 @@
 /** One group of pregnancy checks due, as GET /notifications/checks gives it (DEC-170): the worklist's rows, grouped. */
 export type CheckAlert = {
   key: string;
-  kind: "first" | "recheck" | "second";
+  kind: "first" | "recheck" | "second" | "plan";
   state: "overdue" | "due" | "to schedule";
   severity: "critical" | "warning" | "info";
   title: string;
@@ -10,6 +10,8 @@ export type CheckAlert = {
   count: number;
   transfer_ids: number[];
   et_numbers: (number | null)[];
+  /** DEC-186: a "plan" group names its planned transfers here (transfer_ids then holds the plans' keys). */
+  labels?: string[];
   /** DEC-175: the client orders these checks serve, by code. */
   orders?: string[];
   link: string;

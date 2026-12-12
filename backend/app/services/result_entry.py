@@ -64,7 +64,8 @@ def rows(db: Session, org_id: int) -> list[dict]:
                     "recipient_tag": t.recipient.tag_id if t.recipient else None, "et_date": t.et_date,
                     "farm": t.farm_location, "pc1_result": first, "pc1_date": first_on, "pc2_result": second,
                     "pc2_date": second_on, "corrected": t.transfer_id in corrected,
-                    "lost_to_follow_up": t.follow_up_lost_on is not None})
+                    "lost_to_follow_up": t.follow_up_lost_on is not None,
+                    "failed_transfer": t.follow_up_lost_reason == "Failed"})  # DEC-186
     return out
 
 
