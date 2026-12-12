@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { Link } from "react-router-dom";
 import { AlertTriangle, Bell, ChevronDown, KeyRound, LogOut, Menu, Settings } from "lucide-react";
 import api from "@/lib/api";
-import { useApiQuery } from "@/lib/useApiQuery";
+import { apiErrorDetail, useApiQuery } from "@/lib/useApiQuery";
+import { viewAsRole } from "@/lib/viewAs";
 import type { DashboardAlertsResponse } from "@/lib/types";
 import { getRoleDisplayName, type PermissionSet } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { cn } from "@/lib/utils";
 import { BellQcAlerts } from "./BellQcAlerts";
-import { BellChecks, BellOrders } from "./BellChecks";
+import { BellChecks, BellOrders, SeenButton } from "./BellChecks";
 import { checkKeys, orderKey, type CheckAlerts, type OrderAlerts } from "./checkAlerts";
 import { WAITING, useWaitingCounts } from "./waiting";
 import { useDismiss } from "./useDismiss";
@@ -40,9 +41,10 @@ const SEVERITY_TONE: Record<string, string> = {
   info: "text-[#35748a]",
 };
 
-/* What the bell has cleared (owner, 8 December; DEC-170). An alert stays until "Clear notifications" is pressed: opening
-   the bell no longer clears it. Only something new (an alert, a count that rises, a check that falls due or becomes
-   overdue) shows again. Kept in this browser, for each account apart. */
+/* What the bell has cleared (owner, 8 December; DEC-170). An alert stays until "Clear notifications" or its own "Seen" is
+   pressed: opening the bell no longer clears it. Only something new (an alert, a count that rises, a check that falls due
+   or becomes overdue) shows again. Kept on the server for each account (DEC-190, GET and PUT /notifications/seen), so it
+   follows the person to another computer; this browser keeps a copy, and the only copy while viewing as another role. */
 const CLEARED_PREFIX = "ovulite.bell.cleared.";
 const CLEARED_EVENT = "ovulite-bell-cleared";
 type ClearedBell = { alerts: string[]; waiting: Record<string, number>; checks: string[]; orders: string[] };
@@ -84,6 +86,28 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
+  // DEC-190: what was cleared is the account's, on the server; viewing as another role changes nothing there.
+  const [keepError, setKeepError] = useState<string | null>(null);
+  const save = useCallback((next: ClearedBell) => {
+    writeCleared(storeKey, next);
+    if (!user || viewAsRole()) return;
+    api.put("/notifications/seen", next).then(() => setKeepError(null),
+      (err) => setKeepError(apiErrorDetail(err) ?? "the server did not answer"));
+  }, [storeKey, user]);
+  useEffect(() => {
+    if (!user || viewAsRole()) return;
+    let live = true;
+    api.get<ClearedBell>("/notifications/seen").then((r) => {
+      if (!live) return;
+      const kept = parseCleared(JSON.stringify(r.data));
+      const here = parseCleared(localStorage.getItem(storeKey) ?? "");
+      const empty = (c: ClearedBell) => !c.alerts.length && !c.checks.length && !c.orders.length && !Object.keys(c.waiting).length;
+      // The account's marks win; marks made in this browser before they were kept on the server are carried there once.
+      if (!empty(kept)) writeCleared(storeKey, kept);
+      else if (!empty(here)) save(here);
+    }, (err) => { if (live) setKeepError(apiErrorDetail(err) ?? "the server did not answer"); });
+    return () => { live = false; };
+  }, [user, storeKey, save]);
   const { data, error, loading } = useApiQuery<DashboardAlertsResponse>(
     "dashboard/alerts:global",
     (signal) => api.get<DashboardAlertsResponse>("/dashboard/alerts", { signal }).then((r) => r.data),
@@ -116,8 +140,8 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
     if (!lower.length) return;
     const next: ClearedBell = { ...cleared, waiting: { ...cleared.waiting } };
     for (const k of lower) next.waiting[k] = waiting[k] ?? 0;
-    writeCleared(storeKey, next);
-  }, [waiting, cleared, storeKey]);
+    save(next);
+  }, [waiting, cleared, save]);
   const unseenWaiting = (key: string) => Math.max(0, (waiting[key] ?? 0) - (cleared.waiting[key] ?? 0));
   // The red number counts what needs someone (owner, 8 December): review flags and the second checks to schedule, which
   // have no deadline, are listed but never counted.
@@ -131,12 +155,19 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
     || checkKeys(checkGroups).some((k) => !clearedChecks.has(k)) || freshOrders > 0;
   // Everything listed now is cleared; it comes back only when something new arrives.
   const clearAll = () =>
-    writeCleared(storeKey, {
+    save({
       alerts: alerts.map(alertKey),
       waiting: Object.fromEntries(WAITING_KEYS.filter((k) => typeof waiting[k] === "number").map((k) => [k, waiting[k] as number])),
       checks: checkKeys(checkGroups),
       orders: orderAlerts.map(orderKey),
     });
+  // One item seen (DEC-190). Marks of items no longer listed are dropped, so the account's marks stay small.
+  const seen = (part: "alerts" | "checks" | "orders", keys: string[]) => {
+    const listed = { alerts: alerts.map(alertKey), checks: checkKeys(checkGroups), orders: orderAlerts.map(orderKey) }[part];
+    const loaded = { alerts: !!data, checks: !!checks.data, orders: !!orders.data }[part];
+    const kept = loaded ? cleared[part].filter((k) => listed.includes(k)) : cleared[part];
+    save({ ...cleared, [part]: [...new Set([...kept, ...keys])] });
+  };
 
   return (
     <div ref={ref} className="relative">
@@ -168,7 +199,7 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
             <div>
               <p className="text-sm font-semibold text-[var(--foreground)]">Alerts</p>
-              <p className="text-xs text-[#3F4758]">Computed from current records. Each stays until you clear it.</p>
+              <p className="text-xs text-[#3F4758]">Computed from current records. Each stays until you clear it or mark it seen, on any computer.</p>
             </div>
             <button
               type="button"
@@ -194,8 +225,14 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
           )}
           {checks.error && <p className="border-b border-[var(--border)] px-4 py-2 text-xs text-[#9d3730]">{checks.error}</p>}
           {orders.error && <p className="border-b border-[var(--border)] px-4 py-2 text-xs text-[#9d3730]">{orders.error}</p>}
-          <BellOrders orders={orderAlerts} cleared={clearedOrders} onLeave={close} />
-          <BellChecks groups={checkGroups} cleared={clearedChecks} onLeave={close} />
+          {keepError && (
+            <p className="border-b border-[var(--border)] px-4 py-2 text-xs text-[#9d3730]" data-bell-keep-error>
+              What you clear is kept in this browser only: {keepError}
+            </p>
+          )}
+          <BellOrders orders={orderAlerts} asOf={orders.data?.as_of ?? null} cleared={clearedOrders} onLeave={close}
+            onSeen={(keys) => seen("orders", keys)} />
+          <BellChecks groups={checkGroups} cleared={clearedChecks} onLeave={close} onSeen={(keys) => seen("checks", keys)} />
           <div className="p-2">
             {loading && <p className="px-2 py-3 text-sm text-[#3F4758]">Loading…</p>}
             {error && <p className="px-2 py-3 text-sm text-[#9d3730]">{error}</p>}
@@ -210,9 +247,12 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
                     {a.title}
                   </p>
                   <p className="text-xs text-[#3F4758]">{a.detail}</p>
-                  {a.link && a.metric_key !== "qc_alerts_open" && (
-                    <Link to={a.link} onClick={close} className="mt-1 inline-block rounded-md bg-[#2E3645] px-2.5 py-1 text-xs font-semibold text-[#EAF1F1]">Answer it</Link>
-                  )}
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    {a.link && a.metric_key !== "qc_alerts_open" && (
+                      <Link to={a.link} onClick={close} className="inline-block rounded-md bg-[#2E3645] px-2.5 py-1 text-xs font-semibold text-[#EAF1F1]">Answer it</Link>
+                    )}
+                    <SeenButton onClick={() => seen("alerts", [alertKey(a)])} what={a.title} />
+                  </div>
                 </div>
               </div>
             ))}

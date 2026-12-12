@@ -9,16 +9,20 @@ The owner, 10 December (DEC-173): a started client order rings the bell of the p
 the work when it is for anyone on the team), and the administrators' too once its planned day has passed
 (``order_start.for_the_bell()``). After its first work, each next step rings the bell of the team, or the chosen
 person, that does it (``order_handoffs.for_the_bell()``, DEC-174).
+
+The review's item 15 (DEC-190): what each person cleared or marked seen is kept here (``GET`` and ``PUT /seen``), so it
+follows them to another computer.
 """
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import ADMIN_ROLES, ET_WRITE_ROLES, get_current_user
 from app.database import get_db
+from app.models.bell_mark import BellMark
 from app.models.user import User
 from app.services import field_rules, order_handoffs, order_start, worklist
 
@@ -134,3 +138,43 @@ def order_alerts(db: Session = Depends(get_db), current_user: User = Depends(get
                for r in order_handoffs.for_the_bell(db, org, today, current_user)]
     alerts.sort(key=lambda a: (a.state != "overdue", a.due_on or today, a.order_id))
     return OrderAlerts(as_of=today, alerts=alerts)
+
+
+# ── What the person cleared or marked seen (the review's item 15, DEC-190) ────────────────────────────────────────────
+
+Key = Annotated[str, Field(max_length=600)]  # an alert's, a check's or an order step's key, as the bell makes it
+Keys = Annotated[list[Key], Field(max_length=3000)]
+
+
+class BellMarks(BaseModel):
+    """The bell's cleared keys and counts, as the browser keeps them (``ClearedBell`` in ``Topbar.tsx``)."""
+    model_config = ConfigDict(extra="forbid")
+
+    alerts: Keys = []
+    waiting: Annotated[dict[Annotated[str, Field(max_length=50)], Annotated[int, Field(ge=0, le=1_000_000)]],
+                       Field(max_length=50)] = {}
+    checks: Keys = []
+    orders: Keys = []
+
+
+@router.get("/seen", response_model=BellMarks)
+def seen(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> BellMarks:
+    row = db.get(BellMark, current_user.user_id)
+    if row is None or row.organization_id != current_user.organization_id:
+        return BellMarks()
+    try:
+        return BellMarks.model_validate(row.marks)
+    except ValueError:
+        return BellMarks()  # unreadable: nothing cleared, rather than an error on every page
+
+
+@router.put("/seen", response_model=BellMarks)
+def keep_seen(marks: BellMarks, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> BellMarks:
+    row = db.get(BellMark, current_user.user_id)
+    if row is None:
+        row = BellMark(user_id=current_user.user_id, organization_id=current_user.organization_id, marks={})
+        db.add(row)
+    row.organization_id = current_user.organization_id
+    row.marks = marks.model_dump()
+    db.commit()
+    return marks

@@ -316,6 +316,8 @@ ACCESS = {
     "GET /vet/worklist": "AEV",
     "GET /notifications/checks": "AEV",  # pregnancy checks due, for the bell (DEC-170)
     "GET /notifications/orders": "AEV",  # client orders to start, for the bell (DEC-173)
+    "GET /notifications/seen": "AEV",  # what the person cleared from the bell (DEC-190)
+    "PUT /notifications/seen": "AEV",
     # Entering and correcting results on one page (owner, 25 November, DEC-146).
     "GET /vet/results": "AV",
     "POST /vet/results": "AV",

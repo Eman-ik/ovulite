@@ -19,7 +19,9 @@ NO_SCREEN = {
     "POST /auth/seed": "the first administrator of a development server",
     "POST /grade/upload": "the grading routes keep the image they grade",
     "POST /protocol-logs/": "a treatment given is recorded on its enrolment's step",
-    "POST /import/csv": "kept for older callers: the screen sends every file to /import/file or /intake/read",
+    "POST /import/csv": "kept for older callers: the import screen sends every file to /intake/read",
+    "POST /import/file": "kept for scripts: Edit records' image-archive and CSV buttons were removed (owner, 13 December), the "
+                         "import screen reads files through /intake/read",
     "POST /import/seed-from-disk": "answers 410: no records are made from files on the server",
     "DELETE /donors/{donor_id}": "'In use' on the donor's page", "DELETE /recipients/{recipient_id}": "'In use' on the recipient's page",
     "DELETE /sires/{sire_id}": "'In use' on the sire's page", "DELETE /protocols/{protocol_id}": "'Offered on forms' on the protocol",

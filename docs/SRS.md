@@ -46,6 +46,7 @@
 | **2.24** | **2 December 2026** | OI-19: the vet team confirms that grades 1 and 2 are both usable (DEC-156). |
 | **2.25** | **12 December 2026** | A client order that cannot reach its number is Closed, partly delivered, with its reason; an order that ends (Cancelled or Closed) decides each of its embryos still in the programme; a new order orders at least one pregnancy (§3.12.9, FR2.53; DEC-182). |
 | **2.26** | **12 December 2026** | A visitor's question is a lead with a state (New, Contacted, Client, Declined with its reason) and says when it may be a known client or another lead (FR1.25; DEC-183). |
+| **2.33** | **13 December 2026** | The bell groups a client order's steps on one card, folds steps overdue for more than 14 days, and keeps what each person cleared or marked seen on the server, for every computer (FR4.12; DEC-190). |
 | **2.32** | **13 December 2026** | An order's page shows where each of its lines stands, step by step from the order to the handover, worked out from the records (FR2.56; DEC-189). |
 | **2.31** | **12 December 2026** | Every embryo has a readable code, EM-<year>-<nnnn>, given by the system; people name embryos by it and a frozen straw is labelled with it unless written otherwise (FR3.4; DEC-188). |
 | **2.30** | **12 December 2026** | The review's P2, phase 2: client orders in the veterinarians' and the laboratory's menus; the words sent to a client about left-over embryos kept, with how; OPU sessions recorded and corrected on their own screens only (FR2.58, FR3.1; DEC-187). |

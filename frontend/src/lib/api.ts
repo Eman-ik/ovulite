@@ -226,6 +226,11 @@ export async function fetchAllPagesIsolating<T>(
     return data.items ?? [];
   };
   const isAbort = (err: unknown) => Boolean(signal?.aborted) || axios.isCancel(err);
+  // Only an answer that refuses the rows (500: a stored row breaks the answer's model; 422) is narrowed down to them. No
+  // answer at all, or a server busy restarting (502, 503, 504), a refused sign-in (401, 403) or too many requests (429), is
+  // the whole read failing: it is thrown, and the screen says the server could not be reached (13 December: a restart
+  // during a read showed 2,441 "refused" records, none of them refused).
+  const refusesRows = (err: unknown) => axios.isAxiosError(err) && [500, 422].includes(err.response?.status ?? 0);
   const OUT_OF_BUDGET = Symbol("out of budget");
 
   // Reads [offset, offset+size) as ten pages of size/10, requested together and
@@ -242,7 +247,7 @@ export async function fetchAllPagesIsolating<T>(
         if (r.value.length < sub) return true;
         continue;
       }
-      if (isAbort(r.reason)) throw r.reason;
+      if (isAbort(r.reason) || !refusesRows(r.reason)) throw r.reason;
       if (sub === 1) skippedAt.push(items.length);
       else if (await isolate(offset + j * sub, sub)) return true;
     }
@@ -265,7 +270,7 @@ export async function fetchAllPagesIsolating<T>(
         ended = r.value.length < PAGE;
         continue;
       }
-      if (isAbort(r.reason)) throw r.reason;
+      if (isAbort(r.reason) || !refusesRows(r.reason)) throw r.reason;
       try {
         ended = await isolate((pages[i] - 1) * PAGE, PAGE);
       } catch (inner) {

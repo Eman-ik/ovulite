@@ -82,6 +82,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
 - **Polish (DEC-187, migration 069).** Client orders are in the vet's and the lab's menus. A tank is named by `tank_name()` (`lib/tankName.ts`, one rule). **Client told** keeps `leftover_told_way` and `leftover_told_text` (the words for administrators only). `/lab/manage` holds IVF batches only: OPU sessions are recorded on `/opu/new` and corrected or voided on `/opu/:id`.
 - **Embryo codes (DEC-188, migration 070).** An embryo's code is EM-<year>-<nnnn>, given by `app/services/embryo_codes.py` on every flush (never by a request). Name an embryo by it, never by `#id`: `embryoName()` / `useEmbryoNames()` (`lib/embryoNames.ts`), `EmbryoLink` with no children, `embryo_codes.label()` on the server.
 - **Where an order stands (DEC-189).** `app/services/order_stepper.py` `steps()` (`GET /orders/{id}/steps`, `OrderStepsPanel` on the order's page): each line's steps from the records (done with day and who from `_creators`, now, waiting, ended with the record's reason), never stored.
+- **The bell, lighter (DEC-190, migration 071).** `BellOrders` groups an order's steps on one card and folds steps overdue over `OLD_OVERDUE_DAYS` (14); **Seen** clears one item. What each person cleared is `bell_marks` (`GET`/`PUT /notifications/seen`, not audited: it would end the steps cache); the browser's copy is the only one while viewing as a role. `.devdb` is at 062 (063 to 071 written).
 - **A visitor has no account (DEC-150, migration 055).** `signup_open()` (`app/auth/signup.py`, `OVULITE_PUBLIC_SIGNUP`, closed unless
   `true`) gates sign-up, a first Google sign-in and a viewer's sign-in and refresh; the tests, the QA app and CI's live job set it true.
   `POST /public/inquiries` keeps a visitor's question (`public_inquiries`); administrators answer on **Messages**
@@ -112,7 +113,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 062 (063 to 070 are written, not applied there); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 062 (063 to 071 are written, not applied there); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed

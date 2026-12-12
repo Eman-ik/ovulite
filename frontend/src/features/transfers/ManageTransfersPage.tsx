@@ -24,8 +24,7 @@ import {
   Card,
   CardContent,
 } from "@/components/ui/card";
-import { ChevronLeft, ChevronRight, Plus, Search, Upload } from "lucide-react";
-import Working from "@/components/common/Working";
+import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 
 const normalizePregnancyResult = (value: string | null | undefined) => {
   const normalized = value?.trim().toLowerCase();
@@ -53,14 +52,13 @@ export default function DataEntryPage() {
   const sites = useAllSites();
   const clients = useAllClients();
   const farmNames = [...new Set((sites.data ?? []).filter((s) => s.is_farm || s.site_type === "Farm").map((s) => s.name))].sort();
-  const [loading, setLoading] = useState(true);
+  // The list is loading until the answer for the current filters has come (none is set inside the effect).
+  const query = JSON.stringify([page, search, filterResult, filterProtocol, filterTech, filterFarm, filterClient, dateFrom, dateTo]);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
+  const loading = loadedQuery !== query;
   const [error, setError] = useState<string | null>(null);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
   const [technicians, setTechnicians] = useState<Technician[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [refreshNonce, setRefreshNonce] = useState(0);
 
   const pageSize = 25;
 
@@ -97,8 +95,7 @@ export default function DataEntryPage() {
 
   // Load transfers
   useEffect(() => {
-    setLoading(true);
-    setError(null);
+    let cancelled = false;
     const params: Record<string, string | number> = {
       page,
       page_size: pageSize,
@@ -115,11 +112,14 @@ export default function DataEntryPage() {
     api
       .get<PaginatedResponse<ETTransferDetail>>("/transfers/", { params })
       .then((res) => {
+        if (cancelled) return;
+        setError(null);
         setTransfers(res.data.items);
         setTotal(res.data.total);
         setPages(res.data.pages);
       })
       .catch((err: unknown) => {
+        if (cancelled) return;
         const msg =
           err instanceof Error ? err.message : "Failed to load transfer records";
         setError(msg);
@@ -127,66 +127,11 @@ export default function DataEntryPage() {
         setTotal(0);
         setPages(0);
       })
-      .finally(() => setLoading(false));
-  }, [page, search, filterResult, filterProtocol, filterTech, filterFarm, filterClient, dateFrom, dateTo, refreshNonce]);
-
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    // CSV clinical data and ZIP image batches share the validated intake gate.
-    if (!/\.(csv|zip)$/i.test(file.name)) {
-      setUploadError("Please upload a CSV dataset or ZIP image archive");
-      return;
-    }
-
-    setUploading(true);
-    setUploadError(null);
-    setUploadSuccess(null);
-
-    const formData = new FormData();
-    formData.append("file", file);
-
-    try {
-      const response = await api.post<{
-        message: string;
-        quarantined: boolean;
-        metadata: { file_name: string; checksum: string; intake_id: string; image_count?: number };
-        summary: { status: string; accepted_rows?: number; warning_rows: number; critical_rows: number; image_count?: number; reason?: string };
-        rows_read?: number;
-        rows_ingested?: number;
-        rows_skipped?: number;
-      }>("/import/file", formData);
-
-      const { summary, metadata, quarantined } = response.data;
-      if (quarantined) {
-        setUploadError(`File quarantined: ${summary.reason ?? "validation policy violation"} (intake ${metadata.intake_id})`);
-      } else if (summary.status === "IMAGE_ACCEPTED") {
-        setUploadSuccess(`Image archive accepted: ${summary.image_count ?? 0} images; checksum ${metadata.checksum.slice(0, 12)}…`);
-      } else {
-        setUploadSuccess(`Validated import: ${response.data.rows_ingested ?? 0} database rows, ${summary.warning_rows} warnings, ${summary.critical_rows} rejected`);
-      }
-
-      // Auto-dismiss success message after 5 seconds
-      setTimeout(() => setUploadSuccess(null), 5000);
-
-      // Refresh the transfers list
-      setPage(1);
-      setSearch("");
-      setFilterResult("");
-      setFilterProtocol("");
-      setFilterTech("");
-      setRefreshNonce((value) => value + 1);
-      window.dispatchEvent(new Event("ovulite-data-imported"));
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to upload CSV file";
-      setUploadError(msg);
-    } finally {
-      setUploading(false);
-      // Reset file input
-      event.target.value = "";
-    }
-  };
+      .finally(() => { if (!cancelled) setLoadedQuery(query); });
+    return () => {
+      cancelled = true;
+    };
+  }, [page, search, filterResult, filterProtocol, filterTech, filterFarm, filterClient, dateFrom, dateTo, query]);
 
   const resultBadge = (result: string | null) => {
     const cleanResult = normalizePregnancyResult(result);
@@ -210,57 +155,12 @@ export default function DataEntryPage() {
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <input
-            type="file"
-            id="csv-upload"
-              accept=".zip"
-            className="hidden"
-            onChange={handleFileUpload}
-            disabled={uploading}
-          />
-          <Button
-            variant="outline"
-            onClick={() => document.getElementById("csv-upload")?.click()}
-            disabled={uploading}
-          >
-            {uploading ? (
-              <>
-                <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                Uploading…
-              </>
-            ) : (
-              <>
-                <Upload className="mr-2 h-4 w-4" />
-                 Upload image archive
-              </>
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/data/import")}
-            disabled={loading}
-          >
-            Import CSV / canonical entry
-          </Button>
           <Button onClick={() => navigate("/transfers/new")}>
             <Plus className="mr-2 h-4 w-4" />
             New Transfer
           </Button>
         </div>
       </div>
-
-      {/* Upload feedback */}
-      {uploading && <Working label="Uploading the image archive and checking each file…" />}
-      {uploadSuccess && (
-        <div className="rounded-md border border-primary/30 bg-primary/15 p-3 text-sm text-foreground">
-          {uploadSuccess}
-        </div>
-      )}
-      {uploadError && (
-        <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-          {uploadError}
-        </div>
-      )}
 
       {/* Filters */}
       <Card>
