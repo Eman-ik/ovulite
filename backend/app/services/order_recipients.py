@@ -20,9 +20,9 @@ from app.models.embryo import Embryo
 from app.models.planned_transfer import PlannedTransfer
 from app.models.recipient import Recipient
 from app.models.recipient_evaluation import RecipientEvaluation
-from app.services.matching import USABLE  # the embryos that can still be matched
 
 OPEN = ("New", "In progress")
+USABLE = ("Transferable", "Frozen", "Thawed")  # matching.USABLE (a test holds them equal): no import of the model here
 
 
 def name(order: ClientOrder) -> str:

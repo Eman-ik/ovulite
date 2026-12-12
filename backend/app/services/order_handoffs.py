@@ -29,12 +29,17 @@ the recipients of that breed (the owner's option A).
 """
 from __future__ import annotations
 
+import copy
+import threading
+import time
 from datetime import date, timedelta
 from typing import Optional
 
 from fastapi import HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.models.audit_event import AuditEvent
 from app.models.client import Client
 from app.models.client_order import ClientOrder, ClientOrderLine
 from app.models.embryo import Embryo
@@ -61,6 +66,15 @@ EMBRYOS_OVERDUE_AFTER = 9
 TRANSFER_DUE = 7  # days after the IVF, for a fresh embryo
 TRANSFER_OVERDUE_AFTER = 1  # days after its due day
 
+# The steps are worked out again only when a record changes (``_fingerprint``) or the day turns, and at most every
+# _CACHE_SECONDS: the bell asks for them on every screen, and working them out reads every order (PLAN P1 item 10).
+# The time limit also bounds the one case the audit trail's highest id can miss: two saves committed in the reverse
+# order of their audit rows' ids.
+_CACHE_SECONDS = 120
+_cache: dict[int, tuple[tuple, float, list[dict]]] = {}
+_locks: dict[int, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
 
 def day(d: date) -> str:
     """A day as the screens write it: 10 Dec 2026."""
@@ -81,10 +95,32 @@ def _open_orders(db: Session, org: int) -> dict[int, ClientOrder]:
 
 
 def steps(db: Session, org: int, today: date) -> list[dict]:
-    """Every next step of the orders, worked out from the records."""
-    orders = _open_orders(db, org)
-    out = _handoffs(db, org, today, orders) if orders else []
-    out += _follow_up(db, org, today)
+    """Every next step of the orders, worked out from the records; reused until a record changes (``_cached``)."""
+    key = _fingerprint(db, today)
+    with _locks_guard:
+        lock = _locks.setdefault(org, threading.Lock())
+    with lock:
+        hit = _cache.get(org)
+        if hit and hit[0] == key and time.monotonic() - hit[1] < _CACHE_SECONDS:
+            return copy.deepcopy(hit[2])
+        out = _steps(db, org, today)
+        _cache[org] = (key, time.monotonic(), copy.deepcopy(out))
+        return out
+
+
+def _fingerprint(db: Session, today: date) -> tuple:
+    """Changes with every change of a record the steps read: each is in ``audit.AUDITED_TABLES``, whose every insert,
+    edit and delete writes an audit row (``audit._write_audit_rows``), and with the day (a step falls due or overdue)."""
+    return db.query(func.max(AuditEvent.audit_id)).scalar(), today
+
+
+def _steps(db: Session, org: int, today: date) -> list[dict]:
+    every = {o.order_id: o for o in db.query(ClientOrder).filter(ClientOrder.organization_id == org)}
+    orders = {i: o for i, o in every.items() if o.status in OPEN}
+    # The embryos left over on each order without storage, read once for every step that needs them.
+    left = {i: fu.leftovers(db, o, org, today) for i, o in every.items() if o.storage_months == 0}
+    out = _handoffs(db, org, today, orders, left) if orders else []
+    out += _follow_up(db, org, today, every, left)
 
     # The names the rows show.
     clients = dict(db.query(Client.client_id, Client.name).filter(
@@ -100,7 +136,7 @@ def steps(db: Session, org: int, today: date) -> list[dict]:
     return out
 
 
-def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]) -> list[dict]:
+def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder], leftover: dict[int, dict]) -> list[dict]:
     lines = {line.line_id: line for line in db.query(ClientOrderLine).filter(
         ClientOrderLine.organization_id == org, ClientOrderLine.order_id.in_(list(orders)))}
     if not lines:
@@ -144,8 +180,7 @@ def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]
 
     # Transfer: embryos of the order ready to go to a recipient; on an order without storage, never those left over
     # after its transfer, which are the laboratory's to discard (DEC-178).
-    left = {e["embryo_id"] for o in orders.values() if o.storage_months == 0
-            for e in fu.leftovers(db, o, org, today)["embryos"]}
+    left = {e["embryo_id"] for i in orders if i in leftover for e in leftover[i]["embryos"]}
     ready = [e for e in (db.query(Embryo).filter(Embryo.organization_id == org, Embryo.order_line_id.in_(list(lines)),
                                                  Embryo.status.in_(("Transferable", "Thawed")))
                          .order_by(Embryo.embryo_id).all()) if e.embryo_id not in left]
@@ -171,15 +206,19 @@ def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]
     return out
 
 
-def _follow_up(db: Session, org: int, today: date) -> list[dict]:
+def _follow_up(db: Session, org: int, today: date, orders: dict[int, ClientOrder],
+               leftover: dict[int, dict]) -> list[dict]:
     """DEC-176: a shortfall and its remedy, embryos left over without storage, and the bank's storage ends."""
     out: list[dict] = []
-    orders = {o.order_id: o for o in db.query(ClientOrder).filter(ClientOrder.organization_id == org)}
     for o in orders.values():
-        if o.status == "In progress" and o.delivered_basis and o.started_at is not None:
+        # The order's progress, read once for its handover and its shortfall (which reads it itself only when the
+        # order's work has begun, as an order begun here has).
+        begun = o.status == "In progress" and o.delivered_basis and o.started_at is not None
+        p = order_progress.progress(db, o, org) if begun else None
+        if begun:
             # DEC-181: the confirmed pregnancies not handed to the client yet (a loss recorded after it aside), for an
             # order begun in this system (Start order, or its first line or record); one imported In progress is not.
-            confirmed = [r for line in order_progress.progress(db, o, org)["lines"] for r in line["records"]
+            confirmed = [r for line in p["lines"] for r in line["records"]
                          if r["state"] == "delivered" and r["delivery_id"] is None and not r["delivered_then_lost"]]
             if confirmed:
                 n = len(confirmed)
@@ -189,7 +228,7 @@ def _follow_up(db: Session, org: int, today: date) -> list[dict]:
                                       f"{' and more' if n > 3 else ''}. Record the handover to the client on the order.",
                                       "Administrators", today, "due", f"/orders/{o.order_id}", count=n, assigned=None))
         if o.status == "In progress":
-            sf = fu.shortfall(db, o, org)
+            sf = fu.shortfall(db, o, org, p, leftover.get(o.order_id))
             if sf and sf["needs_choice"]:
                 out.append(_order_row(o, "shortfall", f"shortfall:{o.order_id}", f"Order short by {sf['short']}",
                                       f"The running work gives {sf['on_the_way']} of the {sf['ordered']} pregnancies "
@@ -210,7 +249,7 @@ def _follow_up(db: Session, org: int, today: date) -> list[dict]:
                                       "Team", due_on, _state(today, due_on, 0), f"/orders/{o.order_id}",
                                       assigned=o.another_opu_for_id))
         if o.storage_months == 0:
-            left = fu.leftovers(db, o, org, today)
+            left = leftover[o.order_id]
             if left["embryos"]:
                 since = min(r["since"] for r in left["embryos"])
                 n = len(left["embryos"])

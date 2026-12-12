@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.27 |
+| **Version** | 2.28 |
 | **Date** | 12 December 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -46,6 +46,7 @@
 | **2.24** | **2 December 2026** | OI-19: the vet team confirms that grades 1 and 2 are both usable (DEC-156). |
 | **2.25** | **12 December 2026** | A client order that cannot reach its number is Closed, partly delivered, with its reason; an order that ends (Cancelled or Closed) decides each of its embryos still in the programme; a new order orders at least one pregnancy (§3.12.9, FR2.53; DEC-182). |
 | **2.26** | **12 December 2026** | A visitor's question is a lead with a state (New, Contacted, Client, Declined with its reason) and says when it may be a known client or another lead (FR1.25; DEC-183). |
+| **2.28** | **12 December 2026** | Speed and long lists: a list's pages are read together, the orders' next steps (bell and worklist) are kept until a record changes, and a form's list of hundreds of animals has a finder (PER-2, PER-5, USE-7; DEC-185). |
 | **2.27** | **12 December 2026** | Recipients are prepared for a client order: an evaluation may name the order, a planned transfer of an order's embryo is the order's, both take only the order's recipient breed; the order lists its recipients, and Matching opens on the order (FR2.55, FR4.1, FR11.8; DEC-184). |
 
 ---
@@ -986,7 +987,7 @@ Approved → Serving → Retired; a Retired version can be restored to Serving (
 | PER-2 | M | At least 95% of ordinary navigation and display operations, including applying a filter to a list or dashboard, shall complete within 4 s under the workload in PER-8. | SDS PER-2; SRS FR-3.2; AM C-10 |
 | PER-3 | M | At least 95% of pregnancy predictions shall return within 10 s once the model is loaded, on the documented hardware. | SDS PER-3 |
 | PER-4 | M | At least 95% of grading requests shall complete within 15 s for supported image sizes, on the documented hardware. The target is 5 s. | SDS PER-4; SRS PER-2 |
-| PER-5 | S | Dashboard figures shall be aggregated on the server, or cached, so unchanged history is not reprocessed on every request and the browser never downloads every transfer to compute a figure. | SDS PER-5; AU F-09 |
+| PER-5 | S | Dashboard figures shall be aggregated on the server, or cached, so unchanged history is not reprocessed on every request and the browser never downloads every transfer to compute a figure. The orders' next steps (the bell and the worklist) are worked out once and kept until a record changes or the day turns (DEC-185). | SDS PER-5; AU F-09 |
 | PER-6 | M | Operations that take 1 s or more (AI inference, literature retrieval, report generation, import) shall show progress. | SDS PER-6 |
 | PER-7 | — | *Merged into PER-2 in v2.0.* | AM C-10 |
 | PER-8 | S | **Reference workload** (the owner, 25 November 2026): one organization; up to 15 staff signed in at once and 100 visitors; the public page at up to 60 requests per minute; per year up to 2,000 transfers, 500 inseminations, 500 OPU sessions and 5,000 images. The PER requirements are measured at this load or more. | AM B9-04 (modified for one organization) |
@@ -1021,7 +1022,7 @@ Approved → Serving → Retired; a Retired version can be restored to Serving (
 | USE-4 | M | AI results shall be labelled so that predictions cannot be mistaken for confirmed outcomes. | SDS USE-4 |
 | USE-5 | M | Users shall reach their permitted modules from the main navigation, visible on every primary screen. | SDS USE-5; SRS UI-4 |
 | USE-6 | M | Text shall be readable, status indicators distinguishable by a text label and not by colour alone, and form controls consistent. | SDS USE-6 |
-| USE-7 | S | After a brief introduction, a representative user shall complete a predefined animal-record lookup within 3 minutes in usability evaluation. | SDS USE-7 |
+| USE-7 | S | After a brief introduction, a representative user shall complete a predefined animal-record lookup within 3 minutes in usability evaluation. A form's list of more than 25 animals or frozen embryos has a finder that shortens it to what is typed (DEC-185). | SDS USE-7 |
 | USE-8 | S | Key information (worklist items, latest predictions, grading results, alerts) should be reachable within 3 clicks of the dashboard. | SRS USE-2 |
 | USE-9 | M | Insights shall be in plain language, without jargon and without overstating certainty. | SRS USE-4 |
 | USE-10 | M | Notices about limitations shall appear before the relevant action, not after it. | SDS 3.5.3 |

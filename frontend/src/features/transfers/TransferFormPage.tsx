@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { FindInList } from "@/components/common/FindInList";
+import { useFind } from "@/lib/useFind";
 import {
   Card,
   CardContent,
@@ -304,6 +306,10 @@ export default function TransferFormPage() {
     [`Embryo #${e.embryo_id}`, donorTag(e.donor_id) && `donor ${donorTag(e.donor_id)}`,
      e.stage != null && `stage ${e.stage}`, e.grade != null && `grade ${e.grade}`, e.fresh_or_frozen]
       .filter(Boolean).join(" · ");
+  // DEC-185: hundreds of recipients and frozen embryos; a finder shortens each list (the select is unchanged).
+  const findRecipient = useFind(offeredRecipients, (r) => `${r.tag_id} ${r.farm_location ?? ""}`,
+    (r) => String(r.recipient_id) === form.recipient_id);
+  const findFrozen = useFind(frozenEmbryos, embryoLabel, (e) => String(e.embryo_id) === thaw.embryo_id);
 
   // SRS FR5.6 (Phase 4e): the estimate from what this new form holds, before it is saved. Only what was entered goes.
   const formEstimate = (() => {
@@ -548,13 +554,15 @@ export default function TransferFormPage() {
           <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="recipient_id">Recipient{isEdit ? "" : " *"}</Label>
+              <FindInList id="recipient_find" query={findRecipient.query} onQuery={findRecipient.setQuery}
+                shown={findRecipient.shown.length} total={findRecipient.total} what="recipient" />
               <Select
                 id="recipient_id"
                 value={form.recipient_id}
                 onChange={(e) => chooseRecipient(e.target.value)}
               >
                 <option value="">Select...</option>
-                {offeredRecipients.map((r) => {
+                {findRecipient.shown.map((r) => {
                   const gone = goneOn(r, form.et_date);  // FR2.27: not offered on or after her status date
                   return (
                     <option key={r.recipient_id} value={r.recipient_id} disabled={gone !== null && String(r.recipient_id) !== form.recipient_id}>
@@ -716,10 +724,12 @@ export default function TransferFormPage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="space-y-1">
                     <Label htmlFor="thaw_embryo_id">Frozen embryo</Label>
+                    <FindInList id="thaw_embryo_find" query={findFrozen.query} onQuery={findFrozen.setQuery}
+                      shown={findFrozen.shown.length} total={findFrozen.total} what="frozen embryo" by="number or donor" />
                     <Select id="thaw_embryo_id" value={thaw.embryo_id}
                       onChange={(e) => setThaw((t) => ({ ...t, embryo_id: e.target.value }))}>
                       <option value="">Choose…</option>
-                      {frozenEmbryos.map((e) => <option key={e.embryo_id} value={e.embryo_id}>{embryoLabel(e)}</option>)}
+                      {findFrozen.shown.map((e) => <option key={e.embryo_id} value={e.embryo_id}>{embryoLabel(e)}</option>)}
                     </Select>
                   </div>
                   <div className="space-y-1">

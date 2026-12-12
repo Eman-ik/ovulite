@@ -10,6 +10,8 @@ import { useUnsavedWork } from "@/lib/unsavedWork";
 import { CycleLinks } from "./CycleLinks";
 import { CycleCalving } from "./CycleCalving";
 import { SortedSexSelect } from "@/components/common/SortedSexSelect";
+import { FindInList } from "@/components/common/FindInList";
+import { useFind } from "@/lib/useFind";
 import { useAllClients, useAllProtocols, useAllRecipients, useAllSires, useAllTechnicians } from "@/lib/resources";
 
 /**
@@ -505,6 +507,7 @@ function NewCycleForm({ onCreated, start, orderLineId }: { onCreated: (cycleId: 
   const [error, setError] = useState("");
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
   const inseminated = form.decision === "Inseminated";
+  const findCow = useFind(recipients.data ?? [], (r) => r.tag_id, (r) => String(r.recipient_id) === form.recipient_id);  // DEC-185
 
   const save = async () => {
     setBusy(true);
@@ -540,9 +543,11 @@ function NewCycleForm({ onCreated, start, orderLineId }: { onCreated: (cycleId: 
       {unsavedWork.banner}
       <div className="grid gap-3 md:grid-cols-3">
         <label className="text-[11px] dash-muted">Cow
+          <FindInList id="ins_recipient_find" query={findCow.query} onQuery={findCow.setQuery}
+            shown={findCow.shown.length} total={findCow.total} what="cow" />
           <select id="ins_recipient" value={form.recipient_id} onChange={set("recipient_id")} className={input}>
             <option value="" disabled>Choose the cow</option>
-            {(recipients.data ?? []).map((r) => { const gone = goneOn(r, form.insemination_date); return <option key={r.recipient_id} value={r.recipient_id} disabled={gone !== null}>{r.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
+            {findCow.shown.map((r) => { const gone = goneOn(r, form.insemination_date); return <option key={r.recipient_id} value={r.recipient_id} disabled={gone !== null}>{r.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
           </select>
         </label>
         <label className="text-[11px] dash-muted">Client (optional)

@@ -15,6 +15,8 @@ import { apiErrorMessage, invalidateQueries } from "@/lib/useApiQuery";
 import { cn } from "@/lib/utils";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import FarmSelect from "@/components/common/FarmSelect";
+import { FindInList } from "@/components/common/FindInList";
+import { useFind } from "@/lib/useFind";
 
 /**
  * Record one OPU session. Counts are session totals and are checked the way
@@ -73,6 +75,11 @@ export default function NewOpuPage() {
 
   const set = (k: string) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const err = (k: string) => (touched ? errors[k] : undefined);
+  // DEC-185: hundreds of donors; a finder shortens each list (the selects are unchanged).
+  const sortedDonors = (donors.data ?? []).slice().sort((a, b) => a.tag_id.localeCompare(b.tag_id, "en", { numeric: true }));
+  const donorWords = (d: { tag_id: string; breed?: string | null }) => `${d.tag_id} ${d.breed ?? ""}`;
+  const findDonor = useFind(sortedDonors, donorWords, (d) => String(d.donor_id) === eff.donor_id);
+  const findPooled = useFind(sortedDonors, donorWords, (d) => String(d.donor_id) === form.pooled_with);
   const n = (k: string) => (eff[k]?.trim() ? Number(eff[k]) : null);
   const s = (k: string) => (eff[k]?.trim() ? eff[k].trim() : null);
   // A pooled session (two donors' oocytes collected together) sends both donors; its totals are the session's (DEC-94).
@@ -129,17 +136,21 @@ export default function NewOpuPage() {
             }}
           >
             <Field label="Donor" required error={err("donor_id")}>
-              <select className={cn(inputCls, "font-mono")} value={eff.donor_id ?? ""} onChange={set("donor_id")} aria-invalid={Boolean(err("donor_id"))}>
+              <FindInList id="opu_donor_find" query={findDonor.query} onQuery={findDonor.setQuery}
+                shown={findDonor.shown.length} total={findDonor.total} what="donor" />
+              <select id="opu_donor" className={cn(inputCls, "font-mono")} value={eff.donor_id ?? ""} onChange={set("donor_id")} aria-invalid={Boolean(err("donor_id"))}>
                 <option value="">{donors.loading ? "Loading donors…" : "Choose a donor"}</option>
-                {(donors.data ?? []).slice().sort((a, b) => a.tag_id.localeCompare(b.tag_id, "en", { numeric: true })).map((d) => (
+                {findDonor.shown.map((d) => (
                   <option key={d.donor_id} value={d.donor_id}>{d.tag_id}{d.breed ? ` · ${d.breed}` : ""}</option>
                 ))}
               </select>
             </Field>
             <Field label="Pooled with (if the oocytes were collected together)" error={err("pooled_with")}>
-              <select className={cn(inputCls, "font-mono")} value={form.pooled_with ?? ""} onChange={set("pooled_with")} aria-invalid={Boolean(err("pooled_with"))}>
+              <FindInList id="opu_pooled_find" query={findPooled.query} onQuery={findPooled.setQuery}
+                shown={findPooled.shown.length} total={findPooled.total} what="donor" />
+              <select id="opu_pooled_with" className={cn(inputCls, "font-mono")} value={form.pooled_with ?? ""} onChange={set("pooled_with")} aria-invalid={Boolean(err("pooled_with"))}>
                 <option value="">No: one donor</option>
-                {(donors.data ?? []).slice().sort((a, b) => a.tag_id.localeCompare(b.tag_id, "en", { numeric: true })).map((d) => (
+                {findPooled.shown.map((d) => (
                   <option key={d.donor_id} value={d.donor_id}>{d.tag_id}{d.breed ? ` · ${d.breed}` : ""}</option>
                 ))}
               </select>

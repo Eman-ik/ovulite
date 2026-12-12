@@ -2,6 +2,8 @@ import { useMemo, useState, type FormEvent } from "react";
 import { goneOn } from "@/lib/animalStatus";
 import api, { fetchAllPages } from "@/lib/api";
 import { DataTable } from "@/components/common/DataTable";
+import { FindInList } from "@/components/common/FindInList";
+import { useFind } from "@/lib/useFind";
 import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
 import { Panel } from "@/components/common/Panel";
 import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
@@ -164,6 +166,7 @@ function PlanForm({ plans, onDone, onCancel }: { plans: Plan[]; onDone: (t: stri
     const planned = new Set(plans.map((p) => p.recipient_id));
     return (recipients.data ?? []).filter((r) => !planned.has(r.recipient_id)).sort((a, b) => a.tag_id.localeCompare(b.tag_id));
   }, [recipients.data, plans]);
+  const findRecipient = useFind(sorted, (r) => r.tag_id, (r) => String(r.recipient_id) === v.recipient_id);  // DEC-185
   const free = useMemo(() => {
     const reserved = new Set(plans.map((p) => p.embryo_id));
     return (embryos.data ?? []).filter((e) => !reserved.has(e.embryo_id));
@@ -184,9 +187,11 @@ function PlanForm({ plans, onDone, onCancel }: { plans: Plan[]; onDone: (t: stri
     <form onSubmit={save} className="grid gap-3 rounded-xl border border-[var(--border)] p-3 sm:grid-cols-4" aria-label="Plan a transfer">
       {unsavedWork.banner && <div className="sm:col-span-4">{unsavedWork.banner}</div>}
       <label className="text-sm">Recipient <span className="text-[#9d3730]">*</span>
+        <FindInList id="plan_recipient_find" query={findRecipient.query} onQuery={findRecipient.setQuery}
+          shown={findRecipient.shown.length} total={findRecipient.total} what="recipient" />
         <select id="plan_recipient" className={`${control} mt-1`} value={v.recipient_id} onChange={(e) => setV((s) => ({ ...s, recipient_id: e.target.value }))} required>
           <option value="">Choose the recipient</option>
-          {sorted.map((r) => { const gone = goneOn(r, v.planned_date); return <option key={r.recipient_id} value={r.recipient_id} disabled={gone !== null}>{r.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
+          {findRecipient.shown.map((r) => { const gone = goneOn(r, v.planned_date); return <option key={r.recipient_id} value={r.recipient_id} disabled={gone !== null}>{r.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
         </select>
       </label>
       <label className="text-sm">Embryo <span className="text-[#9d3730]">*</span>

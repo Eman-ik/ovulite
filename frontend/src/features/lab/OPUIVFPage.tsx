@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { FindInList } from "@/components/common/FindInList";
+import { useFind } from "@/lib/useFind";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
@@ -532,6 +534,9 @@ function OPUSessionModal({
   const set = (field: keyof typeof form) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
+  // DEC-185: hundreds of donors; a finder shortens each list (the selects are unchanged).
+  const findDonor = useFind(donors, (d) => d.tag_id, (d) => String(d.donor_id) === form.donor_id);
+  const findPooled = useFind(donors, (d) => d.tag_id, (d) => String(d.donor_id) === form.pooled_with);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -580,16 +585,20 @@ function OPUSessionModal({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="opu-donor">Donor *</Label>
+            <FindInList id="opu-donor-find" query={findDonor.query} onQuery={findDonor.setQuery}
+              shown={findDonor.shown.length} total={findDonor.total} what="donor" />
             <Select id="opu-donor" value={form.donor_id} onChange={set("donor_id")} required>
               <option value="">Select...</option>
-              {donors.map((d) => { const gone = goneOn(d, form.opu_date); return <option key={d.donor_id} value={d.donor_id} disabled={gone !== null && String(d.donor_id) !== form.donor_id}>{d.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
+              {findDonor.shown.map((d) => { const gone = goneOn(d, form.opu_date); return <option key={d.donor_id} value={d.donor_id} disabled={gone !== null && String(d.donor_id) !== form.donor_id}>{d.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
             </Select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="opu-pooled-with">Pooled with (if the oocytes were collected together)</Label>
+            <FindInList id="opu-pooled-with-find" query={findPooled.query} onQuery={findPooled.setQuery}
+              shown={findPooled.shown.length} total={findPooled.total} what="donor" />
             <Select id="opu-pooled-with" value={form.pooled_with} onChange={set("pooled_with")}>
               <option value="">No: one donor</option>
-              {donors.map((d) => { const gone = goneOn(d, form.opu_date); return <option key={d.donor_id} value={d.donor_id} disabled={gone !== null && String(d.donor_id) !== form.pooled_with}>{d.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
+              {findPooled.shown.map((d) => { const gone = goneOn(d, form.opu_date); return <option key={d.donor_id} value={d.donor_id} disabled={gone !== null && String(d.donor_id) !== form.pooled_with}>{d.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
             </Select>
           </div>
           <div className="space-y-2">

@@ -110,3 +110,8 @@ def test_the_order_lists_its_recipients_and_matching_opens_on_it(client, auth_he
     assert [r["recipient_id"] for r in pool["eligible"]] == [unknown]
     assert [r["recipient_id"] for r in pool["left_out"]] == [cow]  # her transfer is already planned
     assert client.get("/matching/order/2000000", headers=h).status_code == 404
+
+
+def test_the_order_offers_the_embryos_matching_offers():
+    from app.services import matching, order_recipients
+    assert order_recipients.USABLE == matching.USABLE

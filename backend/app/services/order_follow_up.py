@@ -151,8 +151,10 @@ def _served(db: Session, org: int, line_ids: list[int]) -> bool:
     return False
 
 
-def shortfall(db: Session, order: ClientOrder, org: int, p: Optional[dict] = None) -> Optional[dict]:
-    """How many pregnancies the order's running work cannot give, and how it is being made up; None when none."""
+def shortfall(db: Session, order: ClientOrder, org: int, p: Optional[dict] = None,
+              left_over: Optional[dict] = None) -> Optional[dict]:
+    """How many pregnancies the order's running work cannot give, and how it is being made up; None when none.
+    ``p`` is the order's progress and ``left_over`` its ``leftovers()``, when the caller has read them already."""
     if order.status != "In progress" or order.pregnancies_ordered is None or not order.delivered_basis:
         return None
     line_ids = _line_ids(db, order, org)
@@ -161,7 +163,7 @@ def shortfall(db: Session, order: ClientOrder, org: int, p: Optional[dict] = Non
     if order_start.unstarted(db, org, db.query(ClientOrderLine).filter(ClientOrderLine.line_id.in_(line_ids)).all()):
         return None  # a donor's first OPU is still to come (DEC-180): its embryos may yet make up the number
     p = p or order_progress.progress(db, order, org)
-    left = {e["embryo_id"] for e in leftovers(db, order, org, date.today())["embryos"]}
+    left = {e["embryo_id"] for e in (left_over or leftovers(db, order, org, date.today()))["embryos"]}
     ready = len([e for e in _embryos(db, org, line_ids, READY) if e.embryo_id not in left])
     potential = (p["delivered"] or 0) + p["awaiting_confirmation"] + p["awaiting_result"] + ready
     short = order.pregnancies_ordered - potential

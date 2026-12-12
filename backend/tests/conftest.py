@@ -121,6 +121,17 @@ def _fresh_sign_in_throttle():
     reset_throttle()
 
 
+@pytest.fixture(autouse=True)
+def _fresh_order_steps():
+    """Every test starts with no order steps kept: a rolled-back test can leave the audit trail's highest id where the
+    next test's records will put it, and the steps' cache would then answer with the last test's (DEC-185)."""
+    from app.services import order_handoffs
+
+    order_handoffs._cache.clear()
+    yield
+    order_handoffs._cache.clear()
+
+
 @pytest.fixture(scope="function")
 def client(db_session):
     """
