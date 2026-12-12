@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -25,6 +26,9 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+
+const filterLabel = "text-xs font-medium text-[#3F4758]";
+const filterSelect = "w-44";  // one width for every list, as the dashboard's bar: a long name is cut, never widening its box
 
 const normalizePregnancyResult = (value: string | null | undefined) => {
   const normalized = value?.trim().toLowerCase();
@@ -145,6 +149,11 @@ export default function DataEntryPage() {
     return <Badge variant={variant}>{cleanResult}</Badge>;
   };
 
+  const clearFilters = () => {
+    setSearch(""); setFilterResult(""); setFilterProtocol(""); setFilterTech(""); setFilterFarm(""); setFilterClient("");
+    setDateFrom(""); setDateTo(""); setPage(1);
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -170,76 +179,87 @@ export default function DataEntryPage() {
               {error}
             </div>
           )}
-          <div className="flex flex-wrap gap-3">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="ET number, recipient tag (now or earlier), donor, sire, embryo ID, farm or client"
-                aria-label="Search transfers"
-                className="pl-8"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-              />
+          {/* The dashboard's filter bar, field for field: each with its name above, side by side, wrapping (owner, 13 December). */}
+          <div className="flex flex-wrap items-end gap-3" data-transfer-filters>
+            <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-1">
+              <Label htmlFor="transfer-search" className={filterLabel}>Search</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="transfer-search"
+                  placeholder="ET number, recipient tag, donor, sire, embryo, farm or client"
+                  className="pl-9"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </div>
             </div>
-            <Select aria-label="Outcome"
-              value={filterResult}
-              onChange={(e) => {
-                setFilterResult(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All Outcomes</option>
-              <option value="Pregnant">Pregnant</option>
-              <option value="Open">Open</option>
-              <option value="Recheck">Recheck</option>
-            </Select>
-            <Select aria-label="Protocol"
-              value={filterProtocol}
-              onChange={(e) => {
-                setFilterProtocol(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All Protocols</option>
-              {protocols.map((p) => (
-                <option key={p.protocol_id} value={p.protocol_id}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
-            <Select aria-label="Technician"
-              value={filterTech}
-              onChange={(e) => {
-                setFilterTech(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All Technicians</option>
-              {technicians.map((t) => (
-                <option key={t.technician_id} value={t.technician_id}>
-                  {t.name}
-                </option>
-              ))}
-            </Select>
-            <Select aria-label="Farm" data-filter="farm" value={filterFarm} onChange={(e) => { setFilterFarm(e.target.value); setPage(1); }}>
-              <option value="">All Farms</option>
-              {farmNames.map((f) => <option key={f} value={f}>{f}</option>)}
-            </Select>
-            <Select aria-label="Client" data-filter="client" value={filterClient} onChange={(e) => { setFilterClient(e.target.value); setPage(1); }}>
-              <option value="">All Clients</option>
-              {(clients.data ?? []).map((c) => <option key={c.client_id} value={c.client_id}>{c.name}</option>)}
-            </Select>
-            <label className="flex items-center gap-1 text-xs text-muted-foreground">From
-              <Input type="date" aria-label="From" data-filter="from" className="w-36" value={dateFrom} max={dateTo || undefined}
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="transfer-from" className={filterLabel}>From</Label>
+              <Input id="transfer-from" type="date" data-filter="from" className="w-44" value={dateFrom} max={dateTo || undefined}
                 onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} />
-            </label>
-            <label className="flex items-center gap-1 text-xs text-muted-foreground">To
-              <Input type="date" aria-label="To" data-filter="to" className="w-36" value={dateTo} min={dateFrom || undefined}
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="transfer-to" className={filterLabel}>To</Label>
+              <Input id="transfer-to" type="date" data-filter="to" className="w-44" value={dateTo} min={dateFrom || undefined}
                 onChange={(e) => { setDateTo(e.target.value); setPage(1); }} />
-            </label>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="transfer-farm" className={filterLabel}>Farm</Label>
+              <Select id="transfer-farm" data-filter="farm" className={filterSelect} value={filterFarm} onChange={(e) => { setFilterFarm(e.target.value); setPage(1); }}>
+                <option value="">All Farms</option>
+                {farmNames.map((f) => <option key={f} value={f}>{f}</option>)}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="transfer-client" className={filterLabel}>Client</Label>
+              <Select id="transfer-client" data-filter="client" className={filterSelect} value={filterClient} onChange={(e) => { setFilterClient(e.target.value); setPage(1); }}>
+                <option value="">All Clients</option>
+                {(clients.data ?? []).map((c) => <option key={c.client_id} value={c.client_id}>{c.name}</option>)}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="transfer-outcome" className={filterLabel}>Outcome</Label>
+              <Select id="transfer-outcome" className={filterSelect} value={filterResult} onChange={(e) => { setFilterResult(e.target.value); setPage(1); }}>
+                <option value="">All Outcomes</option>
+                <option value="Pregnant">Pregnant</option>
+                <option value="Open">Open</option>
+                <option value="Recheck">Recheck</option>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="transfer-protocol" className={filterLabel}>Protocol</Label>
+              <Select id="transfer-protocol" className={filterSelect} value={filterProtocol} onChange={(e) => { setFilterProtocol(e.target.value); setPage(1); }}>
+                <option value="">All Protocols</option>
+                {protocols.map((p) => (
+                  <option key={p.protocol_id} value={p.protocol_id}>
+                    {p.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="transfer-technician" className={filterLabel}>ET Technician</Label>
+              <Select id="transfer-technician" className={filterSelect} value={filterTech} onChange={(e) => { setFilterTech(e.target.value); setPage(1); }}>
+                <option value="">All Technicians</option>
+                {technicians.map((t) => (
+                  <option key={t.technician_id} value={t.technician_id}>
+                    {t.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-medium text-[#3F4758] transition hover:bg-black/[0.05] hover:text-[var(--foreground)]"
+              data-clear-filters
+            >
+              Clear filters
+            </button>
           </div>
         </CardContent>
       </Card>

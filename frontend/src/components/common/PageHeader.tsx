@@ -36,12 +36,14 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "relative mb-5 flex flex-col gap-3 overflow-hidden rounded-3xl border px-5 py-4 sm:flex-row sm:items-end sm:justify-between",
+        "relative mb-5 flex flex-wrap items-end justify-between gap-3 overflow-hidden rounded-3xl border px-5 py-4",
         className
       )}
       style={{ borderColor: "transparent", background: "transparent" }}
     >
-      <div className="relative min-w-0">
+      {/* The title keeps at least 20rem (or the whole width): when the actions do not fit beside it, they go to a row of
+          their own below it, never squeezing the title into a column (owner, 13 December). */}
+      <div className="relative min-w-0 flex-[1_1_20rem]">
         {eyebrow && (
           <p className="mb-1 inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#006D77]" style={{ background: "rgba(94, 234, 212, 0.24)" }}>
             <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--brand)" }} />
@@ -55,7 +57,7 @@ export function PageHeader({
         {description && <div className="mt-1 max-w-3xl text-sm text-[#3F4758]">{description}</div>}
         {scope && <ScopeLine scope={scope} />}
       </div>
-      {actions && <div className="relative flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="relative flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }
