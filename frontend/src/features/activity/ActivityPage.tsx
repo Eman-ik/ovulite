@@ -56,7 +56,7 @@ interface Worklist {
 interface OrderStep {
   key: string; order_id: number; code: string | null; client_name: string | null; line_id: number | null;
   /** DEC-176 adds the order's follow-up: a shortfall, frozen embryos to thaw, another OPU, embryos to discard, the client to tell, a storage ending. */
-  step: "ivf" | "embryos" | "transfer" | "shortfall" | "frozen" | "opu" | "discard" | "tell" | "storage"; title: string; detail: string;
+  step: "ivf" | "embryos" | "transfer" | "shortfall" | "frozen" | "opu" | "discard" | "tell" | "storage" | "handover"; title: string; detail: string;
   team: "Laboratory" | "Veterinarians" | "Administrators" | "Team";
   due_on: string | null; state: "overdue" | "due" | "upcoming"; link: string; count: number | null;
   assigned_to_id: number | null; assigned_to_name: string | null; for_me: boolean;
@@ -413,7 +413,7 @@ export default function ActivityPage() {
 
           <Card
             title="Client orders: next steps"
-            info="After an order's OPU, each next step for the team that does it: the laboratory records the IVM and IVF, then the embryos (day 7); the veterinarians transfer the embryos that are ready. Then its follow-up: a shortfall for the administrators to choose how it is made up (frozen embryos, thawed and transferred by the veterinarians, or another OPU), embryos left over without storage for the laboratory to discard and the administrators to tell the client of, and frozen embryos whose storage ends within 30 days. Worked out from the records, each goes when it is recorded. The days are proposed until the vet team confirms them."
+            info="After an order's OPU, each next step for the team that does it: the laboratory records the IVM and IVF, then the embryos (day 7); the veterinarians transfer the embryos that are ready; the administrators hand the confirmed pregnancies (PC2) to the client. Then its follow-up: a shortfall for the administrators to choose how it is made up (frozen embryos, thawed and transferred by the veterinarians, or another OPU), embryos left over without storage for the laboratory to discard and the administrators to tell the client of, and frozen embryos whose storage ends within 30 days. Worked out from the records, each goes when it is recorded. The days are proposed until the vet team confirms them."
             action={<ActionLink to="/orders">Client orders</ActionLink>}
           >
             <DataTable

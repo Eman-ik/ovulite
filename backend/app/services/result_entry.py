@@ -1,8 +1,9 @@
 """Entering and correcting the first and second pregnancy check of many transfers on one page (SRS FR4.13, FR2.46;
 owner, 25 November, DEC-146).
 
-Each transfer is listed with both checks as they are recorded now. A change is an ordinary correction: it needs a reason,
-the old and new values are kept (`corrections.note_corrections`), the first check's result reaches the predictions that
+Each transfer is listed with both checks as they are recorded now. A result or date entered where none was recorded needs
+no reason (DEC-181); a change of a recorded one is an ordinary correction: it needs a reason, the old and new values are
+kept (`corrections.note_corrections`), the first check's result reaches the predictions that
 had recorded the old one, and a transfer changed by someone else since the page was opened is refused. Nothing here
 decides a result: only the person who enters it does.
 

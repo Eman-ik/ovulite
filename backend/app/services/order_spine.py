@@ -177,6 +177,32 @@ def check_lab_link(db: Session, organization_id: int, line_id: Optional[int], wh
         order.status = "In progress"
 
 
+def check_insemination_line(db: Session, organization_id: int, line_id: Optional[int],
+                            client_id: Optional[int]) -> Optional[int]:
+    """An insemination recorded from its order's start (DEC-181) serves one of the order's lines: one of an open order,
+    not for embryo transfer. It is the order's client's; a cycle written for another client is refused. Returns the
+    client the cycle is for. The order is In progress from then on."""
+    if line_id is None:
+        return client_id
+    line = db.query(ClientOrderLine).filter(ClientOrderLine.line_id == line_id,
+                                            ClientOrderLine.organization_id == organization_id).first()
+    if line is None:
+        raise HTTPException(422, "order_line_id does not identify an order line in your organization")
+    order = line.order
+    name = order.code or f"Order {order.order_id}"
+    if order.status not in OPEN:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Order {name} is {order.status}: an insemination is linked only "
+                                                      "to an order that is New or In progress")
+    if line.purpose == "Embryo transfer":
+        raise HTTPException(422, f"Line {line.line_number} of order {name} is for embryo transfer; an insemination does "
+                                 "not serve it")
+    if client_id is not None and client_id != order.client_id:
+        raise HTTPException(422, f"The insemination is written for another client than order {name}'s")
+    if order.status == "New":
+        order.status = "In progress"
+    return order.client_id
+
+
 def line_of_session(db: Session, opu_id: Optional[int], organization_id: int) -> Optional[int]:
     """The order line an OPU session serves, which its IVF batch takes when it names none."""
     from app.models.opu_session import OPUSession

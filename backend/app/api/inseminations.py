@@ -73,6 +73,8 @@ class CycleCreate(BaseModel):
     straw_batch: Optional[str] = Field(None, max_length=100)
     technician_id: Optional[int] = None
     notes: Optional[str] = Field(None, max_length=5000)
+    # DEC-181: the order line the insemination serves, when it is recorded from the order's start.
+    order_line_id: Optional[int] = None
 
     @model_validator(mode="after")
     def _sorted_sex(self):
@@ -437,9 +439,13 @@ def create_cycle(payload: CycleCreate, db: Session = Depends(get_db),
                                             payload.insemination_date)
         if refusal:
             raise HTTPException(409, refusal)
+    from app.services import order_spine
+
+    client_id = order_spine.check_insemination_line(db, current_user.organization_id, payload.order_line_id,
+                                                    payload.client_id)
     cycle = InseminationCycle(
         organization_id=current_user.organization_id, animal_tag=recipient.tag_id, recipient_id=recipient.recipient_id,
-        client_id=payload.client_id, farm_id=payload.farm_id, protocol_id=payload.protocol_id,
+        client_id=client_id, order_line_id=payload.order_line_id, farm_id=payload.farm_id, protocol_id=payload.protocol_id,
         protocol_start_date=payload.protocol_start_date,
         follicle_check_date=payload.follicle_check_date, follicle_side=payload.follicle_side,
         follicle_size_mm=payload.follicle_size_mm, follicle_finding_recorded=payload.follicle_finding,

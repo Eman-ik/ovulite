@@ -249,6 +249,13 @@ export function OrdersPage() {
   const navigate = useNavigate();
   const q = useApiQuery<OrderSummary[]>("orders:list", (signal) => fetchAllPages<OrderSummary>("/orders/", {}, 100, 50, signal));
   const [creating, setCreating] = useState(false);
+  // DEC-181: "New order" on a lead (Messages) opens this form filled from what the visitor told.
+  const [search, setSearch] = useSearchParams();
+  const leadId = Number(search.get("lead")) || null;
+  const leads = useApiQuery<LeadForOrder[]>(admin && leadId ? `orders:lead:${leadId}` : null,
+    (signal) => api.get<LeadForOrder[]>("/consultations/inquiries", { signal }).then((r) => r.data));
+  const lead = leads.data?.find((l) => l.inquiry_id === leadId && l.client_id != null) ?? null;
+  const closeForm = () => { setCreating(false); if (leadId) setSearch({}, { replace: true }); };
   const orders = q.data;
   const loading = q.loading && !orders;
   const count = (s: OrderStatus) => orders?.filter((o) => o.status === s).length;
@@ -260,7 +267,7 @@ export function OrdersPage() {
         eyebrow="Farm operations"
         title="Client Orders"
         description="What each client ordered and how far each order has got, counted from the transfers and inseminations linked to its lines. A pregnancy counts as delivered only under the order's own definition; the figures written in the order sheets are shown beside the counts, never added to them."
-        actions={admin && !creating ? <button type="button" className={button} onClick={() => setCreating(true)}><Plus className="h-3.5 w-3.5" aria-hidden /> New order</button> : undefined}
+        actions={admin && !creating && !lead ? <button type="button" className={button} onClick={() => setCreating(true)}><Plus className="h-3.5 w-3.5" aria-hidden /> New order</button> : undefined}
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard label="Orders" value={orders?.length} loading={loading} icon={ClipboardList} />
@@ -274,10 +281,17 @@ export function OrdersPage() {
           detail={orders ? `of ${orders.length}; the others count no delivered pregnancy` : undefined}
         />
       </div>
-      {creating && (
-        <Panel title="New order" description="An order starts New; it is In progress once a line is added.">
+      {leadId && leads.data && !lead && (
+        <p role="alert" className="text-sm text-[#9d3730]">That message is not found, or it is not a client yet: make the client on Messages first.</p>
+      )}
+      {(creating || lead) && (
+        <Panel title={lead ? `New order for ${lead.client_code ?? lead.farm ?? lead.name}` : "New order"}
+          info={lead ? "Filled from the visitor's message: the client, the service, the breed, the pregnancies wanted, the farm and who brings the animals. Check each before saving." : "An order starts New; it is In progress once a line is added."}>
           <OrderForm
-            onCancel={() => setCreating(false)}
+            key={lead ? `lead-${lead.inquiry_id}` : "new"}
+            start={lead ? fromLead(lead) : undefined}
+            draft={lead ? `order-from-lead-${lead.inquiry_id}` : undefined}
+            onCancel={closeForm}
             onSaved={(o) => { invalidateQueries("orders:"); navigate(paths.order(o.order_id)); }}
           />
         </Panel>
@@ -332,10 +346,41 @@ function storageProblem(s: string): string | null {
 const storageText = (m: number | null | undefined) =>
   m == null ? "Not recorded (the default of 2 years)" : m === 0 ? "Not frozen (0 months)" : `${m} months`;
 
-function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved: (o: OrderFields) => void; onCancel: () => void }) {
+/** A visitor's message (a lead) an order is made from (DEC-181): what it told fills the new order. */
+interface LeadForOrder {
+  inquiry_id: number; name: string; farm: string | null; animals: string | null; animal_count: number | null;
+  breed: string | null; service: string | null; pregnancies_wanted: number | null; client_id: number | null;
+  client_code: string | null; created_at: string;
+}
+
+/** The new order's fields from the lead: its client, the service, the breed (when one), the pregnancies wanted, the
+ *  farm and who brings the animals. Nothing the visitor did not say is chosen. */
+function fromLead(l: LeadForOrder): Record<string, string> {
+  const purpose = l.service === "Insemination" ? "Insemination" : l.service === "Embryo transfer" || l.service === "IVF" ? "Embryo transfer" : "";
+  const breeds = (l.breed ?? "").split(",").map((b) => b.trim()).filter(Boolean);
+  const brings = (kind: "Donors" | "Recipients") => (l.animals === kind || l.animals === "Both" ? "Client" : "");
+  const said = [
+    l.breed && breeds.length > 1 && `breeds wanted: ${l.breed}`,
+    l.animals && l.animals !== "None" && `their animals: ${l.animals.toLowerCase()}${l.animal_count != null ? ` (about ${l.animal_count})` : ""}`,
+    l.animals === "None" && "no animals yet",
+  ].filter(Boolean);
+  return {
+    client_id: l.client_id != null ? String(l.client_id) : "",
+    pregnancies_ordered: l.pregnancies_wanted != null ? String(l.pregnancies_wanted) : "",
+    purpose,
+    ...(breeds.length === 1 ? { [purpose === "Insemination" ? "sire_breed" : "donor_breed"]: breeds[0] } : {}),
+    donor_supplied_by: brings("Donors"),
+    recipients_supplied_by: brings("Recipients"),
+    client_farm: l.farm ?? "",
+    notes: `From ${l.name}'s message on the public page, ${new Date(l.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${said.length ? `: ${said.join("; ")}` : ""}.`,
+  };
+}
+
+function OrderForm({ order, start, draft, onSaved, onCancel }: { order?: OrderFields; start?: Record<string, string>; draft?: string;
+  onSaved: (o: OrderFields) => void; onCancel: () => void }) {
   const clients = useAllClients();
   const breeds = useControlledList("breed");
-  const [opened] = useState({
+  const [opened] = useState(() => ({
     client_id: order ? String(order.client_id) : "",
     order_date: order?.order_date ?? (order ? "" : new Date().toLocaleDateString("en-CA")),
     pregnancies_ordered: order?.pregnancies_ordered != null ? String(order.pregnancies_ordered) : "",
@@ -359,10 +404,11 @@ function OrderForm({ order, onSaved, onCancel }: { order?: OrderFields; onSaved:
     terms_recorded: order?.terms_recorded ?? "",
     notes: order?.notes ?? "",
     storage_months: order ? (order.storage_months != null ? String(order.storage_months) : "") : "6",
-  });
+    ...(order ? {} : start),
+  }));
   const [v, setV] = useState(opened);
   // SRS USE-12: asked about before leaving or cancelling, and kept as a draft until saved.
-  const unsavedWork = useUnsavedWork({ form: order ? `order-edit-${order.order_id}` : "order-new", values: v, initial: opened,
+  const unsavedWork = useUnsavedWork({ form: order ? `order-edit-${order.order_id}` : draft ?? "order-new", values: v, initial: opened,
     onRestore: setV });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -945,7 +991,7 @@ function NextSteps({ orderId }: { orderId: number }) {
   const w = useApiQuery<{ orders_to_start?: StartRow[]; order_steps?: StepRow[] }>(`orders:next:${orderId}`,
     (signal) => api.get("/vet/worklist", { signal }).then((r) => r.data));
   const starts = (w.data?.orders_to_start ?? []).filter((r) => r.order_id === orderId);
-  const steps = (w.data?.order_steps ?? []).filter((r) => r.order_id === orderId && !["shortfall", "discard", "tell"].includes(r.step));
+  const steps = (w.data?.order_steps ?? []).filter((r) => r.order_id === orderId && !["shortfall", "discard", "tell", "handover"].includes(r.step));
   if (!w.data || (!starts.length && !steps.length)) return null;
   const rows = [
     ...starts.map((r) => ({ key: `start:${r.order_id}:${r.line_id ?? ""}`,

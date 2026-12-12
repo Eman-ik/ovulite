@@ -3,12 +3,12 @@ from datetime import date
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import ET_WRITE_ROLES, require_role
 from app.database import get_db
-from app.schemas.rules import Written
 from app.models.user import User
 from app.services import result_entry
 from app.services.record_dates import check_record_date
@@ -34,7 +34,8 @@ class ResultChange(BaseModel):
 
 class ResultChanges(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
-    reason: Written = Field(min_length=3, max_length=500)
+    # DEC-181: a reason only where a recorded result or date is changed; a first result entered needs none.
+    reason: Optional[str] = Field(None, max_length=500)
     changes: list[ResultChange] = Field(min_length=1, max_length=200)
 
 
@@ -55,7 +56,8 @@ def save_results(payload: ResultChanges, db: Session = Depends(get_db),
     saved, refused = [], []
     for change in payload.changes:
         try:
-            saved.append(result_entry.apply(db, current_user, change.model_dump(exclude_none=True), payload.reason.strip()))
+            saved.append(result_entry.apply(db, current_user, change.model_dump(exclude_none=True),
+                                          (payload.reason or "").strip()))
         except HTTPException as error:
             detail = error.detail
             refused.append({"transfer_id": change.transfer_id,

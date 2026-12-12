@@ -260,7 +260,12 @@ def test_what_cannot_be_is_refused(client, vet, db_session, admin_org_id, change
 def test_results_need_a_reason_a_real_date_and_the_right_role(client, vet, auth_headers, db_session, admin_org_id):
     t = _transfer(db_session, admin_org_id, pc1_result="Open")
     change = {"transfer_id": t.transfer_id, "pc1_result": "Pregnant"}
-    assert _save(client, vet, change, reason="").status_code == 422
+    # A recorded result changed without a reason is refused, saying so; a first result needs none (DEC-181).
+    unreasoned = _save(client, vet, change, reason="").json()
+    assert not unreasoned["saved"] and "Give the reason" in unreasoned["refused"][0]["message"], unreasoned
+    first = _transfer(db_session, admin_org_id)
+    assert _save(client, vet, {"transfer_id": first.transfer_id, "pc1_result": "Pregnant", "pc1_date": str(TODAY)},
+                 reason=None).json()["saved"] == [first.transfer_id]
     assert _save(client, vet, {**change, "pc1_date": str(TODAY + timedelta(days=2))}).status_code == 422
     assert _save(client, vet, {**change, "pc1_result": "Perhaps"}).status_code == 422
     assert _save(client, vet, change, change).status_code == 422  # listed twice

@@ -30,7 +30,7 @@ interface Lead {
   client_code: string | null;
 }
 
-interface Made { client_id: number; code: string; farm: string | null; farm_note: string | null }
+interface Made { client_id: number; code: string; farm: string | null; farm_note: string | null; inquiry_id?: number }
 
 const control = "h-9 w-full rounded-xl border border-[var(--border)] bg-white px-3 text-sm";
 const ANIMALS: Record<string, string> = { Recipients: "Recipient cows", Donors: "Donor cows", Both: "Recipients and donors", None: "None yet" };
@@ -158,7 +158,8 @@ export function InquiriesPanel() {
       {made && (
         <p role="status" data-lead-made={made.code} className="rounded-lg bg-black/[0.04] p-3 text-sm dash-heading">
           Client <Link className="font-semibold underline" to={paths.client(made.client_id)}>{made.code}</Link> saved
-          {made.farm ? `, with the farm ${made.farm}` : ""}. {made.farm_note ?? ""}
+          {made.farm ? `, with the farm ${made.farm}` : ""}. {made.farm_note ?? ""}{" "}
+          {made.inquiry_id != null && <Link className="font-semibold underline" to={`/orders?lead=${made.inquiry_id}`} data-lead-order={made.inquiry_id}>Make its order</Link>}
         </p>
       )}
       {rows !== null && rows.length === 0 && <p className="text-sm dash-muted">No visitor has written yet.</p>}
@@ -207,6 +208,12 @@ export function InquiriesPanel() {
                             <UserPlus className="h-3.5 w-3.5" aria-hidden /> {making === q.inquiry_id ? "Close" : "Make client"}
                           </button>
                         )}
+                        {q.client_id && (
+                          <Link to={`/orders?lead=${q.inquiry_id}`} data-new-order-from={q.inquiry_id}
+                            className="inline-flex items-center justify-center rounded-md bg-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#EAF1F1]">
+                            New order
+                          </Link>
+                        )}
                         <a href={`https://wa.me/${q.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="rounded-md border border-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#2E3645]">WhatsApp</a>
                         <a href={`mailto:${q.email}?subject=${encodeURIComponent("Your message to Ovulite")}`} className="rounded-md border border-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#2E3645]">Email</a>
                         {!q.client_id && (
@@ -230,7 +237,7 @@ export function InquiriesPanel() {
         // A dialog in the middle of the screen: below the table the form opened out of sight (owner, 10 December).
         return lead ? (
           <Modal title={`Make ${lead.farm ?? lead.name} a client`} onClose={() => setMaking(null)}>
-            <MakeClient key={lead.inquiry_id} lead={lead} onCancel={() => setMaking(null)} onMade={(m) => { setMaking(null); setMade(m); load(); }} />
+            <MakeClient key={lead.inquiry_id} lead={lead} onCancel={() => setMaking(null)} onMade={(m) => { setMaking(null); setMade({ ...m, inquiry_id: lead.inquiry_id }); load(); }} />
           </Modal>
         ) : null;
       })()}

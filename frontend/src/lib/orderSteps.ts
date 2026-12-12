@@ -7,5 +7,5 @@ export function stepAction(step: string, link: string, kind?: string): string {
   if (step === "ivf") return link.includes("ivf_opu=") ? "Record the IVF batch" : "Record the IVM";
   return ({ embryos: "Record the embryos", transfer: "Record the transfer", frozen: "Thaw and transfer",
     opu: "Open the order", storage: "Open the embryo bank", shortfall: "Open the order", discard: "Open the order",
-    tell: "Open the order" } as Record<string, string>)[step] ?? "Open the record";
+    tell: "Open the order", handover: "Record the handover" } as Record<string, string>)[step] ?? "Open the record";
 }

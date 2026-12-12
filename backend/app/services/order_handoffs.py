@@ -13,7 +13,8 @@ records, never stored:
 
 The days are proposed, like ``lab_timing``'s, until the vet team confirms them.
 
-The order's follow-up (DEC-176, ``order_follow_up``) adds its steps here too: a shortfall for the administrators to
+The confirmed pregnancies not handed to the client yet are the administrators' step (DEC-181): the handover, recorded
+on the order. The order's follow-up (DEC-176, ``order_follow_up``) adds its steps here too: a shortfall for the administrators to
 choose how it is made up, the frozen embryos for the veterinarians to thaw and transfer, another OPU for the team,
 embryos left over without storage for the laboratory to discard and the administrators to tell the client of, and the
 bank's storage ends for the laboratory (the administrators' too once ended).
@@ -44,6 +45,7 @@ from app.models.opu_session import OPUSession
 from app.models.recipient import Recipient
 from app.models.user import User
 from app.services import order_follow_up as fu
+from app.services import order_progress
 
 ADMINISTRATORS = ("admin", "organization_admin")
 LABORATORY = ("embryologist",)
@@ -174,6 +176,17 @@ def _follow_up(db: Session, org: int, today: date) -> list[dict]:
     out: list[dict] = []
     orders = {o.order_id: o for o in db.query(ClientOrder).filter(ClientOrder.organization_id == org)}
     for o in orders.values():
+        if o.status == "In progress" and o.delivered_basis:
+            # DEC-181: the confirmed pregnancies not handed to the client yet (a loss recorded after it aside).
+            confirmed = [r for line in order_progress.progress(db, o, org)["lines"] for r in line["records"]
+                         if r["state"] == "delivered" and r["delivery_id"] is None and not r["delivered_then_lost"]]
+            if confirmed:
+                n = len(confirmed)
+                out.append(_order_row(o, "handover", f"handover:{o.order_id}",
+                                      f"{n} confirmed {'pregnancy' if n == 1 else 'pregnancies'} to hand over",
+                                      f"Confirmed ({o.delivered_basis.lower()}): {', '.join(r['label'] for r in confirmed[:3])}"
+                                      f"{' and more' if n > 3 else ''}. Record the handover to the client on the order.",
+                                      "Administrators", today, "due", f"/orders/{o.order_id}", count=n, assigned=None))
         if o.status == "In progress":
             sf = fu.shortfall(db, o, org)
             if sf and sf["needs_choice"]:

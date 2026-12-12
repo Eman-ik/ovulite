@@ -255,7 +255,8 @@ def test_dec146_results_are_entered_and_corrected_on_one_page(client, headers, a
         assert client.get("/vet/results", headers=headers[role]).status_code == 403, role
     row = next(r for r in rows if r["pc1_result"] == "Open" and r["pc1_date"] and not r["pc2_result"] and not r["lost_to_follow_up"])
     change = {"transfer_id": row["transfer_id"], "version": row["version"], "pc1_result": "Recheck"}
-    assert client.post("/vet/results", headers=vet, json={"reason": "", "changes": [change]}).status_code == 422  # a reason
+    unreasoned = client.post("/vet/results", headers=vet, json={"reason": "", "changes": [change]}).json()
+    assert not unreasoned["saved"] and "Give the reason" in unreasoned["refused"][0]["message"]  # a recorded one needs a reason
     stale = client.post("/vet/results", headers=vet, json={"reason": "QA live check", "changes": [{**change, "version": row["version"] + 5}]}).json()
     assert not stale["saved"] and "Changed by" in stale["refused"][0]["message"]
     early = client.post("/vet/results", headers=vet, json={"reason": "QA live check", "changes": [{**change, "pc1_date": "2001-01-01"}]}).json()

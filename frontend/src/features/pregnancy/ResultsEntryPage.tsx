@@ -95,26 +95,33 @@ export default function ResultsEntryPage() {
     setRefused((r) => { const left = { ...r }; delete left[String(id)]; return left; });
   };
 
+  // DEC-181: a reason only where a recorded result or date changes; a first result entered needs none.
+  const recordedOf = new Map(rows.map((r) => [r.transfer_id, r]));
+  const needsReason = entered.some(([id, d]) => {
+    const r = recordedOf.get(Number(id));
+    return !!r && (["pc1_result", "pc1_date", "pc2_result", "pc2_date"] as const).some((k) => d[k] && r[k] != null && r[k] !== d[k]);
+  });
+
   const save = async (e?: FormEvent) => {
     e?.preventDefault();
     if (saving) return;
     setError(null);
     setDone(null);
     if (!entered.length) return setError("Nothing is changed yet: choose a result on at least one row.");
-    if (reason.trim().length < 3) return setError("Write the reason for these corrections, in three characters or more.");
+    if (needsReason && reason.trim().length < 3) return setError("Write the reason for these corrections, in three characters or more.");
     if (entered.length > 200) return setError("Save at most 200 transfers at a time.");
     setSaving(true);
     try {
       const byId = new Map(rows.map((r) => [r.transfer_id, r]));
       const { data } = await api.post<Saved>("/vet/results", {
-        reason: reason.trim(),
+        reason: reason.trim() || null,
         changes: entered.map(([id, d]) => ({ transfer_id: Number(id), version: byId.get(Number(id))?.version, ...d })),
       });
       setRefused(Object.fromEntries(data.refused.map((r) => [r.transfer_id, r.message])));
       const left = Object.fromEntries(Object.entries(drafts).filter(([id]) => !data.saved.includes(Number(id))));
       setDrafts(left);
       if (!Object.keys(left).length) unsavedWork.saved();
-      if (data.saved.length) setDone(`${data.saved.length} transfer${data.saved.length === 1 ? "" : "s"} saved. The old values and your reason are kept in each case's history.`);
+      if (data.saved.length) setDone(`${data.saved.length} transfer${data.saved.length === 1 ? "" : "s"} saved. ${reason.trim() ? "The old values and your reason are" : "Each result is"} kept in the case's history.`);
       if (data.refused.length) setError(`${data.refused.length} not saved: each row says why.`);
       setReloadKey((k) => k + 1);
     } catch (err) {
@@ -149,11 +156,11 @@ export default function ResultsEntryPage() {
         info="Each transfer with its first and second check as recorded now. Choose a result only where the record is wrong or missing: the old value, your reason and your name are kept." />
       {unsavedWork.banner}
       <form onSubmit={save} onKeyDown={onKeyDown} data-results-form>
-        <Panel title="The corrections" info="One reason for the rows you change. Press Enter anywhere in the form to save; Tab moves between rows, and in a list a letter chooses (P, N, R).">
+        <Panel title="The corrections" info="A first result needs no reason. One reason for the rows where you change a recorded result or date. Press Enter anywhere in the form to save; Tab moves between rows, and in a list a letter chooses (P, N, R).">
           <div className="flex flex-wrap items-end gap-3">
             <label className="min-w-[18rem] flex-1 text-sm text-[var(--foreground)]">
-              Reason <span aria-hidden className="text-[#9d3730]">*</span>
-              <input required minLength={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: checked against the farm's own register, 25 November"
+              Reason {needsReason ? <span aria-hidden className="text-[#9d3730]">*</span> : <span className="text-xs text-[#3F4758]">(only to change a recorded result)</span>}
+              <input required={needsReason} minLength={needsReason ? 3 : undefined} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: checked against the farm's own register, 25 November"
                 className={`${control} mt-1 block w-full`} />
             </label>
             <button type="submit" disabled={saving} className="h-10 rounded-xl bg-[#2E3645] px-4 text-sm font-medium text-[#EAF1F1] disabled:opacity-50">

@@ -134,9 +134,11 @@ def due(db: Session, org: int, today: date, user: User) -> list[dict]:
             farm = (db.query(Donor.farm_location).filter(Donor.donor_id.in_(ids), Donor.organization_id == org)
                     .first() or (None,))[0] if ids else None
             # The work opens on its own form, filled from the order (DEC-178): the OPU's form with the line, its donor
-            # and the planned day; an insemination from the order's page.
-            link = (f"/opu/new?line={line.line_id}&day={min(order.planned_start_on, today).isoformat()}"
-                    if kind == "OPU" else f"/orders/{order.order_id}")
+            # and the planned day.
+            # DEC-181: an insemination opens the insemination form, filled from the order's line and day.
+            day = min(order.planned_start_on, today).isoformat()
+            link = (f"/opu/new?line={line.line_id}&day={day}" if kind == "OPU"
+                    else f"/insemination?new=1&order={order.order_id}&line={line.line_id}&day={day}")
             out.append({
                 "order_id": order.order_id, "code": order.code, "client_name": client_name,
                 "kind": kind, "planned_on": order.planned_start_on, "days_from_today": days,

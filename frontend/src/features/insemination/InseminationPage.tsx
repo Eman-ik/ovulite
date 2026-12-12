@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { goneOn } from "@/lib/animalStatus";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { Syringe } from "lucide-react";
 import api from "@/lib/api";
+import { useApiQuery } from "@/lib/useApiQuery";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
 import { useUnsavedWork } from "@/lib/unsavedWork";
@@ -112,7 +113,11 @@ export default function InseminationPage() {
   // /insemination/12 opens the page on that cycle.
   const { inseminationId } = useParams<{ inseminationId: string }>();
   const linked = inseminationId && /^\d+$/.test(inseminationId) ? Number(inseminationId) : null;
-  const [tab, setTab] = useState<Tab>(linked != null ? "all" : "worklist");
+  // DEC-181: an insemination order's start opens the form filled from its order line and planned day.
+  const [search, setSearch] = useSearchParams();
+  const fromOrder = canWrite && search.get("new") === "1" && /^\d+$/.test(search.get("order") ?? "") && /^\d+$/.test(search.get("line") ?? "")
+    ? { order: Number(search.get("order")), line: Number(search.get("line")), day: search.get("day") ?? "" } : null;
+  const [tab, setTab] = useState<Tab>(fromOrder ? "new" : linked != null ? "all" : "worklist");
   const [list, setList] = useState<CycleList | null>(null);
   const [rate, setRate] = useState<Rate | null>(null);
   const [selected, setSelected] = useState<number | null>(linked);
@@ -166,7 +171,9 @@ export default function InseminationPage() {
       {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
 
       {tab === "new" ? (
-        <NewCycleForm onCreated={(id) => { setSelected(id); setTab("all"); reload(); }} />
+        fromOrder
+          ? <OrderInsemination {...fromOrder} onCreated={(id) => { setSearch({}, { replace: true }); setSelected(id); setTab("all"); reload(); }} />
+          : <NewCycleForm onCreated={(id) => { setSelected(id); setTab("all"); reload(); }} />
       ) : (
         <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
           <div className="dash-card overflow-x-auto p-0">
@@ -446,7 +453,37 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
   );
 }
 
-function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
+interface OrderForCycle {
+  order_id: number; code: string | null; client_id: number; client_name: string | null; status: string;
+  lines: { line_id: number; line_number: number | null; sire_id: number | null; semen_type: string | null; sorted_sex: string | null }[];
+}
+
+/** The insemination of an order's line (DEC-181): the form with the order's client, the line's sire and semen and the
+ *  planned day filled in; the cycle serves that line. The cow is chosen here. */
+function OrderInsemination({ order, line, day, onCreated }: { order: number; line: number; day: string; onCreated: (cycleId: number) => void }) {
+  const q = useApiQuery<OrderForCycle>(`insemination:order:${order}`, (signal) => api.get<OrderForCycle>(`/orders/${order}`, { signal }).then((r) => r.data));
+  if (q.error) return <p role="alert" className="text-sm text-[#9d3730]">{q.error}</p>;
+  if (!q.data) return <p className="text-sm dash-muted">Loading the order…</p>;
+  const o = q.data;
+  const l = o.lines.find((x) => x.line_id === line);
+  if (!l) return <p role="alert" className="text-sm text-[#9d3730]">That line is not on order {o.code ?? o.order_id}.</p>;
+  const semen = l.semen_type === "Conventional" || l.semen_type === "Sexed" ? l.semen_type : "";
+  const start = {
+    client_id: String(o.client_id), sire_id: l.sire_id != null ? String(l.sire_id) : "", semen_type: semen,
+    sorted_sex: semen && l.sorted_sex ? l.sorted_sex : "", insemination_date: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : localToday(),
+  };
+  return (
+    <div className="space-y-2">
+      <p className="dash-card p-3 text-sm" data-insemination-for-order={o.order_id}>
+        For order <strong>{o.code ?? `Order ${o.order_id}`}</strong>, line {l.line_number ?? l.line_id}{o.client_name ? ` (${o.client_name})` : ""}: the client,
+        sire, semen and planned day are filled from the order. Choose the cow.
+      </p>
+      <NewCycleForm key={line} start={start} orderLineId={line} onCreated={onCreated} />
+    </div>
+  );
+}
+
+function NewCycleForm({ onCreated, start, orderLineId }: { onCreated: (cycleId: number) => void; start?: Record<string, string>; orderLineId?: number }) {
   const recipients = useAllRecipients();
   const clients = useAllClients();
   const sires = useAllSires();
@@ -457,11 +494,12 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
     decision: "Inseminated", decision_reason: "", insemination_date: localToday(),
     insemination_time: "", sire_id: "", semen_type: "", sorted_sex: "", straw_batch: "", technician_id: "", follicle_check_date: "",
     follicle_side: "", follicle_size_mm: "", follicle_finding: "", notes: "",
+    ...start,
   });
   const [form, setForm] = useState(blankCycle);
   const [steps, setSteps] = useState<{ treatment_date: string; treatment: string }[]>([]);
   // SRS USE-12: the cycle and its treatment steps are asked about before leaving, and kept as a draft until saved.
-  const unsavedWork = useUnsavedWork({ form: "insemination-new", values: { form, steps }, initial: { form: blankCycle(), steps: [] },
+  const unsavedWork = useUnsavedWork({ form: orderLineId ? `insemination-order-line-${orderLineId}` : "insemination-new", values: { form, steps }, initial: { form: blankCycle(), steps: [] },
     onRestore: (v) => { setForm(v.form); setSteps(v.steps); } });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -486,6 +524,7 @@ function NewCycleForm({ onCreated }: { onCreated: (cycleId: number) => void }) {
         follicle_size_mm: form.follicle_size_mm ? Number(form.follicle_size_mm) : null,
         follicle_finding: form.follicle_finding.trim() || null, notes: form.notes.trim() || null,
         treatments: steps.filter((s) => s.treatment_date && s.treatment.trim()),
+        order_line_id: orderLineId ?? null,
       });
       unsavedWork.saved();
       onCreated(data.cycle_id);
