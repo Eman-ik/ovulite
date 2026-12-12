@@ -268,6 +268,17 @@ class LeftoverDiscard(BaseModel):
     embryo_ids: list[int] = Field(..., min_length=1, max_length=MAX_HANDOVER)
 
 
+TOLD_WAYS = ("WhatsApp", "Email", "Phone call", "In person")
+TOLD_TEXT_LIMIT = 2000
+
+
+class ClientTold(BaseModel):
+    """An administrator told the client of the embryos left over without storage: how, and the words sent (DEC-187)."""
+    model_config = ConfigDict(extra="forbid")
+    way: Literal["WhatsApp", "Email", "Phone call", "In person"]
+    text: Written = Field(..., max_length=TOLD_TEXT_LIMIT)
+
+
 # ── Answers ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 class ProgressCounts(BaseModel):
@@ -367,6 +378,8 @@ class Leftover(BaseModel):
     since: Optional[date]
     told_on: Optional[date]
     told_by: Optional[str]
+    told_way: Optional[str] = None
+    told_text: Optional[str] = None  # administrators only (DEC-187)
     message: Optional[str]
     client_phone: Optional[str]  # administrators only
     client_email: Optional[str]

@@ -177,7 +177,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { path: "/lab", label: "Board & inventory", permission: "canEnterLabData", end: true },
           { path: "/lab/batches", label: "IVF batches" },
           { path: "/lab/oocytes", label: "Oocytes & IVM", permission: "canEnterLabData" },
-          { path: "/lab/manage", label: "Edit OPU & IVF records", permission: "canEnterLabData" },
+          { path: "/lab/manage", label: "Record & correct IVF batches", permission: "canEnterLabData" },  // DEC-187: OPU sessions on /opu only
         ],
         keywords: ["ivf", "ivm", "batch", "culture", "fertilization", "blastocyst"],
       },
@@ -513,6 +513,7 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
     ] },
     { label: "Herd Management", entries: [
       { path: "/animals", label: "Donors and sires", icon: PawPrint },
+      { path: "/orders", label: "Client orders", icon: ClipboardList, group: "Clients" },  // read-only for the lab (FR2.58)
       { path: "/opu", label: "OPU sessions", icon: Dna, group: "At the farm" },  // DEC-178: done and recorded at the farm
     ] },
     { label: "Laboratory", entries: [
@@ -540,6 +541,7 @@ export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
     { label: "Herd Management", entries: [
       { path: "/animals", label: "Animal registry", icon: PawPrint },
       { path: "/recipients", label: "Recipients", icon: CalendarHeart, group: "Recipient selection" },
+      { path: "/orders", label: "Client orders", icon: ClipboardList, group: "Clients" },  // read-only for the vet (FR2.58)
       { path: "/opu", label: "OPU sessions", icon: Dna, group: "At the farm" },  // DEC-178: done and recorded at the farm
     ] },
     { label: "Reproduction", entries: [

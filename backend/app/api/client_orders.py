@@ -30,7 +30,7 @@ from app.models.insemination import InseminationCycle
 from app.models.sire import Sire
 from app.models.user import User
 from app.schemas.client_order import (
-    ClientOrderCreate, ClientOrderUpdate, DeliveryCreate, DeliveryVoid, InseminationLink, LeftoverDiscard, OrderDetail,
+    ClientOrderCreate, ClientOrderUpdate, ClientTold, DeliveryCreate, DeliveryVoid, InseminationLink, LeftoverDiscard, OrderDetail,
     OrderHistory, OrderLineCreate, OrderLineUpdate, OrderStart, OrderSummary, ShortfallChoice, TransferLink,
 )
 from app.schemas.common import PaginatedResponse
@@ -381,12 +381,13 @@ def discard_leftovers(order_id: int, payload: LeftoverDiscard, db: Session = Dep
 
 
 @router.post("/{order_id}/leftover/told", response_model=OrderDetail)
-def client_told(order_id: int, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db),
-                current_user: User = Depends(ADMIN_ONLY)):
-    """An administrator told the client that the embryos left over without storage are discarded."""
+def client_told(order_id: int, payload: ClientTold, version: int | None = EXPECTED_VERSION,
+                db: Session = Depends(get_db), current_user: User = Depends(ADMIN_ONLY)):
+    """An administrator told the client that the embryos left over without storage are discarded: how, and the words
+    sent, are kept (DEC-187)."""
     order = _order(db, order_id, current_user)
     check_version(db, order, version)
-    order_follow_up.tell(db, order, current_user, date.today())
+    order_follow_up.tell(db, order, current_user, date.today(), payload.way, payload.text)
     db.commit()
     db.refresh(order)
     return _detail(db, order, current_user)

@@ -261,11 +261,14 @@ def discard_leftovers(db: Session, order: ClientOrder, embryo_ids: list[int], us
     return len(embryo_ids)
 
 
-def tell(db: Session, order: ClientOrder, user: User, today: date) -> None:
+def tell(db: Session, order: ClientOrder, user: User, today: date, way: str, text: str) -> None:
+    """The client told, with how and the words sent (DEC-187): an earlier telling's words stay in the audit trail."""
     if not leftovers(db, order, user.organization_id, today)["to_tell"]:
         raise HTTPException(status.HTTP_409_CONFLICT, "There is nothing to tell the client about left-over embryos")
     order.leftover_told_on = today
     order.leftover_told_by_id = user.user_id
+    order.leftover_told_way = way
+    order.leftover_told_text = text
 
 
 # ── The bank's storage ends ─────────────────────────────────────────────────────────────────────────────────────────
@@ -299,6 +302,8 @@ def for_the_order(db: Session, order: ClientOrder, user: User, p: dict, admin: b
             "embryos": left["embryos"], "to_tell": n_tell, "since": left["since"],
             "told_on": order.leftover_told_on,
             "told_by": (teller.full_name or teller.username) if teller else None,
+            "told_way": order.leftover_told_way,
+            "told_text": order.leftover_told_text if admin else None,
             "message": message(order, n_tell) if n_tell else None,
             # Contact details are the administrators' (DEC-94).
             "client_phone": client.contact_phone if admin and client else None,

@@ -10,6 +10,7 @@ import { useUnsavedWork } from "@/lib/unsavedWork";
 import { useAllClients, useAllDonors, useAllIvfBatches, useAllSires, useAllTechnicians } from "@/lib/resources";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
+import { tankName } from "@/lib/tankName";
 import type { Embryo } from "@/lib/types";
 import { CorrectRecord } from "@/components/common/CorrectRecord";
 import { DataTable, type Column } from "@/components/common/DataTable";
@@ -703,7 +704,7 @@ function StorageMap({ places, canWrite, onChanged, loading, error }: {
         <div className="space-y-4" aria-label="Storage map">
           {tanks.map(([tank, canes]) => (
             <div key={tank}>
-              <h3 className="text-sm font-semibold">Tank {tank}</h3>
+              <h3 className="text-sm font-semibold">{tankName(tank)}</h3>
               <div className="mt-1 space-y-1.5">
                 {[...canes.entries()].map(([cane, list]) => (
                   <div key={cane} className="flex flex-wrap items-center gap-1.5 text-xs">

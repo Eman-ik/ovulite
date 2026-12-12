@@ -19,7 +19,7 @@ from typing import Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import LAB_READ_ROLES
+from app.auth.dependencies import ADMIN_ROLES, LAB_READ_ROLES
 from app.models.audit_event import AuditEvent
 from app.models.calving_record import CalvingRecord
 from app.models.client_order import ClientOrder, ClientOrderLine
@@ -154,6 +154,7 @@ def _event(on, kind: str, what: str, detail: Optional[str] = None, who: Optional
 def history(db: Session, order: ClientOrder, user: User) -> list[dict]:
     """The order's events, oldest first; an undated one comes last, never estimated (as the case history does)."""
     org = user.organization_id
+    admin = user.role in ADMIN_ROLES  # the words sent to a client are the administrators' (DEC-187)
     lab = user.role in LAB_READ_ROLES  # laboratory steps link to their records only for those who read them
     events: list[dict] = []
 
@@ -184,7 +185,10 @@ def history(db: Session, order: ClientOrder, user: User) -> list[dict]:
             events.append(_event(when, "follow-up", "Shortfall: another OPU planned",
                                  f"OPU on {day(date.fromisoformat(planned))}" if planned else None, label))
         if now.get("leftover_told_on"):
-            events.append(_event(when, "follow-up", "Client told: left-over embryos discarded", None, label))
+            way, words = now.get("leftover_told_way"), now.get("leftover_told_text")
+            quoted = f"\u201c{words}\u201d" if words and admin else None
+            said = ": ".join(x for x in (way, quoted) if x)
+            events.append(_event(when, "follow-up", "Client told: left-over embryos discarded", said or None, label))
 
     lines = db.query(ClientOrderLine).filter(ClientOrderLine.order_id == order.order_id,
                                              ClientOrderLine.organization_id == org).all()

@@ -84,7 +84,9 @@ interface Shortfall {
 interface Leftover {
   embryos: { embryo_id: number; since: string; status: string }[]; to_tell: number; since: string | null;
   told_on: string | null; told_by: string | null; message: string | null; client_phone: string | null; client_email: string | null;
+  told_way?: string | null; told_text?: string | null;  // DEC-187: how, and the words sent (the words for administrators)
 }
+const TOLD_WAYS = ["WhatsApp", "Email", "Phone call", "In person"] as const;
 interface OrderEvent { on: string | null; kind: string; what: string; detail: string | null; who: string | null; link: string | null }
 interface StoredEmbryo {
   embryo_id: number;
@@ -1208,6 +1210,10 @@ const whatsAppNumber = (phone: string) => { const d = phone.replace(/\D/g, ""); 
 function LeftoverPanel({ order, lo, admin, lab, busy, act }: { order: OrderDetail; lo: Leftover; admin: boolean; lab: boolean; busy: boolean; act: Act }) {
   const n = lo.embryos.length;
   const since = lo.embryos.map((e) => e.since).sort()[0];
+  // DEC-187: the words as sent (the administrator may change them first) and how, kept with "Client told".
+  const [words, setWords] = useState(lo.message ?? "");
+  const [way, setWay] = useState("");
+  const told = () => void act(() => api.post(`/orders/${order.order_id}/leftover/told`, { way, text: words.trim() }, { params: { version: order.version } }));
   const discard = () => {
     if (!confirmAction(`Discard these ${n} embryos? The order keeps no storage. Discarding is final, and the reason is written for you.`)) return;
     void act(() => api.post(`/orders/${order.order_id}/leftover/discard`, { embryo_ids: lo.embryos.map((e) => e.embryo_id) }));
@@ -1225,17 +1231,32 @@ function LeftoverPanel({ order, lo, admin, lab, busy, act }: { order: OrderDetai
         {lo.to_tell > 0 && admin && lo.message && (
           <div className="space-y-2" data-tell-client>
             <p className="font-semibold">Tell the client</p>
-            <p className="rounded-xl bg-white/70 px-3 py-2" data-client-message>{lo.message}</p>
+            <Field label="The message" required hint="Kept as sent with Client told">
+              <textarea id="client_message" className={`${control} h-24 py-2`} value={words} maxLength={2000} onChange={(e) => setWords(e.target.value)} required data-client-message />
+            </Field>
             <div className="flex flex-wrap gap-2">
-              {lo.client_phone && <a className={button} href={`https://wa.me/${whatsAppNumber(lo.client_phone)}?text=${encodeURIComponent(lo.message)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
-              {lo.client_email && <a className={button} href={`mailto:${lo.client_email}?subject=${encodeURIComponent(`Your order ${orderName(order)}`)}&body=${encodeURIComponent(lo.message)}`}>Email</a>}
-              <button type="button" className={button} disabled={busy} onClick={() => void act(() => api.post(`/orders/${order.order_id}/leftover/told`, null, { params: { version: order.version } }))} data-client-told>Client told</button>
+              {lo.client_phone && <a className={button} href={`https://wa.me/${whatsAppNumber(lo.client_phone)}?text=${encodeURIComponent(words)}`} target="_blank" rel="noreferrer" onClick={() => setWay("WhatsApp")}>WhatsApp</a>}
+              {lo.client_email && <a className={button} href={`mailto:${lo.client_email}?subject=${encodeURIComponent(`Your order ${orderName(order)}`)}&body=${encodeURIComponent(words)}`} onClick={() => setWay("Email")}>Email</a>}
+            </div>
+            <div className="flex flex-wrap items-end gap-2">
+              <Field label="How the client was told" required>
+                <select id="client_told_way" className={control} value={way} onChange={(e) => setWay(e.target.value)} required>
+                  <option value="">Choose how</option>
+                  {TOLD_WAYS.map((w) => <option key={w} value={w}>{w}</option>)}
+                </select>
+              </Field>
+              <button type="button" className={button} disabled={busy || !way || !words.trim()} onClick={told} data-client-told>Client told</button>
             </div>
             {!lo.client_phone && !lo.client_email && <p className="text-[#3F4758]">No phone or email is recorded for this client.</p>}
           </div>
         )}
         {lo.to_tell > 0 && !admin && <p className="text-[#3F4758]">An administrator is to tell the client.</p>}
-        {lo.told_on && <p className="text-[#3F4758]">Client told on {fmtDate(lo.told_on)}{lo.told_by ? ` by ${lo.told_by}` : ""}.</p>}
+        {lo.told_on && (
+          <div className="space-y-1 text-[#3F4758]" data-client-told-record>
+            <p>Client told on {fmtDate(lo.told_on)}{lo.told_by ? ` by ${lo.told_by}` : ""}{lo.told_way ? ` (${lo.told_way})` : ""}.</p>
+            {lo.told_text && <p className="whitespace-pre-wrap rounded-xl bg-white/70 px-3 py-2" data-client-told-text>{lo.told_text}</p>}
+          </div>
+        )}
       </div>
     </Panel>
   );

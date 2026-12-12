@@ -4,6 +4,7 @@ import { Panel } from "@/components/common/Panel";
 import { LoadingSkeleton } from "@/components/common/states";
 import api from "@/lib/api";
 import { fmtDate } from "@/lib/format";
+import { tankName } from "@/lib/tankName";
 import { apiErrorMessage, useApiQuery } from "@/lib/useApiQuery";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 
@@ -57,7 +58,7 @@ export function BankStock({ canWrite }: { canWrite: boolean }) {
 
   const countColumns: Column<Count>[] = [
     { key: "counted_on", header: "Counted", cell: (c) => fmtDate(c.counted_on), value: (c) => c.counted_on },
-    { key: "place", header: "Place", cell: (c) => `Tank ${c.tank}${c.canister ? ` · Canister ${c.canister}` : ""}` },
+    { key: "place", header: "Place", cell: (c) => `${tankName(c.tank)}${c.canister ? ` · Canister ${c.canister}` : ""}` },
     { key: "straws_counted", header: "Straws counted", cell: (c) => c.straws_counted },
     { key: "straws_recorded", header: "In the records then", cell: (c) => c.straws_recorded },
     { key: "difference", header: "Difference", cell: (c) => difference(c.difference), value: (c) => c.difference },

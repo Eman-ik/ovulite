@@ -43,6 +43,8 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
         CheckConstraint("status <> 'Cancelled' OR cancel_reason IS NOT NULL", name="ck_client_orders_cancel_reason"),
         CheckConstraint("status <> 'Closed' OR close_reason IS NOT NULL", name="ck_client_orders_close_reason"),
         CheckConstraint("pregnancies_ordered IS NULL OR pregnancies_ordered >= 0", name="ck_client_orders_ordered"),
+        CheckConstraint("leftover_told_way IS NULL OR leftover_told_way IN ('WhatsApp', 'Email', 'Phone call', 'In person')",
+                        name="ck_client_orders_leftover_told_way"),
         *(CheckConstraint(f"{column} IS NULL OR {column} IN ('Client', 'Programme')", name=f"ck_client_orders_{column}")
           for column in ("donor_supplied_by", "semen_supplied_by", "recipients_supplied_by")),
         CheckConstraint("delivered_basis IS NULL OR delivered_basis IN ('First check', 'Second check', 'Days after')",
@@ -111,6 +113,8 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     leftover_told_on: Mapped[Optional[date]] = mapped_column(Date)
     leftover_told_by_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("users.user_id", name="fk_client_orders_leftover_told_by"))
+    leftover_told_way: Mapped[Optional[str]] = mapped_column(String(20))  # DEC-187: how, and the words sent
+    leftover_told_text: Mapped[Optional[str]] = mapped_column(Text)
     notes: Mapped[Optional[str]] = mapped_column(Text)
     source_reference: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

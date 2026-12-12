@@ -233,9 +233,9 @@
   - Every screen in use: grading more oocytes than were recovered is refused, saying both numbers — **pass**
   - Every screen in use: the session's oocytes are graded on screen and kept as entered (5, 4, 2 and 1 degenerate) — **pass**
 
-### `/lab/manage`: Edit OPU & IVF records
+### `/lab/manage`: Record & correct IVF batches
 
-- **What it does:** Edit OPU & IVF records (a tab of IVF Laboratory)
+- **What it does:** Record, correct or void IVF batches (a tab of IVF Laboratory). OPU sessions are recorded on `/opu/new` and corrected or voided on their own page (DEC-187)
 - **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/lab_manage.webp)
 - **Tested in the browser** (2 steps; the first 2):

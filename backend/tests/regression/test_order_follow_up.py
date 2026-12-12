@@ -155,15 +155,25 @@ def test_embryos_left_over_without_storage_are_discarded_and_the_client_told(cli
 
     # Told: the administrators' step goes; telling again is refused.
     told = f"/orders/{oid}/leftover/told"
-    _post(client, lab, told, None, 403, version=detail["version"])
-    detail = _post(client, auth_headers, told, None, version=detail["version"])
-    assert (detail["follow_up"]["leftover"]["to_tell"], detail["follow_up"]["leftover"]["told_on"]) == (0, TODAY.isoformat())
+    words = {"way": "WhatsApp", "text": detail["follow_up"]["leftover"]["message"] + " Sorry for the short notice."}
+    _post(client, lab, told, words, 403, version=detail["version"])
+    _post(client, auth_headers, told, None, 422, version=detail["version"])  # how, and the words, are kept (DEC-187)
+    _post(client, auth_headers, told, {"way": "Pigeon", "text": "Hello"}, 422, version=detail["version"])
+    detail = _post(client, auth_headers, told, words, version=detail["version"])
+    left = detail["follow_up"]["leftover"]
+    assert (left["to_tell"], left["told_on"], left["told_way"], left["told_text"]) == (0, TODAY.isoformat(), "WhatsApp",
+                                                                                       words["text"])
     assert not [s for s in _steps(client, auth_headers, "tell") if s["order_id"] == oid]
-    assert _post(client, auth_headers, told, None, 409, version=detail["version"])
+    assert _post(client, auth_headers, told, words, 409, version=detail["version"])
+    vet_view = client.get(f"/orders/{oid}", headers=vet).json()["follow_up"]["leftover"]
+    assert (vet_view["told_way"], vet_view["told_text"]) == ("WhatsApp", None)  # the words are the administrators'
 
     events = client.get(f"/orders/{oid}/history", headers=auth_headers).json()["events"]
     assert any(e["what"] == "2 embryos discarded" and e["detail"].startswith("Client: no storage") for e in events)
-    assert any(e["what"] == "Client told: left-over embryos discarded" for e in events)
+    said = next(e for e in events if e["what"] == "Client told: left-over embryos discarded")
+    assert said["detail"] == f"WhatsApp: \u201c{words['text']}\u201d"
+    vet_events = client.get(f"/orders/{oid}/history", headers=vet).json()["events"]
+    assert next(e for e in vet_events if e["what"].startswith("Client told"))["detail"] == "WhatsApp"
 
     from app.models.user import User
     admin = db_session.query(User).filter_by(username="admin").first()

@@ -222,9 +222,9 @@ journey = "Embryologist";
 check("signs in and lands on the dashboard", (await signIn("qa_lab", PASSWORD)) === "/dashboard");
 await open("/dashboard", /Today in the laboratory/);
 const labMenu = await menuLabels();
-check("the home is today in the laboratory, with the lab's own menu and nothing of the field's or the administrator's (FR7.11, FR1.17)",
+check("the home is today in the laboratory, with the lab's own menu, client orders to read and nothing of the field's or the administrator's (FR7.11, FR1.17, FR2.58)",
   /Today in the laboratory/.test(await text()) && ["Embryos", "Grading", "Lab quality"].every((l) => labMenu.includes(l))
-  && !labMenu.some((l) => /Synchronization|Frozen bank|Users|Audit|Client orders/.test(l)), labMenu.join(" | "));
+  && labMenu.includes("Client orders") && !labMenu.some((l) => /Synchronization|Frozen bank|Users|Audit/.test(l)), labMenu.join(" | "));
 // Quality control (SRS FR7.27, Phase 7f): an embryologist reads it, without the comparison of people.
 await open("/quality", /What needs an answer/);
 await evaluate("document.querySelector('[data-qc=details]') && (document.querySelector('[data-qc=details]').open = true); true");
@@ -336,26 +336,11 @@ await open(`/opu/${pooledSession?.opu_id}`, /Donors \(pooled\)/i);
 const pooledPage = await text();
 check("a pooled session's page names each of its donors (FR3.12)",
   /Donors \(pooled\)/i.test(pooledPage) && (pooledSession?.donors ?? []).every((d) => pooledPage.includes(d.tag_id)), pooledSession?.opu_id);
-// Void instead of delete (migration 026, DEC-98): a session entered in error is voided with a reason, never removed.
-// Donor 1 is among the donors the page's filter offers; the session is made through the API (set-up).
-const mistaken = await api("POST", "/opu-sessions/", { donor_id: 1, opu_date: iso(-2) }, admin);  // DEC-178: the OPU is recorded by the vet or an administrator
-const VOID_REASON = "entered twice (journey)";
-await open("/lab/manage", /total OPU sessions/);
-const donorFilter = "[...document.querySelectorAll('select')].find(s => [...s.options].some(o => o.text === 'All Donors'))";
-await until(async () => await evaluate(`!!(${donorFilter})?.querySelector('option[value="1"]')`));
-await setValue(donorFilter, 1);
-const voidRow = `[...document.querySelectorAll('tr')].find(r => r.cells[0]?.textContent.trim() === ${JSON.stringify(String(mistaken.data?.opu_id))})`;
-await until(async () => await evaluate(`!!${voidRow}`));
-const voidClicked = await evaluate(`(() => { window.prompt = () => ${JSON.stringify(VOID_REASON)}; const row = ${voidRow};
-  const b = row?.querySelector('button[aria-label="Void as entered in error"]'); if (!b) return false; b.click(); return true; })()`);
-const voidGone = voidClicked && await until(async () => !(await evaluate(`!!${voidRow}`)), 10000);
-check("voids a session entered in error, giving a reason, and it leaves the list (FR2.47)", mistaken.status === 201 && voidGone,
-  `${mistaken.status} clicked=${voidClicked}`);
-const voidedList = await api("GET", "/admin/voided");
-check("the voided session is kept, with the reason, for administrators only (FR2.47)",
-  (await api("GET", `/opu-sessions/${mistaken.data?.opu_id}`, undefined, lab)).status === 404
-  && (await api("GET", "/admin/voided", undefined, lab)).status === 403
-  && (voidedList.data?.items ?? []).some((i) => i.kind === "opu_session" && i.id === mistaken.data?.opu_id && i.reason === VOID_REASON));
+// One way to edit OPU and IVF records (DEC-187): the laboratory's page keeps its IVF batches only; an OPU session is
+// recorded, corrected and voided on its own page by the veterinarians and administrators (DEC-178), checked below.
+await open("/lab/manage", /IVF Batches/);
+check("the laboratory's record page holds IVF batches only, and sends OPU sessions to their own page (DEC-187, DEC-178)",
+  await evaluate(`!/New OPU Session|Edit OPU Session/.test(document.body.innerText) && !document.querySelector('[role="tab"]') && !!document.querySelector('main a[href="/opu"]')`));
 
 // The frozen embryo bank (SRS FR3.16–FR3.21, DEC-107 step 9): straw positions added, a client's frozen embryo recorded,
 // placed and moved, and its storage end brought forward so it is listed among those ending soon.
@@ -1855,6 +1840,17 @@ await evaluate(`${fixBox("transfer")}.querySelector('[data-correct-void]').click
 const voidedNow = async () => ((await api("GET", "/admin/voided?page_size=100")).data?.items ?? []).map((v) => JSON.stringify(v)).join(" ");
 check("voids a transfer entered in error; it leaves the list and stays for administrators (FR2.47)",
   await until(async () => (await path()) === "/transfers", 10000) && /A transfer that was not done/.test(await voidedNow()) && /Entered for the wrong cow/.test(await voidedNow()));
+// Void instead of delete (migration 026, DEC-98): an OPU session entered in error is voided where it is shown, with a
+// reason, by the veterinarian who records OPU (DEC-178, DEC-187); it is kept for administrators only.
+const mistaken = await api("POST", "/opu-sessions/", { donor_id: 1, opu_date: iso(-2) }, admin);
+await open(`/opu/${mistaken.data?.opu_id}`, /Collection/);
+await openFix("OPU session");
+promptAnswers.push("entered twice (journey)");
+await evaluate(`${fixBox("OPU session")}.querySelector('[data-correct-void]').click(); true`);
+check("voids an OPU session entered in error on its page, with the reason; the laboratory reads it no more and administrators keep it (FR2.47)",
+  mistaken.status === 201 && await until(async () => /entered twice \(journey\)/.test(await voidedNow()), 10000)
+  && (await api("GET", `/opu-sessions/${mistaken.data?.opu_id}`, undefined, lab)).status === 404
+  && (await api("GET", "/admin/voided", undefined, lab)).status === 403, mistaken.status);
 const protocolName = `Journey protocol ${uniqueEt()}`;
 await open("/treatments/protocols", /New protocol/);
 await setValue(byId("protocol_name"), protocolName);

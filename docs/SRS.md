@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.29 |
+| **Version** | 2.30 |
 | **Date** | 12 December 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -46,6 +46,7 @@
 | **2.24** | **2 December 2026** | OI-19: the vet team confirms that grades 1 and 2 are both usable (DEC-156). |
 | **2.25** | **12 December 2026** | A client order that cannot reach its number is Closed, partly delivered, with its reason; an order that ends (Cancelled or Closed) decides each of its embryos still in the programme; a new order orders at least one pregnancy (§3.12.9, FR2.53; DEC-182). |
 | **2.26** | **12 December 2026** | A visitor's question is a lead with a state (New, Contacted, Client, Declined with its reason) and says when it may be a known client or another lead (FR1.25; DEC-183). |
+| **2.30** | **12 December 2026** | The review's P2, phase 2: client orders in the veterinarians' and the laboratory's menus; the words sent to a client about left-over embryos kept, with how; OPU sessions recorded and corrected on their own screens only (FR2.58, FR3.1; DEC-187). |
 | **2.29** | **12 December 2026** | Edge cases (the review's P2, phase 1): production's clock is the organization's; a plan whose recipient is gone says so at once; a failed transfer (embryo not deposited); an order's breed does not change against its work (FR2.27, FR2.55, FR4.19, FR4.20; DEC-186). |
 | **2.28** | **12 December 2026** | Speed and long lists: a list's pages are read together, the orders' next steps (bell and worklist) are kept until a record changes, and a form's list of hundreds of animals has a finder (PER-2, PER-5, USE-7; DEC-185). |
 | **2.27** | **12 December 2026** | Recipients are prepared for a client order: an evaluation may name the order, a planned transfer of an order's embryo is the order's, both take only the order's recipient breed; the order lists its recipients, and Matching opens on the order (FR2.55, FR4.1, FR11.8; DEC-184). |
@@ -555,7 +556,7 @@ request to delivery. The client's report is in Module 10 (FR10.14–FR10.16). Bi
 | FR2.55 | M | Embryos produced for an order, and the transfers and inseminations that serve it, shall be linked to the order line they fulfil. A recipient's evaluation may name the order line she is prepared for, and a planned transfer of an order's embryo belongs to that order; the order shall list the recipients so prepared (DEC-184). | One transfer or insemination counts toward at most one order line. A breed the order asks for does not change while records that agreed with it would disagree with the new one (DEC-186). | DS; ID §8.3 |
 | FR2.56 | M | **Progress** shall be computed from the linked records: pregnancies delivered (under the order's definition), awaiting a check, failed, lost, and still to deliver, plus the client's embryos in storage with their storage end dates. | No progress figure is typed in by hand. | ID §8.3; DS |
 | FR2.57 | M | Figures written in the order sheets (for example "first PD 2, remaining 0") shall be kept as **reported** figures, shown beside the computed progress, and never added to it. | Differences between the two are listed for staff. | DS; FR2.50 |
-| FR2.58 | M | Order terms and any prices in them shall be visible to administrators only. Order progress and pairings are visible to staff. | Nothing about clients or orders is visible to outsiders. | ID §6; CO-13 |
+| FR2.58 | M | Order terms and any prices in them shall be visible to administrators only. Order progress and pairings are visible to staff, and client orders are in the menus of the veterinarians and the laboratory (DEC-187). | Nothing about clients or orders is visible to outsiders. When the client is told of embryos left over without storage, how (WhatsApp, email, a call, in person) and the words sent are kept with the telling; the words are the administrators' (DEC-187). | ID §6; CO-13 |
 | FR2.59 | S | The historical orders and order lines from the programme's workbook shall be importable, keeping the reported figures and flagging lines that cannot be linked to a transfer. | | DS |
 
 ### 3.3 Module 3 — Laboratory workflow and frozen embryo bank
@@ -568,7 +569,7 @@ UC-06 to UC-09, UC-30. Default priority M.
 
 | ID | P | Requirement | Business rule / acceptance | Source |
 |---|---|---|---|---|
-| FR3.1 | M | The system shall record OPU sessions: date, farm, technician, the donor or donors, follicles aspirated, oocytes recovered, usable oocytes, oocyte quality grades and notes. | BR3.1: a session references existing donors. Usable ≤ recovered, and the sum of graded oocytes ≤ recovered. | SDS FR3.1, 3.4.5; SP 1 |
+| FR3.1 | M | The system shall record OPU sessions: date, farm, technician, the donor or donors, follicles aspirated, oocytes recovered, usable oocytes, oocyte quality grades and notes. | BR3.1: a session references existing donors. Usable ≤ recovered, and the sum of graded oocytes ≤ recovered. An OPU session is recorded, corrected and voided on the OPU screens only, by those who record OPU; the laboratory's record page keeps its IVF batches (DEC-178, DEC-187). | SDS FR3.1, 3.4.5; SP 1 |
 | FR3.2 | M | The system shall record IVM batches linked to their OPU session: date, medium and lot, duration and culture conditions, oocytes in and oocytes matured. | BR3.2: the source session must exist. Matured ≤ oocytes in. | SDS FR3.2, 3.4.5 |
 | FR3.3 | M | The system shall record IVF batches linked to their IVM batch and sire: date, semen type and sorted sex, semen batch, oocytes used, cleaved and blastocysts. | BR3.3: cleaved ≤ used and blastocysts ≤ cleaved. Semen type follows DR-7. | SDS FR3.3, 3.4.5; AM D-05 |
 | FR3.4 | M | The system shall create embryo records linked to their IVF batch, and through it to the donor and sire: IETS stage (1–9), quality grade (1 good, 2 fair, 3 poor), fresh or frozen, and status. | BR3.4: an embryo's donor and sire agree with its lineage. An embryo from a pooled session has **mixed lineage** and no single donor. A degenerated embryo has no grade: it is Discarded with that reason. | SDS FR3.4, 3.4.5; AM B2-02 |
