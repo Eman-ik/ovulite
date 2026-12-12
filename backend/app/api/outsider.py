@@ -174,7 +174,9 @@ class InquiryCreate(BaseModel):
     animals: Optional[Literal["Recipients", "Donors", "Both", "None"]] = None
     animal_count: Optional[int] = Field(None, ge=0, le=100000)
     breed: Optional[str] = Field(None, max_length=80)
-    service: Optional[Literal["Embryo transfer", "IVF", "Insemination", "Not sure"]] = None
+    # IVF is a step of an embryo transfer, not a service of its own (owner, 13 December): no longer offered. Messages that
+    # chose it before keep it (the column allows it) and their order is an embryo transfer's.
+    service: Optional[Literal["Embryo transfer", "Insemination", "Not sure"]] = None
     pregnancies_wanted: Optional[int] = Field(None, ge=1, le=10000)
     website: str = Field("", max_length=200)  # hidden on the page: an automatic sender fills it
 

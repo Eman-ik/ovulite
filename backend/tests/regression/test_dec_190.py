@@ -35,3 +35,11 @@ def test_viewing_as_another_role_keeps_nothing(client, auth_headers):
     assert client.put("/notifications/seen", headers=seen_as, json=MARKS).status_code == 403
     client.get("/auth/me", headers=auth_headers)
     assert client.get("/notifications/seen", headers=auth_headers).json()["alerts"] == []
+
+
+def test_a_visitor_is_not_offered_ivf_as_a_service(client, admin_org_id):
+    # IVF is a step of an embryo transfer, not a service of its own (owner, 13 December).
+    lead = {"name": "Visitor IVF", "email": "visitor@example.org", "phone": "+92 300 1112224", "message": "We want calves next season.",
+            "farm": "Test farm"}
+    assert client.post("/public/inquiries", json={**lead, "service": "IVF"}).status_code == 422
+    assert client.post("/public/inquiries", json={**lead, "service": "Embryo transfer"}).status_code == 201

@@ -123,7 +123,6 @@ export function AskForm() {
             <select id="ask_service" value={form.service} onChange={set("service")} className={field}>
               <option value="">Choose</option>
               <option value="Embryo transfer">Embryo transfer</option>
-              <option value="IVF">IVF (embryos from your donors)</option>
               <option value="Insemination">Artificial insemination</option>
               <option value="Not sure">Not sure yet</option>
             </select>
