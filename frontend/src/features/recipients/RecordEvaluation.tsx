@@ -1,4 +1,5 @@
 import { useState } from "react";
+import OrderLineSelect from "@/components/common/OrderLineSelect";
 import api from "@/lib/api";
 import { useAllTechnicians } from "@/lib/resources";
 import { useUnsavedWork } from "@/lib/unsavedWork";
@@ -8,12 +9,13 @@ const control = "mt-1 h-9 w-full rounded-xl border border-[var(--border)] bg-[va
 const QUALITY = ["Good", "Fair", "Poor"];
 const blank = () => ({
   evaluation_date: "", technician_id: "", cl: "", cl_side: "", cl_diameter_mm: "", cl_quality: "", follicle_count: "", largest_follicle_mm: "",
-  uterine_tone: "", progesterone_ng_ml: "", body_condition_score: "", eligibility: "", notes: "",
+  uterine_tone: "", progesterone_ng_ml: "", body_condition_score: "", eligibility: "", notes: "", order_line_id: "",
 });
 
 /**
  * SRS FR4.1: a recipient's assessment before a transfer. Nothing is chosen in advance; what was not measured stays empty and is
- * sent as not recorded, never as a value. The eligibility is the person's own decision: the system computes none.
+ * sent as not recorded, never as a value. The eligibility is the person's own decision: the system computes none. An
+ * evaluation may name the client order she is prepared for (DEC-184): the order's own breed rule applies.
  */
 export function RecordEvaluation({ recipientId, onSaved }: { recipientId: number; onSaved: () => void }) {
   const technicians = useAllTechnicians();
@@ -45,6 +47,7 @@ export function RecordEvaluation({ recipientId, onSaved }: { recipientId: number
         body_condition_score: text(form.body_condition_score),
         eligibility: form.eligibility,
         notes: text(form.notes),
+        order_line_id: form.order_line_id ? Number(form.order_line_id) : null,
       });
       unsaved.saved();
       setForm(blank());
@@ -109,6 +112,10 @@ export function RecordEvaluation({ recipientId, onSaved }: { recipientId: number
         {choice("ev_tone", "uterine_tone", "Uterine tone", QUALITY)}
         {number("ev_follicles", "follicle_count", "Follicles", "0", "100", "1")}
         {number("ev_largest", "largest_follicle_mm", "Largest follicle (mm)", "0", "60", "0.01")}
+        <label className="text-[11px] dash-muted sm:col-span-3">Prepared for a client order
+          <OrderLineSelect id="ev_order_line" className={control} value={form.order_line_id}
+            onChange={(v) => { setDone(""); setForm({ ...form, order_line_id: v }); }} />
+        </label>
         <label className="text-[11px] dash-muted sm:col-span-3">Notes
           <input id="ev_notes" value={form.notes} maxLength={2000} onChange={set("notes")} className={control} />
         </label>

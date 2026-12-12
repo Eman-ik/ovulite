@@ -45,7 +45,7 @@ from app.models.opu_session import OPUSession
 from app.models.recipient import Recipient
 from app.models.user import User
 from app.services import order_follow_up as fu
-from app.services import order_progress
+from app.services import order_progress, order_recipients
 
 ADMINISTRATORS = ("admin", "organization_admin")
 LABORATORY = ("embryologist",)
@@ -311,11 +311,9 @@ def check_recipient_breed(db: Session, embryo_id, recipient_id, org: int) -> Non
         return
     recipient = db.query(Recipient).filter(Recipient.recipient_id == recipient_id,
                                            Recipient.organization_id == org).first()
-    if recipient is None or not recipient.breed:
-        return
-    if recipient.breed.strip().casefold() != order.recipient_breed.strip().casefold():
-        raise HTTPException(422, f"Order {order.code or order.order_id} asks for {order.recipient_breed} recipients; "
-                                 f"recipient {recipient.tag_id} is {recipient.breed}")
+    refusal = order_recipients.breed_refusal(order, recipient)  # the same rule for an evaluation and a plan (DEC-184)
+    if refusal:
+        raise HTTPException(422, refusal)
 
 
 def follow_embryo(db: Session, transfer, org: int) -> None:

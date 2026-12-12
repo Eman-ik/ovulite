@@ -13,7 +13,8 @@ from app.models.match_recommendation import MatchRecommendation
 from app.models.recipient import Recipient
 from app.models.user import User
 from app.schemas.rules import RecordDate, WithinAYear
-from app.services import matching
+from app.models.client_order import ClientOrder
+from app.services import matching, order_recipients
 
 router = APIRouter()
 
@@ -33,6 +34,17 @@ class EmbryoChoice(BaseModel):
     embryo_id: int
     label: str
     status: Optional[str] = None
+
+
+class OrderForMatching(BaseModel):
+    """What Matching opens with for a client order (DEC-184): its embryos, its recipient breed, the recipients evaluated
+    for it."""
+    order_id: int
+    code: str
+    status: str
+    recipient_breed: Optional[str] = None
+    embryo_ids: list[int]
+    recipient_ids: list[int]
 
 
 class Candidates(BaseModel):
@@ -105,21 +117,44 @@ def matching_status(db: Session = Depends(get_db), current_user: User = Depends(
 
 
 @router.get("/embryos", response_model=list[EmbryoChoice])
-def matching_embryos(db: Session = Depends(get_db), current_user: User = Depends(require_role(*MATCH_ROLES))) -> list[dict]:
-    """The embryos that can be matched."""
-    return matching.embryos(db, current_user.organization_id)
+def matching_embryos(order_id: Optional[int] = Query(None, ge=1, le=2_147_483_647), db: Session = Depends(get_db),
+                     current_user: User = Depends(require_role(*MATCH_ROLES))) -> list[dict]:
+    """The embryos that can be matched; with `order_id`, only that order's (DEC-184)."""
+    rows = matching.embryos(db, current_user.organization_id)
+    if order_id is None:
+        return rows
+    mine = set(order_recipients.for_matching(db, _order(db, order_id, current_user))["embryo_ids"])
+    return [r for r in rows if r["embryo_id"] in mine]
+
+
+def _order(db: Session, order_id: int, user: User) -> ClientOrder:
+    order = db.query(ClientOrder).filter(ClientOrder.order_id == order_id,
+                                         ClientOrder.organization_id == user.organization_id).first()
+    if order is None:
+        raise HTTPException(404, "Order not found in your organization")
+    return order
+
+
+@router.get("/order/{order_id}", response_model=OrderForMatching)
+def matching_order(order_id: int, db: Session = Depends(get_db),
+                   current_user: User = Depends(require_role(*MATCH_ROLES))) -> dict:
+    """Matching for a client order (DEC-184): its embryos that can be matched, the recipient breed it asks for, and the
+    recipients evaluated for it. The pool and the ranking are Matching's own; nothing here ranks."""
+    return order_recipients.for_matching(db, _order(db, order_id, current_user))
 
 
 @router.get("/candidates", response_model=Candidates)
 def matching_candidates(embryo_id: int = Query(..., ge=1, le=2_147_483_647), on_date: date = Query(...), farm: Optional[str] = Query(None, max_length=200),
                         breed: Optional[str] = Query(None, max_length=100), bcs_min: Optional[float] = Query(None, ge=1, le=5),
-                        bcs_max: Optional[float] = Query(None, ge=1, le=5), db: Session = Depends(get_db),
+                        bcs_max: Optional[float] = Query(None, ge=1, le=5),
+                        recipient_ids: Optional[list[int]] = Query(None, max_length=1000), db: Session = Depends(get_db),
                         current_user: User = Depends(require_role(*MATCH_ROLES))) -> dict:
     """The eligible recipients that day with what is recorded about each, and who is left out and why. No model is used."""
     if not date(2000, 1, 1) <= on_date <= date(date.today().year + 1, 12, 31):
         raise HTTPException(422, "Choose a day within a year.")
     matching._embryo(db, current_user.organization_id, embryo_id)
-    return matching.pool(db, current_user.organization_id, on_date, farm=farm, breed=breed, bcs_min=bcs_min, bcs_max=bcs_max)
+    return matching.pool(db, current_user.organization_id, on_date, farm=farm, breed=breed, bcs_min=bcs_min, bcs_max=bcs_max,
+                         recipient_ids=recipient_ids)
 
 
 @router.post("/recommendations", response_model=RecommendationOut, status_code=status.HTTP_201_CREATED)

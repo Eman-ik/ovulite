@@ -34,7 +34,8 @@ from app.schemas.client_order import (
     OrderHistory, OrderLineCreate, OrderLineUpdate, OrderStart, OrderSummary, ShortfallChoice, TransferLink,
 )
 from app.schemas.common import PaginatedResponse
-from app.services import order_deliveries, order_ending, order_follow_up, order_progress, order_spine, order_start
+from app.services import order_deliveries, order_ending, order_follow_up, order_progress, order_recipients
+from app.services import order_spine, order_start
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -90,7 +91,7 @@ def _detail(db: Session, order: ClientOrder, user: User) -> dict:
     ending = order_ending.open_embryos(db, order, user.organization_id) \
         if user.role in ADMIN_ROLES and order.status in OPEN else []  # DEC-182: decided when the order ends
     return {**_fields(order, user, len(answers)), "progress": p, "lines": answers, "follow_up": follow_up,
-            "open_embryos": ending}
+            "open_embryos": ending, "recipients": order_recipients.prepared(db, order)}
 
 
 def _order(db: Session, order_id: int, user: User) -> ClientOrder:

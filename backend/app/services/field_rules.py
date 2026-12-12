@@ -140,6 +140,8 @@ def plan_transfer(db: Session, user, recipient_id: int, embryo_id: int, planned_
     refusal, _notice = recipient_availability(db, recipient_id, org_id, planned_date)
     if refusal:
         raise HTTPException(409, refusal)
+    from app.services.order_handoffs import check_recipient_breed  # an order's embryo, a recipient of its breed (DEC-184)
+    check_recipient_breed(db, embryo_id, recipient_id, org_id)
     if enrollment_id is not None:
         cycle = db.query(SynchronizationEnrollment).filter(
             SynchronizationEnrollment.enrollment_id == enrollment_id, SynchronizationEnrollment.organization_id == org_id,

@@ -202,6 +202,7 @@ ACCESS = {
     "GET /matching/status": "AEV",
     "GET /matching/embryos": "AEV",
     "GET /matching/candidates": "AEV",
+    "GET /matching/order/{order_id}": "AEV",
     "GET /matching/recommendations": "AEV",
     "POST /matching/recommendations": "AEV",
     "POST /matching/recommendations/{recommendation_id}/choice": "AEV",

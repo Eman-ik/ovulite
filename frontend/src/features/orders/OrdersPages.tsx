@@ -177,6 +177,13 @@ interface OrderDetail extends OrderFields {
   lines: OrderLine[];
   follow_up?: { shortfall: Shortfall | null; leftover: Leftover | null } | null;
   open_embryos?: OpenEmbryo[];
+  recipients?: OrderRecipient[];
+}
+/** DEC-184: a recipient prepared for the order: her latest evaluation for it, her plan with one of its embryos. */
+interface OrderRecipient {
+  recipient_id: number; tag: string | null; breed: string | null; farm: string | null;
+  evaluation: { evaluation_id: number; evaluated_on: string; eligibility: string | null; cl_mm: number | null; bcs: number | null } | null;
+  plan: { planned_id: number; planned_on: string; embryo_id: number; status: string; transfer_id: number | null } | null;
 }
 /** DEC-182: an embryo of the order still in the programme, decided when the order is cancelled or closed. */
 interface OpenEmbryo { embryo_id: number; status: string; frozen: boolean; planned: boolean; straw_label: string | null; fates: ("Keep" | "Discard")[] }
@@ -913,6 +920,10 @@ export function OrderDetailPage() {
         )}
       </Panel>
 
+      {o.lines.some((l) => l.purpose !== "Insemination") && (
+        <OrderRecipientsPanel order={o} canMatch={getPermissions(user?.role).canViewRecords} />
+      )}
+
       <OrderHistoryPanel orderId={o.order_id} version={o.version} />
 
       <Panel title="Embryos in storage" description="The client's frozen embryos: owned by the client or produced for one of this order's lines.">
@@ -928,6 +939,42 @@ export function OrderDetailPage() {
         />
       </Panel>
     </div>
+  );
+}
+
+// ── The recipients prepared for the order (DEC-184) ─────────────────────────────────────────────────────────────
+
+function OrderRecipientsPanel({ order, canMatch }: { order: OrderDetail; canMatch: boolean }) {
+  const rows = order.recipients ?? [];
+  const open = order.status === "New" || order.status === "In progress";
+  return (
+    <Panel title={`Recipients for this order (${rows.length})`}
+      info={`The recipients evaluated for this order (choose the order in a recipient's evaluation) and those planned for one of its embryos.${order.recipient_breed ? ` The order asks for ${order.recipient_breed} recipients: another recorded breed is refused.` : ""} Matching opens on the order's own embryos and these recipients.`}>
+      {open && canMatch && (
+        <p className="mb-3 text-sm">
+          <Link className="font-semibold underline underline-offset-4" to={`/matching?order=${order.order_id}`} data-order-matching={order.order_id}>Find recipients in Matching</Link>
+          <span className="text-[#3F4758]"> for this order's embryos{order.recipient_breed ? `, ${order.recipient_breed} recipients` : ""}.</span>
+        </p>
+      )}
+      <DataTable
+        caption={`Recipients for ${orderName(order)}`}
+        rows={rows}
+        rowKey={(r) => r.recipient_id}
+        rowHref={(r) => paths.recipient(r.recipient_id)}
+        searchable={false}
+        emptyTitle="No recipient prepared for this order yet"
+        columns={[
+          { key: "tag", header: "Recipient", value: (r) => r.tag },
+          { key: "breed", header: "Breed", value: (r) => r.breed },
+          { key: "farm", header: "Farm", value: (r) => r.farm },
+          { key: "evaluated", header: "Evaluated for it", value: (r) => r.evaluation?.evaluated_on ?? null,
+            cell: (r) => (r.evaluation ? [fmtDate(r.evaluation.evaluated_on), r.evaluation.eligibility, r.evaluation.cl_mm != null ? `CL ${r.evaluation.cl_mm} mm` : null,
+              r.evaluation.bcs != null ? `BCS ${r.evaluation.bcs}` : null].filter(Boolean).join(" · ") : "Not for this order") },
+          { key: "plan", header: "Planned transfer", value: (r) => r.plan?.planned_on ?? null,
+            cell: (r) => (r.plan ? `${fmtDate(r.plan.planned_on)}, embryo #${r.plan.embryo_id}${r.plan.status === "Done" ? ", carried out" : ""}` : "None") },
+        ]}
+      />
+    </Panel>
   );
 }
 

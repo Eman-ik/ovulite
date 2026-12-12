@@ -39,7 +39,7 @@ from app.models.synchronization_enrollment import SynchronizationEnrollment
 from app.models.technician import Technician
 from app.models.user import User
 from app.services.synchronization import build_schedule
-from app.services import order_handoffs, order_start, protocol_rules, worklist
+from app.services import order_handoffs, order_recipients, order_start, protocol_rules, worklist
 from app.services import field_rules
 from app.models.planned_transfer import PlannedTransfer
 from app.schemas.field_rules import CycleEnd, PlannedTransferCancel, PlannedTransferCreate, PlannedTransferResponse
@@ -253,6 +253,7 @@ def list_evaluations(
             **{c.name: getattr(r, c.name) for c in RecipientEvaluation.__table__.columns},
             recipient_tag=r.recipient.tag_id if r.recipient else None,
             technician_name=r.technician.name if r.technician else None,
+            order_code=order_recipients.order_code_of_line(db, r.order_line_id),
         )
         for r in rows
     ]
@@ -274,8 +275,9 @@ def create_evaluation(
     Valid with no transfer attached — that is the screened-and-rejected case,
     and losing it would make screening effectiveness unmeasurable.
     """
-    _owned_recipient(db, recipient_id, current_user.organization_id)
+    recipient = _owned_recipient(db, recipient_id, current_user.organization_id)
     values = payload.model_dump()
+    order_recipients.check_evaluation_line(db, current_user.organization_id, values.get("order_line_id"), recipient)
 
     if values.get("transfer_id") is not None:
         _owned_transfer(db, values["transfer_id"], current_user.organization_id)
@@ -301,6 +303,7 @@ def create_evaluation(
         **{c.name: getattr(evaluation, c.name) for c in RecipientEvaluation.__table__.columns},
         recipient_tag=evaluation.recipient.tag_id if evaluation.recipient else None,
         technician_name=evaluation.technician.name if evaluation.technician else None,
+        order_code=order_recipients.order_code_of_line(db, evaluation.order_line_id),
     )
 
 
@@ -326,6 +329,9 @@ def update_evaluation(
 
     check_version(db, evaluation, version)
     changes = checked_changes(evaluation, payload, RecipientEvaluationCreate)
+    if changes.get("order_line_id") is not None:
+        order_recipients.check_evaluation_line(db, current_user.organization_id, changes["order_line_id"],
+                                               evaluation.recipient)
     note_corrections(db, evaluation, changes, reason, current_user)
     for field, value in changes.items():
         setattr(evaluation, field, value)
@@ -335,6 +341,7 @@ def update_evaluation(
         **{c.name: getattr(evaluation, c.name) for c in RecipientEvaluation.__table__.columns},
         recipient_tag=evaluation.recipient.tag_id if evaluation.recipient else None,
         technician_name=evaluation.technician.name if evaluation.technician else None,
+        order_code=order_recipients.order_code_of_line(db, evaluation.order_line_id),
     )
 
 
@@ -1273,6 +1280,7 @@ def _plan_response(db: Session, plan, today: date) -> dict:
         "state": field_rules.plan_state(plan, today) if plan.status == "Planned" else None,
         "cancel_reason": plan.cancel_reason, "embryo_fate": plan.embryo_fate, "transfer_id": plan.transfer_id,
         "notes": plan.notes, "created_at": plan.created_at, "ended_at": plan.ended_at, "version": plan.version,
+        "order_code": order_recipients.order_code_of_line(db, embryo.order_line_id) if embryo else None,  # DEC-184
     }
 
 

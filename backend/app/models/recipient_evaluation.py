@@ -77,6 +77,9 @@ class RecipientEvaluation(OrganizationScopedMixin, VersionedMixin, Base):
     transfer_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("et_transfers.transfer_id"), index=True
     )
+    # The order line she was evaluated for (migration 067, DEC-184; optional): a recipient prepared for an order.
+    order_line_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("client_order_lines.line_id", name="fk_recipient_evaluations_order_line"), index=True)
 
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())

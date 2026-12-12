@@ -500,8 +500,35 @@ class OpenEmbryo(BaseModel):
     fates: list[str]
 
 
+class PreparedEvaluation(BaseModel):
+    evaluation_id: int
+    evaluated_on: date
+    eligibility: Optional[str] = None
+    cl_mm: Optional[float] = None
+    bcs: Optional[float] = None
+
+
+class PreparedPlan(BaseModel):
+    planned_id: int
+    planned_on: date
+    embryo_id: int
+    status: str
+    transfer_id: Optional[int] = None
+
+
+class OrderRecipient(BaseModel):
+    """A recipient prepared for the order (DEC-184): her latest evaluation for it, her plan with one of its embryos."""
+    recipient_id: int
+    tag: Optional[str] = None
+    breed: Optional[str] = None
+    farm: Optional[str] = None
+    evaluation: Optional[PreparedEvaluation] = None
+    plan: Optional[PreparedPlan] = None
+
+
 class OrderDetail(OrderFields):
     progress: OrderProgress
     lines: list[OrderLineDetail]
     follow_up: Optional[FollowUp] = None
     open_embryos: list[OpenEmbryo] = []  # administrators only (DEC-182)
+    recipients: list[OrderRecipient] = []  # prepared for it (DEC-184)

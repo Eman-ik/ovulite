@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.26 |
+| **Version** | 2.27 |
 | **Date** | 12 December 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -46,6 +46,7 @@
 | **2.24** | **2 December 2026** | OI-19: the vet team confirms that grades 1 and 2 are both usable (DEC-156). |
 | **2.25** | **12 December 2026** | A client order that cannot reach its number is Closed, partly delivered, with its reason; an order that ends (Cancelled or Closed) decides each of its embryos still in the programme; a new order orders at least one pregnancy (§3.12.9, FR2.53; DEC-182). |
 | **2.26** | **12 December 2026** | A visitor's question is a lead with a state (New, Contacted, Client, Declined with its reason) and says when it may be a known client or another lead (FR1.25; DEC-183). |
+| **2.27** | **12 December 2026** | Recipients are prepared for a client order: an evaluation may name the order, a planned transfer of an order's embryo is the order's, both take only the order's recipient breed; the order lists its recipients, and Matching opens on the order (FR2.55, FR4.1, FR11.8; DEC-184). |
 
 ---
 
@@ -549,7 +550,7 @@ request to delivery. The client's report is in Module 10 (FR10.14–FR10.16). Bi
 | FR2.52 | M | Every transfer, insemination and frozen client-owned embryo shall be linkable to its client. | A transfer whose client is unknown is shown as "client not recorded". | SP 4; AM A-02 |
 | FR2.53 | M | **Orders.** The system shall record client orders: client, order date, number of pregnancies ordered, what counts as a delivered pregnancy (for example confirmed at a stated check or gestation age), who supplies the donor, the semen and the recipients (client or programme), status, and the order terms as recorded text. | Order states follow §3.12.9. A new order orders at least one pregnancy (DEC-182). | DS; ID C6 |
 | FR2.54 | M | **Order lines.** Each order shall list its donor × sire pairings, with semen type and sorted sex, the quantity of pregnancies or embryos wanted, and whether each line is for embryo transfer or insemination. | | DS |
-| FR2.55 | M | Embryos produced for an order, and the transfers and inseminations that serve it, shall be linked to the order line they fulfil. | One transfer or insemination counts toward at most one order line. | DS; ID §8.3 |
+| FR2.55 | M | Embryos produced for an order, and the transfers and inseminations that serve it, shall be linked to the order line they fulfil. A recipient's evaluation may name the order line she is prepared for, and a planned transfer of an order's embryo belongs to that order; the order shall list the recipients so prepared (DEC-184). | One transfer or insemination counts toward at most one order line. | DS; ID §8.3 |
 | FR2.56 | M | **Progress** shall be computed from the linked records: pregnancies delivered (under the order's definition), awaiting a check, failed, lost, and still to deliver, plus the client's embryos in storage with their storage end dates. | No progress figure is typed in by hand. | ID §8.3; DS |
 | FR2.57 | M | Figures written in the order sheets (for example "first PD 2, remaining 0") shall be kept as **reported** figures, shown beside the computed progress, and never added to it. | Differences between the two are listed for staff. | DS; FR2.50 |
 | FR2.58 | M | Order terms and any prices in them shall be visible to administrators only. Order progress and pairings are visible to staff. | Nothing about clients or orders is visible to outsiders. | ID §6; CO-13 |
@@ -604,7 +605,7 @@ follows each outcome to its end. **Actors:** veterinarian, administrator; embryo
 
 | ID | P | Requirement | Business rule / acceptance | Source |
 |---|---|---|---|---|
-| FR4.1 | M | The system shall record recipient assessments: date; CL present, side, diameter (mm) and quality; BCS; P4 where measured; other observations; and an eligibility decision. | BR4.1: an assessment references a valid recipient. | SDS FR4.1; CD |
+| FR4.1 | M | The system shall record recipient assessments: date; CL present, side, diameter (mm) and quality; BCS; P4 where measured; other observations; and an eligibility decision; optionally the client order she is prepared for (DEC-184). | BR4.1: an assessment references a valid recipient. An assessment for an order names an open order for embryo transfer, and a recipient of the breed the order asks for (one whose breed is not recorded is not refused); the same breed rule holds for a planned transfer and a transfer of the order's embryo. | SDS FR4.1; CD |
 | FR4.2 | M | The system shall let authorized users select an eligible embryo for a transfer. | BR4.2: the embryo is Available, or Frozen with a successful thaw recorded for this transfer (FR3.20). It is not Reserved for another transfer, Transferred or Discarded. The recipient is eligible (FR4.15). The database enforces the reservation, so two users cannot take the same embryo at the same moment. | SDS FR4.2, UT-4, BR-07; AM B5-05, D-04; AU F-02 |
 | FR4.3 | M | The system shall record each transfer: date, recipient, farm, client, embryo, protocol, technician and assistant, CL measure and side, BCS, heat observed and heat day, and optionally transfer side, location, difficulty and notes. | BR4.3: a transfer references a valid embryo and an active recipient (alive and owned). A transfer without a recipient is rejected. | SDS FR4.3, FT-7 #2; CD; AM D-09 |
 | FR4.4 | M | The system shall record pregnancy checks against a transfer: date, check number (1, 2, …), method (FR4.23), result (Pregnant, Open or Recheck), observations and, on a Pregnant result, fetal sex optionally. | BR4.4: a check attaches to an existing transfer, is dated after the transfer and after earlier checks, and there is at most one check per transfer per date. | SDS FR4.4, BR-08; CD |
@@ -857,7 +858,7 @@ Default priority S, and offered only when FR11.12 is met.
 | FR11.5 | S | Nothing shall be recorded from a recommendation without the user's explicit approval. | BR11.5: matching never executes a clinical action. | SDS FR11.5 |
 | FR11.6 | S | Recommendations and approvals shall be audited. | | SDS FR11.6 |
 | FR11.7 | S | Each recommendation shall state missing information and limitations. | | SDS M11 FE-5 |
-| FR11.8 | S | For a selected embryo and a pool of candidate recipients (filtered by farm, breed and BCS), the system shall rank the recipients by predicted pregnancy probability and return the top *k* (default 5), with their contributing factors and uncertainty. | The pool contains only eligible recipients (FR4.15); at least one candidate must be selected. | SDS SD-5, AD-4 |
+| FR11.8 | S | For a selected embryo and a pool of candidate recipients (filtered by farm, breed and BCS), the system shall rank the recipients by predicted pregnancy probability and return the top *k* (default 5), with their contributing factors and uncertainty. Opened from a client order, the embryos offered are the order's, the breed is the order's, and the pool may be narrowed to the recipients evaluated for it (DEC-184); the eligibility rules and the ranking are unchanged. | The pool contains only eligible recipients (FR4.15); at least one candidate must be selected. | SDS SD-5, AD-4 |
 | FR11.9 | S | Each pair shall be checked for out-of-distribution inputs; a warning shows when the top-ranked pair is out of distribution. | | SDS AD-4 |
 | FR11.10 | S | Confirming a match shall not create a transfer; the transfer is recorded through FR4.3. | | SDS SD-5 |
 | FR11.11 | S | The system shall store the recommendations and the user's final choice, including a choice that differs from the recommendation. | Overrides are kept as learning data. | SDS SD-5; AP |

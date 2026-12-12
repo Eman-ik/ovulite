@@ -183,6 +183,8 @@ export default function RecipientDetailPage() {
                     { key: "bcs", header: "BCS", align: "right", value: (e) => (e.body_condition_score != null ? Number(e.body_condition_score) : null) },
                     { key: "eligibility", header: "Eligibility", value: (e) => e.eligibility, cell: (e) => (e.eligibility ? <StatusBadge tone={ELIGIBILITY_TONE[e.eligibility] ?? "neutral"}>{e.eligibility}</StatusBadge> : null) },
                     { key: "by", header: "By", value: (e) => e.technician_name },
+                    // The client order she was evaluated for (DEC-184).
+                    { key: "order", header: "For order", value: (e) => (e as RecipientEvaluation & { order_code?: string | null }).order_code ?? null },
                     { key: "transfer", header: "Transfer", value: (e) => (e.transfer_id ? etNumbers?.get(e.transfer_id) ?? null : null), cell: (e) => (e.transfer_id ? <EntityLink to={paths.transfer(e.transfer_id)}>{etLabelFor(e.transfer_id, etNumbers)}</EntityLink> : null) },
                   ]}
                 />

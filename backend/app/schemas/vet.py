@@ -42,6 +42,7 @@ class RecipientEvaluationBase(BaseModel):
     eligibility: Optional[Eligibility] = None
     notes: Optional[str] = None
     transfer_id: Optional[int] = None
+    order_line_id: Optional[int] = None  # the order she is prepared for (DEC-184)
 
 
 class RecipientEvaluationCreate(RecipientEvaluationBase):
@@ -65,9 +66,11 @@ class RecipientEvaluationUpdate(BaseModel):
     eligibility: Optional[Eligibility] = None
     notes: Optional[str] = None
     transfer_id: Optional[int] = None
+    order_line_id: Optional[int] = None
 
 
 class RecipientEvaluationResponse(RecipientEvaluationBase):
+    order_code: Optional[str] = None  # the order of order_line_id (DEC-184)
     version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     evaluation_id: int
     recipient_id: int

@@ -55,3 +55,4 @@ class PlannedTransferResponse(BaseModel):
     created_at: Optional[datetime]
     ended_at: Optional[datetime]
     version: int
+    order_code: Optional[str] = None  # the order of its embryo (DEC-184)

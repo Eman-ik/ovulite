@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { DataTable } from "@/components/common/DataTable";
 import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -20,6 +20,8 @@ import { apiErrorMessage, useApiQuery } from "@/lib/useApiQuery";
 
 interface Status { available: boolean; demonstration?: boolean; reason: string; shortlist: number; evaluation_days: number; farms: string[]; breeds: string[] }
 interface EmbryoChoice { embryo_id: number; label: string }
+/** DEC-184: Matching opened from a client order: its embryos, its recipient breed, the recipients evaluated for it. */
+interface ForOrder { order_id: number; code: string; status: string; recipient_breed: string | null; embryo_ids: number[]; recipient_ids: number[] }
 interface Evaluation { date: string; days_before: number; current: boolean; cl_side: string | null; cl_mm: number | null; bcs: number | null; eligibility: string | null }
 interface Candidate {
   recipient_id: number; tag: string; farm: string | null; breed: string | null; evaluation: Evaluation | null; protocol: string | null;
@@ -59,8 +61,14 @@ function recorded(c: Candidate): string {
 }
 
 export default function MatchingPage() {
+  const [search] = useSearchParams();
+  const orderParam = search.get("order");
+  const orderId = orderParam && /^\d+$/.test(orderParam) ? Number(orderParam) : null;
   const status = useApiQuery<Status>("matching/status", (signal) => api.get<Status>("/matching/status", { signal }).then((r) => r.data));
-  const embryos = useApiQuery<EmbryoChoice[]>("matching/embryos", (signal) => api.get<EmbryoChoice[]>("/matching/embryos", { signal }).then((r) => r.data));
+  const forOrder = useApiQuery<ForOrder>(orderId != null ? `matching/order:${orderId}` : null,
+    (signal) => api.get<ForOrder>(`/matching/order/${orderId}`, { signal }).then((r) => r.data));
+  const embryos = useApiQuery<EmbryoChoice[]>(`matching/embryos:${orderId ?? "all"}`,
+    (signal) => api.get<EmbryoChoice[]>("/matching/embryos", { signal, params: orderId != null ? { order_id: orderId } : undefined }).then((r) => r.data));
   const past = useApiQuery<Recommendation[]>("matching/recommendations", (signal) => api.get<Recommendation[]>("/matching/recommendations", { signal }).then((r) => r.data));
   const [form, setForm] = useState({ embryo_id: "", on_date: localToday(), estrus_date: "", farm: "", breed: "", bcs_min: "", bcs_max: "", shortlist: "" });
   // How many to recommend: the owner asked for 5 to 10 (4 December 2026); Appendix F's value is the default.
@@ -70,7 +78,19 @@ export default function MatchingPage() {
   const [shown, setShown] = useState<Recommendation | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const filters = () => ({ farm: form.farm || undefined, breed: form.breed || undefined, bcs_min: form.bcs_min ? Number(form.bcs_min) : undefined, bcs_max: form.bcs_max ? Number(form.bcs_max) : undefined });
+  // From an order (DEC-184): its breed is chosen once, and the pool may be narrowed to the recipients evaluated for it.
+  const [onlyPrepared, setOnlyPrepared] = useState(true);
+  const prepared = forOrder.data?.recipient_ids ?? [];
+  const narrowed = onlyPrepared && prepared.length > 0;
+  const breedSet = useRef(false);
+  useEffect(() => {
+    if (breedSet.current || !forOrder.data) return;
+    breedSet.current = true;
+    if (forOrder.data.recipient_breed) setForm((f) => ({ ...f, breed: forOrder.data!.recipient_breed! }));
+  }, [forOrder.data]);
+  const breeds = [...(status.data?.breeds ?? []), ...(form.breed && !status.data?.breeds.includes(form.breed) ? [form.breed] : [])];
+  const filters = () => ({ farm: form.farm || undefined, breed: form.breed || undefined, bcs_min: form.bcs_min ? Number(form.bcs_min) : undefined, bcs_max: form.bcs_max ? Number(form.bcs_max) : undefined,
+    recipient_ids: narrowed ? prepared : undefined });
 
   const list = async (e: FormEvent) => {
     e.preventDefault();
@@ -78,7 +98,8 @@ export default function MatchingPage() {
     setError("");
     setShown(null);
     try {
-      setFound((await api.get("/matching/candidates", { params: { embryo_id: form.embryo_id, on_date: form.on_date, ...filters() } })).data);
+      // A list goes as recipient_ids=1&recipient_ids=2, as the server reads it.
+      setFound((await api.get("/matching/candidates", { params: { embryo_id: form.embryo_id, on_date: form.on_date, ...filters() }, paramsSerializer: { indexes: null } })).data);
     } catch (err) {
       setFound(null);
       setError(apiErrorMessage(err));
@@ -105,6 +126,29 @@ export default function MatchingPage() {
     <div className="space-y-5">
       <PageHeader eyebrow="Transfers" title="Matching" description="The recipients who may receive an embryo on a day, with what is recorded about each. It recommends; a person decides, and nothing is recorded from it." />
       {status.error && <p role="alert" className="text-sm text-[#9d3730]">{status.error}</p>}
+      {orderId != null && (
+        <Panel title={forOrder.data ? `For order ${forOrder.data.code}` : "For an order"}>
+          {forOrder.error && <p role="alert" className="text-sm text-[#9d3730]">{forOrder.error}</p>}
+          {forOrder.data && (
+            <div className="space-y-2 text-sm text-[#2E3645]" data-matching-order={forOrder.data.order_id}>
+              <p>
+                Only this order's embryos are offered ({embryos.data?.length ?? 0} not yet reserved)
+                {forOrder.data.recipient_breed ? `, and the breed is the order's: ${forOrder.data.recipient_breed}` : ""}.{" "}
+                <Link className="font-semibold underline underline-offset-4" to={`/orders/${forOrder.data.order_id}`}>Back to the order</Link>
+                {" · "}<Link className="font-semibold underline underline-offset-4" to="/matching">Every embryo</Link>
+              </p>
+              {prepared.length > 0 ? (
+                <label className="flex items-center gap-2">
+                  <input id="match_only_prepared" type="checkbox" checked={onlyPrepared} onChange={(e) => setOnlyPrepared(e.target.checked)} />
+                  Only the {prepared.length} recipient{prepared.length === 1 ? "" : "s"} evaluated for this order
+                </label>
+              ) : (
+                <p className="text-[#3F4758]">No recipient has been evaluated for this order yet: every eligible recipient is listed.</p>
+              )}
+            </div>
+          )}
+        </Panel>
+      )}
       {status.data && (
         <Panel title={status.data.available ? "Ranking is offered" : "Ranking is not offered"}>
           <p className="max-w-[820px] text-sm text-[#2E3645]" data-matching={status.data.available ? "available" : "unavailable"}>{status.data.reason}</p>
@@ -134,7 +178,7 @@ export default function MatchingPage() {
           <label className="text-sm">Breed
             <select id="match_breed" className={control} value={form.breed} onChange={set("breed")}>
               <option value="">Every breed</option>
-              {status.data?.breeds.map((b) => <option key={b}>{b}</option>)}
+              {breeds.map((b) => <option key={b}>{b}</option>)}
             </select>
           </label>
           <label className="text-sm">Body condition from
