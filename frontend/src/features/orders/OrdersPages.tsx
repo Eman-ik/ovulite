@@ -745,7 +745,7 @@ export function OrderDetailPage() {
           )}
           {/* DEC-173: an order starts with its first work planned, which goes on the worklist; never "in progress" by hand. */}
           {admin && o.status === "New" && <button type="button" className={button} disabled={busy} onClick={() => setStarting(true)} data-start-order>Start order</button>}
-          {admin && o.status === "In progress" && o.started_at && <button type="button" className={button} disabled={busy} onClick={() => setStarting(true)}>Change the plan</button>}
+          {admin && o.status === "In progress" && o.started_at && o.planned_start_on && <button type="button" className={button} disabled={busy} onClick={() => setStarting(true)}>Change the plan</button>}
           {admin && (o.status === "In progress" || o.status === "Completed") && toHandOver.length > 0 && (
             <button type="button" className={button} disabled={busy} onClick={() => setHandingOver(true)} data-hand-over>Hand over</button>
           )}

@@ -176,8 +176,9 @@ def _follow_up(db: Session, org: int, today: date) -> list[dict]:
     out: list[dict] = []
     orders = {o.order_id: o for o in db.query(ClientOrder).filter(ClientOrder.organization_id == org)}
     for o in orders.values():
-        if o.status == "In progress" and o.delivered_basis:
-            # DEC-181: the confirmed pregnancies not handed to the client yet (a loss recorded after it aside).
+        if o.status == "In progress" and o.delivered_basis and o.started_at is not None:
+            # DEC-181: the confirmed pregnancies not handed to the client yet (a loss recorded after it aside), for an
+            # order begun in this system (Start order, or its first line or record); one imported In progress is not.
             confirmed = [r for line in order_progress.progress(db, o, org)["lines"] for r in line["records"]
                          if r["state"] == "delivered" and r["delivery_id"] is None and not r["delivered_then_lost"]]
             if confirmed:

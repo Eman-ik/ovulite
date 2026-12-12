@@ -161,7 +161,7 @@ def history(db: Session, order: ClientOrder, user: User) -> list[dict]:
     events.append(_event(order.created_at, "order", "Order recorded",
                          f"{order.pregnancies_ordered} pregnancies ordered" if order.pregnancies_ordered is not None
                          else None, created_by))
-    if order.started_at:
+    if order.started_at and order.started_by_id:  # Start order; begun by a record, the status change says who (DEC-181)
         starter = db.get(User, order.started_by_id) if order.started_by_id else None
         events.append(_event(order.started_at, "order", "Order started",
                              f"First work planned for {day(order.planned_start_on)}"
@@ -174,7 +174,7 @@ def history(db: Session, order: ClientOrder, user: User) -> list[dict]:
         now = (after or {}).get("after") or {}
         new = now.get("status")
         old = ((after or {}).get("before") or {}).get("status")
-        if new and new != old and not (old == "New" and new == "In progress" and order.started_at):
+        if new and new != old and not (old == "New" and new == "In progress" and order.started_by_id):
             events.append(_event(when, "status", f"Order {new}", f"From {old}" if old else None, label))
         # DEC-176: a shortfall's remedy chosen, and the client told of left-over embryos.
         if now.get("shortfall_plan") == "Frozen embryos":

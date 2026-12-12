@@ -118,9 +118,8 @@ def _open(order: ClientOrder, what: str) -> None:
 
 
 def _started(order: ClientOrder) -> None:
-    """New -> In progress on the first line or linked record (§3.12.9)."""
-    if order.status == "New":
-        order.status = "In progress"
+    """New -> In progress on the first line or linked record (§3.12.9), its start kept (DEC-181)."""
+    order_spine.begun(order)
 
 
 @router.get("/", response_model=PaginatedResponse[OrderSummary])
@@ -240,7 +239,7 @@ def update_order(order_id: int, payload: ClientOrderUpdate, version: int | None 
     order_spine.add_breeds(db, current_user.organization_id, changes.pop("new_breeds", None) or [], order)
     order_spine.check_breeds(db, current_user.organization_id, changes, order)
     if "planned_start_on" in changes or "assigned_to_id" in changes:  # DEC-173: a started order's plan, moved
-        if order.started_at is None:
+        if order.started_by_id is None:  # begun by a record, an order has no plan to move (DEC-181)
             raise HTTPException(422, "The plan is set when the order is started (Start order)")
         if changes.get("planned_start_on", order.planned_start_on) is None:
             raise HTTPException(422, "A started order keeps its planned day")

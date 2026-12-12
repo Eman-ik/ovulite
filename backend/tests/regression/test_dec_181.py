@@ -3,7 +3,9 @@
 * An insemination order's start opens the insemination form, filled from its order line and day; the cycle recorded
   there serves the line (``order_line_id``), is the order's client's, and takes the order off the list to start. A line
   for embryo transfer, or another client, is refused.
-* The confirmed pregnancies not handed to the client yet are the administrators' step, until the handover is recorded.
+* The confirmed pregnancies not handed to the client yet are the administrators' step, until the handover is recorded,
+  for an order begun in this system (Start order, or its first line or record, which keeps ``started_at``); an order
+  imported already In progress is not listed.
 * A first pregnancy result needs no reason; changing a recorded one still does (in ``test_owner_feedback``).
 The order made from a lead is the screen's (``OrdersPages.tsx``, ``fromLead``): it posts an ordinary order.
 """
@@ -90,3 +92,25 @@ def test_confirmed_pregnancies_wait_for_their_handover_on_the_administrators_lis
                                "delivered_on": (TODAY - timedelta(days=1)).isoformat()})
     assert handed.status_code == 201, handed.text
     assert not steps(h)
+
+    # Begun by its line: the start is kept, and the history still says it by the status change, with who.
+    events = [e["what"] for e in client.get(f"/orders/{oid}/history", headers=h).json()["events"]]
+    assert "Order In progress" in events and "Order started" not in events
+
+
+def test_an_order_imported_in_progress_lists_no_handover(client, auth_headers, db_session, admin_org_id):
+    from app.models.client_order import ClientOrder
+
+    h = auth_headers
+    farm = _client(db_session, admin_org_id)
+    order = _order(client, h, farm.client_id, pregnancies_ordered=1, delivered_basis="Second check")
+    oid = order["order_id"]
+    line = _line(client, h, oid)["lines"][0]["line_id"]
+    _link(client, h, line, _transfer(db_session, admin_org_id, (30, "Pregnant"), (60, "Pregnant")).transfer_id)
+    row = db_session.get(ClientOrder, oid)
+    assert row.started_at is not None and row.started_by_id is None
+    row.started_at = None  # as the import leaves it: In progress from the sheets, never begun here
+    db_session.commit()
+
+    assert not [r for r in client.get("/vet/worklist", headers=h).json()["order_steps"]
+                if r["order_id"] == oid and r["step"] == "handover"]

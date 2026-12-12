@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import HTTPException, status
@@ -157,6 +158,16 @@ def set_up(db: Session, order: ClientOrder, *, purpose: Optional[str], farm_writ
 OPEN = ("New", "In progress")
 
 
+def begun(order: ClientOrder) -> None:
+    """New -> In progress when a line or a record linked to its lines starts the order (§3.12.9). Its start is kept
+    (``started_at``, DEC-181) as Start order keeps it, with no planned day: the order was begun in this system, so its
+    confirmed pregnancies are listed to hand over (``order_handoffs``); an order imported already In progress is not."""
+    if order.status == "New":
+        order.status = "In progress"
+        if order.started_at is None:
+            order.started_at = datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 def check_lab_link(db: Session, organization_id: int, line_id: Optional[int], what: str) -> None:
     """An OPU session or IVF batch may serve an order line (optional): one of an open order, for embryo transfer. The
     order is In progress from then on."""
@@ -173,8 +184,7 @@ def check_lab_link(db: Session, organization_id: int, line_id: Optional[int], wh
     if line.purpose == "Insemination":
         raise HTTPException(422, f"Line {line.line_number} of order {order.code or order.order_id} is for insemination; "
                                  f"{what} does not serve it")
-    if order.status == "New":
-        order.status = "In progress"
+    begun(order)
 
 
 def check_insemination_line(db: Session, organization_id: int, line_id: Optional[int],
@@ -198,8 +208,7 @@ def check_insemination_line(db: Session, organization_id: int, line_id: Optional
                                  "not serve it")
     if client_id is not None and client_id != order.client_id:
         raise HTTPException(422, f"The insemination is written for another client than order {name}'s")
-    if order.status == "New":
-        order.status = "In progress"
+    begun(order)
     return order.client_id
 
 
