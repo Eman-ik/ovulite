@@ -5,7 +5,9 @@ Worked out from the records, like the hand-offs (``order_handoffs``), never stor
 * **A shortfall.** An order In progress whose running work cannot give the pregnancies ordered: the confirmed ones,
   those pregnant awaiting the confirming check, those awaiting a first result and the embryos ready to transfer fall
   short of the number ordered, and no work is still in the laboratory (an OPU with no IVF, an IVF with no embryo, an
-  embryo in culture). The administrators are asked to choose how it is made up (``choose()``): **Frozen embryos** (the
+  embryo in culture). A round that ended in the laboratory with nothing to go on is not waiting (DEC-180): an OPU
+  recorded with no oocyte recovered or none viable, or matured with none mature, and an IVF batch recorded with none
+  cleaved or no blastocyst. Its step closes, and the shortfall can be made up at once. The administrators are asked to choose how it is made up (``choose()``): **Frozen embryos** (the
   veterinarians are asked to thaw and transfer the order's frozen embryos) or **Another OPU** (a new round on its day,
   for the person chosen; its IVF, embryos and transfer follow as hand-offs). A choice stands while it can still serve:
   frozen embryos remain, or the new OPU is not recorded yet.
@@ -24,13 +26,14 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models.client_order import ClientOrder, ClientOrderLine
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
 from app.models.ivf_batch import IVFBatch
+from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.services import embryo_bank, order_progress, order_start
@@ -78,6 +81,44 @@ def _another_opu_pending(db: Session, order: ClientOrder, org: int, line_ids: li
         OPUSession.opu_date >= order.shortfall_planned_at.date()).first() is None
 
 
+# ── Rounds that end in the laboratory with nothing to go on (DEC-180) ───────────────────────────────────────────────
+
+def no_usable_oocytes(db: Session, org: int, session_ids: list[int]) -> set[int]:
+    """The OPU sessions that give no IVF, from their records: no oocyte recovered or none viable (recorded 0), or
+    matured with none mature (every IVM batch of the session recorded 0 mature). Not recorded is not 0."""
+    if not session_ids:
+        return set()
+    out = {s for (s,) in db.query(OPUSession.opu_id).filter(
+        OPUSession.organization_id == org, OPUSession.opu_id.in_(session_ids),
+        or_(OPUSession.oocytes_recovered == 0, OPUSession.viable_oocytes == 0))}
+    matured: dict[int, list] = {}
+    for opu, mature in db.query(IVMBatch.opu_id, IVMBatch.mature_oocytes_out).filter(
+            IVMBatch.organization_id == org, IVMBatch.opu_id.in_(session_ids)):
+        matured.setdefault(opu, []).append(mature)
+    out |= {opu for opu, counts in matured.items() if counts and all(c == 0 for c in counts)}
+    return out
+
+
+def no_embryos(db: Session, org: int, batch_ids: list[int]) -> set[int]:
+    """The IVF batches that give no embryo, from their records: none cleaved, or no blastocyst (recorded 0)."""
+    if not batch_ids:
+        return set()
+    return {b for (b,) in db.query(IVFBatch.ivf_batch_id).filter(
+        IVFBatch.organization_id == org, IVFBatch.ivf_batch_id.in_(batch_ids),
+        or_(IVFBatch.cleaved_embryos == 0, IVFBatch.blastocysts == 0))}
+
+
+def ended_rounds(db: Session, org: int, line_ids: list[int]) -> int:
+    """How many of the order's OPU sessions and IVF batches ended with nothing to go on."""
+    if not line_ids:
+        return 0
+    sessions = [s for (s,) in db.query(OPUSession.opu_id).filter(OPUSession.organization_id == org,
+                                                                 OPUSession.order_line_id.in_(line_ids))]
+    batches = [b for (b,) in db.query(IVFBatch.ivf_batch_id).filter(IVFBatch.organization_id == org,
+                                                                     IVFBatch.order_line_id.in_(line_ids))]
+    return len(no_usable_oocytes(db, org, sessions)) + len(no_embryos(db, org, batches))
+
+
 def _lab_busy(db: Session, org: int, line_ids: list[int]) -> bool:
     """Work of the order still in the laboratory, whose embryos may yet make up the number."""
     if not line_ids:
@@ -88,13 +129,13 @@ def _lab_busy(db: Session, org: int, line_ids: list[int]) -> bool:
                                                                  OPUSession.order_line_id.in_(line_ids))]
     with_batch = {s for (s,) in db.query(IVFBatch.opu_id).filter(IVFBatch.organization_id == org,
                                                                  IVFBatch.opu_id.in_(sessions or [0]))}
-    if set(sessions) - with_batch:
+    if set(sessions) - with_batch - no_usable_oocytes(db, org, sessions):  # DEC-180: a failed OPU is not waiting
         return True
     batches = [b for (b,) in db.query(IVFBatch.ivf_batch_id).filter(IVFBatch.organization_id == org,
                                                                      IVFBatch.order_line_id.in_(line_ids))]
     with_embryos = {b for (b,) in db.query(Embryo.ivf_batch_id).filter(Embryo.organization_id == org,
                                                                         Embryo.ivf_batch_id.in_(batches or [0]))}
-    return bool(set(batches) - with_embryos)
+    return bool(set(batches) - with_embryos - no_embryos(db, org, batches))
 
 
 def _served(db: Session, org: int, line_ids: list[int]) -> bool:
@@ -117,6 +158,8 @@ def shortfall(db: Session, order: ClientOrder, org: int, p: Optional[dict] = Non
     line_ids = _line_ids(db, order, org)
     if not _served(db, org, line_ids):
         return None  # nothing done for it yet: its first work is still to come, nothing can fall short (DEC-178)
+    if order_start.unstarted(db, org, db.query(ClientOrderLine).filter(ClientOrderLine.line_id.in_(line_ids)).all()):
+        return None  # a donor's first OPU is still to come (DEC-180): its embryos may yet make up the number
     p = p or order_progress.progress(db, order, org)
     left = {e["embryo_id"] for e in leftovers(db, order, org, date.today())["embryos"]}
     ready = len([e for e in _embryos(db, org, line_ids, READY) if e.embryo_id not in left])
@@ -131,7 +174,8 @@ def shortfall(db: Session, order: ClientOrder, org: int, p: Optional[dict] = Non
             "Another OPU" if another else None)
     return {"short": short, "ordered": order.pregnancies_ordered, "on_the_way": potential, "ready": ready,
             "frozen": len(frozen), "first_frozen_id": frozen[0].embryo_id if frozen else None,
-            "laboratory_busy": busy, "plan": plan, "another_opu_on": order.another_opu_on if another else None,
+            "laboratory_busy": busy, "ended_rounds": ended_rounds(db, org, line_ids),
+            "plan": plan, "another_opu_on": order.another_opu_on if another else None,
             "needs_choice": plan is None and not busy}
 
 

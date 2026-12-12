@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Boxes, FlaskConical, Info, Microscope, Plus } from "lucide-react";
+import { Link } from "react-router-dom";
 import api from "@/lib/api";
 import { apiErrorDetail } from "@/lib/useApiQuery";
 import { getPermissions } from "@/lib/roleRoutes";
@@ -349,7 +350,8 @@ export default function LaboratoryPage() {
                             {EMBRYO_STATUSES.map((s) => (
                               // Thawed is set only by the thaw record (FR3.20), never chosen here.
                               // Released is set only by the release, with its destination (FR3.15).
-                              <option key={s} value={s} disabled={(s === "Thawed" || s === "Released") && r.status !== s}>
+                              // Frozen only by the freezing, with its day and storage end (DEC-180): "Freeze" beside.
+                              <option key={s} value={s} disabled={(s === "Thawed" || s === "Released" || s === "Frozen") && r.status !== s}>
                                 {s}
                               </option>
                             ))}
@@ -367,6 +369,9 @@ export default function LaboratoryPage() {
                           >
                             {r.status ?? "Not set"}
                           </span>
+                        )}
+                        {canWrite && !r.transfer_id && (r.status === "In Culture" || r.status === "Transferable") && r.fresh_or_frozen !== "Frozen" && (
+                          <Link to={`/embryos/${r.embryo_id}`} className="ml-2 text-xs font-medium underline underline-offset-4" data-freeze-link={r.embryo_id}>Freeze</Link>
                         )}
                       </td>
                       <td className="py-2.5">

@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { embryoColumns } from "./embryoColumns";
 import { EmbryoBankSummary } from "./EmbryoBankPage";
 import { EmbryoDescription } from "./EmbryoDescription";
+import { EmbryoFreeze } from "./EmbryoFreeze";
 import { EmbryoRelease } from "./EmbryoRelease";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
@@ -180,6 +181,7 @@ export function EmbryoDetailPage() {
         </Panel>
       </div>
       {(e.fresh_or_frozen === "Frozen" || e.storage_location_id) && <EmbryoBankSummary embryoId={e.embryo_id} canOpenBank />}
+      <EmbryoFreeze embryo={e} canWrite={labWrite} onSaved={embryo.reload} />
       <EmbryoRelease embryo={e} canWrite={labWrite} onSaved={embryo.reload} />
       <EmbryoDescription embryoId={e.embryo_id} />
       <Panel title="Transfer" description="The transfer that used this embryo, when one is linked.">

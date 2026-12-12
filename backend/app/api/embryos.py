@@ -17,8 +17,8 @@ from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.embryo import EmbryoCreate, EmbryoResponse, EmbryoUpdate
-from app.schemas.embryo_bank import (BankStockCountCreate, EmbryoBankRecord, EmbryoMoveCreate, EmbryoReleaseCreate,
-                                    EmbryoThawCreate)
+from app.schemas.embryo_bank import (BankStockCountCreate, EmbryoBankRecord, EmbryoFreezeCreate, EmbryoMoveCreate,
+                                    EmbryoReleaseCreate, EmbryoThawCreate)
 from app.services import embryo_bank
 from app.services.embryo_bank import (bank_record, check_freezing_date, check_owner, check_status_change,
                                       leave_bank_if_out, move, thaw)
@@ -227,6 +227,20 @@ def embryo_bank_record(embryo_id: int, db: Session = Depends(get_db),
     """Where the embryo is, how and when it was frozen, whose it is, its moves and its thaw. What was never recorded
     is said so: "location not recorded", "freezing date not recorded" (FR3.23)."""
     return bank_record(db, _owned(db, embryo_id, current_user))
+
+
+@router.post("/{embryo_id}/freeze", response_model=EmbryoBankRecord)
+def freeze_embryo(embryo_id: int, payload: EmbryoFreezeCreate, version: int | None = EXPECTED_VERSION,
+                  db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES))) -> dict:
+    """Freeze a fresh embryo (DEC-180): its day, how, by whom and the straw's label; the storage end follows from its
+    order, and an order that stores none of its embryos refuses it. It is then placed in a straw (``/moves``)."""
+    embryo = _owned(db, embryo_id, current_user)
+    check_version(db, embryo, version)
+    embryo_bank.freeze(db, embryo, payload.freezing_date, payload.freezing_method, payload.frozen_by_technician_id,
+                       payload.straw_label, payload.notes)
+    db.commit()
+    db.refresh(embryo)
+    return bank_record(db, embryo)
 
 
 @router.post("/{embryo_id}/moves", response_model=EmbryoBankRecord, status_code=status.HTTP_201_CREATED)

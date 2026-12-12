@@ -66,6 +66,8 @@ interface OrderToStart {
   order_id: number; code: string | null; client_name: string | null; kind: "OPU" | "Insemination"; planned_on: string;
   days_from_today: number; state: "overdue" | "today" | "upcoming"; assigned_to_id: number | null; assigned_to_name: string | null;
   assigned_to_me: boolean; donors: string[]; farm: string | null; pregnancies_ordered: number | null;
+  /** DEC-180: one row per donor line, each donor's OPU its own first work. */
+  line_id: number | null;
 }
 const ORDER_STATE: Record<OrderToStart["state"], [string, Tone]> = { overdue: ["Overdue", "danger"], today: ["Today", "warning"], upcoming: ["Planned", "info"] };
 type Check = Worklist["checks"][number];
@@ -385,14 +387,14 @@ export default function ActivityPage() {
         <div className="flex min-w-0 flex-col gap-5 xl:col-span-4">
           <Card
             title="Client orders to start"
-            info="Orders an administrator started, with the day their first work (the OPU, or the insemination) is planned. Each stays here until an OPU session, IVF batch, transfer or insemination is linked to the order; overdue after its day."
+            info="Orders an administrator started, with the day their first work (the OPU, or the insemination) is planned. Each donor of an order has its own row, which stays here until an OPU session of that donor, or an IVF batch or transfer of its line, is recorded (an insemination order until its insemination is); overdue after its day."
             action={<ActionLink to="/orders">Client orders</ActionLink>}
           >
             <DataTable
               caption="Client orders to start"
               rows={loading ? undefined : ordersToStart}
               loading={loading}
-              rowKey={(o) => o.order_id}
+              rowKey={(o) => `${o.order_id}:${o.line_id ?? ""}`}
               rowHref={(o) => paths.order(o.order_id)}
               searchable={false}
               emptyTitle="No started order is waiting for its first work"

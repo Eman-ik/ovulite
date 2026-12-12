@@ -272,7 +272,7 @@ def test_an_order_rings_the_bell_of_the_one_it_is_for_and_the_administrators_onc
     lab_h = headers(login(client, "bell_order_lab"))
     mine = bell(vet_h)[order["order_id"]]
     assert (mine["why"], mine["state"], mine["title"], mine["key"]) == (
-        "for you", "upcoming", "OPU to start", f"start:{order['order_id']}")
+        "for you", "upcoming", "OPU to start", f"start:{order['order_id']}:{order['lines'][0]['line_id']}")
     assert mine["link"].startswith("/opu/new?line=")  # DEC-178: the OPU's own form, filled from the order
     assert order["order_id"] not in bell(lab_h)  # chosen for the vet: on the lab's worklist, not in its bell
     assert order["order_id"] not in bell(h)  # nor in the administrator's, while it is not overdue

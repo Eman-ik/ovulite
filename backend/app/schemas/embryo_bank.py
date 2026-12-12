@@ -1,7 +1,7 @@
 """Schemas for the frozen embryo bank (migration 029; SRS FR3.16 to FR3.20, FR3.23)."""
 import re
 from datetime import date, datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -98,6 +98,16 @@ class StorageLocationResponse(BaseModel):
     version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8)
     # The embryo in this straw now, if any.
     embryo_id: Optional[int] = None
+
+
+class EmbryoFreezeCreate(BaseModel):
+    """Freeze a fresh embryo (DEC-180): the day, how, by whom and the straw's label; then it is placed in the bank."""
+    model_config = ConfigDict(extra="forbid")
+    freezing_date: RecordDate
+    freezing_method: Optional[Literal["Slow freezing", "Vitrification", "Direct transfer", "Other"]] = None
+    frozen_by_technician_id: Optional[int] = None
+    straw_label: Optional[str] = Field(default=None, max_length=60)
+    notes: Optional[str] = Field(default=None, max_length=2000)
 
 
 class EmbryoMoveCreate(BaseModel):

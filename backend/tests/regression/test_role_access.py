@@ -82,6 +82,7 @@ ACCESS = {
     "DELETE /storage-locations/{location_id}": "AE",
     "GET /embryos/{embryo_id}/bank": "AEV",
     "GET /embryos/{embryo_id}/description": "AEV",  # from its own records, by its ID (FR6.20)
+    "POST /embryos/{embryo_id}/freeze": "AE",  # DEC-180: the laboratory freezes
     "POST /embryos/{embryo_id}/moves": "AE",
     "POST /embryos/{embryo_id}/release": "AE",
     "GET /embryos/bank/summary": "AE",

@@ -4,9 +4,10 @@ After its first work (``order_start``), an order moves from team to team, and ea
 records, never stored:
 
 - **IVM and IVF** (the laboratory): an OPU session serving the order has no IVF batch yet. Due on the OPU's day; overdue
-  from the second day after it (the oocytes are matured for 18 to 30 hours, FR3.14).
+  from the second day after it (the oocytes are matured for 18 to 30 hours, FR3.14). A session recorded with no usable
+  oocyte (none recovered or viable, or none mature after its IVM) closes the step (DEC-180).
 - **Embryos** (the laboratory): an IVF batch serving the order has no embryo recorded yet. Due on day 7 after the IVF;
-  overdue after day 9.
+  overdue after day 9. A batch recorded with none cleaved or no blastocyst closes the step (DEC-180).
 - **Transfer** (the veterinarians, who are also the ET team): embryos of the order are Transferable (fresh) or Thawed.
   Due on day 7 after their IVF (a thawed one on its thaw's day); overdue the day after.
 
@@ -111,11 +112,13 @@ def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]
         IVFBatch.organization_id == org, IVFBatch.opu_id.in_([s.opu_id for s in sessions] or [0]))}
     with_ivm = {opu for (opu,) in db.query(IVMBatch.opu_id).filter(
         IVMBatch.organization_id == org, IVMBatch.opu_id.in_([s.opu_id for s in sessions] or [0]))}
+    failed = fu.no_usable_oocytes(db, org, [s.opu_id for s in sessions])  # DEC-180: closed, nothing to fertilize
     for s in sessions:
-        if s.opu_id in with_batch:
+        if s.opu_id in with_batch or s.opu_id in failed:
             continue
         out.append(_row(orders, lines[s.order_line_id], "ivf", f"ivf:{s.opu_id}", "IVM and IVF to record",
-                        f"OPU of {day(s.opu_date)}, {s.donor_label or 'donor not recorded'}: no IVF batch yet.",
+                        f"OPU of {day(s.opu_date)}, {s.donor_label or 'donor not recorded'}: no IVF batch yet. "
+                        "None usable? Record 0 mature oocytes on its IVM, which closes this step.",
                         "Laboratory", s.opu_date, _state(today, s.opu_date, IVF_OVERDUE_AFTER),
                         # DEC-178: straight to the form, this session chosen: its IVF once its IVM is recorded.
                         f"/lab/manage?ivf_opu={s.opu_id}" if s.opu_id in with_ivm else f"/lab/oocytes?opu={s.opu_id}"))
@@ -125,13 +128,15 @@ def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]
                                          IVFBatch.order_line_id.in_(list(lines))).all())
     with_embryos = {b for (b,) in db.query(Embryo.ivf_batch_id).filter(
         Embryo.organization_id == org, Embryo.ivf_batch_id.in_([b.ivf_batch_id for b in batches] or [0]))}
+    no_embryo = fu.no_embryos(db, org, [b.ivf_batch_id for b in batches])  # DEC-180: closed, none developed
     for b in batches:
-        if b.ivf_batch_id in with_embryos:
+        if b.ivf_batch_id in with_embryos or b.ivf_batch_id in no_embryo:
             continue
         due_on = b.ivf_date + timedelta(days=EMBRYOS_DUE) if b.ivf_date else None
         when = f"IVF of {day(b.ivf_date)}" if b.ivf_date else "IVF (date not recorded)"
         out.append(_row(orders, lines[b.order_line_id], "embryos", f"embryos:{b.ivf_batch_id}", "Embryos to record",
-                        f"{when}, batch {b.ivf_batch_id}: no embryo recorded yet (day {EMBRYOS_DUE}).", "Laboratory",
+                        f"{when}, batch {b.ivf_batch_id}: no embryo recorded yet (day {EMBRYOS_DUE}). None developed? "
+                        "Record 0 blastocysts on the batch, which closes this step.", "Laboratory",
                         due_on, _state(today, due_on, EMBRYOS_OVERDUE_AFTER - EMBRYOS_DUE),
                         f"/lab/batches/{b.ivf_batch_id}"))
 

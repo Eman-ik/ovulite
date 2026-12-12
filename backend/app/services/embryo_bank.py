@@ -1,5 +1,7 @@
 """The frozen embryo bank's rules (migration 029, DEC-101; SRS FR3.16 to FR3.20, FR3.23, BR3.20, §3.12.3, DR-5).
 
+* A fresh embryo becomes Frozen only by its freezing (``freeze()``, DEC-180), which records the day, how, by whom and
+  the storage end; a raw status change to Frozen is refused, and a straw is given only to a frozen embryo.
 * A frozen embryo has one place: a placement or move sets it, and the straw must be free (FR3.16, FR3.19).
 * Its thaw is recorded once (FR3.20). A thaw takes it out of the bank: Thawed if it survived, otherwise Discarded with
   the reason "failed thaw". A thawed embryo is never frozen again, and Thawed is set only by a thaw (§3.12.3).
@@ -53,6 +55,10 @@ def check_status_change(embryo, new_status: Optional[str]) -> None:
                                  "it survived (FR3.20).")
     if old == "Thawed" and new_status == "Frozen":
         raise HTTPException(409, "A thawed embryo is never frozen again.")
+    if new_status == "Frozen" and old is not None and not (old == "Assigned" and is_frozen(embryo)):
+        # DEC-180: freezing records the day, how and the storage end; a status alone would leave them unrecorded.
+        raise HTTPException(409, "An embryo becomes Frozen by its freezing record (the day, how and by whom), never by "
+                                 "a status change: use Freeze.")
     if old == "Frozen" and new_status in ("In Culture", "Transferable", "Transferred"):
         raise HTTPException(409, "A frozen embryo leaves the bank by its thaw: record the thaw (FR3.20).")
 
@@ -77,6 +83,10 @@ def move(db, embryo, to_location_id: int, moved_on: date, technician_id, notes, 
     if embryo.status in OUT_OF_BANK or thaw_of(db, embryo) is not None:
         raise HTTPException(409, f"Only an embryo in the bank is placed or moved; embryo {embryo.embryo_id} is "
                                  f"{embryo.status or 'not frozen'}.")
+    if not is_frozen(embryo):
+        # DEC-180: a fresh embryo is frozen first, which records its day and storage end; a straw does not freeze it.
+        raise HTTPException(409, f"Embryo {embryo.embryo_id} is not frozen: freeze it first (its freezing records the "
+                                 "day, how and the storage end), then place it.")
     place = db.query(StorageLocation).filter(StorageLocation.location_id == to_location_id,
                                              StorageLocation.organization_id == embryo.organization_id,
                                              StorageLocation.active.is_(True)).first()
@@ -101,6 +111,41 @@ def move(db, embryo, to_location_id: int, moved_on: date, technician_id, notes, 
     if embryo.status != "Assigned":  # a reserved embryo stays reserved while it waits in the bank
         embryo.status = "Frozen"
     return record
+
+
+FREEZABLE = ("In Culture", "Transferable")
+
+
+def freeze(db, embryo, freezing_date: date, method, technician_id, straw_label, notes) -> None:
+    """Freeze a fresh embryo (DEC-180): the one way an embryo of the laboratory becomes Frozen.
+
+    It records the day (after its IVF, not in the future, DR-5), how and by whom, and the straw's label; the storage
+    end follows from its order (FR3.18), and an order that stores none of its embryos refuses it (storage 0 months).
+    A thawed embryo is never frozen again, and one reserved for a planned transfer is not frozen under it. The embryo
+    then waits in the bank, "location not recorded", until it is placed in a straw (``move()``)."""
+    from app.models.planned_transfer import PlannedTransfer
+
+    if embryo.status not in FREEZABLE or is_frozen(embryo) or thaw_of(db, embryo) is not None:
+        why = ("a thawed embryo is never frozen again" if embryo.status == "Thawed" or thaw_of(db, embryo) is not None
+               else "it is already frozen" if is_frozen(embryo) else f"it is {embryo.status or 'of no recorded status'}")
+        raise HTTPException(409, f"Embryo {embryo.embryo_id} cannot be frozen: {why}. Only a fresh embryo in culture or "
+                                 "ready to transfer is frozen.")
+    if db.query(PlannedTransfer.planned_id).filter(PlannedTransfer.organization_id == embryo.organization_id,
+                                                   PlannedTransfer.embryo_id == embryo.embryo_id,
+                                                   PlannedTransfer.status == "Planned").first() is not None:
+        raise HTTPException(409, f"Embryo {embryo.embryo_id} is reserved by a planned transfer: cancel the plan first "
+                                 "(FR4.19).")
+    embryo.fresh_or_frozen = "Frozen"
+    embryo.status = "Frozen"
+    embryo.freezing_date = freezing_date
+    embryo.freezing_method = method
+    embryo.frozen_by_technician_id = technician_id
+    embryo.straw_label = (straw_label or "").strip() or None
+    embryo.storage_end_date = None  # worked out again from this freezing
+    if notes and notes.strip():
+        embryo.notes = "\n".join(filter(None, [embryo.notes, f"Frozen {freezing_date}: {notes.strip()}"]))
+    check_freezing_date(db, embryo)
+    check_owner(db, embryo)
 
 
 def thaw(db, embryo, thawed_at: datetime, survived: bool, technician_id, stage, grade, notes, user):

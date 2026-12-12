@@ -78,7 +78,7 @@ interface Delivery {
 /** DEC-176: what the running work cannot give, and how it is being made up. */
 interface Shortfall {
   short: number; ordered: number; on_the_way: number; ready: number; frozen: number; first_frozen_id: number | null;
-  laboratory_busy: boolean; plan: "Frozen embryos" | "Another OPU" | null; another_opu_on: string | null; needs_choice: boolean;
+  laboratory_busy: boolean; ended_rounds?: number; plan: "Frozen embryos" | "Another OPU" | null; another_opu_on: string | null; needs_choice: boolean;
 }
 /** DEC-176: on an order without storage, the embryos left after the transfer, and telling the client. */
 interface Leftover {
@@ -938,7 +938,8 @@ function HandOverForm({ order, records, confirmed, onDone, onCancel }: {
 
 interface StepRow { key: string; step: string; title: string; detail: string; team: string; state: string; link: string;
   due_on: string | null; assigned_to_name: string | null; order_id: number }
-interface StartRow { order_id: number; kind: string; planned_on: string; state: string; link?: string; assigned_to_name: string | null }
+interface StartRow { order_id: number; kind: string; planned_on: string; state: string; link?: string; assigned_to_name: string | null;
+  line_id?: number | null; donors?: string[] }
 
 function NextSteps({ orderId }: { orderId: number }) {
   const w = useApiQuery<{ orders_to_start?: StartRow[]; order_steps?: StepRow[] }>(`orders:next:${orderId}`,
@@ -947,7 +948,8 @@ function NextSteps({ orderId }: { orderId: number }) {
   const steps = (w.data?.order_steps ?? []).filter((r) => r.order_id === orderId && !["shortfall", "discard", "tell"].includes(r.step));
   if (!w.data || (!starts.length && !steps.length)) return null;
   const rows = [
-    ...starts.map((r) => ({ key: `start:${r.order_id}`, title: `${r.kind} to start`, who: r.assigned_to_name ? `for ${r.assigned_to_name}` : "the veterinarians",
+    ...starts.map((r) => ({ key: `start:${r.order_id}:${r.line_id ?? ""}`,
+      title: r.kind === "OPU" && r.donors?.length ? `OPU to start: donor ${r.donors[0]}` : `${r.kind} to start`, who: r.assigned_to_name ? `for ${r.assigned_to_name}` : "the veterinarians",
       when: r.planned_on, state: r.state, link: r.link || `/orders/${r.order_id}`, action: stepAction("start", r.link ?? "", r.kind) })),
     ...steps.map((r) => ({ key: r.key, title: r.title, who: r.assigned_to_name ? `for ${r.assigned_to_name}` : `the ${r.team === "Team" ? "team" : r.team.toLowerCase()}`,
       when: r.due_on, state: r.state, link: r.link, action: stepAction(r.step, r.link) })),
@@ -981,6 +983,7 @@ function ShortfallPanel({ order, sf, admin, busy, act }: { order: OrderDetail; s
       <div className="space-y-3 text-sm" data-shortfall>
         <p>The running work gives {sf.on_the_way} of the {sf.ordered} pregnancies ordered{sf.ready ? `, ${sf.ready} of them embryos ready to transfer` : ""}. {sf.frozen} of the order's embryos are frozen in the bank.</p>
         {sf.laboratory_busy && <p className="text-[#3F4758]">Work of this order is still in the laboratory: its embryos may make up the number.</p>}
+        {!!sf.ended_rounds && <p className="text-[#3F4758]" data-ended-rounds>{sf.ended_rounds === 1 ? "One OPU or IVF batch" : `${sf.ended_rounds} OPU sessions or IVF batches`} of this order ended in the laboratory with nothing to go on (no usable oocyte, or no embryo developed).</p>}
         {sf.plan === "Frozen embryos" && <p data-shortfall-plan>Chosen: the order's frozen embryos. The veterinarians are asked to thaw and transfer them.</p>}
         {sf.plan === "Another OPU" && <p data-shortfall-plan>Chosen: another OPU, on {fmtDate(sf.another_opu_on)}. The team is asked to record it.</p>}
         {admin && (

@@ -104,9 +104,12 @@ def order_alerts(db: Session = Depends(get_db), current_user: User = Depends(get
     first work, IVF, embryos or transfer (DEC-174). Overdue first, then by day."""
     today = date.today()
     org = current_user.organization_id
-    alerts = [OrderAlert(key=f"start:{r['order_id']}", order_id=r["order_id"], code=r["code"],
+    # One alert per donor line (DEC-180): each donor's OPU is its own first work.
+    alerts = [OrderAlert(key=f"start:{r['order_id']}:{r['line_id']}", order_id=r["order_id"], code=r["code"],
                          client_name=r["client_name"], title=f"{r['kind']} to start",
-                         detail="The order's first work" + (f", donors {', '.join(r['donors'])}." if r["donors"] else "."),
+                         detail=(f"The order's first work, donor {r['donors'][0]}." if r["kind"] == "OPU" and r["donors"]
+                                 else "The order's first work" + (f", donors {', '.join(r['donors'])}." if r["donors"]
+                                                                  else ".")),
                          due_on=r["planned_on"],
                          state=r["state"], why=r["why"], link=r["link"])
               for r in order_start.for_the_bell(db, org, today, current_user)]

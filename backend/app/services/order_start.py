@@ -7,8 +7,9 @@ on; a New order is no one else's work yet (the administrator may still be settli
 from New to In progress by hand; a record linked to the order's lines still starts it (``order_spine``).
 
 The worklist lists every started order whose first work no record serves yet, computed from the records: for an OPU,
-an OPU session, IVF batch or transfer serving one of its lines; for an insemination, an insemination serving one. It is
-overdue after its planned day. Veterinarians, embryologists and administrators see the same list; the one it is for
+each donor's line until an OPU session (a pooled one counts for each of its donors), IVF batch or transfer serves it
+(DEC-180; an order whose lines name no donor, until any record serves it); for an insemination, an insemination serving
+one of its lines. It is overdue after its planned day. Veterinarians, embryologists and administrators see the same list; the one it is for
 sees it marked as theirs.
 """
 from __future__ import annotations
@@ -26,6 +27,7 @@ from app.models.et_transfer import ETTransfer
 from app.models.insemination import InseminationCycle
 from app.models.ivf_batch import IVFBatch
 from app.models.opu_session import OPUSession
+from app.models.opu_session_donor import OPUSessionDonor
 from app.models.user import User
 
 WORK_ROLES = ("admin", "organization_admin", "veterinarian", "embryologist", "et team")
@@ -78,8 +80,37 @@ def _served_lines(db: Session, org: int, line_ids: list[int], kind: str) -> set[
     return served
 
 
+def _donors_collected(db: Session, org: int, line_ids: list[int]) -> set[int]:
+    """The donors of the OPU sessions serving the order: a pooled session serves each of its donors' lines."""
+    sessions = [s for (s,) in db.query(OPUSession.opu_id).filter(OPUSession.organization_id == org,
+                                                                 OPUSession.order_line_id.in_(line_ids))]
+    if not sessions:
+        return set()
+    return {d for (d,) in db.query(OPUSessionDonor.donor_id).filter(OPUSessionDonor.opu_id.in_(sessions))}
+
+
+def unstarted(db: Session, org: int, lines: list[ClientOrderLine]) -> list[ClientOrderLine]:
+    """The order's lines whose first work no record serves yet (DEC-180).
+
+    Each donor's line is its own first work: its OPU is asked for until an OPU session (a pooled one counts for each
+    of its donors), IVF batch or transfer serves that line. An order whose lines name no donor (one per sire, or one)
+    asks for one OPU until any record serves it; an insemination order for one insemination."""
+    lines = sorted(lines, key=lambda x: x.line_id)
+    kind = kind_of(lines)
+    if kind == "Insemination":
+        return [] if _served_lines(db, org, [x.line_id for x in lines], kind) else lines[:1]
+    work = [x for x in lines if x.purpose != "Insemination"] or lines
+    ids = [x.line_id for x in work]
+    served = _served_lines(db, org, ids, kind)
+    with_donor = [x for x in work if x.donor_id]
+    if not with_donor:
+        return [] if served else work[:1]
+    collected = _donors_collected(db, org, ids)
+    return [x for x in with_donor if x.line_id not in served and x.donor_id not in collected]
+
+
 def due(db: Session, org: int, today: date, user: User) -> list[dict]:
-    """The started orders whose first work no record serves yet, soonest first."""
+    """The started orders' first work no record serves yet, one row per donor line (DEC-180), soonest first."""
     orders = (db.query(ClientOrder).filter(ClientOrder.organization_id == org, ClientOrder.status == "In progress",
                                            ClientOrder.planned_start_on.isnot(None))
               .order_by(ClientOrder.planned_start_on, ClientOrder.order_id).all())
@@ -88,30 +119,34 @@ def due(db: Session, org: int, today: date, user: User) -> list[dict]:
         lines = (db.query(ClientOrderLine).filter(ClientOrderLine.order_id == order.order_id,
                                                   ClientOrderLine.organization_id == org).all())
         kind = kind_of(lines)
-        if _served_lines(db, org, [line.line_id for line in lines], kind):
+        todo = unstarted(db, org, lines)
+        if not todo:
             continue
-        donors = [tag for (tag,) in db.query(Donor.tag_id).filter(
-            Donor.donor_id.in_([line.donor_id for line in lines if line.donor_id]), Donor.organization_id == org)]
-        farm = (db.query(Donor.farm_location).filter(Donor.donor_id.in_([line.donor_id for line in lines if line.donor_id]),
-                                                     Donor.organization_id == org).first() or (None,))[0]
         person = db.get(User, order.assigned_to_id) if order.assigned_to_id else None
         days = (order.planned_start_on - today).days
-        # The work opens on its own form, filled from the order (owner, 10 December 2026, DEC-178): the OPU's form with
-        # the line, its donor and the planned day; an insemination from the order's page.
-        first_line = next((line for line in sorted(lines, key=lambda x: x.line_id)), None)
-        link = (f"/opu/new?line={first_line.line_id}&day={min(order.planned_start_on, today).isoformat()}"
-                if kind == "OPU" and first_line is not None else f"/orders/{order.order_id}")
-        out.append({
-            "order_id": order.order_id, "code": order.code,
-            "client_name": db.query(Client.name).filter(Client.client_id == order.client_id).scalar(),
-            "kind": kind, "planned_on": order.planned_start_on, "days_from_today": days,
-            "state": "overdue" if days < 0 else "today" if days == 0 else "upcoming",
-            "assigned_to_id": order.assigned_to_id,
-            "assigned_to_name": (person.full_name or person.username) if person else None,
-            "assigned_to_me": order.assigned_to_id == user.user_id,
-            "donors": sorted(donors), "farm": farm, "pregnancies_ordered": order.pregnancies_ordered,
-            "line_id": first_line.line_id if first_line else None, "link": link,
-        })
+        client_name = db.query(Client.name).filter(Client.client_id == order.client_id).scalar()
+        # An insemination order names every donor on its one row; an OPU row names its own line's donor.
+        donor_lines = lines if kind == "Insemination" else todo
+        for line in todo:
+            ids = [x.donor_id for x in (donor_lines if kind == "Insemination" else [line]) if x.donor_id]
+            donors = [tag for (tag,) in db.query(Donor.tag_id).filter(Donor.donor_id.in_(ids),
+                                                                       Donor.organization_id == org)] if ids else []
+            farm = (db.query(Donor.farm_location).filter(Donor.donor_id.in_(ids), Donor.organization_id == org)
+                    .first() or (None,))[0] if ids else None
+            # The work opens on its own form, filled from the order (DEC-178): the OPU's form with the line, its donor
+            # and the planned day; an insemination from the order's page.
+            link = (f"/opu/new?line={line.line_id}&day={min(order.planned_start_on, today).isoformat()}"
+                    if kind == "OPU" else f"/orders/{order.order_id}")
+            out.append({
+                "order_id": order.order_id, "code": order.code, "client_name": client_name,
+                "kind": kind, "planned_on": order.planned_start_on, "days_from_today": days,
+                "state": "overdue" if days < 0 else "today" if days == 0 else "upcoming",
+                "assigned_to_id": order.assigned_to_id,
+                "assigned_to_name": (person.full_name or person.username) if person else None,
+                "assigned_to_me": order.assigned_to_id == user.user_id,
+                "donors": sorted(donors), "farm": farm, "pregnancies_ordered": order.pregnancies_ordered,
+                "line_id": line.line_id, "link": link,
+            })
     return out
 
 

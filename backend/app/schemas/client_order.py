@@ -336,6 +336,7 @@ class Shortfall(BaseModel):
     frozen: int
     first_frozen_id: Optional[int]
     laboratory_busy: bool
+    ended_rounds: int = 0  # DEC-180: OPU sessions and IVF batches that ended with nothing to go on
     plan: Optional[Literal["Frozen embryos", "Another OPU"]]
     another_opu_on: Optional[date]
     needs_choice: bool
