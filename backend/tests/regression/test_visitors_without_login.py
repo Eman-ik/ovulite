@@ -19,24 +19,24 @@ def test_fr1_25_a_visitor_asks_with_no_account_and_the_administrator_handles_it(
     assert sent.status_code == 201 and sent.json() == {"received": True}, sent.text  # nothing about the record comes back
     row = db_session.query(PublicInquiry).one()
     assert (row.name, row.email, row.phone, row.status, row.organization_id) == (
-        "Ali Farm", "ali@example.com", "+923001234567", "Open", admin_org_id)
+        "Ali Farm", "ali@example.com", "+923001234567", "New", admin_org_id)
 
     assert client.get("/consultations/inquiries").status_code == 401
     vet = add_user(db_session, admin_org_id, "ask_vet", "veterinarian")
     assert client.get("/consultations/inquiries", headers=headers(login(client, vet.username))).status_code == 403
     listed = client.get("/consultations/inquiries", headers=auth_headers).json()
-    assert [(q["name"], q["phone"], q["status"]) for q in listed] == [("Ali Farm", "+923001234567", "Open")]
+    assert [(q["name"], q["phone"], q["status"]) for q in listed] == [("Ali Farm", "+923001234567", "New")]
 
     home = client.get("/dashboard/home", headers=auth_headers).json()
     assert next(i for i in home["items"] if i["key"] == "messages_waiting")["value"] == 1
     bell = client.get("/dashboard/alerts", headers=auth_headers).json()["alerts"]
     assert [(a["title"], a["link"]) for a in bell if a["metric_key"] == "messages_waiting"] == [("1 message from visitors", "/messages")]
 
-    handled = client.patch(f"/consultations/inquiries/{row.inquiry_id}", headers=auth_headers, json={"status": "Handled"})
+    handled = client.patch(f"/consultations/inquiries/{row.inquiry_id}", headers=auth_headers, json={"status": "Contacted"})
     assert handled.status_code == 200 and handled.json()["handled_by"] and handled.json()["handled_at"], handled.text
     assert next(i for i in client.get("/dashboard/home", headers=auth_headers).json()["items"] if i["key"] == "messages_waiting")["value"] == 0
     assert db_session.query(AuditEvent).filter_by(target_type="public_inquiry", target_id=str(row.inquiry_id)).count() == 2  # FR10.3
-    assert client.patch("/consultations/inquiries/999999", headers=auth_headers, json={"status": "Handled"}).status_code == 404
+    assert client.patch("/consultations/inquiries/999999", headers=auth_headers, json={"status": "Contacted"}).status_code == 404
 
 
 def test_dec170_an_administrator_deletes_a_message_for_good_and_the_audit_keeps_no_text(client, auth_headers, db_session, admin_org_id):

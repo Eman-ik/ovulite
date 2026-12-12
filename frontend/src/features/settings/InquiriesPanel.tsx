@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import { Modal } from "@/components/common/AdminUi";
 import { confirmAction } from "@/lib/confirmAction";
 import { paths } from "@/lib/entityPaths";
+import axios from "axios";
 import { apiErrorMessage, invalidateQueries } from "@/lib/useApiQuery";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import { fmtDateTime } from "@/lib/format";
@@ -22,13 +23,20 @@ interface Lead {
   breed: string | null;
   service: string | null;
   pregnancies_wanted: number | null;
-  status: "Open" | "Handled";
+  status: LeadStatus;
+  decline_reason: string | null;
   created_at: string;
   handled_at: string | null;
   handled_by: string | null;
   client_id: number | null;
   client_code: string | null;
+  same_as: string[];
+  may_be_client: boolean;
 }
+
+/** A lead's state (DEC-183): New until someone calls it, Contacted, Client once made one (only by Make client), or
+ *  Declined with its reason. */
+type LeadStatus = "New" | "Contacted" | "Client" | "Declined";
 
 interface Made { client_id: number; code: string; farm: string | null; farm_note: string | null; inquiry_id?: number }
 
@@ -48,6 +56,48 @@ function leadNotes(q: Lead): string {
   return `From the public page, ${fmtDateTime(q.created_at)}. ${parts.map((p) => String(p).replace(/[.\s]+$/, "")).join(". ")}.`;
 }
 
+/** The server's words when it found a client this lead may already be (409 possible_duplicate), else null. */
+function duplicateMessage(err: unknown): string | null {
+  if (!axios.isAxiosError(err) || err.response?.status !== 409) return null;
+  const detail = (err.response.data as { detail?: { code?: string; message?: string } } | undefined)?.detail;
+  return detail && typeof detail === "object" && detail.code === "possible_duplicate" ? detail.message ?? null : null;
+}
+
+/** Declining a lead names why (DEC-183); it can be reopened later. */
+function DeclineLead({ lead, onDone, onCancel }: { lead: Lead; onDone: () => void; onCancel: () => void }) {
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      await api.patch(`/consultations/inquiries/${lead.inquiry_id}`, { status: "Declined", decline_reason: reason.trim(), from_status: lead.status });
+      onDone();
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} className="grid gap-3" aria-label={`Decline the lead from ${lead.name}`} data-decline-form>
+      <label className="text-sm">Why is it declined? *
+        <textarea id="decline_reason" autoFocus className={`${control} h-20 py-2`} value={reason} onChange={(e) => setReason(e.target.value)}
+          required minLength={3} maxLength={500} placeholder="For example: outside our area, no animals, not interested" />
+      </label>
+      {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={saving || reason.trim().length < 3} className="h-9 rounded-xl bg-[#2E3645] px-4 text-sm font-medium text-[#EAF1F1] disabled:opacity-60">
+          {saving ? "Saving…" : "Decline the lead"}
+        </button>
+        <button type="button" className="h-9 rounded-xl border border-[var(--border)] bg-white px-4 text-sm" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
 /** The client form, filled from the lead. The server gives the code (CL-n) and registers the farm with the client. */
 function MakeClient({ lead, onMade, onCancel }: { lead: Lead; onMade: (m: Made) => void; onCancel: () => void }) {
   const [opened] = useState({
@@ -63,13 +113,25 @@ function MakeClient({ lead, onMade, onCancel }: { lead: Lead; onMade: (m: Made) 
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    // A lead that may already be a client (same phone, email or farm) asks first: never a second client unnoticed (DEC-183).
+    if (lead.may_be_client && !confirmAction(`This lead may already be a client: ${lead.same_as.filter((x) => x.startsWith("Client ")).join("; ")}. Make a new client anyway?`)) return;
     setSaving(true);
     setError("");
+    const body = {
+      name: v.name.trim(), farm: text(v.farm), contact_name: text(v.contact_name), contact_phone: text(v.contact_phone),
+      contact_email: text(v.contact_email), notes: text(v.notes),
+    };
     try {
-      const { data } = await api.post<Made>(`/consultations/inquiries/${lead.inquiry_id}/client`, {
-        name: v.name.trim(), farm: text(v.farm), contact_name: text(v.contact_name), contact_phone: text(v.contact_phone),
-        contact_email: text(v.contact_email), notes: text(v.notes),
-      });
+      let data: Made;
+      try {
+        ({ data } = await api.post<Made>(`/consultations/inquiries/${lead.inquiry_id}/client`, body, { params: lead.may_be_client ? { confirm_duplicate: true } : undefined }));
+      } catch (err) {
+        // A match found since the list was read: the server names it; ask, then send again.
+        const said = duplicateMessage(err);
+        if (!said) throw err;
+        if (!confirmAction(said)) { setError(said); return; }
+        ({ data } = await api.post<Made>(`/consultations/inquiries/${lead.inquiry_id}/client`, body, { params: { confirm_duplicate: true } }));
+      }
       invalidateQueries("list:clients");
       unsavedWork.saved();
       onMade(data);
@@ -118,13 +180,15 @@ function MakeClient({ lead, onMade, onCancel }: { lead: Lead; onMade: (m: Made) 
 }
 
 /** Leads: visitors' messages from the public page (SRS FR1.25; migration 055, DEC-150; owner, 10 December, DEC-171). One row
- *  per lead; the administrator calls them (WhatsApp or email), then makes them a client (CL-n) or deletes the lead. A delete
- *  asks first and cannot be undone (DEC-170). */
+ *  per lead; the administrator calls them (WhatsApp or email), marks them contacted, then makes them a client (CL-n) or
+ *  declines them with a reason (DEC-183). A lead that may already be a client says so. A delete asks first and cannot be
+ *  undone (DEC-170). */
 export function InquiriesPanel() {
   const [rows, setRows] = useState<Lead[] | null>(null);
   const [error, setError] = useState("");
   const [making, setMaking] = useState<number | null>(null);
   const [made, setMade] = useState<Made | null>(null);
+  const [declining, setDeclining] = useState<number | null>(null);
   const load = useCallback(() => {
     api.get<Lead[]>("/consultations/inquiries")
       .then(({ data }) => { setRows(data); setError(""); })
@@ -132,9 +196,10 @@ export function InquiriesPanel() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const mark = async (id: number, status: "Open" | "Handled") => {
+  // Each change names the state the screen showed (from_status): refused if someone changed the lead since (DEC-183).
+  const mark = async (q: Lead, status: "New" | "Contacted") => {
     try {
-      await api.patch(`/consultations/inquiries/${id}`, { status });
+      await api.patch(`/consultations/inquiries/${q.inquiry_id}`, { status, from_status: q.status });
       load();
     } catch (err) {
       setError(apiErrorMessage(err));
@@ -188,6 +253,11 @@ export function InquiriesPanel() {
                       <span className="font-medium dash-heading">{q.name}</span>
                       <span className="block text-xs dash-muted">{q.phone}</span>
                       <span className="block text-xs dash-muted">{q.email}</span>
+                      {q.same_as.length > 0 && (
+                        <span className="mt-1 block text-xs font-medium text-[#7a5a12]" data-lead-same-as={q.inquiry_id}>
+                          May be the same as: {q.same_as.join("; ")}
+                        </span>
+                      )}
                     </td>
                     <td className={cell}>{q.farm ?? "—"}{q.city && <span className="block text-xs dash-muted">{q.city}</span>}</td>
                     <td className={cell}>{q.animals ? ANIMALS[q.animals] ?? q.animals : "—"}{q.animal_count != null && <span className="block text-xs dash-muted">about {q.animal_count}</span>}</td>
@@ -198,11 +268,14 @@ export function InquiriesPanel() {
                     <td className={`${cell} text-xs`}>
                       {q.client_id
                         ? <>Client <Link className="font-semibold underline" to={paths.client(q.client_id)}>{q.client_code}</Link></>
-                        : q.status === "Open" ? "New" : `Handled${q.handled_by ? ` by ${q.handled_by}` : ""}`}
+                        : q.status === "New" ? "New"
+                          : q.status === "Declined"
+                            ? <span data-lead-declined={q.inquiry_id}>Declined{q.handled_by ? ` by ${q.handled_by}` : ""}{q.decline_reason && <span className="block dash-muted">{q.decline_reason}</span>}</span>
+                            : `Contacted${q.handled_by ? ` by ${q.handled_by}` : ""}`}
                     </td>
                     <td className={`${cell} w-[124px]`}>
                       <div className="flex flex-col items-stretch gap-1.5 text-center">
-                        {!q.client_id && (
+                        {!q.client_id && q.status !== "Declined" && (
                           <button type="button" data-make-client={q.inquiry_id} onClick={() => { setMade(null); setMaking(making === q.inquiry_id ? null : q.inquiry_id); }}
                             className="inline-flex items-center justify-center gap-1 rounded-md bg-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#EAF1F1]">
                             <UserPlus className="h-3.5 w-3.5" aria-hidden /> {making === q.inquiry_id ? "Close" : "Make client"}
@@ -216,9 +289,19 @@ export function InquiriesPanel() {
                         )}
                         <a href={`https://wa.me/${q.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="rounded-md border border-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#2E3645]">WhatsApp</a>
                         <a href={`mailto:${q.email}?subject=${encodeURIComponent("Your message to Ovulite")}`} className="rounded-md border border-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#2E3645]">Email</a>
-                        {!q.client_id && (
-                          <button type="button" onClick={() => void mark(q.inquiry_id, q.status === "Open" ? "Handled" : "Open")} className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]">
-                            {q.status === "Open" ? "Mark handled" : "Reopen"}
+                        {!q.client_id && q.status === "New" && (
+                          <button type="button" data-mark-contacted={q.inquiry_id} onClick={() => void mark(q, "Contacted")} className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]">
+                            Mark contacted
+                          </button>
+                        )}
+                        {!q.client_id && q.status !== "Declined" && (
+                          <button type="button" data-decline-lead={q.inquiry_id} onClick={() => { setMaking(null); setDeclining(q.inquiry_id); }} className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]">
+                            Decline
+                          </button>
+                        )}
+                        {!q.client_id && q.status === "Declined" && (
+                          <button type="button" data-reopen-lead={q.inquiry_id} onClick={() => void mark(q, "Contacted")} className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#3F4758] hover:bg-black/[0.05]">
+                            Reopen
                           </button>
                         )}
                         <button type="button" onClick={() => void remove(q)} data-delete-inquiry={q.inquiry_id} className="inline-flex items-center justify-center gap-1 rounded-md border border-[#9d3730] px-2.5 py-1.5 text-xs font-semibold text-[#9d3730] transition hover:bg-[#9d3730] hover:text-white">
@@ -238,6 +321,14 @@ export function InquiriesPanel() {
         return lead ? (
           <Modal title={`Make ${lead.farm ?? lead.name} a client`} onClose={() => setMaking(null)}>
             <MakeClient key={lead.inquiry_id} lead={lead} onCancel={() => setMaking(null)} onMade={(m) => { setMaking(null); setMade({ ...m, inquiry_id: lead.inquiry_id }); load(); }} />
+          </Modal>
+        ) : null;
+      })()}
+      {(() => {
+        const lead = rows?.find((q) => q.inquiry_id === declining);
+        return lead ? (
+          <Modal title={`Decline the lead from ${lead.farm ?? lead.name}`} onClose={() => setDeclining(null)}>
+            <DeclineLead key={lead.inquiry_id} lead={lead} onCancel={() => setDeclining(null)} onDone={() => { setDeclining(null); load(); }} />
           </Modal>
         ) : null;
       })()}

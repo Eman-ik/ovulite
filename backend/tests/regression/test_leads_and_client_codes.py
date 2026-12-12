@@ -61,7 +61,7 @@ def test_the_administrator_makes_a_client_from_a_lead_with_its_farm(client, auth
     farm = db_session.query(Laboratory).filter_by(name="Riaz Dairy").one()
     assert (farm.client_id, farm.is_farm, farm.site_type, farm.city) == (new.client_id, True, "Farm", "Okara")
     lead = answer["lead"]
-    assert (lead["status"], lead["client_id"], lead["client_code"]) == ("Handled", new.client_id, new.code) and lead["handled_by"]
+    assert (lead["status"], lead["client_id"], lead["client_code"]) == ("Client", new.client_id, new.code) and lead["handled_by"]
     again = client.post(f"/consultations/inquiries/{row.inquiry_id}/client", headers=auth_headers, json=body)
     assert again.status_code == 409 and new.code in again.text
     assert client.post("/consultations/inquiries/999999/client", headers=auth_headers, json=body).status_code == 404
@@ -78,8 +78,9 @@ def test_a_farm_already_registered_is_linked_or_left_with_the_reason(client, aut
                          json={"name": "Free Client", "farm": " free farm "}).json()
     assert linked["farm"] == "Free Farm" and linked["farm_note"] is None
     second = _lead(client, db_session, farm="Owned Farm", message="A second lead")
+    # Its farm is another client's, so it may be that client (DEC-183): made a new one only once confirmed.
     left = client.post(f"/consultations/inquiries/{second.inquiry_id}/client", headers=auth_headers,
-                       json={"name": "Second Client", "farm": "Owned Farm"}).json()
+                       json={"name": "Second Client", "farm": "Owned Farm"}, params={"confirm_duplicate": "true"}).json()
     assert left["farm"] is None and "Old Owner" in left["farm_note"]
     db_session.expire_all()
     farms = {f.name: f.client_id for f in db_session.query(Laboratory).filter(Laboratory.name.in_(["Free Farm", "Owned Farm"]))}

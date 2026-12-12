@@ -120,12 +120,13 @@ def _plans(db: Session, org_id: int, today: date) -> dict[str, int]:
 # ── Each role ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def waiting_for_admin(db: Session, org_id: int) -> dict[str, int]:
-    """What waits for an administrator: sign-ups to approve, and visitors' leads not handled (SRS FR1.25, CI-9). The
+    """What waits for an administrator: sign-ups to approve, and visitors' new leads, not contacted yet (SRS FR1.25, CI-9;
+    DEC-183). The
     home page and the bell read it here. Consultation requests are not counted since DEC-171: no screen answers them."""
     from app.models.public_inquiry import PublicInquiry
 
     asked = db.query(func.count(PublicInquiry.inquiry_id)).filter(
-        PublicInquiry.organization_id == org_id, PublicInquiry.status == "Open").scalar() or 0
+        PublicInquiry.organization_id == org_id, PublicInquiry.status == "New").scalar() or 0
     return {"sign_ups": db.query(func.count(OrganizationMembership.membership_id)).filter(
                 OrganizationMembership.organization_id == org_id, OrganizationMembership.status == "pending").scalar() or 0,
             "messages": asked}
@@ -147,7 +148,7 @@ def _admin(db: Session, user: User, today: date) -> list[dict]:
     undefined = sum(1 for o in orders if not o.delivered_basis)
     return [
         _item("messages_waiting", "Messages from visitors", waits["messages"], "/messages",
-              "Answer each and mark it handled" if waits["messages"] else "No message is waiting", attention=True),
+              "Answer each and mark it contacted" if waits["messages"] else "No message is waiting", attention=True),
         _item("signups_waiting", "Sign-ups waiting for approval", waiting, "/settings/users",
               "Approve or reject each in Users & approvals" if waiting else "Nobody is waiting", attention=True),
         _item("review_flags_open", "Review flags open", flags.get("Open", 0), "/data/review-flags",

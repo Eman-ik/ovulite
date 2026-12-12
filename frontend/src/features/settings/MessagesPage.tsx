@@ -7,7 +7,7 @@ export default function MessagesPage() {
   return (
     <div className="space-y-5">
       <PageHeader eyebrow="Administration" title="Messages"
-        description="Visitors who wrote on the public page, the new ones first. Call them by WhatsApp or email, then make them a client (CL-n) or delete the lead." />
+        description="Visitors who wrote on the public page, the new ones first. Call them by WhatsApp or email and mark them contacted, then make them a client (CL-n) or decline them with the reason." />
       <InquiriesPanel />
     </div>
   );

@@ -25,7 +25,7 @@ from app.models.laboratory import Laboratory
 from app.models.public_inquiry import PublicInquiry
 from app.models.user import User
 from app.schemas.client import ClientCreate
-from app.services import farms
+from app.services import farms, lead_matches
 
 router = APIRouter()
 
@@ -144,24 +144,40 @@ class InquiryResponse(BaseModel):
     breed: Optional[str] = None
     service: Optional[str] = None
     pregnancies_wanted: Optional[int] = None
-    status: str
+    status: str  # New, Contacted, Client, Declined (DEC-183)
+    decline_reason: Optional[str] = None
     created_at: datetime
-    handled_at: Optional[datetime] = None
+    handled_at: Optional[datetime] = None  # when its state was last set, and by whom
     handled_by: Optional[str] = None
     # The client an administrator made from this lead (DEC-171).
     client_id: Optional[int] = None
     client_code: Optional[str] = None
+    # Who it may already be (DEC-183): clients and other leads with the same phone, email or farm.
+    same_as: list[str] = []
+    may_be_client: bool = False
 
 
-def _inquiry(db: Session, row: PublicInquiry) -> InquiryResponse:
+class InquiryUpdate(BaseModel):
+    """A lead's state set by an administrator (DEC-183): Client is set only by Make client."""
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["New", "Contacted", "Declined"]
+    decline_reason: Optional[Written] = Field(None, min_length=3, max_length=500)
+    # The state the screen showed: refused if the lead has changed since (another administrator), so an old screen never
+    # undoes a newer state. It also makes each change its own submission for the client's Idempotency-Key.
+    from_status: Optional[Literal["New", "Contacted", "Client", "Declined"]] = None
+
+
+def _inquiry(db: Session, row: PublicInquiry, match: Optional[dict] = None) -> InquiryResponse:
     handler = db.get(User, row.handled_by_user_id) if row.handled_by_user_id else None
     made = db.get(Client, row.client_id) if row.client_id else None
+    match = match if match is not None else lead_matches.matches(db, row.organization_id, [row])[row.inquiry_id]
     return InquiryResponse(inquiry_id=row.inquiry_id, name=row.name, email=row.email, phone=row.phone, message=row.message,
                            farm=row.farm, city=row.city, animals=row.animals, animal_count=row.animal_count, breed=row.breed,
                            service=row.service, pregnancies_wanted=row.pregnancies_wanted,
-                           status=row.status, created_at=row.created_at, handled_at=row.handled_at,
-                           handled_by=(handler.full_name or handler.username) if handler else None,
-                           client_id=row.client_id, client_code=made.code if made else None)
+                           status=row.status, decline_reason=row.decline_reason, created_at=row.created_at,
+                           handled_at=row.handled_at, handled_by=(handler.full_name or handler.username) if handler else None,
+                           client_id=row.client_id, client_code=made.code if made else None,
+                           same_as=match["same_as"], may_be_client=bool(match["client_ids"]))
 
 
 class LeadToClient(ClientCreate):
@@ -179,34 +195,46 @@ class LeadMadeClient(BaseModel):
 
 @router.get("/inquiries", response_model=list[InquiryResponse])
 def list_inquiries(db: Session = Depends(get_db), current_user: User = Depends(require_role(*ADMIN_ROLES))) -> list[InquiryResponse]:
-    """Every visitor's question, the new ones first."""
+    """Every visitor's question, the new ones first, each with who it may already be (DEC-183)."""
     rows = (db.query(PublicInquiry).filter(PublicInquiry.organization_id == current_user.organization_id)
-            .order_by((PublicInquiry.status == "Handled"), PublicInquiry.created_at.desc(), PublicInquiry.inquiry_id.desc()).limit(500).all())
-    return [_inquiry(db, r) for r in rows]
+            .order_by((PublicInquiry.status != "New"), PublicInquiry.created_at.desc(), PublicInquiry.inquiry_id.desc()).limit(500).all())
+    found = lead_matches.matches(db, current_user.organization_id, rows)
+    return [_inquiry(db, r, found[r.inquiry_id]) for r in rows]
 
 
 @router.patch("/inquiries/{inquiry_id}", response_model=InquiryResponse)
-def handle_inquiry(inquiry_id: int, payload: ConsultationUpdate, db: Session = Depends(get_db),
+def handle_inquiry(inquiry_id: int, payload: InquiryUpdate, db: Session = Depends(get_db),
                    current_user: User = Depends(require_role(*ADMIN_ROLES))) -> InquiryResponse:
-    """Mark a visitor's question handled (or open again). Nothing else changes."""
+    """Set a lead's state (DEC-183): New, Contacted, or Declined with its reason. A lead made a client stays one."""
     row = db.query(PublicInquiry).filter(PublicInquiry.inquiry_id == inquiry_id,
                                          PublicInquiry.organization_id == current_user.organization_id).first()
     if row is None:
         raise HTTPException(404, "Message not found")
+    if row.status == "Client":
+        made = db.get(Client, row.client_id) if row.client_id else None
+        raise HTTPException(409, f"This lead is the client {made.code if made else row.client_id}; its state stays Client.")
+    if payload.from_status is not None and payload.from_status != row.status:
+        raise HTTPException(409, f"This lead is {row.status} now, not {payload.from_status}: someone changed it. Open Messages again.")
+    if payload.status == "Declined" and not payload.decline_reason:
+        raise HTTPException(422, "Give the reason the lead is declined")
+    if payload.status != "Declined" and payload.decline_reason:
+        raise HTTPException(422, "A reason is given only when the lead is declined")
     row.status = payload.status
-    row.handled_by_user_id = current_user.user_id if payload.status == "Handled" else None
-    row.handled_at = datetime.now(timezone.utc) if payload.status == "Handled" else None
+    row.decline_reason = payload.decline_reason if payload.status == "Declined" else None
+    row.handled_by_user_id = current_user.user_id
+    row.handled_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(row)
     return _inquiry(db, row)
 
 
 @router.post("/inquiries/{inquiry_id}/client", response_model=LeadMadeClient, status_code=status.HTTP_201_CREATED)
-def make_client(inquiry_id: int, payload: LeadToClient, db: Session = Depends(get_db),
-                current_user: User = Depends(require_role(*ADMIN_ROLES))) -> LeadMadeClient:
+def make_client(inquiry_id: int, payload: LeadToClient, confirm_duplicate: bool = Query(False),
+                db: Session = Depends(get_db), current_user: User = Depends(require_role(*ADMIN_ROLES))) -> LeadMadeClient:
     """Make a client from a visitor's lead (owner, 10 December; DEC-171). The client takes its code (CL-n) from the server;
     the farm named is registered as a farm of that client, or an existing farm with no client is linked to it (a farm of
-    another client is left as it is, and the answer says so). The lead is marked handled and keeps the client it gave."""
+    another client is left as it is, and the answer says so). The lead's state becomes Client and it keeps the client it
+    gave. A lead that may already be a client (DEC-183) is refused unless `confirm_duplicate`."""
     row = db.query(PublicInquiry).filter(PublicInquiry.inquiry_id == inquiry_id,
                                          PublicInquiry.organization_id == current_user.organization_id).first()
     if row is None:
@@ -214,7 +242,14 @@ def make_client(inquiry_id: int, payload: LeadToClient, db: Session = Depends(ge
     if row.client_id is not None:
         made = db.get(Client, row.client_id)
         raise HTTPException(409, f"This lead is already the client {made.code if made else row.client_id}.")
+    if row.status == "Declined":
+        raise HTTPException(409, "This lead was declined: set it Contacted first to make it a client")
     org_id = current_user.organization_id
+    same = lead_matches.matches(db, org_id, [row])[row.inquiry_id]
+    if same["client_ids"] and not confirm_duplicate:  # DEC-183: never a second client unnoticed
+        said = "; ".join(x for x in same["same_as"] if x.startswith("Client "))
+        raise HTTPException(409, {"code": "possible_duplicate", "message": f"This lead may already be a client: {said}. "
+                                  "Confirm to make a new client anyway."})
     client = Client(**payload.model_dump(exclude={"farm"}), organization_id=org_id)
     db.add(client)
     db.flush()
@@ -232,7 +267,7 @@ def make_client(inquiry_id: int, payload: LeadToClient, db: Session = Depends(ge
             note = f"The farm {site.name} belongs to {other.name if other else 'another client'} and was left as it is."
             farm_name = None
     row.client_id = client.client_id
-    row.status, row.handled_by_user_id, row.handled_at = "Handled", current_user.user_id, datetime.now(timezone.utc)
+    row.status, row.handled_by_user_id, row.handled_at = "Client", current_user.user_id, datetime.now(timezone.utc)
     db.commit()
     db.refresh(client)
     db.refresh(row)

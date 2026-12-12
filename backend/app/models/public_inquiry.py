@@ -33,13 +33,17 @@ class PublicInquiry(OrganizationScopedMixin, Base):
     service: Mapped[Optional[str]] = mapped_column(String(20))
     pregnancies_wanted: Mapped[Optional[int]] = mapped_column(Integer)
     client_id: Mapped[Optional[int]] = mapped_column(ForeignKey("clients.client_id", name="fk_public_inquiries_client"))
-    status: Mapped[str] = mapped_column(String(10), nullable=False, default="Open", server_default="Open")
+    # DEC-183 (migration 066): New, Contacted, Client (set only by Make client), Declined (with its reason).
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="New", server_default="New")
+    decline_reason: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     handled_by_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id"))
     handled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
-        CheckConstraint("status IN ('Open', 'Handled')", name="ck_public_inquiries_status"),
+        CheckConstraint("status IN ('New', 'Contacted', 'Client', 'Declined')", name="ck_public_inquiries_status"),
+        CheckConstraint("status <> 'Declined' OR decline_reason IS NOT NULL", name="ck_public_inquiries_declined"),
+        CheckConstraint("status <> 'Client' OR client_id IS NOT NULL", name="ck_public_inquiries_client"),
         CheckConstraint("animals IS NULL OR animals IN ('Recipients', 'Donors', 'Both', 'None')", name="ck_public_inquiries_animals"),
         CheckConstraint("service IS NULL OR service IN ('Embryo transfer', 'IVF', 'Insemination', 'Not sure')",
                         name="ck_public_inquiries_service"),

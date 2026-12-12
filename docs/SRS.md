@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.25 |
+| **Version** | 2.26 |
 | **Date** | 12 December 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -45,6 +45,7 @@
 | **2.23** | **25 November 2026** | Embryo quality is graded 1 to 3; a degenerated embryo is Discarded with no grade (FR3.4, FR6.16, DR-3, DEC-155). The grader answers what its model was tested for: poor or usable (FR6.3, OI-19, DEC-156). A server may show a demonstration of ranking, labelled (FR11.12, DEC-157). The reference workload (PER-8, DEC-158). |
 | **2.24** | **2 December 2026** | OI-19: the vet team confirms that grades 1 and 2 are both usable (DEC-156). |
 | **2.25** | **12 December 2026** | A client order that cannot reach its number is Closed, partly delivered, with its reason; an order that ends (Cancelled or Closed) decides each of its embryos still in the programme; a new order orders at least one pregnancy (§3.12.9, FR2.53; DEC-182). |
+| **2.26** | **12 December 2026** | A visitor's question is a lead with a state (New, Contacted, Client, Declined with its reason) and says when it may be a known client or another lead (FR1.25; DEC-183). |
 
 ---
 
@@ -462,7 +463,7 @@ Outsiders apply for a viewer account and are approved or rejected. **Actors:** a
 | FR1.22 | S | Sign-in, sign-up and password-reset requests shall be throttled per source address and per username, with increasing delays after repeated failures. Administrators should be alerted to repeated lockouts. The client address shall be taken from forwarding headers only when they come from a configured proxy. | Deliberate failed logins cannot lock a real user out indefinitely. | AM B8-04; SR P4; AU S-08 |
 | FR1.23 | S | A prospective client may sign up with a Google account. The contact details and the reason are still required, and the request still needs approval. Any demonstration sign-in shall be off unless explicitly enabled, and shall never work in production. | | CUR; SR P3 |
 | FR1.24 | S | When an email service is configured, the system should verify a sign-up's email address before the request reaches the approval queue. | | AU (Phase 2) |
-| FR1.25 | M | **Questions and consultation requests.** Anyone shall be able to send a question from the public results page without an account, giving a name, an email, a phone number that can be reached and the question; administrators shall see it in the application with both ways to answer (WhatsApp and email) and mark it Handled. A viewer, where sign-up is open, shall be able to send a request for a consultation with a short message. The request shall be stored (requester, time, message, status Open or Handled), shown to administrators in the application, and its status shown to the viewer. | Handling a request changes no other record. A visitor's answer says only that the question was received; questions are limited per address, and the same one sent twice is kept once. | ID §6, §8.4 |
+| FR1.25 | M | **Questions and consultation requests.** Anyone shall be able to send a question from the public results page without an account, giving a name, an email, a phone number that can be reached and the question; administrators shall see it in the application with both ways to answer (WhatsApp and email). Each question is a lead with a state: New until an administrator marks it Contacted, Client once a client is made from it (only that way), or Declined with the reason (a declined lead can be reopened as Contacted); a lead whose phone, email or farm matches a client or another lead shall say so, and making a client from one that matches a client shall ask first (DEC-183). A viewer, where sign-up is open, shall be able to send a request for a consultation with a short message. The request shall be stored (requester, time, message, status Open or Handled), shown to administrators in the application, and its status shown to the viewer. | Handling a request changes no other record; a lead's changes are kept in the audit trail, and a change made from a screen showing an older state is refused. A visitor's answer says only that the question was received; questions are limited per address, and the same one sent twice is kept once. | ID §6, §8.4 |
 | FR1.26 | S | **View as a role.** An administrator shall be able to open the application as any staff role or as a viewer, read-only, and see exactly what that role sees. | BR1.26: nothing can be changed while viewing as another role, and each use is audited. | OD (DEC-82) |
 
 ### 3.2 Module 2 — Core case, animal and client data
