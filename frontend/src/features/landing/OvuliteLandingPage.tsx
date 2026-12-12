@@ -141,6 +141,7 @@ export default function OvuliteLandingPage() {
 
       <FeaturesSection />
 
+      <TrackSection />
       <TrustSection />
 
       <Footer />
@@ -1595,6 +1596,42 @@ function FeaturesSection() {
 /* -----------------------------------------------------------
    TRUST + TECH
    ----------------------------------------------------------- */
+// DEC-191: a client follows an order by the tracking ID we sent, without signing in; the answer is on /track.
+function TrackSection() {
+  const navigate = useNavigate();
+  const [code, setCode] = useState("");
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const wanted = code.trim();
+    if (wanted) navigate(`/track#${encodeURIComponent(wanted)}`);
+  };
+  return (
+    <section id="track" className="relative px-4 py-16 sm:px-6 lg:py-24" data-landing-track>
+      <div className="mx-auto max-w-[1600px]">
+        <SectionEyebrow text="Your order" />
+        <SectionTitle>Track your order.</SectionTitle>
+        <SectionLead>Enter the tracking ID we sent you to see where your order stands. No account is needed.</SectionLead>
+        <form onSubmit={submit} className="ov-glass-card mt-10 flex max-w-2xl flex-wrap items-end gap-3 p-5">
+          <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-sm font-medium" style={{ color: "#000000" }}>
+            <span>Tracking ID <span aria-hidden className="text-[#9d3730]">*</span></span>
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              required
+              aria-required="true"
+              maxLength={40}
+              autoComplete="off"
+              placeholder="TRK-XXXX-XXXX-XXXX"
+              className="h-11 rounded-xl border border-black/15 bg-white px-3 text-base uppercase tracking-wide"
+            />
+          </label>
+          <button type="submit" className="h-11 rounded-full bg-black px-6 text-sm font-semibold text-white hover:bg-black/85">Track</button>
+        </form>
+      </div>
+    </section>
+  );
+}
+
 function TrustSection() {
   const principles = [
     { title: "Explainable by Design", body: "Estimates show the factors behind them.", icon: Sparkles },

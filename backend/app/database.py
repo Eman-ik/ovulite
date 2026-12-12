@@ -58,3 +58,4 @@ from app.services import farms  # noqa: E402,F401  (SRS FR2.33: the farms regist
 from app.services import client_codes  # noqa: E402,F401  (every client has a code, owner 9 December 2026)
 from app.services import order_codes  # noqa: E402,F401  (a new order is numbered CO-<year>-<nn>, DEC-172)
 from app.services import embryo_codes  # noqa: E402,F401  (a new embryo is coded EM-<year>-<nnnn>, DEC-188)
+from app.services import order_tracking  # noqa: E402,F401  (a new order is given its tracking ID, DEC-191)

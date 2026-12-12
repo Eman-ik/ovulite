@@ -336,6 +336,7 @@ ACCESS = {
     "GET /public/breeds": "public",  # the breed list's names for the Ask us form (DEC-178)
     "GET /public/results": "public",  # outsiders, totals only (FR7.30, SEC-17)
     "POST /public/inquiries": "public",  # a visitor's question, kept for administrators (FR1.25, DEC-150)
+    "POST /public/track": "public",  # a client follows their order by its tracking ID (DEC-191)
     "POST /public/visit": "public",  # counts a visit, the page only (FR7.34)
     "GET /viewer/results": "AW",  # approved viewers; administrators preview it (FR7.31)
     "GET /inseminations/": "AV",  # artificial insemination (FR4.30–FR4.36, DEC-106)
@@ -355,6 +356,7 @@ ACCESS = {
     "POST /orders/{order_id}/start": "A",
     "GET /orders/{order_id}/history": "AEV",
     "GET /orders/{order_id}/steps": "AEV",  # where each line stands (DEC-189)
+    "POST /orders/{order_id}/tracking-code": "A",  # a new tracking ID for the client (DEC-191)
     "POST /orders/{order_id}/deliveries": "A",
     "POST /orders/{order_id}/deliveries/{delivery_id}/void": "A",
     "POST /orders/{order_id}/shortfall": "A",
@@ -511,7 +513,7 @@ def test_only_sign_in_and_the_health_check_need_no_account():
     # An invitation link is opened by someone who has no account yet (FR1.19, PLAN step 2.5); the public results page
     # shows totals only (FR7.30, SEC-17; demo critical path item 3).
     assert {op for op, roles in ACCESS.items() if roles == "public"} == {
-        "GET /public/options", "GET /public/breeds", "GET /public/results", "POST /public/inquiries", "POST /public/visit", "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
+        "GET /public/options", "GET /public/breeds", "GET /public/results", "POST /public/inquiries", "POST /public/track", "POST /public/visit", "POST /auth/login", "POST /auth/refresh", "POST /auth/register", "POST /auth/register-organization",
         "POST /auth/seed", "POST /auth/google", "POST /auth/google/mock", "GET /health",
         "POST /auth/confirm-email", "POST /auth/forgot-password", "POST /auth/reset-password", "POST /auth/google/sign-up",
         "GET /auth/invitations/{token}", "POST /auth/invitations/{token}/accept",

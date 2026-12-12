@@ -15,7 +15,7 @@ sheet records; the sheet's words stay in ``status_recorded``.
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, SmallInteger, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Integer, SmallInteger, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -37,6 +37,7 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "client_orders"
     __table_args__ = (
         UniqueConstraint("organization_id", "code", name="uq_client_orders_org_code"),
+        Index("uq_client_orders_tracking_code", "tracking_code", unique=True),  # DEC-191, migration 072
         CheckConstraint("status IN ('New', 'In progress', 'Completed', 'Closed', 'Cancelled')", name="ck_client_orders_status"),
         CheckConstraint("storage_months IS NULL OR storage_months = 0 OR storage_months BETWEEN 6 AND 36",
                         name="ck_client_orders_storage_months"),
@@ -65,6 +66,9 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     # CO-<year>-<nn>, given by the server when an order is made (app/services/order_codes.py, migration 061); an
     # imported order keeps the dataset's id (ORD-...). Unique in the organization when set.
     code: Mapped[Optional[str]] = mapped_column(String(50))
+    # DEC-191: the ID the client follows the order with on the public page, TRK-XXXX-XXXX-XXXX, random, given by the
+    # server (app/services/order_tracking.py), unique across the database; administrators only see it.
+    tracking_code: Mapped[Optional[str]] = mapped_column(String(20))
     client_id: Mapped[int] = mapped_column(ForeignKey("clients.client_id"), nullable=False, index=True)
     order_date: Mapped[Optional[date]] = mapped_column(Date)
     pregnancies_ordered: Mapped[Optional[int]] = mapped_column(Integer)

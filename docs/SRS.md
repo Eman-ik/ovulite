@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.31 |
+| **Version** | 2.34 |
 | **Date** | 12 December 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -46,6 +46,7 @@
 | **2.24** | **2 December 2026** | OI-19: the vet team confirms that grades 1 and 2 are both usable (DEC-156). |
 | **2.25** | **12 December 2026** | A client order that cannot reach its number is Closed, partly delivered, with its reason; an order that ends (Cancelled or Closed) decides each of its embryos still in the programme; a new order orders at least one pregnancy (§3.12.9, FR2.53; DEC-182). |
 | **2.26** | **12 December 2026** | A visitor's question is a lead with a state (New, Contacted, Client, Declined with its reason) and says when it may be a known client or another lead (FR1.25; DEC-183). |
+| **2.34** | **13 December 2026** | Every client order has a tracking ID that only administrators see and send; with it the client follows the order on the public page, stage by stage, without signing in and without any name, animal or laboratory figure (FR2.60; DEC-191). |
 | **2.33** | **13 December 2026** | The bell groups a client order's steps on one card, folds steps overdue for more than 14 days, and keeps what each person cleared or marked seen on the server, for every computer (FR4.12; DEC-190). |
 | **2.32** | **13 December 2026** | An order's page shows where each of its lines stands, step by step from the order to the handover, worked out from the records (FR2.56; DEC-189). |
 | **2.31** | **12 December 2026** | Every embryo has a readable code, EM-<year>-<nnnn>, given by the system; people name embryos by it and a frozen straw is labelled with it unless written otherwise (FR3.4; DEC-188). |
@@ -561,6 +562,7 @@ request to delivery. The client's report is in Module 10 (FR10.14–FR10.16). Bi
 | FR2.57 | M | Figures written in the order sheets (for example "first PD 2, remaining 0") shall be kept as **reported** figures, shown beside the computed progress, and never added to it. | Differences between the two are listed for staff. | DS; FR2.50 |
 | FR2.58 | M | Order terms and any prices in them shall be visible to administrators only. Order progress and pairings are visible to staff, and client orders are in the menus of the veterinarians and the laboratory (DEC-187). | Nothing about clients or orders is visible to outsiders. When the client is told of embryos left over without storage, how (WhatsApp, email, a call, in person) and the words sent are kept with the telling; the words are the administrators' (DEC-187). | ID §6; CO-13 |
 | FR2.59 | S | The historical orders and order lines from the programme's workbook shall be importable, keeping the reported figures and flagging lines that cannot be linked to a transfer. | | DS |
+| FR2.60 | S | Every client order shall have a **tracking ID** given by the system, random and hard to guess, which administrators see on the order, copy or send, and may replace (the old one then finds nothing). Anyone holding it shall see, without signing in, the order's number and status (with the day it ended if Closed or Cancelled), each service's stages from the order to the handover (done with its day, under way, coming up, or stopped with a fixed reason), its pregnancies confirmed against the number ordered, and the day last updated, all worked out from the records. | It shows no name, tag, ET number, embryo code, laboratory count, staff, terms or note, and no other order. Attempts are limited per address as sign-ins are. | T |
 
 ### 3.3 Module 3 — Laboratory workflow and frozen embryo bank
 
@@ -1301,7 +1303,7 @@ Every error the system reports falls into one of these categories, and is shown 
 | UC-24 | Approve or reject a sign-up | Administrator | FR1.18 |
 | UC-25 | View results as an outsider | Public visitor, viewer | FR7.30–FR7.33 |
 | UC-26 | Ask a question or request a consultation | Public visitor, viewer; administrator handles it | FR1.25 |
-| UC-27 | Manage clients, farms and orders | Administrator | FR2.51–FR2.59 |
+| UC-27 | Manage clients, farms and orders | Administrator | FR2.51–FR2.60 |
 | UC-28 | Produce a client report | Administrator | FR10.14–FR10.16 |
 | UC-29 | Record an insemination and its outcome | Veterinarian | FR4.30–FR4.36 |
 | UC-30 | Manage the frozen embryo bank | Embryologist; veterinarian (thaw) | FR3.16–FR3.23 |
@@ -1539,7 +1541,7 @@ Source: SDS §5.3, with v1.0's rule R4 split into R4a and R4b (AM D-01).
 | BO-10 Reporting | 10 | FR10.1, FR10.2, FR10.5, FR10.7–FR10.13 |
 | BO-11 Embryo–recipient matching | 11 | FR11.4–FR11.13 |
 | BO-12 Continuous learning | 5 | FR5.13–FR5.15, FR5.20–FR5.24, DR-24, DR-36, AIG-11 |
-| BO-13 Client service | 2, 3, 10 | FR2.51–FR2.59, FR3.18, FR3.21, FR10.14–FR10.16 |
+| BO-13 Client service | 2, 3, 10 | FR2.51–FR2.60, FR3.18, FR3.21, FR10.14–FR10.16 |
 | BO-14 Transparent results | 1, 7 | FR1.12, FR1.18, FR1.25, FR7.30–FR7.33, SEC-17 |
 | BO-15 Complete breeding history | 4, 7 | FR4.30–FR4.36, FR7.29 |
 
@@ -1672,7 +1674,7 @@ Every row of [archive/AMENDMENTS_DRAFT.md](archive/AMENDMENTS_DRAFT.md) and wher
 | Row | Outcome | Where |
 |---|---|---|
 | A-01 Success measures | Adopted, modified to measure end-to-end traceability | idea §7; FR7.25, FR10.16 |
-| A-02 Client reporting | Adopted, with a full history per client | FR2.51–FR2.59, FR10.14–FR10.16 |
+| A-02 Client reporting | Adopted, with a full history per client | FR2.51–FR2.60, FR10.14–FR10.16 |
 | A-03 Frozen embryo bank | Adopted, with an explanation of freezing, storage and thawing | FR3.16–FR3.23; idea §4 |
 | A-04 Embryos from outside the lab | Not adopted (rejected by the owner) | §1.2 |
 | A-05 Field-friendly use | Adopted as responsive web pages and form drafts; Urdu on the roadmap | PORT-3, USE-12; idea §13 |

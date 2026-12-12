@@ -447,6 +447,7 @@ class OrderProgress(ProgressCounts):
 class OrderFields(BaseModel):
     order_id: int
     code: Optional[str]
+    tracking_code: Optional[str] = None  # DEC-191: for administrators only; None for others
     client_id: int
     client_name: Optional[str]
     order_date: Optional[date]

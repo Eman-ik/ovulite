@@ -4,10 +4,11 @@ Separate from every staff endpoint. `/public/results` needs no sign-in; `/viewer
 (prospective clients), and administrators may preview it. Both return only the totals in
 app/services/outsider_results.py, through response models that list every field, so nothing else can leak. Both are
 rate-limited (app/middleware/rate_limiter.py). `POST /public/inquiries` takes a visitor's question and answers only
-that it was received; administrators read it (app/api/consultations.py).
+that it was received; administrators read it (app/api/consultations.py). `POST /public/track` shows a client their
+order's progress by its tracking ID (DEC-191, app/services/order_tracking.py), limited per address like the sign-ins.
 """
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -21,7 +22,7 @@ from app.database import get_db
 from app.models.controlled_list import ControlledListItem
 from app.models.public_inquiry import PublicInquiry
 from app.models.user import User
-from app.services import mailer, outsider_results, page_visits
+from app.services import mailer, order_tracking, outsider_results, page_visits
 
 public_router = APIRouter()
 viewer_router = APIRouter()
@@ -235,3 +236,60 @@ def ask(payload: InquiryCreate, request: Request, db: Session = Depends(get_db))
         db.commit()
     return InquiryReceived(received=True)
 
+
+# ── A client follows their order (DEC-191) ───────────────────────────────────────────────────────────────────────────
+
+class TrackAsk(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tracking_code: str = Field(min_length=1, max_length=40)
+
+
+class TrackedStage(BaseModel):
+    key: str
+    label: str
+    state: Literal["done", "now", "waiting", "ended"]
+    completed_on: Optional[date] = None
+    note: Optional[str] = None
+    lines_done: int
+    lines: int
+
+
+class TrackedService(BaseModel):
+    service: Literal["Embryo transfer", "Insemination"]
+    lines: int
+    stages: list[TrackedStage]
+
+
+class TrackedPregnancies(BaseModel):
+    ordered: Optional[int] = None
+    confirmed: Optional[int] = None
+    pregnant_at_first_check: Optional[int] = None
+    confirmed_at: Optional[str] = None
+
+
+class TrackedOrder(BaseModel):
+    """Everything the public page may show of an order: each field named, so nothing else can reach it."""
+    order_code: Optional[str] = None
+    status: str
+    ended_on: Optional[date] = None
+    order_date: Optional[date] = None
+    tracks: list[TrackedService]
+    pregnancies: TrackedPregnancies
+    last_updated: Optional[date] = None
+
+
+NOT_FOUND = "No order has this tracking ID. Check it against the message you were sent."
+
+
+@public_router.post("/track", response_model=TrackedOrder)
+def track(payload: TrackAsk, request: Request, db: Session = Depends(get_db)) -> TrackedOrder:
+    """An order's progress by its tracking ID, for the client, with no sign-in. Every attempt counts against the
+    address (ten a minute, as sign-ins), so IDs cannot be tried one after another; a wrong ID and an unknown one answer
+    alike."""
+    refuse_if_throttled(request, "track")
+    note_attempt(request, "track")
+    order = order_tracking.find(db, payload.tracking_code)
+    org_id = outsider_results.organization_id(db)
+    if order is None or order.organization_id != org_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    return TrackedOrder.model_validate(order_tracking.for_client(db, order))

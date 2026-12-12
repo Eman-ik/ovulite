@@ -15,6 +15,7 @@ import { UnsavedWorkGuard } from "@/components/UnsavedWorkGuard";
 // Every screen is its own chunk, so the first visit loads only the page it opens.
 const OvuliteLandingPage = lazy(() => import("@/features/landing/OvuliteLandingPage"));
 const PublicResultsPage = lazy(() => import("@/features/landing/PublicResultsPage"));
+const TrackOrderPage = lazy(() => import("@/features/landing/TrackOrderPage"));
 const ForgotPasswordPage = lazy(() => import("@/features/auth/EmailLinkPages").then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import("@/features/auth/EmailLinkPages").then((m) => ({ default: m.ResetPasswordPage })));
 const ConfirmEmailPage = lazy(() => import("@/features/auth/EmailLinkPages").then((m) => ({ default: m.ConfirmEmailPage })));
@@ -121,6 +122,8 @@ function AppRoutes() {
                 <Route path="/landing" element={<OvuliteLandingPage />} />
                 {/* The programme's results for anyone, without signing in (SRS FR7.30, DEC-107 step 4). */}
                 <Route path="/results" element={<PublicResultsPage />} />
+                {/* A client follows an order by its tracking ID, without signing in (DEC-191). */}
+                <Route path="/track" element={<TrackOrderPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupIfOpen />} />
                 {/* SRS FR1.10, FR1.24: emailed links. */}

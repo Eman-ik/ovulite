@@ -35,7 +35,7 @@ from app.schemas.client_order import (
 )
 from app.schemas.common import PaginatedResponse
 from app.services import order_deliveries, order_ending, order_follow_up, order_progress, order_recipients
-from app.services import order_spine, order_start, order_stepper
+from app.services import order_spine, order_start, order_stepper, order_tracking
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -55,6 +55,7 @@ def _fields(order: ClientOrder, user: User, line_count: int) -> dict:
     d = {col.name: getattr(order, col.name) for col in order.__table__.columns}
     if user.role not in ADMIN_ROLES:
         d["terms_recorded"] = None  # the terms and any prices in them are for administrators only (FR2.58)
+        d["tracking_code"] = None  # the client's tracking ID is shared by administrators only (DEC-191)
     d["client_name"] = order.client.name if order.client else None
     d["line_count"] = line_count
     d["first_work"] = order_start.kind_of(order.lines)
@@ -317,6 +318,19 @@ def update_order(order_id: int, payload: ClientOrderUpdate, version: int | None 
         order.close_reason = close_reason
     if payload.embryo_fates is not None and new_status not in order_ending.ENDINGS:
         raise HTTPException(422, "The embryos are decided only when the order is cancelled or closed")
+    db.commit()
+    db.refresh(order)
+    return _detail(db, order, current_user)
+
+
+@router.post("/{order_id}/tracking-code", response_model=OrderDetail)
+def replace_tracking_code(order_id: int, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db),
+                          current_user: User = Depends(ADMIN_ONLY)):
+    """A new tracking ID for the client (DEC-191), when the old one went to the wrong person: the old one finds nothing
+    from now on. Audited as an edit of the order."""
+    order = _order(db, order_id, current_user)
+    check_version(db, order, version)
+    order_tracking.replace(order)
     db.commit()
     db.refresh(order)
     return _detail(db, order, current_user)

@@ -108,6 +108,7 @@ interface Definition {
 interface OrderFields {
   order_id: number;
   code: string | null;
+  tracking_code?: string | null;  // DEC-191: administrators only
   client_id: number;
   client_name: string | null;
   order_date: string | null;
@@ -875,6 +876,10 @@ export function OrderDetailPage() {
         </Panel>
       </div>
 
+      {admin && o.tracking_code && (
+        <TrackingPanel order={o} busy={busy}
+          onReplace={() => act(() => api.post(`/orders/${o.order_id}/tracking-code`, null, { params: { version: o.version } }))} />
+      )}
       {o.lines.length > 0 && <OrderStepsPanel orderId={o.order_id} version={o.version} lines={o.lines.length} />}
 
       <Panel
@@ -1263,6 +1268,36 @@ function LeftoverPanel({ order, lo, admin, lab, busy, act }: { order: OrderDetai
         )}
       </div>
     </Panel>
+  );
+}
+
+// DEC-191: the client's tracking ID, to copy and send; the client follows the order on /track without signing in.
+function TrackingPanel({ order, busy, onReplace }: { order: OrderDetail; busy: boolean; onReplace: () => void }) {
+  const [copied, setCopied] = useState<"" | "id" | "link">("");
+  const [copyError, setCopyError] = useState("");
+  const code = order.tracking_code ?? "";
+  const link = `${window.location.origin}/track#${code}`;
+  const message = `Your Ovulite order ${order.code ?? ""}: follow its progress at ${link} (tracking ID ${code}).`;
+  const copy = (what: "id" | "link", text: string) => {
+    setCopyError("");
+    navigator.clipboard.writeText(text).then(() => setCopied(what),
+      () => setCopyError("This browser did not allow copying: select the ID and copy it by hand."));
+  };
+  const replace = () => {
+    if (confirmAction(`Make a new tracking ID for ${orderName(order)}? The one the client has stops working at once.`)) onReplace();
+  };
+  return (
+    <div data-tracking><Panel title="Tracking ID for the client"
+      info="The client enters it on the website's Track your order page to see the order's stages, without signing in. It shows no names, animals or laboratory counts. Only administrators see it.">
+      <div className="flex flex-wrap items-center gap-2">
+        <code className="rounded-lg bg-[#EAF1F1] px-3 py-1.5 text-sm font-semibold tracking-wide text-[#2E3645]" data-tracking-code>{code}</code>
+        <button type="button" className={button} onClick={() => copy("id", code)} data-copy-tracking>{copied === "id" ? "Copied" : "Copy ID"}</button>
+        <button type="button" className={button} onClick={() => copy("link", link)} data-copy-tracking-link>{copied === "link" ? "Copied" : "Copy link"}</button>
+        <a className={button} href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" data-share-tracking>WhatsApp</a>
+        <button type="button" className={button} onClick={replace} disabled={busy} data-replace-tracking>Make a new ID</button>
+      </div>
+      {copyError && <p role="alert" className="mt-2 text-xs text-[#9d3730]">{copyError}</p>}
+    </Panel></div>
   );
 }
 
