@@ -31,11 +31,11 @@ from app.models.sire import Sire
 from app.models.user import User
 from app.schemas.client_order import (
     ClientOrderCreate, ClientOrderUpdate, ClientTold, DeliveryCreate, DeliveryVoid, InseminationLink, LeftoverDiscard, OrderDetail,
-    OrderHistory, OrderLineCreate, OrderLineUpdate, OrderStart, OrderSummary, ShortfallChoice, TransferLink,
+    OrderHistory, OrderLineCreate, OrderSteps, OrderLineUpdate, OrderStart, OrderSummary, ShortfallChoice, TransferLink,
 )
 from app.schemas.common import PaginatedResponse
 from app.services import order_deliveries, order_ending, order_follow_up, order_progress, order_recipients
-from app.services import order_spine, order_start
+from app.services import order_spine, order_start, order_stepper
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -201,6 +201,13 @@ def order_history(order_id: int, db: Session = Depends(get_db), current_user: Us
     """What happened to the order, from its records, with who recorded each (DEC-175). Staff read it, as the order."""
     order = _order(db, order_id, current_user)
     return {"order_id": order.order_id, "events": order_deliveries.history(db, order, current_user)}
+
+
+@router.get("/{order_id}/steps", response_model=OrderSteps)
+def order_steps(order_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Where each line stands, step by step, with when and who (DEC-189). Staff read it, as the order."""
+    order = _order(db, order_id, current_user)
+    return {"order_id": order.order_id, "lines": order_stepper.steps(db, order, current_user.organization_id)}
 
 
 # ── Orders ───────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -345,6 +345,28 @@ class OrderEvent(BaseModel):
     link: Optional[str]
 
 
+class OrderStep(BaseModel):
+    """One step of a line (DEC-189): done, now, waiting or ended (the records end it with nothing to go on)."""
+    key: str
+    label: str
+    state: Literal["done", "now", "waiting", "ended"]
+    on: Optional[date] = None
+    who: Optional[str] = None
+    detail: Optional[str] = None
+
+
+class LineSteps(BaseModel):
+    line_id: int
+    line_number: Optional[int] = None
+    steps: list[OrderStep]
+
+
+class OrderSteps(BaseModel):
+    """Where each line of the order stands, from its records (DEC-189)."""
+    order_id: int
+    lines: list[LineSteps]
+
+
 class OrderHistory(BaseModel):
     order_id: int
     events: list[OrderEvent]

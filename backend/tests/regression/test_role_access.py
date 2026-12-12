@@ -352,6 +352,7 @@ ACCESS = {
     "POST /orders/": "A",
     "POST /orders/{order_id}/start": "A",
     "GET /orders/{order_id}/history": "AEV",
+    "GET /orders/{order_id}/steps": "AEV",  # where each line stands (DEC-189)
     "POST /orders/{order_id}/deliveries": "A",
     "POST /orders/{order_id}/deliveries/{delivery_id}/void": "A",
     "POST /orders/{order_id}/shortfall": "A",

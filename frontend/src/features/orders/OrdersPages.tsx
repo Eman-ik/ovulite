@@ -875,6 +875,8 @@ export function OrderDetailPage() {
         </Panel>
       </div>
 
+      {o.lines.length > 0 && <OrderStepsPanel orderId={o.order_id} version={o.version} lines={o.lines.length} />}
+
       <Panel
         title={`Lines (${o.lines.length})`}
         description="The pairings or single pregnancies ordered. Open a line to see the records that serve it."
@@ -1260,6 +1262,52 @@ function LeftoverPanel({ order, lo, admin, lab, busy, act }: { order: OrderDetai
           </div>
         )}
       </div>
+    </Panel>
+  );
+}
+
+// DEC-189: where each line stands, worked out on the server from its records (GET /orders/{id}/steps).
+type StepState = "done" | "now" | "waiting" | "ended";
+interface OrderStep { key: string; label: string; state: StepState; on: string | null; who: string | null; detail: string | null }
+const STEP_WORD: Record<StepState, string> = { done: "Done", now: "Next", waiting: "Waiting", ended: "Ended" };
+const STEP_MARK: Record<StepState, string> = {
+  done: "border-[#35748a] bg-[#35748a] text-white",
+  now: "border-[#7a5a12] bg-white text-[#7a5a12] ring-2 ring-[#7a5a12]/30",
+  waiting: "border-dashed border-[#757F99] bg-white text-[#3F4758]",
+  ended: "border-[#3F4758] bg-[#EAF1F1] text-[#3F4758]",
+};
+
+function OrderStepsPanel({ orderId, version, lines }: { orderId: number; version: number; lines: number }) {
+  const q = useApiQuery<{ lines: { line_id: number; line_number: number | null; steps: OrderStep[] }[] }>(
+    `orders:${orderId}:steps:${version}`, (signal) => api.get(`/orders/${orderId}/steps`, { signal }).then((r) => r.data));
+  return (
+    <Panel title="Where each line stands" info="Each step from the line's own records: done, the next one, waiting, or ended when the records leave nothing to go on (no usable oocyte, no embryo, no pregnancy to confirm). The day and who recorded it come from the records and the audit trail.">
+      {q.error && !q.data ? <ErrorState message={q.error} onRetry={q.reload} />
+        : !q.data ? <LoadingSkeleton rows={2} label="Loading the steps" />
+          : (
+            <div className="space-y-5" data-order-steps>
+              {q.data.lines.map((line) => (
+                <section key={line.line_id} aria-label={`Line ${line.line_number ?? line.line_id}`} data-line-steps={line.line_id}>
+                  {lines > 1 && <h3 className="mb-2 text-sm font-semibold text-[#2E3645]">Line {line.line_number ?? line.line_id}</h3>}
+                  <ol className="flex flex-wrap gap-x-1 gap-y-3">
+                    {line.steps.map((step, i) => (
+                      <li key={step.key} className="flex min-w-[7.5rem] max-w-[10rem] flex-1 items-start gap-2" data-step={step.key} data-step-state={step.state}>
+                        <span aria-hidden className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold ${STEP_MARK[step.state]}`}>
+                          {step.state === "done" ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
+                        </span>
+                        <span className="min-w-0 text-xs leading-snug">
+                          <span className="block font-semibold text-[#2E3645]">{step.label}</span>
+                          <span className="block text-[#3F4758]">{STEP_WORD[step.state]}{step.on ? ` · ${fmtDate(step.on)}` : ""}</span>
+                          {step.who && <span className="block text-[#3F4758]">by {step.who}</span>}
+                          {step.detail && <span className="block text-[#3F4758]">{step.detail}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              ))}
+            </div>
+          )}
     </Panel>
   );
 }

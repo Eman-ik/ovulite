@@ -21,7 +21,7 @@ returned beside the computed ones, and each one that differs is listed (FR2.57).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
 
 from sqlalchemy.orm import Session
@@ -68,6 +68,13 @@ class Course:
 
 def _days(start: Optional[date], end: Optional[date]) -> Optional[int]:
     return (end - start).days if start and end else None
+
+
+def _on(course: Course, i: int) -> Optional[str]:
+    """The day of the course's i-th result (its record's day plus the days after), or None."""
+    if len(course.results) <= i or course.on is None or course.results[i][0] is None:
+        return None
+    return (course.on + timedelta(days=course.results[i][0])).isoformat()
 
 
 def transfer_courses(db: Session, transfers: list[ETTransfer], org_id: int) -> list[Course]:
@@ -224,7 +231,9 @@ def progress(db: Session, order: ClientOrder, org_id: int) -> dict:
     for course in transfer_courses(db, transfers, org_id) + insemination_courses(db, cycles, org_id):
         records[line_of[(course.kind, course.record_id)]].append(
             {"kind": course.kind, "record_id": course.record_id, "label": course.label,
-             "date": course.on.isoformat() if course.on else None, **classify(course, basis, min_days)})
+             "date": course.on.isoformat() if course.on else None, **classify(course, basis, min_days),
+             # The days of the first and second results, for where the line stands (DEC-189).
+             "first_check_on": _on(course, 0), "second_check_on": _on(course, 1)})
 
     # The handovers to the client (DEC-175): each record handed over carries its handover.
     handovers = (db.query(OrderDelivery).filter(OrderDelivery.order_id == order.order_id,
