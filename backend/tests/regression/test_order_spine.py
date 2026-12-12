@@ -34,7 +34,8 @@ def _client(client, h, name=None):
 
 
 def _order(client, h, client_id=None, expected=201, **fields):
-    made = client.post("/orders/", headers=h, json={"client_id": client_id or _client(client, h)["client_id"], **fields})
+    made = client.post("/orders/", headers=h, json={"client_id": client_id or _client(client, h)["client_id"],
+                                                    "pregnancies_ordered": 1, **fields})  # DEC-182: at least one
     assert made.status_code == expected, made.text
     return made.json()
 

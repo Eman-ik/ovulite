@@ -34,7 +34,7 @@ import Working from "@/components/common/Working";
  */
 
 type State = "delivered" | "pregnant" | "awaiting" | "failed" | "lost" | "lost_to_follow_up";
-type OrderStatus = "New" | "In progress" | "Completed" | "Cancelled";
+type OrderStatus = "New" | "In progress" | "Completed" | "Closed" | "Cancelled";
 
 interface Counts {
   linked: number;
@@ -129,6 +129,7 @@ interface OrderFields {
   status: OrderStatus;
   status_recorded: string | null;
   cancel_reason: string | null;
+  close_reason?: string | null;
   terms_recorded: string | null;
   reported_first_check: number | null;
   reported_second_check: number | null;
@@ -175,7 +176,10 @@ interface OrderDetail extends OrderFields {
   progress: Counts & Definition & { embryos_in_storage: StoredEmbryo[]; differences: Difference[]; handed_over?: number; deliveries?: Delivery[] };
   lines: OrderLine[];
   follow_up?: { shortfall: Shortfall | null; leftover: Leftover | null } | null;
+  open_embryos?: OpenEmbryo[];
 }
+/** DEC-182: an embryo of the order still in the programme, decided when the order is cancelled or closed. */
+interface OpenEmbryo { embryo_id: number; status: string; frozen: boolean; planned: boolean; straw_label: string | null; fates: ("Keep" | "Discard")[] }
 
 const STATE_TEXT: Record<State, [string, Tone]> = {
   delivered: ["Confirmed", "positive"],
@@ -185,7 +189,9 @@ const STATE_TEXT: Record<State, [string, Tone]> = {
   lost: ["Lost", "danger"],
   lost_to_follow_up: ["Lost to follow-up", "warning"],
 };
-const STATUS_TONE: Record<OrderStatus, Tone> = { New: "neutral", "In progress": "info", Completed: "positive", Cancelled: "warning" };
+const STATUS_TONE: Record<OrderStatus, Tone> = { New: "neutral", "In progress": "info", Completed: "positive", Closed: "pending", Cancelled: "warning" };
+/** DEC-182: Closed is an order ended with fewer pregnancies than ordered, the client accepting them. */
+const statusText = (s: OrderStatus) => (s === "Closed" ? "Closed, partly delivered" : s);
 const SUPPLIERS = ["Client", "Programme"] as const;
 const NEW_CLIENT = "new";
 const control = "h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]";
@@ -230,7 +236,7 @@ const listColumns: Column<OrderSummary>[] = [
   { key: "order", header: "Order", value: (o) => orderName(o), cell: (o) => <EntityLink to={paths.order(o.order_id)}>{orderName(o)}</EntityLink> },
   { key: "client", header: "Client", value: (o) => o.client_name, cell: (o) => <FarmClientLink to={paths.client(o.client_id)}>{o.client_name ?? `Client ${o.client_id}`}</FarmClientLink> },
   { key: "date", header: "Ordered on", value: (o) => o.order_date, cell: (o) => fmtDate(o.order_date) },
-  { key: "status", header: "Status", value: (o) => o.status, cell: (o) => <StatusBadge tone={STATUS_TONE[o.status]}>{o.status}</StatusBadge> },
+  { key: "status", header: "Status", value: (o) => o.status, cell: (o) => <StatusBadge tone={STATUS_TONE[o.status]}>{statusText(o.status)}</StatusBadge> },
   { key: "ordered", header: "Ordered", headerTitle: "Pregnancies ordered", align: "right", value: (o) => o.pregnancies_ordered },
   {
     key: "delivered", header: "Confirmed", align: "right", headerTitle: "Pregnancies confirmed under the order's own definition (PC2 for a new order); not counted where none is recorded",
@@ -272,7 +278,7 @@ export function OrdersPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard label="Orders" value={orders?.length} loading={loading} icon={ClipboardList} />
         <MetricCard label="In progress" value={count("In progress")} loading={loading} icon={Hourglass} detail={orders ? `${count("New")} new` : undefined} />
-        <MetricCard label="Completed" value={count("Completed")} loading={loading} icon={CheckCircle2} detail={orders ? `${count("Cancelled")} cancelled` : undefined} />
+        <MetricCard label="Completed" value={count("Completed")} loading={loading} icon={CheckCircle2} detail={orders ? `${count("Closed")} closed partly delivered, ${count("Cancelled")} cancelled` : undefined} />
         <MetricCard
           label="With a definition of delivered"
           value={defined}
@@ -527,7 +533,7 @@ function OrderForm({ order, start, draft, onSaved, onCancel }: { order?: OrderFi
           </p>
         </div>
         <Field label="Ordered on"><input id="order_date" type="date" className={control} value={v.order_date} onChange={set("order_date")} /></Field>
-        <Field label="Pregnancies ordered"><input id="order_ordered" type="number" min={0} className={control} value={v.pregnancies_ordered} onChange={set("pregnancies_ordered")} /></Field>
+        <Field label="Pregnancies ordered" required><input id="order_ordered" type="number" min={1} max={10000} className={control} value={v.pregnancies_ordered} onChange={set("pregnancies_ordered")} required /></Field>
         {!order && (
           <Field label="Service" hint="Every line of the order is for it">
             <select id="order_purpose" className={control} value={v.purpose} onChange={set("purpose")}>
@@ -668,6 +674,7 @@ export function OrderDetailPage() {
   const [editing, setEditing] = useState(false);
   const [starting, setStarting] = useState(false);
   const [handingOver, setHandingOver] = useState(false);
+  const [ending, setEnding] = useState<"Cancelled" | "Closed" | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const o = q.data;
@@ -706,10 +713,6 @@ export function OrderDetailPage() {
   }
   const setStatus = (status: OrderStatus, extra: Record<string, unknown> = {}) =>
     act(() => api.put(`/orders/${o.order_id}`, { status, ...extra }, { params: { version: o.version } }));
-  const cancel = () => {
-    const reason = window.prompt("Why is the order cancelled? Cancelling is final.");
-    if (reason && reason.trim().length >= 3) void setStatus("Cancelled", { cancel_reason: reason.trim() });
-  };
 
   const lineColumns: Column<OrderLine>[] = [
     { key: "line", header: "Line", value: (l) => l.line_number, cell: (l) => <Link className="font-medium underline-offset-4 hover:underline" to={`${paths.order(o.order_id)}?line=${l.line_id}`}>{lineName(l)}</Link> },
@@ -736,24 +739,26 @@ export function OrderDetailPage() {
         description={<>
           <FarmClientLink to={paths.client(o.client_id)}>{o.client_name ?? `Client ${o.client_id}`}</FarmClientLink>
           {o.order_date ? ` · ordered on ${fmtDate(o.order_date)}` : " · order date not recorded"}
-          {o.cancel_reason ? ` · cancelled: ${o.cancel_reason}` : ""}
+          {o.status === "Cancelled" && o.cancel_reason ? ` · cancelled: ${o.cancel_reason}` : ""}
+          {o.status === "Closed" && o.close_reason ? ` · closed: ${o.close_reason}` : ""}
         </>}
         actions={<>
-          <StatusBadge tone={STATUS_TONE[o.status]}>{o.status}</StatusBadge>
+          <StatusBadge tone={STATUS_TONE[o.status]}>{statusText(o.status)}</StatusBadge>
           {admin && !editing && o.status !== "Cancelled" && (
             <button type="button" className={button} onClick={() => setEditing(true)}><Pencil className="h-3.5 w-3.5" aria-hidden /> Edit order</button>
           )}
           {/* DEC-173: an order starts with its first work planned, which goes on the worklist; never "in progress" by hand. */}
           {admin && o.status === "New" && <button type="button" className={button} disabled={busy} onClick={() => setStarting(true)} data-start-order>Start order</button>}
           {admin && o.status === "In progress" && o.started_at && o.planned_start_on && <button type="button" className={button} disabled={busy} onClick={() => setStarting(true)}>Change the plan</button>}
-          {admin && (o.status === "In progress" || o.status === "Completed") && toHandOver.length > 0 && (
+          {admin && (o.status === "In progress" || o.status === "Completed" || o.status === "Closed") && toHandOver.length > 0 && (
             <button type="button" className={button} disabled={busy} onClick={() => setHandingOver(true)} data-hand-over>Hand over</button>
           )}
           {admin && o.status === "In progress" && <button type="button" className={button} disabled={busy} onClick={() => void setStatus("Completed")}>Mark completed</button>}
-          {admin && o.status === "Completed" && (
+          {admin && o.status === "In progress" && <button type="button" className={button} disabled={busy} onClick={() => setEnding("Closed")} data-close-order>Close, partly delivered</button>}
+          {admin && (o.status === "Completed" || o.status === "Closed") && (
             <button type="button" className={button} disabled={busy} title="A correction: you are asked why" onClick={() => void setStatus("In progress")}>Reopen</button>
           )}
-          {admin && open && <button type="button" className={button} disabled={busy} onClick={cancel}>Cancel order</button>}
+          {admin && open && <button type="button" className={button} disabled={busy} onClick={() => setEnding("Cancelled")} data-cancel-order>Cancel order</button>}
           {admin && <ClientReportButtons path={`/reports/order/${o.order_id}`} />}
         </>}
       />
@@ -762,6 +767,12 @@ export function OrderDetailPage() {
       {starting && (
         <Modal title={o.status === "New" ? `Start ${orderName(o)}` : `The plan for ${orderName(o)}`} onClose={() => setStarting(false)}>
           <StartOrderForm order={o} onCancel={() => setStarting(false)} onDone={() => { setStarting(false); refresh(); }} />
+        </Modal>
+      )}
+
+      {ending && (
+        <Modal title={ending === "Closed" ? `Close ${orderName(o)}, partly delivered` : `Cancel ${orderName(o)}`} onClose={() => setEnding(null)}>
+          <EndOrderForm order={o} ending={ending} onCancel={() => setEnding(null)} onDone={() => { setEnding(null); refresh(); }} />
         </Modal>
       )}
 
@@ -923,6 +934,75 @@ export function OrderDetailPage() {
 // ── Handing over and the order's history (DEC-175) ──────────────────────────────────────────────────────────────
 
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+/** DEC-182: an order cancelled, or closed with fewer pregnancies than ordered, decides each of its embryos still in the
+ *  programme: a frozen one (never thawed) kept in the bank for the client, or discarded with the order's reason. */
+function EndOrderForm({ order, ending, onDone, onCancel }: {
+  order: OrderDetail; ending: "Cancelled" | "Closed"; onDone: () => void; onCancel: () => void;
+}) {
+  const embryos = order.open_embryos ?? [];
+  const [reason, setReason] = useState("");
+  const [fates, setFates] = useState<Record<number, string>>(() => Object.fromEntries(embryos.filter((e) => e.fates.length === 1).map((e) => [e.embryo_id, e.fates[0]])));
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const closing = ending === "Closed";
+  const undecided = embryos.filter((e) => !fates[e.embryo_id]).length;
+  const discarding = embryos.filter((e) => fates[e.embryo_id] === "Discard").length;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (discarding && !(confirmAction(`Discard ${discarding} embryo${discarding === 1 ? "" : "s"} of ${orderName(order)}? A discarded embryo is final.`))) return;
+    setSaving(true);
+    setError("");
+    try {
+      await api.put(`/orders/${order.order_id}`, {
+        status: ending, ...(closing ? { close_reason: reason.trim() } : { cancel_reason: reason.trim() }),
+        ...(embryos.length ? { embryo_fates: embryos.map((x) => ({ embryo_id: x.embryo_id, fate: fates[x.embryo_id] })) } : {}),
+      }, { params: { version: order.version } });
+      onDone();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4" aria-label={closing ? "Close the order, partly delivered" : "Cancel the order"} data-end-order={ending}>
+      <p className="text-sm text-[#3F4758]">
+        {closing
+          ? `The order ends with ${order.progress.delivered ?? "an uncounted number"} of the ${order.pregnancies_ordered ?? "unrecorded number"} pregnancies ordered, the client accepting them. It can be reopened as a correction.`
+          : "Cancelling is final: the order takes no more work."}
+      </p>
+      <Field label={closing ? "Why it closes short" : "Why it is cancelled"} required>
+        <input id="end_reason" className={control} value={reason} minLength={3} maxLength={500} onChange={(e) => setReason(e.target.value)} required />
+      </Field>
+      {embryos.length > 0 && (
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-sm font-semibold">The order's embryos still here ({embryos.length}) <span aria-hidden className="text-[#9d3730]">*</span></legend>
+          <p className="text-xs text-[#3F4758]">A frozen embryo can stay in the bank for the client; a fresh or thawed one is discarded (freeze a fresh one first to keep it). A planned transfer of one is cancelled with the order.</p>
+          {embryos.map((x) => (
+            <label key={x.embryo_id} className="flex flex-wrap items-center gap-2 text-sm" data-end-embryo={x.embryo_id}>
+              <Link className="font-medium underline-offset-4 hover:underline" to={paths.embryo(x.embryo_id)}>Embryo {x.embryo_id}</Link>
+              <span className="text-[#3F4758]">{x.status}{x.straw_label ? `, straw ${x.straw_label}` : ""}{x.planned ? ", planned for a transfer" : ""}</span>
+              <select className={`${control} w-auto`} aria-label={`Embryo ${x.embryo_id}`} value={fates[x.embryo_id] ?? ""} required onChange={(e) => setFates((f) => ({ ...f, [x.embryo_id]: e.target.value }))}>
+                {x.fates.length > 1 && <option value="">Choose</option>}
+                {x.fates.map((f) => <option key={f} value={f}>{f === "Keep" ? "Keep in the bank" : "Discard"}</option>)}
+              </select>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" className={button} disabled={saving || reason.trim().length < 3 || undecided > 0}>
+          {saving ? "Saving…" : closing ? "Close the order" : "Cancel the order"}
+        </button>
+        <button type="button" className={button} onClick={onCancel}>Back</button>
+      </div>
+    </form>
+  );
+}
 
 function HandOverForm({ order, records, confirmed, onDone, onCancel }: {
   order: OrderDetail; records: LinkedRecord[]; confirmed: string; onDone: () => void; onCancel: () => void;

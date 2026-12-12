@@ -17,6 +17,7 @@ from datetime import date, datetime, timezone
 from typing import Optional
 
 from fastapi import HTTPException
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.calving_record import CalvingRecord
@@ -173,7 +174,8 @@ def build(db: Session, user, client_id: Optional[int] = None, order_id: Optional
     progress = []
     for o in orders:
         p = order_progress.progress(db, o, org)
-        progress.append({"order": o.code or f"Order {o.order_id}", "status": o.status,
+        status = "Closed (partly delivered)" if o.status == "Closed" else o.status  # DEC-182
+        progress.append({"order": o.code or f"Order {o.order_id}", "status": status,
                          "ordered": o.pregnancies_ordered, "definition": p["definition"],
                          "definition_missing": p["definition_missing"], "delivered": p["delivered"],
                          "delivered_then_lost": p["delivered_then_lost"], "pregnant": p["pregnant"],
@@ -195,7 +197,8 @@ def build(db: Session, user, client_id: Optional[int] = None, order_id: Optional
                 "storage_ends": e["storage_end_date"].isoformat() if e["storage_end_date"] else None,
                 "past_storage_end": "yes" if e["past_storage_end"] else "no", "where": e["location"]} for e in stored]
 
-    # DEC-176: the pregnancies handed over, and the embryos discarded because the order kept no storage.
+    # DEC-176: the pregnancies handed over, and the embryos discarded because the order kept no storage; DEC-182: or
+    # because the order was cancelled or closed (order_ending writes "Order <code> cancelled: ..." or "... closed: ...").
     handovers, discarded = [], []
     for o in orders:
         for d in order_progress.progress(db, o, org)["deliveries"]:
@@ -203,7 +206,10 @@ def build(db: Session, user, client_id: Optional[int] = None, order_id: Optional
                               "on": d["delivered_on"].isoformat(), "note": d["note"]})
     if lines:
         for e in (db.query(Embryo).filter(Embryo.organization_id == org, Embryo.order_line_id.in_(list(lines)),
-                                          Embryo.status == "Discarded", Embryo.discarded_reason.like("Client: no storage%"))
+                                          Embryo.status == "Discarded",
+                                          or_(Embryo.discarded_reason.like("Client: no storage%"),
+                                              Embryo.discarded_reason.like("Order % cancelled: %"),
+                                              Embryo.discarded_reason.like("Order % closed: %")))
                   .order_by(Embryo.embryo_id)):
             o, line = line_text(e.order_line_id)
             discarded.append({"order": o, "order_line": line, "embryo": f"Embryo {e.embryo_id}",

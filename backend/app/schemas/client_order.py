@@ -17,7 +17,7 @@ from app.services.semen import SortedSex
 
 Supplier = Literal["Client", "Programme"]
 Basis = Literal["First check", "Second check", "Days after"]
-OrderStatus = Literal["New", "In progress", "Completed", "Cancelled"]
+OrderStatus = Literal["New", "In progress", "Completed", "Closed", "Cancelled"]
 Purpose = Literal["Embryo transfer", "Insemination"]
 SemenType = Literal["Conventional", "Sexed"]
 Breed = Optional[str]
@@ -50,7 +50,7 @@ class ClientOrderCreate(BaseModel):
 
     client_id: int
     order_date: Optional[date] = None
-    pregnancies_ordered: Optional[int] = Field(None, ge=0, le=10000)
+    pregnancies_ordered: int = Field(ge=1, le=10000)  # DEC-182: a new order says how many, at least one
     delivered_definition: Optional[str] = Field(None, max_length=500)
     delivered_basis: Optional[Basis] = None
     delivered_min_days: Optional[int] = Field(None, ge=1, le=300)
@@ -121,12 +121,20 @@ class ClientOrderCreate(BaseModel):
         return self
 
 
+class EmbryoFate(BaseModel):
+    """One embryo of an order that ends (DEC-182): kept in the bank (frozen, never thawed) or discarded."""
+    model_config = ConfigDict(extra="forbid")
+
+    embryo_id: int = Field(ge=1)
+    fate: Literal["Keep", "Discard"]
+
+
 class ClientOrderUpdate(BaseModel):
     """Every field optional; a state change follows SRS §3.12.9 (checked by the route). The code is the server's."""
     model_config = ConfigDict(extra="forbid")
 
     order_date: Optional[date] = None
-    pregnancies_ordered: Optional[int] = Field(None, ge=0, le=10000)
+    pregnancies_ordered: Optional[int] = Field(None, ge=1, le=10000)  # DEC-182: at least one
     delivered_definition: Optional[str] = Field(None, max_length=500)
     delivered_basis: Optional[Basis] = None
     delivered_min_days: Optional[int] = Field(None, ge=1, le=300)
@@ -137,6 +145,10 @@ class ClientOrderUpdate(BaseModel):
     notes: Optional[str] = Field(None, max_length=5000)
     status: Optional[OrderStatus] = None
     cancel_reason: Optional[str] = Field(None, min_length=3, max_length=500)
+    # DEC-182: why an order is Closed, partly delivered; and, when it is Cancelled or Closed, each of its embryos still
+    # in the programme decided (order_ending).
+    close_reason: Optional[str] = Field(None, min_length=3, max_length=500)
+    embryo_fates: Optional[list["EmbryoFate"]] = Field(None, max_length=1000)
     # A started order's plan, moved (DEC-173); the order is started with POST /orders/{id}/start.
     planned_start_on: Optional[date] = None
     assigned_to_id: Optional[int] = None
@@ -426,6 +438,7 @@ class OrderFields(BaseModel):
     status: str
     status_recorded: Optional[str]
     cancel_reason: Optional[str]
+    close_reason: Optional[str] = None  # DEC-182
     terms_recorded: Optional[str]  # administrators only (FR2.58); null for everyone else
     reported_first_check: Optional[int]
     reported_second_check: Optional[int]
@@ -477,7 +490,18 @@ class OrderLineDetail(BaseModel):
     differences: list[Difference]
 
 
+class OpenEmbryo(BaseModel):
+    """An embryo of the order still in the programme, decided when the order is Cancelled or Closed (DEC-182)."""
+    embryo_id: int
+    status: str
+    frozen: bool
+    planned: bool
+    straw_label: Optional[str] = None
+    fates: list[str]
+
+
 class OrderDetail(OrderFields):
     progress: OrderProgress
     lines: list[OrderLineDetail]
     follow_up: Optional[FollowUp] = None
+    open_embryos: list[OpenEmbryo] = []  # administrators only (DEC-182)

@@ -99,7 +99,7 @@ def test_fr2_52_a_new_cycle_records_its_farm_or_takes_its_cows(client, auth_head
 
 def _order(client, h, **fields):
     c = _client(client, h)
-    made = client.post("/orders/", headers=h, json={"client_id": c["client_id"], **fields})
+    made = client.post("/orders/", headers=h, json={"client_id": c["client_id"], "pregnancies_ordered": 1, **fields})
     assert made.status_code == 201, made.text
     return made.json()
 

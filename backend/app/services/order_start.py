@@ -61,6 +61,9 @@ def check_plan(db: Session, order: ClientOrder, planned_on: Optional[date], assi
 def start(db: Session, order: ClientOrder, planned_on: date, assigned_to_id: Optional[int], user: User) -> None:
     if order.status != "New":
         raise HTTPException(status.HTTP_409_CONFLICT, f"Only a New order is started; this one is {order.status}")
+    if not order.lines:  # DEC-182: the first work serves a line; a new order has one (set_up), an older one may not
+        raise HTTPException(422, "This order has no line, so its first work would serve nothing: add its first line "
+                                 "(what it is for); adding it starts the order")
     check_plan(db, order, planned_on, assigned_to_id)
     order.planned_start_on = planned_on
     order.assigned_to_id = assigned_to_id

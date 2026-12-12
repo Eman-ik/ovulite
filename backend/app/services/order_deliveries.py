@@ -37,7 +37,7 @@ from app.services.corrections import note_corrections
 from app.services.pregnancy_results import normalize_pregnancy_result
 from app.services.voiding import void
 
-HANDED_OVER_FROM = ("In progress", "Completed")
+HANDED_OVER_FROM = ("In progress", "Completed", "Closed")  # Closed: DEC-182, its confirmed ones still handed over
 
 
 def day(d: Optional[date]) -> str:

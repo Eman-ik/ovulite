@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.24 |
-| **Date** | 2 December 2026 |
+| **Version** | 2.25 |
+| **Date** | 12 December 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -44,6 +44,7 @@
 | **2.22** | **25 November 2026** | Appendix F: the matching shortlist and the evaluation a match uses (FR11.8, DEC-152); the password-reset link is used where an email service is configured (FR1.10, DEC-153). |
 | **2.23** | **25 November 2026** | Embryo quality is graded 1 to 3; a degenerated embryo is Discarded with no grade (FR3.4, FR6.16, DR-3, DEC-155). The grader answers what its model was tested for: poor or usable (FR6.3, OI-19, DEC-156). A server may show a demonstration of ranking, labelled (FR11.12, DEC-157). The reference workload (PER-8, DEC-158). |
 | **2.24** | **2 December 2026** | OI-19: the vet team confirms that grades 1 and 2 are both usable (DEC-156). |
+| **2.25** | **12 December 2026** | A client order that cannot reach its number is Closed, partly delivered, with its reason; an order that ends (Cancelled or Closed) decides each of its embryos still in the programme; a new order orders at least one pregnancy (§3.12.9, FR2.53; DEC-182). |
 
 ---
 
@@ -545,7 +546,7 @@ request to delivery. The client's report is in Module 10 (FR10.14–FR10.16). Bi
 |---|---|---|---|---|
 | FR2.51 | M | **Client register.** The system shall keep clients (name, contact details, code) and the farms that belong to each (FR2.33). | BR2.51: two client records that may be the same client are flagged (FR2.48) and never merged without the vet team's and an administrator's confirmation. | SP 4; DS; ID C6 |
 | FR2.52 | M | Every transfer, insemination and frozen client-owned embryo shall be linkable to its client. | A transfer whose client is unknown is shown as "client not recorded". | SP 4; AM A-02 |
-| FR2.53 | M | **Orders.** The system shall record client orders: client, order date, number of pregnancies ordered, what counts as a delivered pregnancy (for example confirmed at a stated check or gestation age), who supplies the donor, the semen and the recipients (client or programme), status, and the order terms as recorded text. | Order states follow §3.12.9. | DS; ID C6 |
+| FR2.53 | M | **Orders.** The system shall record client orders: client, order date, number of pregnancies ordered, what counts as a delivered pregnancy (for example confirmed at a stated check or gestation age), who supplies the donor, the semen and the recipients (client or programme), status, and the order terms as recorded text. | Order states follow §3.12.9. A new order orders at least one pregnancy (DEC-182). | DS; ID C6 |
 | FR2.54 | M | **Order lines.** Each order shall list its donor × sire pairings, with semen type and sorted sex, the quantity of pregnancies or embryos wanted, and whether each line is for embryo transfer or insemination. | | DS |
 | FR2.55 | M | Embryos produced for an order, and the transfers and inseminations that serve it, shall be linked to the order line they fulfil. | One transfer or insemination counts toward at most one order line. | DS; ID §8.3 |
 | FR2.56 | M | **Progress** shall be computed from the linked records: pregnancies delivered (under the order's definition), awaiting a check, failed, lost, and still to deliver, plus the client's embryos in storage with their storage end dates. | No progress figure is typed in by hand. | ID §8.3; DS |
@@ -932,10 +933,13 @@ cycle then follows §3.12.7.
 
 #### 3.12.9 Client order
 
-New → In progress (first pairing or embryo linked) → Completed (pregnancies delivered reach the number ordered) or
-Cancelled (with reason). Waiting reasons (for example "semen pending", "embryos in stock") are notes on an order
-In progress, not separate states. A Completed order can return to In progress only through a correction (a
-delivered pregnancy is later lost and the order's terms require a replacement).
+New → In progress (first pairing or embryo linked) → Completed (pregnancies delivered reach the number ordered),
+Closed (fewer delivered than ordered, the client accepting them, with reason; DEC-182) or Cancelled (with reason).
+Waiting reasons (for example "semen pending", "embryos in stock") are notes on an order In progress, not separate
+states. A Completed or Closed order can return to In progress only through a correction (a delivered pregnancy is
+later lost and the order's terms require a replacement). An order that is Cancelled or Closed decides each of its
+embryos still in the programme: a frozen embryo never thawed is kept in the bank for the client or discarded, any
+other is discarded, and a planned transfer of one is cancelled with it.
 
 #### 3.12.10 QC alert
 

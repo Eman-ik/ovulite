@@ -8,7 +8,8 @@ Progress is computed from the linked records (FR2.56, PLAN 5.2); nothing typed i
 written in the order sheets ("first PD 2, remaining 0") are kept in the ``reported_*`` columns, shown beside the
 computed progress and never added to it (FR2.57). Order terms, with any prices, are for administrators only (FR2.58).
 
-States (SRS §3.12.9): New, In progress, Completed, Cancelled (with a reason). An imported order takes the state its
+States (SRS §3.12.9): New, In progress, Completed, Closed (partly delivered, with a reason; DEC-182, migration 065),
+Cancelled (with a reason). An imported order takes the state its
 sheet records; the sheet's words stay in ``status_recorded``.
 """
 from datetime import date, datetime
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
     from app.models.client import Client
     from app.models.user import User
 
-ORDER_STATES = ("New", "In progress", "Completed", "Cancelled")
+ORDER_STATES = ("New", "In progress", "Completed", "Closed", "Cancelled")
 SUPPLIERS = ("Client", "Programme")
 # What counts as a delivered pregnancy (migration 034, DEC-108): pregnant at the first check, at the second check, or at
 # a check at least ``delivered_min_days`` after the transfer or insemination. None: delivered is not computed.
@@ -36,10 +37,11 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     __tablename__ = "client_orders"
     __table_args__ = (
         UniqueConstraint("organization_id", "code", name="uq_client_orders_org_code"),
-        CheckConstraint("status IN ('New', 'In progress', 'Completed', 'Cancelled')", name="ck_client_orders_status"),
+        CheckConstraint("status IN ('New', 'In progress', 'Completed', 'Closed', 'Cancelled')", name="ck_client_orders_status"),
         CheckConstraint("storage_months IS NULL OR storage_months = 0 OR storage_months BETWEEN 6 AND 36",
                         name="ck_client_orders_storage_months"),
         CheckConstraint("status <> 'Cancelled' OR cancel_reason IS NOT NULL", name="ck_client_orders_cancel_reason"),
+        CheckConstraint("status <> 'Closed' OR close_reason IS NOT NULL", name="ck_client_orders_close_reason"),
         CheckConstraint("pregnancies_ordered IS NULL OR pregnancies_ordered >= 0", name="ck_client_orders_ordered"),
         *(CheckConstraint(f"{column} IS NULL OR {column} IN ('Client', 'Programme')", name=f"ck_client_orders_{column}")
           for column in ("donor_supplied_by", "semen_supplied_by", "recipients_supplied_by")),
@@ -75,6 +77,8 @@ class ClientOrder(OrganizationScopedMixin, VersionedMixin, Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="New", server_default="New")
     status_recorded: Mapped[Optional[str]] = mapped_column(Text)
     cancel_reason: Mapped[Optional[str]] = mapped_column(Text)
+    # Why an order was closed with fewer pregnancies delivered than ordered (DEC-182, migration 065).
+    close_reason: Mapped[Optional[str]] = mapped_column(Text)
     # The order's terms as written, with any prices: administrators only (FR2.58).
     terms_recorded: Mapped[Optional[str]] = mapped_column(Text)
     summary_line: Mapped[Optional[int]] = mapped_column(SmallInteger)

@@ -73,7 +73,8 @@ def test_fr2_53_to_2_55_an_order_is_recorded_a_transfer_linked_and_progress_foll
     assert (p["linked"], p["awaiting"], p["delivered"], p["still_to_deliver"]) == (1, 1, 0, 1)
 
     # It serves one line only (FR2.55), and the order is not complete with nothing delivered (§3.12.9).
-    other = client.post("/orders/", headers=admin, json={"client_id": farm.json()["client_id"]}).json()
+    other = client.post("/orders/", headers=admin, json={"client_id": farm.json()["client_id"],
+                                                         "pregnancies_ordered": 1}).json()
     other_line = client.post(f"/orders/{other['order_id']}/lines", headers=admin, json={}).json()["lines"][0]
     again = client.post(f"/orders/lines/{other_line['line_id']}/transfers", headers=admin,
                         json={"transfer_id": transfer["transfer_id"]})

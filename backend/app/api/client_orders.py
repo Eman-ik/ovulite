@@ -34,7 +34,7 @@ from app.schemas.client_order import (
     OrderHistory, OrderLineCreate, OrderLineUpdate, OrderStart, OrderSummary, ShortfallChoice, TransferLink,
 )
 from app.schemas.common import PaginatedResponse
-from app.services import order_deliveries, order_follow_up, order_progress, order_spine, order_start
+from app.services import order_deliveries, order_ending, order_follow_up, order_progress, order_spine, order_start
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
 from app.services.versions import EXPECTED_VERSION, check_version
@@ -42,9 +42,10 @@ from app.services.versions import EXPECTED_VERSION, check_version
 router = APIRouter()
 ADMIN_ONLY = require_role(*ADMIN_ROLES)
 OPEN = ("New", "In progress")
-# SRS §3.12.9. Completed -> In progress is a correction and needs a reason; Cancelled is final.
-TRANSITIONS = {"New": {"In progress", "Cancelled"}, "In progress": {"Completed", "Cancelled"},
-               "Completed": {"In progress"}, "Cancelled": set()}
+# SRS §3.12.9. Completed or Closed -> In progress is a correction and needs a reason; Cancelled is final. Closed
+# (DEC-182): ended with fewer pregnancies delivered than ordered, the client accepting them.
+TRANSITIONS = {"New": {"In progress", "Cancelled"}, "In progress": {"Completed", "Closed", "Cancelled"},
+               "Completed": {"In progress"}, "Closed": {"In progress"}, "Cancelled": set()}
 
 
 # ── Reading ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -86,7 +87,10 @@ def _detail(db: Session, order: ClientOrder, user: User) -> dict:
         line = lines[computed["line_id"]]
         answers.append({**{col.name: getattr(line, col.name) for col in line.__table__.columns},
                         "donor_tag": tags.get(line.donor_id), "sire_name": names.get(line.sire_id), **computed})
-    return {**_fields(order, user, len(answers)), "progress": p, "lines": answers, "follow_up": follow_up}
+    ending = order_ending.open_embryos(db, order, user.organization_id) \
+        if user.role in ADMIN_ROLES and order.status in OPEN else []  # DEC-182: decided when the order ends
+    return {**_fields(order, user, len(answers)), "progress": p, "lines": answers, "follow_up": follow_up,
+            "open_embryos": ending}
 
 
 def _order(db: Session, order_id: int, user: User) -> ClientOrder:
@@ -113,7 +117,7 @@ def _open(order: ClientOrder, what: str) -> None:
     if order.status not in OPEN:
         raise HTTPException(status.HTTP_409_CONFLICT,
                             f"This order is {order.status}: {what} only on an order that is New or In progress"
-                            + (". Reopen it first, as a correction with its reason." if order.status == "Completed"
+                            + (". Reopen it first, as a correction with its reason." if order.status in ("Completed", "Closed")
                                else "."))
 
 
@@ -236,6 +240,8 @@ def update_order(order_id: int, payload: ClientOrderUpdate, version: int | None 
     changes = checked_changes(order, payload, ClientOrderCreate)
     new_status = changes.pop("status", None)
     cancel_reason = changes.pop("cancel_reason", None)
+    close_reason = changes.pop("close_reason", None)
+    changes.pop("embryo_fates", None)
     order_spine.add_breeds(db, current_user.organization_id, changes.pop("new_breeds", None) or [], order)
     order_spine.check_breeds(db, current_user.organization_id, changes, order)
     if "planned_start_on" in changes or "assigned_to_id" in changes:  # DEC-173: a started order's plan, moved
@@ -251,7 +257,7 @@ def update_order(order_id: int, payload: ClientOrderUpdate, version: int | None 
         if frozen:
             raise HTTPException(status.HTTP_409_CONFLICT, f"{frozen} of this order's embryos are frozen in the bank: "
                                 "storage cannot be 0 months (not frozen) while they are there")
-    reopening = order.status == "Completed" and new_status == "In progress"
+    reopening = order.status in ("Completed", "Closed") and new_status == "In progress"
     # A recorded date changes only with a reason; so does reopening a Completed order (§3.12.9, FR2.46).
     note_corrections(db, order, changes, reason, current_user,
                      also={"status": (order.status, new_status)} if reopening else None)
@@ -269,6 +275,18 @@ def update_order(order_id: int, payload: ClientOrderUpdate, version: int | None 
             if not (cancel_reason or order.cancel_reason):
                 raise HTTPException(422, "Give the reason the order is cancelled")
             order.cancel_reason = cancel_reason or order.cancel_reason
+        if new_status == "Closed":  # DEC-182: fewer delivered than ordered, accepted
+            if not close_reason:
+                raise HTTPException(422, "Give the reason the order is closed with fewer pregnancies than ordered")
+            p = order_progress.progress(db, order, current_user.organization_id)
+            if p["delivered"] is not None and order.pregnancies_ordered is not None \
+                    and p["delivered"] >= order.pregnancies_ordered:
+                raise HTTPException(status.HTTP_409_CONFLICT, f"{p['delivered']} delivered of "
+                                    f"{order.pregnancies_ordered} ordered: the order is complete. Mark it completed.")
+            order.close_reason = close_reason
+        if new_status in order_ending.ENDINGS:  # DEC-182: its embryos still in the programme decided with it
+            order_ending.end(db, order, new_status, cancel_reason or close_reason or order.cancel_reason or "",
+                             payload.embryo_fates, current_user)
         if new_status == "Completed":
             p = order_progress.progress(db, order, current_user.organization_id)
             if p["delivered"] is None:
@@ -284,6 +302,12 @@ def update_order(order_id: int, payload: ClientOrderUpdate, version: int | None 
         if order.status != "Cancelled":
             raise HTTPException(422, "A cancellation reason is given only when the order is cancelled")
         order.cancel_reason = cancel_reason
+    elif close_reason is not None:
+        if order.status != "Closed":
+            raise HTTPException(422, "A closing reason is given only when the order is closed")
+        order.close_reason = close_reason
+    if payload.embryo_fates is not None and new_status not in order_ending.ENDINGS:
+        raise HTTPException(422, "The embryos are decided only when the order is cancelled or closed")
     db.commit()
     db.refresh(order)
     return _detail(db, order, current_user)
