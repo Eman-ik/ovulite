@@ -11,6 +11,7 @@ import { confirmAction } from "@/lib/confirmAction";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { apiErrorMessage, useApiQuery } from "@/lib/useApiQuery";
+import { useEmbryoNames } from "@/lib/embryoNames";
 
 /**
  * Embryo-recipient matching (SRS Module 11, UC-12, UI-11; migration 056, DEC-152). It recommends and never decides: ranking is
@@ -232,7 +233,7 @@ export default function MatchingPage() {
           searchable={false} emptyTitle="None yet"
           columns={[
             { key: "when", header: "Made", value: (r) => r.created_at, cell: (r) => `${fmtDateTime(r.created_at)}${r.created_by ? `, ${r.created_by}` : ""}` },
-            { key: "embryo", header: "Embryo", value: (r) => r.embryo_id, cell: (r) => <EmbryoLink id={r.embryo_id}>#{r.embryo_id}</EmbryoLink> },
+            { key: "embryo", header: "Embryo", value: (r) => r.embryo_id, cell: (r) => <EmbryoLink id={r.embryo_id} /> },
             { key: "first", header: "Recommended first", value: (r) => r.ranked[0]?.tag ?? null },
             { key: "state", header: "State", value: (r) => r.status, cell: (r) => <StatusBadge tone={TONE[r.status][1]}>{TONE[r.status][0]}</StatusBadge> },
             { key: "chosen", header: "Chosen", value: (r) => r.chosen_tag, cell: (r) => (r.chosen_tag ? `${r.chosen_tag}${r.decided_by ? `, by ${r.decided_by}` : ""}` : null) },
@@ -257,13 +258,14 @@ function LeftOutList({ rows }: { rows: LeftOut[] }) {
 
 /** SRS FR11.4, BR11.4: what is recorded, the estimate and its uncertainty apart; FR11.5: nothing without the person's choice. */
 function Shortlist({ rec, demonstration, onDecided }: { rec: Recommendation; demonstration: boolean; onDecided: (r: Recommendation) => void }) {
+  const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const open = rec.status === "Suggested";
   const choose = async (recipient: Ranked | null) => {
     if (recipient?.rank !== 1 && reason.trim().length < 3) { setError(recipient ? "Say why you choose another than the first." : "Say why none of them is chosen."); return; }
-    if (!confirmAction(recipient ? `Choose ${recipient.tag} for embryo #${rec.embryo_id}? Nothing is planned or recorded.` : "Choose none of them? The recommendation is closed.")) return;
+    if (!confirmAction(recipient ? `Choose ${recipient.tag} for embryo ${nameOf(rec.embryo_id)}? Nothing is planned or recorded.` : "Choose none of them? The recommendation is closed.")) return;
     setBusy(true);
     setError("");
     try {
@@ -275,7 +277,7 @@ function Shortlist({ rec, demonstration, onDecided }: { rec: Recommendation; dem
     }
   };
   return (
-    <Panel title={`Shortlist for embryo #${rec.embryo_id}, ${fmtDate(rec.planned_for)}`} description={`${rec.ranked.length} of ${rec.pool_size} eligible recipients, the highest estimate first.`}>
+    <Panel title={`Shortlist for embryo ${nameOf(rec.embryo_id)}, ${fmtDate(rec.planned_for)}`} description={`${rec.ranked.length} of ${rec.pool_size} eligible recipients, the highest estimate first.`}>
       <ul className="mb-4 max-w-[860px] list-disc space-y-1 pl-5 text-sm text-[#2E3645]" aria-label="Limitations">
         {rec.limitations.map((x) => <li key={x}>{x}</li>)}
       </ul>

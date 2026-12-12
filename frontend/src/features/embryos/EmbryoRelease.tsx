@@ -6,6 +6,7 @@ import { fmtDate } from "@/lib/format";
 import type { Embryo } from "@/lib/types";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import { apiErrorMessage } from "@/lib/useApiQuery";
+import { embryoName } from "@/lib/embryoNames";
 
 const RELEASABLE = ["In Culture", "Transferable", "Frozen", "Assigned"];
 const control = "mt-1 h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-2.5 text-sm text-[var(--foreground)]";
@@ -32,7 +33,7 @@ export function EmbryoRelease({ embryo, canWrite, onSaved }: { embryo: Embryo; c
   if (!canWrite || !RELEASABLE.includes(embryo.status ?? "")) return null;
 
   const save = async () => {
-    if (!confirmAction(`Release embryo #${embryo.embryo_id} to ${form.released_to.trim()}? It leaves the inventory for good.`)) return;
+    if (!confirmAction(`Release embryo ${embryoName(embryo)} to ${form.released_to.trim()}? It leaves the inventory for good.`)) return;
     setBusy(true);
     setError("");
     try {

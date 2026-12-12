@@ -140,7 +140,7 @@ def freeze(db, embryo, freezing_date: date, method, technician_id, straw_label, 
     embryo.freezing_date = freezing_date
     embryo.freezing_method = method
     embryo.frozen_by_technician_id = technician_id
-    embryo.straw_label = (straw_label or "").strip() or None
+    embryo.straw_label = (straw_label or "").strip() or embryo.code  # DEC-188: the straw says the embryo's code
     embryo.storage_end_date = None  # worked out again from this freezing
     if notes and notes.strip():
         embryo.notes = "\n".join(filter(None, [embryo.notes, f"Frozen {freezing_date}: {notes.strip()}"]))
@@ -422,7 +422,7 @@ def bank_record(db, embryo) -> dict:
         "embryo_id": embryo.embryo_id, "status": embryo.status, "fresh_or_frozen": embryo.fresh_or_frozen,
         "location": location, "freezing": freezing, "freezing_date": embryo.freezing_date,
         "freezing_method": embryo.freezing_method, "frozen_by_technician_id": embryo.frozen_by_technician_id,
-        "straw_label": embryo.straw_label, "owner": owner, "owner_client_id": embryo.owner_client_id,
+        "code": embryo.code, "straw_label": embryo.straw_label, "owner": owner, "owner_client_id": embryo.owner_client_id,
         "order_line_id": embryo.order_line_id, "storage_end_date": embryo.storage_end_date,
         "moves": [move_response(m, names) for m in moves],
         "thaw": thaw_response(record, embryo, names) if record else None,

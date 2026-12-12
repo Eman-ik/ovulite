@@ -123,6 +123,7 @@ class EmbryoUpdate(BaseModel):
 class EmbryoResponse(EmbryoBase):
     version: Optional[int] = None  # send it back as ?version= when saving (SRS REL-8, migration 028)
     embryo_id: int
+    code: Optional[str] = None  # EM-<year>-<nnnn>, the server's (DEC-188)
     # Where it is in the bank now, or null: "location not recorded" for a frozen embryo (FR3.23).
     storage_location_id: Optional[int] = None
     storage_location_label: Optional[str] = None
@@ -135,3 +136,9 @@ class EmbryoResponse(EmbryoBase):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class EmbryoCode(BaseModel):
+    """An embryo's number and its code (DEC-188)."""
+    embryo_id: int
+    code: str

@@ -16,6 +16,7 @@ import {
   type LabCount,
 } from "@/lib/types";
 import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
+import { useEmbryoNames } from "@/lib/embryoNames";
 
 const STATUS_STYLE: Record<string, string> = {
   "In Culture": "bg-[rgba(106,165,184,0.22)] text-[#2b5e6f]",
@@ -62,6 +63,7 @@ function BoardTile({ count }: { count: LabCount }) {
 }
 
 export default function LaboratoryPage() {
+  const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const { user } = useAuth();
   // ET numbers for records that carry only transfer_id; never show the id itself as the ET number.
   const etNumbers = useEtNumbers();
@@ -323,7 +325,7 @@ export default function LaboratoryPage() {
                 {inventory.rows.map((r) => (
                   <Fragment key={r.embryo_id}>
                     <tr className="border-b border-[var(--border)]">
-                      <td className="py-2.5 pr-3 font-medium dash-heading">#{r.embryo_id}</td>
+                      <td className="py-2.5 pr-3 font-medium dash-heading">{nameOf(r.embryo_id)}</td>
                       <td className="py-2.5 pr-3 dash-muted">
                         {r.donor_tag ?? "—"}
                         {r.sire_name && <span className="dash-muted"> × {r.sire_name}</span>}

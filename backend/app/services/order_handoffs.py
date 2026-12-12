@@ -51,6 +51,7 @@ from app.models.recipient import Recipient
 from app.models.user import User
 from app.services import order_follow_up as fu
 from app.services import order_progress, order_recipients
+from app.services.embryo_codes import label as embryo_label
 
 ADMINISTRATORS = ("admin", "organization_admin")
 LABORATORY = ("embryologist",)
@@ -199,7 +200,7 @@ def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]
         due_on = min(days) if days else None
         n = len(embryos)
         out.append(_row(orders, lines[line_id], "transfer", f"transfer:{line_id}", "Embryos to transfer",
-                        f"{n} embryo{'s' if n != 1 else ''} ready ({', '.join(f'#{e.embryo_id}' for e in embryos[:4])}"
+                        f"{n} embryo{'s' if n != 1 else ''} ready ({', '.join(embryo_label(e) for e in embryos[:4])}"
                         f"{' and more' if n > 4 else ''}).", "Veterinarians", due_on,
                         _state(today, due_on, TRANSFER_OVERDUE_AFTER), f"/transfers/new?embryo={embryos[0].embryo_id}",
                         count=n))

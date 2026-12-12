@@ -264,7 +264,7 @@ export default function TransferDetailPage() {
           <DetailList
             columns={1}
             items={[
-              { label: "Embryo", value: t?.embryo_id ? <EmbryoLink id={t.embryo_id}>#{t.embryo_id}</EmbryoLink> : null },
+              { label: "Embryo", value: t?.embryo_id ? <EmbryoLink id={t.embryo_id} /> : null },
               { label: "Stage", value: c.embryo_stage },
               { label: "Grade", value: c.embryo_grade },
               { label: "Fresh or frozen", value: c.fresh_or_frozen },

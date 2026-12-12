@@ -32,6 +32,7 @@ from app.models.et_transfer import ETTransfer
 from app.models.ivf_batch import IVFBatch
 from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
+from app.services.embryo_codes import label as embryo_label
 
 BLASTOCYST_STAGES = range(5, 10)  # IETS 5 early blastocyst to 9 hatched blastocyst
 
@@ -195,7 +196,7 @@ def check_ivf(db: Session, batch: Optional[IVFBatch], values: dict, org: int) ->
 
 def _check_embryo_dates(db: Session, batch: IVFBatch, embryos: list[Embryo], ivf_date: date, org: int) -> None:
     ids = [e.embryo_id for e in embryos]
-    earlier = [f"embryo #{e.embryo_id} frozen on {e.freezing_date}" for e in embryos
+    earlier = [f"embryo {embryo_label(e)} frozen on {e.freezing_date}" for e in embryos
                if e.freezing_date and e.freezing_date < ivf_date]
     earlier += [f"embryo #{o.embryo_id} observed on {o.observation_date}" for o in
                 db.query(EmbryoObservation).filter(EmbryoObservation.embryo_id.in_(ids),

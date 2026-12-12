@@ -6,6 +6,7 @@ import { useAllTechnicians } from "@/lib/resources";
 import type { Embryo } from "@/lib/types";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import { apiErrorMessage } from "@/lib/useApiQuery";
+import { embryoName } from "@/lib/embryoNames";
 
 const FREEZABLE = ["In Culture", "Transferable"];
 const METHODS = ["Slow freezing", "Vitrification", "Direct transfer", "Other"];
@@ -30,7 +31,7 @@ export function EmbryoFreeze({ embryo, canWrite, onSaved }: { embryo: Embryo; ca
     return (
       <Panel title="Frozen" info="Its freezing is recorded. It waits in the bank as “location not recorded” until it is placed in a free straw.">
         <p className="text-sm" data-embryo-frozen>
-          Embryo #{embryo.embryo_id} is frozen.{" "}
+          Embryo {embryoName(embryo)} is frozen.{" "}
           <Link to={`/embryos/bank?embryo=${embryo.embryo_id}`} className="font-medium underline underline-offset-4">Place it in a straw in the embryo bank</Link>
         </p>
       </Panel>
@@ -79,7 +80,7 @@ export function EmbryoFreeze({ embryo, canWrite, onSaved }: { embryo: Embryo; ca
           </select>
         </label>
         <label className="text-xs dash-muted">Straw label
-          <input id="freeze_straw" value={form.straw_label} maxLength={60} className={control} onChange={set("straw_label")} />
+          <input id="freeze_straw" value={form.straw_label} maxLength={60} className={control} onChange={set("straw_label")} placeholder={embryoName(embryo)} title="Left empty, the straw is labelled with the embryo's code (DEC-188)" />
         </label>
         <label className="text-xs dash-muted">Notes
           <input id="freeze_notes" value={form.notes} maxLength={2000} className={control} onChange={set("notes")} />

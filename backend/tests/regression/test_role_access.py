@@ -129,6 +129,7 @@ ACCESS = {
     "POST /donors/{donor_id}/as-recipient": "AV",
     "GET /donors/{donor_id}/history": "AEV",
     "GET /embryos/": "AEV",
+    "GET /embryos/codes": "AEV",  # every embryo's code by its number (DEC-188)
     "POST /embryos/": "AE",
     "DELETE /embryos/{embryo_id}": "AE",
     "GET /embryos/{embryo_id}": "AEV",
@@ -440,7 +441,7 @@ def test_viewers_reach_nothing_inside_the_programme():
     assert {op for op, roles in ACCESS.items() if "W" in roles} == VIEWER_MAY
 
 
-VET_IN_LAB = {"GET /embryos/", "GET /embryos/{embryo_id}", "GET /grade/embryo/{embryo_id}/assessments", "GET /grade/model-info",
+VET_IN_LAB = {"GET /embryos/", "GET /embryos/codes", "GET /embryos/{embryo_id}", "GET /grade/embryo/{embryo_id}/assessments", "GET /grade/model-info",
               # The thaw at the transfer, and the frozen embryo's bank record it reads (SRS §3.3, migration 029).
               "POST /embryos/{embryo_id}/thaw", "GET /embryos/{embryo_id}/bank",
               "GET /embryos/{embryo_id}/description"}

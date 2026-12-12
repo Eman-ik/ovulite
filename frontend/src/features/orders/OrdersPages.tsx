@@ -24,6 +24,7 @@ import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
 import { ErrorState, LoadingSkeleton } from "@/components/common/states";
 import { Timeline, type TimelineItem } from "@/components/common/Timeline";
 import Working from "@/components/common/Working";
+import { useEmbryoNames } from "@/lib/embryoNames";
 
 /**
  * Client orders (SRS FR2.53–FR2.58, §3.12.9; DEC-107 step 7, DEC-108). What each client ordered and how far each order
@@ -947,6 +948,7 @@ export function OrderDetailPage() {
 // ── The recipients prepared for the order (DEC-184) ─────────────────────────────────────────────────────────────
 
 function OrderRecipientsPanel({ order, canMatch }: { order: OrderDetail; canMatch: boolean }) {
+  const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const rows = order.recipients ?? [];
   const open = order.status === "New" || order.status === "In progress";
   return (
@@ -973,7 +975,7 @@ function OrderRecipientsPanel({ order, canMatch }: { order: OrderDetail; canMatc
             cell: (r) => (r.evaluation ? [fmtDate(r.evaluation.evaluated_on), r.evaluation.eligibility, r.evaluation.cl_mm != null ? `CL ${r.evaluation.cl_mm} mm` : null,
               r.evaluation.bcs != null ? `BCS ${r.evaluation.bcs}` : null].filter(Boolean).join(" · ") : "Not for this order") },
           { key: "plan", header: "Planned transfer", value: (r) => r.plan?.planned_on ?? null,
-            cell: (r) => (r.plan ? `${fmtDate(r.plan.planned_on)}, embryo #${r.plan.embryo_id}${r.plan.status === "Done" ? ", carried out" : ""}` : "None") },
+            cell: (r) => (r.plan ? `${fmtDate(r.plan.planned_on)}, embryo ${nameOf(r.plan.embryo_id)}${r.plan.status === "Done" ? ", carried out" : ""}` : "None") },
         ]}
       />
     </Panel>
@@ -1224,7 +1226,7 @@ function LeftoverPanel({ order, lo, admin, lab, busy, act }: { order: OrderDetai
         {n > 0 ? (
           <p>
             {n === 1 ? "1 embryo" : `${n} embryos`} left after the transfer of {fmtDate(since)}:{" "}
-            {lo.embryos.map((e, i) => <span key={e.embryo_id}>{i ? ", " : ""}<EmbryoLink id={e.embryo_id}>#{e.embryo_id}</EmbryoLink></span>)}.
+            {lo.embryos.map((e, i) => <span key={e.embryo_id}>{i ? ", " : ""}<EmbryoLink id={e.embryo_id} /></span>)}.
           </p>
         ) : <p>No embryo is left over now.</p>}
         {lab && n > 0 && <button type="button" className={button} disabled={busy} onClick={discard} data-discard-leftover>Discard these {n}</button>}
@@ -1309,7 +1311,7 @@ function Differences({ rows, caption }: { rows: Difference[]; caption: string })
 }
 
 const embryoColumns = (lines: OrderLine[]): Column<StoredEmbryo>[] => [
-  { key: "embryo", header: "Embryo", value: (e) => e.embryo_id, cell: (e) => <EmbryoLink id={e.embryo_id}>#{e.embryo_id}</EmbryoLink> },
+  { key: "embryo", header: "Embryo", value: (e) => e.embryo_id, cell: (e) => <EmbryoLink id={e.embryo_id} /> },
   { key: "line", header: "Line", value: (e) => { const l = lines.find((x) => x.line_id === e.order_line_id); return l ? lineName(l) : null; } },
   { key: "stage", header: "Stage", align: "right", value: (e) => e.stage },
   { key: "grade", header: "Grade", align: "right", value: (e) => e.grade },

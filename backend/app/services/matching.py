@@ -41,6 +41,7 @@ from app.services.model_verdict import verdict
 from app.services.prediction_inputs import INPUT_LABELS, inputs_for_pair, missing_inputs, refusal_for
 from app.services.pregnancy_results import PREGNANT, OPEN, normalize_pregnancy_result
 from app.services.recipient_availability import recipient_availability
+from app.services.embryo_codes import label as embryo_code
 
 SHORTLIST = 5            # Appendix F: the recipients recommended
 MOST_SHORTLISTED = 20
@@ -95,7 +96,7 @@ def availability(model=None) -> dict:
 
 def embryo_label(e: Embryo) -> str:
     parents = " × ".join(x for x in (e.donor.tag_id if e.donor else None, e.sire.name if e.sire else None) if x)
-    parts = [f"#{e.embryo_id}", f"stage {e.stage}" if e.stage else None, f"grade {e.grade}" if e.grade else None, e.fresh_or_frozen or None,
+    parts = [embryo_code(e), f"stage {e.stage}" if e.stage else None, f"grade {e.grade}" if e.grade else None, e.fresh_or_frozen or None,
              parents or None, e.status]
     return " · ".join(p for p in parts if p)
 

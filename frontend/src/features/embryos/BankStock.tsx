@@ -7,6 +7,7 @@ import { fmtDate } from "@/lib/format";
 import { tankName } from "@/lib/tankName";
 import { apiErrorMessage, useApiQuery } from "@/lib/useApiQuery";
 import { useUnsavedWork } from "@/lib/unsavedWork";
+import { useEmbryoNames } from "@/lib/embryoNames";
 
 type Summary = {
   in_bank: number; note: string;
@@ -33,6 +34,7 @@ function difference(d: number) {
  * each kept with the number the records held in the same place when it was counted.
  */
 export function BankStock({ canWrite }: { canWrite: boolean }) {
+  const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const summary = useApiQuery<Summary>("bank:summary", (signal) => api.get<Summary>("/embryos/bank/summary", { signal }).then((r) => r.data));
   const counts = useApiQuery<Count[]>("bank:counts", (signal) => api.get<Count[]>("/embryos/bank/counts", { signal }).then((r) => r.data));
   const [form, setForm] = useState(blank);
@@ -62,7 +64,7 @@ export function BankStock({ canWrite }: { canWrite: boolean }) {
     { key: "straws_counted", header: "Straws counted", cell: (c) => c.straws_counted },
     { key: "straws_recorded", header: "In the records then", cell: (c) => c.straws_recorded },
     { key: "difference", header: "Difference", cell: (c) => difference(c.difference), value: (c) => c.difference },
-    { key: "embryos", header: "Embryos the records placed there", cell: (c) => c.recorded_embryo_ids.map((id) => `#${id}`).join(", ") || "None" },
+    { key: "embryos", header: "Embryos the records placed there", cell: (c) => c.recorded_embryo_ids.map((id) => nameOf(id)).join(", ") || "None" },
     { key: "counted_by", header: "By", cell: (c) => c.counted_by ?? "Not recorded" },
   ];
 

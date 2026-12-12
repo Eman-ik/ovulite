@@ -22,6 +22,7 @@ import { DetailList, Panel } from "@/components/common/Panel";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { LoadingSkeleton } from "@/components/common/states";
 import { BankStock } from "./BankStock";
+import { useEmbryoNames, embryoName } from "@/lib/embryoNames";
 
 /**
  * The frozen embryo bank (SRS FR3.16–FR3.21; migration 029, DEC-101; DEC-107 step 9). Where each frozen embryo is, how
@@ -132,7 +133,7 @@ export function EmbryoBankPage() {
     ? <FarmClientLink to={paths.client(e.owner_client_id)}>{clientName.get(e.owner_client_id) ?? `Client ${e.owner_client_id}`}</FarmClientLink>
     : "The programme");
   const columns: Column<Embryo>[] = [
-    { key: "embryo", header: "Embryo", value: (e) => e.embryo_id, cell: (e) => <Link className="font-medium underline-offset-4 hover:underline" to={`/embryos/bank?embryo=${e.embryo_id}`}>#{e.embryo_id}</Link> },
+    { key: "embryo", header: "Embryo", value: (e) => embryoName(e), cell: (e) => <Link className="font-medium underline-offset-4 hover:underline" to={`/embryos/bank?embryo=${e.embryo_id}`}>{embryoName(e)}</Link> },
     { key: "pairing", header: "Donor × sire", value: (e) => [e.donor_id && donorTag.get(e.donor_id), e.sire_id && sireName.get(e.sire_id)].filter(Boolean).join(" × ") || null },
     { key: "stage", header: "Stage", align: "right", value: (e) => e.stage },
     { key: "grade", header: "Grade", align: "right", value: (e) => e.grade },
@@ -189,7 +190,7 @@ export function EmbryoBankPage() {
           <ul className="space-y-1.5 text-sm" aria-label="Storage ending">
             {ending.map((e) => (
               <li key={e.embryo_id} className="flex flex-wrap items-center gap-2">
-                <Link className="font-medium underline-offset-4 hover:underline" to={`/embryos/bank?embryo=${e.embryo_id}`}>#{e.embryo_id}</Link>
+                <Link className="font-medium underline-offset-4 hover:underline" to={`/embryos/bank?embryo=${e.embryo_id}`}>{embryoName(e)}</Link>
                 <span>{owner(e)}</span>
                 <StorageEnd day={e.storage_end_date} windowDays={windowDays} />
               </li>
@@ -228,6 +229,7 @@ function EmbryoBankPanel({ embryoId, places, canWrite, clients, onChanged, onClo
   embryoId: number; places: Place[]; canWrite: boolean; clients: { client_id: number; name: string }[];
   onChanged: () => void; onClose: () => void;
 }) {
+  const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const record = useApiQuery<BankRecord>(`bank:record:${embryoId}`, (signal) => api.get<BankRecord>(`/embryos/${embryoId}/bank`, { signal }).then((r) => r.data));
   const embryo = useApiQuery<Embryo>(`bank:embryo:${embryoId}`, (signal) => api.get<Embryo>(`/embryos/${embryoId}`, { signal }).then((r) => r.data));
   const [error, setError] = useState("");
@@ -241,7 +243,7 @@ function EmbryoBankPanel({ embryoId, places, canWrite, clients, onChanged, onClo
 
   return (
     <Panel
-      title={`Embryo #${embryoId}`}
+      title={`Embryo ${nameOf(embryoId)}`}
       description={r ? `${r.status ?? "Status not recorded"} · ${r.location}` : undefined}
       actions={<>
         <EntityLink to={paths.embryo(embryoId)}>Embryo record</EntityLink>
@@ -307,17 +309,18 @@ function EmbryoBankPanel({ embryoId, places, canWrite, clients, onChanged, onClo
 /** A frozen embryo found unsuitable, damaged or no longer wanted is discarded by the laboratory or an administrator,
  *  with the reason (owner, 10 December 2026, DEC-178): it leaves its straw and every count, and its record stays. */
 function DiscardFrozen({ embryoId, onDone, onError }: { embryoId: number; onDone: (t: string) => void; onError: (m: string) => void }) {
+  const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const save = async (ev: FormEvent) => {
     ev.preventDefault();
     if (!reason.trim()) return;
-    if (!confirmAction(`Discard frozen embryo #${embryoId}? It leaves its straw and every count; this is final, and its record and the reason stay.`)) return;
+    if (!confirmAction(`Discard frozen embryo ${nameOf(embryoId)}? It leaves its straw and every count; this is final, and its record and the reason stay.`)) return;
     setBusy(true);
     try {
       await api.patch(`/lab/embryos/${embryoId}/status`, { status: "Discarded", discarded_reason: reason.trim() });
       setReason("");
-      onDone(`Embryo #${embryoId} discarded: ${reason.trim()}.`);
+      onDone(`Embryo ${nameOf(embryoId)} discarded: ${reason.trim()}.`);
     } catch (err) {
       onError(errorText(err));
     } finally {
@@ -673,6 +676,7 @@ function AddPlaces({ places, onDone, onCancel }: { places: Place[]; onDone: () =
 function StorageMap({ places, canWrite, onChanged, loading, error }: {
   places: Place[]; canWrite: boolean; onChanged: () => void; loading: boolean; error: string | null;
 }) {
+  const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const [problem, setProblem] = useState("");
   const tanks = useMemo(() => {
     const out = new Map<string, Map<string, Place[]>>();
@@ -713,7 +717,7 @@ function StorageMap({ places, canWrite, onChanged, loading, error }: {
                       <span key={p.location_id} data-place={p.label}
                         className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 ${p.embryo_id ? "border-[#35748a] bg-[#e6f0f3]" : "border-[var(--border)] bg-white"}`}>
                         Straw {p.position}:
-                        {p.embryo_id ? <Link className="font-semibold underline-offset-4 hover:underline" to={`/embryos/bank?embryo=${p.embryo_id}`}>#{p.embryo_id}</Link> : <span className="text-[#3F4758]">free</span>}
+                        {p.embryo_id ? <Link className="font-semibold underline-offset-4 hover:underline" to={`/embryos/bank?embryo=${p.embryo_id}`}>{nameOf(p.embryo_id)}</Link> : <span className="text-[#3F4758]">free</span>}
                         {canWrite && !p.embryo_id && (
                           <button type="button" className="ml-0.5 text-[#3F4758] hover:text-[#9d3730]" aria-label={`Remove ${p.label} from the list`} onClick={() => void remove(p)}>×</button>
                         )}

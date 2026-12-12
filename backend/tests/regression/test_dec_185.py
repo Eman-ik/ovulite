@@ -46,7 +46,7 @@ def test_the_steps_are_kept_until_a_record_changes_or_the_day_turns(client, auth
     # A record the steps read changes: worked out again, and the new step is there.
     embryo = _embryo(db_session, admin_org_id, line)
     step = _transfer_step(order_handoffs.steps(db_session, admin_org_id, TODAY), line)
-    assert len(calls) == 2 and step["count"] == 1 and f"#{embryo.embryo_id}" in step["detail"]
+    assert len(calls) == 2 and step["count"] == 1 and embryo.code in step["detail"]  # named by its code (DEC-188)
     _embryo(db_session, admin_org_id, line)
     assert _transfer_step(order_handoffs.steps(db_session, admin_org_id, TODAY), line)["count"] == 2
     assert len(calls) == 3

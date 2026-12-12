@@ -13,6 +13,7 @@ import { useAllRecipients } from "@/lib/resources";
 import { invalidateQueries, useApiQuery } from "@/lib/useApiQuery";
 import type { Embryo } from "@/lib/types";
 import { useUnsavedWork } from "@/lib/unsavedWork";
+import { useEmbryoNames, embryoName } from "@/lib/embryoNames";
 
 /**
  * Planned transfers (SRS FR4.19, §3.12.6; migration 035; DEC-107 step 11). A plan reserves an embryo for a recipient on
@@ -100,7 +101,7 @@ export function PlannedTransfers({ plans, canWrite, onChanged }: { plans: Plan[]
                 )}
               </>
             ) },
-            { key: "embryo", header: "Embryo reserved", value: (p) => p.embryo_id, cell: (p) => <><EmbryoLink id={p.embryo_id}>#{p.embryo_id}</EmbryoLink> <span className="text-[#3F4758]">{p.embryo} · {p.embryo_status}</span></> },
+            { key: "embryo", header: "Embryo reserved", value: (p) => p.embryo_id, cell: (p) => <><EmbryoLink id={p.embryo_id} /> <span className="text-[#3F4758]">{p.embryo} · {p.embryo_status}</span></> },
             { key: "order", header: "For order", value: (p) => p.order_code ?? null },
             ...(canWrite ? [{
               key: "cancel", header: "", inert: true,
@@ -118,6 +119,7 @@ export function PlannedTransfers({ plans, canWrite, onChanged }: { plans: Plan[]
 }
 
 function CancelForm({ plan, onDone, onCancel }: { plan: Plan; onDone: (t: string) => void; onCancel: () => void }) {
+  const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const fates = fatesFor(plan.embryo_status);
   const [reason, setReason] = useState("");
   const [fate, setFate] = useState(fates[0]);
@@ -132,7 +134,7 @@ function CancelForm({ plan, onDone, onCancel }: { plan: Plan; onDone: (t: string
         { params: { version: plan.version } });
       invalidateQueries("plan:embryos");  // the embryo may be offered again
       unsavedWork.saved();
-      onDone(`The plan for ${plan.recipient_tag} was cancelled; embryo #${plan.embryo_id}: ${fate.toLowerCase()}.`);
+      onDone(`The plan for ${plan.recipient_tag} was cancelled; embryo ${nameOf(plan.embryo_id)}: ${fate.toLowerCase()}.`);
     } catch (err) {
       setError(errorText(err));
     }
@@ -163,6 +165,7 @@ function CancelForm({ plan, onDone, onCancel }: { plan: Plan; onDone: (t: string
 }
 
 function PlanForm({ plans, onDone, onCancel }: { plans: Plan[]; onDone: (t: string) => void; onCancel: () => void }) {
+  const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const recipients = useAllRecipients();
   const embryos = useApiQuery<Embryo[]>("plan:embryos", async (signal) => {
     const lists = await Promise.all(["Transferable", "Frozen", "Thawed"].map((status) =>
@@ -191,7 +194,7 @@ function PlanForm({ plans, onDone, onCancel }: { plans: Plan[]; onDone: (t: stri
         recipient_id: Number(v.recipient_id), embryo_id: Number(v.embryo_id), planned_date: v.planned_date });
       invalidateQueries("plan:embryos");  // it is no longer free to plan
       unsavedWork.saved();
-      onDone(`Embryo #${data.embryo_id} is reserved for ${data.recipient_tag} on ${fmtDate(data.planned_date)}.`);
+      onDone(`Embryo ${nameOf(data.embryo_id)} is reserved for ${data.recipient_tag} on ${fmtDate(data.planned_date)}.`);
     } catch (err) {
       setError(errorText(err));
     }
@@ -212,7 +215,7 @@ function PlanForm({ plans, onDone, onCancel }: { plans: Plan[]; onDone: (t: stri
           <option value="">Choose the embryo</option>
           {free.map((e) => (
             <option key={e.embryo_id} value={e.embryo_id}>
-              #{e.embryo_id} · {[e.stage != null && `stage ${e.stage}`, e.grade != null && `grade ${e.grade}`, e.status].filter(Boolean).join(" · ")}
+              {embryoName(e)} · {[e.stage != null && `stage ${e.stage}`, e.grade != null && `grade ${e.grade}`, e.status].filter(Boolean).join(" · ")}
             </option>
           ))}
         </select>

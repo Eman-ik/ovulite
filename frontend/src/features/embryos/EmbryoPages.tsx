@@ -24,6 +24,7 @@ import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
 import { etLabel } from "@/lib/etNumber";
 import { invalidateQueries } from "@/lib/useApiQuery";
+import { embryoName } from "@/lib/embryoNames";
 
 /**
  * Embryos as individually recorded. Most embryo rows in this programme were
@@ -147,7 +148,7 @@ export function EmbryoDetailPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow={`Embryo #${e.embryo_id}`}
+        eyebrow={`Embryo ${embryoName(e)}`}
         title={[e.stage != null && `Stage ${e.stage}`, e.grade != null && `Grade ${e.grade}`].filter(Boolean).join(" · ") || "Stage and grade not recorded"}
         description={source === "transfer" ? "Recorded from the transfer sheet: these are the details observed at transfer, not a lab inventory entry." : undefined}
         actions={<StatusBadge tone={source === "lab" ? "info" : "neutral"}>{SOURCE_LABEL[source]}</StatusBadge>}
@@ -226,7 +227,7 @@ export function EmbryoDetailPage() {
             { key: "is_arrested", label: "Arrested", kind: "yesno" }, { key: "morphology", label: "Morphology" }, { key: "notes", label: "Notes" }]} />}
       </Panel>
       {labWrite && <CorrectRecord name="embryo" title="Void this embryo" url={(n) => `/embryos/${n}`} fields={[]} voidable="this embryo"
-        items={[{ id: e.embryo_id, label: `#${e.embryo_id}`, values: {} }]} onDone={() => { invalidateQueries("list:embryos"); navigate("/embryos"); }} />}
+        items={[{ id: e.embryo_id, label: embryoName(e), values: {} }]} onDone={() => { invalidateQueries("list:embryos"); navigate("/embryos"); }} />}
     </div>
   );
 }

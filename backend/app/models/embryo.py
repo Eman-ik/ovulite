@@ -24,6 +24,8 @@ class Embryo(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     __tablename__ = "embryos"
 
     embryo_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    # EM-<year>-<nnnn>, given by the server (app/services/embryo_codes.py, migration 070, DEC-188); never a request's.
+    code: Mapped[Optional[str]] = mapped_column(String(20))
     donor_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("donors.donor_id")
     )
@@ -123,4 +125,6 @@ class Embryo(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
         Index("uq_embryos_storage_location", "storage_location_id", unique=True,
               postgresql_where=text("storage_location_id IS NOT NULL AND voided_at IS NULL"),
               sqlite_where=text("storage_location_id IS NOT NULL AND voided_at IS NULL")),
+        Index("uq_embryos_org_code", "organization_id", "code", unique=True,
+              postgresql_where=text("code IS NOT NULL"), sqlite_where=text("code IS NOT NULL")),
     )

@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/auth";
 import { paths } from "@/lib/entityPaths";
 import { NOT_RECORDED } from "@/lib/format";
 import { getPermissions } from "@/lib/roleRoutes";
+import { useEmbryoNames } from "@/lib/embryoNames";
 import { cn } from "@/lib/utils";
 
 /**
@@ -52,7 +53,8 @@ export function FarmClientLink({ to, children, mono }: { to: string | null | und
  * A link to an embryo's page. That page is the laboratory's: for a role that does not read the lab (veterinarians,
  * DEC-82) the embryo is named as plain text, not linked to a page that would refuse them.
  */
-export function EmbryoLink({ id, children }: { id: number; children: ReactNode }) {
+export function EmbryoLink({ id, children }: { id: number; children?: ReactNode }) {
   const { user } = useAuth();
-  return <EntityLink to={getPermissions(user?.role).canViewLab ? paths.embryo(id) : null}>{children}</EntityLink>;
+  const name = useEmbryoNames();  // DEC-188: named by its code unless told otherwise
+  return <EntityLink to={getPermissions(user?.role).canViewLab ? paths.embryo(id) : null}>{children ?? name(id)}</EntityLink>;
 }

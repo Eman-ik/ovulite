@@ -10,6 +10,7 @@ import Working from "@/components/common/Working";
 import { InfoTip } from "@/components/common/InfoTip";
 import { useControlledList } from "@/lib/resources";
 import { GraderAgreement } from "./GraderAgreement";
+import { useEmbryoNames } from "@/lib/embryoNames";
 
 /**
  * Embryo grading, option A (DEC-107 step 14): a blastocyst image in, "poor" (grade 3) or "usable" (grade 1 or 2) out.
@@ -182,6 +183,7 @@ function About({ info }: { info: ModelInfo | undefined }) {
 }
 
 export default function GradingPage() {
+  const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const info = useApiQuery<ModelInfo>("grade/model-info", (signal) =>
     api.get<ModelInfo>("/grade/model-info", { signal }).then((r) => r.data));
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -277,7 +279,7 @@ export default function GradingPage() {
       setGraded((n) => n + 1);
       setResult(data);
       const when = data.assessed_at ? new Date(data.assessed_at).toLocaleString() : "an unrecorded time";
-      setSavedNotice(`Kept as assessment #${data.assessment_id}${data.embryo_id ? ` on embryo ${data.embryo_id}` : " (no embryo named)"}: `
+      setSavedNotice(`Kept as assessment #${data.assessment_id}${data.embryo_id ? ` on embryo ${nameOf(data.embryo_id)}` : " (no embryo named)"}: `
         + `model ${data.model_version}, image #${data.image_id} (SHA-256 ${data.image_sha256?.slice(0, 12)}…), by ${data.assessed_by}, ${when}.`);
       if (data.embryo_id) {
         const { data: cmp } = await api.get<GradeComparison>(`/grade/embryo/${data.embryo_id}/assessments`);

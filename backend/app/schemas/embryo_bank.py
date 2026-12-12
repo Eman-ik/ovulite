@@ -161,6 +161,7 @@ class EmbryoThawResponse(BaseModel):
 class EmbryoBankRecord(BaseModel):
     """An embryo's place in the bank, its freezing, owner, moves and thaw. "Not recorded" is said, never invented."""
     embryo_id: int
+    code: Optional[str] = None  # DEC-188
     status: Optional[str] = None
     fresh_or_frozen: Optional[str] = None
     location: str

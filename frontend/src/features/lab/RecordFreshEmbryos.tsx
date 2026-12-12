@@ -5,6 +5,7 @@ import { fmtDate } from "@/lib/format";
 import type { IVFBatch } from "@/lib/types";
 import { invalidateQueries } from "@/lib/useApiQuery";
 import { useUnsavedWork } from "@/lib/unsavedWork";
+import { embryoName } from "@/lib/embryoNames";
 
 /**
  * Fresh embryos recorded by hand from their IVF batch (SRS FR3.4, BR3.4; DEC-107 step 16; the owner's choice of 18
@@ -58,7 +59,7 @@ export function RecordFreshEmbryos({ batch, onSaved }: { batch: IVFBatch; onSave
         })),
       });
       unsavedWork.saved();
-      setSaved(`${data.length} embryo${data.length === 1 ? "" : "s"} recorded: ${data.map((d) => `#${d.embryo_id}`).join(", ")}.`);
+      setSaved(`${data.length} embryo${data.length === 1 ? "" : "s"} recorded: ${data.map((d) => embryoName(d)).join(", ")}.`);
       setRows([{ ...EMPTY }]);
       invalidateQueries("list:embryos");
       onSaved();

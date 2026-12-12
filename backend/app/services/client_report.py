@@ -31,6 +31,7 @@ from app.models.sire import Sire
 from app.services import order_progress
 from app.services.pregnancy_results import normalize_pregnancy_result
 from app.services.transfer_labels import lost_text
+from app.services.embryo_codes import label as embryo_label
 
 RESULT_TEXT = {"Pregnant": "Pregnant", "Open": "Open (not pregnant)", "Recheck": "Recheck", "Lost": "Lost"}
 OUTCOME_TEXT = {"Live Birth": "Calving: live birth", "Stillbirth": "Calving: stillbirth", "Abortion": "Pregnancy lost (abortion)"}
@@ -213,7 +214,7 @@ def build(db: Session, user, client_id: Optional[int] = None, order_id: Optional
                                               Embryo.discarded_reason.like("Order % closed: %")))
                   .order_by(Embryo.embryo_id)):
             o, line = line_text(e.order_line_id)
-            discarded.append({"order": o, "order_line": line, "embryo": f"Embryo {e.embryo_id}",
+            discarded.append({"order": o, "order_line": line, "embryo": f"Embryo {embryo_label(e)}",
                               "reason": e.discarded_reason})
 
     now = datetime.now(timezone.utc)

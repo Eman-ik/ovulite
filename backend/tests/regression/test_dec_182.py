@@ -121,7 +121,7 @@ def test_ending_an_order_decides_each_of_its_embryos(client, auth_headers, db_se
 
     admin = db_session.query(User).filter(User.organization_id == admin_org_id, User.role == "admin").first()
     report = client_report.build(db_session, admin, order_id=oid)
-    assert {d["embryo"] for d in report["discarded"]} == {f"Embryo {fresh.embryo_id}", f"Embryo {frozen.embryo_id}"}
+    assert {d["embryo"] for d in report["discarded"]} == {f"Embryo {fresh.code}", f"Embryo {frozen.code}"}  # named by its code (DEC-188)
     assert report["progress"][0]["status"] == "Cancelled"
 
 

@@ -29,6 +29,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ArrowLeft, Save, Sparkles } from "lucide-react";
+import { useEmbryoNames, embryoName } from "@/lib/embryoNames";
 
 interface FormData {
   et_number: string;
@@ -102,6 +103,7 @@ function nowForInput(): string {
 }
 
 export default function TransferFormPage() {
+  const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isEdit = id && id !== "new";
@@ -303,7 +305,7 @@ export default function TransferFormPage() {
   const donorTag = (donorId: number | null) => donors.find((d) => d.donor_id === donorId)?.tag_id ?? null;
   const sireName = (sireId: number | null) => sires.find((s) => s.sire_id === sireId)?.name ?? null;
   const embryoLabel = (e: Embryo) =>
-    [`Embryo #${e.embryo_id}`, donorTag(e.donor_id) && `donor ${donorTag(e.donor_id)}`,
+    [`Embryo ${embryoName(e)}`, donorTag(e.donor_id) && `donor ${donorTag(e.donor_id)}`,
      e.stage != null && `stage ${e.stage}`, e.grade != null && `grade ${e.grade}`, e.fresh_or_frozen]
       .filter(Boolean).join(" · ");
   // DEC-185: hundreds of recipients and frozen embryos; a finder shortens each list (the select is unchanged).
@@ -586,7 +588,7 @@ export default function TransferFormPage() {
               )}
               {recipientPlan && (
                 <p className="text-xs text-[#3F4758]" data-note="planned">
-                  Planned transfer on {recipientPlan.planned_date} with embryo #{recipientPlan.embryo_id}, reserved for her (FR4.19).
+                  Planned transfer on {recipientPlan.planned_date} with embryo {nameOf(recipientPlan.embryo_id)}, reserved for her (FR4.19).
                 </p>
               )}
               {evaluation?.eligibility === "Not Recommended" && (
@@ -761,9 +763,9 @@ export default function TransferFormPage() {
                       setThaw({ embryo_id: "", thawed_at: nowForInput(), survived: "yes" });
                       if (thaw.survived === "yes") {
                         setForm((f) => ({ ...f, embryo_id: String(id) }));
-                        setThawNote({ ok: true, text: `Embryo #${id}'s thaw is recorded; it is chosen above.` });
+                        setThawNote({ ok: true, text: `Embryo ${nameOf(id)}'s thaw is recorded; it is chosen above.` });
                       } else {
-                        setThawNote({ ok: true, text: `Recorded as a failed thaw: embryo #${id} is discarded.` });
+                        setThawNote({ ok: true, text: `Recorded as a failed thaw: embryo ${nameOf(id)} is discarded.` });
                       }
                     } catch (err: unknown) {
                       setThawNote({ ok: false, text: apiErrorDetail(err) ?? "The thaw could not be recorded" });

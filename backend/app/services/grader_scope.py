@@ -15,6 +15,7 @@ from typing import Optional
 from fastapi import HTTPException
 
 from app.models.embryo_observation import ObservationStageLabel
+from app.services.embryo_codes import label as embryo_label
 
 BLASTOCYST_STAGES = range(5, 10)  # IETS 5 early blastocyst to 9 hatched blastocyst
 DISCARDED = "Discarded"
@@ -29,9 +30,9 @@ def outside_reason(embryo) -> Optional[str]:
     """Why this embryo is outside what the grader can assess, or None when its record does not say so."""
     if embryo.status == DISCARDED:
         why = f" ({embryo.discarded_reason})" if embryo.discarded_reason else ""
-        return f"embryo #{embryo.embryo_id} is recorded as discarded{why}"
+        return f"embryo {embryo_label(embryo)} is recorded as discarded{why}"
     if embryo.stage is not None and embryo.stage not in BLASTOCYST_STAGES:
-        return (f"embryo #{embryo.embryo_id} is recorded at IETS stage {embryo.stage} ({_stage_label(embryo.stage)}), "
+        return (f"embryo {embryo_label(embryo)} is recorded at IETS stage {embryo.stage} ({_stage_label(embryo.stage)}), "
                 "not a blastocyst stage (5 to 9)")
     return None
 

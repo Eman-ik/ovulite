@@ -80,6 +80,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
 - **Speed and long lists (DEC-185).** `fetchAllPages()` reads a list's pages six at a time (`PAGES_AT_ONCE`). `order_handoffs.steps()` is kept per organization until the audit trail's highest id or the day changes (at most 120 s): a record the steps read must be in `AUDITED_TABLES`, and `tests/conftest.py` clears the cache for every test; callers get a copy. A form's select of more than 25 animals or frozen embryos takes a finder (`FindInList` with `useFind()`), the select itself unchanged.
 - **Edge cases (DEC-186, migration 068).** Production refuses to start without `TZ`, or at UTC unless `OVULITE_ALLOW_UTC=true` (`server_clock.check()`). A plan whose recipient is gone carries `recipient_gone` and the bell's `plan_recipient_gone` group (vets and admins); never cancel it for them. A failed transfer is `follow_up_lost_reason = 'Failed'` on the transfer's day: word it with `transfer_labels.lost_text()`, count it as `failed_transfer`, and it is `failed` on its order. `order_spine.check_breed_change()` holds an order's breeds to its work.
 - **Polish (DEC-187, migration 069).** Client orders are in the vet's and the lab's menus. A tank is named by `tank_name()` (`lib/tankName.ts`, one rule). **Client told** keeps `leftover_told_way` and `leftover_told_text` (the words for administrators only). `/lab/manage` holds IVF batches only: OPU sessions are recorded on `/opu/new` and corrected or voided on `/opu/:id`.
+- **Embryo codes (DEC-188, migration 070).** An embryo's code is EM-<year>-<nnnn>, given by `app/services/embryo_codes.py` on every flush (never by a request). Name an embryo by it, never by `#id`: `embryoName()` / `useEmbryoNames()` (`lib/embryoNames.ts`), `EmbryoLink` with no children, `embryo_codes.label()` on the server.
 - **A visitor has no account (DEC-150, migration 055).** `signup_open()` (`app/auth/signup.py`, `OVULITE_PUBLIC_SIGNUP`, closed unless
   `true`) gates sign-up, a first Google sign-in and a viewer's sign-in and refresh; the tests, the QA app and CI's live job set it true.
   `POST /public/inquiries` keeps a visitor's question (`public_inquiries`); administrators answer on **Messages**
@@ -110,7 +111,7 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
     `OVULITE_LOCKOUT_MINUTES` (15); admins unlock from Settings › Users. After an admin's reset the account answers only
     `/auth/me`, logout and `POST /auth/change-password` until a new password is set (`/change-password` screen).
     Passwords: `app/auth/password_policy.py` (10 characters, no common ones) on every path that sets one. The
-    `.devdb` database is at 062 (063 to 069 are written, not applied there); its pre-migration backups are in `.devdb/backups/`.
+    `.devdb` database is at 062 (063 to 070 are written, not applied there); its pre-migration backups are in `.devdb/backups/`.
   - Each role's dashboard is decided on the server (`DASHBOARD_SCOPE` in `app/api/dashboard.py`); the screen's copy
     is `buildRoleConfig()` and `features/dashboard/roleScope.ts`. Change them together. Each role's home at the top
     of it is `app/services/role_home.py` (`GET /dashboard/home`, DEC-107 step 12): a figure that cannot be computed

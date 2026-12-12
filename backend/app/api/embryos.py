@@ -16,7 +16,7 @@ from app.models.ivf_batch import IVFBatch
 from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
-from app.schemas.embryo import EmbryoCreate, EmbryoResponse, EmbryoUpdate
+from app.schemas.embryo import EmbryoCode, EmbryoCreate, EmbryoResponse, EmbryoUpdate
 from app.schemas.embryo_bank import (BankStockCountCreate, EmbryoBankRecord, EmbryoFreezeCreate, EmbryoMoveCreate,
                                     EmbryoReleaseCreate, EmbryoThawCreate)
 from app.services import embryo_bank
@@ -64,10 +64,13 @@ def list_embryos(
     sire_id: Optional[int] = None,
     fresh_or_frozen: Optional[str] = None,
     status: Optional[str] = Query(None, description="Only embryos with this status, e.g. Transferable for the ET form"),
+    code: Optional[str] = Query(None, max_length=20, description="An embryo's code, EM-2026-0042, or the start of one"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     q = db.query(Embryo).filter(Embryo.organization_id == current_user.organization_id)
+    if code and code.strip():
+        q = q.filter(Embryo.code.ilike(f"{code.strip().replace('%', '').replace('_', '')}%"))
     if donor_id is not None:
         q = q.filter(Embryo.donor_id == donor_id)
     if sire_id is not None:
@@ -82,6 +85,14 @@ def list_embryos(
         items=items, total=total, page=page, page_size=page_size,
         pages=math.ceil(total / page_size) if total else 0,
     )
+
+
+@router.get("/codes", response_model=list[EmbryoCode])
+def embryo_codes(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Every embryo's code by its number (DEC-188): screens that know an embryo only by its number name it by its code."""
+    return [EmbryoCode(embryo_id=i, code=c) for i, c in db.query(Embryo.embryo_id, Embryo.code)
+            .filter(Embryo.organization_id == current_user.organization_id, Embryo.code.isnot(None))
+            .order_by(Embryo.embryo_id)]
 
 
 @router.get("/{embryo_id}", response_model=EmbryoResponse)

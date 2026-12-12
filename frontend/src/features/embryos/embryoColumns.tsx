@@ -3,6 +3,7 @@ import { EntityLink } from "@/components/common/EntityLink";
 import { paths } from "@/lib/entityPaths";
 import { fmtDate } from "@/lib/format";
 import type { Embryo } from "@/lib/types";
+import { embryoName } from "@/lib/embryoNames";
 
 /** Individually recorded embryos. Stage and grade are the codes as recorded (IETS stage 1–9, quality grade 1–3). */
 export const embryoColumns = (
@@ -11,7 +12,7 @@ export const embryoColumns = (
 ): Column<Embryo>[] =>
   (
     [
-      { key: "embryo", header: "Embryo", value: (e) => e.embryo_id, cell: (e) => <EntityLink to={paths.embryo(e.embryo_id)}>#{e.embryo_id}</EntityLink> },
+      { key: "embryo", header: "Embryo", value: (e) => embryoName(e), cell: (e) => <EntityLink to={paths.embryo(e.embryo_id)}>{embryoName(e)}</EntityLink> },
       {
         key: "donor",
         header: "Donor",
