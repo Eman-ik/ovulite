@@ -298,6 +298,7 @@ def update_order(order_id: int, payload: ClientOrderUpdate, version: int | None 
             order_ending.end(db, order, new_status, cancel_reason or close_reason or order.cancel_reason or "",
                              payload.embryo_fates, current_user)
         if new_status == "Completed":
+            order_ending.refuse_completing(db, order, current_user.organization_id)  # DEC-192
             p = order_progress.progress(db, order, current_user.organization_id)
             if p["delivered"] is None:
                 raise HTTPException(status.HTTP_409_CONFLICT, "The order cannot be completed: what counts as a "

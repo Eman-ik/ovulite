@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from app.models.embryo_observation import EmbryoObservation
 from app.models.et_transfer import ETTransfer
 
 from ..et_numbers import next_et_number
@@ -40,8 +41,14 @@ def test_a_line_shows_each_step_done_now_or_waiting_with_when_and_who(client, au
                              json={"embryos": [{"stage": 7, "grade": 1, "status": "Transferable"}]}))[0]
     steps = _steps(client, h, oid)
     assert [steps[k]["state"] for k in ("ivf", "embryos", "transfer")] == ["done", "done", "now"]
-    assert steps["embryos"]["detail"] == "1 embryo"
+    assert steps["embryos"]["detail"] == "1 embryo, day not recorded"
     assert steps["embryos"]["on"] is None  # a fresh embryo has no day of its own; the day it was typed in is not one
+    # Its first look gives the step its day (DEC-192).
+    db_session.add(EmbryoObservation(organization_id=admin_org_id, embryo_id=embryo["embryo_id"],
+                                     observation_date=date.fromisoformat(_day(2)), day_number=7, stage=7, grade=1))
+    db_session.flush()
+    steps = _steps(client, h, oid)
+    assert (steps["embryos"]["on"], steps["embryos"]["detail"]) == (_day(2), "1 embryo")
 
     # The transfer, then a first check: the second waits for it.
     transfer = ETTransfer(organization_id=admin_org_id, et_number=next_et_number(), et_date=date.fromisoformat(_day(2)),

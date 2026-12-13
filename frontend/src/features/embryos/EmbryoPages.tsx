@@ -159,9 +159,9 @@ export function EmbryoDetailPage() {
             items={[
               { label: "Donor", value: e.donor_id ? <EntityLink mono to={paths.donor(e.donor_id)}>{ctx.donorTag(e.donor_id) ?? `Donor #${e.donor_id}`}</EntityLink> : null },
               { label: "Sire", value: e.sire_id ? <EntityLink to={paths.sire(e.sire_id)}>{ctx.sireName(e.sire_id) ?? `Sire #${e.sire_id}`}</EntityLink> : null },
-              { label: "OPU session", value: e.opu_id ? <EntityLink to={paths.opu(e.opu_id)}>#{e.opu_id}</EntityLink> : null },
+              { label: "OPU session", value: e.opu_id ? <EntityLink to={paths.opu(e.opu_id)}>{e.opu_date ? `OPU of ${fmtDate(e.opu_date)}` : "Open the session"}</EntityLink> : null },
               { label: "OPU date", value: e.opu_date ? fmtDate(e.opu_date) : null },
-              { label: "IVF batch", value: e.ivf_batch_id ? <EntityLink to={paths.ivfBatch(e.ivf_batch_id)}>#{e.ivf_batch_id}</EntityLink> : null },
+              { label: "IVF batch", value: e.ivf_batch_id ? <EntityLink to={paths.ivfBatch(e.ivf_batch_id)}>Open the batch</EntityLink> : null },
               // SRS FR3.5 (migration 047): where it came from, as recorded; imported embryos have none.
               { label: "Origin", value: e.origin ? `${e.origin === "IVF" ? "Made here (IVF)" : e.origin === "MOET" ? "MOET (flushed)" : "Brought in"}${e.origin_note ? `: ${e.origin_note}` : ""}` : null },
             ]}

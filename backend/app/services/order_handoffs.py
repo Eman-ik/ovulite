@@ -46,11 +46,12 @@ from app.models.embryo import Embryo
 from app.models.embryo_bank import EmbryoThaw
 from app.models.ivf_batch import IVFBatch
 from app.models.ivm_batch import IVMBatch
+from app.models.order_delivery import OrderDelivery
 from app.models.opu_session import OPUSession
 from app.models.recipient import Recipient
 from app.models.user import User
 from app.services import order_follow_up as fu
-from app.services import order_progress, order_recipients
+from app.services import order_ending, order_progress, order_recipients
 from app.services.embryo_codes import label as embryo_label
 
 ADMINISTRATORS = ("admin", "organization_admin")
@@ -209,8 +210,11 @@ def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]
 
 def _follow_up(db: Session, org: int, today: date, orders: dict[int, ClientOrder],
                leftover: dict[int, dict]) -> list[dict]:
-    """DEC-176: a shortfall and its remedy, embryos left over without storage, and the bank's storage ends."""
+    """DEC-176: a shortfall and its remedy, embryos left over without storage, and the bank's storage ends; DEC-192:
+    an order whose pregnancies are all handed over, its embryos still in the laboratory or the order to complete."""
     out: list[dict] = []
+    handed = dict(db.query(OrderDelivery.order_id, func.count(OrderDelivery.delivery_id))
+                  .filter(OrderDelivery.organization_id == org).group_by(OrderDelivery.order_id).all())
     for o in orders.values():
         # The order's progress, read once for its handover and its shortfall (which reads it itself only when the
         # order's work has begun, as an order begun here has).
@@ -249,6 +253,27 @@ def _follow_up(db: Session, org: int, today: date, orders: dict[int, ClientOrder
                                       f"The order is short by {sf['short']}: a new round, OPU planned on {day(due_on)}.",
                                       "Team", due_on, _state(today, due_on, 0), f"/orders/{o.order_id}",
                                       assigned=o.another_opu_for_id))
+        if o.status == "In progress" and o.pregnancies_ordered and handed.get(o.order_id, 0) >= o.pregnancies_ordered:
+            # DEC-192: what was ordered is handed over. Embryos still in the laboratory are transferred, frozen or
+            # discarded first (those left over without storage are the discard step's below); then it is completed.
+            listed = {e["embryo_id"] for e in leftover.get(o.order_id, {}).get("embryos", [])}
+            remaining = [r for r in order_ending.in_laboratory(db, o, org) if r["embryo_id"] not in listed]
+            if remaining:
+                n = len(remaining)
+                names = ", ".join(r["code"] or f"embryo {r['embryo_id']}" for r in remaining[:3]) + (" and more" if n > 3 else "")
+                keep = (f"freeze it (the client asked for {o.storage_months} months of storage) or discard it"
+                        if o.storage_months else "discard it (the client asked for no storage)")
+                out.append(_order_row(o, "remaining", f"remaining:{o.order_id}",
+                                      f"{fu.plural(n, 'embryo')} to freeze or discard",
+                                      f"All {o.pregnancies_ordered} ordered are handed over; {names} still in the "
+                                      f"laboratory: {keep}. A thawed one is discarded. Then the order is completed.",
+                                      "Laboratory", today, "due", f"/embryos/{remaining[0]['embryo_id']}", count=n,
+                                      assigned=None))
+            elif not listed:
+                out.append(_order_row(o, "complete", f"complete:{o.order_id}", "Order ready to complete",
+                                      f"All {o.pregnancies_ordered} ordered are handed over and no embryo of the order "
+                                      "is left in the laboratory: mark it Completed.", "Administrators", today, "due",
+                                      f"/orders/{o.order_id}", assigned=None))
         if o.storage_months == 0:
             left = leftover[o.order_id]
             if left["embryos"]:

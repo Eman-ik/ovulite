@@ -9,6 +9,10 @@ over:
 * **Discard**: the embryo is Discarded, the reason naming the order. A fresh or thawed embryo can only be discarded
   here; to keep a fresh one, freeze it first (its Freeze record), then end the order.
 
+An order is completed only when none of its embryos is still in the laboratory, fresh or thawed (owner, 13 December
+2026; DEC-192): each is transferred, frozen (on an order that stores embryos) or discarded first
+(``in_laboratory()``). A frozen one stays in the bank under the order's storage.
+
 An open planned transfer of such an embryo is cancelled with the order: a frozen embryo kept returns to stock, any
 other is discarded (the planned transfer's own rules, ``field_rules.cancel_plan``). Worked out from the records; an
 order with no such embryo is ended as before.
@@ -51,9 +55,27 @@ def open_embryos(db: Session, order: ClientOrder, org: int) -> list[dict]:
     out = []
     for e in embryos:
         keep = _keepable(db, e)
-        out.append({"embryo_id": e.embryo_id, "status": e.status, "frozen": keep, "planned": e.embryo_id in planned,
+        out.append({"embryo_id": e.embryo_id, "code": e.code, "status": e.status, "frozen": keep,
+                    "planned": e.embryo_id in planned,
                     "straw_label": e.straw_label, "fates": list(FATES) if keep else ["Discard"]})
     return out
+
+
+def in_laboratory(db: Session, order: ClientOrder, org: int) -> list[dict]:
+    """DEC-192: the order's embryos still in the laboratory (fresh or thawed, reserved or not): none may be left when the
+    order is completed."""
+    return [r for r in open_embryos(db, order, org) if not r["frozen"]]
+
+
+def refuse_completing(db: Session, order: ClientOrder, org: int) -> None:
+    left = in_laboratory(db, order, org)
+    if left:
+        n = len(left)
+        names = ", ".join(r["code"] or f"embryo {r['embryo_id']}" for r in left[:3]) + (" and more" if n > 3 else "")
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            f"The order cannot be completed: {n} of its embryo{'' if n == 1 else 's'} "
+                            f"{'is' if n == 1 else 'are'} still in the laboratory ({names}). Transfer, freeze (if the "
+                            "client asked for storage) or discard each first.")
 
 
 def end(db: Session, order: ClientOrder, ending: str, reason: str, fates: Optional[list], user: User) -> int:

@@ -109,6 +109,14 @@ def transfer_courses(db: Session, transfers: list[ETTransfer], org_id: int) -> l
     return courses
 
 
+def insemination_label(code: str | None, tag: str | None, day) -> str:
+    """An insemination as people know it: the sheet's code where it has one, else the cow and the day (never the row's id)."""
+    cow = f"cow {tag}" if tag else "cow not recorded"
+    if code:
+        return f"Insemination {code} ({cow})"
+    return f"Insemination of {cow}" + (f", {day.day} {day:%b %Y}" if day else "")
+
+
 def insemination_courses(db: Session, cycles: list[InseminationCycle], org_id: int) -> list[Course]:
     ids = [c.cycle_id for c in cycles]
     checks: dict[int, list[InseminationCheck]] = {i: [] for i in ids}
@@ -117,7 +125,7 @@ def insemination_courses(db: Session, cycles: list[InseminationCycle], org_id: i
                                                      InseminationCheck.organization_id == org_id)
                   .order_by(InseminationCheck.check_date, InseminationCheck.check_id)):
             checks[c.cycle_id].append(c)
-    return [Course("insemination", c.cycle_id, f"Insemination {c.code or c.cycle_id} (cow {c.animal_tag})",
+    return [Course("insemination", c.cycle_id, insemination_label(c.code, c.animal_tag, c.insemination_date),
                    c.insemination_date,
                    results=[(_days(c.insemination_date, k.check_date), k.result) for k in checks[c.cycle_id]
                             if k.result in RESULTS])

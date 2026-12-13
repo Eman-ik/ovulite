@@ -81,7 +81,7 @@ function DonorProfile({ id }: { id: number }) {
       ...(opu.data ?? []).map((o) => ({
         id: `opu-${o.opu_id}`,
         date: o.opu_date,
-        title: `OPU session #${o.opu_id}`,
+        title: "OPU session",
         detail: `${o.oocytes_recovered ?? "Unrecorded"} oocytes recovered${o.farm_location ? ` · ${o.farm_location}` : ""}`,
         href: paths.opu(o.opu_id),
         tone: "info" as const,

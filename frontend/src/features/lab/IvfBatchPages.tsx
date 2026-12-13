@@ -96,7 +96,7 @@ export function IvfBatchDetailPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={`IVF batch #${b.ivf_batch_id}`} title={b.ivf_date ? fmtDate(b.ivf_date) : "IVF date not recorded"} description={[b.opu_donor_tag && `Donor ${b.opu_donor_tag}`, b.sire_name && `Sire ${b.sire_name}`].filter(Boolean).join(" × ") || undefined} />
+      <PageHeader eyebrow="IVF batch" title={b.ivf_date ? fmtDate(b.ivf_date) : "IVF date not recorded"} description={[b.opu_donor_tag && `Donor ${b.opu_donor_tag}`, b.sire_name && `Sire ${b.sire_name}`].filter(Boolean).join(" × ") || undefined} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Oocytes used" value={b.oocytes_used} />
         <MetricCard label="Cleaved" value={b.cleaved_embryos} detail={b.cleavage_rate != null ? `${fmtFraction(b.cleavage_rate)} of oocytes used` : undefined} />
@@ -107,7 +107,7 @@ export function IvfBatchDetailPage() {
         <Panel title="Batch">
           <DetailList
             items={[
-              { label: "From OPU session", value: <EntityLink to={paths.opu(b.opu_id)}>#{b.opu_id}{b.opu_date ? ` · ${fmtDate(b.opu_date)}` : ""}</EntityLink> },
+              { label: "From OPU session", value: <EntityLink to={paths.opu(b.opu_id)}>{b.opu_date ? `OPU of ${fmtDate(b.opu_date)}` : "Open the session"}</EntityLink> },
               { label: "Donor", value: b.opu_donor_tag },
               { label: "Sire", value: b.sire_id ? <EntityLink to={paths.sire(b.sire_id)}>{b.sire_name ?? `Sire #${b.sire_id}`}</EntityLink> : null },
               // SRS FR3.3, DR-7 (migration 047): what the straw was, as recorded.
@@ -127,7 +127,7 @@ export function IvfBatchDetailPage() {
       </div>
       {canRecord && <RecordFreshEmbryos batch={b} onSaved={embryos.reload} />}
       <Panel title="Embryos from this batch" description="Only embryos recorded individually with this batch id. The batch's blastocyst count is a total and is not turned into rows.">
-        <DataTable caption="Embryos from this batch" rows={embryos.data ? fromBatch : undefined} loading={embryos.loading} error={embryos.error} columns={embryoColumns({ donorTag }, ["batch"])} rowKey={(e) => e.embryo_id} rowHref={(e) => paths.embryo(e.embryo_id)} emptyTitle="No individually recorded embryos link to this batch" />
+        <DataTable caption="Embryos from this batch" rows={embryos.data ? fromBatch : undefined} loading={embryos.loading} error={embryos.error} columns={embryoColumns({ donorTag, sireName: (id) => (id === b.sire_id ? b.sire_name ?? undefined : undefined) }, ["batch"])} rowKey={(e) => e.embryo_id} rowHref={(e) => paths.embryo(e.embryo_id)} emptyTitle="No individually recorded embryos link to this batch" />
       </Panel>
     </div>
   );

@@ -111,7 +111,8 @@ class WorklistOrderStep(BaseModel):
     line_id: Optional[int]  # null: a step of the whole order (DEC-176)
     # DEC-176: a shortfall to choose for, frozen embryos to thaw and transfer, another OPU, embryos to discard, the
     # client to tell, a storage ending.
-    step: Literal["ivf", "embryos", "transfer", "shortfall", "frozen", "opu", "discard", "tell", "storage", "handover"]
+    step: Literal["ivf", "embryos", "transfer", "shortfall", "frozen", "opu", "discard", "tell", "storage", "handover",
+                  "remaining", "complete"]  # DEC-192
     title: str
     detail: str
     team: Literal["Laboratory", "Veterinarians", "Administrators", "Team"]

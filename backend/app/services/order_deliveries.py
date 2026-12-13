@@ -31,7 +31,7 @@ from app.models.opu_session import OPUSession
 from app.models.order_delivery import OrderDelivery
 from app.models.pregnancy_check import PregnancyCheck
 from app.models.user import User
-from app.services import order_progress
+from app.services import order_ending, order_progress
 from app.services.audit import RECORD_CREATED, RECORD_UPDATED
 from app.services.corrections import note_corrections
 from app.services.pregnancy_results import normalize_pregnancy_result
@@ -90,8 +90,11 @@ def hand_over(db: Session, order: ClientOrder, transfer_ids: list[int], cycle_id
             for kind, record_id in wanted]
     db.add_all(made)
     handed = p["handed_over"] + len(made)
-    if order.status == "In progress" and order.pregnancies_ordered is not None and handed >= order.pregnancies_ordered:
-        order.status = "Completed"  # what was ordered is handed over
+    if order.status == "In progress" and order.pregnancies_ordered is not None and handed >= order.pregnancies_ordered \
+            and not order_ending.in_laboratory(db, order, user.organization_id):
+        # What was ordered is handed over. With embryos still in the laboratory it stays In progress until each is
+        # transferred, frozen or discarded, then an administrator completes it (DEC-192, order_handoffs).
+        order.status = "Completed"
     db.flush()
     return made
 
@@ -254,8 +257,8 @@ def history(db: Session, order: ClientOrder, user: User) -> list[dict]:
                                                     InseminationCycle.organization_id == org).all()
         made = _creators(db, org, "insemination_cycle", [c.cycle_id for c in cycles])
         for c in cycles:
-            label = f"Insemination {c.code or c.cycle_id}"
-            events.append(_event(c.insemination_date, "insemination", f"{label}: cow {c.animal_tag} inseminated", None,
+            label = f"Cow {c.animal_tag or 'not recorded'} inseminated" + (f" ({c.code})" if c.code else "")
+            events.append(_event(c.insemination_date, "insemination", label, None,
                                  made.get(c.cycle_id), f"/insemination/{c.cycle_id}"))
             for k in (db.query(InseminationCheck).filter(InseminationCheck.cycle_id == c.cycle_id,
                                                          InseminationCheck.organization_id == org)
@@ -314,11 +317,11 @@ def _record_labels(db: Session, org: int, handovers: list[OrderDelivery]) -> dic
                                 .execution_options(include_voided=True)):
             labels[("transfer", transfer_id)] = f"ET {et}" if et is not None else f"Transfer record {transfer_id}"
     if c_ids:
-        for cycle_id, code, tag in (db.query(InseminationCycle.cycle_id, InseminationCycle.code,
-                                             InseminationCycle.animal_tag)
-                                    .filter(InseminationCycle.cycle_id.in_(c_ids),
-                                            InseminationCycle.organization_id == org)):
-            labels[("insemination", cycle_id)] = f"Insemination {code or cycle_id} (cow {tag})"
+        for cycle_id, code, tag, day in (db.query(InseminationCycle.cycle_id, InseminationCycle.code,
+                                                  InseminationCycle.animal_tag, InseminationCycle.insemination_date)
+                                         .filter(InseminationCycle.cycle_id.in_(c_ids),
+                                                 InseminationCycle.organization_id == org)):
+            labels[("insemination", cycle_id)] = order_progress.insemination_label(code, tag, day)
     for d in handovers:
         labels.setdefault(_key(d), f"{_key(d)[0].capitalize()} record {_key(d)[1]}")
     return labels

@@ -10,6 +10,10 @@
   of 0 months has its embryos not frozen at all. With no order, or an older order that gives none, a set number of
   years: 2, as the owner answered in the vet session, or ``OVULITE_EMBRYO_STORAGE_YEARS``.
 * An embryo from an IVF batch that serves an order line serves it too, unless it names another (DEC-172).
+* An embryo is frozen while it is fresh (owner, 13 December 2026; DEC-192): within ``FREEZE_WITHIN_DAYS`` of the day it
+  was made (its IVF, else the day its record was made), and the freezing is recorded within ``FREEZE_RECORDED_WITHIN_DAYS``
+  of its day; an old record is never frozen now. An embryo of an order is frozen only while the order is In progress
+  and gives the months the client asked to store (``check_order_for_freezing()``); one of no order, when fresh.
 * What was never recorded is said so, never invented (FR3.23).
 """
 import os
@@ -19,6 +23,8 @@ from typing import Optional
 from fastapi import HTTPException
 
 STORAGE_YEARS = int(os.environ.get("OVULITE_EMBRYO_STORAGE_YEARS", "2"))
+FREEZE_WITHIN_DAYS = 9  # DEC-192, proposed: an embryo is frozen by day 9 after its IVF (blastocysts on day 7 to 9)
+FREEZE_RECORDED_WITHIN_DAYS = 7  # DEC-192, proposed: a freezing is typed in within a week of its day
 OUT_OF_BANK = ("Thawed", "Transferred", "Discarded", "Released")
 FAILED_THAW = "failed thaw"
 
@@ -135,6 +141,8 @@ def freeze(db, embryo, freezing_date: date, method, technician_id, straw_label, 
                                                    PlannedTransfer.status == "Planned").first() is not None:
         raise HTTPException(409, f"Embryo {embryo.embryo_id} is reserved by a planned transfer: cancel the plan first "
                                  "(FR4.19).")
+    check_fresh(db, embryo, freezing_date)
+    check_order_for_freezing(db, embryo)
     embryo.fresh_or_frozen = "Frozen"
     embryo.status = "Frozen"
     embryo.freezing_date = freezing_date
@@ -146,6 +154,56 @@ def freeze(db, embryo, freezing_date: date, method, technician_id, straw_label, 
         embryo.notes = "\n".join(filter(None, [embryo.notes, f"Frozen {freezing_date}: {notes.strip()}"]))
     check_freezing_date(db, embryo)
     check_owner(db, embryo)
+
+
+def made_on(db, embryo) -> Optional[date]:
+    """The day an embryo was made: its IVF batch's date, else the day its record was made (DEC-192)."""
+    from app.models.ivf_batch import IVFBatch
+
+    if embryo.ivf_batch_id is not None:
+        ivf = db.get(IVFBatch, embryo.ivf_batch_id)
+        if ivf is not None and ivf.ivf_date is not None:
+            return ivf.ivf_date
+    return embryo.created_at.date() if embryo.created_at else _today()
+
+
+def check_fresh(db, embryo, freezing_date: date) -> None:
+    """DEC-192: an embryo is frozen while fresh, and the freezing is recorded soon after its day; never an old record."""
+    from datetime import timedelta
+
+    name = embryo.code or f"embryo {embryo.embryo_id}"
+    made = made_on(db, embryo)
+    if made is not None and freezing_date > made + timedelta(days=FREEZE_WITHIN_DAYS):
+        raise HTTPException(422, f"{name} was made on {made:%d %b %Y}: an embryo is frozen while fresh, by day "
+                                 f"{FREEZE_WITHIN_DAYS} ({made + timedelta(days=FREEZE_WITHIN_DAYS):%d %b %Y}). "
+                                 "An older embryo is not frozen now.")
+    if (_today() - freezing_date).days > FREEZE_RECORDED_WITHIN_DAYS:
+        raise HTTPException(422, f"A freezing is recorded within {FREEZE_RECORDED_WITHIN_DAYS} days of its day; "
+                                 f"{freezing_date:%d %b %Y} is {(_today() - freezing_date).days} days ago. An old record "
+                                 "is not frozen now.")
+
+
+def check_order_for_freezing(db, embryo) -> None:
+    """DEC-192: an order's embryo is frozen only while the order is In progress and stores embryos (6 to 36 months)."""
+    if embryo.order_line_id is None:
+        return
+    from app.models.client_order import ClientOrder, ClientOrderLine
+
+    order = (db.query(ClientOrder).join(ClientOrderLine, ClientOrderLine.order_id == ClientOrder.order_id)
+             .filter(ClientOrderLine.line_id == embryo.order_line_id,
+                     ClientOrder.organization_id == embryo.organization_id).first())
+    if order is None:
+        return
+    name = order.code or f"order {order.order_id}"
+    if order.status != "In progress":
+        raise HTTPException(409, f"Order {name} is {order.status}: its embryos are no longer frozen. Freezing is for an "
+                                 "order still In progress whose client asked to store embryos.")
+    if order.storage_months is None:
+        raise HTTPException(409, f"Order {name} does not record how long the client wants embryos stored: set its "
+                                 "storage (6 to 36 months) first.")
+    if order.storage_months == 0:
+        raise HTTPException(409, f"The client of order {name} asked for no storage (0 months): its embryos are not "
+                                 "frozen. Change the order's storage first if the client now wants it.")
 
 
 def thaw(db, embryo, thawed_at: datetime, survived: bool, technician_id, stage, grade, notes, user):

@@ -29,7 +29,7 @@ export const embryoColumns = (
         key: "batch",
         header: "IVF batch",
         value: (e) => e.ivf_batch_id,
-        cell: (e) => (e.ivf_batch_id ? <EntityLink to={paths.ivfBatch(e.ivf_batch_id)}>#{e.ivf_batch_id}</EntityLink> : null),
+        cell: (e) => (e.ivf_batch_id ? <EntityLink to={paths.ivfBatch(e.ivf_batch_id)}>Open the batch</EntityLink> : null),
       },
       { key: "opu_date", header: "OPU date", value: (e) => e.opu_date, cell: (e) => (e.opu_date ? fmtDate(e.opu_date) : null) },
       { key: "stage", header: "Stage", align: "right", value: (e) => e.stage },

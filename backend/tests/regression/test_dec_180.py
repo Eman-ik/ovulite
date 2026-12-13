@@ -17,6 +17,7 @@ from app.models.ivf_batch import IVFBatch
 from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
 from app.models.opu_session_donor import OPUSessionDonor
+from app.services.embryo_bank import add_months
 
 from ..et_numbers import next_et_number
 from .test_order_progress import _client, _line, _order
@@ -81,12 +82,16 @@ def test_freezing_follows_the_order_storage(client, auth_headers, db_session, ad
     none_line = _line(client, auth_headers, none["order_id"])["lines"][0]["line_id"]
     kept = _order(client, auth_headers, farm.client_id, storage_months=12)
     kept_line = _line(client, auth_headers, kept["order_id"])["lines"][0]["line_id"]
+    for o in (none, kept):  # DEC-192: an order's embryos are frozen while it is In progress
+        db_session.get(ClientOrder, o["order_id"]).status = "In progress"
+    db_session.flush()
 
-    refused = _freeze(client, auth_headers, _fresh(db_session, admin_org_id, order_line_id=none_line).embryo_id, 422)
-    assert "storage 0 months" in refused["detail"]
+    refused = _freeze(client, auth_headers, _fresh(db_session, admin_org_id, order_line_id=none_line).embryo_id, 409)
+    assert "no storage (0 months)" in refused["detail"]
+    day = TODAY - timedelta(days=2)
     frozen = _freeze(client, auth_headers, _fresh(db_session, admin_org_id, order_line_id=kept_line).embryo_id,
-                     freezing_date="2026-01-31")
-    assert frozen["storage_end_date"] == "2027-01-31" and frozen["owner"] == "Order Farm"
+                     freezing_date=day.isoformat())
+    assert frozen["storage_end_date"] == add_months(day, 12).isoformat() and frozen["owner"] == "Order Farm"
 
     thawed = _fresh(db_session, admin_org_id)
     thawed.status = "Thawed"

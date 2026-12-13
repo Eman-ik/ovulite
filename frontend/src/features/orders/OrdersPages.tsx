@@ -1129,7 +1129,7 @@ function NextSteps({ orderId }: { orderId: number }) {
   const w = useApiQuery<{ orders_to_start?: StartRow[]; order_steps?: StepRow[] }>(`orders:next:${orderId}`,
     (signal) => api.get("/vet/worklist", { signal }).then((r) => r.data));
   const starts = (w.data?.orders_to_start ?? []).filter((r) => r.order_id === orderId);
-  const steps = (w.data?.order_steps ?? []).filter((r) => r.order_id === orderId && !["shortfall", "discard", "tell", "handover"].includes(r.step));
+  const steps = (w.data?.order_steps ?? []).filter((r) => r.order_id === orderId && !["shortfall", "discard", "tell", "handover", "complete"].includes(r.step));
   if (!w.data || (!starts.length && !steps.length)) return null;
   const rows = [
     ...starts.map((r) => ({ key: `start:${r.order_id}:${r.line_id ?? ""}`,

@@ -304,9 +304,11 @@ export default function TransferFormPage() {
     (name): name is string => Boolean(name));
   const donorTag = (donorId: number | null) => donors.find((d) => d.donor_id === donorId)?.tag_id ?? null;
   const sireName = (sireId: number | null) => sires.find((s) => s.sire_id === sireId)?.name ?? null;
+  // A frozen embryo once thawed is offered as thawed, not frozen (DEC-192).
+  const keptAs = (e: Embryo) => (e.status === "Thawed" ? "Frozen, thawed" : e.fresh_or_frozen);
   const embryoLabel = (e: Embryo) =>
     [`Embryo ${embryoName(e)}`, donorTag(e.donor_id) && `donor ${donorTag(e.donor_id)}`,
-     e.stage != null && `stage ${e.stage}`, e.grade != null && `grade ${e.grade}`, e.fresh_or_frozen]
+     e.stage != null && `stage ${e.stage}`, e.grade != null && `grade ${e.grade}`, keptAs(e)]
       .filter(Boolean).join(" · ");
   // DEC-185: hundreds of recipients and frozen embryos; a finder shortens each list (the select is unchanged).
   const findRecipient = useFind(offeredRecipients, (r) => `${r.tag_id} ${r.farm_location ?? ""}`,
@@ -786,7 +788,7 @@ export default function TransferFormPage() {
                 <div><dt className="text-muted-foreground">Sire</dt><dd>{sireName(chosenEmbryo.sire_id) ?? "Not recorded"}</dd></div>
                 <div><dt className="text-muted-foreground">Stage</dt><dd>{chosenEmbryo.stage ?? "Not recorded"}</dd></div>
                 <div><dt className="text-muted-foreground">Grade</dt><dd>{chosenEmbryo.grade ?? "Not recorded"}</dd></div>
-                <div><dt className="text-muted-foreground">Fresh or frozen</dt><dd>{chosenEmbryo.fresh_or_frozen ?? "Not recorded"}</dd></div>
+                <div><dt className="text-muted-foreground">Fresh or frozen</dt><dd>{keptAs(chosenEmbryo) ?? "Not recorded"}</dd></div>
                 <div><dt className="text-muted-foreground">Cane</dt><dd>{chosenEmbryo.cane_number ?? "Not recorded"}</dd></div>
               </dl>
             )}

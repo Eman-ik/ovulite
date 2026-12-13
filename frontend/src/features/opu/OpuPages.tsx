@@ -138,7 +138,7 @@ export function OpuDetailPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow={`OPU session #${o.opu_id}`}
+        eyebrow="OPU session"
         title={
           <>
             {fmtDate(o.opu_date)} · <span className="font-mono">{o.donor_tag ?? `Donor #${o.donor_id}`}</span>

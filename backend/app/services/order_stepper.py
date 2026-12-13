@@ -12,10 +12,12 @@ from __future__ import annotations
 from datetime import date
 from typing import Optional
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.client_order import ClientOrder, ClientOrderLine
 from app.models.embryo import Embryo
+from app.models.embryo_observation import EmbryoObservation
 from app.models.et_transfer import ETTransfer
 from app.models.insemination import InseminationCycle
 from app.models.ivf_batch import IVFBatch
@@ -101,10 +103,14 @@ def _lab_steps(db: Session, org: int, line: ClientOrderLine) -> list[dict]:
     found = _step("embryos", "Embryos")
     if embryos:
         made = _creators(db, org, "embryo", [embryos[0].embryo_id])
-        # An embryo's own day is its freezing; a fresh one has none (the day it was typed in is not its day).
-        frozen = [e.freezing_date for e in embryos if e.freezing_date]
-        found.update(state="done", on=min(frozen) if frozen else None,
-                     who=made.get(embryos[0].embryo_id), detail=plural(len(embryos), "embryo"))
+        # An embryo's own day is its first look or its freezing (the day it was typed in is not its day);
+        # with neither, the step says so rather than borrow another record's day.
+        looked = (db.query(func.min(EmbryoObservation.observation_date))
+                  .filter(EmbryoObservation.organization_id == org,
+                          EmbryoObservation.embryo_id.in_([e.embryo_id for e in embryos])).scalar())
+        days = [d for d in [looked, *(e.freezing_date for e in embryos)] if d]
+        found.update(state="done", on=min(days) if days else None, who=made.get(embryos[0].embryo_id),
+                     detail=plural(len(embryos), "embryo") + ("" if days else ", day not recorded"))
     elif batches and {b.ivf_batch_id for b in batches} <= order_follow_up.no_embryos(db, org,
                                                                                      [b.ivf_batch_id for b in batches]):
         found.update(state="ended", detail="No embryo from the IVF")

@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.34 |
-| **Date** | 12 December 2026 |
+| **Version** | 2.35 |
+| **Date** | 13 December 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -46,6 +46,7 @@
 | **2.24** | **2 December 2026** | OI-19: the vet team confirms that grades 1 and 2 are both usable (DEC-156). |
 | **2.25** | **12 December 2026** | A client order that cannot reach its number is Closed, partly delivered, with its reason; an order that ends (Cancelled or Closed) decides each of its embryos still in the programme; a new order orders at least one pregnancy (§3.12.9, FR2.53; DEC-182). |
 | **2.26** | **12 December 2026** | A visitor's question is a lead with a state (New, Contacted, Client, Declined with its reason) and says when it may be a known client or another lead (FR1.25; DEC-183). |
+| **2.35** | **13 December 2026** | Only a fresh embryo is frozen (by day 9 after its IVF, recorded within 7 days, both proposed), and an order's embryo only while the order is In progress and stores embryos; an order is completed only when none of its embryos is left in the laboratory (FR3.17, §3.12.9, Appendix F; DEC-192). |
 | **2.34** | **13 December 2026** | Every client order has a tracking ID that only administrators see and send; with it the client follows the order on the public page, stage by stage, without signing in and without any name, animal or laboratory figure (FR2.60; DEC-191). |
 | **2.33** | **13 December 2026** | The bell groups a client order's steps on one card, folds steps overdue for more than 14 days, and keeps what each person cleared or marked seen on the server, for every computer (FR4.12; DEC-190). |
 | **2.32** | **13 December 2026** | An order's page shows where each of its lines stands, step by step from the order to the handover, worked out from the records (FR2.56; DEC-189). |
@@ -595,7 +596,7 @@ UC-06 to UC-09, UC-30. Default priority M.
 | ID | P | Requirement | Business rule / acceptance | Source |
 |---|---|---|---|---|
 | FR3.16 | M | Storage locations shall be a controlled list of tank, canister, cane (or goblet) and straw position. Each frozen embryo shall have exactly one current location. | Two embryos cannot occupy the same straw position. | AM B2-04; ID C3 |
-| FR3.17 | M | Freezing shall be recorded with its date, method (for example slow freezing, vitrification, direct-transfer freezing), operator and straw label. | The freezing date follows the IVF date and precedes any transfer (DR-5). | AM B2-04; CD |
+| FR3.17 | M | Freezing shall be recorded with its date, method (for example slow freezing, vitrification, direct-transfer freezing), operator and straw label. Only a fresh embryo is frozen: by a configurable day after its IVF (proposed day 9; with no IVF, after the day its record was made), recorded within a configurable period of its day (proposed 7 days). An embryo of a client order is frozen only while the order is In progress and gives a storage period the client asked for (not 0, not unrecorded). | The freezing date follows the IVF date and precedes any transfer (DR-5). An old record is never frozen now (DEC-192). | AM B2-04; CD; owner 13 Dec 2026 |
 | FR3.18 | M | Each frozen embryo shall have an owner: the programme or a client. A client-owned embryo shall record the order it belongs to (FR2.55) and its storage end date, taken from the order's terms or a configurable default (proposed 2 years). | | ID C3; DS (order terms) |
 | FR3.19 | M | Moving a frozen embryo between locations shall be recorded with the date and person, and audited. | | AM B2-04 |
 | FR3.20 | M | **Thaw record.** A thaw shall record the date and time, the person, and a post-thaw assessment (survived or not; optionally stage and grade), and the transfer it is for. A failed thaw shall set the embryo to Discarded with the reason "failed thaw". | BR3.20: a frozen embryo can be transferred only after its thaw is recorded. | AM B2-04, D-04 |
@@ -943,7 +944,8 @@ cycle then follows §3.12.7.
 
 #### 3.12.9 Client order
 
-New → In progress (first pairing or embryo linked) → Completed (pregnancies delivered reach the number ordered),
+New → In progress (first pairing or embryo linked) → Completed (pregnancies delivered reach the number ordered and
+none of its embryos is left in the laboratory, fresh or thawed: each transferred, frozen or discarded first; DEC-192),
 Closed (fewer delivered than ordered, the client accepting them, with reason; DEC-182) or Cancelled (with reason).
 Waiting reasons (for example "semen pending", "embryos in stock") are notes on an order In progress, not separate
 states. A Completed or Closed order can return to In progress only through a correction (a delivered pregnancy is
@@ -1816,6 +1818,8 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | Matching shortlist | 5 recipients | FR11.8 | A release |
 | Evaluation a match uses | at most 7 days before the day (*proposed*) | FR11.8 | A release |
 | Default storage period for client embryos | 2 years (*proposed*, from the order sheets) | FR3.18 | A deployment setting |
+| An embryo frozen while fresh | By day 9 after its IVF (*proposed*) | FR3.17 | A release |
+| A freezing recorded after its day | Within 7 days (*proposed*) | FR3.17 | A release |
 | Storage-end reminder | 60 days before the end | FR3.21 | A release |
 | A look's day, flagged when it does not fit | The days since the IVF date (day 0), exactly (*proposed*) | FR3.14 | A release |
 | A frozen embryo transferred too soon, flagged | Fewer than 10 days after its OPU (*proposed*; fresh embryos go 7 to 9 days after OPU) | FR3.14 | A release |
