@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | Current. The session script for testing Ovulite with the people who will use it (SRS USE-1, USE-2, USE-3, USE-6, USE-9, USE-10, USE-11; since 25 November USE-7, ACC-1 and ACC-2 too; PLAN Phase 5, step 5e). Not run yet. |
-| **Version** | 1.1, 25 November 2026 |
-| **Applies to** | Release 0.9.0 and later, on the QA app (a copy of the records, so nothing real changes). Sessions planned for 28 or 29 November 2026. |
+| **Version** | 1.2, 19 December 2026 (the five roles; the administrator's tasks follow a client from the visitor's message to the order's tracking ID; run on the demo, backed up first). 1.1, 25 November 2026 |
+| **Applies to** | The demo (`scripts\demo.ps1`), which holds client orders at every step and runs the literature assistant; it is backed up before the sessions and restored after them, so nothing the participants do stays. The QA app (`scripts\start-qa-app.ps1`) has neither and serves only the tasks that need no order or literature answer. Sessions not arranged yet. |
 | **Changes** | Updated when a screen in a task changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
 ---
@@ -23,10 +23,10 @@ possible; the first three matter most.
 
 | Participant | Role and login | Who |
 |---|---|---|
-| P1 | Veterinarian (`qa_vet`) | A vet or ET technician who records transfers in the field |
-| P2 | Embryologist (`qa_lab`) | A member of the laboratory |
+| P1 | Veterinarian (`demo_vet`) | A vet or ET technician who records transfers in the field |
+| P2 | Embryologist (`demo_lab`) | A member of the laboratory |
 | P3 | Administrator (`admin`) | Whoever runs the programme's office |
-| P4 | Researcher (`qa_research`) | Someone who reads results and compares groups |
+| P4 | Researcher (`demo_research`) | Someone who reads results and compares groups |
 | P5 | A visitor, with no login (DEC-150) | A prospective client, outside the programme |
 
 Two people run each session: a **facilitator** who reads the script and never helps unless asked twice, and a
@@ -35,7 +35,8 @@ their name, and no screen or voice recording unless they agree.
 
 ## 3. Before each session
 
-1. Start a fresh copy: `.\scripts\start-qa-app.ps1` ([CHECKING.md](CHECKING.md) §1). It prints one login per role.
+1. Back up the demo: `.\scripts\demo.ps1 backup` (once, before the first session). After the last session put it back with
+   `.\scripts\demo.ps1 restore -From backups\demo\<that backup>`. The logins' passwords are in `.env.demo`.
 2. Open `http://localhost:5174` in Chrome or Edge, at the screen size the person uses (a laptop; P1 also on a phone
    if one is at hand: open the same address on the laptop's network, or use the browser's phone view).
 3. Sign in as the participant's role, then sign out again, so they start at the sign-in page.
@@ -45,7 +46,7 @@ their name, and no screen or voice recording unless they agree.
 
 **Read aloud (2 minutes):** "We are testing the system, not you. There are no wrong answers: if something is hard, that
 is what we need to find. Please say what you are thinking as you go: what you look for, what you expect, what
-surprises you. I will not help unless you ask twice. The records are a copy; nothing you do changes the real ones."
+surprises you. I will not help unless you ask twice. These are demonstration records; nothing you do here is kept."
 
 Give each task as written, one at a time. After each, ask: **"How easy was that, from 1 (very hard) to 7 (very easy)?"**
 Then the task's own question, if it has one.
@@ -74,10 +75,11 @@ Then the task's own question, if it has one.
 
 | # | Task | What to watch | Requirement |
 |---|---|---|---|
-| A1 | "Someone signed up to see the results. Approve them." | Do they read the question before approving? Do they know it worked? | USE-3, USE-11 |
+| A1 | "A farm owner sent a question from the website. Make them a client and open an order for them." | Do they find the message under Messages? Do they read the question before **Make client**, and a possible duplicate if one is named? Do they know the order saved (its CO- code)? | USE-1, USE-3, USE-11 |
 | A2 | "A member of staff has left. Stop their account." | Does the question say what happens (no sign-in, records kept)? Is anything done by mistake? | USE-11 |
 | A3 | "Run quality control now." *Then: "What did it find, and what does 'too few cases' mean?"* | The question before the run; whether the result is read correctly | USE-1, USE-9, USE-11 |
 | A4 | "Export the transfers of this year as a PDF." | Do they know the file was made, and what it holds? | USE-3 |
+| A5 | "Start this order, then give the client a way to follow it." | Do they find **Start order** and the tracking ID, and know the client needs no login? | USE-1, USE-3 |
 
 ### P4, researcher (USE-1, 6, 9, 10)
 
@@ -87,12 +89,13 @@ Then the task's own question, if it has one.
 | R2 | "Is one protocol clearly better than the others?" | Do they read "no clear difference" and the small-group flags, not the colours alone? | USE-6, USE-9 |
 | R3 | "Ask the literature assistant about progesterone and pregnancy after transfer." | Do they read its limits before asking? Do they check the cited passages? | USE-10 |
 
-### P5, viewer (USE-1, 9)
+### P5, visitor, with no login (USE-1, 3, 9)
 
 | # | Task | What to watch | Requirement |
 |---|---|---|---|
 | W1 | "Open the page without signing in. What can you see about the programme's results?" *Then: "Why is a figure 'Not shown'?"* | Do they understand a small group is hidden, not zero? | USE-1, USE-9 |
 | W2 | "Ask the programme a question." | Do they find the form, correct a refused number, and know it was sent? | USE-2, USE-3 |
+| W3 | "Here is your order's tracking ID. Find where your order stands." | Do they find **Track your order**, and read its stages without expecting animals or names? | USE-1, USE-3 |
 
 ### P6, with a screen reader (ACC-1, ACC-2)
 
