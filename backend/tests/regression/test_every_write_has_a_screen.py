@@ -17,6 +17,7 @@ NO_SCREEN = {
     "POST /storage-locations/": "one place, for scripts and older callers: the bank's screen adds a cane's positions through /storage-locations/batch (DEC-179)",
     "POST /auth/register-organization": "answers 410 for everyone: OVULITE runs as one organization",
     "POST /auth/seed": "the first administrator of a development server",
+    "POST /analytics/run": "kept for scripts: the analysis pages read the records themselves (DEC-193), so nothing is recomputed by hand",
     "POST /grade/upload": "the grading routes keep the image they grade",
     "POST /protocol-logs/": "a treatment given is recorded on its enrolment's step",
     "POST /import/csv": "kept for older callers: the import screen sends every file to /intake/read",

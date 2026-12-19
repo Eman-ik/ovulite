@@ -648,8 +648,8 @@ Adopted 2026-10-15 for the whole website, replacing Minimal Green. Reference swa
   `#7a5a12`, info `#35748a`. Do not recolour them to match the theme.
 - **Entering results (DEC-146).** `/pregnancy/results` and `app/services/result_entry.py`: both checks of every transfer, changes
   saved as corrections with one reason; each refusal comes before anything is set. `sync_first_check()` is in `pregnancy_course.py`.
-- **Dashboard chart gallery:** it and the trends are `components/dashboard/AnalysisView.tsx`: the researcher's dashboard and
-  Analytics › Charts, not the administrator's dashboard (DEC-146). No dashboard shows the model's test. `components/dashboard/ChartGallery.tsx` shows ten programme charts. Each has its
+- **Dashboard chart gallery:** it and the trends are `components/dashboard/AnalysisView.tsx`: the researcher's dashboard,
+  not the administrator's (DEC-146); Analytics has its own pages (DEC-193). No dashboard shows the model's test. `components/dashboard/ChartGallery.tsx` shows ten programme charts. Each has its
   own controls (View, Measure, Period, Min transfers) and a "What it shows" takeaway computed from the rows it
   draws. Data comes from `GET /dashboard/charts` (`backend/app/api/dashboard.py`), computed from transfer records
   under the dashboard filters; with no date range it covers the whole programme. The `/analytics/*` endpoints are
