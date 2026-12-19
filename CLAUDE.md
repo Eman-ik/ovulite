@@ -350,7 +350,8 @@ entry to `.claude/launch.json` and use the preview tooling.
 - **The demo (DEC-106, DEC-107).** Work follows the critical path in PLAN §3, one tested commit per item. The
   demo runs in Docker (`scripts/demo.ps1`, `docker-compose.demo.yml`), production mode, its own volumes; its
   secrets are in the git-ignored `.env.demo`. Stop the development servers before `start` or `up` (ports 8000, 5174).
-  Since 11 December (1:30 a.m.) the demo runs `a998781` (DEC-178, DEC-179; migration 064, images `:steps-2026-12-11`;
+  Since 20 December the demo runs `d85d14a` (DEC-193; migration 072, images `:analytics-2026-12-20`, `DEMO_ML_DIR` `backups/demo/ml-2026-12-20`; the backup before it is
+  `backups\demo\2026-12-20_013113`, the images before it `:before-analytics-2026-12-20`). From 11 December (1:30 a.m.) it ran `a998781` (DEC-178, DEC-179; migration 064, images `:steps-2026-12-11`;
   the backup before it is `backups\demo\2026-12-11_012945`, the images before it `:qc-2026-12-10`), staged for the
   demonstration by `.work/demo_stage/stage.py demo` (two orders at every step, CO-2026-07 to 27, and two leads; through the
   API); its records carry no "(sample)" label since 10 December (DEC-177) and it backs up
