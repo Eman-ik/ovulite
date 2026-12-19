@@ -15,11 +15,9 @@ import math
 import re
 import sys
 from collections import defaultdict
-from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
 from app.services.worklist import FIRST_CHECK_FROM, FIRST_CHECK_UNTIL
-from app.services.record_dates import EARLIEST_RECORD_DATE
 from app.services.trend_periods import LAB_RESULTS_ARRIVE_WITHIN_DAYS, PC1_RESULTS_ARRIVE_WITHIN_DAYS, still_arriving
 from pathlib import Path
 from typing import Optional
@@ -29,6 +27,13 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.services.pregnancy_results import normalize_pregnancy_result as _clean_pregnancy_result
+from app.services.transfer_filters import (  # one set of filters for the dashboards and the analysis pages (DEC-193)
+    DashboardFilterValues,
+    apply_breed as _apply_breed,
+    dashboard_window as _dashboard_window,
+    fetch_transfers as _fetch_transfers,
+    get_dashboard_filters,
+)
 from app.services.transfer_labels import et_label
 from app.services import outcome_counts
 from app.auth.dependencies import (
@@ -36,7 +41,6 @@ from app.auth.dependencies import (
     ANALYTICS_ROLES,
     canonical_role,
     get_current_user,
-    names_hidden,
     require_role,
 )
 from app.database import get_db
@@ -170,99 +174,6 @@ NOTHING_EARLIER = "all records; nothing earlier to compare with"
 # Filters
 # --------------------------------------------------------------------------
 
-@dataclass
-class DashboardFilterValues:
-    date_from: Optional[date] = None
-    date_to: Optional[date] = None
-    farm_location: Optional[str] = None
-    breed: Optional[str] = None
-    donor_id: Optional[int] = None
-    sire_id: Optional[int] = None
-    embryologist_id: Optional[int] = None
-    technician_id: Optional[int] = None
-    protocol_id: Optional[int] = None
-    fresh_or_frozen: Optional[str] = None
-
-
-def get_dashboard_filters(
-    date_from: Optional[date] = Query(None),
-    date_to: Optional[date] = Query(None),
-    farm_location: Optional[str] = Query(None),
-    breed: Optional[str] = Query(None),
-    donor_id: Optional[int] = Query(None),
-    sire_id: Optional[int] = Query(None),
-    embryologist_id: Optional[int] = Query(None),
-    technician_id: Optional[int] = Query(None),
-    protocol_id: Optional[int] = Query(None),
-    fresh_or_frozen: Optional[str] = Query(None),
-    current_user: User = Depends(get_current_user),
-) -> DashboardFilterValues:
-    # SRS FR7.27: filtering by a technician or embryologist shows that person's rates, so only administrators may.
-    if (technician_id is not None or embryologist_id is not None) and current_user.role not in ADMIN_ROLES:
-        raise HTTPException(403, "Only administrators filter results by staff member (SRS FR7.27, DEC-146).")
-    if farm_location is not None and names_hidden(current_user):
-        raise HTTPException(403, "Results are not filtered by farm in the researcher's view (DEC-146).")
-    return DashboardFilterValues(
-        date_from=date_from, date_to=date_to, farm_location=farm_location, breed=breed,
-        donor_id=donor_id, sire_id=sire_id, embryologist_id=embryologist_id,
-        technician_id=technician_id, protocol_id=protocol_id, fresh_or_frozen=fresh_or_frozen,
-    )
-
-
-def _latest_activity_date(db: Session, org_id: int) -> date:
-    """Anchor for the default date range: the most recent ET transfer date on or before today, falling back to
-    today's date if the organization has no transfers yet.
-
-    SRS FR7.28 as the owner decided (DEC-87): a record dated in the future never moves the window (QA 1 November:
-    one 2031 transfer hid every real record, audit F-03). The window still ends at the latest real record rather
-    than at today, or the homepage would look empty whenever the latest activity is months old (true for the
-    imported data, which ends in May 2026).
-    """
-    latest = db.query(ETTransfer.et_date).filter(
-        ETTransfer.organization_id == org_id, ETTransfer.et_date <= date.today()
-    ).order_by(ETTransfer.et_date.desc()).first()
-    return latest[0] if latest else date.today()
-
-
-def _first_activity_date(db: Session, org_id: int, until: date) -> Optional[date]:
-    """Start of the default date range: the earliest transfer, OPU session or IVF batch on record (from 1 January
-    2000, not after the range's end), so that with no dates chosen the dashboards count the whole programme (DEC-170).
-    None when the organization has none of them yet."""
-    firsts = [
-        db.query(func.min(column)).filter(model.organization_id == org_id, column >= EARLIEST_RECORD_DATE,
-                                          column <= until).scalar()
-        for model, column in ((ETTransfer, ETTransfer.et_date), (OPUSession, OPUSession.opu_date),
-                              (IVFBatch, IVFBatch.ivf_date))
-    ]
-    firsts = [d for d in firsts if d is not None]
-    return min(firsts) if firsts else None
-
-
-def _dashboard_window(db: Session, org_id: int, filters: DashboardFilterValues) -> tuple[date, date]:
-    """The chosen dates, or with none chosen the whole programme up to its latest real transfer (DEC-170)."""
-    if filters.date_from is not None or filters.date_to is not None:
-        return resolve_date_range(filters.date_from, filters.date_to)
-    end = _latest_activity_date(db, org_id)
-    return resolve_date_range(None, None, anchor=end, first=_first_activity_date(db, org_id, end))
-
-
-def resolve_date_range(
-    date_from: Optional[date], date_to: Optional[date], anchor: Optional[date] = None, first: Optional[date] = None
-) -> tuple[date, date]:
-    if (date_from is None) != (date_to is None):
-        raise HTTPException(400, "date_from and date_to must be provided together")
-    if date_from is None:
-        end = anchor or date.today()
-        start = first if first is not None and first <= end else end
-        return start, end
-    if date_from > date_to:
-        raise HTTPException(400, "date_from must be before date_to")
-    # No record is older than 1 January 2000 (FR4.28), so an earlier start counts the same records. It is moved there so
-    # that a half-typed year ("0002-01-02", sent by a date field) never reaches the date arithmetic below (2 December: a
-    # 500, and the dashboard said it could not load).
-    return max(date_from, EARLIEST_RECORD_DATE), max(date_to, EARLIEST_RECORD_DATE)
-
-
 def previous_period(start: date, end: date) -> tuple[date, date]:
     length = (end - start).days + 1
     try:
@@ -302,13 +213,6 @@ def _ordered_buckets(start: date, end: date, granularity: str) -> list[str]:
             buckets.append(b)
         cur += timedelta(days=1)
     return buckets
-
-
-def _apply_breed(query, donor_id_col, db: Session, org_id: int, breed: Optional[str]):
-    if breed:
-        subq = db.query(Donor.donor_id).filter(Donor.organization_id == org_id, Donor.breed == breed)
-        query = query.filter(donor_id_col.in_(subq))
-    return query
 
 
 def _session_of(query, db: Session, org_id: int, donor_id: Optional[int], breed: Optional[str]):
@@ -379,39 +283,6 @@ def _fetch_embryos(db: Session, org_id: int, f: DashboardFilterValues, start: da
     if f.fresh_or_frozen:
         q = q.filter(Embryo.fresh_or_frozen == f.fresh_or_frozen)
     q = _apply_breed(q, Embryo.donor_id, db, org_id, f.breed)
-    return q.all()
-
-
-def _fetch_transfers(db: Session, org_id: int, f: DashboardFilterValues, start: date, end: date) -> list[ETTransfer]:
-    q = db.query(ETTransfer).options(
-        joinedload(ETTransfer.embryo).joinedload(Embryo.donor),
-        joinedload(ETTransfer.embryo).joinedload(Embryo.sire),
-        joinedload(ETTransfer.protocol),
-        joinedload(ETTransfer.technician),
-    ).filter(
-        ETTransfer.organization_id == org_id,
-        ETTransfer.et_date >= start,
-        ETTransfer.et_date <= end,
-    )
-    if f.farm_location:
-        q = q.filter(ETTransfer.farm_location == f.farm_location)
-    if f.technician_id:
-        q = q.filter(ETTransfer.technician_id == f.technician_id)
-    if f.protocol_id:
-        q = q.filter(ETTransfer.protocol_id == f.protocol_id)
-    if f.fresh_or_frozen:
-        subq = db.query(Embryo.embryo_id).filter(
-            Embryo.organization_id == org_id, Embryo.fresh_or_frozen == f.fresh_or_frozen
-        )
-        q = q.filter(ETTransfer.embryo_id.in_(subq))
-    if f.donor_id or f.sire_id or f.breed:
-        embryo_q = db.query(Embryo.embryo_id).filter(Embryo.organization_id == org_id)
-        if f.donor_id:
-            embryo_q = embryo_q.filter(Embryo.donor_id == f.donor_id)
-        if f.sire_id:
-            embryo_q = embryo_q.filter(Embryo.sire_id == f.sire_id)
-        embryo_q = _apply_breed(embryo_q, Embryo.donor_id, db, org_id, f.breed)
-        q = q.filter(ETTransfer.embryo_id.in_(embryo_q))
     return q.all()
 
 
@@ -639,8 +510,8 @@ def get_filter_options(db: Session = Depends(get_db), current_user: User = Depen
             ETTransfer.organization_id == org_id, ETTransfer.farm_location.isnot(None)
         ).distinct().all()
     ]
-    if names_hidden(current_user):  # no staff or farm name in the researcher's view (DEC-146)
-        technicians, farms = [], []
+    if canonical_role(current_user.role) not in ("admin", "organization_admin"):  # filtering by a person: administrators only (FR7.27)
+        technicians = []
     return DashboardFilterOptions(
         donors=[LabeledOption(id=d.donor_id, label=d.tag_id) for d in donors],
         sires=[LabeledOption(id=s.sire_id, label=s.name) for s in sires],

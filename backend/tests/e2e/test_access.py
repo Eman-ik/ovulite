@@ -101,17 +101,21 @@ def test_dec146_the_researcher_reads_no_record(client, headers, path):
     assert client.get(path, headers=headers["admin"]).status_code == 200
 
 
-def test_dec146_the_researcher_gets_codes_for_people_and_farms(client, headers):
+def test_dec193_the_researcher_reads_names_on_screen_and_codes_in_files(client, headers):
     names = {t["name"] for t in client.get("/technicians/", headers=headers["admin"], params={"page_size": 100}).json()["items"]}
     sites = {t["name"] for t in client.get("/laboratories/", headers=headers["admin"], params={"page_size": 100}).json()["items"]}
     for path in ("/research/technicians", "/research/technician-protocol", "/research/trends", "/research/completeness", "/research/attribution",
-                 "/dashboard/filters", "/analytics/groups", "/analytics/laboratory", "/reports/export/coded-transfers"):
+                 "/dashboard/filters", "/analytics/groups", "/analytics/laboratory", "/analytics/explore"):
         answer = client.get(path, headers=headers["researcher"])
         assert answer.status_code == 200, (path, answer.text[:200])
-        found = [n for n in names | sites if n and len(n) > 3 and f'"{n}"' in answer.text]
-        assert not found, (path, found[:3])
     rows = client.get("/research/technicians", headers=headers["researcher"]).json()["rows"]
-    assert rows and all(r["technician"].startswith("ST-") for r in rows), rows[:2]
+    assert rows and {r["technician"] for r in rows} <= names, rows[:2]
+    # The file they download stays coded, and filtering by a person stays the administrators' (FR7.27).
+    coded = client.get("/reports/export/coded-transfers", headers=headers["researcher"])
+    assert coded.status_code == 200, coded.text[:200]
+    found = [n for n in names | sites if n and len(n) > 3 and n in coded.text]
+    assert not found, found[:3]
+    assert client.get("/analytics/explore", headers=headers["researcher"], params={"technician_id": 1}).status_code == 403
 
 
 def test_fr10_2_viewers_cannot_export(client, headers):

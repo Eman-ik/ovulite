@@ -251,7 +251,7 @@ if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
   const { root } = (await send("DOM.getDocument")).result;
   const input = (await send("DOM.querySelector", { nodeId: root.nodeId, selector: "#grade-image" })).result;
   await send("DOM.setFileInputFiles", { nodeId: input.nodeId, files: [GRADE_IMAGE] });
-  await setValue(byId("embryo-id"), gradedEmbryo.data?.embryo_id);
+  await chooseWhenOffered("embryo-id", gradedEmbryo.data?.embryo_id);
   await until(async () => await evaluate(`!${byId("gradeBtn")}.disabled`), 10000);
   const gradingProgress = await progressWhileHeld("*/grade/embryo", () => evaluate(`${byId("gradeBtn")}.click(); true`));
   check("while the image is graded the page says so (PER-6)", /Uploading the image|Measuring the image and grading it/.test(gradingProgress), gradingProgress);
@@ -1161,19 +1161,25 @@ check("the case history runs from the OPU, linked to its session, to the undated
     && (await evaluate(`!!document.querySelector('[aria-label="Case history"] a[href^="/opu/"]')`)) === true,
   adminHistory.join(" | "));
 await shot("6_admin_dashboard");
+// Analytics since DEC-193: drawn from one answer, `GET /analytics/explore`; each chart's numbers are in its tooltips (data-tip).
+const cardTips = (title) => evaluate(`(() => { const c = [...document.querySelectorAll('.ovx-card')].find((s) => (s.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(title)}));
+  return c ? [c.textContent, ...[...c.querySelectorAll('[data-tip]')].map((e) => e.getAttribute('data-tip'))].join(' ') : ''; })()`);
+const kpiText = (label) => evaluate(`[...document.querySelectorAll('.ovx-kpi')].find((k) => k.querySelector('.lab')?.textContent === ${JSON.stringify(label)})?.textContent ?? ''`);
 await open("/analytics/charts", /Programme charts/);
-await waitText(/Incomplete: some transfers from the last 60 days/, 20000);
-await until(async () => /No result yet/.test(await text()), 20000);
-const charts = await text();
-check("the trends key their incomplete periods (FR7.22)", /Incomplete: some transfers from the last 60 days/.test(charts));
-check("the gallery shows 'No result yet' apart from 'Not pregnant' (FR7.22)", /No result yet/.test(charts) && !/Not pregnant \/ no result yet/.test(charts));
+check("the trend says which of its points still wait for checks (FR7.22)",
+  await until(async () => /awaiting · checks still due/.test(await cardTips("Pregnancy at the first check")), 20000), (await cardTips("Pregnancy at the first check")).slice(0, 160));
+check("the results chart shows those awaiting a result apart from those not pregnant (FR7.22)",
+  /Awaiting/i.test(await cardTips("Every transfer, by result")) && /Open|Not pregnant/.test(await cardTips("Every transfer, by result")),
+  (await cardTips("Every transfer, by result")).slice(0, 200));
 await shot("6b_admin_charts");
-await open("/analytics", /Transfer Funnel[\s\S]*Pregnant/);
-const analytics = await text();
-const shares = [...analytics.matchAll(/([\d.]+)% of previous stage/g)].map((m) => Number(m[1]));
-check("the funnel never exceeds 100% of the stage before (FR7.3)", shares.length > 0 && shares.every((v) => v <= 100), shares.join(", "));
-check("this month, with a transfer awaiting its check, is marked incomplete (FR7.22)",
-  awaiting.status === 201 && new RegExp(`${iso(0).slice(0, 7)}\\s*\\(incomplete\\)`).test(analytics), awaiting.status);
+await open("/analytics", /The journey of every transfer/);
+const explored = (await api("GET", "/analytics/explore")).data?.total ?? {};
+const journey7 = await cardTips("The journey of every transfer");
+const shares = [...journey7.matchAll(/([\d.]+)% of (?:all|the pregnant)/g)].map((m) => Number(m[1]));
+check("no stage of the transfers' journey exceeds 100% of the one before (FR7.3)", shares.length > 0 && shares.every((v) => v <= 100)
+  && explored.k <= explored.n && explored.n <= explored.N && explored.n2 <= explored.k, `${shares.join(", ")} | ${JSON.stringify(explored)}`.slice(0, 240));
+check("a transfer awaiting its check is counted as awaiting, not as a result (FR7.22)",
+  awaiting.status === 201 && explored.wait > 0 && (await kpiText("Awaiting a result")).includes(explored.wait.toLocaleString("en-US")), await kpiText("Awaiting a result"));
 await shot("7_admin_analytics");
 // Clients (migration 023): the register's clients by name, not the 3 values of the customer column.
 await open("/clients", /Clients/);
@@ -1648,33 +1654,35 @@ check("the retrain requests are listed, and a researcher is offered no action on
   && !(await evaluate(`[...document.querySelectorAll('[data-retrain-requests] button, [data-model-registry] td button')].length`)),
   await evaluate(`JSON.stringify([document.querySelector('[data-retrain-requests]')?.innerText, [...document.querySelectorAll('[data-retrain-requests] button, [data-model-registry] td button')].map((b) => b.textContent)])`));
 await shot("5b_researcher_models");
-await open("/analytics", /Transfer Funnel/);
-check("reads the analytics", /Transfer Funnel/.test(await text()));
+await open("/analytics", /The journey of every transfer/);
+check("reads the analytics", /The journey of every transfer/.test(await text()));
 // Phase 7e (SRS FR7.13, FR7.14, FR7.25, FR7.27; DEC-143): comparisons that say what they cannot support.
 const partText = (name) => evaluate(`document.querySelector('[data-${name}]')?.innerText ?? ''`);
 await open("/analytics/technicians", /Technicians/);
-check("the researcher sees technicians as codes, never by name (DEC-146)",
-  await until(async () => /ST-[0-9a-f]{10}/.test(await partText("technicians")), 20000), (await partText("technicians")).slice(0, 200));
-check("technicians stand beside what their own cases predict, never ranked, and the few-results ones are not shown (FR7.27)",
-  await until(async () => /not shown/i.test(await partText("technicians")) && /(No clear difference|Worth reviewing)/i.test(await partText("technicians")), 20000)
-    && !/assistant/i.test(await partText("technicians")), (await partText("technicians")).slice(0, 200));
-check("technician and protocol together say when they cannot be estimated (FR7.15)",
-  await until(async () => /cannot be estimated|depends on who|no clear interaction/i.test(await partText("interaction")), 15000),
-  (await partText("interaction")).slice(0, 160));
+const TECH_CARD = "Each technician against what their own cases predict";
+const techNames = ((await api("GET", "/research/technicians")).data?.rows ?? []).map((r) => r.technician);
+check("the researcher reads technicians by name on screen (DEC-193)",
+  await until(async () => { const t = await cardTips(TECH_CARD); return techNames.length > 0 && techNames.every((n) => t.includes(n)) && !/ST-[0-9a-f]{10}/.test(t); }, 20000),
+  (await cardTips(TECH_CARD)).slice(0, 200));
+const techPage = (await evaluate(`document.querySelector('[data-explore]')?.textContent ?? ''`));
+check("technicians stand beside what their own cases predict, never ranked, and the few-results ones are left out (FR7.27)",
+  /left out with under 20 results/.test(techPage) && /(no clear difference|worth reviewing)/i.test(techPage) && !/\b(best|worst) technician/i.test(techPage), techPage.slice(0, 200));
+check("technician and protocol together give an answer, or the reason there is none (FR7.15)",
+  await until(async () => /p = [\d.]+|cannot be estimated|too few|at least/i.test(await kpiText("Protocol depends on who?")), 15000), await kpiText("Protocol depends on who?"));
 await open("/analytics/research", /Protocols, step by step/);
 check("the protocol ladder names the confounding and gives no number where the records cannot support one (FR7.14)",
   await until(async () => /Cramer's V/.test(await partText("protocol-ladder")) && /Cannot be estimated/.test(await partText("protocol-ladder")), 20000),
   (await partText("protocol-ladder")).slice(0, 200));
-await open("/analytics/pregnancy", /by CL size/);
-check("the CL-size bands are shown with intervals, and no empty P4 chart (FR7.13)",
-  await until(async () => /13 to 16 mm/.test(await partText("bands")) && /No progesterone \(P4\) value is recorded/.test(await partText("bands")), 20000),
-  (await partText("bands")).slice(0, 160));
+await open("/analytics/pregnancy", /CL size and body condition/);
+check("CL size and body condition are shown with their counts, and the two checks apart (FR7.13)",
+  await until(async () => /with a result/.test(await cardTips("What the recipient brings")) && /second check/i.test(await cardTips("Where each transfer ends up")), 20000),
+  (await cardTips("What the recipient brings")).slice(0, 200));
 await open("/analytics/research", /How much is missing/i);
-check("what is missing is counted over time, by farm and by technician, as codes for a researcher (FR7.25, DEC-146)",
-  await until(async () => /FA-[0-9a-f]{10}/.test(await partText("completeness")) && /2025-\d\d/.test(await partText("completeness"))
-    && !/DayZee Farms/.test(await partText("completeness")), 20000),
+check("what is missing is counted over time, by farm and by technician, by name for a researcher too (FR7.25, DEC-193)",
+  await until(async () => /DayZee Farms/.test(await partText("completeness")) && /2025-\d\d/.test(await partText("completeness"))
+    && !/FA-[0-9a-f]{10}/.test(await partText("completeness")), 20000),
   (await partText("completeness")).slice(0, 160));
-await open("/analytics/lab", /Donor production/);
+await open("/analytics/lab", /Donors: oocytes per session/);
 check("donor production counts a pooled session for each donor and says so (FR3.9, DEC-94)",
   await waitText(/\d+ \(\d+ pooled\)/, 15000));
 // CL to 0.01 mm (SRS DR-1, migration 020): the workbook recorded 10.25 mm for ET 150, which the database stored as 10.3.
@@ -1879,7 +1887,8 @@ await evaluate(`${fixBox("OPU session")}.querySelector('[data-correct-void]').cl
 check("voids an OPU session entered in error on its page, with the reason; the laboratory reads it no more and administrators keep it (FR2.47)",
   mistaken.status === 201 && await until(async () => /entered twice \(journey\)/.test(await voidedNow()), 10000)
   && (await api("GET", `/opu-sessions/${mistaken.data?.opu_id}`, undefined, lab)).status === 404
-  && (await api("GET", "/admin/voided", undefined, lab)).status === 403, mistaken.status);
+  && (await api("GET", "/admin/voided", undefined, lab)).status === 403,
+  `${mistaken.status}, now at ${await path()}, read by the laboratory ${(await api("GET", `/opu-sessions/${mistaken.data?.opu_id}`, undefined, lab)).status}, prompts left ${promptAnswers.length}`);
 const protocolName = `Journey protocol ${uniqueEt()}`;
 await open("/treatments/protocols", /New protocol/);
 await setValue(byId("protocol_name"), protocolName);
@@ -2478,23 +2487,23 @@ await until(async () => (await scMetric("Transfers")) !== null, 20000);
 check("a registered site's page counts the transfers the farm list gives it", scSite?.transfers > 0 && (await scMetric("Transfers")) === scSite.transfers,
   `${scSite?.href}: list ${scSite?.transfers}, its page ${await scMetric("Transfers")}`);
 
+const scExplore = (await api("GET", "/analytics/explore")).data;
 await open("/analytics/farms", /Farm comparison/);
-await until(async () => (await scTotal("PC1 pregnancy rate by farm")) > 0, 30000);
-const scCompared = await evaluate(`(() => { const t = ${scTable("PC1 pregnancy rate by farm")}; const h = [...t.tHead.rows[0].cells].map((c) => c.textContent.trim());
-  const row = [...t.tBodies[0].rows].find((r) => r.cells[0].textContent.trim() === ${JSON.stringify(scFarmCols?.name ?? "")});
-  return row ? Number(row.cells[h.findIndex((x) => x.startsWith('Transfers'))].textContent.replace(/,/g, '')) : null; })()`);
-check("the farm comparison counts the busiest farm's transfers as the farm list and the server do", scCompared === scFarmServer, `comparison ${scCompared}, server ${scFarmServer}`);
+const scFarmTip = new RegExp(`(^|[ >])${(scFarmCols?.name ?? "-").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+await until(async () => scFarmTip.test(await cardTips("Pregnancy at the first check, by farm")), 30000);
+const scCompared = scExplore?.groups?.farm?.find((g) => g.key === scFarmCols?.name)?.N;
+check("the farm comparison counts the busiest farm's transfers as the farm list and the server do",
+  scCompared === scFarmServer && (await cardTips("How many transfers each farm sends")).includes(scFarmServer?.toLocaleString("en-US")), `comparison ${scCompared}, server ${scFarmServer}`);
 
 await open("/analytics/et", /Transfer analysis/);
-await until(async () => (await scTotal("PC1 pregnancy rate by fresh or frozen")) > 0, 30000);
+await until(async () => (await cardTips("Fresh or frozen")).length > 0, 30000);
 const scGroups = (await api("GET", "/analytics/groups")).data?.by_fresh_or_frozen ?? [];
-const scShown = await evaluate(`(() => { const t = ${scTable("PC1 pregnancy rate by fresh or frozen")}; const h = [...t.tHead.rows[0].cells].map((c) => c.textContent.trim());
-  const at = (r, name) => Number(r.cells[h.findIndex((x) => x.startsWith(name))].textContent.replace(/,/g, ''));
-  return Object.fromEntries([...t.tBodies[0].rows].map((r) => [r.cells[0].textContent.trim(), { transfers: at(r, 'Transfers'), pregnant: at(r, 'Pregnant') }])); })()`);
+const scPair = await cardTips("Fresh or frozen"), scOfAll = scExplore?.groups?.fresh_or_frozen ?? [];
 check("transfer analysis gives fresh and frozen embryos the transfers and pregnancies the server counts",
-  scGroups.length > 0 && scGroups.every((g) => scShown?.[g.key || "Not recorded"]?.transfers === Object.values(g.results).reduce((a, b) => a + b, 0)
-    && scShown?.[g.key || "Not recorded"]?.pregnant === (g.results.Pregnant ?? 0)),
-  `${JSON.stringify(scShown)} | ${JSON.stringify(scGroups)}`.slice(0, 300));
+  scGroups.length > 0 && scGroups.filter((g) => /^(Fresh|Frozen)$/.test(g.key ?? "")).every((g) => {
+    const mine = scOfAll.find((e) => e.key === g.key);
+    return mine?.N === Object.values(g.results).reduce((a, b) => a + b, 0) && mine.k === (g.results.Pregnant ?? 0) && scPair.includes(`${mine.k.toLocaleString("en-US")} of ${mine.n.toLocaleString("en-US")}`);
+  }), `${scPair.slice(0, 200)} | ${JSON.stringify(scOfAll)}`.slice(0, 400));
 
 await open("/quality/issues", /Issue queue/);
 // The buttons show their counts at once, 0 while the records load: wait for the issues themselves.

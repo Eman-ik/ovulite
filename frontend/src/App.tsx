@@ -41,8 +41,15 @@ const QualityControlPage = lazy(() => import("@/features/quality/QualityControlP
 const PregnancyPredictionPage = lazy(() => import("@/features/ai/PregnancyPredictionPage"));
 const EmbryoGradingPage = lazy(() => import("@/features/ai/EmbryoGradingPage"));
 const ModelPerformancePage = lazy(() => import("@/features/ai/ModelPerformancePage"));
-const AnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsPage"));
 const ResearchPage = lazy(() => import("@/features/analytics/ResearchPage"));
+// The analysis pages, drawn from the server's counts under the dashboard's filters (DEC-193).
+const ExploreOverviewPage = lazy(() => import("@/features/analytics/explore/ExplorePages").then((m) => ({ default: m.ExploreOverviewPage })));
+const ExploreChartsPage = lazy(() => import("@/features/analytics/explore/ExplorePages").then((m) => ({ default: m.ExploreChartsPage })));
+const ExploreLabPage = lazy(() => import("@/features/analytics/explore/ExplorePages").then((m) => ({ default: m.ExploreLabPage })));
+const ExploreTransfersPage = lazy(() => import("@/features/analytics/explore/ExplorePages").then((m) => ({ default: m.ExploreTransfersPage })));
+const ExplorePregnancyPage = lazy(() => import("@/features/analytics/explore/ExplorePages").then((m) => ({ default: m.ExplorePregnancyPage })));
+const ExploreFarmsPage = lazy(() => import("@/features/analytics/explore/ExplorePages").then((m) => ({ default: m.ExploreFarmsPage })));
+const ExploreTechniciansPage = lazy(() => import("@/features/analytics/explore/ExplorePages").then((m) => ({ default: m.ExploreTechniciansPage })));
 const ResearchAssistantPage = lazy(() => import("@/features/assistant/ResearchAssistantPage"));
 const DataImportPage = lazy(() => import("@/features/data-import/DataImportPage"));
 const ReviewFlagsPage = lazy(() => import("@/features/data-import/ReviewFlagsPage"));
@@ -71,14 +78,8 @@ const EmbryoBankPage = lazy(() => import("@/features/embryos/EmbryoBankPage").th
 const PregnancyWorklistPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyWorklistPage })));
 const PregnancyCalendarPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyCalendarPage })));
 const ResultsEntryPage = lazy(() => import("@/features/pregnancy/ResultsEntryPage"));
-const ChartsPage = lazy(() => import("@/features/analytics/ChartsPage"));
 const PregnancyDetailPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyDetailPage })));
 const QualityIssuesPage = lazy(() => import("@/features/quality/QualityIssuesPage"));
-const TransferAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.TransferAnalyticsPage })));
-const PregnancyAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.PregnancyAnalyticsPage })));
-const FarmAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.FarmAnalyticsPage })));
-const TechnicianAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.TechnicianAnalyticsPage })));
-const LabAnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsSections").then((m) => ({ default: m.LabAnalyticsPage })));
 const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 const AuditLogPage = lazy(() => import("@/features/settings/AuditLogPage"));
 const OrdersPage = lazy(() => import("@/features/orders/OrdersPages").then((m) => ({ default: m.OrdersPage })));
@@ -216,14 +217,14 @@ function AppRoutes() {
                     <Route path="/assistant" element={gate(<ResearchAssistantPage />, "canViewAnalytics", "the literature")} />
 
                     {/* Insights */}
-                    <Route path="/analytics" element={gate(<AnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics" element={gate(<ExploreOverviewPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/analytics/research" element={gate(<ResearchPage />, "canViewResearch", "research analyses")} />
-                    <Route path="/analytics/charts" element={gate(<ChartsPage />, "canViewAnalytics", "analytics")} />
-                    <Route path="/analytics/lab" element={gate(<LabAnalyticsPage />, "canViewAnalytics", "analytics")} />
-                    <Route path="/analytics/et" element={gate(<TransferAnalyticsPage />, "canViewAnalytics", "analytics")} />
-                    <Route path="/analytics/pregnancy" element={gate(<PregnancyAnalyticsPage />, "canViewAnalytics", "analytics")} />
-                    <Route path="/analytics/farms" element={gate(<FarmAnalyticsPage />, "canViewFarmsAndClients", "the farm comparison")} />
-                    <Route path="/analytics/technicians" element={gate(<TechnicianAnalyticsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/charts" element={gate(<ExploreChartsPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/lab" element={gate(<ExploreLabPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/et" element={gate(<ExploreTransfersPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/pregnancy" element={gate(<ExplorePregnancyPage />, "canViewAnalytics", "analytics")} />
+                    <Route path="/analytics/farms" element={gate(<ExploreFarmsPage />, "canViewFarmsAndClients", "the farm comparison")} />
+                    <Route path="/analytics/technicians" element={gate(<ExploreTechniciansPage />, "canViewAnalytics", "analytics")} />
                     <Route path="/reports" element={gate(<ReportsPage />, "canExportReports", "reports")} />
                     <Route
                       path="/data/import"

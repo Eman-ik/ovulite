@@ -1,0 +1,172 @@
+/* The analysis pages (DEC-193): the app's warm glass cards with charts on a white plate. Colours keep their roles:
+   verdicts (above, below, no clear difference) and counts (pregnant, open, pending, volume, process). Plain CSS, not
+   inside a Tailwind layer, so no class is purged. */
+.ovx {
+  --ink: #2E3645; --ink2: #3F4758; --muted: #3F4758; --grid: #EDF1F5;
+  --above: #4f5aa8; --below: #b8507a; --same: #7d8fa6;
+  --preg: #7e89ca; --preg-ink: #4f5aa8; --open: #ffd9ff; --open-ink: #9a5c9c; --wait: #fdfcf8; --wait-ink: #7d86a8;
+  --vol: #a4c6e8; --vol-ink: #5f8fc4; --proc: #5f8fc4; --proc-ink: #2f5f96;
+  --sys: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+}
+.ovx-filters { position: sticky; top: 0.5rem; z-index: 20; }
+.ovx-scope { color: var(--ink2); font-size: 13.5px; margin: 0; }
+.ovx-scope b { color: var(--ink); }
+.ovx-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+.ovx-card {
+  border-radius: 1.5rem; padding: 20px 22px; min-width: 0;
+  background: rgba(251, 212, 172, 0.55); backdrop-filter: blur(14px) saturate(130%); -webkit-backdrop-filter: blur(14px) saturate(130%);
+  border: 1px solid rgba(46, 54, 69, .12); box-shadow: 0 1px 2px rgba(46, 54, 69, .05), 0 14px 36px -24px rgba(46, 54, 69, .22);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.ovx-card:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(46, 54, 69, .06), 0 22px 44px -26px rgba(46, 54, 69, .32); }
+.ovx .c12 { grid-column: span 12; } .ovx .c8 { grid-column: span 8; } .ovx .c7 { grid-column: span 7; }
+.ovx .c6 { grid-column: span 6; } .ovx .c5 { grid-column: span 5; } .ovx .c4 { grid-column: span 4; }
+@media (max-width: 1100px) { .ovx .c8, .ovx .c7, .ovx .c6, .ovx .c5, .ovx .c4 { grid-column: span 12; } }
+.ovx-head { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.ovx-head h2 { font: 700 18px var(--sys); margin: 0; color: var(--ink); letter-spacing: -.01em; }
+.ovx .empty { color: var(--ink2); font-size: 14px; }
+
+/* charts */
+.ovx svg { display: block; overflow: visible; }
+.ovx svg text { font-family: var(--sys); fill: var(--ink2); }
+.ovx-card svg[role=img] { background: rgba(255, 255, 255, .9); border: 1px solid rgba(46, 54, 69, .08); border-radius: 16px; padding: 12px 14px; }
+.ovx .ax text { font-size: 13.5px; fill: var(--ink2); }
+.ovx .ax line, .ovx .ax path { stroke: #C9D3DD; }
+.ovx .gl line { stroke: var(--grid); }
+.ovx .hit { fill: transparent; cursor: pointer; }
+.ovx .rowlab { font-size: 15px; fill: var(--ink); font-weight: 500; }
+.ovx .small { font-size: 13px; fill: var(--ink2); }
+.ovx .tnum { font-variant-numeric: tabular-nums; }
+.ovx .key { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); margin-top: 12px; }
+.ovx .key > span { display: inline-flex; align-items: center; gap: 6px; }
+.ovx .sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; box-sizing: border-box; }
+.ovx .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.ovx .multi { display: grid; gap: 14px 22px; }
+.ovx .mtitle { font: 700 13.5px var(--sys); color: var(--ink); }
+.ovx .msub { font-size: 12.5px; color: var(--ink2); margin-bottom: 4px; }
+.ovx-tip {
+  position: fixed; pointer-events: none; z-index: 60; background: #2E3645; color: #EAF1F1; font-size: 12.5px; line-height: 1.45;
+  padding: 9px 11px; border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, .2); opacity: 0; transition: opacity .08s; max-width: 290px; left: 0; top: 0;
+}
+.ovx-tip b { color: #fff; }
+.ovx-tip .m { color: #B2CDDF; }
+
+/* controls */
+.ovx-seg { display: inline-flex; background: #EDF2F6; border-radius: 10px; padding: 3px; gap: 2px; margin: 0 0 10px; }
+.ovx-seg button { border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--ink2); padding: 6px 11px; border-radius: 8px; cursor: pointer; }
+.ovx-seg button[aria-pressed=true] { background: #2E3645; color: #fff; font-weight: 650; }
+.ovx-seg button[disabled] { opacity: .45; cursor: not-allowed; }
+.ovx-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 10px; }
+.ovx-tabs button { border: 1px solid #D5DDE6; background: #fff; font: inherit; font-size: 12.5px; color: var(--ink2); padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+.ovx-tabs button[aria-pressed=true] { background: #2E3645; border-color: #2E3645; color: #fff; font-weight: 600; }
+.ovx-more { border: 1px solid #D5DDE6; background: #fff; font: inherit; font-size: 12.5px; color: var(--ink); padding: 5px 12px; border-radius: 999px; cursor: pointer; margin-top: 8px; }
+
+/* KPI cards */
+.ovx-kpis { grid-column: span 12; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+.ovx-kpis.k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ovx-kpis.k6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .ovx-kpis, .ovx-kpis.k4, .ovx-kpis.k6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ovx-kpi { display: flex; flex-direction: column; gap: 4px; padding: 20px; }
+.ovx-kpi .ic { width: 44px; height: 44px; border-radius: 16px; display: grid; place-items: center; margin-bottom: 12px; }
+.ovx-kpi .lab { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #3F4758; }
+.ovx-kpi .val { font: 650 30px var(--sys); letter-spacing: -.02em; line-height: 1.1; color: var(--ink); }
+.ovx-kpi .val small { font-size: 15px; font-weight: 600; color: var(--ink2); margin-left: 6px; letter-spacing: 0; }
+.ovx-kpi .sub { font-size: 12.5px; color: var(--ink2); }
+.ovx-kpi .spk { margin-top: 6px; }
+
+/* findings */
+.ovx-finds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1100px) { .ovx-finds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ovx-finds .fd { border: 1px solid #E3E9EF; border-radius: 14px; padding: 12px 14px; background: #fff; cursor: pointer; text-align: left; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 6px; }
+.ovx-finds .fd:hover { border-color: #B9C6D6; }
+.ovx-finds .dim { font-size: 11.5px; font-weight: 650; color: var(--ink2); letter-spacing: .02em; text-transform: uppercase; }
+.ovx-finds .nm { font: 700 15px var(--sys); color: var(--ink); }
+.ovx-finds .row { display: flex; align-items: baseline; gap: 8px; }
+.ovx-finds .big { font: 750 24px var(--sys); letter-spacing: -.01em; }
+.ovx-finds .vs, .ovx-finds .ev { font-size: 12.5px; color: var(--ink2); }
+
+/* the lively layer: charts draw in as they scroll into view; nothing moves for a reader who asks for less motion */
+.ovx-card:not(.in) svg[role=img] { clip-path: inset(0 100% 0 0); }
+.ovx-card.in svg[role=img] { clip-path: inset(0 0 0 0); transition: clip-path 1.2s cubic-bezier(.2, .7, .2, 1); }
+.ovx-card svg.grow[role=img] { clip-path: none !important; }
+.ovx-card:not(.in) .pop { opacity: 0; }
+.ovx-card.in .pop { animation: ovx-pop .5s cubic-bezier(.3, 1.5, .5, 1) both; transform-box: fill-box; transform-origin: center; }
+@keyframes ovx-pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+.ovx-card:not(.in) .gbar { transform: scaleX(0); }
+.ovx-card.in .gbar { animation: ovx-grow 1s cubic-bezier(.2, .7, .2, 1) both; transform-box: fill-box; transform-origin: left center; }
+.ovx-card:not(.in) .gbarl { transform: scaleX(0); }
+.ovx-card.in .gbarl { animation: ovx-grow 1s cubic-bezier(.2, .7, .2, 1) both; transform-box: fill-box; transform-origin: right center; }
+@keyframes ovx-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.ovx-card:not(.in) .gbarv { transform: scaleY(0); }
+.ovx-card.in .gbarv { animation: ovx-growv .8s cubic-bezier(.2, .7, .2, 1) both; transform-box: fill-box; transform-origin: center bottom; }
+@keyframes ovx-growv { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.ovx-card.in .ringv { animation: ovx-ring 1.4s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes ovx-ring { from { stroke-dasharray: 0 var(--c); } to { stroke-dasharray: var(--d) var(--c); } }
+.ovx .sk .lk { transition: opacity .2s; }
+.ovx .sk:hover .lk { opacity: .25; }
+.ovx .sk .lk:hover { opacity: 1; }
+.ovx .sklab { paint-order: stroke; stroke: rgba(255, 255, 255, .92); stroke-width: 4px; stroke-linejoin: round; fill: var(--ink); pointer-events: none; }
+.ovx .sklab.tnum { fill: var(--ink2); }
+@media (prefers-reduced-motion: reduce) {
+  .ovx-card, .ovx-card:hover { transition: none; transform: none; }
+  .ovx-card:not(.in) svg[role=img] { clip-path: none; }
+  .ovx-card .pop, .ovx-card .gbar, .ovx-card .gbarl, .ovx-card .gbarv, .ovx-card .ringv { animation: none; transform: none; opacity: 1; }
+}
+
+/* every 100, donut, rings */
+.ovx .w100wrap { display: flex; gap: 26px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.ovx .w100wrap svg { flex: 0 0 auto; width: 100%; background: rgba(255, 255, 255, .9); border: 1px solid rgba(46, 54, 69, .08); border-radius: 16px; padding: 14px; }
+.ovx .w100leg { flex: 1 1 180px; display: grid; gap: 10px; }
+.ovx .w100 { display: grid; grid-template-columns: 18px 1fr 44px 54px; align-items: center; gap: 8px; font: 500 13px var(--sys); color: var(--ink); }
+.ovx .w100.hd { font: 600 11px var(--sys); color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
+.ovx .w100 b { font: 700 20px var(--sys); text-align: right; } .ovx .w100.hd b { font: 600 11px var(--sys); }
+.ovx .w100 .wn { color: var(--ink2); text-align: right; font-size: 12px; }
+.ovx .w100 .sw { width: 16px; height: 16px; border-radius: 5px; }
+.ovx .rings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: rgba(255, 255, 255, .9); border: 1px solid rgba(46, 54, 69, .08); border-radius: 16px; padding: 16px 10px 6px; }
+.ovx .rings svg { width: 100%; max-width: 270px; margin: 0 auto; }
+.ovx .gap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; background: rgba(255, 255, 255, .85); border-radius: 12px; padding: 12px 16px; font: 500 15px var(--sys); color: var(--ink2); }
+.ovx .gap b { font-size: 18px; color: var(--ink); }
+.ovx .gap .gdot { width: 12px; height: 12px; border-radius: 50%; background: var(--gc); }
+.ovx .donut { display: flex; flex-direction: column; gap: 14px; align-items: center; background: rgba(255, 255, 255, .9); border: 1px solid rgba(46, 54, 69, .08); border-radius: 16px; padding: 16px; }
+.ovx .donut svg { width: 100%; max-width: 230px; }
+.ovx .donut .w100leg { width: 100%; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
+.ovx .donut .w100 { grid-template-columns: 16px 1fr auto; }
+.ovx .donut .w100 b { font-size: 16px; }
+.ovx-card .rings svg[role=img], .ovx-card .donut svg[role=img] { background: none; border: 0; padding: 0; border-radius: 0; }
+
+/* technicians */
+.ovx-tcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.ovx .tcard { background: rgba(255, 255, 255, .9); border: 1px solid rgba(46, 54, 69, .08); border-radius: 18px; padding: 16px 16px 8px; transition: transform .2s, box-shadow .2s; }
+.ovx .tcard:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -18px rgba(46, 54, 69, .45); }
+.ovx-card .tcard svg[role=img] { background: none; border: 0; padding: 0; }
+.ovx .tch { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 19px var(--sys); color: var(--ink); }
+.ovx .tbadge { font: 700 11.5px var(--sys); text-transform: uppercase; letter-spacing: .04em; border-radius: 999px; padding: 4px 10px; background: #EEF1F6; color: var(--ink2); }
+.ovx .tbadge.on { color: #fff; }
+.ovx .tcn { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 6px; color: var(--ink2); font: 500 13.5px var(--sys); }
+.ovx .tbig { font: 800 30px var(--sys); color: var(--ink); }
+.ovx .hm { display: grid; gap: 6px; background: rgba(255, 255, 255, .9); border: 1px solid rgba(46, 54, 69, .08); border-radius: 16px; padding: 14px; }
+.ovx .hmh { font: 700 13px var(--sys); color: var(--ink); text-align: center; align-self: end; padding-bottom: 4px; }
+.ovx .hmh small { display: block; font-weight: 500; color: var(--ink2); font-size: 12px; }
+.ovx .hmn { font: 700 15px var(--sys); color: var(--ink); align-self: center; }
+.ovx .hmc { border-radius: 12px; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #e3e8ef; color: var(--ink); transition: transform .15s; }
+.ovx .hmc:hover { transform: scale(1.06); }
+.ovx .hmc b { font: 800 19px var(--sys); } .ovx .hmc small { font: 500 12px var(--sys); }
+.ovx .hmc.above { background: #4f5aa8; color: #fff; } .ovx .hmc.below { background: #b8507a; color: #fff; }
+.ovx .hmc.empty { background: #fff; border: 1px dashed #b9c1cc; color: var(--ink2); }
+.ovx .shr { display: grid; gap: 12px; background: rgba(255, 255, 255, .9); border: 1px solid rgba(46, 54, 69, .08); border-radius: 16px; padding: 16px; }
+.ovx .shrow { display: grid; grid-template-columns: 112px 1fr 52px 40px; align-items: center; gap: 10px; font: 600 14.5px var(--sys); color: var(--ink); }
+.ovx .shn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ovx .shb { height: 18px; background: #EEF1F6; border-radius: 9px; overflow: hidden; display: block; }
+.ovx .shb .gbar { display: block; height: 100%; background: #5f8fc4; border-radius: 9px; transform-origin: left center; }
+.ovx .shrow b { text-align: right; font-size: 15px; } .ovx .shp { color: var(--ink2); font-size: 13px; text-align: right; }
+
+/* laboratory donors */
+.ovx-donors { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 1100px) { .ovx-donors { grid-template-columns: minmax(0, 1fr); } }
+.ovx-find { font: inherit; font-size: 13px; border: 1px solid #D5DDE6; border-radius: 10px; padding: 7px 10px; width: 220px; background: #fff; color: var(--ink); }
+.ovx-mini { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; background: rgba(255, 255, 255, .85); border-radius: 12px; }
+.ovx-mini th { text-align: left; font-weight: 650; color: var(--ink2); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid #E3E9EF; }
+.ovx-mini td { padding: 6px 8px; border-bottom: 1px dashed #E8EDF2; color: var(--ink); }
+.ovx-mini .r { text-align: right; font-variant-numeric: tabular-nums; }
+.ovx-mini .small { font-size: 12px; color: var(--ink2); }
+.ovx-note { font-size: 12.5px; color: var(--ink2); margin-top: 6px; }

@@ -42,6 +42,7 @@ ACCESS = {
     "GET /analytics/groups": "AR",  # counts for the analysis pages: no record leaves (DEC-146)
     "GET /analytics/kpis": "AR",
     "GET /analytics/laboratory": "AR",
+    "GET /analytics/explore": "AR",  # the analysis pages' counts under the dashboard's filters, with names (DEC-193)
     "GET /analytics/protocols": "AR",
     "GET /analytics/protocols/importance": "AR",
     "GET /analytics/protocols/regression": "AR",

@@ -102,7 +102,9 @@ def test_a_lab_stage_no_batch_records_is_left_out_with_the_reason_not_shown_as_0
 
 # ── the researcher ──
 
-def test_the_researcher_gets_codes_for_people_and_farms(client, auth_headers, db_session, admin_org_id):
+def test_the_researcher_sees_names_on_screen_and_codes_in_files(client, auth_headers, db_session, admin_org_id):
+    """DEC-193 (19 December 2026): the researcher reads people and farms by name on the analysis screens; the files she
+    exports stay coded, and filtering by a staff member stays the administrators' (FR7.27)."""
     tech = Technician(organization_id=admin_org_id, name="Feedback Person", role="ET Technician")
     db_session.add(tech)
     db_session.flush()
@@ -110,20 +112,43 @@ def test_the_researcher_gets_codes_for_people_and_farms(client, auth_headers, db
         _transfer(db_session, admin_org_id, technician_id=tech.technician_id, farm_location="Feedback Farm",
                   pc1_result="Pregnant" if i % 3 == 0 else "Open")
     research = _as(client, db_session, admin_org_id, "researcher")
-    for path in ("/research/technicians", "/research/technician-protocol", "/research/trends", "/research/completeness", "/research/attribution",
-                 "/dashboard/filters", "/analytics/groups", "/analytics/laboratory", "/reports/export/coded-transfers"):
+    for path in ("/research/technicians", "/analytics/explore"):
         theirs = client.get(path, headers=research)
         assert theirs.status_code == 200, (path, theirs.text[:200])
-        assert "Feedback Person" not in theirs.text and "Feedback Farm" not in theirs.text, path
-    rows = client.get("/research/technicians", headers=research).json()["rows"]
-    assert rows and all(r["technician"].startswith("ST-") for r in rows)
-    assert "Feedback Person" in client.get("/research/technicians", headers=auth_headers).text
+        assert "Feedback Person" in theirs.text, path
+    assert "Feedback Farm" in client.get("/analytics/explore", headers=research).text
+    for path in ("/research/technician-protocol", "/research/trends", "/research/completeness", "/research/attribution",
+                 "/analytics/groups", "/analytics/laboratory"):
+        assert client.get(path, headers=research).status_code == 200, path
+    coded = client.get("/reports/export/coded-transfers", headers=research)
+    assert coded.status_code == 200 and "Feedback Person" not in coded.text and "Feedback Farm" not in coded.text
     options = client.get("/dashboard/filters", headers=research).json()
-    assert options["technicians"] == [] and options["farm_locations"] == []
-    assert client.get("/dashboard/kpis", headers=research, params={"farm_location": "Feedback Farm"}).status_code == 403
-    assert client.get("/analytics/groups", headers=research, params={"farm": "Feedback Farm"}).status_code == 403
+    assert options["technicians"] == [] and "Feedback Farm" in options["farm_locations"]
+    assert client.get("/dashboard/kpis", headers=research, params={"farm_location": "Feedback Farm"}).status_code == 200
+    assert client.get("/analytics/explore", headers=research, params={"farm_location": "Feedback Farm"}).status_code == 200
+    assert client.get("/analytics/groups", headers=research, params={"farm": "Feedback Farm"}).status_code == 200
+    for path in ("/dashboard/kpis", "/analytics/explore"):
+        assert client.get(path, headers=research, params={"technician_id": tech.technician_id}).status_code == 403, path
     assert client.get("/reports/export/analytics", headers=research, params={"farm": "Feedback Farm"}).status_code == 403
     assert client.get("/reports/export/coded-transfers", headers=research, params={"farm": "x"}).status_code == 422
+
+
+def test_the_explore_counts_agree_with_the_records(client, auth_headers, db_session, admin_org_id):
+    """GET /analytics/explore counts first checks as outcome_counts does, and names no technician under 20 results."""
+    small = Technician(organization_id=admin_org_id, name="Few Results Person", role="ET Technician")
+    db_session.add(small)
+    db_session.flush()
+    for result in ("Pregnant", "Open", "Open", None):
+        _transfer(db_session, admin_org_id, technician_id=small.technician_id, pc1_result=result,
+                  pc2_result="Pregnant" if result == "Pregnant" else None, et_date=ago(90))
+    answer = client.get("/analytics/explore", headers=auth_headers).json()
+    total = answer["total"]
+    assert (total["N"], total["k"], total["n"], total["wait"], total["k2"], total["n2"]) == (4, 1, 3, 1, 1, 1)
+    assert sum(d["N"] for d in answer["days"]) == 4
+    names = {g["key"] for g in answer["groups"]["technician"]}
+    assert "Few Results Person" not in names and "Technicians with fewer than 20 results" in names
+    assert "Few Results Person" not in str(answer["pairs"])
+    assert {"opu_sessions", "bl", "by_month", "filters_applied"} <= set(answer["laboratory"])
 
 
 def test_the_researchers_files_are_the_coded_transfers_and_the_rates_only(client, db_session, admin_org_id):

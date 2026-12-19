@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.35 |
+| **Version** | 2.36 |
 | **Date** | 13 December 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -46,6 +46,7 @@
 | **2.24** | **2 December 2026** | OI-19: the vet team confirms that grades 1 and 2 are both usable (DEC-156). |
 | **2.25** | **12 December 2026** | A client order that cannot reach its number is Closed, partly delivered, with its reason; an order that ends (Cancelled or Closed) decides each of its embryos still in the programme; a new order orders at least one pregnancy (§3.12.9, FR2.53; DEC-182). |
 | **2.26** | **12 December 2026** | A visitor's question is a lead with a state (New, Contacted, Client, Declined with its reason) and says when it may be a known client or another lead (FR1.25; DEC-183). |
+| **2.36** | **19 December 2026** | The researcher reads names on screen (technicians, farms, donors, sires, clients) and takes files with codes; filtering by a person stays the administrators' (§2.1, FR7.27; DEC-193). |
 | **2.35** | **13 December 2026** | Only a fresh embryo is frozen (by day 9 after its IVF, recorded within 7 days, both proposed), and an order's embryo only while the order is In progress and stores embryos; an order is completed only when none of its embryos is left in the laboratory (FR3.17, §3.12.9, Appendix F; DEC-192). |
 | **2.34** | **13 December 2026** | Every client order has a tracking ID that only administrators see and send; with it the client follows the order on the public page, stage by stage, without signing in and without any name, animal or laboratory figure (FR2.60; DEC-191). |
 | **2.33** | **13 December 2026** | The bell groups a client order's steps on one card, folds steps overdue for more than 14 days, and keeps what each person cleared or marked seen on the server, for every computer (FR4.12; DEC-190). |
@@ -297,7 +298,7 @@ new modules (owner's decision, 1 November 2026).
 | **Embryologist / laboratory team** | `embryologist` | Records OPU, IVM, IVF, embryos, freezing and thawing; grades embryos; watches lab quality | Domain expert; moderate computer use |
 | **Veterinarian / ET team** (including ET technicians) | `veterinarian` | Runs synchronization, assesses recipients, records transfers and inseminations, records pregnancy checks, losses and calvings | Domain expert; moderate computer use, often on a phone at the farm |
 | **Administrator** | `admin` | Manages staff accounts, approves outside accounts, manages clients and orders, imports data, resolves data issues with the vet team, reviews the audit trail | High |
-| **Researcher / analyst** (internal staff only) | `researcher` | Analyses outcomes, protocols, donors and sires from totals and comparisons; evaluates the AI; uses the literature assistant; takes files with codes instead of names. Reads no single record and changes nothing (DEC-146) | High analytical skill |
+| **Researcher / analyst** (internal staff only) | `researcher` | Analyses outcomes, protocols, donors and sires from totals and comparisons; evaluates the AI; uses the literature assistant; reads names on screen and takes files with codes instead of names (DEC-193). Reads no single record and changes nothing (DEC-146) | High analytical skill |
 
 The stored role names `organization_admin` and `et team` are synonyms of `admin` and `veterinarian` (OD).
 
@@ -762,7 +763,7 @@ priority M.
 | FR7.24 | S | A figure shown on the dashboard, in a report and in an export shall come from the same calculation and match. | | AM B6-04 |
 | FR7.25 | S | **Data-completeness view:** for each important field (for example CL size, BCS, heat observed, P4, freezing date), the percentage missing over time, by technician and by farm. | | AM B6-05, A-06; ID C7 |
 | FR7.26 | M | If synthetic data is present in any view, the screen shall say so prominently. | | AM B6-06 |
-| FR7.27 | S | **Fair use of staff data.** Technician comparisons shall be adjusted for case mix (protocol, fresh or frozen, recipient factors), show sample sizes, hide technicians below a configurable minimum (default 20 transfers with a result), and use the wording "worth reviewing", never blame. | Visible to administrators; to researchers with codes instead of names (DEC-146); never to outsiders. | AM B6-07, A-07; ID §9 principle 8 |
+| FR7.27 | S | **Fair use of staff data.** Technician comparisons shall be adjusted for case mix (protocol, fresh or frozen, recipient factors), show sample sizes, hide technicians below a configurable minimum (default 20 transfers with a result), and use the wording "worth reviewing", never blame. | Visible to administrators and researchers, with names on screen and codes in files (DEC-193; codes from DEC-146 until then); filtering by a technician is the administrators'; never to outsiders. | AM B6-07, A-07; ID §9 principle 8 |
 | FR7.28 | M | The default dashboard period shall end at the latest record dated on or before today, so a programme with no recent transfer still sees its last records (DEC-87). A record dated in the future never moves the default window. | | AU F-03 |
 | FR7.29 | M | Insemination figures shall be shown separately and never enter an embryo-transfer count or rate. The insemination pregnancy rate is pregnant ÷ inseminations with a result, shown with the number still without a result. Below 20 results the screen shall say there are too few to state a rate. | | DS; ID C5 |
 

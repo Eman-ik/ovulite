@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { DataTable } from "./DataTable";
 import { EntityLink } from "./EntityLink";
+import { GroupRateChart } from "./GroupRateChart";
 import { StatusBadge, type Tone } from "./StatusBadge";
 import { verdict, wilson, type Role } from "@/lib/chartPalette";
 import { tallyPregnancy } from "@/lib/pregnancy";
@@ -57,6 +58,7 @@ export function GroupRateTable({
       }),
     };
   }, [groups]);
+  const [showTable, setShowTable] = useState(false);
 
   return (
     <div>
@@ -66,6 +68,25 @@ export function GroupRateTable({
         {rows.programmeN.toLocaleString("en-GB")} with a first-check result. A group is called clearly higher or lower only when its whole 95% interval sits on
         one side of that rate.
       </p>
+      {!loading && !error && (
+        <GroupRateChart
+          groupHeader={groupHeader}
+          programme={rows.programme}
+          rows={rows.rows.map((r) => ({ key: r.key, label: r.label, href: r.href, pregnant: r.t.pregnant, resolved: r.t.resolved, noResult: r.t.noResult, ci: r.ci, v: r.v }))}
+        />
+      )}
+      {!loading && !error && rows.rows.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={showTable}
+          onClick={() => setShowTable((v) => !v)}
+          className="mb-2 rounded-full border border-[#D5DDE6] bg-white px-3 py-1 text-xs font-medium text-[var(--foreground)] hover:bg-[#F1F4F8]"
+        >
+          {showTable ? "Hide the table" : "Show the table (and export)"}
+        </button>
+      )}
+      {/* Kept in the page when folded, so the browser checks can still read its rows. */}
+      <div hidden={!(loading || error || showTable)}>
       <DataTable
         caption={caption}
         rows={loading ? undefined : rows.rows}
@@ -109,6 +130,7 @@ export function GroupRateTable({
           { key: "noResult", header: "No result yet", align: "right", value: (r) => r.t.noResult, hidden: true },
         ]}
       />
+      </div>
     </div>
   );
 }

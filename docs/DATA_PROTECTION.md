@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What personal and business data Ovulite holds, where it lives, who may see it, and what is still unprotected. |
-| **Version** | 1.29, 1 December 2026 |
+| **Version** | 1.30, 19 December 2026 (the repository is public, by the team's choice; the researcher sees names on screen, files keep codes: DEC-193). 1.29, 1 December 2026 |
 | **Based on** | The table definitions in `backend/app/models/`, the datasets in `OVULITE_DATASETS/`, and the owner's decisions DEC-01, DEC-16, DEC-21 and DEC-82. No particular law is cited; the owner confirms which rules apply to the programme. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -63,7 +63,7 @@ The server enforces the access matrix in [SRS.md](SRS.md) §2.3.1; the screens f
 |---|---|
 | Administrator | All of it, including the audit trail |
 | Embryologist, veterinarian | The records their work needs; not accounts, audit or client terms |
-| Researcher | No record, client, order, farm or staff name (DEC-146): totals, comparisons with codes for people and farms, and files with codes. Data for an outside partner leaves only as the administrator's anonymised research export (FR10.13) |
+| Researcher | No record (DEC-146): totals and comparisons, with the names of technicians, farms, donors, sires and clients on screen since DEC-193 (a technician under 20 results is not named), and files with codes; filtering by a person stays the administrators'. Data for an outside partner leaves only as the administrator's anonymised research export (FR10.13) |
 | Viewer, public | Totals only: `/public/results` and `/viewer/results` (17 November), computed on the server; a group under 20 checked transfers hidden, with the group that would reveal it (FR7.32) |
 
 ## 4. Where the data lives
@@ -71,7 +71,7 @@ The server enforces the access matrix in [SRS.md](SRS.md) §2.3.1; the screens f
 | Place | What | Protection |
 |---|---|---|
 | `.devdb/` on the development computer | The development database and its passwords | Ignored by git; listens on 127.0.0.1 only |
-| The git repository | The workbook, the datasets, the vet questions, the audit documents | The shared repository on GitHub is **private** (checked 10 November 2026; it was public before, with the workbook and client names on its default branch, and what was public then may have been copied). This branch was pushed after that, with the owner's permission |
+| The git repository | The workbook, the datasets, the vet questions, the audit documents | The shared repository on GitHub is **public**, by the team's choice: private from 10 November 2026, public again since 3 December 2026 (GitHub's API), and to stay public for the project's showing (19 December). Anything on it may be copied. Since 3 December it also holds `sample_csv/` and `demo_data/` (emails and phones placeholders, DEC-163, DEC-166); nothing else with people's names is pushed |
 | `backups/demo/` on this laptop | Full dumps of the demo database (`scripts/demo.ps1 backup`, 19 November): accounts, clients, every record | Ignored by git; on this laptop only |
 | A deployment | Database and uploaded images | Not backed up yet ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 

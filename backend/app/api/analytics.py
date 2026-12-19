@@ -29,10 +29,11 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import ADMIN_ROLES, ANALYTICS_ROLES, names_hidden, require_role
+from app.auth.dependencies import ADMIN_ROLES, ANALYTICS_ROLES, require_role
 from app.database import get_db
 from app.models.user import User
-from app.services import analysis_groups
+from app.services import analysis_groups, analytics_explore
+from app.services.transfer_filters import DashboardFilterValues, dashboard_window, get_dashboard_filters
 
 from app.schemas.analytics import (
     BiomarkersResponse,
@@ -180,9 +181,9 @@ def get_biomarkers(db: Session = Depends(get_db), current_user: User = Depends(r
 @router.get("/groups")
 def get_groups(date_from: date | None = Query(None), date_to: date | None = Query(None), farm: str | None = Query(None, max_length=200),
                db: Session = Depends(get_db), current_user: User = Depends(require_role(*ANALYTICS_ROLES))) -> dict:
-    """Transfers counted by month, protocol, grade, sire and fresh or frozen, with each first-check result as recorded."""
-    if farm is not None and names_hidden(current_user):
-        raise HTTPException(403, "Results are not filtered by farm in the researcher's view (DEC-146).")
+    """Transfers counted by month, protocol, grade, sire and fresh or frozen, with each first-check result as recorded.
+
+    Since DEC-193 the researcher filters by farm too (names on screens); only the files stay coded."""
     return analysis_groups.transfers(db, current_user.organization_id, date_from, date_to, farm)
 
 
@@ -191,6 +192,18 @@ def get_laboratory(date_from: date | None = Query(None), date_to: date | None = 
                    current_user: User = Depends(require_role(*ANALYTICS_ROLES))) -> dict:
     """OPU sessions, IVF batches and donors, counted."""
     return analysis_groups.laboratory(db, current_user.organization_id, date_from, date_to)
+
+
+@router.get("/explore")
+def get_explore(filters: DashboardFilterValues = Depends(get_dashboard_filters), db: Session = Depends(get_db),
+                current_user: User = Depends(require_role(*ANALYTICS_ROLES))) -> dict:
+    """The analysis pages' counts under the dashboard's filters (DEC-193): by day, by group, by pairs; never a record."""
+    start, end = dashboard_window(db, current_user.organization_id, filters)
+    answer = analytics_explore.transfers(db, current_user.organization_id, filters, start, end)
+    chosen = filters.date_from is not None or filters.date_to is not None  # with no dates, every OPU session
+    answer["laboratory"] = analytics_explore.laboratory(db, current_user.organization_id, filters,
+                                                        start if chosen else None, end if chosen else None)
+    return answer
 
 
 # ── Pipeline Trigger ─────────────────────────────────────

@@ -37,7 +37,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.services.pregnancy_results import normalize_pregnancy_result as _clean_pregnancy_result
-from app.auth.dependencies import get_current_user, names_hidden
+from app.auth.dependencies import get_current_user
 from app.database import get_db
 from app.models.embryo import Embryo
 from app.models.et_transfer import ETTransfer
@@ -547,8 +547,8 @@ def _shown_technician(t: ETTransfer, shown: set, codes: bool) -> str | None:
 
 
 def _cases(db: Session, user: User) -> list:
-    """The comparisons' cases, with codes for staff where the reader gets no names (DEC-146)."""
-    return comparisons.cases(db, user.organization_id, names_hidden(user))
+    """The comparisons' cases, with names: every reader of these screens sees them since DEC-193 (files stay coded)."""
+    return comparisons.cases(db, user.organization_id, False)
 
 
 ATTRIBUTION_DIMENSIONS = [
@@ -578,7 +578,7 @@ def change_attribution(
     # FR7.27: a technician with too few results is not named here either.
     counts = Counter(t.technician.name for t in transfers if t.technician)
     shown = {name for name, n in counts.items() if n >= comparisons.TECHNICIAN_MIN_RESULTS}
-    codes = names_hidden(current_user)
+    codes = False  # names on screen for every reader (DEC-193); the researcher's files stay coded (reports.py)
 
     observations = [
         Observation(
@@ -674,4 +674,4 @@ def success_trends(db: Session = Depends(get_db), current_user: User = Depends(g
 @router.get("/completeness")
 def data_completeness(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> dict:
     """SRS FR7.25: how much of each important field is missing, over time, by technician and by farm."""
-    return comparisons.completeness(db, current_user.organization_id, names_hidden(current_user))
+    return comparisons.completeness(db, current_user.organization_id, False)  # names on screen (DEC-193)
