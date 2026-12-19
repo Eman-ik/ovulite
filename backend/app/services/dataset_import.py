@@ -668,9 +668,9 @@ def _plan_outcomes(plan: ImportPlan, t: dict, et_date: date, log_cycle: dict | N
         elif not lost or (loss_date and log_date != loss_date):
             review.append({"kind": "abort_date_not_in_register", "status": AWAITING,
                            "detail": f"Treatment log {log_cycle['cycle_id']} records an abort on "
-                                     f"{log_cycle['abort_date']}; the register records "
-                                     f"{'a loss on ' + loss_date.isoformat() if loss_date else 'no loss'}. "
-                                     "No calving record was made."})
+                           f"{log_cycle['abort_date']}; the register records "
+                           f"{'a loss on ' + loss_date.isoformat() if loss_date else 'no loss'}. "
+                           "No calving record was made."})
     if loss_date:
         plan.add("calving_records", tid, {
             "transfer_id": Ref("et_transfers", tid), "calving_date": loss_date, "outcome": "Abortion",
@@ -696,7 +696,7 @@ def _plan_outcomes(plan: ImportPlan, t: dict, et_date: date, log_cycle: dict | N
         }, tid)
     elif t["calving_outcome"]:
         plan.note("calving_records", tid, f"Outcome '{t['calving_outcome']}' is not a known calving outcome; kept "
-                                          "in case metadata.")
+                  "in case metadata.")
     return loss_date
 
 
@@ -745,7 +745,7 @@ def _plan_cycles(plan: ImportPlan, load, where) -> None:
                       "Not linked to a transfer, so its protocol is unknown (protocol_id is required).")
         elif protocol is None or start is None:
             plan.hold("synchronization_enrollments", cid, "Linked transfer has no protocol, or the cycle has no "
-                                                         "start date; both are required.")
+                      "start date; both are required.")
         elif unique("synchronization_enrollments", (c["recipient_id"], start), cid, "recipient_treatment_cycles"):
             enrolled[cid] = (tid, protocol)
             plan.add("synchronization_enrollments", cid, {
@@ -1241,7 +1241,7 @@ def _apply_plan(plan: ImportPlan, session: Session, organization_id: int, fill_m
 
                 donors = None
                 if table_name == "opu_sessions":
-                    donors = frozenset(ids.get(("donors", key)) for key in planned_donors[row.key])                         if row.key in planned_donors else frozenset({values["donor_id"]})
+                    donors = frozenset(ids.get(("donors", key)) for key in planned_donors[row.key]) if row.key in planned_donors else frozenset({values["donor_id"]})
                 existing = existing_rows.find(values, transfer_of_embryo.get(row.key), donors)
                 if existing == "conflict":
                     counts["skipped"] += 1

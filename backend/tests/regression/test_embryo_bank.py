@@ -162,7 +162,7 @@ def test_veterinarians_thaw_but_do_not_keep_the_bank(client, auth_headers, db_se
 
 
 def test_fr3_18_a_client_owned_embryo_has_its_order_line_and_a_storage_end(client, auth_headers, db_session,
-                                                                            admin_org_id):
+                                                                           admin_org_id):
     owner, other = (Client(organization_id=admin_org_id, name=f"BANK-CL-{next_et_number()}") for _ in range(2))
     db_session.add_all([owner, other])
     db_session.flush()
@@ -180,8 +180,8 @@ def test_fr3_18_a_client_owned_embryo_has_its_order_line_and_a_storage_end(clien
     assert record["storage_end_date"] == frozen_on.replace(year=frozen_on.year + 2).isoformat()
     by_line = _frozen(client, auth_headers, order_line_id=line.line_id)  # the line names its client
     assert client.get(f"/embryos/{by_line}/bank", headers=auth_headers).json()["owner_client_id"] == owner.client_id
-    mismatched = client.post("/embryos/", headers=auth_headers, json={"origin": "Brought in", 
-        "fresh_or_frozen": "Frozen", "status": "Frozen", "owner_client_id": other.client_id, "order_line_id": line.line_id})
+    mismatched = client.post("/embryos/", headers=auth_headers, json={"origin": "Brought in",
+                                                                      "fresh_or_frozen": "Frozen", "status": "Frozen", "owner_client_id": other.client_id, "order_line_id": line.line_id})
     assert mismatched.status_code == 422 and "another client" in mismatched.text
 
 
@@ -194,7 +194,7 @@ def test_dates_follow_dr5(client, auth_headers):
         "to_location_id": _place(client, auth_headers)["location_id"], "moved_on": (TODAY + timedelta(days=1)).isoformat()})
     assert future.status_code == 422
     ahead = client.post("/embryos/", headers=auth_headers, json={"origin": "Brought in", "fresh_or_frozen": "Frozen",
-                                                                "freezing_date": (TODAY + timedelta(days=1)).isoformat()})
+                                                                 "freezing_date": (TODAY + timedelta(days=1)).isoformat()})
     assert ahead.status_code == 422
 
 

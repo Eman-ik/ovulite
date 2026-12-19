@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft. **Part 1 (roles)** follows the owner's description of 9 November 2026 (DEC-82). **Part 2 (screens and look)** is written after the per-role prototype in PLAN step 4.1, and only with the owner's approval. |
-| **Version** | 0.4, 2 December 2026 |
+| **Version** | 0.5, 20 December 2026 (the OPU is the veterinarian's, DEC-178; the researcher sees names, DEC-193; what has been built since). 0.4, 2 December 2026 |
 | **Replaces** | When complete, [FRONTEND_RESTRUCTURE.md](FRONTEND_RESTRUCTURE.md), which then moves to the archive. The owner's earlier reference images are withdrawn (DEC-83). |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The server enforces what each role may do ([SRS.md](SRS.md) §2.3.1); this document must never let a screen show more than the server allows. |
 
@@ -14,16 +14,17 @@
 **Every role gets its own application.** Each has its own home, its own menu and its own words, built around the work
 that role does. No role sees a screen it cannot use, and the screens never show more than the server allows.
 
-The current frontend gives every staff role the same overview and nearly the same menu, and the viewer's home is the
-transfer list, which shows staff data (SEC-17). That is what this specification replaces.
+When this was written, every staff role had the same overview and nearly the same menu, and a viewer landed on staff data
+(SEC-17). Since 18 November each role has its own home and menu (DEC-110) and a viewer reaches no staff data; a look of its own
+per role is what is left.
 
 ## 2. The roles, as the owner described them
 
 | Role | Who they are | What they do in Ovulite | What they never see |
 |---|---|---|---|
 | **Administrator** | Has control over everything | Everything any role can do. **Can open the application as any staff role or as a viewer**, read-only, to see what each one sees (FR1.26). Manages users, sign-up approvals, imports, clients, orders and client reports, review flags with the vet team, lab quality-control runs, the audit trail and model versions. Sees how the public page is used, **in counts only; a visitor is named only if they agree to be** (FR7.34) | A public visitor's identity without their consent |
-| **Embryologist** | **The central role.** Knows the animals, the embryos and the IVF work | Records OPU, maturation, fertilization, culture and freezing, and **chooses the culture media**. **Grades embryos.** **Asks for the pregnancy estimate.** Keeps the frozen bank. Watches lab quality | Users, approvals, audit, client terms; the farms' and clients' pages and the farm comparison (DEC-161) |
-| **Veterinarian** | The field and transfer team | **Everything about transfers:** synchronization, recipient assessment, the transfer, pregnancy checks, losses and calvings, insemination, and **all transfer reports**. Sees the pregnancy estimate for a transfer | **Lab work** (OPU, culture, freezing, grading, lab quality): that belongs to the lab (DEC-82); the farms' and clients' pages and the farm comparison (DEC-161) |
+| **Embryologist** | **The central role.** Knows the animals, the embryos and the IVF work | Reads the OPU sessions (DEC-178) and records maturation, fertilization, culture and freezing, and **chooses the culture media**. **Grades embryos.** **Asks for the pregnancy estimate.** Keeps the frozen bank. Watches lab quality | Users, approvals, audit, client terms; the farms' and clients' pages and the farm comparison (DEC-161) |
+| **Veterinarian** | The field and transfer team | **Everything about transfers:** synchronization, recipient assessment, the transfer, pregnancy checks, losses and calvings, insemination, and **all transfer reports**. Sees the pregnancy estimate for a transfer | **Lab work** (culture, freezing, grading, lab quality): that belongs to the lab (DEC-82), but for the OPU, which the veterinarian does and records at the farm (DEC-178); the farms' and clients' pages and the farm comparison (DEC-161) |
 | **Researcher** | Internal analyst | Studies results and comparisons, data completeness and model performance from totals, takes files with codes, uses the literature assistant (DEC-146) | Reads no single record; never changes one |
 | **Viewer** | An approved prospective client from outside | A limited set of totals, and a request for a consultation (FR7.31, FR1.25) | Any record, name or lab figure |
 | **Public** | Anyone, no account | The landing page and the public results page (FR7.30) | Everything inside |
@@ -72,6 +73,6 @@ Proposed from the roles above and the SRS access matrix. Confirmed or changed in
 |---|---|
 | May a veterinarian record a thaw, which the SRS allows, or is that lab work? | Yes, because the thaw happens at the transfer |
 | Does the embryologist see programme analytics? The SRS says no | No; lab results only |
-| Does the researcher see client prices and storage terms? | No, nor any client, order or record (DEC-146) |
+| Does the researcher see client prices and storage terms? | No, nor any order or record (DEC-146); a client's name shows in an analysis (DEC-193) |
 | The look: today's blue-grey, the brown and gold theme (DEC-73), or something new | Decided after the prototype |
 | Does "view as a role" let the administrator change anything? | No, read-only |

@@ -23,7 +23,7 @@ def _hand_over(client, h, order_id, transfer_ids, on=None, expected=201, **extra
 
 
 def test_a_new_order_commits_to_a_pregnancy_confirmed_at_the_second_check(client, auth_headers, db_session,
-                                                                         admin_org_id):
+                                                                          admin_org_id):
     farm = _client(db_session, admin_org_id)
     order = _order(client, auth_headers, farm.client_id, pregnancies_ordered=1)
     assert (order["delivered_basis"], order["progress"]["definition"]) == ("Second check", "Pregnant at the second check")
@@ -116,7 +116,7 @@ def test_only_administrators_hand_over_and_an_order_without_a_definition_hands_o
 
 
 def test_the_history_tells_the_order_from_its_records_with_who_recorded_them(client, auth_headers, db_session,
-                                                                            admin_org_id):
+                                                                             admin_org_id):
     farm = _client(db_session, admin_org_id)
     order = _order(client, auth_headers, farm.client_id, pregnancies_ordered=1)
     oid = order["order_id"]

@@ -174,11 +174,11 @@ def main() -> int:
         donor = (call("GET", "/donors/?page_size=1", token=lab)[1] or {}).get("items", [None])[0]
         sire = (call("GET", "/sires/?page_size=1", token=lab)[1] or {}).get("items", [None])[0]
         status, opu = call("POST", "/opu-sessions/", {"donor_id": donor["donor_id"], "opu_date": today,
-                                                       "notes": tag}, token=lab)
+                                                      "notes": tag}, token=lab)
         status_ivm, ivm = call("POST", f"/lab/opu-sessions/{opu.get('opu_id')}/ivm-batches", {"ivm_date": today}, token=lab)
         status_ivf, batch = call("POST", "/ivf-batches/", {"opu_id": opu.get("opu_id"), "ivm_batch_id": ivm.get("ivm_batch_id"),
-                                                          "sire_id": sire["sire_id"], "ivf_date": today,
-                                                          "semen_type": "Sexed", "sorted_sex": "Female"}, token=lab)
+                                                           "sire_id": sire["sire_id"], "ivf_date": today,
+                                                           "semen_type": "Sexed", "sorted_sex": "Female"}, token=lab)
         check("records an OPU session, its IVM batch and an IVF batch whose semen was sorted to female (FR3.3)",
               (status, status_ivm, status_ivf) == (201, 201, 201) and batch.get("sorted_sex") == "Female",
               f"{status} {status_ivm} {status_ivf}")
@@ -193,7 +193,7 @@ def main() -> int:
         status_none, _ = call("POST", "/embryos/", {"stage": 7, "grade": 1, "status": "Transferable", "notes": tag},
                               token=lab)
         status_in, brought = call("POST", "/embryos/", {"stage": 7, "grade": 1, "status": "Transferable",
-                                                         "origin": "Brought in", "origin_note": tag, "notes": tag},
+                                                        "origin": "Brought in", "origin_note": tag, "notes": tag},
                                   token=lab)
         check("an embryo made here needs its IVF batch; one brought in is recorded as such (FR3.5)",
               status_none == 422 and status_in == 201 and brought.get("origin") == "Brought in",
@@ -229,8 +229,8 @@ def main() -> int:
         check("registers a recipient", status == 201, f"{status}")
         et_number = random.randint(900000, 999999)
         status, transfer = call("POST", "/transfers/", {"et_number": et_number, "et_date": today,
-                                                         "recipient_id": cow.get("recipient_id"), "embryo_id": transferable,
-                                                         "transfer_side": "Left", "notes": tag}, token=vet)
+                                                        "recipient_id": cow.get("recipient_id"), "embryo_id": transferable,
+                                                        "transfer_side": "Left", "notes": tag}, token=vet)
         check(f"records ET {et_number} with the laboratory's embryo, its side and notes (FR4.3)",
               status == 201 and transfer.get("transfer_side") == "Left", f"{status} {str(transfer)[:200]}")
         transfer_id = transfer.get("transfer_id") if status == 201 else None
@@ -239,8 +239,8 @@ def main() -> int:
             check("the embryo is now Transferred", embryo.get("status") == "Transferred", f"{embryo.get('status')}")
         if transfer_id:
             status, estimate = call("POST", "/predict/pregnancy", {"cl_measure_mm": 18, "embryo_stage": 7, "embryo_grade": 1,
-                                                                    "heat_day": 7, "fresh_or_frozen": "Fresh",
-                                                                    "transfer_id": transfer_id}, token=vet)
+                                                                   "heat_day": 7, "fresh_or_frozen": "Fresh",
+                                                                   "transfer_id": transfer_id}, token=vet)
             check("estimates the pregnancy chance, says the model is experimental and keeps its file's hash (AIG-5)",
                   status == 200 and estimate.get("experimental") is True and len(estimate.get("model_sha256") or "") == 64
                   # The served model's summary begins "Experimental"; the demo's labelled model's, "Demonstration:" (DEC-157)
@@ -249,7 +249,7 @@ def main() -> int:
                                     {"check_date": today, "result": "Pregnant", "method": "Ultrasound", "notes": tag}, token=vet)
             check("records the first check", status == 201, f"{status} {str(recorded)[:200]}")
             status, again = call("POST", "/transfers/", {"et_number": et_number + 1 if et_number < 999999 else 900000,
-                                                          "et_date": today, "recipient_id": cow.get("recipient_id")}, token=vet)
+                                                         "et_date": today, "recipient_id": cow.get("recipient_id")}, token=vet)
             check("a second transfer to the pregnant recipient is refused (DEC-87)", status == 409, f"{status}")
         # Phase 3b: a recipient sold or moved takes no embryo from that day on (FR2.27, Phase 1 step 21).
         status, sold = call("POST", "/recipients/", {"tag_id": f"{tag}-SOLD"}, token=vet)
@@ -266,8 +266,8 @@ def main() -> int:
         status, ai_cow = call("POST", "/recipients/", {"tag_id": f"{tag}-AI"}, token=vet)
         inseminated = (date.today() - timedelta(days=280)).isoformat()
         status_c, cycle = call("POST", "/inseminations/", {"recipient_id": ai_cow.get("recipient_id"),
-                                                            "decision": "Inseminated", "insemination_date": inseminated,
-                                                            "semen_type": "Sexed", "sorted_sex": "Female"}, token=vet)
+                                                           "decision": "Inseminated", "insemination_date": inseminated,
+                                                           "semen_type": "Sexed", "sorted_sex": "Female"}, token=vet)
         status_k, calved = call("POST", f"/inseminations/{cycle.get('cycle_id')}/calving",
                                 {"outcome": "Live Birth", "calving_date": today, "calf_sex": "Female"}, token=vet)
         check("an insemination with sexed semen, then its calving 280 days later (FR4.31, FR4.32)",

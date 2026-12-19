@@ -88,7 +88,6 @@ class ProtocolComparisonResponse(BaseModel):
     note: str
 
 
-
 class FactorLevel(RateCell):
     label: str
 

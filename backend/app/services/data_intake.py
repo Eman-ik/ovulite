@@ -242,7 +242,8 @@ class DataIntakeService:
                 if allowed and str(value).strip() not in {str(v) for v in allowed}:
                     level, messages = "CRITICAL", messages + [f"Invalid category for {canonical}: {value}"]
                 if expected == "category" and re.fullmatch(r"[\d.\-]+", str(value).strip()):
-                    if level != "CRITICAL": level = "WARNING"
+                    if level != "CRITICAL":
+                        level = "WARNING"
                     messages.append(f"Numeric-looking value in categorical field {canonical}: {value}")
             if index in duplicate_indices and level != "CRITICAL":
                 level = "WARNING"
@@ -253,10 +254,12 @@ class DataIntakeService:
             result = {"row_index": index + 2, "level": level, "messages": messages}
             results.append(result)
             annotated = {**row, "validation_messages": "; ".join(messages)}
-            if level == "CRITICAL": rejected.append(annotated)
+            if level == "CRITICAL":
+                rejected.append(annotated)
             else:
                 accepted.append(row)
-                if level == "WARNING": flagged.append(annotated)
+                if level == "WARNING":
+                    flagged.append(annotated)
 
         key_source = resolved[self.schema["primary_key"]]
         missing_key_ratio = sum(_empty(row.get(key_source)) for row in rows) / len(rows) if rows else 1.0
@@ -269,8 +272,10 @@ class DataIntakeService:
         clean_path = self.root / "processed" / f"{metadata['intake_id']}_clean.csv"
         self._write_csv(clean_path, headers, accepted)
         self._merge_clean_master(headers, accepted)
-        if rejected: self._write_csv(self.root / "staging" / "quarantined" / f"{metadata['intake_id']}_rejected_rows.csv", headers + ["validation_messages"], rejected)
-        if flagged: self._write_csv(self.root / "staging" / "flagged" / f"{metadata['intake_id']}_flagged_rows.csv", headers + ["validation_messages"], flagged)
+        if rejected:
+            self._write_csv(self.root / "staging" / "quarantined" / f"{metadata['intake_id']}_rejected_rows.csv", headers + ["validation_messages"], rejected)
+        if flagged:
+            self._write_csv(self.root / "staging" / "flagged" / f"{metadata['intake_id']}_flagged_rows.csv", headers + ["validation_messages"], flagged)
         summary = {"status": "ACCEPTED", "original_row_count": len(rows), "clean_rows": len(rows) - len(rejected) - len(flagged), "accepted_rows": len(accepted), "warning_rows": len(flagged), "critical_rows": len(rejected), "duplicate_rows": len(duplicate_indices)}
         self._write_reports(metadata, summary, results)
         return IntakeResult(metadata, summary, clean_path)
@@ -280,7 +285,8 @@ class DataIntakeService:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=headers, extrasaction="ignore")
-            writer.writeheader(); writer.writerows(rows)
+            writer.writeheader()
+            writer.writerows(rows)
 
     def _merge_clean_master(self, incoming_headers: list[str], incoming_rows: list[dict[str, Any]]) -> None:
         master = self.root / "processed" / "clean_master_dataset.csv"
@@ -309,7 +315,8 @@ class DataIntakeService:
         exists = ledger.exists()
         with ledger.open("a", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=["intake_id", "upload_timestamp", "file_name", "checksum", "status", "row_count", "accepted_rows", "warning_rows", "critical_rows"])
-            if not exists: writer.writeheader()
+            if not exists:
+                writer.writeheader()
             writer.writerow({"intake_id": metadata["intake_id"], "upload_timestamp": metadata["upload_timestamp"], "file_name": metadata["file_name"], "checksum": metadata["checksum"], "status": summary["status"], "row_count": metadata.get("row_count"), "accepted_rows": summary.get("accepted_rows", 0), "warning_rows": summary.get("warning_rows", 0), "critical_rows": summary.get("critical_rows", 0)})
         notification = {
             "event": "ovulite.data_intake.completed",

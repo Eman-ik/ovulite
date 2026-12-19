@@ -31,12 +31,12 @@ def timeline(transfer_id: int, db: Session = Depends(get_db), user: User = Depen
     donor_id = embryo.donor_id if embryo else None
 
     prior = db.query(ETTransfer).filter(ETTransfer.organization_id == org_id,
-        ETTransfer.et_date < transfer.et_date, ETTransfer.transfer_id != transfer_id)
+                                        ETTransfer.et_date < transfer.et_date, ETTransfer.transfer_id != transfer_id)
 
     def history(query):
         total = query.count()
         return {"total": total, "items": [{"transfer_id": row.transfer_id, "et_number": row.et_number, "date": row.et_date,
-                 "outcome": row.pc1_result, "checkpoint_date": row.pc1_date} for row in query.order_by(ETTransfer.et_date.desc(), ETTransfer.transfer_id.desc()).limit(100)]}
+                                           "outcome": row.pc1_result, "checkpoint_date": row.pc1_date} for row in query.order_by(ETTransfer.et_date.desc(), ETTransfer.transfer_id.desc()).limit(100)]}
 
     provenance = db.query(TransferProvenance).filter_by(transfer_id=transfer_id, organization_id=org_id).first()
     source = None

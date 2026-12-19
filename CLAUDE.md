@@ -143,7 +143,7 @@ entry to `.claude/launch.json` and use the preview tooling.
   change it. `sample_csv/` went on it on 3 December at the owner's word, and again that night with the rebuilt sample (DEC-163) (its names were already there in `OVULITE_DATASETS/` and the workbook, but for three sample clients, two assistants' first names and two sample visitors; no email or phone); since 4 December `demo_data/` too (DEC-166: the demo's database with placeholder emails and phones, every password `ovulite2026`, its models and a loader; clean a newer copy the same way, with `demo_data/cleaning.sql`, before pushing it); push nothing else with people's names meanwhile. CI installs the newest allowed packages, unlike this machine's venv, which also
   sees the global Python: its first run found SQLAlchemy 2.1 (default driver psycopg 3) and pandas 3.1 (an empty mapped
   column keeps the string type) breaking what passed here. Read `gh run list --branch integration/ovulite-complete`
-  before saying CI passes. It checks Python errors, not formatting (DEC-81). Smart App Control blocks freshly
+  before saying CI passes. It checks Python errors, then the tests, then the format (`python -m flake8`, settings in `.flake8`; DEC-195): keep it clean. Smart App Control blocks freshly
   downloaded native packages here, so a CI-like venv cannot be built on this machine.
 - Never put files the dev server must not watch (browser profiles, screenshots) inside `frontend/` outside
   `e2e/out/`: Vite watches the folder, and a locked file crashes it.
@@ -621,8 +621,8 @@ route map and feature matrix.
   removed on 2 December. A feature not built is hidden, never shown as a notice or a button that does nothing.
 - **Farms' and clients' pages are the administrators'** (DEC-161): `canViewFarmsAndClients` gates them and the farm comparison;
   elsewhere a farm or client is `FarmClientLink` (plain text for other roles). Client orders stay staff-readable (FR2.58).
-- **Group rates** (analytics, technicians, farms) go through `GroupRateTable`: rate, 95% Wilson interval, the
-  `verdict()` colour, a flag under 20 results, sorted by number of results. Never rank by rate or raw count.
+- **Group rates** show their rate with its 95% Wilson interval, the `verdict()` colour and a mark under `SMALL_SAMPLE` (20,
+  `lib/chartPalette.ts`, the one place it is written), sorted by number of results. Never rank by rate or raw count.
 - **Tailwind purges class names it cannot see.** A class built at runtime (`ov-tone-${tone}`) inside `@layer` is
   dropped from the build; every status badge rendered untinted until the rules moved outside `@layer`. Check the
   built CSS (`grep ov-tone dist/assets/*.css`) when adding one.
@@ -743,7 +743,7 @@ separate piece of code. Login and signup use the shared `components/backdrop/Sil
   which Smart App Control blocks here now and then: train or check in the demo's Linux image. The dataset card
   holds every figure. 58.7% is how often all three graders agree, not a ceiling; the wording is fixed.
 - `docs/Blastocystimages/` is unpacked from the tracked `docs/dataset/Blastocystimages.zip` (`docs/RUNNING.md` §9).
-  The licensed photos once in `frontend/public/images/` were deleted on 2 December (unused; DEC-160). A photo from a
+  The licensed photos once in `frontend/public/images/` were deleted on 2 December (unused; DEC-160); those there now are Eman's (3 and 4 December), used, with their sources in `CREDITS.md`. A photo from a
   Google search has no known licence and does not go on the site.
 
 ## House style

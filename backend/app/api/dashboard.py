@@ -158,6 +158,7 @@ def _require_item(user: User, section: str, item: str) -> None:
     if not _visible(user, section, item):
         raise HTTPException(status_code=403, detail="This part of the dashboard is not part of your role's view.")
 
+
 TRANSFERABLE_GRADES = (1, 2, 3)
 
 # A pregnancy rate's denominator is transfers with a result, Pregnant or Open (not pregnant). Recheck means the

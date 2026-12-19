@@ -89,7 +89,7 @@ def test_fr2_53_fr2_58_administrators_record_orders_and_staff_read_them_without_
 
     # What counts as delivered must be countable; an unknown field is refused, not dropped.
     refused = client.post("/orders/", json={"client_id": farm.client_id, "pregnancies_ordered": 1,
-                                             "delivered_basis": "Days after"},
+                                            "delivered_basis": "Days after"},
                           headers=auth_headers)
     assert refused.status_code == 422 and "days after" in refused.text.lower()
     assert client.post("/orders/", json={"client_id": farm.client_id, "price": 5}, headers=auth_headers).status_code == 422

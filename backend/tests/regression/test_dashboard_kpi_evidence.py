@@ -65,7 +65,7 @@ def test_a_large_change_with_enough_results_is_clear(client, auth_headers, db_se
 
 def test_lab_rates_leave_batches_not_counted_yet_out(client, auth_headers, db_session, admin_org_id):
     _batches(db_session, admin_org_id, [(date(2025, 6, 10), {"oocytes_used": 10, "mature_oocytes": 8}),
-                                       (date(2025, 6, 11), {"oocytes_used": 10})])
+                                        (date(2025, 6, 11), {"oocytes_used": 10})])
     kpi = _kpi(client, auth_headers, "maturation_rate")
     assert kpi["value"] == 80.0, kpi
     points = [p["value"] for p in kpi["sparkline"] if p["value"] is not None]

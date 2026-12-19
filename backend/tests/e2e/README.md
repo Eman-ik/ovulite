@@ -1,7 +1,7 @@
 # Live end-to-end checks (backend)
 
 These checks call a **running** backend over HTTP, as each role would: administrator, embryologist, veterinarian,
-researcher and viewer. They complement the unit and integration tests, which run in memory. The screen-by-screen
+researcher and viewer (a visitor's account, kept out of all staff data). They complement the unit and integration tests, which run in memory. The screen-by-screen
 walkthrough is in `frontend/e2e/`.
 
 They write records (test accounts, transfers, embryos), so they run only against **`ovulite_qa`**, a copy of the
@@ -16,8 +16,10 @@ From the repository root, with the development database started (`.devdb/README.
 backend/venv/Scripts/python.exe backend/tests/e2e/make_qa_db.py      # fresh copy of ovulite_dev, with the marker
 
 cd backend
-ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(cat ../.devdb/app.pw)@127.0.0.1:15460/ovulite_qa" \
-  ./venv/Scripts/python.exe -m uvicorn app.main:app --port 8000 &
+export ENVIRONMENT=development OVULITE_PUBLIC_SIGNUP=true OVULITE_TRUSTED_PROXIES=127.0.0.1
+export DATABASE_URL="postgresql://ovulite_dev:$(cat ../.devdb/app.pw)@127.0.0.1:15460/ovulite_qa"
+./venv/Scripts/python.exe -m alembic upgrade head      # the copy is at ovulite_dev's migration; the app needs the code's
+./venv/Scripts/python.exe -m uvicorn app.main:app --port 8000 &
 
 OVULITE_E2E_URL=http://127.0.0.1:8000 ./venv/Scripts/python.exe -m pytest tests/e2e -m e2e
 ```
@@ -46,6 +48,11 @@ Each test's name starts with the requirement it checks (for example `test_fr4_2_
 | `test_transfers.py` | Transfer rules, calving, the dashboard window, monthly trends |
 | `test_prediction.py` | Determinism, honest intervals and explanations, missing inputs, server paths in errors |
 | `test_integrity.py` | Unknown fields on update, delete versus void, who may run QC |
+| `test_lab_records.py` | The laboratory's records, from OPU to embryo |
+| `test_orders.py` | Client orders |
+| `test_sessions.py` | Sessions, the refresh cookie, invitations |
+| `test_double_submission.py` | The same submission sent many times at once saves one record |
+| `test_configuration.py` | The start record and the configuration list |
 
 ## Sign-in limits (PLAN 2.5)
 

@@ -413,11 +413,11 @@ def insemination_rate(db: Session = Depends(get_db),
     if with_result < FEWEST_RESULTS:
         return RateOut(inseminations=len(cycles), with_result=with_result, pregnant=pregnant, awaiting=awaiting,
                        statement=f"{with_result} inseminations have a result: too few to state a rate (fewer than "
-                                 f"{FEWEST_RESULTS}). {pregnant} pregnant; {awaiting} still without a result.")
+                       f"{FEWEST_RESULTS}). {pregnant} pregnant; {awaiting} still without a result.")
     rate = round(pregnant / with_result * 100, 1)
     return RateOut(inseminations=len(cycles), with_result=with_result, pregnant=pregnant, awaiting=awaiting,
                    rate_pct=rate, statement=f"{rate}% pregnant: {pregnant} of {with_result} inseminations with a "
-                                            f"result; {awaiting} still without one.")
+                   f"result; {awaiting} still without one.")
 
 
 @router.get("/{cycle_id}", response_model=CycleDetail)

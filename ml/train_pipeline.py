@@ -254,7 +254,7 @@ def compute_shap_values(model, X: np.ndarray, feature_names: list[str]) -> dict:
             background = X[rng.choice(len(X), size=20, replace=False)]
         else:
             background = X
-        
+
         # Use appropriate explainer based on model type
         if hasattr(model, "predict_proba"):
             explainer = shap.Explainer(model.predict_proba, background, feature_names=feature_names)
@@ -289,28 +289,6 @@ def compute_shap_values(model, X: np.ndarray, feature_names: list[str]) -> dict:
     except Exception as exc:
         logger.warning("SHAP computation failed: %s", exc)
         return {"error": str(exc), "values": [], "feature_names": feature_names}
-
-
-def compute_confidence_interval(
-    y_prob: np.ndarray, n_bootstrap: int = 200, alpha: float = 0.05
-) -> tuple[np.ndarray, np.ndarray]:
-    """The estimate plus or minus fixed noise, kept for the training report only.
-
-    This is not an uncertainty interval (SRS FR5.8): its width is the same for every case whatever the inputs. The
-    API no longer serves it (ml/predict.py reports the uncertainty as not quantified).
-    """
-    rng = np.random.RandomState(SEED)
-    n = len(y_prob)
-    boot_preds = np.zeros((n_bootstrap, n))
-
-    for i in range(n_bootstrap):
-        # Add calibrated noise for uncertainty estimation
-        noise = rng.normal(0, 0.05, n)
-        boot_preds[i] = np.clip(y_prob + noise, 0, 1)
-
-    lower = np.percentile(boot_preds, 100 * alpha / 2, axis=0)
-    upper = np.percentile(boot_preds, 100 * (1 - alpha / 2), axis=0)
-    return lower, upper
 
 
 def run_full_pipeline(csv_path: str | None = None, version: str | None = None) -> dict:

@@ -61,7 +61,7 @@ def _keep_farms(session, _flush_context, _instances):
                 continue  # the tenancy guard refuses it, with its own message
             if not farm.is_farm:
                 raise HTTPException(status_code=422, detail=f"farm_id names '{farm.name}', a site that keeps no "
-                                                            "animals; choose a farm (SRS FR2.33).")
+                                    "animals; choose a farm (SRS FR2.33).")
             if has_text:
                 instance.farm_location = farm.name
         elif has_text and _changed(state, WRITTEN, is_new):

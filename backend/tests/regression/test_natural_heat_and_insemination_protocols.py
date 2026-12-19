@@ -39,7 +39,7 @@ def _recipient(client, h):
 
 def _transfer(client, h, **fields):
     return client.post("/transfers/", headers=h, json={"et_number": next_et_number(), "et_date": _day(0),
-                                                         "recipient_id": _recipient(client, h), **fields})
+                                                       "recipient_id": _recipient(client, h), **fields})
 
 
 def test_fr4_10_natural_heat_is_a_protocol_with_no_hormone_steps(client, auth_headers):

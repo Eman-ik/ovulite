@@ -1,0 +1,21 @@
+# Python format and errors: run `python -m flake8` from the repository root (CONTRIBUTING.md, DEC-195).
+[flake8]
+exclude =
+    .git, __pycache__, venv, .venv, node_modules, .work, .runtime, .devdb, .test-tmp, backups, ml/artifacts,
+    # A migration that has run is not edited.
+    backend/alembic/versions,
+    # The scripts kept as evidence of an evaluation.
+    docs/dataset
+extend-ignore =
+    # Line length is not limited: long sentences and table rows stay on one line.
+    E501,
+    # Some imports come after a path or the logging is set up, on purpose.
+    E402,
+    # Short lambdas with a name, and one-letter names in formulas.
+    E731, E741,
+    # `a[i : i + 2]`, and continuation lines aligned as the author wrote them.
+    E203, E131
+per-file-ignores =
+    # pytest fixtures imported from another test file, then named as a parameter.
+    backend/tests/acceptance/test_chapter5.py: F811
+    backend/tests/integration/test_release60_completion.py: F811

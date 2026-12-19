@@ -44,8 +44,8 @@ async def _process_upload(file: UploadFile, db: Session, current_user: User, csv
         raise HTTPException(status_code=409, detail={
             "code": "repeat_file", **earlier,
             "message": f"This file was uploaded before: {earlier.get('filename')}, {earlier.get('status')} on {when} by "
-                       f"{earlier.get('imported_by') or 'an unrecorded user'}. Upload it again only if that is intended "
-                       "(SRS FR2.35)."})
+            f"{earlier.get('imported_by') or 'an unrecorded user'}. Upload it again only if that is intended "
+            "(SRS FR2.35)."})
 
     result = intake_service.process(file.filename, content, uploaded_by=current_user.username, organization_id=current_user.organization_id)
     response = result.response()

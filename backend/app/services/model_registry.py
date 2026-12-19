@@ -48,7 +48,7 @@ def _pregnancy_evaluation(metadata: dict) -> dict:
 def _grader_evaluation(metadata: dict) -> dict:
     locked = metadata.get("locked") or {}
     return {"statement": f"Poor against usable, tested once on {locked.get('n')} images it had not seen: "
-                         f"{locked.get('correct')} right; always answering usable {locked.get('always_usable', 0):.0%}.",
+            f"{locked.get('correct')} right; always answering usable {locked.get('always_usable', 0):.0%}.",
             "experimental": True, "tested_on": locked.get("n"), "correct": locked.get("correct"),
             "interval": locked.get("wilson_95"), "chosen": metadata.get("chosen"),
             "trained_on": (metadata.get("fitted_on"))}

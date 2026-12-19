@@ -42,7 +42,7 @@ def test_maint_8_each_value_is_the_one_the_code_uses():
     unread = [label for label in used if values.get(label) is None and label != "Grading low-confidence threshold"]
     assert unread == [], unread  # the grader's line is empty only where no grader is installed
     # The group-rate minimum lives in the frontend: this copy must be its value.
-    table = (REPO / "frontend" / "src" / "components" / "common" / "GroupRateTable.tsx").read_text(encoding="utf-8")
+    table = (REPO / "frontend" / "src" / "lib" / "chartPalette.ts").read_text(encoding="utf-8")
     assert int(re.search(r"SMALL_SAMPLE = (\d+)", table).group(1)) == values["Technician comparison minimum"]
 
 

@@ -38,8 +38,8 @@ def test_sign_up_refuses_a_weak_password_with_the_reason(client, password):
     assert response.status_code == 422
     assert response.json()["detail"] == password_problem(password)
     assert client.post("/auth/register", json={"username": "fine@example.com", "password": GOOD,
-                                                "email": "fine@example.com",
-                                                "signup_reason": "to compare"}).status_code == 201
+                                               "email": "fine@example.com",
+                                               "signup_reason": "to compare"}).status_code == 201
 
 
 @pytest.mark.parametrize("password", ["Short-1", "1234567890"])

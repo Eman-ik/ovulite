@@ -18,7 +18,7 @@ from app.models.organization import Organization
 from app.models.user import User
 from app.models.intake_governance import EmbryoIdentifier, IntakeRevision
 from app.services.canonical_intake import (UNIT_FIELDS, CanonicalET, read_csv, repeated_columns, unit_in_header,
-                                          validate_csv)
+                                           validate_csv)
 from app.services import import_review, spreadsheet_read, upload_limits
 from app.services.case_persistence import persist_case
 
@@ -84,8 +84,8 @@ def org(user):
 def revision(db, batch, user):
     db.flush()
     db.add(IntakeRevision(batch_id=batch.batch_id, organization_id=batch.organization_id, actor=user.username,
-        state={"status": batch.status, "mapping": batch.mapping, "report": batch.report,
-               "source_type": batch.source_type, "source_reference": batch.source_reference}))
+                          state={"status": batch.status, "mapping": batch.mapping, "report": batch.report,
+                                 "source_type": batch.source_type, "source_reference": batch.source_reference}))
 
 
 def embryo_identifiers(db, organization_id):
@@ -176,8 +176,8 @@ def preview(payload: Preview, confirm_repeat: bool = False, db: Session = Depend
             raise HTTPException(409, {
                 "code": REPEAT_FILE, **repeat,
                 "message": f"This file was imported before: {earlier.filename}, {earlier.status} on {when} by "
-                           f"{earlier.created_by}. Rows already recorded are listed as matching records and are not "
-                           "imported twice. Import it again only if that is intended (SRS FR2.35)."})
+                f"{earlier.created_by}. Rows already recorded are listed as matching records and are not "
+                "imported twice. Import it again only if that is intended (SRS FR2.35)."})
     prior = (db.query(IntakeBatch).filter_by(organization_id=organization_id, checksum=checksum, status="preview")
              .with_for_update().first())
     if prior:
@@ -190,10 +190,10 @@ def preview(payload: Preview, confirm_repeat: bool = False, db: Session = Depend
         db.commit()
         return {"batch_id": prior.batch_id, "report": report, "source_type": prior.source_type}
     batch = IntakeBatch(batch_id=str(uuid.uuid4()), filename=payload.filename, raw_csv=payload.csv_text,
-        checksum=checksum, source_type=payload.source_type,
-        source_reference=payload.source_reference, mapping=payload.mapping, report=report,
-        created_by=user.username, organization_id=organization_id,
-        repeat_of=earlier.batch_id if earlier is not None else None)
+                        checksum=checksum, source_type=payload.source_type,
+                        source_reference=payload.source_reference, mapping=payload.mapping, report=report,
+                        created_by=user.username, organization_id=organization_id,
+                        repeat_of=earlier.batch_id if earlier is not None else None)
     db.add(batch)
     try:
         revision(db, batch, user)
@@ -261,7 +261,7 @@ def commit(batch_id: str, options: Optional[CommitOptions] = None, db: Session =
         for source_row, value in accepted:
             transfer = persist_case(db, value, organization_id, user.username, batch.source_type, batch.source_reference)
             db.add(TransferProvenance(organization_id=organization_id, transfer_id=transfer.transfer_id,
-                batch_id=batch.batch_id, source_row=source_row, source_type=batch.source_type))
+                                      batch_id=batch.batch_id, source_row=source_row, source_type=batch.source_type))
         report["updated"] = updated
         report["skipped_matching"] = [row for row, _ in matching if str(row) not in updated]
         batch.report = report

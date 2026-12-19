@@ -5,7 +5,7 @@ laboratory and the transfer, to a confirmed pregnancy.**
 
 Ovulite is a web platform for running a cattle IVF and embryo-transfer programme. Until now, the programme's history
 lived in a 38-sheet workbook and in client reports typed up by hand. The workbook held 931 embryo transfers on 11 farms
-for 35 clients, from May 2025 to May 2026, and 28.6% of them were pregnant at the first check.
+for 35 clients, from May 2025 to May 2026. Of the 919 with a recorded first check, 263 (28.6%) were pregnant.
 
 Ovulite replaces the workbook and the hand-typed reports with one record. It follows each embryo from the donor's egg
 collection to the pregnancy checks:
@@ -79,7 +79,7 @@ The system also covers what happens when an order does not go to plan:
 
 | Tool | What it does | How far to trust it |
 |---|---|---|
-| **Pregnancy estimate** | Estimates a transfer's chance of pregnancy from the cow, the embryo and the protocol. | AUC 0.64 cross-validated on all 2,346 records it was trained on; 0.56 on the programme's own, and 0.52 on their latest months, close to a coin toss (0.50) ([evaluation](docs/models/)). Every estimate says how far to trust it, and Matching ranks recipients only with a model the system accepts. |
+| **Pregnancy estimate** | Estimates a transfer's chance of pregnancy from the cow, the embryo and the protocol. | The demonstration's model: AUC 0.64 cross-validated on all 2,346 records it was trained on; 0.56 on the programme's own, and 0.52 on their latest months, close to a coin toss (0.50). The model trained on the programme's records alone scores 0.49 ([evaluations](docs/models/)). Every estimate says how far to trust it, and Matching ranks recipients only with a model the system accepts. |
 | **Embryo grader** | Reads an embryo image and answers *poor* or *usable*. It never gives a grade. | 61 of 72 held-out images right, 84.7% (95% range 74.7 to 91.2%). Answering "usable" every time would score 59.7%. Every answer is kept with the image, the model version and the user. |
 | **Lab quality control** | Watches the laboratory's monthly figures per operator and per medium. | Three detection methods. An alert is Critical only when two of them agree. Nothing runs on fewer than 12 operator-months. A person's month is "worth reviewing", never "worse". |
 | **Literature assistant** | Answers questions from 60 research papers, using a language model that runs on the laptop. | Every claim must be backed by the passages it cites. Questions about a specific case are declined. |
@@ -93,7 +93,7 @@ The system also covers what happens when an order does not go to plan:
 | Database | PostgreSQL 17, with an audit trail whose hash chain is kept by a database trigger |
 | Machine learning | scikit-learn, XGBoost, scikit-image, PyTorch; Ollama for the literature model |
 | Deployment | Docker Compose, Caddy (HTTPS); runs fully offline on one laptop |
-| Checks | pytest (unit, regression and live API), headless-browser journeys, accessibility and contrast checks, GitHub Actions |
+| Checks | pytest (unit, regression and live API), headless-browser journeys, accessibility and contrast checks, TypeScript, ESLint and flake8, GitHub Actions |
 
 How it fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -120,9 +120,9 @@ You need Python 3.11 or later, Node.js 22 or later and PostgreSQL 17. The step-b
 # Backend (DATABASE_URL and ENVIRONMENT are required; it refuses to start without them)
 cd backend
 python -m venv venv && venv/Scripts/pip install -r requirements.txt -r ../ml/requirements.txt
-alembic upgrade head
-ENVIRONMENT=development DATABASE_URL=postgresql://user:password@127.0.0.1:5432/ovulite \
-  venv/Scripts/python -m uvicorn app.main:app --port 8000
+export ENVIRONMENT=development DATABASE_URL=postgresql://user:password@127.0.0.1:5432/ovulite
+venv/Scripts/python -m alembic upgrade head
+venv/Scripts/python -m uvicorn app.main:app --port 8000
 
 # Frontend
 cd frontend && npm install && npm run dev      # http://localhost:5174
@@ -144,6 +144,8 @@ command is `scripts\demo.ps1`. The walk-through for presenting it is [docs/DEMO_
 | See what is built, requirement by requirement | [docs/STATUS.md](docs/STATUS.md) |
 | See why things are the way they are | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Check a feature by hand | [docs/CHECKING.md](docs/CHECKING.md) |
+| Find your way around the folders | [docs/FOLDER_GUIDE.md](docs/FOLDER_GUIDE.md) |
+| Change the code | [CONTRIBUTING.md](CONTRIBUTING.md), [docs/DEVELOPING.md](docs/DEVELOPING.md) |
 | Every document | [docs/README.md](docs/README.md) |
 
 ## Repository layout

@@ -7,6 +7,7 @@ import {
   F, MN, NR, T, VC, VKEY, VW, add, bucket, daysAgo, dlab, dotKey, esc, fmt, forestSVG, gone, groupsOf, key, lin, mlong,
   monthEnd, monthsBetween, pct, quarter, quartersBetween, rated, svg, swatch, verdict, wilson, yAxis, zero,
 } from "./kit";
+import { SMALL_SAMPLE } from "@/lib/chartPalette";
 
 export type Grain = "auto" | "day" | "week" | "month";
 
@@ -57,16 +58,16 @@ export function drawTrend(x: Explore, grain: Grain): CardOut {
   }
   if (inc.length && seq.length) { const a = seq[seq.length - 1]; line += `<path d="M${xi(a)},${y(a.p)}${inc.map((p) => "L" + xi(p) + "," + y(p.p)).join("")}" fill="none" stroke="#4f5aa8" stroke-width="2" stroke-dasharray="5 5"/>`; }
   ok.forEach((p) => { const cx = xi(p); dots += `<line x1="${cx}" x2="${cx}" y1="${y(p.lo)}" y2="${y(p.hi)}" stroke="#4f5aa8" stroke-opacity=".3" stroke-width="2"/>
-    <circle cx="${cx}" cy="${y(p.p)}" r="${bs.length > 60 ? 3.5 : p.n < 20 ? 5 : 7}" fill="${p.incomplete || p.n < 20 ? "#fff" : "#4f5aa8"}" stroke="#4f5aa8" stroke-width="2.5"/>`; });
+    <circle cx="${cx}" cy="${y(p.p)}" r="${bs.length > 60 ? 3.5 : p.n < SMALL_SAMPLE ? 5 : 7}" fill="${p.incomplete || p.n < SMALL_SAMPLE ? "#fff" : "#4f5aa8"}" stroke="#4f5aa8" stroke-width="2.5"/>`; });
   const maxN = Math.max(1, ...pts.map((p) => p.N)), yc = lin(0, maxN, cy0, cy0 - chh), step = (W - L - R) / Math.max(1, bs.length), bw = Math.max(2, Math.min(34, step * .62));
   const bars = pts.map((p, i) => { const cx = xi(p), hRes = yc(0) - yc(p.n), hW = yc(0) - yc(p.wait + p.re + gone(p));
     return `<rect class="gbarv" style="animation-delay:${Math.min(i * 18, 900)}ms" x="${cx - bw / 2}" y="${yc(p.n)}" width="${bw}" height="${Math.max(0, hRes)}" rx="${Math.min(5, bw / 3)}" fill="#a4c6e8"/>${hW > 0.5 ? `<rect x="${cx - bw / 2}" y="${yc(p.n) - hW - 1}" width="${bw}" height="${hW}" rx="2" fill="#fdfcf8" stroke="#7d86a8" stroke-dasharray="2 2"/>` : ""}`; }).join("");
   const hits = pts.map((p) => { const cx = xi(p); return `<rect class="hit" x="${cx - step / 2}" y="${Tp}" width="${step}" height="${H - Tp}" data-tip="${T((g === "week" ? "Week of " : "") + (g === "month" ? mlong(p.b) : dlab(p.b)),
     [p.n ? `Pregnant at first check: <b>${pct(p.p, 1)}</b> <span class=m>(${pct(p.lo)}–${pct(p.hi)})</span>` : "No results yet", `${fmt(p.k)} of ${fmt(p.n)} with a result · ${fmt(p.N)} transfers`,
-      p.wait ? `${fmt(p.wait)} awaiting${p.incomplete ? " · checks still due" : ""}` : "", p.n && p.n < 20 ? "Fewer than 20 results: low evidence" : ""])}"/>`; }).join("");
+      p.wait ? `${fmt(p.wait)} awaiting${p.incomplete ? " · checks still due" : ""}` : "", p.n && p.n < SMALL_SAMPLE ? "Fewer than 20 results: low evidence" : ""])}"/>`; }).join("");
   const every = Math.ceil(bs.length / 16) || 1;
   const xt = bs.map((k, i) => i % every ? "" : `<text x="${xs(i)}" y="${Tp + ch + 24}" text-anchor="middle">${blab(k, g, i === 0)}</text>`).join("");
-  const best = seq.filter((p) => p.n >= 20);
+  const best = seq.filter((p) => p.n >= SMALL_SAMPLE);
   let take: string;
   if (best.length >= 2) {
     const hi = best.reduce((a, b) => b.p > a.p ? b : a), lo = best.reduce((a, b) => b.p < a.p ? b : a), clear = lo.hi < hi.lo;
@@ -117,7 +118,7 @@ export function findings(x: Explore) {
     const list = groupsOf(x.groups[dim]);
     if (list.length < 2) return;
     list.forEach((g) => {
-      if (g.n < 20) return;
+      if (g.n < SMALL_SAMPLE) return;
       tested++;
       const v = g.lo > prog ? "above" : g.hi < prog ? "below" : null;
       if (v) found.push({ dim, dl, name: g.name, p: g.p, lo: g.lo, hi: g.hi, n: g.n, k: g.k, v, gap: Math.min(Math.abs(g.lo - prog), Math.abs(g.hi - prog)) });
@@ -179,7 +180,7 @@ export function drawBio(x: Explore): CardOut {
     data.forEach((d, i) => {
       const cx = x0 + bw * (i + .5);
       if (!d.n) return;
-      const v = verdict(d.k, d.n, prog), c = VC[v], few = d.n < 20;
+      const v = verdict(d.k, d.n, prog), c = VC[v], few = d.n < SMALL_SAMPLE;
       o += `<line x1="${cx}" x2="${cx}" y1="${y(d.lo)}" y2="${y(d.hi)}" stroke="${c}" stroke-width="3" stroke-linecap="round" opacity="${few ? .5 : .9}"/>
         <circle cx="${cx}" cy="${y(d.p)}" r="6.5" fill="${few ? "#fff" : c}" stroke="${c}" stroke-width="2.2"/>
         <text x="${cx + 11}" y="${y(d.p) + 4}" style="font:700 13px ${F};fill:var(--ink)">${pct(d.p)}</text>
@@ -190,11 +191,11 @@ export function drawBio(x: Explore): CardOut {
     return o;
   }
   const axis = `<g class="ax">${[0, .25, .5, .75, 1].map((t) => `<text x="38" y="${lin(0, 1, H - 46, 30)(t) + 4}" text-anchor="end">${t * 100}%</text>`).join("")}</g>`;
-  const big = cl.filter((d) => d.n >= 20);
+  const big = cl.filter((d) => d.n >= SMALL_SAMPLE);
   let take = "Too few results by CL size to compare.";
   if (big.length >= 2) {
     const mx = big.reduce((a, b) => b.p > a.p ? b : a), mn = big.reduce((a, b) => b.p < a.p ? b : a), clear = mn.hi < mx.lo;
-    take = `By CL size the rate runs from <b>${pct(mn.p)}</b> (${esc(mn.name)} mm) to <b>${pct(mx.p)}</b> (${esc(mx.name)} mm)${clear ? ", a difference wider than chance" : ", within what chance could give"}. ${bc.filter((d) => d.n >= 20 && verdict(d.k, d.n, prog) !== "same").length ? "Some body-condition groups differ clearly (coloured)." : "No body-condition group differs clearly."}`;
+    take = `By CL size the rate runs from <b>${pct(mn.p)}</b> (${esc(mn.name)} mm) to <b>${pct(mx.p)}</b> (${esc(mx.name)} mm)${clear ? ", a difference wider than chance" : ", within what chance could give"}. ${bc.filter((d) => d.n >= SMALL_SAMPLE && verdict(d.k, d.n, prog) !== "same").length ? "Some body-condition groups differ clearly (coloured)." : "No body-condition group differs clearly."}`;
   }
   return {
     title: "What the recipient brings: CL size and body condition",
@@ -684,7 +685,7 @@ export function techCards(x: Explore, rows: TechRow[], g: "month" | "quarter"): 
   });
   const allK = [...by.values()].flatMap((m) => [...m.keys()]).sort();
   const P = !allK.length ? [] : g === "month" ? monthsBetween(allK[0], allK[allK.length - 1]) : quartersBetween(allK[0], allK[allK.length - 1]);
-  const names = [...tot.keys()].sort((a, b) => tot.get(b)!.N - tot.get(a)!.N), shown = names.filter((n) => tot.get(n)!.n >= 20), few = names.filter((n) => tot.get(n)!.n < 20);
+  const names = [...tot.keys()].sort((a, b) => tot.get(b)!.N - tot.get(a)!.N), shown = names.filter((n) => tot.get(n)!.n >= SMALL_SAMPLE), few = names.filter((n) => tot.get(n)!.n < SMALL_SAMPLE);
   const plab = (k: string) => g === "month" ? MN[+k.slice(5) - 1] + " " + k.slice(2, 4) : k.slice(5) + " " + k.slice(2, 4);
   const W = 460, H = 300, L = 44, R = 12, Tp = 16, ch = 160, cy0 = H - 8, chh = 62;
   const xs = lin(0, Math.max(1, P.length - 1), L + 10, W - R - 10), y = lin(0, 1, Tp + ch, Tp), step = (W - L - R) / Math.max(1, P.length), bw = Math.max(3, Math.min(26, step * .6)), every = Math.ceil(P.length / 6) || 1;
@@ -700,11 +701,11 @@ export function techCards(x: Explore, rows: TechRow[], g: "month" | "quarter"): 
       o += `<path d="${ok.map((p, j) => (j ? "L" : "M") + xs(p.i) + "," + y(p.hi)).join("")}${ok.slice().reverse().map((p) => "L" + xs(p.i) + "," + y(p.lo)).join("")}Z" fill="#7e89ca" opacity=".16"/>
           <path d="${d}L${xs(ok[ok.length - 1].i)},${y(0)}L${xs(ok[0].i)},${y(0)}Z" fill="url(#tg${ci})"/><path d="${d}" fill="none" stroke="#4f5aa8" stroke-width="3" stroke-linejoin="round"/>`; }
     o += `<line x1="${L}" x2="${W - R}" y1="${y(prog)}" y2="${y(prog)}" stroke="#2E3645" stroke-dasharray="5 4" stroke-width="1.3"/>`;
-    ok.forEach((p) => { o += `<circle cx="${xs(p.i)}" cy="${y(p.p)}" r="${P.length > 14 ? 4 : 6}" fill="${p.n < 20 ? "#fff" : "#4f5aa8"}" stroke="#4f5aa8" stroke-width="2.2"/>`; });
+    ok.forEach((p) => { o += `<circle cx="${xs(p.i)}" cy="${y(p.p)}" r="${P.length > 14 ? 4 : 6}" fill="${p.n < SMALL_SAMPLE ? "#fff" : "#4f5aa8"}" stroke="#4f5aa8" stroke-width="2.2"/>`; });
     o += `<g class="ax">${P.map((k, i) => i % every && i !== P.length - 1 ? "" : `<text x="${xs(i)}" y="${Tp + ch + 22}" text-anchor="${i === P.length - 1 ? "end" : i === 0 ? "start" : "middle"}">${plab(k)}</text>`).join("")}</g>
         <line x1="${L}" x2="${W - R}" y1="${cy0}" y2="${cy0}" stroke="#C9D3DD"/>`;
     pts.forEach((p) => { if (!p.N) return; o += `<rect class="gbarv" style="animation-delay:${p.i * 25}ms" x="${xs(p.i) - bw / 2}" y="${yc(p.N)}" width="${bw}" height="${cy0 - yc(p.N)}" rx="${Math.min(4, bw / 3)}" fill="#a4c6e8"/>`; });
-    o += pts.map((p) => `<rect class="hit" x="${xs(p.i) - step / 2}" y="${Tp}" width="${step}" height="${H - Tp}" data-tip="${T(`${n} · ${plab(p.b)}`, [p.n ? `Pregnant at first check: <b>${pct(p.p, 1)}</b> <span class=m>(${pct(p.lo)}–${pct(p.hi)})</span>` : "No results", `${fmt(p.k)} of ${fmt(p.n)} with a result · ${fmt(p.N)} transfers`, p.n && p.n < 20 ? "Fewer than 20 results: low evidence" : ""])}"/>`).join("");
+    o += pts.map((p) => `<rect class="hit" x="${xs(p.i) - step / 2}" y="${Tp}" width="${step}" height="${H - Tp}" data-tip="${T(`${n} · ${plab(p.b)}`, [p.n ? `Pregnant at first check: <b>${pct(p.p, 1)}</b> <span class=m>(${pct(p.lo)}–${pct(p.hi)})</span>` : "No results", `${fmt(p.k)} of ${fmt(p.n)} with a result · ${fmt(p.N)} transfers`, p.n && p.n < SMALL_SAMPLE ? "Fewer than 20 results: low evidence" : ""])}"/>`).join("");
     const adj = byName.get(n);
     return { name: n, rate: t.k / t.n, k: t.k, n: t.n, N: t.N, badge: !adj ? "none" : tv(adj) === "same" ? "same" : tv(adj), svg: svg(W, H, `${n}, ${g} by ${g}`, o) };
   });

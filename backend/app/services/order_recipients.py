@@ -50,7 +50,7 @@ def check_evaluation_line(db: Session, organization_id: int, line_id: Optional[i
     order = line.order
     if order.status not in OPEN:
         raise HTTPException(status.HTTP_409_CONFLICT, f"{name(order)} is {order.status}: a recipient is prepared only "
-                                                      "for an order that is New or In progress")
+                            "for an order that is New or In progress")
     if line.purpose == "Insemination":
         raise HTTPException(422, f"Line {line.line_number} of {name(order)} is for insemination: it takes no recipient")
     refusal = breed_refusal(order, recipient)

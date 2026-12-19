@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. The order in which Ovulite is cleaned up, repaired and completed. |
-| **Version** | 2.06, 3 December 2026 |
+| **Version** | 2.07, 20 December 2026 (where things stand). 2.06, 3 December 2026 |
 | **Based on** | [STATUS.md](STATUS.md) 1.71 (code reading, the QA session of 1 November 2026 and later live checks), [SRS.md](SRS.md) 2.11, [DECISIONS.md](DECISIONS.md) |
 | **Approved** | Sequence approved by the owner on 1 November 2026 (DEC-57). Each step still needs the owner's go-ahead before it starts. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). The progress log (§3) is updated at the end of every step. |
@@ -56,12 +56,12 @@
 
 ## 3. Progress log
 
-**Where things stand (17 November 2026).** Phases 0, 1 and 2 are done; in Phase 3, steps 3.1 and 3.2 are done (migrations 020 to 033, 14 to 17 November, CI passing). All committed and pushed
-(the repository was made private on 10 November; on 3 December GitHub's API showed it public again), and CI passes on GitHub. The change of token library from `python-jose` to PyJWT, set apart
-as its own step (DEC-85), was made on 12 November with the owner's go-ahead (DEC-89). **On hold by the owner:**
-the frontend (Phase 4, DEC-83) and the embryo grader (step 6.3, DEC-78). **With the owner:** arranging the vet team's
-session and supplying the insemination results (`review/`), and the vet team's answer on the 300-day hold (OI-21).
-**Next:** the demo critical path below (DEC-107); step 3.3 and the rest of the plan follow it.
+**Where things stand (20 December 2026).** Every functional requirement is built, and 348 of the 369 requirements in all; of
+the rest, ten were removed by a decision, ten wait for a person or a setting, and one is not checked ([STATUS.md](STATUS.md) §1). Work
+since 3 December followed the owner's order-driven flow (DEC-171 to DEC-192), Analytics redrawn (DEC-193), the complete dataset
+(DEC-194) and the clean-up (DEC-195); it is recorded in [DECISIONS.md](DECISIONS.md) and the [change log](README.md#change-log),
+not as steps below. **What is left** is with people: [HANDOVER.md](HANDOVER.md). **On hold by the owner:** a look of its own for each
+role (Phase 4, DEC-83).
 
 **The demo critical path (DEC-107, approved 17 November 2026).** Worked in this order, one tested commit each; everything not on it waits until after the demo.
 

@@ -60,7 +60,7 @@ def test_fr10_15_sending_is_recorded_once_with_to_whom_and_by_whom(client, auth_
 
 
 def test_fr10_15_reports_are_the_administrators_and_the_organizations_own(client, auth_headers, db_session,
-                                                                        admin_org_id):
+                                                                          admin_org_id):
     rec = _setup(db_session, admin_org_id)
     produced = _ok(client.get(f"/reports/client/{rec['a'].client_id}", headers=auth_headers,
                               params={"delivery": "json"}))

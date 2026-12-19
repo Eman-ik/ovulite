@@ -134,22 +134,6 @@ class EmbryoImageDataset(Dataset):
         return transformed
 
 
-def load_image_for_inference(image_path: str | Path) -> "torch.Tensor":
-    """Load and preprocess a single image for model inference.
-
-    Returns a batch tensor of shape (1, 3, 224, 224).
-    """
-    from PIL import Image
-
-    if not HAS_TORCH:
-        raise ImportError("PyTorch required")
-
-    img = Image.open(image_path).convert("RGB")
-    transform = get_eval_transforms()
-    tensor = transform(img)
-    return tensor.unsqueeze(0)  # Add batch dimension
-
-
 def load_image_from_bytes(image_bytes: bytes) -> "torch.Tensor":
     """Load image from raw bytes (for API upload) and preprocess.
 

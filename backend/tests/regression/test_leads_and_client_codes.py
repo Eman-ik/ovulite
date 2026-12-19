@@ -34,7 +34,7 @@ def test_only_name_email_phone_farm_and_the_message_are_required(client, db_sess
     sent = client.post("/public/inquiries", json={k: LEAD[k] for k in ("name", "email", "phone", "message", "farm")})
     assert sent.status_code == 201, sent.text
     blank = client.post("/public/inquiries", json={**LEAD, "message": "Another question", "city": " ", "animals": "",
-                                                    "service": "", "animal_count": "", "breed": ""})
+                                                   "service": "", "animal_count": "", "breed": ""})
     assert blank.status_code == 201, blank.text
     row = db_session.query(PublicInquiry).order_by(PublicInquiry.inquiry_id.desc()).first()
     assert (row.city, row.animals, row.service, row.animal_count, row.breed) == (None, None, None, None, None)

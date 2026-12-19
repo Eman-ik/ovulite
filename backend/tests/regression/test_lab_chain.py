@@ -98,7 +98,7 @@ def test_fr3_13_embryos_follow_a_corrected_opu_date_and_donors(client, auth_head
     embryos = [db_session.get(Embryo, e) for e in chain["embryos"]]
     assert all(str(e.opu_date) == "2026-03-01" for e in embryos)
     kept = db_session.query(RecordCorrection).filter(RecordCorrection.record_type == "embryo",
-                                                    RecordCorrection.field == "opu_date").all()
+                                                     RecordCorrection.field == "opu_date").all()
     assert len(kept) == 2 and all(k.reason == f"Follows OPU session #{opu}: the sheet was misread" for k in kept)
 
     _ok(client.put(f"/opu-sessions/{opu}", json={"donor_ids": [chain["d1"], chain["d2"]]}, params=REASON, headers=h))
@@ -126,7 +126,7 @@ def test_fr3_13_embryos_follow_a_corrected_sire_and_session(client, auth_headers
 
 
 def test_fr3_13_a_record_imported_inconsistent_stays_editable_in_its_other_fields(client, auth_headers, db_session,
-                                                                                admin_org_id, chain):
+                                                                                  admin_org_id, chain):
     old = OPUSession(organization_id=admin_org_id, donor_id=chain["d1"], opu_date=date(2025, 5, 5), oocytes_recovered=5)
     db_session.add(old)
     db_session.flush()

@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 def load_et_data(csv_path: Path | None = None) -> pd.DataFrame:
     """Load and clean ET transfer data for QC analysis.
-    
+
     Maps raw CSV column names to internal canonical names.
     Handles trailing spaces and special characters in headers.
     """
@@ -120,6 +120,7 @@ def _prepare_et_frame(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 # ── Observations (Phase 7f, DEC-144): what the three methods judge ───────────────────────────────────────────────────
+
 
 # The Isolation Forest's inputs for the transfers' observations (SRS AIG-10: records, never another model's output).
 feature_cols = ["z_pregnancy_rate", "z_avg_cl_measure", "z_avg_embryo_grade", "largest_distance", "total_distance"]

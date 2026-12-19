@@ -98,6 +98,8 @@ check("Repeated recipient+date transfers are kept, not merged",
       all(c == 1 for c in same_rec_date.values()), f"{sum(1 for c in same_rec_date.values() if c > 1)} repeated (recipient is farm + tag)")
 
 # 5. Relationships
+
+
 def fk(child, col, parent, pcol, allow_blank=True):
     keys = {r[pcol] for r in D[parent]}
     vals = [r[col] for r in D[child] if r[col] or not allow_blank]

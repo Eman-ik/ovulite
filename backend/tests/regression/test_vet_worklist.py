@@ -43,7 +43,7 @@ def _worklist(client, h):
 
 
 def test_fr4_12_fr4_21_each_transfer_check_is_listed_by_the_appendix_f_windows(client, auth_headers, db_session,
-                                                                              admin_org_id):
+                                                                               admin_org_id):
     org = admin_org_id
     t = {
         "first due": _transfer(db_session, org, 30),

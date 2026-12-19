@@ -305,6 +305,7 @@ def test_F1_4_wrong_password_rejected(client, db_session, admin_org_id):
     wrong = _sign_in(client, _mkuser(db_session, admin_org_id, "admin", "admin1"), "wrong-password")
     unknown = _sign_in(client, "nobody_by_this_name", "wrong-password")
     # Every answer carries its own request id (SEC-18); the rest must be the same.
+
     def answer(r):
         return r.status_code, {k: v for k, v in r.json().items() if k != "request_id"}
     assert answer(wrong) == answer(unknown) == (401, {"detail": "Invalid username or password"})

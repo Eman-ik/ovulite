@@ -19,7 +19,7 @@ class TestRequestIDHeader:
             "/auth/me",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
 
         # Current middleware generates request_id for logs but may not expose it.
@@ -32,14 +32,14 @@ class TestRequestIDHeader:
         """Test that provided X-Request-ID is echoed back"""
         custom_request_id = "test-request-123"
         headers = {**auth_headers, "X-Request-ID": custom_request_id}
-        
+
         response = client.get(
             "/auth/me",
             headers=headers
         )
-        
+
         assert response.status_code == 200
-        
+
         # Should echo back the provided request ID
         response_id = response.headers.get("X-Request-ID") or response.headers.get("x-request-id")
         if response_id:
@@ -51,9 +51,9 @@ class TestRequestIDHeader:
             "/auth/me",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
-        
+
         # Should have a generated request ID
         response_id = response.headers.get("X-Request-ID") or response.headers.get("x-request-id")
         # If implemented, should be non-empty
@@ -64,13 +64,13 @@ class TestRequestIDHeader:
         """Test that each request gets a unique X-Request-ID"""
         response1 = client.get("/auth/me", headers=auth_headers)
         response2 = client.get("/auth/me", headers=auth_headers)
-        
+
         assert response1.status_code == 200
         assert response2.status_code == 200
-        
+
         id1 = response1.headers.get("X-Request-ID") or response1.headers.get("x-request-id")
         id2 = response2.headers.get("X-Request-ID") or response2.headers.get("x-request-id")
-        
+
         # If implemented, IDs should differ
         if id1 and id2:
             assert id1 != id2
@@ -89,17 +89,17 @@ class TestCORSHeaders:
                 "Access-Control-Request-Method": "POST",
             },
         )
-        
+
         # Preflight should be handled by CORS middleware
         assert response.status_code in [200, 204]
-        
+
         # Should have CORS headers (if CORS is configured)
         cors_headers = [
             "Access-Control-Allow-Origin",
             "access-control-allow-origin"
         ]
         has_cors = any(h in response.headers for h in cors_headers)
-        
+
         # Note: This test may fail if CORS is not configured
         # In that case, it serves as a reminder to add CORS middleware
         if not has_cors:
@@ -114,10 +114,10 @@ class TestCORSHeaders:
                 "Access-Control-Request-Method": "POST",
             },
         )
-        
+
         # Check for Access-Control-Allow-Credentials header
         allow_creds = response.headers.get("Access-Control-Allow-Credentials")
-        
+
         # If CORS is configured, should allow credentials
         if allow_creds:
             assert allow_creds.lower() == "true"
@@ -133,9 +133,9 @@ class TestContentTypeHeaders:
             "/auth/me",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
-        
+
         # Should have JSON content type
         content_type = response.headers.get("Content-Type")
         assert content_type is not None
@@ -148,9 +148,9 @@ class TestContentTypeHeaders:
             data={"username": "admin", "password": "ovulite2026"},
             headers={"Content-Type": "application/x-www-form-urlencoded"}
         )
-        
+
         assert response.status_code == 200
-        
+
         content_type = response.headers.get("Content-Type")
         assert content_type is not None
         assert "application/json" in content_type.lower()
@@ -161,9 +161,9 @@ class TestContentTypeHeaders:
             "/auth/me"
             # No auth headers - should return 401
         )
-        
+
         assert response.status_code == 401
-        
+
         content_type = response.headers.get("Content-Type")
         assert content_type is not None
         assert "application/json" in content_type.lower()
@@ -179,16 +179,16 @@ class TestSecurityHeaders:
             "/auth/me",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
-        
+
         # Check for common security headers
         security_headers = {
             "X-Content-Type-Options": "nosniff",
             "X-Frame-Options": "DENY",
             "X-XSS-Protection": "1; mode=block",
         }
-        
+
         # Note: These may not be configured yet
         # This test documents what SHOULD be present
         for header, expected_value in security_headers.items():

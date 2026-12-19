@@ -88,8 +88,8 @@ def availability(model=None) -> dict:
              else "its recorded test gives no figure")
     return {"available": False, "roc_auc": auc,
             "reason": f"Recipients are not ranked: the serving pregnancy model did not clearly beat chance in its recorded test; {found}. "
-                      "A ranking from it would be a guess shown as an answer (FR11.12). The eligible recipients are listed below with what is "
-                      "recorded about each, in no order of merit."}
+            "A ranking from it would be a guess shown as an answer (FR11.12). The eligible recipients are listed below with what is "
+            "recorded about each, in no order of merit."}
 
 
 # ── The embryo ───────────────────────────────────────────────────────────────

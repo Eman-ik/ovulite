@@ -7,6 +7,8 @@
  * sorted by number of results, never by rate. Awaiting results are left out of every rate, never counted as not pregnant.
  */
 
+import { SMALL_SAMPLE } from "@/lib/chartPalette";
+
 export type C = { N: number; k: number; n: number; wait: number; re: number; lost: number; failed: number; k2: number; n2: number; wait2: number };
 export type Group = C & { key: string };
 export type Day = C & { date: string; ff: string };
@@ -151,7 +153,7 @@ export function forestSVG(groups: G[], prog: number, o: ForestOpts = {}) {
    <g class="ax">${ticks.map((t) => `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${Math.round(t * 100)}%</text>`).join("")}</g>`;
   groups.forEach((d, i) => {
     const v = d.v ?? "same", y = top + i * rowH + rowH / 2, c = VC[v], n = o.second ? d.n2 : d.n, k = o.second ? d.k2 : d.k;
-    const few = o.few ? o.few(d) : n < 20, cut = o.cut || 24, name = d.name.length > cut ? d.name.slice(0, cut - 1) + "…" : d.name;
+    const few = o.few ? o.few(d) : n < SMALL_SAMPLE, cut = o.cut || 24, name = d.name.length > cut ? d.name.slice(0, cut - 1) + "…" : d.name;
     const px = x(Math.min(hi, Math.max(lo, d.p))), bh = Math.min(20, rowH * .46);
     out += `<text x="4" y="${y + 5}" class="rowlab">${esc(name)}</text>`;
     if (bars) out += `<rect x="${x(lo)}" y="${y - bh / 2}" width="${x(hi) - x(lo)}" height="${bh}" rx="${bh / 2}" fill="#EEF1F6"/>
@@ -193,7 +195,7 @@ export function forestCard(o: ForestCardOpts): CardOut {
 
 /** A ring per group: the arc is the rate, the thin outer arc its 95% interval, the notch the selection's rate. */
 export function ringSVG(g: G, prog: number, label: string) {
-  const S = 220, cx = S / 2, cy = S / 2, R = 78, Cc = 2 * Math.PI * R, R2 = R + 17, C2 = 2 * Math.PI * R2, v = g.v ?? "same", c = VC[v], few = g.n < 20;
+  const S = 220, cx = S / 2, cy = S / 2, R = 78, Cc = 2 * Math.PI * R, R2 = R + 17, C2 = 2 * Math.PI * R2, v = g.v ?? "same", c = VC[v], few = g.n < SMALL_SAMPLE;
   const ang = (t: number) => -Math.PI / 2 + t * 2 * Math.PI, pt = (r: number, t: number) => [cx + r * Math.cos(ang(t)), cy + r * Math.sin(ang(t))];
   const [a1, b1] = pt(R - 13, prog), [a2, b2] = pt(R2 + 7, prog);
   return `<svg viewBox="0 0 ${S} ${S + 34}" role="img" aria-label="${esc(label)}: ${pct(g.p, 1)}" class="ring">
@@ -241,7 +243,7 @@ export function multiples(o: { title: string; info: string; take: string; groups
       <line x1="${L}" x2="${W - R}" y1="${y(o.prog)}" y2="${y(o.prog)}" stroke="#2E3645" stroke-dasharray="4 4"/>`;
     if (pts.length > 1) s += `<path d="${pts.map((p, j) => (j ? "L" : "M") + x(p.i) + "," + y(p.hi)).join("")}${pts.slice().reverse().map((p) => "L" + x(p.i) + "," + y(p.lo)).join("")}Z" fill="#7e89ca" opacity=".16"/>
       <path d="${pts.map((p, j) => (j ? "L" : "M") + x(p.i) + "," + y(p.r)).join("")}" fill="none" stroke="#4f5aa8" stroke-width="2"/>`;
-    pts.forEach((p) => { s += `<circle cx="${x(p.i)}" cy="${y(p.r)}" r="${p.n < 20 ? 3.5 : 4.5}" fill="${p.n < 20 ? "#fff" : VC[p.v]}" stroke="${VC[p.v]}" stroke-width="2"/><circle class="hit" cx="${x(p.i)}" cy="${y(p.r)}" r="11" data-tip="${T(g.name + " · " + p.p, [`${pct(p.r, 1)} <span class=m>(${pct(p.lo)}–${pct(p.hi)})</span>`, `${fmt(p.k)} of ${fmt(p.n)} with a result`, VW[p.v]])}"/>`; });
+    pts.forEach((p) => { s += `<circle cx="${x(p.i)}" cy="${y(p.r)}" r="${p.n < SMALL_SAMPLE ? 3.5 : 4.5}" fill="${p.n < SMALL_SAMPLE ? "#fff" : VC[p.v]}" stroke="${VC[p.v]}" stroke-width="2"/><circle class="hit" cx="${x(p.i)}" cy="${y(p.r)}" r="11" data-tip="${T(g.name + " · " + p.p, [`${pct(p.r, 1)} <span class=m>(${pct(p.lo)}–${pct(p.hi)})</span>`, `${fmt(p.k)} of ${fmt(p.n)} with a result`, VW[p.v]])}"/>`; });
     const last = pts.at(-1);
     return `<div><div class="mtitle">${esc(g.name)}</div><div class="msub">${fmt(g.n)} results · ${pts.length} ${o.unit}${last ? ` · latest ${last.p}: ${pct(last.r)} of ${last.n}` : ""}</div>
       ${svg(W, H, `${g.name} by period`, s)}</div>`;

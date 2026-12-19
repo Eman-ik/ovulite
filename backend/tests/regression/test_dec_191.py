@@ -36,7 +36,7 @@ def test_every_new_order_has_its_own_tracking_id_which_only_administrators_see(c
     assert CODE.match(row.tracking_code)
     # A request cannot write it.
     refused = client.post("/orders/", headers=h, json={"client_id": first["client_id"], "pregnancies_ordered": 1,
-                                                      "tracking_code": "TRK-AAAA-AAAA-AAAA"})
+                                                       "tracking_code": "TRK-AAAA-AAAA-AAAA"})
     assert refused.status_code == 422
 
 

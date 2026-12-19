@@ -77,8 +77,8 @@ def test_every_screen_follows_each_new_record(client, auth_headers):
     # 6. The transfer
     recipient = _ok(client.post("/recipients/", json={"tag_id": "PROP-R1"}, headers=h), 201)["recipient_id"]
     transfer = _ok(client.post("/transfers/", json={"et_number": next_et_number(), "recipient_id": recipient,
-                                                     "et_date": (date.today() - timedelta(days=30)).isoformat(),
-                                                     "embryo_id": embryos[0]["embryo_id"]}, headers=h), 201)
+                                                    "et_date": (date.today() - timedelta(days=30)).isoformat(),
+                                                    "embryo_id": embryos[0]["embryo_id"]}, headers=h), 201)
     tid = transfer["transfer_id"]
     assert _ok(client.get(f"/embryos/{embryos[0]['embryo_id']}", headers=h))["status"] == "Transferred"
     assert _ok(client.get("/public/results"))["transfers_total"] == before_public["transfers_total"] + 1

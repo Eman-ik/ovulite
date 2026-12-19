@@ -78,7 +78,7 @@ def _event_from(db: Session, animal, on_date: date) -> Optional[str]:
             name = f"ET {transfer.et_number}" if transfer.et_number is not None else f"transfer #{transfer.transfer_id}"
             return f"{name} on {transfer.et_date.isoformat()}"
         cycle = (db.query(InseminationCycle).filter(InseminationCycle.recipient_id == animal.recipient_id,
-                                                     InseminationCycle.insemination_date >= on_date)
+                                                    InseminationCycle.insemination_date >= on_date)
                  .order_by(InseminationCycle.insemination_date).first())
         if cycle is not None:
             return f"an insemination on {cycle.insemination_date.isoformat()}"

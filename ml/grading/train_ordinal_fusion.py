@@ -210,7 +210,7 @@ def train(
             "val_accuracy": m["accuracy"], "val_mae": m["mae_grades"],
         })
         print(
-            f"epoch {epoch:>3}/{epochs}  train {run_loss/max(n,1):.4f}  "
+            f"epoch {epoch:>3}/{epochs}  train {run_loss/max(n, 1):.4f}  "
             f"val {val_loss:.4f}  acc {m['accuracy']:.3f}  MAE {m['mae_grades']:.3f}"
         )
 

@@ -125,10 +125,6 @@ def _two_proportion_z(s1: int, n1: int, s0: int, n0: int) -> float:
     return 0.0 if se == 0 else (s1 / n1 - s0 / n0) / se
 
 
-def _ordered_periods(observations: list[Observation]) -> list[str]:
-    return sorted({o.period for o in observations})
-
-
 def _scan(
     flags: list[bool], boundaries: list[int]
 ) -> tuple[int | None, float]:

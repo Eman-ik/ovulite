@@ -188,7 +188,7 @@ def _sire(db: Session, organization_id: int, name: str, breed: Optional[str]) ->
     if found is not None:
         if not found.active:
             raise HTTPException(status.HTTP_409_CONFLICT, f"Sire {found.name} is deactivated; nothing new is recorded "
-                                                          "for it (SRS FR2.27).")
+                                "for it (SRS FR2.27).")
         return found
     sire = Sire(organization_id=organization_id, name=name, breed=breed, notes="Registered from a client order.")
     db.add(sire)
@@ -249,10 +249,10 @@ def check_lab_link(db: Session, organization_id: int, line_id: Optional[int], wh
     order = line.order
     if order.status not in OPEN:
         raise HTTPException(status.HTTP_409_CONFLICT, f"Order {order.code or order.order_id} is {order.status}: "
-                                                      f"{what} is linked only to an order that is New or In progress")
+                            f"{what} is linked only to an order that is New or In progress")
     if line.purpose == "Insemination":
         raise HTTPException(422, f"Line {line.line_number} of order {order.code or order.order_id} is for insemination; "
-                                 f"{what} does not serve it")
+                            f"{what} does not serve it")
     begun(order)
 
 
@@ -271,10 +271,10 @@ def check_insemination_line(db: Session, organization_id: int, line_id: Optional
     name = order.code or f"Order {order.order_id}"
     if order.status not in OPEN:
         raise HTTPException(status.HTTP_409_CONFLICT, f"Order {name} is {order.status}: an insemination is linked only "
-                                                      "to an order that is New or In progress")
+                            "to an order that is New or In progress")
     if line.purpose == "Embryo transfer":
         raise HTTPException(422, f"Line {line.line_number} of order {name} is for embryo transfer; an insemination does "
-                                 "not serve it")
+                            "not serve it")
     if client_id is not None and client_id != order.client_id:
         raise HTTPException(422, f"The insemination is written for another client than order {name}'s")
     begun(order)

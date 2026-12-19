@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to change the code safely: where each kind of change goes, what must change with it, and how to prove it works (SRS MAINT-4). |
-| **Version** | 1.3, 25 November 2026 |
+| **Version** | 1.4, 20 December 2026 (the format check; unused code leaves with the change). 1.3, 25 November 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Setup and every check: [RUNNING.md](RUNNING.md); how the parts fit: [ARCHITECTURE.md](ARCHITECTURE.md); the project's rules in detail: `CLAUDE.md` at the root. |
 | **Changes** | Updated when the way changes are made changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -69,12 +69,15 @@ Run these before a change is called done (commands in [RUNNING.md](RUNNING.md)):
 |---|---|---|
 | Backend tests | `backend\venv\Scripts\python.exe -m pytest -p no:langsmith_plugin -q --ignore=tests/e2e` | The rules, permissions, states and failures |
 | ML tests | `backend\venv\Scripts\python.exe -m pytest ml/tests` (from the root) | Training inputs and the models' contracts |
+| Python format | `backend\venv\Scripts\python.exe -m flake8` (from the root) | The layout of `.flake8`, and no unused import or variable (DEC-195) |
 | A migration | Up, down and up again on a copy of `.devdb`, and on an empty database | It can be applied and undone |
-| Frontend | `npx tsc -p tsconfig.app.json --noEmit`, `npx eslint src e2e`, `npm run check:controls`, `npx vite build` | Types, lint, no dead controls, the build |
+| Frontend | `npx tsc -p tsconfig.app.json --noEmit`, `npx eslint src e2e`, `npm run check:controls`, `npm run check:usability`, `npx vite build` | Types, lint, no dead controls, no hidden failure, the build |
 | Live API | `backend/tests/e2e` against a running QA copy | Every role, on PostgreSQL |
 | Journeys | `npm run e2e:journeys` against the QA app | A person's steps, in a browser |
 | Walkthrough | `npm run e2e:walkthrough` | Every screen, every role, at 1440, 1280 and phone and tablet widths, with no error and no sideways scroll |
 | CI | `gh run list --branch integration/ovulite-complete` | The same on GitHub's machines, with the newest allowed packages |
+
+Code that a change leaves unused is removed in the same commit, with its package if nothing else imports it.
 
 A check that is skipped or expected to fail is not a pass. A requirement is marked Built in STATUS only when it is
 built and one of these tests it.

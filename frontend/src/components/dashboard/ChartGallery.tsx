@@ -30,7 +30,7 @@ import {
 } from "recharts";
 import api from "@/lib/api";
 import type { DashboardFilterValues } from "@/lib/types";
-import { ROLE, roleProps, verdict, wilson, type Role } from "@/lib/chartPalette";
+import { ROLE, SMALL_SAMPLE, roleProps, verdict, wilson, type Role } from "@/lib/chartPalette";
 import RoleKey from "@/components/dashboard/RoleKey";
 
 /*
@@ -45,7 +45,6 @@ import RoleKey from "@/components/dashboard/RoleKey";
  * on the page follows. Clicking the active item again clears it.
  */
 
-const SMALL_SAMPLE = 20;
 /** Series names in the outcome charts. "No result yet" is never folded into not pregnant (SRS FR7.22). */
 const OUTCOME_NAMES: Record<string, string> = { pregnant: "Pregnant", notPregnant: "Not pregnant", awaiting: "No result yet" };
 const AXIS = "#8a9a92";

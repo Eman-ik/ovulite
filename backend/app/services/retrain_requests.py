@@ -39,7 +39,7 @@ def evidence(db: Session, organization_id: int, today: Optional[date] = None) ->
     shift = model_monitoring.input_shift(db, organization_id, today)
     found += [{"kind": "input_shift", "measure": t["input"], "distance": t["distance"], "p_value": t["p_value"],
                "detail": f"{t['input']} differs between the last 30 days ({t['recent']} values) and the 180 before "
-                         f"({t['baseline']}): distance {t['distance']:.2f}, p {t['p_value']:.4f}"} for t in shift["shifted"]]
+               f"({t['baseline']}): distance {t['distance']:.2f}, p {t['p_value']:.4f}"} for t in shift["shifted"]]
     from app.services import training_rate
 
     rate = training_rate.current(db, organization_id)

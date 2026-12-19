@@ -45,7 +45,7 @@ def compare(db: Session, organization_id: int, metadata: Optional[dict]) -> dict
     base = f"Trained on {trained['n']} transfers of which {trained['rate']:.1%} were pregnant ({trained['period']})"
     if n < MIN_RESULTS:
         return {**out, "statement": f"{base}. {n} of the programme's transfers since have a first-check result; {MIN_RESULTS} "
-                                    "are needed to compare the two."}
+                "are needed to compare the two."}
     rate = k / n
     half = 1.96 * (trained["rate"] * (1 - trained["rate"]) / trained["n"] + rate * (1 - rate) / n) ** 0.5
     differs = abs(rate - trained["rate"]) > half

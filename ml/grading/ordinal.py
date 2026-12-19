@@ -137,22 +137,6 @@ def logits_to_class(logits) -> "torch.Tensor":
     return (torch.sigmoid(logits) > 0.5).sum(dim=1)
 
 
-def logits_to_probs(logits) -> "torch.Tensor":
-    """Per-class probabilities from the cumulative ones.
-
-    P(y=0) = 1 - P(y>0);  P(y=k) = P(y>k-1) - P(y>k);  P(y=K-1) = P(y>K-2).
-    Differences are clamped at zero: monotonicity holds by construction, but
-    floating-point noise can still produce a tiny negative.
-    """
-    cum = torch.sigmoid(logits)
-    ones = torch.ones(cum.size(0), 1, device=cum.device)
-    zeros = torch.zeros(cum.size(0), 1, device=cum.device)
-    upper = torch.cat([ones, cum], dim=1)
-    lower = torch.cat([cum, zeros], dim=1)
-    probs = (upper - lower).clamp(min=0.0)
-    return probs / probs.sum(dim=1, keepdim=True).clamp(min=1e-8)
-
-
 def ordinal_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
     """Metrics that respect the ordering, alongside the usual ones."""
     y_true = np.asarray(y_true)

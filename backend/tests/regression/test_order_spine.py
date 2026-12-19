@@ -88,7 +88,7 @@ def test_the_client_s_animals_are_registered_on_its_farm_and_make_the_lines(clie
     made = db_session.query(Donor).filter(Donor.tag_id == f"{tag}-2").one()
     site = db_session.query(Laboratory).filter(Laboratory.name == farm).one()
     assert (made.farm_id, made.breed, site.client_id, site.is_farm) == (site.laboratory_id, "Holstein Friesian",
-                                                                       c["client_id"], True)
+                                                                        c["client_id"], True)
 
     # The client brings the recipients: registered on its only farm, with the order's breed. One line, with the number.
     cows = _order(client, h, c["client_id"], pregnancies_ordered=3, recipients_supplied_by="Client",
@@ -146,14 +146,14 @@ def test_the_laboratory_s_work_serves_an_order_line_and_its_embryos_follow(clien
     line = order["lines"][0]["line_id"]
     donor = _ok(client.post("/donors/", headers=h, json={"tag_id": f"SPD-{next_et_number()}"}))
     opu = _ok(client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": _day(10),
-                                                            "oocytes_recovered": 20, "order_line_id": line}))
+                                                             "oocytes_recovered": 20, "order_line_id": line}))
     assert opu["order_label"] == f"{order['code']}, line 1"
     assert _ok(client.get(f"/orders/{order['order_id']}", headers=h), 200)["status"] == "In progress"
     ivm = _ok(client.post(f"/lab/opu-sessions/{opu['opu_id']}/ivm-batches", headers=h,
                           json={"ivm_date": _day(10), "oocytes_in": 20, "mature_oocytes_out": 18}))
     ivf = _ok(client.post("/ivf-batches/", headers=h, json={"opu_id": opu["opu_id"], "ivm_batch_id": ivm["ivm_batch_id"],
-                                                           "ivf_date": _day(9), "oocytes_used": 18, "cleaved_embryos": 10,
-                                                           "blastocysts": 4}))
+                                                            "ivf_date": _day(9), "oocytes_used": 18, "cleaved_embryos": 10,
+                                                            "blastocysts": 4}))
     assert ivf["order_line_id"] == line  # the session's line, since it named none
     embryos = _ok(client.post(f"/lab/ivf-batches/{ivf['ivf_batch_id']}/embryos", headers=h,
                               json={"embryos": [{"stage": 7, "grade": 1, "status": "Transferable"}]}))
@@ -166,7 +166,7 @@ def test_an_order_line_takes_only_fitting_laboratory_work(client, auth_headers):
 
     def opu(line_id):
         return client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": _day(5),
-                                                             "order_line_id": line_id})
+                                                              "order_line_id": line_id})
 
     insemination = _order(client, h, purpose="Insemination")
     assert opu(insemination["lines"][0]["line_id"]).status_code == 422
@@ -232,7 +232,7 @@ def test_an_order_is_started_with_its_first_work_planned_and_that_work_is_on_the
     assert listed(h)["state"] == "upcoming"
     donor = _ok(client.post("/donors/", headers=h, json={"tag_id": f"SPS-{next_et_number()}"}))
     _ok(client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": _day(0),
-                                                      "order_line_id": order["lines"][0]["line_id"]}))
+                                                       "order_line_id": order["lines"][0]["line_id"]}))
     assert listed(h) is None
 
 
@@ -293,7 +293,7 @@ def test_an_order_rings_the_bell_of_the_one_it_is_for_and_the_administrators_onc
 
     donor = _ok(client.post("/donors/", headers=h, json={"tag_id": f"SPB-{next_et_number()}"}))
     _ok(client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": _day(0),
-                                                      "order_line_id": order["lines"][0]["line_id"]}))
+                                                       "order_line_id": order["lines"][0]["line_id"]}))
     assert order["order_id"] not in bell(vet_h) and order["order_id"] not in bell(h)
 
 
@@ -326,7 +326,7 @@ def test_an_order_is_handed_from_the_opu_to_the_laboratory_and_on_to_the_veterin
     # The OPU is recorded: the laboratory records the IVF next (overdue: the OPU was ten days ago).
     donor = _ok(client.post("/donors/", headers=h, json={"tag_id": f"HOD-{next_et_number()}"}))
     opu = _ok(client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": _day(10),
-                                                            "oocytes_recovered": 12, "order_line_id": line}))
+                                                             "oocytes_recovered": 12, "order_line_id": line}))
     [ivf_step] = worklist(lab_h)
     assert (ivf_step["step"], ivf_step["team"], ivf_step["state"], ivf_step["for_me"], ivf_step["link"]) == (
         "ivf", "Laboratory", "overdue", True, f"/lab/oocytes?opu={opu['opu_id']}")  # DEC-178: the IVM form, this session
@@ -340,8 +340,8 @@ def test_an_order_is_handed_from_the_opu_to_the_laboratory_and_on_to_the_veterin
                           json={"ivm_date": _day(10), "oocytes_in": 12, "mature_oocytes_out": 12}))
     assert worklist(lab_h)[0]["step"] == "ivf"  # the IVM alone: the IVF is still to record
     ivf = _ok(client.post("/ivf-batches/", headers=h, json={"opu_id": opu["opu_id"], "ivm_batch_id": ivm["ivm_batch_id"],
-                                                           "ivf_date": _day(9), "oocytes_used": 12, "cleaved_embryos": 6,
-                                                           "blastocysts": 2}))
+                                                            "ivf_date": _day(9), "oocytes_used": 12, "cleaved_embryos": 6,
+                                                            "blastocysts": 2}))
     [step] = worklist(lab_h)
     assert (step["step"], step["due_on"], step["state"]) == ("embryos", _day(2), "due")
     assert bell(h) == []  # not overdue: no administrator's bell
@@ -362,12 +362,12 @@ def test_an_order_is_handed_from_the_opu_to_the_laboratory_and_on_to_the_veterin
     other = _ok(client.post("/recipients/", headers=h, json={"tag_id": f"HOR-{next_et_number()}", "breed": "Nili-Ravi"}))
     cow = _ok(client.post("/recipients/", headers=h, json={"tag_id": f"HOC-{next_et_number()}", "breed": "Cholistani"}))
     refused = client.post("/transfers/", headers=h, json={"et_number": next_et_number(), "et_date": _day(2),
-                                                         "recipient_id": other["recipient_id"],
-                                                         "embryo_id": embryos[0]["embryo_id"]})
+                                                          "recipient_id": other["recipient_id"],
+                                                          "embryo_id": embryos[0]["embryo_id"]})
     assert refused.status_code == 422 and "asks for Cholistani recipients" in refused.json()["detail"]
     done = _ok(client.post("/transfers/", headers=h, json={"et_number": next_et_number(), "et_date": _day(2),
-                                                          "recipient_id": cow["recipient_id"],
-                                                          "embryo_id": embryos[0]["embryo_id"]}))
+                                                           "recipient_id": cow["recipient_id"],
+                                                           "embryo_id": embryos[0]["embryo_id"]}))
     saved = db_session.get(ETTransfer, done["transfer_id"])
     db_session.refresh(saved)
     assert (saved.order_line_id, saved.client_id) == (line, order["client_id"])

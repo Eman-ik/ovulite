@@ -9,7 +9,7 @@ import {
   YAxis,
 } from "recharts";
 import type { DashboardTrendResponse } from "@/lib/types";
-import { ROLE, verdict } from "@/lib/chartPalette";
+import { ROLE, SMALL_SAMPLE, verdict } from "@/lib/chartPalette";
 
 export default function TrendChart({
   data,
@@ -37,7 +37,7 @@ export default function TrendChart({
 
   // What the line shows: the overall rate over complete buckets with 20+ transfers, the range, and
   // which buckets are clearly off that overall rate (whole 95% interval on one side of it).
-  const eligible = data.points.filter((p) => p.value != null && p.n >= 20 && !p.incomplete);
+  const eligible = data.points.filter((p) => p.value != null && p.n >= SMALL_SAMPLE && !p.incomplete);
   const counted = eligible.map((p) => ({ label: p.bucket_label, rate: (p.value ?? 0) / 100, n: p.n, k: Math.round(((p.value ?? 0) / 100) * p.n) }));
   const totalN = counted.reduce((s, c) => s + c.n, 0);
   const overall = totalN ? counted.reduce((s, c) => s + c.k, 0) / totalN : null;

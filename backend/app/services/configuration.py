@@ -144,7 +144,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("Technician comparison minimum", "FR7.27", "20 transfers with a result", RELEASE,
             "app/services/comparisons.py TECHNICIAN_MIN_RESULTS",
             lambda: __import__("app.services.comparisons", fromlist=["x"]).TECHNICIAN_MIN_RESULTS,
-            note="The frontend keeps its own copy (GroupRateTable SMALL_SAMPLE); a test holds it equal"),
+            note="The charts keep their own copy (SMALL_SAMPLE in chartPalette.ts); a test holds it equal"),
     Setting("Likelihood-band thresholds", "FR5.4", "30% and 60% (proposed, OI-7)", RELEASE,
             "ml/config.py RISK_BANDS", lambda: [_risk_bands()["low_max"], _risk_bands()["high_min"]],
             note="The code uses 35% and 65%, not the 30% and 60% the SRS proposes; OI-7 is still open"),

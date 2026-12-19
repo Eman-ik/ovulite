@@ -35,7 +35,7 @@ def checked(db: Session, organization_id: int, list_name: str, value: Optional[s
         how = ("a breed the client brings is added with + New breed on the order" if list_name == "breed"
                else "an administrator or the laboratory adds it there first")
         raise HTTPException(status_code=422, detail=f"'{str(value).strip()}' is not on the list of {LABELS[list_name]}; "
-                                                    f"{how} (SRS FR2.12).")
+                            f"{how} (SRS FR2.12).")
     return item.name
 
 

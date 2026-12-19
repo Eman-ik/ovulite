@@ -100,6 +100,7 @@ def corrected_after_sending(db: Session, k: ClientReport) -> list[dict]:
         return []
     # sent_at is kept as UTC without a zone and corrected_at with one: compared here, both in UTC, so the database's
     # session time zone cannot shift one against the other.
+
     def utc(moment):
         return moment.astimezone(timezone.utc).replace(tzinfo=None) if moment.tzinfo else moment
 

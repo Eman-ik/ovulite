@@ -19,7 +19,7 @@ class TestCLMeasureValidation:
     def test_cl_size_accepts_valid_range(self):
         """UT-7: Test that CL size within 0-50mm is accepted (schema validation)"""
         valid_values = [Decimal("10.5"), Decimal("25.0"), Decimal("35.0"), Decimal("20.2")]
-        
+
         for value in valid_values:
             # Should not raise ValidationError
             schema = ETTransferBase(
@@ -35,7 +35,7 @@ class TestCLMeasureValidation:
                 et_date="2026-03-01",
                 cl_measure_mm=Decimal("-5.0")
             )
-        
+
         errors = exc_info.value.errors()
         assert any("between 0 and 50" in str(e) for e in errors)
 
@@ -46,7 +46,7 @@ class TestCLMeasureValidation:
                 et_date="2026-03-01",
                 cl_measure_mm=Decimal("55.0")
             )
-        
+
         errors = exc_info.value.errors()
         assert any("between 0 and 50" in str(e) for e in errors)
 
@@ -66,7 +66,7 @@ class TestCLMeasureValidation:
             cl_measure_mm=Decimal("0")
         )
         assert schema_min.cl_measure_mm == Decimal("0")
-        
+
         # Maximum boundary
         schema_max = ETTransferBase(
             et_date="2026-03-01",
@@ -98,14 +98,14 @@ class TestCLSideValidation:
     def test_cl_side_rejects_invalid_value(self):
         """UT-8: Test that invalid CL side values are rejected"""
         invalid_values = ["left", "right", "LEFT", "CENTER", "middle", "both"]
-        
+
         for invalid_value in invalid_values:
             with pytest.raises(ValidationError) as exc_info:
                 ETTransferBase(
                     et_date="2026-03-01",
                     cl_side=invalid_value
                 )
-            
+
             errors = exc_info.value.errors()
             assert any("Left" in str(e) and "Right" in str(e) for e in errors)
 
@@ -125,7 +125,7 @@ class TestPC1ResultValidation:
     def test_pc1_result_accepts_valid_values(self):
         """Test that valid PC1 result values are accepted"""
         valid_values = ["Pregnant", "Open", "Recheck"]
-        
+
         for value in valid_values:
             schema = ETTransferBase(
                 et_date="2026-03-01",
@@ -136,14 +136,14 @@ class TestPC1ResultValidation:
     def test_pc1_result_rejects_invalid_values(self):
         """Test that invalid PC1 result values are rejected"""
         invalid_values = ["pregnant", "open", "PREGNANT", "Unknown", "TBD", "positive"]
-        
+
         for invalid_value in invalid_values:
             with pytest.raises(ValidationError) as exc_info:
                 ETTransferBase(
                     et_date="2026-03-01",
                     pc1_result=invalid_value
                 )
-            
+
             errors = exc_info.value.errors()
             assert any("Pregnant" in str(e) or "Open" in str(e) for e in errors)
 
@@ -164,7 +164,7 @@ class TestDateValidation:
         """Test that et_date is a required field"""
         with pytest.raises(ValidationError) as exc_info:
             ETTransferBase()
-        
+
         errors = exc_info.value.errors()
         assert any(e["loc"] == ("et_date",) for e in errors)
 
@@ -176,7 +176,7 @@ class TestDateValidation:
     def test_et_date_rejects_invalid_format(self):
         """Test that invalid date formats are rejected"""
         invalid_dates = ["15/03/2026", "2026-15-03", "not-a-date", "03-15-2026"]
-        
+
         for invalid_date in invalid_dates:
             with pytest.raises(ValidationError):
                 ETTransferBase(et_date=invalid_date)

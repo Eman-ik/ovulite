@@ -87,7 +87,7 @@ def end(db: Session, order: ClientOrder, ending: str, reason: str, fates: Option
     stray = [i for i in chosen if i not in waiting]
     if stray:
         raise HTTPException(status.HTTP_409_CONFLICT, f"Embryo #{stray[0]} is not one of this order's embryos to "
-                                                      "decide: open the order again")
+                            "decide: open the order again")
     undecided = [i for i in waiting if i not in chosen]
     if undecided:
         n = len(waiting)
@@ -98,7 +98,7 @@ def end(db: Session, order: ClientOrder, ending: str, reason: str, fates: Option
     for embryo_id, fate in chosen.items():
         if fate not in waiting[embryo_id]["fates"]:
             raise HTTPException(422, f"Embryo {waiting[embryo_id]['code'] or f'#{embryo_id}'} is {waiting[embryo_id]['status']}: only a frozen embryo, "
-                                     "never thawed, is kept in the bank. Freeze a fresh one first to keep it.")
+                                "never thawed, is kept in the bank. Freeze a fresh one first to keep it.")
     name = order.code or f"order {order.order_id}"
     why = f"Order {name} {ending.lower()}: {reason}"[:500]
     discarded = 0

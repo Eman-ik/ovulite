@@ -43,11 +43,11 @@ def verdict(metadata: Optional[dict]) -> dict:
     if auc < AUC_CHANCE_CEILING:
         return {"experimental": True, "roc_auc": auc, "holdout_n": holdout, "band_note": band_note(metadata),
                 "statement": f"Experimental: in its recorded test {tested} the model does not tell pregnancies apart "
-                             f"better than chance (ROC-AUC {auc:.2f}). This estimate says nothing reliable about this "
-                             "animal and is no reason to transfer or not."}
+                f"better than chance (ROC-AUC {auc:.2f}). This estimate says nothing reliable about this "
+                "animal and is no reason to transfer or not."}
     return {"experimental": False, "roc_auc": auc, "holdout_n": holdout, "band_note": band_note(metadata),
             "statement": f"In its recorded test {tested} the model tells pregnancies apart better than chance (ROC-AUC "
-                         f"{auc:.2f}). Decision support, not a guarantee."}
+            f"{auc:.2f}). Decision support, not a guarantee."}
 
 
 def for_version(model_version: Optional[str]) -> dict:
@@ -68,5 +68,5 @@ def for_version(model_version: Optional[str]) -> dict:
     installed = (predictor.metadata or {}).get("version") or getattr(predictor, "version", None)
     if model_version and installed and model_version != installed:
         return {"experimental": None, "statement": f"Made by model {model_version}, not the installed one, so its "
-                                                   "recorded test is not on this server: treat the estimate as unverified."}
+                "recorded test is not on this server: treat the estimate as unverified."}
     return verdict(predictor.metadata)

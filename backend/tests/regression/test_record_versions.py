@@ -22,7 +22,7 @@ def _stale(response) -> dict:
 
 
 def test_at_38_the_second_of_two_saves_is_refused_with_who_changed_it_and_when(client, auth_headers, db_session,
-                                                                                admin_org_id):
+                                                                               admin_org_id):
     add_user(db_session, admin_org_id, "ver_vet", "veterinarian")
     vet = headers(login(client, "ver_vet"))
     t = _transfer(client, auth_headers, cl_measure_mm=10)

@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.20, 4 December 2026 |
-| **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0 (Phases 4a to 7d, DEC-133, DEC-135, DEC-137 and DEC-142; release 0.7.0 before 22 November), with the code of 26 November (`e7e8feb`, migration 059, DEC-155 to DEC-159). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
+| **Version** | 1.21, 20 December 2026 (the demo of 20 December; an order from the client's message to its handover; tracking; Analytics redrawn). 1.20, 4 December 2026 |
+| **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0, with the code of 20 December (`d85d14a`, migration 072, DEC-193). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
 ---
@@ -12,13 +12,13 @@
 ## 1. Before the day
 
 1. **Close the development servers** (ports 8000 and 5174) and start Docker Desktop, then `scripts\demo.ps1 start`.
-   It starts the demo's containers as they were built (release 0.11.0 with the code of 26 November, migration 059) and says the release; it
+   It starts the demo's containers as they were built (release 0.11.0 with the code of 20 December, migration 072) and says the release; it
    refuses while another program holds either port. **Never `up` or `reset` before the demo:** both build the images
    from the code checked out now and migrate the demo database to it, so they refuse unless given `-Build`.
-2. **Start from a clean demo:** restore its clean backup, `scripts\demo.ps1 restore -From
-   backups\demo\2026-12-04_002848` (0.3 minutes): the demo with the sample rebuilt on 3 December (DEC-163) and the owner's own entries of that night (DEC-164), its 30 sample evaluations of
-   3 December that Matching needs until 10 December (§7, step 9) and the accounts' email addresses, so that **Forgot password?** reaches the owner's inbox (with the internet on). An older backup brings back the demo of its own day: the backend migrates it forward when it
-   starts, so the app runs, but the 24 November backup holds none of the sample records of 25 and 26 November.
+2. **Look at what the demo holds.** It is staged for the demonstration: two orders at every step, a new lead, and 30
+   recipient evaluations dated 19 December, which Matching accepts until 26 December (§7, step 9). To go back to
+   how it stood before the update of 20 December: `scripts\demo.ps1 restore -From backups\demo\2026-12-20_013113`. An older
+   backup brings back the demo of its own day; the backend migrates it forward when it starts.
 3. **Take a backup:** `scripts\demo.ps1 backup`. It writes `backups\demo\<time>\`: the database dump, the uploads
    folder (the graded images, kept since Phase 2 step 28) and a manifest (when, which commit, the migration, the dump's
    SHA-256, the rows in 18 tables).
@@ -41,7 +41,7 @@ About 27 minutes. Each role signs in from the same browser window: sign out, the
 |---|---|---|---|---|
 | 1 | Anyone, signed out | — | The programme's results, computed from the records | 2 |
 | 2 | A visitor | — | Asks a question; it reaches the administrator | 1 |
-| 3 | The administrator | `admin` | The programme today, approvals, orders and a client's report kept on its history, the audit trail, a file imported twice | 5 |
+| 3 | The administrator | `admin` | The programme today, a message that becomes a client and an order, its steps to the handover, a client's report kept on its history, the audit trail, a file imported twice | 5 |
 | 4 | The embryologist | `demo_lab` | OPU to IVF to fresh embryos with their lineage, saved once though pressed twice; the grader; the frozen bank | 6 |
 | 5 | The veterinarian | `demo_vet` | The worklist, a transfer, the estimate that says what it is worth, a check, the safety rule, a recipient sold | 8 |
 | 6 | The researcher | `demo_research` | Rates with their intervals; the literature assistant | 4 |
@@ -52,12 +52,14 @@ About 27 minutes. Each role signs in from the same browser window: sign out, the
 Open `http://localhost:5174`, then **Our results**.
 
 - Show: transfers, farms and the first-check pregnancy rate, each with its count; fresh against frozen; the months.
-- Say: every figure on this page is computed by the server from the 931 transfer records at the moment it is opened.
+- Say: every figure on this page is computed by the server from the transfer records at the moment it is opened.
   A group with fewer than 20 results is hidden, and the page says so.
 - Do not say: that the rate is good or bad compared with anyone else; nothing here compares with other programmes.
 
-## 4. A visitor's question (no login)
+## 4. A visitor's message and a client's tracking (no login)
 
+- **Track your order** on the landing page: type the tracking ID of an order (administrators read it on the order's page).
+  The client sees the stages and counts only, never an animal, a name or a term (DEC-191).
 - At the foot of the results page, **Ask us**: a name, an email, a number and a question, then **Send**.
 - Say: a visitor needs no account and sees totals only; staff data is refused by the server. The question reaches the
   administrator: in the next part, **Messages** lists it with **Answer on WhatsApp** and **Answer by email**.
@@ -68,17 +70,22 @@ Open `http://localhost:5174`, then **Our results**.
    overdue checks, this week's transfers, plans to act on, open orders). Each figure links to the records it counts;
    a figure that cannot be computed says why instead of showing 0.
 2. **Users & approvals:** a pending sign-up is approved as a viewer; a staff role is a separate, audited change.
-3. **Client orders:** open one order. Its progress is counted from the linked transfers and inseminations, never from
+3. **From a message to a handover** (DEC-171 to DEC-192): **Messages** › **Make client**, then **New order**: the form
+   opens filled from the message. Breeds, the number of pregnancies and the storage months are asked; the order gets its code
+   and tracking ID. **Start order** sets the day of the first OPU and who does it, and that person's bell rings. Then open one
+   of the staged orders at each stage: **Where each line stands** names each step, its day and who recorded it. The last
+   step is **Record the handover**, of pregnancies confirmed at the second check.
+4. **Client orders:** open one order. Its progress is counted from the linked transfers and inseminations, never from
    the totals the sheets wrote. **Client report** saves a PDF of that client's records only. Open the client's page:
    **Client history and reports** keeps that PDF exactly as it was produced, with who and when; **Mark sent** records
    the sending once (FR10.15).
-4. **Audit trail:** each change with who and when (field names, never values).
-5. **Data import:** choose `docs/demo/import-twice.csv`, type a source ("Demo: a file sent twice"), **Validate and
+5. **Audit trail:** each change with who, when, and the value before and after (never a password).
+6. **Data import:** choose `docs/demo/import-twice.csv`, type a source ("Demo: a file sent twice"), **Validate and
    save preview**, then **Import 1 accepted rows**. Choose the same file again and validate: the app says it was
    imported before, naming the file, the date and who, and asks. OK: the review says it repeats that import, and its
    row is listed as a matching record, not imported twice (FR2.35). While each step runs, a line says what it is
    doing (PER-6).
-- Do not say: that "delivered" is settled for the imported orders. It is counted only under a definition the order
+- Do not say: that "delivered" is settled for the imported orders (a new order counts a pregnancy confirmed at the second check, DEC-175). It is counted only under a definition the order
   records, and none is assumed for them (DEC-108, awaiting the owner).
 
 ## 6. The embryologist (`demo_lab`)
@@ -128,8 +135,8 @@ Open `http://localhost:5174`, then **Our results**.
    result stays.
 9. **Matching:** an embryo, the day and how many to recommend (5 to 10, DEC-164), then **Rank them**. Each recipient shows **Match: n%**: the
    demonstration model's estimated chance of pregnancy with this embryo, beside what is recorded about her and why.
-   A recipient is estimated only with a CL measured at most 7 days before the day: the demo holds 30 sample evaluations
-   dated 3 December (DEC-163), enough until 10 December; for a demo on a later day, take a backup and run
+   A recipient is estimated only with a CL measured at most 7 days before the day: the demo holds 30 evaluations dated
+   19 December, enough until 26 December; for a demo on a later day, take a backup and run
    `.work/matching/add_evaluations.py --day <that day>`. Choosing one plans nothing and records no transfer.
 - Do not say: that the estimate helps decide a transfer. It does not, and every screen that shows it says so.
 
@@ -141,9 +148,10 @@ a rate shown there is not the programme's result.
 
 1. **The programme's results:** each rate with its count and 95% interval; a group is coloured only when its whole
    interval sits above or below the programme's rate, and groups under 20 results are flagged.
-2. **Model performance:** the recorded test, and the statement that the model is experimental.
-   **Analytics** names the **PC1 pregnancy rate**, with the recheck, awaiting and lost-to-follow-up transfers
-   counted under it, never in it; a rate with nothing to count says "no data".
+2. **Analytics** (redrawn on 19 December, DEC-193): eight pages under one row of filters (dates, farm, breed, fresh or frozen,
+   protocol, technician). Each chart's (i) says how it is counted; a colour means the whole interval sits off the programme's
+   rate. The researcher reads names on screen; the files carry codes. **Model performance** shows the recorded test, and that
+   the model is experimental.
 3. **Literature:** ask "What evidence links progesterone to pregnancy after bovine embryo transfer?". The local model
    answers in about a minute on this laptop, each claim citing the papers' passages. The server, not the model, checks
    that each claim's words come from the passages it cites (FR9.12): when they do not, it shows the passages and says
@@ -168,7 +176,7 @@ was trained on public images, not the programme's own. [STATUS.md](STATUS.md) li
 | "Network Error" on every page | The backend is starting or stopped: `scripts\demo.ps1 status`, then `start` |
 | A literature answer takes long | The local model needs about a minute on this laptop; it stops at 120 seconds and says so |
 | A record from the rehearsal is still there (ET 900000 or above, `REHEARSAL-…`, `DEMO-IMPORT-1`) | `scripts\demo.ps1 restore -From backups\demo\<time>` |
-| Anything else | `scripts\demo.ps1 restore` from the morning's backup, or the clean backup (`backups\demo\2026-12-04_002848`, DEC-164; before the owner's entries `backups\demo\2026-12-03_231452`; the one before the sample was rebuilt is `backups\demo\2026-12-02_022252`); never `reset` before the demo (it builds today's code). Earlier demos are kept: 0.10.0 as `backups\demo\2026-11-24_204803` (048; its images are kept as `ovulite-demo-backend:0.10.0` and `ovulite-demo-frontend:0.10.0`), 0.9.0 as `backups\demo\2026-11-23_003340` (048), 0.8.0 as `backups\demo\2026-11-22_183806` (047) and 0.7.0 as `backups\demo\2026-11-22_135045` (044); each needs its own release's images |
+| Anything else | `scripts\demo.ps1 restore` from the morning's backup, or the one before the update of 20 December (`backups\demo\2026-12-20_013113`). Older: `backups\demo\2026-12-04_002848` (DEC-164; before the owner's entries `backups\demo\2026-12-03_231452`; the one before the sample was rebuilt is `backups\demo\2026-12-02_022252`); never `reset` before the demo (it builds today's code). Earlier demos are kept: 0.10.0 as `backups\demo\2026-11-24_204803` (048; its images are kept as `ovulite-demo-backend:0.10.0` and `ovulite-demo-frontend:0.10.0`), 0.9.0 as `backups\demo\2026-11-23_003340` (048), 0.8.0 as `backups\demo\2026-11-22_183806` (047) and 0.7.0 as `backups\demo\2026-11-22_135045` (044); each needs its own release's images |
 
 ## 11. After the demo
 

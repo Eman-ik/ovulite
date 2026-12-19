@@ -43,7 +43,7 @@ DEFINITIONS = {
                        "abortion).",
     "farms_served": "Farms where at least one transfer was performed.",
     "hidden": f"A group with fewer than {MIN_GROUP} checked transfers is not shown, so no single animal's result can "
-              "be seen; another group may be hidden with it so that it cannot be worked out by subtraction.",
+    "be seen; another group may be hidden with it so that it cannot be worked out by subtraction.",
     "incomplete": "A recent month whose first checks are still being done; its rate may still change.",
 }
 

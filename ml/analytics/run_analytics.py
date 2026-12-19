@@ -21,7 +21,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 def _normalize_csv_columns(df: "pd.DataFrame") -> "pd.DataFrame":
     """Normalize CSV column names to internal format.
-    
+
     Maps raw CSV headers to internal column names, handling:
     - Whitespace and special characters (parentheses, hyphens, etc)
     - Trailing spaces in column names

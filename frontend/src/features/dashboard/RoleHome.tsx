@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/auth";
 import { MetricCard } from "@/components/common/MetricCard";
 import { Skeleton } from "@/components/common/states";
+import { SMALL_SAMPLE } from "@/lib/chartPalette";
 import { fmtDate, humanizeDates } from "@/lib/format";
 import type { HomeItem } from "@/lib/types";
 import { useHomeQuery } from "./homeQuery";
@@ -9,7 +10,6 @@ import {
   CALM_TEXT,
   CLEAR_STRIP_TITLE,
   HOME_ICONS,
-  LOW_EVIDENCE,
   STATE_BORDER,
   STATE_COPY,
   STATE_RANK,
@@ -47,7 +47,7 @@ function resolve(item: HomeItem): Card {
   const fraction = k / n;
   const interval = item.ci_lower != null && item.ci_upper != null
     ? `; 95% interval ${percent(item.ci_lower)} to ${percent(item.ci_upper)}` : "";
-  const low = n < LOW_EVIDENCE ? ` Fewer than ${LOW_EVIDENCE}: low evidence.` : "";
+  const low = n < SMALL_SAMPLE ? ` Fewer than ${SMALL_SAMPLE}: low evidence.` : "";
   return {
     item,
     state: stateOf(item.key, fraction, true),

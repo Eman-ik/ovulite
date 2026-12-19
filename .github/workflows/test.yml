@@ -36,7 +36,7 @@ jobs:
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install -r backend/requirements.txt -r ml/requirements.txt pytest pytest-asyncio httpx flake8
 
-      # Errors only: syntax errors and undefined names. Formatting is not enforced (STATUS.md MAINT-7).
+      # Syntax errors and undefined names first; the format has its own step below, so it never holds up the tests (DEC-195).
       - name: Look for Python errors
         working-directory: backend
         run: python -m flake8 app/ tests/ --count --select=E9,F63,F7,F82 --statistics
@@ -48,6 +48,11 @@ jobs:
 
       - name: ML tests
         run: python -m pytest ml/tests -q --no-header
+
+      # The whole repository against .flake8: unused code and layout. It runs even when a test failed.
+      - name: Python format
+        if: ${{ !cancelled() }}
+        run: python -m flake8 --count
 
   frontend:
     name: Frontend type check, lint and build

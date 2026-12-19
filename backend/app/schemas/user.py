@@ -75,9 +75,3 @@ class UserResponse(BaseModel):
     viewing_as: Optional[str] = None  # the role an administrator views as, read-only (FR1.26)
 
     model_config = {"from_attributes": True}
-
-
-class UserInDB(UserResponse):
-    """Internal schema that includes the password hash (never returned to client)."""
-
-    password_hash: str

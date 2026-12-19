@@ -18,10 +18,10 @@ from app.database import Base
 from app.models.mixins import DeactivatableMixin, OrganizationScopedMixin, VersionedMixin
 
 
-
 def tank_name(tank: str) -> str:
     """A tank as people say it: "Tank 1" for a tank called 1, and "Tank 1", not "Tank Tank 1", for one called Tank 1."""
     return tank if tank.strip().lower().startswith("tank") else f"Tank {tank}"
+
 
 class StorageLocation(OrganizationScopedMixin, DeactivatableMixin, VersionedMixin, Base):
     """One straw position in the bank. A position that is no longer used is deactivated, never deleted."""

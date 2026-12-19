@@ -99,6 +99,7 @@ def access_token_lifetime() -> timedelta:
 def session_age_limit() -> timedelta:
     return timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
 
+
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 
 

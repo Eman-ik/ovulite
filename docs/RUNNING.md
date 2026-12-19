@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.24, 4 December 2026 |
+| **Version** | 1.25, 20 December 2026 (the format check, Docker migrating on start, the latest import report, the demo's release). 1.24, 4 December 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -54,10 +54,12 @@ cd frontend && npm install && cd ..
 
 The development database is a PostgreSQL 17 cluster inside this folder, in **`.devdb/`** (port **15460**,
 127.0.0.1 only). The whole folder is ignored by git, so its data and passwords are never committed. It holds the
-import of the programme's workbook (931 transfers). `.devdb/README.md`, written when the cluster is built, repeats the
+import of the programme's workbook (931 transfers). After pulling a new migration, back the database up and run
+`./venv/Scripts/python.exe -m alembic upgrade head` from `backend/` (§4's two variables set): the app refuses to start on a
+database whose migration it does not expect. `.devdb/README.md`, written when the cluster is built, repeats the
 details for that machine.
 
-**The demonstration's records instead.** `demo_data/load_data.ps1` puts the demonstration's database (2,515 transfers, cleaned of email addresses and passwords), its models and its graded images into a new, empty database of any PostgreSQL 17 server: [demo_data/README.md](../demo_data/README.md) (DEC-166).
+**The demonstration's records instead.** `demo_data/load_data.ps1` puts the demonstration's database (2,515 transfers, cleaned of email addresses and passwords), its models and its graded images into a new, empty database of any PostgreSQL 17 server; upgrade it to the code's migration before starting on it: [demo_data/README.md](../demo_data/README.md) (DEC-166).
 
 ### Start and stop an existing cluster
 
@@ -97,7 +99,7 @@ export ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(cat ../.
 cd ..
 ```
 
-Check the table counts in `.devdb/reports/` against `OVULITE_DATASETS/_audit/import_runs/2026-10-30_postgres_first_import.md`.
+Check the table counts in `.devdb/reports/` against the latest report in `OVULITE_DATASETS/_audit/import_runs/`.
 
 ## 4. Run the backend and frontend
 
@@ -134,8 +136,10 @@ To see the app as a user does, on a copy of the data with a login per role, run 
 |---|---|---|
 | Backend tests | `cd backend && ./venv/Scripts/python.exe -m pytest tests` | In memory (SQLite), with a throwaway file for the app's own engine, whatever `DATABASE_URL` your shell has; every temporary file the suite makes, pytest's `tmp_path` included, goes in `backend/.test-tmp/` (ignored), never the system temp folder (DEC-93), so run one suite at a time; about 10 minutes; the live e2e checks are skipped |
 | ML tests | `backend/venv/Scripts/python.exe -m pytest ml/tests` | |
+| Python format and unused code | `backend/venv/Scripts/python.exe -m pip install flake8`, then `backend/venv/Scripts/python.exe -m flake8` | From the repository root; the settings are in `.flake8` (DEC-195) |
 | Frontend type check | `cd frontend && npx tsc -p tsconfig.app.json --noEmit` | Plain `npx tsc --noEmit` checks nothing in this repository |
 | Frontend lint | `cd frontend && npm run lint` | |
+| Dead controls, usability | `cd frontend && npm run check:controls && npm run check:usability` | A button that does nothing, a required field with no mark, a screen that hides its failure |
 | Frontend build | `cd frontend && npx vite build` | Catches JSX structure errors the type check misses |
 | Live API checks, every role | `backend/tests/e2e/README.md` | Need the QA copy of the database and a running backend |
 | Screen walkthrough, every screen and role | `frontend/e2e/README.md` | Run after the live API checks |
@@ -149,22 +153,15 @@ The live checks write records, so they run only against **`ovulite_qa`**, a copy
 `backend/tests/e2e/make_qa_db.py`; they refuse to run against `ovulite_dev`. A check of something not built yet is
 listed as a **known gap** with the PLAN step that fixes it.
 
-**CI.** `.github/workflows/test.yml` runs these checks, except the screen walkthrough, on every pull request and on
-pushes to this branch and the default branch. It runs on GitHub since 10 November 2026 (the branch is pushed; the
-repository was made private that day, and was found public again on 3 December); STATUS.md MAINT-7 has its results. Its commands were also run by hand on a clean copy of the tracked files. A clean copy has no model files or unpacked images, so it shows
-fewer checks than this folder does (counts of 5 November; today's are in TEST_PLAN §3):
-
-| Check | This folder | Clean copy |
-|---|---|---|
-| Backend tests | 524 passed, 75 skipped | 501 passed, 98 skipped |
-| Live API checks | 20 passed, 34 known gaps | 19 passed, 4 skipped, 31 known gaps |
+**CI.** `.github/workflows/test.yml` runs these checks, except the browser ones, on every pull request and on every push to
+this branch and the default branch; [STATUS.md §7](STATUS.md#7-tests-ci-and-build) has its results. A clean copy has no
+trained models or unpacked images, so it skips the tests that need them.
 
 ## 6. Docker (alternative)
 
 ```bash
 cp .env.example .env        # then change the passwords; .env is ignored by git
-docker compose up --build
-docker compose exec backend alembic upgrade head      # the container does not migrate on start
+docker compose up --build   # the backend brings its database to the code's migration when it starts
 ```
 
 | Service | Address |

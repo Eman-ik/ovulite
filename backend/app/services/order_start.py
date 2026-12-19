@@ -47,7 +47,7 @@ def check_plan(db: Session, order: ClientOrder, planned_on: Optional[date], assi
             raise HTTPException(422, "The planned day is before 2000")
         if order.order_date is not None and planned_on < order.order_date:
             raise HTTPException(422, f"The planned day ({planned_on.isoformat()}) is before the order's date "
-                                     f"({order.order_date.isoformat()})")
+                                f"({order.order_date.isoformat()})")
         if planned_on > date.today() + timedelta(days=DAYS_AHEAD):
             raise HTTPException(422, "The planned day is more than a year ahead")
     if assigned_to_id is not None:
@@ -133,7 +133,7 @@ def due(db: Session, org: int, today: date, user: User) -> list[dict]:
         for line in todo:
             ids = [x.donor_id for x in (donor_lines if kind == "Insemination" else [line]) if x.donor_id]
             donors = [tag for (tag,) in db.query(Donor.tag_id).filter(Donor.donor_id.in_(ids),
-                                                                       Donor.organization_id == org)] if ids else []
+                                                                      Donor.organization_id == org)] if ids else []
             farm = (db.query(Donor.farm_location).filter(Donor.donor_id.in_(ids), Donor.organization_id == org)
                     .first() or (None,))[0] if ids else None
             # The work opens on its own form, filled from the order (DEC-178): the OPU's form with the line, its donor

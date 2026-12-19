@@ -41,7 +41,7 @@ export default function SettingsPage() {
           />
           <Link to="/change-password" className="mt-4 mr-4 inline-block text-sm font-medium underline underline-offset-4">Change your password</Link>
           {permissions.canManageUsers && (
-            <Link to="/settings/users" className="mt-4 inline-block text-sm font-medium underline underline-offset-4">Manage users and sites</Link>
+            <Link to="/settings/users" className="mt-4 inline-block text-sm font-medium underline underline-offset-4">Manage users</Link>
           )}
         </Panel>
         <Panel title="Organisation">

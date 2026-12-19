@@ -58,7 +58,7 @@ def test_a_new_transfer_takes_the_next_et_number(client, auth_headers, db_sessio
                         headers=auth_headers)
     assert given.status_code == 201, given.text
     last = max(n for (n,) in db_session.query(ETTransfer.et_number).filter(ETTransfer.organization_id == admin_org_id,
-                                                                            ETTransfer.transfer_id != given.json()["transfer_id"])
+                                                                           ETTransfer.transfer_id != given.json()["transfer_id"])
                .execution_options(include_voided=True) if n is not None)
     assert given.json()["et_number"] == last + 1
     # A voided transfer's number is not given again.

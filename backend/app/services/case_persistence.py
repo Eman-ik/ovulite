@@ -44,25 +44,25 @@ def persist_case(db, value, organization_id, username, source_type, source_refer
         batch = entity(db, IVFBatch, organization_id, opu_id=opu.opu_id, ivf_date=value.ivf_date, sire_id=sire.sire_id if sire else None)
         fill_missing(batch, culture_media=value.culture_media)
     embryo = Embryo(organization_id=organization_id, donor_id=donor.donor_id if donor else None,
-        sire_id=sire.sire_id if sire else None, stage=value.embryo_stage, grade=value.embryo_grade,
-        fresh_or_frozen=value.fresh_or_frozen, opu_date=value.opu_date, freezing_date=value.freezing_date,
-        opu_id=opu.opu_id if opu else None, ivf_batch_id=batch.ivf_batch_id if batch else None,
-        # SRS FR3.5 (Phase 4d): from its IVF batch when the file gives one; MOET when it says so; else not recorded.
-        origin="IVF" if batch else ("MOET" if value.production_method == "MOET" else None))
+                    sire_id=sire.sire_id if sire else None, stage=value.embryo_stage, grade=value.embryo_grade,
+                    fresh_or_frozen=value.fresh_or_frozen, opu_date=value.opu_date, freezing_date=value.freezing_date,
+                    opu_id=opu.opu_id if opu else None, ivf_batch_id=batch.ivf_batch_id if batch else None,
+                    # SRS FR3.5 (Phase 4d): from its IVF batch when the file gives one; MOET when it says so; else not recorded.
+                    origin="IVF" if batch else ("MOET" if value.production_method == "MOET" else None))
     db.add(embryo)
     db.flush()
     if value.embryo_identifier:
         db.add(EmbryoIdentifier(organization_id=organization_id, identifier=value.embryo_identifier, embryo_id=embryo.embryo_id))
         db.flush()
     transfer = ETTransfer(organization_id=organization_id, embryo_id=embryo.embryo_id, recipient_id=recipient.recipient_id,
-        protocol_id=protocol.protocol_id if protocol else None, technician_id=tech.technician_id if tech else None,
-        **value.model_dump(include={"et_number", "et_date", "farm_location", "bc_score", "cl_measure_mm", "cl_side", "heat_observed", "pc1_date", "pc1_result", "pc2_date", "pc2_result",
-                                     "transfer_side", "transfer_location", "transfer_difficulty", "notes"}))
+                          protocol_id=protocol.protocol_id if protocol else None, technician_id=tech.technician_id if tech else None,
+                          **value.model_dump(include={"et_number", "et_date", "farm_location", "bc_score", "cl_measure_mm", "cl_side", "heat_observed", "pc1_date", "pc1_result", "pc2_date", "pc2_result",
+                                                      "transfer_side", "transfer_location", "transfer_difficulty", "notes"}))
     db.add(transfer)
     db.flush()
     data = value.model_dump(mode="json")
     db.add(CaseMetadata(transfer_id=transfer.transfer_id, organization_id=organization_id, data=data,
-        source_type=source_type, source_reference=source_reference, version=1, updated_by=username))
+                        source_type=source_type, source_reference=source_reference, version=1, updated_by=username))
     db.add(CaseAudit(transfer_id=transfer.transfer_id, organization_id=organization_id, actor=username, action=action,
-        details={"version": 1, "source_type": source_type, "source_reference": source_reference, "record": data}))
+                     details={"version": 1, "source_type": source_type, "source_reference": source_reference, "record": data}))
     return transfer

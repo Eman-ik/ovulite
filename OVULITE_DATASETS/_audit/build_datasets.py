@@ -569,7 +569,7 @@ for r in range(1, len(T[SH])):
 
     n = 0
     for label, d_, rec_, st_, kind in [("1st pregnancy check", t["pc1_date"], pc1_rec, pc1_status, pc1_kind),
-                                      ("2nd pregnancy check", t["pc2_date"], pc2_rec, pc2_status, pc2_kind)]:
+                                       ("2nd pregnancy check", t["pc2_date"], pc2_rec, pc2_status, pc2_kind)]:
         if label.startswith("2nd") and not (rec_ or d_):
             continue
         if kind is None:  # a check date with no result written
@@ -1402,6 +1402,8 @@ for SH, title, cid in [("Easter Dairy 2 OPU", "Eastern Dairies OPU-IVF report (s
                     " | ".join(tx(SH, r, c) for c in range(len(T[SH][r])) if tx(SH, r, c)), sheet=SH, r=r)
 
 # ================================================================= Assemble animals
+
+
 def first_last(rec):
     return rec["first_seen"], rec["last_seen"]
 
@@ -1446,6 +1448,7 @@ for did, d in sorted(donors.items()):
                        "also_recorded_as": "; ".join(sorted(d["also_recorded_as"])) or None,
                        "opu_sessions_recorded": n_opu, "transfers_recorded": n_et,
                        "first_record_date": d["first_seen"], "last_record_date": d["last_seen"]})
+
 
 def sire_tokens(name):
     """Distinctive parts of a bull's name: numbers like 709 or 60/1 and words other than prefixes."""

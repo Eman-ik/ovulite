@@ -116,7 +116,7 @@ class ETTransfer(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
 
     # Relationships
     laboratory: Mapped[Optional["Laboratory"]] = relationship(back_populates="transfers",
-                                                             foreign_keys="ETTransfer.laboratory_id")
+                                                              foreign_keys="ETTransfer.laboratory_id")
     client: Mapped[Optional["Client"]] = relationship(back_populates="transfers")
     recipient: Mapped[Optional["Recipient"]] = relationship(
         back_populates="transfers"

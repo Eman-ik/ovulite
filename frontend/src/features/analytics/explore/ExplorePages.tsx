@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowUpRight, ClipboardList, Dna, Egg, FlaskConical, Gi
 import api from "@/lib/api";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
+import { SMALL_SAMPLE } from "@/lib/chartPalette";
 import { useApiQuery } from "@/lib/useApiQuery";
 import type { DashboardFilterOptions, DashboardFilterValues } from "@/lib/types";
 import FilterBar from "@/components/dashboard/FilterBar";
@@ -137,7 +138,7 @@ function Kpis({ items }: { items: Kpi[] }) {
   );
 }
 const ci = (k: number, n: number) => { const [, lo, hi] = wilson(k, n); return n ? `${pct(lo)}–${pct(hi)}` : undefined; };
-const few = (n: number) => n > 0 && n < 20 ? " · under 20 results: low evidence" : "";
+const few = (n: number) => n > 0 && n < SMALL_SAMPLE ? " · under 20 results: low evidence" : "";
 
 /* ---------- the page frame: header, the dashboard's filter bar, the scope line ---------- */
 function Frame({ title, info, children, lab = false }: { title: string; info: string; lab?: boolean; children: (x: Explore, filters: DashboardFilterValues) => ReactNode }) {

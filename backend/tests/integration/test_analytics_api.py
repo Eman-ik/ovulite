@@ -24,15 +24,15 @@ class TestAnalyticsKPIEndpoint:
             "/analytics/kpis",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         # Should have core KPI fields
         assert isinstance(data, dict)
         # Expected KPIs based on schema
         kpi_fields = [
-            "pregnancy_rate", "conception_rate", "total_transfers", 
+            "pregnancy_rate", "conception_rate", "total_transfers",
             "total_pregnancies", "avg_cl_measure", "avg_embryo_grade"
         ]
         # At least some of these should be present
@@ -45,10 +45,10 @@ class TestAnalyticsKPIEndpoint:
             "/analytics/kpis",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         # Most KPI values should be numeric
         numeric_fields = [v for v in data.values() if isinstance(v, (int, float))]
         assert len(numeric_fields) > 0, "KPIs should contain numeric values"
@@ -59,10 +59,10 @@ class TestAnalyticsKPIEndpoint:
             "/analytics/kpis",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         if "pregnancy_rate" in data:
             rate = data["pregnancy_rate"]
             assert 0.0 <= rate <= 100.0, f"Pregnancy rate {rate} out of valid range [0, 100]"
@@ -78,10 +78,10 @@ class TestAnalyticsTrendsEndpoint:
             "/analytics/trends",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         # Should return list of monthly trend objects
         assert isinstance(data, list)
 
@@ -91,17 +91,17 @@ class TestAnalyticsTrendsEndpoint:
             "/analytics/trends",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         # If there are trends, check structure
         if len(data) > 0:
             trend = data[0]
             assert "month" in trend or "date" in trend or "period" in trend
             # Should have some metric values
             has_metrics = any(
-                k in trend 
+                k in trend
                 for k in ["pregnancy_rate", "transfer_count", "value"]
             )
             assert has_metrics, "Trend should contain metric values"
@@ -112,10 +112,10 @@ class TestAnalyticsTrendsEndpoint:
             "/analytics/trends",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         # If there are multiple trends, check ordering
         if len(data) >= 2:
             # Should have month/date field
@@ -124,7 +124,7 @@ class TestAnalyticsTrendsEndpoint:
                 if field in data[0]:
                     date_field = field
                     break
-            
+
             if date_field:
                 dates = [t[date_field] for t in data]
                 # Should be sorted (either ascending or descending)
@@ -141,10 +141,10 @@ class TestAnalyticsFunnelEndpoint:
             "/analytics/funnel",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         # Should have stages list
         assert "stages" in data
         assert isinstance(data["stages"], list)
@@ -155,10 +155,10 @@ class TestAnalyticsFunnelEndpoint:
             "/analytics/funnel",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         stages = data["stages"]
         # If there are stages, check structure
         if len(stages) > 0:
@@ -175,10 +175,10 @@ class TestAnalyticsFunnelEndpoint:
             "/analytics/funnel",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         stages = data["stages"]
         # Funnel should generally show decreasing counts
         if len(stages) >= 2:
@@ -200,10 +200,10 @@ class TestAnalyticsProtocolsEndpoint:
             "/analytics/protocols",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         # Should have protocols list
         assert "protocols" in data
         assert isinstance(data["protocols"], list)
@@ -214,10 +214,10 @@ class TestAnalyticsProtocolsEndpoint:
             "/analytics/protocols",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         protocols = data["protocols"]
         # If there are protocols, check structure
         if len(protocols) > 0:
@@ -237,10 +237,10 @@ class TestAnalyticsDonorsEndpoint:
             "/analytics/donors",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         # Should have donors list
         assert "donors" in data
         assert isinstance(data["donors"], list)
@@ -251,17 +251,17 @@ class TestAnalyticsDonorsEndpoint:
             "/analytics/donors",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         donors = data["donors"]
         if len(donors) > 0:
             donor = donors[0]
             assert "donor_tag" in donor
             # Should have performance metrics
             has_metrics = any(
-                k in donor 
+                k in donor
                 for k in ["pregnancy_rate", "n_transfers", "avg_cl"]
             )
             assert has_metrics
@@ -277,10 +277,10 @@ class TestAnalyticsBiomarkersEndpoint:
             "/analytics/biomarkers",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         # Should have biomarker fields (cl_measure, bc_score, heat_day)
         biomarker_fields = ["cl_measure", "bc_score", "heat_day"]
         has_biomarkers = any(field in data for field in biomarker_fields)
@@ -292,14 +292,14 @@ class TestAnalyticsBiomarkersEndpoint:
             "/analytics/biomarkers",
             headers=auth_headers
         )
-        
+
         assert response.status_code == 200
         data = response.json()
-        
+
         # Check structure - biomarkers are direct keys (cl_measure, bc_score, heat_day)
         biomarker_fields = ["cl_measure", "bc_score", "heat_day"]
         available_biomarkers = [field for field in biomarker_fields if field in data and data[field] is not None]
-        
+
         if len(available_biomarkers) > 0:
             result = data[available_biomarkers[0]]
             # Should have bins and biomarker statistics
@@ -317,11 +317,11 @@ class TestAnalyticsPipelineEndpoint:
             "/analytics/run",
             headers=auth_headers
         )
-        
+
         # Should return 200 or 202
         assert response.status_code in [200, 202]
         data = response.json()
-        
+
         # Should have status message
         assert "status" in data or "message" in data
 

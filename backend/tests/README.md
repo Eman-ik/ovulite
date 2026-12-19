@@ -5,7 +5,7 @@ How to run every check is in [`docs/RUNNING.md`](../../docs/RUNNING.md) §5. Cur
 
 ```bash
 cd backend
-./venv/Scripts/python.exe -m pytest tests                     # everything; about 4 to 10 minutes
+./venv/Scripts/python.exe -m pytest tests                     # everything; 10 to 30 minutes
 ./venv/Scripts/python.exe -m pytest tests/regression -q       # one folder
 ./venv/Scripts/python.exe -m pytest tests -m "not slow"       # by marker
 ```
@@ -27,9 +27,10 @@ run on PostgreSQL.
 | `unit/` | Fast, isolated tests of single functions |
 | `integration/` | API tests through the test client |
 | `regression/` | One test for each bug or rule that must not come back, such as cross-organization references, retired features and errors that name no internals |
-| `acceptance/` | Acceptance cases AT-1 to AT-10, aligned to the current API |
+| `acceptance/` | Acceptance cases AT-1 to AT-10, the SDS test plan, and the report's Chapter 5 cases (`test_chapter5.py`) |
+| `cases/` | The Chapter 5 cases themselves, one input and one expected answer each, which `acceptance/test_chapter5.py` runs; `run.py` writes their result table |
 | `e2e/` | Live checks against a running backend on the QA database copy. Skipped unless `OVULITE_E2E_URL` is set. See [`e2e/README.md`](e2e/README.md) |
-| `performance/` | Empty: no performance tests exist yet |
+| `performance/` | Empty. Performance is measured against a running app by `scripts/measure_performance.py` (`docs/RUNNING.md` §5) |
 
 Markers are defined in `backend/pytest.ini`: `unit`, `integration`, `regression`, `performance`, `acceptance`, `slow`
 and `e2e`. Markers are strict, so a new one must be added there.

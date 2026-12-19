@@ -3,12 +3,13 @@
 | | |
 |---|---|
 | **Status** | Current. How Ovulite is packaged and run outside the development computer, what each setting does, and what is missing before it can serve real users. Development setup is in [RUNNING.md](RUNNING.md). |
-| **Version** | 1.20, 2 December 2026 |
-| **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. The demo stack (`docker-compose.demo.yml`) has run on this laptop since 17 November, and its backup and restore were tested on 19 November; the development and production compose files have not been run here. |
+| **Version** | 1.21, 20 December 2026 (checked against the compose files: the summary, the gaps of §4 and the daily backups brought up to date). 1.20, 2 December 2026 |
+| **Checked by** | Reading the compose files, Dockerfiles, `deploy/Caddyfile` and the code. The demo stack (`docker-compose.demo.yml`) has run on this laptop since 17 November, and its backup and restore were tested on 19 November; the production overlay was run whole on this laptop on 25 November, with no public server (DEC-153, DEC-158); the development compose file has not been run here. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
-**In one line: Ovulite is not ready for a production deployment.** The Docker setup runs the development servers, has
-no backups and ships no model. Section 4 lists what has to change.
+**In one line: Ovulite is packaged for production and runs as the demo, but no public server has been chosen.** The
+production overlay serves the built screens over HTTPS, migrates after a backup and backs up daily. Section 4 lists what is
+still to do on a real server.
 
 ---
 
@@ -17,14 +18,14 @@ no backups and ships no model. Section 4 lists what has to change.
 | File | What it does |
 |---|---|
 | `docker-compose.yml` | Three services: `db` (PostgreSQL 15, bound to 127.0.0.1), `backend` (port 8000), `frontend` (port 5174). Named volumes `pgdata` and `uploads` |
-| `docker-compose.prod.yml` | An overlay: sets `ENVIRONMENT=production` and adds Caddy on ports 80 and 443 for HTTPS. Its own comment warns that the plain ports stay open unless removed |
+| `docker-compose.prod.yml` | An overlay: `ENVIRONMENT=production`, the organization's clock (`TZ`), a backend that does not reload, the built frontend, a backup before each upgrade and every day, and Caddy on ports 80 and 443 for HTTPS. Its own comment warns that the plain ports stay open unless removed |
 | `docker-compose.literature.yml` | Adds Ollama 0.11.10 with the `qwen2.5:1.5b` model for the literature assistant |
 | `docker-compose.demo.yml` | The demo stack (DEC-107): PostgreSQL 17, the backend in production mode, the built frontend behind nginx, Ollama; run with `scripts/demo.ps1` ([RUNNING.md](RUNNING.md) §6) |
 | `backend/Dockerfile.demo`, `backend/requirements-demo.txt` | Python 3.14 and the packages pinned to the development venv, so the saved models load as they do there; migrations on start; no `--reload` |
 | `frontend/Dockerfile.demo`, `frontend/nginx.demo.conf` | The production build, served on 5174, every route falling back to `index.html` |
 | `deploy/Caddyfile` | TLS 1.2 and 1.3 only, HSTS for a year, plain HTTP redirected (SEC-9; checked 22 November with `.work/p5c_tls.sh`). Sends `API_DOMAIN` to the backend and `APP_DOMAIN` to the frontend, with automatic certificates |
-| `backend/Dockerfile` | Python 3.11; copies `app/`, `resources/`, `config/` and `alembic/`; migrates the database (`alembic upgrade head`) and starts Uvicorn with `--reload` (Phase 4f) |
-| `frontend/Dockerfile` | Node 20; starts the Vite development server |
+| `backend/Dockerfile` | Python 3.11; copies `app/`, `resources/`, `config/` and `alembic/`; migrates the database (`alembic upgrade head`) and starts Uvicorn with `--reload`, which the production overlay leaves out |
+| `frontend/Dockerfile` | Node 20; starts the Vite development server (development only: the overlay and the demo use `Dockerfile.demo`) |
 | `Jenkinsfile` | Starts the application and runs Selenium tests from another repository. Left alone (DEC-63) |
 | `.github/workflows/test.yml` | CI. Runs on GitHub since 10 November 2026 ([STATUS.md](STATUS.md) MAINT-7) |
 
@@ -81,8 +82,8 @@ Health checks: `/health`, `/health/db`, `/health/ml` (503 when no model is insta
 
 | Gap | Why it matters | Fix |
 |---|---|---|
-| **The servers are the development servers.** Uvicorn runs with `--reload`; the frontend is Vite's dev server | Slow, and reloads on file changes; not built for real traffic | Uvicorn without reload, with workers; build the frontend once and serve the files from Caddy |
-| **Source code is mounted into the containers** (`./backend`, `./ml`, `./docs`, `./frontend`) | The running system is whatever is on the server's disk, not a fixed image | Copy everything the image needs, including `ml/`, into it |
+| **The servers: done** (DEC-153). The overlay runs Uvicorn without reload, one worker, and serves the built frontend from nginx | — | More than one worker needs a shared store for the rate limits (below) |
+| **Source code is still mounted into the backend container** (`./backend`, `./ml`, `./docs`); the frontend's is not | The running backend is whatever is on the server's disk, not a fixed image | Copy everything the image needs, `ml/` included, into it |
 | **Models are copied in, not shipped.** `ml/artifacts/` is not in git and not in the image | Without them predictions and grading answer 503 | Copy them as §6 says; ship them in a release when PLAN 6.1 decides |
 | **Backups stay on the server** (DEC-153). The overlay backs up before each upgrade and daily, with the images, keeping 14 (§5) | A lost server loses them too | Copy the `backups` volume to another machine each day |
 | **Uploaded images missed their volume** (fixed 21 November, Phase 2 step 28). The grading code put uploads under the project root, which in the container is `/`, while the volume is mounted at `/app/uploads` | Images were lost when the container was recreated | Done: `OVULITE_UPLOADS_DIR` is `/app/uploads` in `docker-compose.yml` and `docker-compose.demo.yml` |

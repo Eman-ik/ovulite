@@ -82,7 +82,7 @@ def hand_over(db: Session, order: ClientOrder, transfer_ids: list[int], cycle_id
                                 f"{r['label']} is not a confirmed pregnancy under this order's definition: {r['detail']}")
         if r["date"] and delivered_on < date.fromisoformat(r["date"]):
             raise HTTPException(422, f"The handover day ({day(delivered_on)}) is before {r['label']} "
-                                     f"({day(date.fromisoformat(r['date']))})")
+                                f"({day(date.fromisoformat(r['date']))})")
     made = [OrderDelivery(organization_id=user.organization_id, order_id=order.order_id, delivered_on=delivered_on,
                           note=note, recorded_by_id=user.user_id,
                           transfer_id=record_id if kind == "transfer" else None,
@@ -123,7 +123,7 @@ def refuse_unlinking(db: Session, org_id: int, *, transfer_id: Optional[int] = N
     handed = q.first()
     if handed is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, f"{what} was handed over to the client on "
-                                                      f"{day(handed.delivered_on)}: void the handover first")
+                            f"{day(handed.delivered_on)}: void the handover first")
 
 
 # ── History ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -209,7 +209,7 @@ def history(db: Session, order: ClientOrder, user: User) -> list[dict]:
         made = _creators(db, org, "ivf_batch", [b.ivf_batch_id for b in batches])
         embryos: dict[int, int] = {}
         for (batch_id,) in db.query(Embryo.ivf_batch_id).filter(Embryo.organization_id == org,
-                                                                 Embryo.ivf_batch_id.in_([b.ivf_batch_id for b in batches])):
+                                                                Embryo.ivf_batch_id.in_([b.ivf_batch_id for b in batches])):
             embryos[batch_id] = embryos.get(batch_id, 0) + 1
         for b in batches:
             n = embryos.get(b.ivf_batch_id, 0)

@@ -902,4 +902,3 @@ def accept_invitation(token: str, payload: InvitationAccept, request: Request, d
     db.refresh(user)
     logger.info("Invitation %s accepted by new user '%s'", invitation.invitation_id, user.username)
     return user
-

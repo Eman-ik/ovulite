@@ -79,8 +79,8 @@ def test_fr2_36_a_matching_row_shows_its_differences_and_updates_only_with_a_rea
     cow = client.post("/recipients/", headers=h, json={"tag_id": "MATCH-1", "farm_location": "Farm M"}).json()
     et = next_et_number()
     made = client.post("/transfers/", headers=h, json={"et_number": et, "et_date": "2026-01-10",
-                                                        "recipient_id": cow["recipient_id"], "farm_location": "Farm M",
-                                                        "pc1_date": "2026-02-20", "pc1_result": "Open"})
+                                                       "recipient_id": cow["recipient_id"], "farm_location": "Farm M",
+                                                       "pc1_date": "2026-02-20", "pc1_result": "Open"})
     assert made.status_code == 201, made.text
     row = f"{et},2026-01-10,MATCH-1,Farm M,6,1,18.5,2026-02-20,Pregnant"
     first = _preview(client, h, _csv(row))
@@ -109,7 +109,7 @@ def test_fr2_36_another_recipient_is_shown_and_not_changed_by_an_import(client, 
     cow = client.post("/recipients/", headers=h, json={"tag_id": "MATCH-2", "farm_location": "Farm M"}).json()
     et = next_et_number()
     assert client.post("/transfers/", headers=h, json={"et_number": et, "et_date": "2026-01-10",
-                                                        "recipient_id": cow["recipient_id"]}).status_code == 201
+                                                       "recipient_id": cow["recipient_id"]}).status_code == 201
     preview = _preview(client, h, _csv(f"{et},2026-01-10,OTHER-COW,Farm M,6,1,,,"))
     (match,) = preview["report"]["matching_records"]
     assert {"field": "recipient_tag", "recorded": "MATCH-2", "in_file": "OTHER-COW", "updatable": False} in match["differences"]

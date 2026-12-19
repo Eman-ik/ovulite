@@ -56,7 +56,7 @@ def pytest_sessionfinish(session, exitstatus):
 
 # Test database URL - use in-memory SQLite for speed or PostgreSQL for production-like tests
 TEST_DATABASE_URL = os.getenv(
-    "TEST_DATABASE_URL", 
+    "TEST_DATABASE_URL",
     "sqlite:///:memory:"  # Fast in-memory database for unit/integration tests
     # For PostgreSQL: "postgresql://test:test@localhost:5433/ovulite_test"
 )
@@ -78,12 +78,12 @@ def db_engine():
     else:
         # PostgreSQL test database
         engine = create_engine(TEST_DATABASE_URL)
-    
+
     # Create all tables
     Base.metadata.create_all(bind=engine)
-    
+
     yield engine
-    
+
     # Cleanup: drop all tables
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
@@ -98,13 +98,13 @@ def db_session(db_engine):
     """
     connection = db_engine.connect()
     transaction = connection.begin()
-    
+
     # Create session bound to this connection
     TestSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=connection)
     session = TestSessionLocal()
-    
+
     yield session
-    
+
     # Cleanup: rollback transaction and close connection
     session.close()
     transaction.rollback()
@@ -144,12 +144,12 @@ def client(db_session):
             yield db_session
         finally:
             pass  # Session cleanup handled by db_session fixture
-    
+
     app.dependency_overrides[get_db] = override_get_db
-    
+
     with TestClient(app) as test_client:
         yield test_client
-    
+
     # Cleanup: remove override
     app.dependency_overrides.clear()
 
@@ -185,7 +185,7 @@ def admin_token(client, admin_user):
         headers={"Content-Type": "application/x-www-form-urlencoded"}
     )
     assert response.status_code == 200, f"Failed to login admin: {response.text}"
-    
+
     token_data = response.json()
     return token_data["access_token"]
 
@@ -263,7 +263,6 @@ def sample_prediction_input():
         "donor_breed": "Holstein",
         "fresh_or_frozen": "Fresh"
     }
-
 
 
 @pytest.fixture(scope="function")

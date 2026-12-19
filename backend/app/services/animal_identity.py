@@ -105,7 +105,7 @@ def follow_tag(db: Session, animal, new_tag: Optional[str], user: User) -> None:
             Recipient.tag_id == tag, same_farm(Recipient.farm_location, other.farm_location)).first()
         if clash is not None:
             raise HTTPException(409, f"The same animal's recipient record cannot take tag '{tag}': another recipient "
-                                     "has it at that farm (SRS FR2.28).")
+                                "has it at that farm (SRS FR2.28).")
         remember_previous_tag(db, "recipient", other, tag, user)
     other.tag_id = tag
 

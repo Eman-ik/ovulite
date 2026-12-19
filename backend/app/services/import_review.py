@@ -138,7 +138,7 @@ def check_confirmed(report: dict, confirmed: bool) -> None:
         listed = "; ".join(f"row {f['row']}: {f['value']} ~ {', '.join(f['matches'])}" for f in flagged[:10])
         raise HTTPException(409, {"code": "near_duplicate_tags", "near_duplicates": flagged,
                                   "message": f"Possible duplicate tags ({listed}). Correct the file, or confirm that "
-                                             "they are different animals (SRS FR2.30)."})
+                                  "they are different animals (SRS FR2.30)."})
 
 
 def reason_for(updates: dict, row: int) -> Optional[str]:

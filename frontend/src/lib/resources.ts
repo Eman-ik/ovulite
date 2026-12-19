@@ -11,7 +11,6 @@ import type {
   IVFBatch,
   Laboratory,
   OPUSession,
-  PaginatedResponse,
   Protocol,
   Recipient,
   Sire,
@@ -64,15 +63,6 @@ export const useAllTechnicians = (enabled = true) => useList<Technician>(enabled
 export const useAllProtocols = () => useList<Protocol>("list:protocols", "/protocols/");
 /** Every registered site, deactivated ones included, so old records still resolve their site. */
 export const useAllSites = () => useList<Laboratory>("list:sites", "/laboratories/", { include_inactive: true });
-
-/** A record count without fetching the rows. */
-export function useCount(key: string, url: string, params: Record<string, unknown> = {}) {
-  return useApiQuery<number>(
-    `count:${key}`,
-    (signal) => api.get<PaginatedResponse<unknown>>(url, { params: { ...params, page: 1, page_size: 1 }, signal }).then((r) => r.data.total),
-    { staleMs: LIST_STALE }
-  );
-}
 
 export function useRecord<T>(key: string | null, url: string | null) {
   return useApiQuery<T>(key && url ? `rec:${key}` : null, (signal) => api.get<T>(url!, { signal }).then((r) => r.data));

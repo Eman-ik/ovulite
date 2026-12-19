@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. A short guide to every folder of the project, for someone opening it for the first time. |
-| **Version** | 1.4, 4 December 2026 (`demo_data/`: the demonstration's database and models, cleaned, DEC-166). 1.3, 3 December 2026 (`sample_csv/` holds the sample rebuilt that night, DEC-163). 1.2, 3 December 2026 (`sample_csv/` on GitHub; the demonstration's model of DEC-162). 1.1, 3 December 2026 (the handover: the branch to use, Matching, the screen guide and brief, the evidence, what stays off GitHub). 1.0, 25 November 2026 |
+| **Version** | 1.5, 20 December 2026 (`complete_dataset/`, the branch's lead, 68 tables and 72 migrations, the order flow, what is on the developer's computer). 1.4, 4 December 2026 (`demo_data/`: the demonstration's database and models, cleaned, DEC-166). 1.3, 3 December 2026 (`sample_csv/` holds the sample rebuilt that night, DEC-163). 1.2, 3 December 2026 (`sample_csv/` on GitHub; the demonstration's model of DEC-162). 1.1, 3 December 2026 (the handover: the branch to use, Matching, the screen guide and brief, the evidence, what stays off GitHub). 1.0, 25 November 2026 |
 | **Owner** | Inshal Zafar |
 
 Ovulite is a web application for a cattle IVF and embryo-transfer programme: a React screen, a FastAPI server, a
@@ -13,11 +13,12 @@ run it is in [RUNNING.md](RUNNING.md); what is handed over is in [HANDOVER.md](H
 ## Before you start: the branch
 
 The project is on GitHub as `Eman-ik/ovulite`, branch **`integration/ovulite-complete`**. GitHub still opens another
-branch first (`feat/admin-laboratory-ordinal-grading`, last changed 15 October 2026): it is 160 commits behind and
-lacks most of what is described here. Check out `integration/ovulite-complete`. Every push to it runs the checks in
+branch first (`feat/admin-laboratory-ordinal-grading`, last changed 15 October 2026): it is more than 200 commits behind
+and lacks most of what is described here. Check out `integration/ovulite-complete`. Every push to it runs the checks in
 `.github/` on GitHub.
 
-On 3 December 2026 the repository was **public**: anyone can read it. Only its owner can make it private.
+The repository is **public**, by the team's choice: anyone can read it. Nothing with a real email address, phone number or
+password goes on it.
 
 ## The folders
 
@@ -28,8 +29,9 @@ On 3 December 2026 the repository was **public**: anyone can read it. Only its o
 | `ml/` | The pregnancy model, the embryo grader, quality control and the analytics calculations |
 | `docs/` | Every document: requirements, design, decisions, tests, running, deployment and the evidence of each test run |
 | `OVULITE_DATASETS/` | The programme's records as CSV files, built from its workbook, with their dictionary and checks |
-| `demo_data/` | The demonstration's database, cleaned (placeholder email addresses, every password `ovulite2026`), its models and its graded images, with a loader that puts them into an empty database: a development copy then shows what the demo shows ([its README](../demo_data/README.md), DEC-166) |
-| `sample_csv/` | The demonstration's records as 27 CSV files, to read: 2,515 transfers (the programme's 931 and 1,584 samples, ET 2001 to 3584, rebuilt on 3 December at about 55% pregnant, DEC-163), as the demonstration holds them. Nothing loads them: every screen reads the database |
+| `complete_dataset/` | Every record as 25 CSV files: 2,515 transfers and everything joined to them ([its README](../complete_dataset/README.md), DEC-194). To read, not to load |
+| `demo_data/` | The demonstration's database of 4 December, cleaned (placeholder email addresses, every password `ovulite2026`), its models and its graded images, with a loader that puts them into an empty database: a development copy then shows what the demo shows ([its README](../demo_data/README.md), DEC-166) |
+| `sample_csv/` | The demonstration's records of 3 December as 27 CSV files, to read: 2,515 transfers (the programme's 931 and 1,584 samples, ET 2001 to 3584, rebuilt on 3 December at about 55% pregnant, DEC-163), as the demonstration holds them. Nothing loads them: every screen reads the database |
 | `scripts/` | Starting, backing up and restoring the demonstration, its rehearsal and its labelled model (`train_demo_model.py`), starting a test copy, measuring speed |
 | `outputs/` | The reports of two experiments: the pregnancy models and the literature assistant |
 | `deploy/` | The web server's settings for a real installation (Caddy, with the security headers the browser checks use) |
@@ -45,10 +47,10 @@ On 3 December 2026 the repository was **public**: anyone can read it. Only its o
 | Folder | What it holds |
 |---|---|
 | `app/api/` | The web addresses the screens call, one file per subject (transfers, embryos, quality control, matching, ...) |
-| `app/services/` | The rules: what may be saved, what is refused, how each figure is counted |
-| `app/models/`, `app/schemas/` | The 66 database tables, and the shape of each request and answer |
+| `app/services/` | The rules: what may be saved, what is refused, how each figure is counted. A client's order is followed by the files named `order_*` ([ARCHITECTURE.md](ARCHITECTURE.md) §4) |
+| `app/models/`, `app/schemas/` | The 68 database tables, and the shape of each request and answer |
 | `app/auth/`, `app/middleware/` | Sign-in, roles and passwords; errors, rate limits and double-submission |
-| `alembic/versions/` | The 59 steps that build the database, in order (the last: `059_grade_1_to_3`) |
+| `alembic/versions/` | The 72 steps that build the database, in order (the last: `072_order_tracking`) |
 | `tests/` | `unit`, `integration`, `regression`, `acceptance` and `e2e` (against a running copy) |
 | `scripts/` | The import of the records, the development accounts, the papers |
 | `resources/literature_seed/` | The 60 open-licence papers of the literature assistant |
@@ -97,7 +99,7 @@ and how it is tested: [SCREEN_GUIDE.md](SCREEN_GUIDE.md).
 | What is handed over, and what is left? | [HANDOVER.md](HANDOVER.md) |
 | What does each screen do, and who sees it? | [SCREEN_GUIDE.md](SCREEN_GUIDE.md); for a new frontend, [FRONTEND_BRIEF.md](FRONTEND_BRIEF.md) |
 | Why was each thing decided? | [DECISIONS.md](DECISIONS.md) |
-| How was it tested? | [TEST_PLAN.md](TEST_PLAN.md), [CHECKING.md](CHECKING.md), the last runs: [evidence/handover-2026-12-02](evidence/handover-2026-12-02/EVIDENCE.md) |
+| How was it tested? | [TEST_PLAN.md](TEST_PLAN.md), [CHECKING.md](CHECKING.md), the last runs: [evidence/handover-2026-12-02](evidence/handover-2026-12-02/EVIDENCE.md) and [screens-2026-12-03](evidence/screens-2026-12-03/EVIDENCE.md) |
 | How is the demonstration given? | [DEMO_SCRIPT.md](DEMO_SCRIPT.md) |
 | How good are the models? | [models/PREGNANCY_MODEL_CARD.md](models/PREGNANCY_MODEL_CARD.md), [the grader's card](dataset/external/rocha2017_bovine_blastocyst/DATASET_CARD.md) |
 
@@ -109,7 +111,6 @@ and how it is tested: [SCREEN_GUIDE.md](SCREEN_GUIDE.md).
 | `.devdb/`, `backups/`, `uploads/` | The development database, the demonstration's backups and uploaded pictures |
 | `.env.demo`, `.devdb/*.pw`, `dev-env.ps1` | Passwords, and the script that reads them into a PowerShell window |
 | `ml/artifacts/` | The trained models: the pregnancy model in use and the embryo grader. A new copy of the project has none: `demo_data/load_data.ps1` copies the demonstration's (DEC-166); the grader cannot be trained again ([RUNNING.md](RUNNING.md) §9), and no model is retrained without the owner |
-| `sample_csv_*.zip` | A zip of `sample_csv/`, for sending by hand |
 | `frontend/node_modules/`, `backend/venv/` | Installed packages; they are installed again from the lists in the project |
 | `docs/Blastocystimages/` | The published embryo pictures, unpacked from the archive in `docs/dataset/` |
 

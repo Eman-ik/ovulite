@@ -1776,4 +1776,3 @@ function SectionLead({ children }: { children: ReactNode }) {
     </motion.p>
   );
 }
-

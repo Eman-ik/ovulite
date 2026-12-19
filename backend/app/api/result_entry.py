@@ -57,7 +57,7 @@ def save_results(payload: ResultChanges, db: Session = Depends(get_db),
     for change in payload.changes:
         try:
             saved.append(result_entry.apply(db, current_user, change.model_dump(exclude_none=True),
-                                          (payload.reason or "").strip()))
+                                            (payload.reason or "").strip()))
         except HTTPException as error:
             detail = error.detail
             refused.append({"transfer_id": change.transfer_id,

@@ -77,8 +77,8 @@ def flag_if_far(db: Session, organization_id: int, embryo: Optional[Embryo], ass
     span = "2 grades" if apart[0] == apart[1] else f"{apart[0]} or {apart[1]} grades (the grader does not tell grades 1 and 2 apart)"
     flag = ReviewFlag(organization_id=organization_id, record_type="embryo", record_key=str(embryo.embryo_id), kind=KIND,
                       detail=f"Embryo {embryo_codes.label(embryo)}: the embryologist's grade is {grade}; the grader answered "
-                             f"{WORDS[assessment.answer]}, probability {float(assessment.confidence):.0%} (assessment "
-                             f"{assessment.assessment_id}, model {assessment.model_version}). They differ by {span}.",
+                      f"{WORDS[assessment.answer]}, probability {float(assessment.confidence):.0%} (assessment "
+                      f"{assessment.assessment_id}, model {assessment.model_version}). They differ by {span}.",
                       source="grader", source_key=f"grader|{embryo.embryo_id}|{assessment.assessment_id}", status=OPEN)
     db.add(flag)
     db.flush()

@@ -91,11 +91,6 @@ def _state(today: date, due_on: Optional[date], overdue_after: int) -> str:
     return "due" if today >= due_on else "upcoming"
 
 
-def _open_orders(db: Session, org: int) -> dict[int, ClientOrder]:
-    return {o.order_id: o for o in db.query(ClientOrder).filter(ClientOrder.organization_id == org,
-                                                                ClientOrder.status.in_(OPEN))}
-
-
 def steps(db: Session, org: int, today: date) -> list[dict]:
     """Every next step of the orders, worked out from the records; reused until a record changes (``_cached``)."""
     key = _fingerprint(db, today)
@@ -391,4 +386,3 @@ def follow_embryo(db: Session, transfer, org: int) -> None:
         transfer.order_line_id = embryo.order_line_id
     if transfer.client_id is None:
         transfer.client_id = order.client_id
-

@@ -89,13 +89,13 @@ def _to_case_record(t: ETTransfer, prediction: Optional[Prediction]) -> CaseReco
     )
 
 
-
 def _judged(model_version):
     """experimental and evaluation_note for a stored estimate (app/services/model_verdict.py)."""
     from app.services.model_verdict import for_version
 
     judged = for_version(model_version)
     return {"experimental": judged["experimental"], "evaluation_note": judged["statement"]}
+
 
 @router.get("/", response_model=PaginatedResponse[CaseRecordResponse])
 def list_cases(
@@ -120,6 +120,7 @@ def list_cases(
 
     if search:
         needle = search.strip().lower()
+
         def _matches(t: ETTransfer) -> bool:
             haystack = [
                 str(t.transfer_id),

@@ -83,11 +83,11 @@ def main():
             cache.write_bytes(xml)
             topics = [term for term in ("progesterone", "recipient", "cryopreservation", "heat stress", "synchronization", "blastocyst", "embryo transfer") if term in content]
             documents.append({"title": title, "authors": clean(record.get("authorString", "")), "year": int(record["pubYear"]),
-                "source_url": f"https://europepmc.org/articles/{pmcid}", "source_kind": "peer_reviewed",
-                "rights": f"{reusable} — attribution retained; whitespace normalized; references excluded",
-                "content": source_text, "pmcid": pmcid, "doi": record.get("doi"), "topics": topics,
-                "content_scope": "abstract_and_body" if body_text else "abstract", "truncated": len(full_text) > 180000, "license_url": reusable,
-                "checksum": hashlib.sha256(source_text.encode()).hexdigest()})
+                              "source_url": f"https://europepmc.org/articles/{pmcid}", "source_kind": "peer_reviewed",
+                              "rights": f"{reusable} — attribution retained; whitespace normalized; references excluded",
+                              "content": source_text, "pmcid": pmcid, "doi": record.get("doi"), "topics": topics,
+                              "content_scope": "abstract_and_body" if body_text else "abstract", "truncated": len(full_text) > 180000, "license_url": reusable,
+                              "checksum": hashlib.sha256(source_text.encode()).hexdigest()})
             print(f"Accepted {len(documents)}: {pmcid} {title[:90]}", flush=True)
             if len(documents) >= 60:
                 break
@@ -95,8 +95,8 @@ def main():
         except (requests.RequestException, ET.ParseError, ValueError) as error:
             rejected.append({"pmcid": pmcid, "reason": str(error)})
     manifest = {"retrieved_at": datetime.now(timezone.utc).isoformat(), "query": QUERY,
-        "source": BASE, "selection": "Bovine/cattle IVF/ET topic filter; explicit CC BY or CC0 XML license; abstract available. Screening does not imply a formal quality appraisal.",
-        "documents": documents, "excluded": rejected}
+                "source": BASE, "selection": "Bovine/cattle IVF/ET topic filter; explicit CC BY or CC0 XML license; abstract available. Screening does not imply a formal quality appraisal.",
+                "documents": documents, "excluded": rejected}
     (DEST / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Saved {len(documents)} licensed papers to {DEST / 'manifest.json'}", flush=True)
     if len(documents) < 50:

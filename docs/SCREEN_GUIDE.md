@@ -3,34 +3,34 @@
 | | |
 |---|---|
 | **Status** | Current. One entry per screen of the walkthrough, built from the app's navigation (`src/app/navigation.ts`), a run in a real browser and the browser journeys (`frontend/e2e/`). Regenerate it with `.work/fullcheck/screen_guide.py` after a run. |
-| **Version** | 1.1, 3 December 2026 (every screen now acted on by a journey step; the parser fixed). 1.0, 3 December 2026 |
-| **Read with** | [FRONTEND_BRIEF.md](FRONTEND_BRIEF.md) (the rules), [CHECKING.md](CHECKING.md) (checking by hand), [SCREENS.md](evidence/full-check-2026-12-02/SCREENS.md) (every screen as each role sees it) |
+| **Version** | 1.2, 20 December 2026 (made again from the runs of 19 December on the code of `d85d14a`: Analytics redrawn, Messages' leads). 1.1, 3 December 2026. 1.0, 3 December 2026 |
+| **Read with** | [FRONTEND_BRIEF.md](FRONTEND_BRIEF.md) (the rules), [CHECKING.md](CHECKING.md) (checking by hand), [SCREENS.md](evidence/full-check-2026-12-02/SCREENS.md) (every screen as each role saw it on 2 December; Analytics, Messages and the orders have changed since) |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
 **Who opens it:** ✅ opens · ⛔ refused (the screen says so) · ↪ sent elsewhere · Lab is the embryologist; the ET team is the veterinarian.
 
-**In short:** 62 screens; every one opened as each of the five roles in a real browser; 62 of them are also acted on by journey steps (297 step uses); 0 are opened only.
+**In short:** 62 screens; every one opened as each of the five roles in a real browser; 62 of them are also acted on by journey steps (306 step uses); 0 are opened only.
 
 ## What is missing
 
 - **Screens opened but not acted on by a journey:** none
-- **Screens in the navigation the walkthrough never opens:** none
+- **Screens in the navigation the walkthrough never opens:** `/farms/sites`
 
 ## 1 Accounts and access
 
 ### `/settings`: Settings
 
-- **What it does:** Your profile, organisation, outcome mapping and model versions. Profile edits and notification preferences have no backend yet.
+- **What it does:** Your account and organisation; the lists and technicians for the roles that keep them; for administrators, page visits and viewing the app as a role.
 - **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ✅ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/settings.webp)
-- **Tested in the browser** (9 steps; the first 3):
+- **Tested in the browser** (8 steps; the first 3):
   - Administrator: counts a person recorded twice as one history, with the reason (FR8.16) — **pass**
   - Administrator: the public pages' visits are counted by page, naming nobody (FR7.34) — **pass**
-  - Administrator: Settings lists every configurable value with its value and who changes it, and the changes recorded (MAINT-8) — **pass**
+  - Administrator: Settings shows none of the six panels the owner removed, and no background switch (DEC-165) — **pass**
 
 ### `/settings/users`: Users & Roles
 
-- **What it does:** User accounts, roles and sites.
+- **What it does:** User accounts and roles.
 - **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/settings_users.webp)
 - **Tested in the browser** (17 steps; the first 3):
@@ -40,13 +40,13 @@
 
 ### `/messages`: Messages
 
-- **What it does:** What viewers asked: answer each and mark it handled.
+- **What it does:** Visitors' messages: answer each, make it a client, or decline it.
 - **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/messages.webp)
-- **Tested in the browser** (3 steps; the first 3):
+- **Tested in the browser** (4 steps; the first 3):
   - A visitor with no account: it reaches the administrator once, with WhatsApp and email to answer (FR1.25, REL-9) — **pass**
-  - A visitor with no account: and the administrator marks it handled — **pass**
-  - A visitor with no account: no request was refused — **pass**
+  - A visitor with no account: the table shows the farm, the animals, the breed, the service and the pregnancies (DEC-171) — **pass**
+  - A visitor with no account: the client form opens filled from the lead — **pass**
 
 ### `/audit`: Audit Logs
 
@@ -63,7 +63,9 @@
 - **What it does:** Registered sites and recorded farm locations, with the records linked to each.
 - **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/farms.webp)
-- **Tested in the browser** (1 step; the first 1):
+- **Tested in the browser** (3 steps; the first 3):
+  - A visitor with no account: the new client's farm is listed under Farms, registered, with no records yet — **pass**
+  - A visitor with no account: no request was refused — **pass**
   - Every screen in use: the farm list counts each farm's transfers as the server does (the busiest farm) — **pass**
 
 ### `/farms/site-1`: One farm's page
@@ -150,7 +152,7 @@
 
 ### `/data/import`: Data Import
 
-- **What it does:** Inspect, preview and commit CSV imports.
+- **What it does:** Check, preview and import a CSV, Excel or OpenDocument file.
 - **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/data_import.webp)
 - **Tested in the browser** (9 steps; the first 3):
@@ -163,26 +165,25 @@
 - **What it does:** Open questions in the data: record the vet team's answer, then close each.
 - **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/data_review-flags.webp)
-- **Tested in the browser** (4 steps; the first 3):
-  - Administrator: records the vet team's answer to an open question (FR2.48) — **pass**
-  - Administrator: closes it with the action taken; the flag says who closed it and what was done (FR2.48) — **pass**
-  - Import and safeguards: the review queue lists questions on sires and recipients, each linking to its record (FR2.48) — **pass**
+- **Tested in the browser** (6 steps; the first 3):
+  - Administrator: the queue's tabs are Open, Answered and Closed, with no list of every flag (DEC-170) — **pass**
+  - Administrator: the administrator's answer takes the flag out of the open list (DEC-170) — **pass**
+  - Administrator: the flag is closed by that answer and says who answered and closed it, and what they said (FR2.48, DEC-170) — **pass**
 
 ## 3 Laboratory and embryo bank
 
 ### `/opu`: OPU Sessions
 
-- **What it does:** Ovum pick-up sessions: follicles, oocytes recovered and linked IVF batches.
-- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **What it does:** Ovum pick-up sessions at the farm: follicles, oocytes recovered and linked IVF batches.
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/opu.webp)
-- **Tested in the browser** (2 steps; the first 2):
+- **Tested in the browser** (1 step; the first 1):
   - Embryologist: lists the workbook's pooled OPU sessions with both donors (FR3.12) — **pass**
-  - Viewing as a role: what the role may not open is refused as it is to the role — **pass**
 
 ### `/opu/new`: New session
 
 - **What it does:** New session (a tab of OPU Sessions)
-- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/opu_new.webp)
 - **Tested in the browser** (1 step; the first 1):
   - Every screen in use: records an OPU session through the form: it is saved as entered and its page opens — **pass**
@@ -190,10 +191,11 @@
 ### `/opu/1`: One OPU session
 
 - **What it does:** One OPU session: donors, oocytes, batches
-- **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/opu_1.webp)
-- **Tested in the browser** (1 step; the first 1):
+- **Tested in the browser** (2 steps; the first 2):
   - Embryologist: a pooled session's page names each of its donors (FR3.12) — **pass**
+  - Corrections on screen: voids an OPU session entered in error on its page, with the reason; the laboratory reads it no more and administrators keep it (FR2.47) — **pass**
 
 ### `/lab`: IVF Laboratory
 
@@ -210,7 +212,8 @@
 - **What it does:** IVF batches (a tab of IVF Laboratory)
 - **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/lab_batches.webp)
-- **Tested in the browser** (1 step; the first 1):
+- **Tested in the browser** (2 steps; the first 2):
+  - Viewing as a role: what the role may not open is refused as it is to the role — **pass**
   - Import and safeguards: the IVF batches that break a rule are listed, marked Needs review with the rule (FR2.49, REL-10) — **pass**
 
 ### `/lab/batches/1`: One IVF batch
@@ -235,12 +238,11 @@
 
 ### `/lab/manage`: Record & correct IVF batches
 
-- **What it does:** Record, correct or void IVF batches (a tab of IVF Laboratory). OPU sessions are recorded on `/opu/new` and corrected or voided on their own page (DEC-187)
+- **What it does:** Record & correct IVF batches (a tab of IVF Laboratory)
 - **Who opens it:** Admin ✅ · Lab ✅ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/lab_manage.webp)
-- **Tested in the browser** (2 steps; the first 2):
-  - Embryologist: voids a session entered in error, giving a reason, and it leaves the list (FR2.47) — **pass**
-  - Embryologist: the voided session is kept, with the reason, for administrators only (FR2.47) — **pass**
+- **Tested in the browser** (1 step; the first 1):
+  - Embryologist: the laboratory's record page holds IVF batches only, and sends OPU sessions to their own page (DEC-187, DEC-178) — **pass**
 
 ### `/embryos`: Embryos
 
@@ -277,10 +279,10 @@
 - **What it does:** Due and overdue treatment steps, pending pregnancy checks and recent record changes.
 - **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/activity.webp)
-- **Tested in the browser** (7 steps; the first 3):
+- **Tested in the browser** (8 steps; the first 3):
   - Embryologist: reads the worklist without the inseminations part, which this role does not read (FR4.12) — **pass**
+  - Embryologist: keeps the worklist card's line in its (i): not on the page, shown when the (i) is pressed (DEC-168) — **pass**
   - Veterinarian: signs in and lands on the dashboard — **pass**
-  - Veterinarian: the cow's protocol step is on the worklist (FR4.33) — **pass**
 
 ### `/insemination`: Artificial Insemination
 
@@ -450,11 +452,11 @@
 
 ### `/dashboard`: Dashboard
 
-- **What it does:** Programme KPIs, trends, funnel and charts under the current filters.
+- **What it does:** Your role's home; for administrators and researchers, the programme's figures and trends under the filters.
 - **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ✅ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/dashboard.webp)
 - **Tested in the browser** (15 steps; the first 3):
-  - Embryologist: the home is today in the laboratory, with the lab's own menu and nothing of the field's or the administrator's (FR7.11, FR1.17) — **pass**
+  - Embryologist: the home is today in the laboratory, with the lab's own menu, client orders to read and nothing of the field's or the administrator's (FR7.11, FR1.17, FR2.58) — **pass**
   - Veterinarian: the home is today in the field, with no laboratory in the menu (FR7.11, DEC-82) — **pass**
   - Veterinarian: the home shows the overdue checks as the server counts them, and opens them (FR7.11, FR4.21) — **pass**
 
@@ -470,12 +472,12 @@
 
 ### `/analytics`: Analytics
 
-- **What it does:** Lab, transfer, pregnancy, farm and technician analyses with denominators.
+- **What it does:** Eight analysis pages under the dashboard's filters, each rate with its counts and 95% interval.
 - **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics.webp)
 - **Tested in the browser** (3 steps; the first 3):
-  - Administrator: the funnel never exceeds 100% of the stage before (FR7.3) — **pass**
-  - Administrator: this month, with a transfer awaiting its check, is marked incomplete (FR7.22) — **pass**
+  - Administrator: no stage of the transfers' journey exceeds 100% of the one before (FR7.3) — **pass**
+  - Administrator: a transfer awaiting its check is counted as awaiting, not as a result (FR7.22) — **pass**
   - Researcher: reads the analytics — **pass**
 
 ### `/analytics/charts`: Charts
@@ -484,8 +486,8 @@
 - **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics_charts.webp)
 - **Tested in the browser** (2 steps; the first 2):
-  - Administrator: the trends key their incomplete periods (FR7.22) — **pass**
-  - Administrator: the gallery shows 'No result yet' apart from 'Not pregnant' (FR7.22) — **pass**
+  - Administrator: the trend says which of its points still wait for checks (FR7.22) — **pass**
+  - Administrator: the results chart shows those awaiting a result apart from those not pregnant (FR7.22) — **pass**
 
 ### `/analytics/research`: Research
 
@@ -494,7 +496,7 @@
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics_research.webp)
 - **Tested in the browser** (2 steps; the first 2):
   - Researcher: the protocol ladder names the confounding and gives no number where the records cannot support one (FR7.14) — **pass**
-  - Researcher: what is missing is counted over time, by farm and by technician, as codes for a researcher (FR7.25, DEC-146) — **pass**
+  - Researcher: what is missing is counted over time, by farm and by technician, by name for a researcher too (FR7.25, DEC-193) — **pass**
 
 ### `/analytics/lab`: Lab
 
@@ -519,7 +521,7 @@
 - **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics_pregnancy.webp)
 - **Tested in the browser** (1 step; the first 1):
-  - Researcher: the CL-size bands are shown with intervals, and no empty P4 chart (FR7.13) — **pass**
+  - Researcher: CL size and body condition are shown with their counts, and the two checks apart (FR7.13) — **pass**
 
 ### `/analytics/farms`: Farms
 
@@ -535,9 +537,9 @@
 - **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/analytics_technicians.webp)
 - **Tested in the browser** (3 steps; the first 3):
-  - Researcher: the researcher sees technicians as codes, never by name (DEC-146) — **pass**
-  - Researcher: technicians stand beside what their own cases predict, never ranked, and the few-results ones are not shown (FR7.27) — **pass**
-  - Researcher: technician and protocol together say when they cannot be estimated (FR7.15) — **pass**
+  - Researcher: the researcher reads technicians by name on screen (DEC-193) — **pass**
+  - Researcher: technicians stand beside what their own cases predict, never ranked, and the few-results ones are left out (FR7.27) — **pass**
+  - Researcher: technician and protocol together give an answer, or the reason there is none (FR7.15) — **pass**
 
 ## 8 Quality control
 
@@ -564,8 +566,8 @@
 
 ### `/assistant`: Research Assistant
 
-- **What it does:** Ask the literature library; answers cite the documents they came from.
-- **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ✅ · Viewer ↪ /welcome
+- **What it does:** Search the literature library; each passage names its paper.
+- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ✅ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/assistant.webp)
 - **Tested in the browser** (6 steps; the first 3):
   - Researcher: the literature assistant declines a question about one animal and points to the pregnancy estimate (FR9.13) — **pass**
@@ -579,10 +581,10 @@
 - **What it does:** What each client ordered and how far each order has got, counted from the linked transfers and inseminations.
 - **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/orders.webp)
-- **Tested in the browser** (6 steps; the first 3):
-  - Administrator: records an order on screen, with what counts as delivered (FR2.53, DEC-108) — **pass**
-  - Administrator: links the veterinarian's transfer by ET number; pregnant before day 83, it awaits the check that delivers it (FR2.55, FR2.56) — **pass**
-  - Administrator: refuses to complete the order with nothing delivered, and says so (§3.12.9) — **pass**
+- **Tested in the browser** (10 steps; the first 3):
+  - Administrator: the order's code is the server's: the form shows none to type (DEC-172) — **pass**
+  - Administrator: a new order's embryos are stored 6 months unless changed (DEC-172) — **pass**
+  - Administrator: the form refuses 5 months of storage before saving (0 or 6 to 36, DEC-172) — **pass**
 
 ### `/orders/1`: One client order
 
@@ -596,7 +598,7 @@
 
 ### `/reports`: Reports
 
-- **What it does:** Export datasets as CSV.
+- **What it does:** Export the records as CSV, PDF or JSON; monthly and client reports.
 - **Who opens it:** Admin ✅ · Lab ✅ · Vet ✅ · Researcher ✅ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/reports.webp)
 - **Tested in the browser** (5 steps; the first 3):

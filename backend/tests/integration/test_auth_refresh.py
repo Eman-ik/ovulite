@@ -33,7 +33,7 @@ class TestAuthRefresh:
         )
         assert login_response.status_code == 200
         tokens = login_response.json()
-        
+
         # Use refresh token to get new access token
         refresh_response = client.post(
             "/auth/refresh",
@@ -46,7 +46,7 @@ class TestAuthRefresh:
         # The refresh token is rotated: a new one is issued and the one sent is spent
         assert new_tokens["refresh_token"] != tokens["refresh_token"]
         assert client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]}).status_code == 401
-        
+
         # Verify the refreshed token works for protected endpoints
         me_response = client.get(
             "/auth/me",
@@ -72,7 +72,7 @@ class TestAuthRefresh:
             headers={"Content-Type": "application/x-www-form-urlencoded", **BODY},
         )
         tokens = login_response.json()
-        
+
         # Try to use access token as refresh token (should fail)
         response = client.post(
             "/auth/refresh",
@@ -91,13 +91,13 @@ class TestAuthRefresh:
             headers={"Content-Type": "application/x-www-form-urlencoded", **BODY},
         )
         tokens = login_response.json()
-        
+
         refresh_response = client.post(
             "/auth/refresh",
             json={"refresh_token": tokens["refresh_token"]},
         )
         new_access_token = refresh_response.json()["access_token"]
-        
+
         # Use new access token to call protected endpoint
         me_response = client.get(
             "/auth/me",

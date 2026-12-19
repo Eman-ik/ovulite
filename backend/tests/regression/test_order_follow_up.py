@@ -46,7 +46,7 @@ def _post(client, h, url, body=None, expected=200, **params):
 
 
 def test_a_shortfall_asks_the_administrators_and_its_remedy_goes_to_the_team(client, auth_headers, db_session,
-                                                                            admin_org_id):
+                                                                             admin_org_id):
     add_user(db_session, admin_org_id, "short_vet", "veterinarian")
     add_user(db_session, admin_org_id, "short_lab", "embryologist")
     vet, lab = headers(login(client, "short_vet")), headers(login(client, "short_lab"))
@@ -68,7 +68,7 @@ def test_a_shortfall_asks_the_administrators_and_its_remedy_goes_to_the_team(cli
     # Frozen embryos only when the order has some; only administrators choose.
     url = f"/orders/{oid}/shortfall"
     assert "no frozen embryos" in _post(client, auth_headers, url, {"plan": "Frozen embryos"}, 409,
-                                         version=detail["version"])["detail"]
+                                        version=detail["version"])["detail"]
     _post(client, vet, url, {"plan": "Frozen embryos"}, 403)
     frozen = _frozen(db_session, admin_org_id, line_id)
     detail = _post(client, auth_headers, url, {"plan": "Frozen embryos"}, version=detail["version"])
@@ -122,7 +122,7 @@ def _leftover_order(client, h, db_session, org):
 
 
 def test_embryos_left_over_without_storage_are_discarded_and_the_client_told(client, auth_headers, db_session,
-                                                                            admin_org_id):
+                                                                             admin_org_id):
     add_user(db_session, admin_org_id, "left_vet", "veterinarian")
     add_user(db_session, admin_org_id, "left_lab", "embryologist")
     vet, lab = headers(login(client, "left_vet")), headers(login(client, "left_lab"))
@@ -191,7 +191,7 @@ def test_an_order_with_storage_keeps_its_embryos(client, auth_headers, db_sessio
 
 
 def test_the_banks_storage_end_is_the_laboratorys_then_the_administrators(client, auth_headers, db_session,
-                                                                         admin_org_id):
+                                                                          admin_org_id):
     add_user(db_session, admin_org_id, "bank_lab", "embryologist")
     lab = headers(login(client, "bank_lab"))
     farm = _client(db_session, admin_org_id)

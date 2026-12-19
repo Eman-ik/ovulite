@@ -6,7 +6,7 @@ from sqlalchemy import engine_from_config, pool, text
 import sys
 from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parents[1]))  
+sys.path.append(str(Path(__file__).resolve().parents[1]))
 from app.database import DATABASE_URL, Base
 from app.models import (  # noqa: F401 — ensure all models registered
     Anomaly,

@@ -85,6 +85,9 @@ export function wilson(k: number, n: number): [number, number] | null {
   return [Math.max(0, centre - half), Math.min(1, centre + half)];
 }
 
+/** Fewer results than this are drawn and worded as low evidence (the server's TECHNICIAN_MIN_RESULTS; a test holds them equal). */
+export const SMALL_SAMPLE = 20;
+
 /**
  * The verdict a group's colour gives, against the programme rate.
  *   positive  its whole 95% interval is above the programme rate: clearly higher
@@ -99,12 +102,6 @@ export function verdict(k: number, n: number, programme: number | null): Role {
   if (ci[0] > programme) return "positive";
   if (ci[1] < programme) return "negative";
   return "volume";
-}
-
-/** Verdict from a rate and the number of transfers it is based on, when the counts are not to hand. */
-export function verdictFromRate(rate: number | null | undefined, n: number, programme: number | null): Role {
-  if (rate == null) return "volume";
-  return verdict(Math.round(rate * n), n, programme);
 }
 
 const LABEL_INK = "#1B2030";

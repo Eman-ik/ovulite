@@ -47,5 +47,5 @@ def check_version(db, record, expected: Optional[int]) -> None:
         "code": CHANGED_SINCE_READ, "changed_by": who, "changed_at": when.isoformat() if when else None,
         "version": record.version,
         "message": f"Changed by {who or 'someone else'} at {at}, after you opened it (you have version {expected}, the "
-                   f"record is now at version {record.version}). Open it again to see the change, then save yours.",
+        f"record is now at version {record.version}). Open it again to see the change, then save yours.",
     })

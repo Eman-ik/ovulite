@@ -113,7 +113,6 @@ def _owned_recipient(db: Session, recipient_id: int, org_id: int) -> Recipient:
     return recipient
 
 
-
 def _owned_protocol(db: Session, protocol_id: int, org_id: int) -> Protocol:
     protocol = (
         db.query(Protocol)
@@ -224,7 +223,7 @@ def _calving_gestation(transfer: ETTransfer, calving_date, gestation_days):
     days = (calving_date - transfer.et_date).days
     if not 150 <= days <= 330:
         raise HTTPException(422, f"A calving {days} days after the transfer is outside 150-330 days of gestation; "
-                                 "if the pregnancy ended early, record a check of 'Lost' instead")
+                            "if the pregnancy ended early, record a check of 'Lost' instead")
     return days
 
 
@@ -436,7 +435,7 @@ def _refuse_check_after_lost(transfer: ETTransfer) -> None:
         what = (f"as failed (embryo not deposited) on {transfer.follow_up_lost_on.isoformat()}" if failed(transfer) else
                 f"as lost to follow-up on {transfer.follow_up_lost_on.isoformat()} ({transfer.follow_up_lost_reason})")
         raise HTTPException(409, f"This transfer was recorded {what}; a check cannot follow. An administrator "
-                                 "corrects that record first.")
+                            "corrects that record first.")
 
 
 @router.post("/transfers/{transfer_id}/lost-to-follow-up")
@@ -456,7 +455,7 @@ def record_lost_to_follow_up(transfer_id: int, payload: FollowUpLost, db: Sessio
         raise HTTPException(422, "The recipient cannot be lost to follow-up before the transfer.")
     if payload.reason == FAILED and transfer.et_date and payload.lost_on != transfer.et_date:
         raise HTTPException(422, f"A failed transfer is recorded on the transfer's day, {transfer.et_date.isoformat()}: "
-                                 "the embryo was not deposited then.")
+                            "the embryo was not deposited then.")
     note = (payload.note or "").strip() or None
     if payload.reason == "Other" and not note:
         raise HTTPException(422, "Say what happened: the reason is Other.")

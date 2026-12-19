@@ -17,10 +17,10 @@ class TestAdminSeedEndpoint:
     def test_seed_admin_endpoint_creates_user(self, client, db_session):
         """CT-1: Test that /auth/seed creates admin user successfully"""
         response = client.post("/auth/seed")
-        
+
         assert response.status_code == status.HTTP_201_CREATED
         data = response.json()
-        
+
         assert "user_id" in data
         assert data["username"] == "admin"
         assert data["role"] == "admin"
@@ -30,7 +30,7 @@ class TestAdminSeedEndpoint:
         """Test that seed endpoint returns 409 if users already exist"""
         # admin_user fixture already created a user
         response = client.post("/auth/seed")
-        
+
         assert response.status_code == status.HTTP_409_CONFLICT
 
 
@@ -45,10 +45,10 @@ class TestLoginEndpoint:
             data={"username": "admin", "password": "ovulite2026"},
             headers={"Content-Type": "application/x-www-form-urlencoded"}
         )
-        
+
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
-        
+
         assert "access_token" in data
         assert "token_type" in data
         assert data["token_type"] == "bearer"
@@ -62,7 +62,7 @@ class TestLoginEndpoint:
             data={"username": "nonexistent", "password": "any_password"},
             headers={"Content-Type": "application/x-www-form-urlencoded"}
         )
-        
+
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
         assert "invalid username or password" in response.json()["detail"].lower()
 
@@ -73,7 +73,7 @@ class TestLoginEndpoint:
             data={"username": "admin", "password": "wrong_password"},
             headers={"Content-Type": "application/x-www-form-urlencoded"}
         )
-        
+
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
         assert "invalid username or password" in response.json()["detail"].lower()
 
@@ -85,7 +85,7 @@ class TestProtectedEndpoints:
     def test_protected_endpoint_returns_401_without_token(self, client):
         """CT-3: Test that protected endpoints reject requests without token"""
         response = client.get("/auth/me")
-        
+
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
         assert "detail" in response.json()
 
@@ -95,16 +95,16 @@ class TestProtectedEndpoints:
             "/auth/me",
             headers={"Authorization": "Bearer invalid_token_xyz"}
         )
-        
+
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
     def test_protected_endpoint_returns_200_with_valid_token(self, client, admin_user, auth_headers):
         """CT-4: Test that protected endpoints accept requests with valid token"""
         response = client.get("/auth/me", headers=auth_headers)
-        
+
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
-        
+
         assert data["username"] == "admin"
         assert data["role"] == "admin"
         assert "user_id" in data
@@ -112,10 +112,10 @@ class TestProtectedEndpoints:
     def test_me_endpoint_returns_current_user_profile(self, client, admin_user, auth_headers):
         """Test that /auth/me returns full user profile"""
         response = client.get("/auth/me", headers=auth_headers)
-        
+
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
-        
+
         # Verify all expected fields
         assert "user_id" in data
         assert "username" in data

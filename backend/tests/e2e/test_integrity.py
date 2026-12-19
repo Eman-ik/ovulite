@@ -153,7 +153,7 @@ def test_fr4_20_a_recipient_that_could_not_be_checked_is_lost_to_follow_up(clien
     vet = headers["veterinarian"]
     recipient = client.post("/recipients/", headers=vet, json={"tag_id": unique("QA-LOST")}).json()["recipient_id"]
     created = client.post("/transfers/", headers=vet, json={"et_number": next_et_number(), "et_date": "2026-01-15",
-                                                           "recipient_id": recipient})
+                                                            "recipient_id": recipient})
     assert created.status_code == 201, created.text
     url = f"/vet/transfers/{created.json()['transfer_id']}/lost-to-follow-up"
     lost = client.post(url, headers=vet, json={"lost_on": "2026-02-01", "reason": "Died", "note": "QA live check"})
@@ -173,7 +173,7 @@ def test_fr2_47_a_voided_transfer_is_kept_and_left_out(client, headers, admin):
     recipient = client.post("/recipients/", headers=vet, json={"tag_id": unique("QA-VOID")}).json()["recipient_id"]
     et_number = next_et_number()
     created = client.post("/transfers/", headers=vet, json={"et_number": et_number, "et_date": "2026-01-15",
-                                                           "recipient_id": recipient})
+                                                            "recipient_id": recipient})
     assert created.status_code == 201, created.text
     transfer_id = created.json()["transfer_id"]
     assert client.delete(f"/transfers/{transfer_id}", headers=vet).status_code == 422
@@ -185,15 +185,14 @@ def test_fr2_47_a_voided_transfer_is_kept_and_left_out(client, headers, admin):
     assert any(i["id"] == transfer_id for i in client.get("/admin/voided", headers=admin).json()["items"])
 
 
-
 def test_fr2_46_a_recorded_result_changes_only_with_a_reason(client, headers):
     """Migration 027 (DEC-99), on PostgreSQL: AT-35. A recorded first-check result is not overwritten without a reason;
     with one, the old and new values are kept with the reason and shown with the case."""
     vet = headers["veterinarian"]
     recipient = client.post("/recipients/", headers=vet, json={"tag_id": unique("QA-CORR")}).json()["recipient_id"]
     created = client.post("/transfers/", headers=vet, json={"et_number": next_et_number(), "et_date": "2026-01-15",
-                                                           "recipient_id": recipient, "pc1_date": "2026-02-14",
-                                                           "pc1_result": "Pregnant"})
+                                                            "recipient_id": recipient, "pc1_date": "2026-02-14",
+                                                            "pc1_result": "Pregnant"})
     assert created.status_code == 201, created.text
     path = f"/transfers/{created.json()['transfer_id']}"
     refused = client.put(path, headers=vet, json={"pc1_result": "Open"})
@@ -212,7 +211,7 @@ def test_rel8_the_second_of_two_saves_is_refused_with_who_and_when(client, heade
     vet = headers["veterinarian"]
     recipient = client.post("/recipients/", headers=vet, json={"tag_id": unique("QA-VER")}).json()["recipient_id"]
     created = client.post("/transfers/", headers=vet, json={"et_number": next_et_number(), "et_date": "2026-01-15",
-                                                           "recipient_id": recipient, "cl_measure_mm": 10})
+                                                            "recipient_id": recipient, "cl_measure_mm": 10})
     assert created.status_code == 201, created.text
     path, read = f"/transfers/{created.json()['transfer_id']}", created.json()["version"]
     first = client.put(path, headers=admin, json={"cl_measure_mm": 12}, params={"version": read})

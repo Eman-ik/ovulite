@@ -226,16 +226,16 @@ def _xlsx() -> bytes:
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as z:
         z.writestr("xl/workbook.xml", f'<workbook {m} {r}><sheets><sheet name="Transfers" sheetId="1" r:id="rId1"/>'
-                                      f'<sheet name="Notes" sheetId="2" r:id="rId2"/></sheets></workbook>')
+                   f'<sheet name="Notes" sheetId="2" r:id="rId2"/></sheets></workbook>')
         z.writestr("xl/_rels/workbook.xml.rels",
                    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
                    '<Relationship Id="rId1" Target="worksheets/sheet1.xml"/>'
                    '<Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>')
         z.writestr("xl/sharedStrings.xml", f"<sst {m}><si><t>et_number</t></si><si><t>et_date</t></si>"
-                                           "<si><t>recipient_tag</t></si><si><t>weight</t></si></sst>")
+                   "<si><t>recipient_tag</t></si><si><t>weight</t></si></sst>")
         z.writestr("xl/styles.xml", f'<styleSheet {m}><numFmts><numFmt numFmtId="164" formatCode="0000"/></numFmts>'
-                                    '<cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="164"/></cellXfs>'
-                                    '</styleSheet>')
+                   '<cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="164"/></cellXfs>'
+                   '</styleSheet>')
         z.writestr("xl/worksheets/sheet1.xml", f'<worksheet {m}><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c>'
                    '<c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c></row>'
                    '<row r="3"><c r="A3"><v>101</v></c><c r="B3" s="1"><v>45717</v></c><c r="C3" s="2"><v>12</v></c>'
@@ -405,7 +405,7 @@ def test_fr3_9_a_pooled_sessions_embryos_count_whole_for_each_donor(client, auth
 
 def _place_7c(client, h, tank, position):
     made = client.post("/storage-locations/", headers=h, json={"tank": tank, "canister": "C", "cane": "1",
-                                                                "position": position})
+                                                               "position": position})
     assert made.status_code == 201, made.text
     return made.json()
 

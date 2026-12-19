@@ -44,9 +44,6 @@ export const HOME_RULES: Record<string, HomeRule> = {
 
 const NEVER_URGENT: HomeRule = { urgentAbove: null };
 
-/** Fewer results than this make a rate low evidence (FR7.7), as on the dashboard's KPI row. */
-export const LOW_EVIDENCE = 20;
-
 /** Copy for each state. */
 export const STATE_COPY = {
   urgent: "Needs attention.",

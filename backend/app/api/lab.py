@@ -394,7 +394,7 @@ def set_status(
             PlannedTransfer.organization_id == current_user.organization_id, PlannedTransfer.embryo_id == embryo_id,
             PlannedTransfer.status == "Planned").first() is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, f"Embryo {embryo_codes.label(embryo)} is reserved by a planned transfer: cancel the "
-                                                      "plan first, naming the embryo's fate (FR4.19).")
+                            "plan first, naming the embryo's fate (FR4.19).")
 
     transfer = (
         db.query(ETTransfer).filter(ETTransfer.embryo_id == embryo_id).first()

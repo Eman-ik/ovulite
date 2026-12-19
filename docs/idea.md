@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. This is the single source of truth for what Ovulite is, why it exists and who it is for. |
-| **Version** | 2.6, 25 November 2026 |
+| **Version** | 2.7, 20 December 2026 (matching, order tracking and learning from outcomes are built). 2.6, 25 November 2026 |
 | **Replaces** | The earlier idea draft (22 October 2026), and the idea sections of the original SRS and of the 60% report. The old documents are in [archive/](archive/). |
 | **Detail** | What the system must do, requirement by requirement, is in [SRS.md](SRS.md). |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -183,13 +183,13 @@ data supports more. **Later** means in scope, but after the core.
 | C6 | **Clients, orders and client reports** | Each client's orders (pregnancies ordered, donor and sire pairings, who supplies what), progress computed from the records, and the client's pregnancy report produced from the same data. No billing or payments. | Core |
 | C7 | **Data intake and quality** | Typed-in records and imported spreadsheets go through the same checks. Every record keeps its source. Open questions in the data are flagged for the vet team to resolve, and a completeness view shows which important measurements are missing and how often. | Core |
 | C8 | **Analytics for staff** | Pregnancy rates, trends, a funnel from egg to pregnancy, and comparisons by protocol, donor, sire, breed, farm and technician. A difference is marked real only when its 95% interval supports it. | Core |
-| C9 | **Public results and prospective clients** | A public page shows the programme's real results as totals. A prospective client can apply for a viewer account, giving a reason, and see a few more results once approved. | Core |
+| C9 | **Public results and prospective clients** | A public page shows the programme's real results as totals. A prospective client sends a message that the office turns into a client and an order, and a client follows their order with a tracking ID (DEC-171, DEC-191). No account is needed. | Core |
 | C10 | **Pregnancy-likelihood estimate** | An estimate for a planned transfer, requested from the transfer itself so it can later be compared with the outcome. Shown with its limits. | Experimental |
 | C11 | **Embryo-grading assistance** | A suggested grade from a microscope image, as a second opinion for the embryologist. It says when an image is outside what it can assess. After the models are trained, staff can also ask for a description of one embryo, written only from its saved records and model results. | Experimental |
 | C12 | **Lab quality warnings** | Early warnings when a lab measure or an operator's results drift from normal, with each alert acknowledged and resolved by a person. | Core |
 | C13 | **Literature assistant** | Questions answered from a collection of openly licensed papers on cattle reproduction. Answers cite the passages they rely on, or say plainly that the papers don't answer the question. | Core |
 | C14 | **Accountability and security** | Every change records who made it and when. People see only what their role allows. Outsiders never see private records. | Core |
-| C15 | **Embryo–recipient matching** | For a given embryo, a ranked list of suitable recipients with the reasons, for the vet to accept or reject. | Later |
+| C15 | **Embryo–recipient matching** | For a given embryo, a ranked list of suitable recipients with the reasons, for the vet to accept or reject. It ranks only with a model that does better than chance; without one it lists the recipients and their records (DEC-152). | Experimental |
 
 Every screen works in a browser on a desktop, tablet or phone.
 
@@ -219,7 +219,7 @@ The system stores two names for the administrator role, `admin` and `organizatio
 
 | User | How they get in | What they see |
 |---|---|---|
-| **Public visitor** | No account | A public results page: transfers performed, the pregnancy rate at the first check with the counts behind it, a monthly trend, fresh vs frozen embryos, and the number of farms served. A form takes their question, with name, email and number; an administrator answers by WhatsApp or email (DEC-150) |
+| **Public visitor** | No account | A public results page: transfers performed, the pregnancy rate at the first check with the counts behind it, a monthly trend, fresh vs frozen embryos, and the number of farms served. A form takes their question, with name, email and number; an administrator answers by WhatsApp or email (DEC-150). A client types their tracking ID and sees their order's stages and counts (DEC-191) |
 | **Prospective client (viewer)**, where sign-up is open (closed since 25 November, DEC-150) | Signs up with name, email, phone, farm or business, and a reason for signing up. An administrator approves or rejects the request. | Everything on the public page, plus the rate at the second check and recorded pregnancy losses, trends over a chosen period, and the same figures by recipient breed. A "Request a consultation" button notifies an administrator. |
 
 A viewer is external, so Ovulite does not trust them with the programme's data. They see a small set of
@@ -265,7 +265,7 @@ from a small group.
 | 10 | Put published evidence within reach of the people making decisions |
 | 11 | Show outsiders the programme's real results without exposing private data |
 | 12 | Protect the data with roles, approval of outside accounts and a full audit trail |
-| 13 | Later: rank recipients for a given embryo, with the vet deciding |
+| 13 | Rank recipients for a given embryo, with the vet deciding |
 
 ### How we will know
 
@@ -372,12 +372,12 @@ Failed journeys are recorded too, because they are some of the most useful data 
 | Clients, client orders and client reports | Billing, payments and finance |
 | Import of historical records, with checks, source tracking and review of open questions | General herd management, milk yield and feedlot operations |
 | Dashboards, analytics and research comparisons for staff | Species other than cattle |
-| A public results page and approved viewer accounts | Embryos from outside the programme's own lab (purchased, imported or flushed) |
+| A public results page, visitors' messages and order tracking without an account | Embryos from outside the programme's own lab (purchased, imported or flushed): one can be recorded and transferred, but that laboratory's work is not followed (DEC-132) |
 | Experimental AI: pregnancy likelihood, embryo grading, lab-quality warnings | More than one organization |
 | A literature assistant over openly licensed papers | A native mobile app (the web pages are responsive instead) |
 | Roles, approval of outside accounts and a full audit trail | A general-purpose AI agent |
 | Reports and data export for staff | |
-| Embryo–recipient matching with recommendations (later) | |
+| Embryo–recipient matching with recommendations | |
 
 ---
 
@@ -430,8 +430,8 @@ to 83%. The target of 75 to 80% on three grades is not met, and no model is inst
 
 | Direction | When it becomes possible |
 |---|---|
-| **Embryo–recipient matching** with recommendations and their reasons | After the core record and the estimate are linked to outcomes |
-| **Learning from outcomes:** compare every estimate with what happened, track the AI's performance over time, retrain when evidence builds up | Once predictions are requested from transfers |
+| **Embryo–recipient matching** with recommendations and their reasons | Built (DEC-152). Its ranking helps once a model does better than chance on the programme's own records |
+| **Learning from outcomes:** compare every estimate with what happened, track the AI's performance over time, retrain when evidence builds up | Built (DEC-145); it fills as estimates are requested from transfers |
 | **Revising estimates as results arrive**, for example when a P4 value is recorded | Once P4 is collected |
 | **Embryo viability scoring** from images | Once embryo images are linked to pregnancy outcomes |
 | **A client portal**, where a current client sees their own animals and orders | After client orders and reports are in place |

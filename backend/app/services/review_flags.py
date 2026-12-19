@@ -91,7 +91,7 @@ def sync_from_plan(db: Session, organization_id: int, flags: list[dict], ids: di
             record_type, table = RECORD_OF_TABLE.get(flag["table"], flag["table"]), flag["table"]
         else:
             record_type, table = RECORD_OF_KIND.get(kind) or RECORD_OF_PREFIX.get(prefix.group(0) if prefix else "",
-                                                                                    ("record", None))
+                                                                                  ("record", None))
         row_id = ids.get((table, record_id)) if table else None
         db.add(ReviewFlag(organization_id=organization_id, record_type=record_type,
                           record_key=str(row_id) if row_id is not None else record_id[:100], kind=kind,

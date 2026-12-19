@@ -29,7 +29,7 @@ class TestPredictionHistory:
         """Verify history returns predictions after they are created."""
         from app.models.prediction import Prediction
         from decimal import Decimal
-        
+
         # Create test predictions
         pred1 = Prediction(
             model_name="test_model",
@@ -54,14 +54,14 @@ class TestPredictionHistory:
         db_session.add(pred1)
         db_session.add(pred2)
         db_session.commit()
-        
+
         # Fetch history
         response = client.get("/predict/history", headers=auth_headers)
         assert response.status_code == 200
         data = response.json()
         assert data["total"] >= 2
         assert len(data["predictions"]) >= 2
-        
+
         # Verify structure
         first_pred = data["predictions"][0]
         assert "prediction_id" in first_pred
@@ -79,14 +79,14 @@ class TestPredictionHistory:
         from app.models.et_transfer import ETTransfer
         from decimal import Decimal
         from datetime import date
-        
+
         # Create ET transfers first (foreign key requirement)
         transfer1 = ETTransfer(transfer_id=100, et_date=date(2024, 1, 1), organization_id=admin_org_id)
         transfer2 = ETTransfer(transfer_id=200, et_date=date(2024, 1, 2), organization_id=admin_org_id)
         db_session.add(transfer1)
         db_session.add(transfer2)
         db_session.commit()
-       
+
         # Create predictions with different transfer IDs
         pred1 = Prediction(
             transfer_id=100,
@@ -109,7 +109,7 @@ class TestPredictionHistory:
         db_session.add(pred1)
         db_session.add(pred2)
         db_session.commit()
-        
+
         # Fetch history for transfer_id=100
         response = client.get(
             "/predict/history",
@@ -129,7 +129,7 @@ class TestPredictionHistory:
         """Verify history respects limit parameter."""
         from app.models.prediction import Prediction
         from decimal import Decimal
-        
+
         # Create multiple predictions
         for i in range(15):
             pred = Prediction(
@@ -142,7 +142,7 @@ class TestPredictionHistory:
             )
             db_session.add(pred)
         db_session.commit()
-        
+
         # Request only 5 predictions
         response = client.get(
             "/predict/history",
@@ -162,7 +162,7 @@ class TestPredictionHistory:
         from app.models.prediction import Prediction
         from decimal import Decimal
         from datetime import datetime, timedelta, timezone
-        
+
         # Create predictions with different timestamps
         base_time = datetime.now(timezone.utc)
         predictions = []
@@ -179,12 +179,12 @@ class TestPredictionHistory:
             predictions.append(pred)
             db_session.add(pred)
         db_session.commit()
-        
+
         # Fetch history
         response = client.get("/predict/history", headers=auth_headers)
         assert response.status_code == 200
         data = response.json()
-        
+
         # Verify order (most recent first)
         if len(data["predictions"]) >= 2:
             timestamps = [p["predicted_at"] for p in data["predictions"][:3]]

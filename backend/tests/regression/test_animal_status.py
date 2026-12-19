@@ -43,7 +43,7 @@ def _status(client, h, kind, animal, **body):
 
 def _transfer(client, h, recipient_id, on):
     return client.post("/transfers/", headers=h, json={"et_number": next_et_number(), "et_date": on,
-                                                         "recipient_id": recipient_id})
+                                                       "recipient_id": recipient_id})
 
 
 def test_fr2_27_a_status_other_than_active_needs_its_date_and_reason(client, auth_headers):

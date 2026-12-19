@@ -387,6 +387,7 @@ def _support(mine: list[Case], others: list[Case]) -> Optional[str]:
 def _mix_matrix(rows: list[Case], others: list[Case], protocols: list[str]) -> tuple[np.ndarray, np.ndarray]:
     design = Design(others, quarters=False)
     used = [p for p in protocols if sum(c.protocol == p for c in others) >= MIN_EVENTS][1:]
+
     def build(cases_: list[Case]) -> np.ndarray:
         return _with_intercept(np.hstack([_dummies([c.protocol for c in cases_], used), design.columns(cases_)]))
     return build(others), build(rows)

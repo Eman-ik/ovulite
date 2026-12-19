@@ -20,21 +20,6 @@ export function LoadingSkeleton({ rows = 6, label = "Loading" }: { rows?: number
   );
 }
 
-export function CardsSkeleton({ count = 4 }: { count?: number }) {
-  return (
-    <div role="status" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <span className="sr-only">Loading…</span>
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="dash-card space-y-3">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="h-8 w-20" />
-          <Skeleton className="h-3 w-32" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function EmptyState({
   title,
   description,

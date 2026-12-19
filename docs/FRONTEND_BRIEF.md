@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. A brief for whoever builds or redesigns the frontend (first: Eman). It says what each role's screens must show and how, so that a new frontend keeps what the current one does right. |
-| **Version** | 1.0, 2 December 2026 |
+| **Version** | 1.1, 20 December 2026 (the researcher sees names, Analytics redrawn, the vet records the OPU, the order flow and tracking). 1.0, 2 December 2026 |
 | **Read with** | [FRONTEND_SPEC.md](FRONTEND_SPEC.md) (the roles, the menus and the rules for every screen: not repeated here), [SCREENS.md](evidence/full-check-2026-12-02/SCREENS.md) (every screen today, as each role sees it), [RUNNING.md](RUNNING.md) (how to run and check) |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -61,7 +61,7 @@ checks hold them to (`npm run check:usability`, `npm run check:controls`, the wa
 | Figures | Transfers planned for today · Pregnancy checks overdue · Pregnancy checks due · Transfer days due · Recipients in synchronization · Inseminations awaiting a check |
 | Menu | Today · Recipients (recipients, synchronization, animals) · Transfers (transfers, checks, enter results, insemination, estimate, matching) · More (transfer reports, review flags, literature) |
 | Must have | The transfer form offers only Transferable embryos and available recipients; a blank BCS or heat day is named before saving; the worklist says why each item is listed; a recipient's status (sold, died, culled) ends her availability |
-| Never | Laboratory work (OPU, IVF, grading, quality control); the farms' and clients' pages (named as plain text, DEC-161) |
+| Never | Laboratory work (IVF, grading, quality control; the OPU is theirs since DEC-178); the farms' and clients' pages (named as plain text, DEC-161) |
 
 ### Researcher: "The programme's results"
 
@@ -69,7 +69,7 @@ checks hold them to (`npm run check:usability`, `npm run check:controls`, the wa
 |---|---|
 | Figures | Pregnant at the first check · Transfers awaiting a result · Lost to follow-up · Blastocysts from cleaved embryos, each with its count and 95% interval |
 | Menu | Results · Comparisons · Research analyses · Model performance · Files without names · Literature |
-| Never | A single record, an estimate, a client, farm or staff name (names become codes; the farm comparison is in Comparisons, by code) |
+| Never | A single record or an estimate; a name in a downloaded file (files carry codes; names show on screen since DEC-193); filtering by a person |
 
 ### Viewer (an approved outsider) and the public
 

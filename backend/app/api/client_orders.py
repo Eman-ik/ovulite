@@ -78,10 +78,10 @@ def _detail(db: Session, order: ClientOrder, user: User) -> dict:
     donor_ids = {line.donor_id for line in lines.values()} - {None}
     sire_ids = {line.sire_id for line in lines.values()} - {None}
     tags = dict(db.query(Donor.donor_id, Donor.tag_id).filter(Donor.donor_id.in_(donor_ids),
-                                                             Donor.organization_id == user.organization_id)) \
+                                                              Donor.organization_id == user.organization_id)) \
         if donor_ids else {}
     names = dict(db.query(Sire.sire_id, Sire.name).filter(Sire.sire_id.in_(sire_ids),
-                                                         Sire.organization_id == user.organization_id)) \
+                                                          Sire.organization_id == user.organization_id)) \
         if sire_ids else {}
     follow_up = order_follow_up.for_the_order(db, order, user, p, user.role in ADMIN_ROLES)  # DEC-176
     answers = []
@@ -559,7 +559,7 @@ def link_insemination(line_id: int, payload: InseminationLink, db: Session = Dep
     what = f"Insemination {cycle.code or cycle.cycle_id}"
     if line.purpose == "Embryo transfer":
         raise HTTPException(422, f"{_line_name(line).capitalize()} is for embryo transfer; an insemination does not "
-                                 "serve it")
+                            "serve it")
     if cycle.decision != "Inseminated":
         raise HTTPException(422, f"{what} records no insemination ({cycle.decision}); it cannot serve an order")
     if cycle.order_line_id not in (None, line_id):

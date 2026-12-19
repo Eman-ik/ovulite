@@ -51,26 +51,8 @@ export function fmtFraction(value: number | null | undefined, digits = 1): strin
   return `${(value * 100).toFixed(digits)}%`;
 }
 
-/** A rate held as 0–100. */
-export function fmtPercent(value: number | null | undefined, digits = 1): string {
-  if (value == null || !Number.isFinite(value)) return NO_DATA;
-  return `${value.toFixed(digits)}%`;
-}
-
-/** "12 of 40" with the rate, or "— (no data)" when there is no denominator. */
-export function fmtRatio(k: number, n: number, digits = 1): string {
-  if (n <= 0) return NO_DATA;
-  return `${((k / n) * 100).toFixed(digits)}% (${k.toLocaleString("en-GB")} of ${n.toLocaleString("en-GB")})`;
-}
-
 export function todayIso(): string {
   const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-export function isoDaysAgo(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 

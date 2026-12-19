@@ -15,10 +15,6 @@ export function setAccessToken(token: string | null): void {
   accessToken = token;
 }
 
-export function getAccessToken(): string | null {
-  return accessToken;
-}
-
 const api = axios.create({
   baseURL: API_BASE_URL,
   // The refresh cookie goes to /auth on the API's own address; the browser sends it only with credentials.

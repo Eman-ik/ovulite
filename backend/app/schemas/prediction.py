@@ -201,9 +201,6 @@ class PredictionSelectionInput(BaseModel):
     selected: bool = True
 
 
-
-
-
 class ModelMetricSet(BaseModel):
     """Holdout metrics for one trained model, exactly as the artifact records them."""
 

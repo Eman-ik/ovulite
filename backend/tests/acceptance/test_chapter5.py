@@ -665,7 +665,7 @@ def test_pt01_a_sign_in_answers_within_2_seconds(qa, record_property):
     people = [("admin", ADMIN_PASSWORD)] + [(u, PASSWORD) for u in STAFF.values()]
     _clock(record_property, "PT-01", 2.0, [
         (f"POST /auth/login {u}", lambda u=u, p=p, i=i: qa.http.post("/auth/login", data={"username": u, "password": p},
-                                                                       headers=_from(qa, 10 + i % 4)))
+                                                                     headers=_from(qa, 10 + i % 4)))
         for i, (u, p) in enumerate(people * 5)])
 
 
@@ -717,7 +717,7 @@ def test_pt06_an_image_is_graded_within_5_seconds(qa, record_property):
     h = {**qa.embryologist, **_from(qa, 60)}
     _clock(record_property, "PT-06", 5.0, [
         (f"POST /grade/embryo {p.name}", lambda p=p: qa.http.post("/grade/embryo", headers=h,
-                                                                   files={"image": (p.name, p.read_bytes(), "image/jpeg")}))
+                                                                  files={"image": (p.name, p.read_bytes(), "image/jpeg")}))
         for p in images])
 
 
@@ -1026,8 +1026,8 @@ def test_qc01_a_run_over_the_programme_s_records_completes(qa, record_property):
     run = _ok(qa.http.post("/qc/run", headers=_qc_admin(qa, 1)), 200)
     s = run["summary"]
     _figures(record_property, {k: s.get(k) for k in ("status", "observations", "observations_required", "total_records",
-                                                      "total_batches", "anomalous_batches", "critical_alerts", "total_alerts",
-                                                      "technicians_analyzed", "protocols_analyzed")} | {"run_key": run["run_key"]})
+                                                     "total_batches", "anomalous_batches", "critical_alerts", "total_alerts",
+                                                     "technicians_analyzed", "protocols_analyzed")} | {"run_key": run["run_key"]})
     assert run["status"] == "complete" and run["stopped"] is False and s["total_records"] >= 931
     assert s["observations"] >= s["observations_required"] == 12
 
@@ -1098,7 +1098,7 @@ def test_qc07_a_resolved_alert_keeps_its_history_and_is_not_raised_again(qa, rec
     if alert is None:
         pytest.skip("blocked: the QA records hold no open alert to resolve")
     taken = _ok(qa.http.post("/qc/alerts", headers=h, json={"fingerprint": alert["fingerprint"],
-                                                           "note": f"{qa.tag} QC-07: looked at the month's records"}), 201)
+                                                            "note": f"{qa.tag} QC-07: looked at the month's records"}), 201)
     done = _ok(qa.http.post(f"/qc/alerts/{taken['alert_id']}/resolve", headers=h,
                             json={"resolution": f"{qa.tag} QC-07: checked against the sheets; recorded correctly"}), 200)
     run = _ok(qa.http.post("/qc/run", headers=h), 200)

@@ -86,7 +86,7 @@ def add_storage_places(payload: StoragePlacesAdd, db: Session = Depends(get_db),
     first = _next_position(db, org, names)
     if first + payload.count - 1 > 99:
         raise HTTPException(422, f"Cane {payload.cane} of canister {payload.canister} has positions up to {first - 1}; "
-                                 f"{payload.count} more would pass 99, the most a label holds")
+                            f"{payload.count} more would pass 99, the most a label holds")
     places = [StorageLocation(**names, position=str(n), organization_id=org)
               for n in range(first, first + payload.count)]
     db.add_all(places)
@@ -105,7 +105,7 @@ def create_storage_location(payload: StorageLocationCreate, db: Session = Depend
     nxt = _next_position(db, current_user.organization_id, payload.model_dump())
     if int(payload.position) > nxt:  # numbered from 1 with no gap (DEC-179)
         raise HTTPException(422, f"The next straw position on cane {payload.cane} of canister {payload.canister} is "
-                                 f"{nxt}; positions are numbered from 1 without a gap")
+                            f"{nxt}; positions are numbered from 1 without a gap")
     place = StorageLocation(**payload.model_dump(), organization_id=current_user.organization_id)
     db.add(place)
     try:

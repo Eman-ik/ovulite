@@ -61,7 +61,7 @@ class Laboratory(OrganizationScopedMixin, VersionedMixin, Base):
     transfers: Mapped[list["ETTransfer"]] = relationship(back_populates="laboratory",
                                                          foreign_keys="ETTransfer.laboratory_id")
     opu_sessions: Mapped[list["OPUSession"]] = relationship(back_populates="laboratory",
-                                                           foreign_keys="OPUSession.laboratory_id")
+                                                            foreign_keys="OPUSession.laboratory_id")
     client: Mapped[Optional["Client"]] = relationship(back_populates="farms")
     recipients: Mapped[list["Recipient"]] = relationship(back_populates="laboratory",
                                                          foreign_keys="Recipient.laboratory_id")

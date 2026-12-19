@@ -8,8 +8,8 @@ rule and that log disagree, the log wins and this file is corrected.
 | Branch | Rule |
 |---|---|
 | `integration/ovulite-complete` | The development branch. All work happens here (DEC-60) |
-| `feat/admin-laboratory-ordinal-grading` | The shared base and the repository's default branch. **Never changed directly** |
-| `integration/inshal` | Older work, brought over item by item in PLAN Phase 1 |
+| `feat/admin-laboratory-ordinal-grading` | The old shared base, still GitHub's default branch until its owner changes that ([docs/HANDOVER.md](docs/HANDOVER.md) item 6). **Never changed directly** |
+| `integration/inshal` | Older work, brought over item by item in PLAN Phase 1; kept for its history |
 
 Changes reach the default branch only through a reviewed pull request.
 
@@ -29,6 +29,16 @@ Changes reach the default branch only through a reviewed pull request.
 | One organization only; never propose multi-organization features | DEC-01 |
 | Every endpoint filters by organization itself; there is no automatic filter | `CLAUDE.md` |
 | Secrets, `.env` files, `dev-env.ps1` and `.devdb/` never enter git | Security review F5 |
+
+## Format
+
+| Files | Rule |
+|---|---|
+| Python | PEP 8. `python -m flake8` from the repository root finds nothing; `.flake8` says what it leaves out and why (DEC-195) |
+| TypeScript | `npm run lint`, `npm run check:controls` and `npm run check:usability` from `frontend/` find nothing |
+| Everything | `.editorconfig`: UTF-8, no spaces at the end of a line, a newline at the end of a file |
+
+No unused function, import, file or package stays: git keeps the old version.
 
 ## Tests
 

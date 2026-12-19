@@ -124,7 +124,7 @@ def embed(texts, config):
     if config["embedding_model"] == "hash-512-v1":
         return [sparse_embedding(text) for text in texts]
     response = requests.post(config["base_url"] + "/api/embed", json={"model": config["embedding_model"], "input": texts, "truncate": False,
-                                                             "keep_alive": config["keep_alive"]}, timeout=(5, 90))
+                                                                      "keep_alive": config["keep_alive"]}, timeout=(5, 90))
     response.raise_for_status()
     vectors = response.json()["embeddings"]
     if len(vectors) != len(texts) or not vectors or any(not v or len(v) != len(vectors[0]) or not all(isinstance(x, (int, float)) and math.isfinite(x) for x in v) for v in vectors):
@@ -143,7 +143,7 @@ def indexed_retrieve(db: Session, question: str, documents: list, config):
     document_ids = [doc.document_id for doc in documents]
     org_id = documents[0].organization_id
     existing = db.query(LiteratureChunk).filter(LiteratureChunk.organization_id == org_id,
-        LiteratureChunk.document_id.in_(document_ids), LiteratureChunk.embedding_model == config["embedding_model"]).all()
+                                                LiteratureChunk.document_id.in_(document_ids), LiteratureChunk.embedding_model == config["embedding_model"]).all()
     indexed = {(row.document_id, row.passage_number): row for row in existing}
     # Only the passages this question's word search picked are embedded (at most 20): indexing every passage of the
     # 60 papers on the first question took about 37 minutes on the demo laptop's CPU (DEC-107 step 13). The index
@@ -165,7 +165,7 @@ def indexed_retrieve(db: Session, question: str, documents: list, config):
         for (doc, number, text, checksum, row), vector in zip(batch, vectors):
             if row is None:
                 row = LiteratureChunk(document_id=doc.document_id, organization_id=org_id,
-                    passage_number=number, embedding_model=config["embedding_model"])
+                                      passage_number=number, embedding_model=config["embedding_model"])
                 db.add(row)
             row.content, row.content_hash, row.embedding = text, checksum, vector
             indexed[(doc.document_id, number)] = row

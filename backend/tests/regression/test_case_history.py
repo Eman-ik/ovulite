@@ -22,7 +22,7 @@ def _timeline(client, h, transfer_id):
 
 
 def test_fr2_5_the_case_history_runs_from_the_embryo_bank_to_an_undated_loss(client, auth_headers, db_session,
-                                                                            admin_org_id):
+                                                                             admin_org_id):
     org = {"organization_id": admin_org_id}
     embryo = Embryo(stage=7, grade=1, fresh_or_frozen="Frozen", status="Thawed", freezing_date=date(2025, 9, 1), **org)
     tank_a = StorageLocation(tank="A", canister="1", cane="3", position="2", **org)

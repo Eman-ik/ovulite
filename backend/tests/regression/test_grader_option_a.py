@@ -119,7 +119,7 @@ def test_aig_2_each_answer_carries_its_models_own_figures(installed, client, aut
 
 
 def test_fr6_5_fr6_8_an_answer_is_recorded_beside_the_embryologists_grade(installed, client, auth_headers, db_session,
-                                                                         admin_org_id, monkeypatch):
+                                                                          admin_org_id, monkeypatch):
     embryos = {grade: Embryo(organization_id=admin_org_id, grade=grade, stage=7, status="Discarded" if grade is None else "In Culture") for grade in (1, 3, None)}
     db_session.add_all(embryos.values())
     db_session.flush()

@@ -425,7 +425,7 @@ def check_filters(dataset: Dataset, filters: Filters) -> Filters:
     unknown = set(filters) - set(dataset.filters)
     if unknown:
         raise HTTPException(422, f"The {dataset.key} report does not filter by {', '.join(sorted(unknown))}; it filters "
-                                 f"by {', '.join(dataset.filters) or 'date only'}")
+                            f"by {', '.join(dataset.filters) or 'date only'}")
     out = {}
     for key, value in filters.items():
         try:
@@ -507,8 +507,8 @@ def research_rows(db: Session, user: User) -> tuple[list[dict], list[str]]:
     from app.models.client import Client
     org = user.organization_id
     consenting = {c.client_id for c in db.query(Client).filter(Client.organization_id == org,
-                                                                Client.research_consent.is_(True),
-                                                                Client.research_consent_on <= date.today())}
+                                                               Client.research_consent.is_(True),
+                                                               Client.research_consent_on <= date.today())}
     transfers = _with_parts(db, org).order_by(ETTransfer.et_date).all()
     rows, left_out = [], 0
     for t in transfers:

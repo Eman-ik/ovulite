@@ -120,8 +120,8 @@ def drift(db: Session, organization_id: int, today: Optional[date] = None) -> di
                 "signals": [f"model monitoring: {label} {value:.3f}, {base:.3f} in the baseline ({counts})"],
                 "cautions": [caution],
                 "description": f"The pregnancy estimate ({model}), {today:%Y-%m}: {label} {value:.3f} over the last "
-                               f"{RECENT_DAYS} days' outcomes is {side} the {limit:.3f} its baseline of {BASELINE_DAYS} days "
-                               f"allows ({base:.3f}). A statistical signal about the estimates: it does not say why.",
+                f"{RECENT_DAYS} days' outcomes is {side} the {limit:.3f} its baseline of {BASELINE_DAYS} days "
+                f"allows ({base:.3f}). A statistical signal about the estimates: it does not say why.",
             })
     if not rows:
         notes.append("No prediction that counts has an outcome yet, so the model's performance cannot be followed.")

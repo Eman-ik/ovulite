@@ -41,7 +41,7 @@ def _client(client, h, name=None):
 def test_fr2_51_a_client_is_added_and_edited_and_its_farms_belong_to_it(client, auth_headers):
     h = auth_headers
     c = client.post("/clients/", headers=h, json={"name": f"New Dairy {next_et_number()}",
-                                                 "contact_name": "Ali", "contact_phone": "0300 0000000"})
+                                                  "contact_name": "Ali", "contact_phone": "0300 0000000"})
     assert c.status_code == 201, c.text
     c = c.json()
     changed = client.put(f"/clients/{c['client_id']}", headers=h, params={"version": c["version"]},
@@ -163,7 +163,7 @@ def test_fr3_18_a_client_embryo_is_stored_as_long_as_its_order_says(client, auth
 def _chain(client, h, opu_days=60, ivf_days=59):
     donor = _ok(client.post("/donors/", headers=h, json={"tag_id": f"D4D-{next_et_number()}"}))
     opu = _ok(client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": _day(opu_days),
-                                                            "oocytes_recovered": 20}))
+                                                             "oocytes_recovered": 20}))
     ivm = _ok(client.post(f"/lab/opu-sessions/{opu['opu_id']}/ivm-batches", headers=h,
                           json={"ivm_date": _day(opu_days), "oocytes_in": 20, "mature_oocytes_out": 18}))
     return opu, ivm
@@ -389,7 +389,7 @@ def _transfers_with_every_outcome(db_session, org, month_ago=40):
 
 
 def test_fr7_23_fr4_20_the_rate_is_named_and_what_it_leaves_out_is_counted_apart(client, auth_headers, db_session,
-                                                                                   admin_org_id):
+                                                                                 admin_org_id):
     from app.services import outcome_counts
     rows, when = _transfers_with_every_outcome(db_session, admin_org_id)
     counts = outcome_counts.first_check(rows)
@@ -698,7 +698,7 @@ def test_fr10_3_the_trail_keeps_values_and_each_listed_activity(client, auth_hea
     assert update.actor_label == "admin" and update.actor_role and update.request_id and update.occurred_at
     # A password set by an administrator: its hash is never written, only that it changed.
     staff = _ok(client.post("/admin/users", headers=h, json={"username": f"aud_{next_et_number()}", "role": "embryologist",
-                                                           "password": "Lab-Strong-Pass-2026", "email": f"a{next_et_number()}@ex.org"}))
+                                                             "password": "Lab-Strong-Pass-2026", "email": f"a{next_et_number()}@ex.org"}))
     assert client.post(f"/admin/users/{staff['user_id']}/password", headers=h,
                        json={"new_password": "Lab-Other-Pass-2026"}).status_code == 204
     reset = [e for e in _events(db_session, target_type="user", target_id=str(staff["user_id"]), event_type="record.updated")
@@ -737,7 +737,7 @@ def test_rel_8_an_account_saved_over_a_newer_change_is_refused_and_a_sign_in_cha
     h = auth_headers
     name = f"rel8_{next_et_number()}"
     made = _ok(client.post("/admin/users", headers=h, json={"username": name, "role": "veterinarian",
-                                                          "password": "Vet-Strong-Pass-2026", "email": f"{name}@ex.org"}))
+                                                            "password": "Vet-Strong-Pass-2026", "email": f"{name}@ex.org"}))
     assert made["version"] == 1
     _login_body(client, name, "Vet-Strong-Pass-2026")  # a sign-in writes last_login: not a change to the account
     read = next(u for u in client.get("/admin/users", headers=h, params={"search": name}).json()["items"]
@@ -769,7 +769,7 @@ def test_fr10_2_a_dataset_exports_as_csv_pdf_or_json_and_never_to_a_viewer(clien
     assert client.get("/reports/export/transfers", headers=h, params={"format": "xlsx"}).status_code == 422
     name = f"viewer_{next_et_number()}"
     _ok(client.post("/admin/users", headers=h, json={"username": name, "role": "viewer", "password": "Viewer-Pass-2026",
-                                                    "email": f"{name}@ex.org"}))
+                                                     "email": f"{name}@ex.org"}))
     viewer = {"Authorization": f"Bearer {_login_body(client, name, 'Viewer-Pass-2026')['access_token']}"}
     refused = client.get("/reports/export/transfers", headers=viewer, params={"format": "pdf"})
     assert refused.status_code == 403  # BR10.2: viewers export nothing

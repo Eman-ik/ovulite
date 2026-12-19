@@ -133,7 +133,7 @@ def test_fr2_48_the_database_refuses_a_flag_answered_or_closed_without_words(db_
 
 
 def test_fr4_20_a_recipient_that_could_not_be_checked_is_lost_to_follow_up(client, auth_headers, db_session,
-                                                                          admin_org_id):
+                                                                           admin_org_id):
     today = date.today()
     transfer = ETTransfer(organization_id=admin_org_id, et_date=today - timedelta(days=40))
     checked = ETTransfer(organization_id=admin_org_id, et_date=today - timedelta(days=40), pc1_result="Open")

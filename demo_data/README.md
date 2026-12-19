@@ -1,8 +1,8 @@
 # demo_data: the demonstration's database and models, for development
 
 A database made from the code holds only the organisation and `admin`, so every screen shows zeros. This folder
-gives a development copy the demonstration's records as they stood on **4 December 2026, 00:28**, and its models. Every
-screen then shows what the demo shows. Put here at the owner's word on 4 December 2026 (DEC-166).
+gives a development copy the demonstration's records as they stood on **4 December 2026, 00:28**, and its models. The demo
+has been staged further since (orders at every step, newer evaluations), so some screens show less than it does. Put here at the owner's word on 4 December 2026 (DEC-166).
 
 | Part | What it is |
 |---|---|
@@ -54,12 +54,16 @@ At the end it prints the commands to start the backend.
 
 ## Start the app
 
+The dump is at migration 059 and the code is at 072, so the first line after the settings brings the copy forward. Without it
+the backend refuses to start.
+
 ```powershell
 cd backend
 $env:ENVIRONMENT = "development"
 $env:DATABASE_URL = "postgresql://ovulite_copy:choose-one@127.0.0.1:5432/ovulite_demo_copy"
 $env:OVULITE_DEMO_MODEL = "<repository>\demo_data\demo_model\sample55-2026-12-03"
 $env:OVULITE_PUBLIC_SIGNUP = "true"   # viewers sign in only with it (DEC-150); the demo leaves it off
+.\venv\Scripts\python.exe -m alembic upgrade head   # needed once, and again after each new migration
 .\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
@@ -83,7 +87,5 @@ belongs to `localhost`.
 - **Emails** (password reset links) are not sent: no mail server is set, so the screens do not offer them.
 - **The literature assistant** answers only with the local language model switched on (`LITERATURE_RAG_ENABLED=true`
   and the model, `docs/RUNNING.md` §7). The development app runs without it.
-- **Matching** needs a CL measured within 7 days of the day. The 30 sample evaluations are dated 3 December, so it
-  ranks recipients until **10 December**. After that it has no recipient to rank, which is correct.
-- **A later migration.** If someone adds a migration after `059`, the backend refuses to start on this copy until you
-  run `.\venv\Scripts\python.exe -m alembic upgrade head` from `backend\`, with the same variables.
+- **Matching** needs a CL measured within 7 days of the day. The 30 evaluations are dated 3 December and stopped counting
+  on 10 December: evaluate a recipient (Recipient evaluation, with today's CL) and Matching ranks her.

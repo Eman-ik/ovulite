@@ -115,17 +115,6 @@ def _validate_and_normalize_image(image_bytes: bytes) -> tuple[bytes, int, int]:
         raise HTTPException(400, "Invalid image file")
 
 
-def _get_tabular_classifier():
-    """Lazy-load the morphometric grader now served by POST /grade/embryo.
-
-    It beats the CNN on the same held-out split (0.597 vs 0.542 accuracy, 0.385
-    vs 0.192 Grade-2 recall) and is ~30x faster on CPU.
-    """
-    from ml.grading.tabular_predict import get_tabular_classifier
-
-    return get_tabular_classifier()
-
-
 def _get_option_a():
     """The poor-or-usable grader (option A), with its recorded evaluation. Raises when it cannot be used."""
     from ml.grading.option_a import get_option_a_classifier
@@ -154,7 +143,7 @@ def _caveats(evaluation: dict) -> list[str]:
 async def grade_embryo(
     image: UploadFile = File(..., description="Embryo image (JPEG or PNG, at most 10 MB)"),
     embryo_id: int | None = Form(None, description="The embryo the image shows: one outside what the grader can "
-                                                    "assess is refused before the image is measured (FR6.16)"),
+                                 "assess is refused before the image is measured (FR6.16)"),
     embryo_day: int | None = Form(None, ge=6, le=8, description="Day of culture, 6 to 8 (FR6.6)"),
     stage: int | None = Form(None, ge=1, le=9, description="IETS stage (FR6.6)"),
     manual_grade: int | None = Form(None, ge=1, le=3, description="The embryologist's own grade (FR6.6)"),

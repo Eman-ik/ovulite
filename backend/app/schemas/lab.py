@@ -194,11 +194,6 @@ class LabBoardResponse(BaseModel):
     note: str
 
 
-class IVMBatchWithSession(IVMBatchResponse):
-    donor_tag: Optional[str] = None
-    opu_date: Optional[date] = None
-
-
 class OocyteGradeSummary(BaseModel):
     opu_id: int
     donor_tag: Optional[str]

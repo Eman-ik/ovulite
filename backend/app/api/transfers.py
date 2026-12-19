@@ -51,7 +51,7 @@ def _validate_links(db, values, organization_id, transfer_id=None):
         raise HTTPException(403, "An organization is required")
     db.query(Organization).filter_by(organization_id=organization_id).with_for_update().one()
     for key, model, pk in (("recipient_id", Recipient, Recipient.recipient_id), ("embryo_id", Embryo, Embryo.embryo_id),
-                          ("protocol_id", Protocol, Protocol.protocol_id), ("technician_id", Technician, Technician.technician_id)):
+                           ("protocol_id", Protocol, Protocol.protocol_id), ("technician_id", Technician, Technician.technician_id)):
         if values.get(key) is not None and not db.query(model).filter(pk == values[key], model.organization_id == organization_id).first():
             raise HTTPException(422, f"{key} does not identify a record in your organization")
     if values.get("et_number") is not None:
@@ -71,20 +71,20 @@ def _audit_snapshot(db, transfer, user, action, reason=None):
     if transfer.embryo:
         embryo = transfer.embryo
         core.update(embryo_stage=embryo.stage, embryo_grade=embryo.grade, fresh_or_frozen=embryo.fresh_or_frozen,
-            donor_tag=embryo.donor.tag_id if embryo.donor else None, sire_name=embryo.sire.name if embryo.sire else None)
+                    donor_tag=embryo.donor.tag_id if embryo.donor else None, sire_name=embryo.sire.name if embryo.sire else None)
     data = {**(previous or {}), **core}
     if metadata is None:
         metadata = CaseMetadata(transfer_id=transfer.transfer_id, organization_id=user.organization_id, data=data,
-            source_type="real_internal" if action == "create" else "unclassified_legacy", source_reference="Manual record entry" if action == "create" else "Legacy record; original source not documented",
-            version=1, updated_by=user.username)
+                                source_type="real_internal" if action == "create" else "unclassified_legacy", source_reference="Manual record entry" if action == "create" else "Legacy record; original source not documented",
+                                version=1, updated_by=user.username)
         db.add(metadata)
     else:
         metadata.data = data
         metadata.version += 1
         metadata.updated_by = user.username
     db.add(CaseAudit(transfer_id=transfer.transfer_id, organization_id=user.organization_id, action=action, actor=user.username,
-        details={"version": metadata.version, "before": previous, "after": data, "source_type": metadata.source_type,
-                 **({"reason": reason} if reason else {})}))
+                     details={"version": metadata.version, "before": previous, "after": data, "source_type": metadata.source_type,
+                              **({"reason": reason} if reason else {})}))
 
 
 def _clean_pregnancy_result(value: str | None) -> str | None:
@@ -141,7 +141,7 @@ def list_transfers(
     page: int = Query(1, ge=1, le=100_000),
     page_size: int = Query(25, ge=1, le=100),
     search: Optional[str] = Query(None, description="ET number, recipient tag (now or earlier), donor tag, sire, "
-                                                  "embryo identifier, farm or client; partial (SRS FR2.7)"),
+                                  "embryo identifier, farm or client; partial (SRS FR2.7)"),
     protocol_id: Optional[int] = None,
     technician_id: Optional[int] = None,
     pc1_result: Optional[str] = None,
@@ -281,7 +281,7 @@ def _check_freezing_before(db: Session, embryo_id, et_date, organization_id: int
     for name, when in steps:
         if when is not None and et_date < when:
             raise HTTPException(422, f"The transfer is dated {et_date}, before its embryo's {name} on {when}; a case's "
-                                     "dates run OPU, IVF, freezing, thaw, then transfer (FR4.13, DR-5).")
+                                "dates run OPU, IVF, freezing, thaw, then transfer (FR4.13, DR-5).")
 
 
 def _check_recipient_available(db: Session, recipient_id, organization_id: int, on_date,

@@ -161,9 +161,9 @@ async def lifespan(_: FastAPI):
         model_registry.use_registry()
     finally:
         db.close()
-    
+
     yield
-    
+
     logger.info("Ovulite API shutdown")
 
 

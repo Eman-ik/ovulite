@@ -17,11 +17,11 @@ from app.models.literature_chunk import LiteratureChunk
 
 def record(**changes):
     return {"et_number": 10, "et_date": "2026-04-10", "recipient_tag": "R1", "farm_location": "Farm A",
-        "embryo_stage": 6, "embryo_grade": 1, "donor_tag": "D1", "sire_name": "S1",
-        "donor_breed": "Holstein", "recipient_breed": "Holstein", "semen_type": "sexed",
-        "opu_date": "2026-04-01", "ivf_date": "2026-04-02", "p4_ng_ml": 3.1,
-        "protocol_name": "Recorded protocol", "technician_name": "Tech A", "embryo_day": 8,
-        "recipient_age_years": 4, "recipient_parity": 2, **changes}
+            "embryo_stage": 6, "embryo_grade": 1, "donor_tag": "D1", "sire_name": "S1",
+            "donor_breed": "Holstein", "recipient_breed": "Holstein", "semen_type": "sexed",
+            "opu_date": "2026-04-01", "ivf_date": "2026-04-02", "p4_ng_ml": 3.1,
+            "protocol_name": "Recorded protocol", "technician_name": "Tech A", "embryo_day": 8,
+            "recipient_age_years": 4, "recipient_parity": 2, **changes}
 
 
 def test_extended_manual_record_and_full_lineage(harness):

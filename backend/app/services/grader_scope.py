@@ -54,5 +54,5 @@ def _refuse(reason: str) -> None:
     raise HTTPException(422, {
         "code": OUTSIDE,
         "message": f"Outside what the model can assess: {reason}. The grader was trained on blastocysts graded 1 to "
-                   "3; it gives no answer for this embryo, and the embryologist's grade stands.",
+        "3; it gives no answer for this embryo, and the embryologist's grade stands.",
     })

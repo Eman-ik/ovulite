@@ -11,7 +11,7 @@ npm run dev        # http://localhost:5174 ; the backend is expected on http://l
 ```
 
 The backend and the development database are started as described in
-[`../docs/RUNNING.md`](../docs/RUNNING.md). The screen walkthrough is in [`e2e/README.md`](e2e/README.md).
+[`../docs/RUNNING.md`](../docs/RUNNING.md). The browser checks are in [`e2e/README.md`](e2e/README.md).
 
 ## Check a change
 
@@ -19,6 +19,8 @@ The backend and the development database are started as described in
 npx tsc -p tsconfig.app.json --noEmit   # plain `npx tsc --noEmit` checks nothing in this repository
 npx vite build                          # catches JSX structure errors the type check misses
 npm run lint
+npm run check:controls                  # no button that does nothing
+npm run check:usability                 # no hidden failure, no required field without a mark
 ```
 
 ## Layout

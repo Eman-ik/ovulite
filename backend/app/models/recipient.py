@@ -58,7 +58,7 @@ class Recipient(OrganizationScopedMixin, DeactivatableMixin, AnimalStatusMixin, 
 
     # Relationships
     laboratory: Mapped[Optional["Laboratory"]] = relationship(back_populates="recipients",
-                                                             foreign_keys="Recipient.laboratory_id")
+                                                              foreign_keys="Recipient.laboratory_id")
     transfers: Mapped[list["ETTransfer"]] = relationship(back_populates="recipient")
     evaluations: Mapped[list["RecipientEvaluation"]] = relationship(
         back_populates="recipient", cascade="all, delete-orphan"

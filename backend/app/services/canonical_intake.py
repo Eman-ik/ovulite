@@ -411,7 +411,7 @@ def wrong_column(mapped: dict) -> list[tuple[str, str]]:
         value = mapped.get(field)
         if value and re.search(r"\d", value):
             out.append((field, f"{field} '{value}' holds digits, like a tag: is the column mapped to the right "
-                               "field? (FR2.40)"))
+                        "field? (FR2.40)"))
     return out
 
 
@@ -533,4 +533,4 @@ def near_duplicate_tag(db, model, organization_id: int, tag: str, confirmed: boo
     if matches:
         raise HTTPException(409, {"code": "near_duplicate_tag", "matches": matches,
                                   "message": f"'{tag}' may be the animal recorded as {', '.join(repr(m) for m in matches)}: "
-                                             "the tags differ only in spacing, letter case or punctuation (SRS FR2.30)."})
+                                  "the tags differ only in spacing, letter case or punctuation (SRS FR2.30)."})

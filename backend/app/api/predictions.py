@@ -352,19 +352,19 @@ def get_prediction_history(
 ):
     """Retrieve prediction history, optionally filtered by transfer_id. Not for the researcher (DEC-146)."""
     query = db.query(Prediction).filter(Prediction.organization_id == current_user.organization_id)
-    
+
     if transfer_id is not None:
         query = query.filter(Prediction.transfer_id == transfer_id)
-    
+
     # Order by most recent first
     query = query.order_by(Prediction.predicted_at.desc())
-    
+
     # Get total count before applying limit
     total = query.count()
-    
+
     # Apply limit
     predictions = query.limit(limit).all()
-    
+
     # Convert to response schema
     items = [
         PredictionHistoryItem(
@@ -391,7 +391,7 @@ def get_prediction_history(
         )
         for pred in predictions
     ]
-    
+
     return PredictionHistoryResponse(predictions=items, total=total)
 
 
@@ -415,14 +415,14 @@ def _check_used_change(db: Session, prediction: Prediction, selected: bool) -> N
     transfer = prediction.transfer
     if transfer is not None and transfer.et_date < date.today():
         raise HTTPException(422, f"The transfer was on {transfer.et_date.isoformat()}: the estimate that counts is "
-                                 "chosen before the transfer and does not change after it (FR5.21).")
+                            "chosen before the transfer and does not change after it (FR5.21).")
     if selected:
         other = db.query(Prediction.prediction_id).filter(
             Prediction.transfer_id == prediction.transfer_id, Prediction.selected_for_case.is_(True),
             Prediction.prediction_id != prediction.prediction_id).first()
         if other is not None:
             raise HTTPException(409, f"Estimate {other.prediction_id} already counts for this transfer; unmark it "
-                                     "first (FR5.21).")
+                                "first (FR5.21).")
 
 
 def _owned_prediction(prediction_id: int, db: Session, user: User) -> Prediction:
@@ -460,7 +460,6 @@ def record_prediction_outcome(prediction_id: int, payload: PredictionOutcomeInpu
     db.commit()
     db.refresh(prediction)
     return PredictionHistoryItem.model_validate(prediction, from_attributes=True)
-
 
 
 # Upper edge of the shuffled-label null for this dataset's size (ml/permutation_test.py); one value for the API and

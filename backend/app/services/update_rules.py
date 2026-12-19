@@ -39,11 +39,3 @@ def checked_changes(record, payload: BaseModel, create_model: type[BaseModel]) -
     if introduced:
         raise RequestValidationError([{**error, "loc": ("body", *error["loc"])} for error in introduced])
     return changes
-
-
-def apply_checked_update(record, payload: BaseModel, create_model: type[BaseModel]) -> dict:
-    """Check the update as above, then set each field on the record. Returns the fields set."""
-    changes = checked_changes(record, payload, create_model)
-    for name, value in changes.items():
-        setattr(record, name, value)
-    return changes

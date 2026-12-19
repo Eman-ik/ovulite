@@ -63,14 +63,14 @@ def check(db: Session, values: dict, *, fill: bool) -> None:
     if (lineage["pooled"] and values.get("donor_id") is not None
             and _in_organization(db, "donor_id", values["donor_id"], batch.organization_id)):
         raise HTTPException(422, f"IVF batch #{ivf_batch_id} comes from a pooled OPU session: its embryos have mixed "
-                                 "lineage and no single donor (BR3.4).")
+                            "lineage and no single donor (BR3.4).")
     for field, label in (("donor_id", "donor"), ("sire_id", "sire"), ("opu_date", "OPU date")):
         given, inherited = values.get(field), lineage[field]
         if given is not None and inherited is not None and given != inherited:
             if not _in_organization(db, field, given, batch.organization_id):
                 continue  # another organization's record: the tenancy rule refuses it, in its own words
             raise HTTPException(422, f"The {label} does not agree with IVF batch #{ivf_batch_id}, whose {label} is "
-                                     f"{_shown(field, inherited)} (BR3.4).")
+                                f"{_shown(field, inherited)} (BR3.4).")
         if fill and given is None and inherited is not None:
             values[field] = inherited
 
@@ -84,7 +84,7 @@ def origin_for(ivf_batch_id, origin):
     if ivf_batch_id is not None:
         if origin not in (None, "IVF"):
             raise HTTPException(422, f"An embryo from an IVF batch was made here (IVF); {origin} is for an embryo "
-                                     "with no IVF batch.")
+                                "with no IVF batch.")
         return "IVF"
     if origin in ("MOET", "Brought in"):
         return origin

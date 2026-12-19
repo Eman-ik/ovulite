@@ -126,7 +126,7 @@ def test_ending_an_order_decides_each_of_its_embryos(client, auth_headers, db_se
 
 
 def test_a_new_order_orders_a_pregnancy_and_an_order_starts_with_a_line(client, auth_headers, db_session,
-                                                                         admin_org_id):
+                                                                        admin_org_id):
     h = auth_headers
     farm = _client(db_session, admin_org_id)
     for body in ({}, {"pregnancies_ordered": 0}):

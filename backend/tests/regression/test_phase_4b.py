@@ -195,7 +195,7 @@ def test_fr2_26_only_administrators_and_data_managers_import(client, auth_header
         "farm_location": "Farm A", "embryo_stage": 7, "embryo_grade": 1}})
     assert manual.status_code == 201, manual.text  # one record entered by hand is not a bulk import
     users = {u["username"]: u for u in client.get("/admin/users", headers=auth_headers,
-                                                   params={"search": "fr226_", "page_size": 100}).json()["items"]}
+                                                  params={"search": "fr226_", "page_size": 100}).json()["items"]}
     made = client.put(f"/admin/users/{users['fr226_lab']['user_id']}", headers=auth_headers, json={"data_manager": True})
     assert made.status_code == 200 and made.json()["data_manager"] is True
     lab = headers(login(client, "fr226_lab"))
@@ -273,7 +273,7 @@ def test_fr2_33_a_farm_no_site_has_becomes_a_farm_of_its_own(client, auth_header
 
 
 def test_fr2_33_a_site_that_keeps_no_animals_is_not_a_farm_and_names_are_one_whatever_their_case(client, auth_headers,
-                                                                                                    db_session):
+                                                                                                 db_session):
     from .test_cross_organization_references import discard_refused_changes
     h = auth_headers
     n = next_et_number()

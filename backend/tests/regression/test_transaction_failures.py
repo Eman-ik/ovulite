@@ -143,8 +143,8 @@ def _setup_transfer(client, h, embryo=True):
     recipient = client.post("/recipients/", headers=h, json={"tag_id": f"REL7-{next_et_number()}"}).json()["recipient_id"]
     body = {"et_number": next_et_number(), "et_date": (TODAY - timedelta(days=40)).isoformat(), "recipient_id": recipient}
     if embryo:
-        body["embryo_id"] = client.post("/embryos/", headers=h, json={"origin": "Brought in", 
-            "stage": 7, "grade": 1, "status": "Transferable", "fresh_or_frozen": "Fresh"}).json()["embryo_id"]
+        body["embryo_id"] = client.post("/embryos/", headers=h, json={"origin": "Brought in",
+                                                                      "stage": 7, "grade": 1, "status": "Transferable", "fresh_or_frozen": "Fresh"}).json()["embryo_id"]
     return body
 
 
@@ -201,7 +201,7 @@ def test_fresh_embryos_recorded_together(isolated):
     ivm = client.post(f"/lab/opu-sessions/{session['opu_id']}/ivm-batches", headers=h,
                       json={"ivm_date": opu_day.isoformat()}).json()
     batch = client.post("/ivf-batches/", headers=h, json={"opu_id": session["opu_id"], "ivm_batch_id": ivm["ivm_batch_id"],
-                                                         "ivf_date": (opu_day + timedelta(days=1)).isoformat()}).json()
+                                                          "ivf_date": (opu_day + timedelta(days=1)).isoformat()}).json()
     embryos = {"embryos": [{"stage": 7, "grade": 1, "status": "Transferable"}, {"stage": 6, "grade": 2},
                            {"stage": 5, "grade": 3}]}
     made = _run_with_faults(engine, fault, lambda: client.post(f"/lab/ivf-batches/{batch['ivf_batch_id']}/embryos",

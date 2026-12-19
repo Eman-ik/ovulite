@@ -31,7 +31,7 @@ def _inseminate(client, h, cow_id, on, expected=201, **fields):
 
 
 def test_fr4_30_a_cycle_is_recorded_with_its_decision_and_an_insemination_is_checked(client, auth_headers, db_session,
-                                                                                    admin_org_id):
+                                                                                     admin_org_id):
     cow = _cow(db_session, admin_org_id, "AI-COW-1")
     add_user(db_session, admin_org_id, "ai_lab", "embryologist")
     lab = headers(login(client, "ai_lab"))
@@ -112,7 +112,7 @@ def test_fr4_15_a_recipient_lost_to_follow_up_is_held_no_longer(client, auth_hea
 
 
 def test_fr7_29_the_insemination_rate_stands_apart_and_says_when_there_are_too_few(client, auth_headers, db_session,
-                                                                                  admin_org_id):
+                                                                                   admin_org_id):
     def cycles(n, result):
         for i in range(n):
             cycle = InseminationCycle(organization_id=admin_org_id, animal_tag=f"R-{result}-{i}", decision="Inseminated",

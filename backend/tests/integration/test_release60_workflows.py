@@ -21,6 +21,7 @@ from app.services.canonical_intake import validate_csv
 @pytest.fixture
 def harness():
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+
     @event.listens_for(engine, "connect")
     def foreign_keys(connection, _):
         connection.execute("PRAGMA foreign_keys=ON")
@@ -49,7 +50,7 @@ MAPPING = {key: key for key in HEADERS.split(",")}
 
 def preview(client, csv=CSV, source="real_internal"):
     return client.post("/intake/preview", json={"filename": "test.csv", "csv_text": csv,
-        "mapping": MAPPING, "source_type": source, "source_reference": "Test fixture permission"})
+                                                "mapping": MAPPING, "source_type": source, "source_reference": "Test fixture permission"})
 
 
 def test_import_commit_provenance_and_replay(harness):
@@ -110,7 +111,7 @@ def test_preview_can_correct_mapping_without_changing_raw_source(harness):
     client, db, _ = harness
     wrong = {**MAPPING, "embryo_stage": "embryo_grade", "embryo_grade": "embryo_stage"}
     response = client.post("/intake/preview", json={"filename": "test.csv", "csv_text": CSV,
-        "mapping": wrong, "source_type": "real_internal", "source_reference": "Test fixture permission"})
+                                                    "mapping": wrong, "source_type": "real_internal", "source_reference": "Test fixture permission"})
     assert response.status_code == 201
     assert response.json()["report"]["rejected"] == 1
     corrected = preview(client)
@@ -120,8 +121,8 @@ def test_preview_can_correct_mapping_without_changing_raw_source(harness):
 
 
 DOCUMENT = {"title": "Test evidence fixture", "authors": "Fixture Author", "year": 2026,
-    "source_url": "https://example.org/test-evidence", "source_kind": "peer_reviewed", "rights": "Test fixture only",
-    "content": "Progesterone evidence appears in this artificial test passage. This text is a software test fixture and is not clinical or scientific evidence. " * 3}
+            "source_url": "https://example.org/test-evidence", "source_kind": "peer_reviewed", "rights": "Test fixture only",
+            "content": "Progesterone evidence appears in this artificial test passage. This text is a software test fixture and is not clinical or scientific evidence. " * 3}
 
 
 def test_literature_citations_duplicates_abstention_and_tenant(harness):

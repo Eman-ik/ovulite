@@ -30,7 +30,7 @@ def inject_synthetic_anomalies(df: pd.DataFrame, seed: int = SEED) -> tuple[pd.D
         return float(values.mean()) if len(values) else default
 
     rate = min(0.9, max(0.1, number("pregnant", 0.4)))
-    cl, grade = number("cl_measure_mm", 18.0), number("embryo_grade", 1.5)
+    cl = number("cl_measure_mm", 18.0)
     cl_sd = float(df["cl_measure_mm"].std()) if "cl_measure_mm" in df.columns and df["cl_measure_mm"].notna().sum() > 1 else 3.0
     cl_sd = cl_sd if cl_sd > 0 else 3.0
     last = df["et_date"].max() if "et_date" in df.columns and df["et_date"].notna().any() else pd.Timestamp("2026-01-15")

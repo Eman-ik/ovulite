@@ -40,16 +40,6 @@ from app.services.audit import record
 router = APIRouter()
 
 
-
-
-
-
-
-
-
-
-
-
 def _description(dataset: str, rows: int, user: User, filters: str, notes: list[str]) -> list[str]:
     """The lines that open the file (FR10.7)."""
     organization = user.organization.name if user.organization else f"organization {user.organization_id}"

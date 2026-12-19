@@ -102,7 +102,7 @@ def test_what_is_listed_by_hand_still_holds():
     for operation, (name, words) in NAMED_ANOTHER_WAY.items():
         assert words in FILES[name], operation
     assert sum('key: "active"' in FILES[n] for n in ("features/recipients/RecipientDetailPage.tsx", "features/animals/AnimalDetailPage.tsx",
-                                                    "features/treatments/ProtocolSchedulesPage.tsx", "features/settings/TechniciansPanel.tsx")) == 4
+                                                     "features/treatments/ProtocolSchedulesPage.tsx", "features/settings/TechniciansPanel.tsx")) == 4
 
 
 def test_a_form_offers_no_one_retired():

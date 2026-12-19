@@ -3,7 +3,6 @@ import { Panel } from "@/components/common/Panel";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { LoadingSkeleton } from "@/components/common/states";
 import api from "@/lib/api";
-import { fmtDate } from "@/lib/format";
 import { useApiQuery } from "@/lib/useApiQuery";
 
 /**
@@ -62,35 +61,6 @@ export function TechnicianFairUse() {
   );
 }
 
-// ── FR7.15: technician x protocol ────────────────────────────────────────────
-
-type Cell = { technician: string; protocol: string; n: number; pregnant: number; raw_pct: number | null; low_pct: number | null; high_pct: number | null };
-type Interaction = { cells: Cell[]; hidden_below_minimum: number; minimum: number; available: boolean; reason?: string; p_value: number | null; conclusion?: string; note: string };
-
-export function TechnicianProtocolPanel() {
-  const q = usePart<Interaction>("technician-protocol");
-  const d = q.data;
-  return (
-    <Panel title="Technician and protocol together" description="Does a protocol's result depend on who did the transfer? Only where enough cases allow it (SRS FR7.15, FR7.27).">
-      <Failed error={q.error} />
-      {q.loading && !d ? <LoadingSkeleton rows={3} label="Testing the interaction" /> : d && (
-        <div data-interaction>
-          <p className="mb-2 text-sm">{d.available ? `${d.conclusion} (p = ${d.p_value}).` : d.reason}</p>
-          <DataTable caption="Technician and protocol" rows={d.cells} rowKey={(r) => `${r.technician}-${r.protocol}`} searchable={false} emptyTitle={`No pair has ${d.minimum} results`}
-            columns={[
-              { key: "technician", header: "Technician", value: (r) => r.technician },
-              { key: "protocol", header: "Protocol", value: (r) => r.protocol },
-              { key: "n", header: "With a result", align: "right", value: (r) => r.n },
-              { key: "raw", header: "Recorded rate", align: "right", value: (r) => r.raw_pct, cell: (r) => `${rate(r.raw_pct)} (${interval(r.low_pct, r.high_pct)})` },
-            ] satisfies Column<Cell>[]} />
-          <p className="mt-2 text-xs text-[#3F4758]">{d.hidden_below_minimum} pair{d.hidden_below_minimum === 1 ? "" : "s"} with fewer than {d.minimum} results not shown.</p>
-          <Note>{d.note}</Note>
-        </div>
-      )}
-    </Panel>
-  );
-}
-
 // ── FR7.14: the protocol ladder ──────────────────────────────────────────────
 
 type Estimate = { rate_pct: number; low_pct: number; high_pct: number };
@@ -140,84 +110,6 @@ export function ProtocolLadderPanel() {
               ]} />
           )}
           <Note>{d.note!}</Note>
-        </div>
-      )}
-    </Panel>
-  );
-}
-
-// ── FR7.13: bands ────────────────────────────────────────────────────────────
-
-type Band = { band: string; n: number; pregnant: number; rate_pct: number | null; low_pct: number | null; high_pct: number | null; too_few: boolean };
-type Bands = { cl: Band[]; cl_recorded: number; cl_missing: number; p4: Band[] | null; p4_reason: string | null; note: string };
-
-function BandTable({ caption, rows }: { caption: string; rows: Band[] }) {
-  return <DataTable caption={caption} rows={rows} rowKey={(r) => r.band} searchable={false} emptyTitle="Nothing recorded"
-    columns={[
-      { key: "band", header: "Band", value: (r) => r.band },
-      { key: "n", header: "With a result", align: "right", value: (r) => r.n },
-      { key: "pregnant", header: "Pregnant", align: "right", value: (r) => r.pregnant },
-      { key: "rate", header: "Rate", align: "right", value: (r) => r.rate_pct, cell: (r) => `${rate(r.rate_pct)}${r.too_few ? " (few results)" : ""}` },
-      { key: "ci", header: "95% interval", align: "right", value: (r) => r.low_pct, cell: (r) => interval(r.low_pct, r.high_pct) },
-    ]} />;
-}
-
-export function BandsPanel() {
-  const q = usePart<Bands>("bands");
-  const d = q.data;
-  return (
-    <Panel title="PC1 pregnancy rate by CL size" description="Every transfer with a result and a CL size; not limited by the topbar (SRS FR7.13).">
-      <Failed error={q.error} />
-      {q.loading && !d ? <LoadingSkeleton rows={3} label="Counting by CL size" /> : d && (
-        <div data-bands>
-          <BandTable caption="PC1 pregnancy rate by CL size" rows={d.cl} />
-          <p className="mt-2 text-xs text-[#3F4758]">CL size recorded for {d.cl_recorded.toLocaleString("en-GB")} of the transfers with a result; {d.cl_missing.toLocaleString("en-GB")} have none.</p>
-          {d.p4 ? <div className="mt-4"><BandTable caption="PC1 pregnancy rate by progesterone" rows={d.p4} /></div> : <p className="mt-2 text-xs text-[#3F4758]" data-no-p4>{d.p4_reason}</p>}
-          <Note>{d.note}</Note>
-        </div>
-      )}
-    </Panel>
-  );
-}
-
-// ── FR7.17: trends ───────────────────────────────────────────────────────────
-
-type OperatorRow = { technician: string; quarter: string; n: number; pregnant: number; raw_pct: number | null; low_pct: number | null; high_pct: number | null };
-type BatchRow = { ivf_batch_id: number; ivf_date: string; cleaved: number; blastocysts: number; rate_pct: number | null; low_pct: number | null; high_pct: number | null; rolling_pct: number | null };
-type Trends = { operators: { rows: OperatorRow[]; hidden_below_minimum: number; minimum: number; note: string };
-  batches: { rows: BatchRow[]; batches_without_counts: number; window: number; note: string }; embryologists: { reason: string } };
-
-export function TrendsPanel() {
-  const q = usePart<Trends>("trends");
-  const d = q.data;
-  return (
-    <Panel title="Success over time, by operator and by batch" description="Subject to the fair use of staff data (SRS FR7.17, FR7.27).">
-      <Failed error={q.error} />
-      {q.loading && !d ? <LoadingSkeleton rows={4} label="Building the trends" /> : d && (
-        <div data-trends className="space-y-5">
-          <div>
-            <h3 className="mb-2 text-sm font-semibold">By operator and quarter</h3>
-            <DataTable caption="Operators by quarter" rows={d.operators.rows} rowKey={(r) => `${r.technician}-${r.quarter}`} searchable={false} emptyTitle={`No operator has ${d.operators.minimum} results in a quarter`}
-              columns={[
-                { key: "technician", header: "Technician", value: (r) => r.technician },
-                { key: "quarter", header: "Quarter", value: (r) => r.quarter },
-                { key: "n", header: "With a result", align: "right", value: (r) => r.n },
-                { key: "rate", header: "Recorded rate", align: "right", value: (r) => r.raw_pct, cell: (r) => `${rate(r.raw_pct)} (${interval(r.low_pct, r.high_pct)})` },
-              ]} />
-            <p className="mt-2 text-xs text-[#3F4758]">{d.operators.hidden_below_minimum} quarter{d.operators.hidden_below_minimum === 1 ? "" : "s"} with fewer than {d.operators.minimum} results not shown. {d.operators.note} {d.embryologists.reason}</p>
-          </div>
-          <div>
-            <h3 className="mb-2 text-sm font-semibold">Blastocysts by IVF batch</h3>
-            <DataTable caption="IVF batches" rows={d.batches.rows} rowKey={(r) => r.ivf_batch_id} searchable={false} emptyTitle="No batch records both counts" initialSort={{ key: "date", dir: "desc" }}
-              columns={[
-                { key: "date", header: "IVF date", value: (r) => r.ivf_date, cell: (r) => fmtDate(r.ivf_date) },
-                { key: "cleaved", header: "Cleaved", align: "right", value: (r) => r.cleaved },
-                { key: "blast", header: "Blastocysts", align: "right", value: (r) => r.blastocysts },
-                { key: "rate", header: "Rate", align: "right", value: (r) => r.rate_pct, cell: (r) => `${rate(r.rate_pct)} (${interval(r.low_pct, r.high_pct)})` },
-                { key: "rolling", header: "Last ten, pooled", align: "right", value: (r) => r.rolling_pct, cell: (r) => rate(r.rolling_pct) },
-              ]} />
-            <p className="mt-2 text-xs text-[#3F4758]">{d.batches.batches_without_counts} batch{d.batches.batches_without_counts === 1 ? "" : "es"} without both counts left out. {d.batches.note}</p>
-          </div>
         </div>
       )}
     </Panel>

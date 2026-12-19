@@ -269,25 +269,6 @@ export interface ETTransfer {
 
 /* AI Agent Types */
 
-export interface AgentQueryRequest {
-  input: string;
-  session_id?: string;
-}
-
-export interface AgentQueryResponse {
-  output: string;
-  used_tools: string[];
-  intermediate_steps?: Array<Record<string, unknown>>;
-  is_domain_refusal: boolean;
-}
-
-export interface AgentHealthResponse {
-  status: "healthy" | "error";
-  vectorstore_status: string;
-  lab_data_status: string;
-  message?: string;
-}
-
 export interface ETTransferDetail extends ETTransfer {
   /** Entry rules this stored record breaks (servers with the invalid-row fix). Shown, never hidden. */
   data_issues?: string[];
@@ -330,150 +311,6 @@ export interface ETTransferDetail extends ETTransfer {
 }
 
 /* Analytics API Types (backend/app/schemas/analytics.py) */
-
-export interface AnalyticsDateRange {
-  first: string | null;
-  last: string | null;
-  span_months: number;
-}
-
-export interface AnalyticsEntityCounts {
-  donors: number;
-  recipients: number;
-  technicians: number;
-  protocols: number;
-  sires: number;
-}
-
-export interface AnalyticsFreshFrozenStats {
-  n: number;
-  pregnant: number;
-  rate: number | null;
-}
-
-export interface AnalyticsKPIResponse {
-  total_transfers: number;
-  with_outcome: number;
-  pregnant: number;
-  open: number;
-  pregnancy_rate: number | null;
-  /** SRS FR7.23, FR4.20 (Phase 4e): the rate's name, and what its denominator leaves out, each counted. */
-  rate_name?: string;
-  recheck?: number;
-  awaiting?: number;
-  lost_to_follow_up?: number;
-  /** SRS FR7.1: embryos transferred ÷ embryos available, from the embryo records. */
-  embryo_utilization: number | null;
-  unique_embryos: number | null;
-  embryos_available?: number | null;
-  embryos_transferred?: number | null;
-  date_range: AnalyticsDateRange;
-  entity_counts: AnalyticsEntityCounts;
-  fresh_vs_frozen: Record<string, AnalyticsFreshFrozenStats>;
-}
-
-/** One month of transfers (SRS FR7.21, FR7.22). The rate is pregnant over n_with_result, null when none has a
- *  result; n_awaiting have no result yet and are left out of it. incomplete: recent results may still come. */
-export interface AnalyticsMonthlyTrend {
-  month: string;
-  n_transfers: number;
-  n_with_result: number;
-  n_pregnant: number;
-  n_awaiting: number;
-  pregnancy_rate: number | null;
-  avg_cl: number | null;
-  incomplete: boolean;
-}
-
-export interface AnalyticsFunnelStage {
-  stage: string;
-  count: number;
-  rate_from_previous: number | null;
-}
-
-export interface AnalyticsFunnelResponse {
-  stages: AnalyticsFunnelStage[];
-  /** Items recorded with the transfers that are not funnel stages (CL measure, linked embryo). */
-  coverage?: { label: string; count: number; total: number }[];
-}
-
-export interface AnalyticsProtocolRate {
-  protocol_name: string;
-  n_transfers: number;
-  n_pregnant: number;
-  pregnancy_rate: number;
-  ci_lower: number;
-  ci_upper: number;
-}
-
-export interface AnalyticsProtocolRatesResponse {
-  protocols: AnalyticsProtocolRate[];
-  total: number;
-}
-
-export interface AnalyticsProtocolRegression {
-  coefficients: Record<string, number>;
-  odds_ratios: Record<string, number>;
-  intercept: number;
-  n_samples: number;
-  feature_names: string[];
-  protocol_classes: string[];
-  error: string | null;
-}
-
-export interface AnalyticsFeatureImportance {
-  mean: number;
-  std: number;
-}
-
-export interface AnalyticsProtocolImportance {
-  feature_importances: Record<string, AnalyticsFeatureImportance>;
-  protocol_total_importance: number;
-  n_samples: number;
-  error: string | null;
-}
-
-export interface AnalyticsDonorStats {
-  donor_tag: string;
-  breed: string | null;
-  n_transfers: number;
-  n_pregnant: number;
-  pregnancy_rate: number;
-  avg_cl: number | null;
-  first_date: string | null;
-  last_date: string | null;
-  active_months: number;
-}
-
-export interface AnalyticsDonorStatsResponse {
-  donors: AnalyticsDonorStats[];
-  total: number;
-}
-
-export interface AnalyticsBiomarkerBin {
-  range: string;
-  n: number;
-  pregnancy_rate: number;
-  ci_lower: number | null;
-  ci_upper: number | null;
-  mean_value: number | null;
-}
-
-export interface AnalyticsBiomarkerResult {
-  biomarker: string | null;
-  bins: AnalyticsBiomarkerBin[];
-  optimal_range: AnalyticsBiomarkerBin | null;
-  optimal_bin: AnalyticsBiomarkerBin | null;
-  overall_rate: number | null;
-  total_records: number;
-  error: string | null;
-}
-
-export interface AnalyticsBiomarkersResponse {
-  cl_measure: AnalyticsBiomarkerResult | null;
-  bc_score: AnalyticsBiomarkerResult | null;
-  heat_day: AnalyticsBiomarkerResult | null;
-}
 
 /* Homepage Dashboard API Types (backend/app/schemas/dashboard.py) — live-queried, not cached */
 
@@ -654,19 +491,6 @@ export interface DashboardPerformanceRow {
 export interface DashboardPerformanceResponse {
   dimension: "donor" | "sire" | "protocol";
   rows: DashboardPerformanceRow[];
-}
-
-export interface DashboardDataQualityRow {
-  table: string;
-  field: string;
-  total: number;
-  missing: number;
-  missing_pct: number;
-  stale: boolean;
-}
-
-export interface DashboardDataQualityResponse {
-  rows: DashboardDataQualityRow[];
 }
 
 export interface DashboardHighRiskTransfer {
@@ -1158,12 +982,6 @@ export interface ModelPerformanceResponse {
   statement?: string | null;
   band_note?: string | null;
 }
-
-export interface ExportDataset {
-  key: string;
-  description: string;
-}
-
 
 // ── Administration ────────────────────────────────────────────────────────
 

@@ -18,7 +18,7 @@ def _checks(client, h):
 
 
 def test_dec170_each_check_due_is_grouped_for_the_bell_as_the_worklist_lists_it(client, auth_headers, db_session,
-                                                                               admin_org_id):
+                                                                                admin_org_id):
     org = admin_org_id
     t = {
         "first due": _transfer(db_session, org, 30), "first due 2": _transfer(db_session, org, 26),

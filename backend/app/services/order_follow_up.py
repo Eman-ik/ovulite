@@ -115,7 +115,7 @@ def ended_rounds(db: Session, org: int, line_ids: list[int]) -> int:
     sessions = [s for (s,) in db.query(OPUSession.opu_id).filter(OPUSession.organization_id == org,
                                                                  OPUSession.order_line_id.in_(line_ids))]
     batches = [b for (b,) in db.query(IVFBatch.ivf_batch_id).filter(IVFBatch.organization_id == org,
-                                                                     IVFBatch.order_line_id.in_(line_ids))]
+                                                                    IVFBatch.order_line_id.in_(line_ids))]
     return len(no_usable_oocytes(db, org, sessions)) + len(no_embryos(db, org, batches))
 
 
@@ -132,9 +132,9 @@ def _lab_busy(db: Session, org: int, line_ids: list[int]) -> bool:
     if set(sessions) - with_batch - no_usable_oocytes(db, org, sessions):  # DEC-180: a failed OPU is not waiting
         return True
     batches = [b for (b,) in db.query(IVFBatch.ivf_batch_id).filter(IVFBatch.organization_id == org,
-                                                                     IVFBatch.order_line_id.in_(line_ids))]
+                                                                    IVFBatch.order_line_id.in_(line_ids))]
     with_embryos = {b for (b,) in db.query(Embryo.ivf_batch_id).filter(Embryo.organization_id == org,
-                                                                        Embryo.ivf_batch_id.in_(batches or [0]))}
+                                                                       Embryo.ivf_batch_id.in_(batches or [0]))}
     return bool(set(batches) - with_embryos - no_embryos(db, org, batches))
 
 
@@ -250,7 +250,7 @@ def discard_leftovers(db: Session, order: ClientOrder, embryo_ids: list[int], us
     stray = [i for i in embryo_ids if i not in left]
     if stray:
         raise HTTPException(status.HTTP_409_CONFLICT, f"Embryo #{stray[0]} is not one left over on this order: "
-                                                      "open the order again")
+                            "open the order again")
     reason = f"{LEFTOVER_PREFIX}, {order.code or f'order {order.order_id}'}"
     for embryo in db.query(Embryo).filter(Embryo.embryo_id.in_(embryo_ids),
                                           Embryo.organization_id == user.organization_id):

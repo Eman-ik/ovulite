@@ -84,7 +84,7 @@ def test_fr1_18_an_approval_or_refusal_keeps_its_note(client, auth_headers):
     pending = client.get("/admin/users", headers=auth_headers, params={"approval_status": "pending", "page_size": 1}).json()
     assert pending["total"] >= 1 and all(u["approval_status"] == "pending" for u in pending["items"])
     names = {u["username"] for u in client.get("/admin/users", headers=auth_headers,
-                                                params={"approval_status": "pending", "page_size": 100}).json()["items"]}
+                                               params={"approval_status": "pending", "page_size": 100}).json()["items"]}
     assert "fr118_wait" in names and "fr118_yes" not in names and "fr118_no" not in names
     refused = client.get("/admin/users", headers=auth_headers, params={"approval_status": "rejected", "page_size": 100}).json()
     assert "fr118_no" in {u["username"] for u in refused["items"]}
@@ -213,7 +213,7 @@ def test_fr2_12_media_and_suppliers_come_from_their_lists(client, auth_headers):
     names = [i["name"] for i in client.get("/lists/culture_medium", headers=h).json()]
     assert "TCM-199 Plus" not in names
     assert "TCM-199 Plus" in [i["name"] for i in client.get("/lists/culture_medium", headers=h,
-                                                             params={"include_inactive": True}).json()]
+                                                            params={"include_inactive": True}).json()]
     assert client.post("/sires/", headers=h, json={"name": f"Listed Bull {next_et_number()}",
                                                    "semen_supplier": "Not a supplier"}).status_code == 422
     client.post("/lists/semen_supplier", headers=h, json={"name": "Genus ABS"})

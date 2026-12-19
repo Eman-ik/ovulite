@@ -79,8 +79,8 @@ def test_an_answer_with_no_embryo_named_is_kept_with_its_image_user_and_time(cli
 
 
 def test_an_answer_for_a_named_embryo_is_kept_on_it_and_shown_with_who_and_which_image(client, auth_headers,
-                                                                                    db_session, admin_org_id,
-                                                                                    stand_in):
+                                                                                       db_session, admin_org_id,
+                                                                                       stand_in):
     embryo_id = _embryo(db_session, admin_org_id)
     first = client.post("/grade/embryo", headers=auth_headers, data={"embryo_id": str(embryo_id)},
                         files={"image": ("e.png", _png(), "image/png")}).json()

@@ -64,7 +64,7 @@ class OPUSession(OrganizationScopedMixin, VoidableMixin, VersionedMixin, Base):
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
     laboratory: Mapped[Optional["Laboratory"]] = relationship(back_populates="opu_sessions",
-                                                             foreign_keys="OPUSession.laboratory_id")
+                                                              foreign_keys="OPUSession.laboratory_id")
     donor: Mapped[Optional["Donor"]] = relationship(back_populates="opu_sessions")
     donor_links: Mapped[list["OPUSessionDonor"]] = relationship(
         back_populates="session", order_by="OPUSessionDonor.position", cascade="all, delete-orphan",

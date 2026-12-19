@@ -53,7 +53,7 @@ def test_fr6_16_what_the_grader_can_assess(stage, grade, outside):
 
 
 def test_fr6_16_a_degenerated_embryo_gets_no_answer_and_nothing_is_measured(client, auth_headers, db_session,
-                                                                           admin_org_id, measured):
+                                                                            admin_org_id, measured):
     dead = _embryo(db_session, admin_org_id, stage=7, status="Discarded", discarded_reason="Degenerated")
     response = client.post("/grade/embryo", headers=auth_headers, files=_jpeg(), data={"embryo_id": dead.embryo_id})
     assert response.status_code == 422
@@ -64,7 +64,7 @@ def test_fr6_16_a_degenerated_embryo_gets_no_answer_and_nothing_is_measured(clie
 
 
 def test_fr6_16_a_morula_named_for_the_record_is_refused_and_nothing_kept(client, auth_headers, db_session,
-                                                                         admin_org_id, measured):
+                                                                          admin_org_id, measured):
     morula = _embryo(db_session, admin_org_id, stage=4, grade=1)
     response = client.post(f"/grade/embryo/{morula.embryo_id}", headers=auth_headers, files=_jpeg())
     assert response.status_code == 422 and "IETS stage 4 (Compact morula)" in response.json()["detail"]["message"]

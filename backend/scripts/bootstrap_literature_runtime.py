@@ -67,7 +67,7 @@ model_path = ROOT / Path(model["path"]).name
 print(f"Official model: {model['path']} ({model['size']//1048576} MB)", flush=True)
 model_hash = download(f"https://huggingface.co/{repo}/resolve/{revision}/{quote(model['path'])}", model_path, model["lfs"]["oid"])
 manifest = {"runtime_release": release["tag_name"], "runtime_url": asset["browser_download_url"], "runtime_sha256": runtime_hash,
-    "model_repository": repo, "model_revision": revision, "model_path": str(model_path), "model_sha256": model_hash,
-    "model_license": metadata.get("cardData", {}).get("license"), "server": str(next(runtime_dir.rglob("llama-server.exe")))}
+            "model_repository": repo, "model_revision": revision, "model_path": str(model_path), "model_sha256": model_hash,
+            "model_license": metadata.get("cardData", {}).get("license"), "server": str(next(runtime_dir.rglob("llama-server.exe")))}
 (ROOT / "runtime.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 print(json.dumps(manifest, indent=2), flush=True)

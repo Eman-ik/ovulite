@@ -60,7 +60,7 @@ class PregnancyPredictor:
         self.model_file = model_path.name
         self.model_sha256 = digest
         self.model_name = self.metadata.get("models", {}).get(best_key, {}).get("name", best_key)
-        
+
         # Load background summary for SHAP
         bg_path = self.artifact_dir / "background_summary.joblib"
         if bg_path.exists():
@@ -274,11 +274,11 @@ class PregnancyPredictor:
             background = self.background
             if background is None:
                 background = np.zeros_like(X)
-            
+
             # Use appropriate explainer
             explainer = shap.Explainer(self.model.predict_proba, background, feature_names=self.feature_names)
             sv = explainer(X)
-            
+
             if len(sv.shape) == 3:
                 vals = sv.values[0, :, 1]
                 base_val = float(sv.base_values[0, 1])

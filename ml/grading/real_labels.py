@@ -93,8 +93,8 @@ def stratified_split(
         n_train = int(round(n * train_frac))
         n_val = int(round(n * val_frac))
         train_parts.append(df.loc[idx[:n_train]])
-        val_parts.append(df.loc[idx[n_train : n_train + n_val]])
-        test_parts.append(df.loc[idx[n_train + n_val :]])
+        val_parts.append(df.loc[idx[n_train: n_train + n_val]])
+        test_parts.append(df.loc[idx[n_train + n_val:]])
 
     def _concat(parts):
         return pd.concat(parts).sample(frac=1, random_state=seed).reset_index(drop=True)
@@ -137,15 +137,3 @@ def load_morphometrics(labels_csv: Path = LABELS_CSV) -> pd.DataFrame:
     if out[cols].isna().any().any():
         raise ValueError("Morphometric features contain NaNs; expected none.")
     return out
-
-
-def load_rater_labels(labels_csv: Path = LABELS_CSV) -> pd.DataFrame:
-    """The three independent gradings behind the modal label.
-
-    Kept available because rater disagreement is the honest uncertainty signal
-    for this dataset: the three experts agree unanimously on only 58.7% of
-    images, so a model's confidence should not exceed theirs.
-    """
-    df = pd.read_csv(labels_csv)
-    keep = ["figure_name"] + [c for c in LABEL_COLUMNS if c in df.columns]
-    return df[keep].copy()

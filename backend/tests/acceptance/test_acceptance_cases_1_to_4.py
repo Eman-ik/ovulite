@@ -183,4 +183,3 @@ class TestAT3PredictionWithCIAndSHAP:
 @pytest.mark.acceptance
 def test_suite_complete():
     assert True
-

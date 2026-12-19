@@ -5,13 +5,6 @@ from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict
 
 
-class LoginRequest(BaseModel):
-    """Login credentials submitted by the user."""
-
-    username: str
-    password: str
-
-
 class TokenResponse(BaseModel):
     """JWT token returned after successful authentication.
 
@@ -69,5 +62,3 @@ class GoogleAuthRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
 
     token: str
-
-
