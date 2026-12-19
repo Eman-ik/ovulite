@@ -79,7 +79,7 @@ The system also covers what happens when an order does not go to plan:
 
 | Tool | What it does | How far to trust it |
 |---|---|---|
-| **Pregnancy estimate** | Estimates a transfer's chance of pregnancy from the cow, the embryo and the protocol. | On the programme's own transfers: AUC 0.56 cross-validated and 0.52 on the latest months, close to a coin toss (0.50) ([evaluation](docs/models/)). Every estimate says how far to trust it, and Matching ranks recipients only with a model the system accepts. |
+| **Pregnancy estimate** | Estimates a transfer's chance of pregnancy from the cow, the embryo and the protocol. | AUC 0.64 cross-validated on all 2,346 records it was trained on; 0.56 on the programme's own, and 0.52 on their latest months, close to a coin toss (0.50) ([evaluation](docs/models/)). Every estimate says how far to trust it, and Matching ranks recipients only with a model the system accepts. |
 | **Embryo grader** | Reads an embryo image and answers *poor* or *usable*. It never gives a grade. | 61 of 72 held-out images right, 84.7% (95% range 74.7 to 91.2%). Answering "usable" every time would score 59.7%. Every answer is kept with the image, the model version and the user. |
 | **Lab quality control** | Watches the laboratory's monthly figures per operator and per medium. | Three detection methods. An alert is Critical only when two of them agree. Nothing runs on fewer than 12 operator-months. A person's month is "worth reviewing", never "worse". |
 | **Literature assistant** | Answers questions from 60 research papers, using a language model that runs on the laptop. | Every claim must be backed by the passages it cites. Questions about a specific case are declined. |
@@ -154,13 +154,18 @@ command is `scripts\demo.ps1`. The walk-through for presenting it is [docs/DEMO_
 | `frontend/` | The React application and its browser checks (`e2e/`) |
 | `ml/` | The pregnancy model, the embryo grader, lab quality control and analytics |
 | `OVULITE_DATASETS/` | The programme's records, structured from its workbook, with their import checks |
-| `sample_csv/`, `demo_data/` | All the records as CSV files, and a ready database with its models (emails and phones are placeholders) |
+| `complete_dataset/` | Every record as 25 CSV files: 2,515 transfers and everything joined to them |
+| `sample_csv/`, `demo_data/` | The demonstration's records as CSV files, and a ready database with its models (emails and phones are placeholders) |
 | `docs/` | Every project document |
 | `deploy/`, `scripts/` | HTTPS configuration and the demo, QA and maintenance scripts |
 
 ## Data
 
-The records in this repository belong to the programme (DEC-16). See
+[complete_dataset/](complete_dataset/README.md) holds every record as CSV files. 44.8% of its transfers were pregnant at
+the first check (1,049 of 2,344 with a result), and 87.0% of those checked again were still pregnant at the second.
+2,515 transfers: 931 from the programme's workbook, 1,584 generated to test the system at scale.
+
+The programme's records belong to the programme (DEC-16). See
 [docs/DATA_PROTECTION.md](docs/DATA_PROTECTION.md) for what is kept and who sees it. Please ask the team before using
 the records for anything outside this project.
 

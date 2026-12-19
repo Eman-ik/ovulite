@@ -1,0 +1,133 @@
+﻿et_number,recipient_tag,outcome,calving_date,recorded_as,gestation_days,calf_count,calf_sex,calf_weight_kg,assisted
+1,5,Live Birth,,Calved,,,,,
+7,43,Live Birth,,Calved,,,,,
+14,31,Live Birth,,Calved,,,,,
+17,R1,Stillbirth,,Stillbirth,,,,,
+20,34,Live Birth,,Calved,,,,,
+26,50,Live Birth,,Calved,,,,,
+28,8,Live Birth,,Calved,,,,,
+31,15,Live Birth,,Calved,,,,,
+32,R4,Live Birth,,Calved,,,,,
+38,35,Stillbirth,,Stillbirth,,,,,
+132,32216,Abortion,,Abort at 185 Day,,,,,
+206,114,Abortion,,Abort 219 Days,,,,,
+216,231,Abortion,,Abort 231 Days,,,,,
+278,329,Abortion,,Abort at 167 Day,,,,,
+288,362,Abortion,2026-06-23,Abort 127 Days; Abort 6/23/2026,,,,,
+323,308,Abortion,,Abort 212 days,,,,,
+330,336,Abortion,,Abort 150 Days; Abort at 150 Day,,,,,
+366,359,Abortion,,Abort at 150 Day,,,,,
+375,382,Abortion,,Abort 199 Days,,,,,
+405,135,Abortion,,Abort 152 days,,,,,
+450,31922,Abortion,,Abort 152 days,,,,,
+459,31828,Abortion,,Dead (200 days of Pregnancy),,,,,
+659,290,Abortion,,Abort 118 days,,,,,
+2002,1208,Live Birth,2026-10-11,,278,1,Female,36.30,No
+2005,1287,Live Birth,2026-10-09,,276,1,Female,36.60,No
+2006,2067,Live Birth,2026-10-07,,274,1,Female,31.90,Yes
+2007,2382,Live Birth,2026-10-15,,282,1,Female,23.60,No
+2008,1531,Live Birth,2026-10-17,,284,1,Female,27.30,No
+2009,2120,Live Birth,2026-10-15,,282,1,Female,33.80,No
+2012,2306,Live Birth,2026-10-13,,280,1,Female,32.60,No
+2013,1867,Stillbirth,2026-10-14,,281,1,Female,28.80,No
+2015,1663,Live Birth,2026-10-13,,280,1,Female,26.30,No
+2017,1977,Live Birth,2026-10-18,,285,1,Female,38.70,No
+2018,1794,Live Birth,2026-10-27,,287,1,Female,33.80,Yes
+2020,1476,Live Birth,2026-10-21,,281,1,Female,30.70,No
+2021,2106,Live Birth,2026-10-18,,278,1,Male,28.10,No
+2025,2157,Stillbirth,2026-10-21,,281,1,Female,33.00,No
+2026,1577,Live Birth,2026-10-19,,279,1,Female,29.10,No
+2028,2085,Live Birth,2026-10-26,,286,1,Male,36.80,No
+2038,1901,Live Birth,2026-10-30,,283,1,Male,33.60,No
+2039,2343,Live Birth,2026-10-30,,283,1,Male,26.00,No
+2040,1527,Live Birth,2026-11-01,,285,1,Female,32.30,No
+2041,2004,Live Birth,2026-10-24,,277,1,Female,32.00,No
+2043,1332,Stillbirth,2026-10-22,,275,1,Female,36.80,No
+2045,2146,Live Birth,2026-10-30,,283,1,Male,31.40,No
+2046,1224,Live Birth,2026-11-01,,285,1,Male,36.00,No
+2050,2068,Live Birth,2026-10-28,,281,1,Male,28.10,No
+2051,1364,Live Birth,2026-10-27,,280,1,Male,32.20,No
+2052,2122,Live Birth,2026-10-22,,275,1,Female,44.80,No
+2053,1917,Live Birth,2026-11-02,,286,1,Male,29.20,No
+2055,1728,Live Birth,2026-10-27,,277,1,Male,34.40,No
+2056,2162,Live Birth,2026-11-06,,287,1,Female,33.50,No
+2060,1856,Live Birth,2026-10-27,,277,1,Female,35.30,No
+2062,2191,Live Birth,2026-10-25,,275,1,Female,34.70,Yes
+2066,1201,Live Birth,2026-10-28,,278,1,Female,32.00,No
+2067,2169,Live Birth,2026-10-24,,274,1,Female,31.70,No
+2069,1605,Live Birth,2026-11-05,,282,1,Male,38.40,No
+2071,1955,Live Birth,2026-10-28,,274,1,Female,36.60,No
+2072,1308,Live Birth,2026-11-08,,285,1,Male,39.00,Yes
+2073,1870,Live Birth,2026-11-09,,286,1,Female,35.00,No
+2075,1806,Live Birth,2026-10-31,,277,1,Female,41.90,No
+2076,1890,Live Birth,2026-11-02,,279,1,Female,36.40,No
+2077,1623,Live Birth,2026-10-31,,277,1,Male,36.70,No
+2078,1750,Live Birth,2026-11-07,,284,1,Male,31.90,No
+2079,2248,Live Birth,2026-11-02,,279,1,Male,34.70,No
+2081,1589,Live Birth,2026-10-27,,273,1,Male,36.20,No
+2082,1612,Live Birth,2026-11-02,,279,1,Male,29.50,No
+2083,1391,Live Birth,2026-11-08,,285,1,Male,34.30,No
+2086,1316,Live Birth,2026-11-05,,282,1,Male,37.10,Yes
+2087,2326,Live Birth,2026-10-29,,275,1,Male,38.20,No
+2088,1419,Live Birth,2026-11-11,,285,1,Male,39.10,No
+2089,2074,Live Birth,2026-10-31,,274,1,Female,33.70,No
+2092,1615,Live Birth,2026-11-05,,279,1,Female,30.90,No
+2093,1363,Live Birth,2026-11-12,,286,1,Female,32.50,Yes
+2103,1242,Live Birth,2026-11-11,,285,1,Female,31.10,No
+2106,1825,Live Birth,2026-11-02,,272,1,Male,28.00,No
+2107,1301,Live Birth,2026-11-16,,286,1,Female,34.30,No
+2109,2109,Live Birth,2026-11-07,,277,1,Male,36.50,No
+2112,1743,Stillbirth,2026-11-15,,285,1,Female,31.90,No
+2121,1889,Live Birth,2026-11-17,,287,1,Female,35.20,No
+2122,1212,Live Birth,2026-11-14,,284,1,Female,40.40,Yes
+2124,2347,Live Birth,2026-11-10,,277,1,Female,31.10,No
+2126,2050,Live Birth,2026-11-11,,278,1,Female,39.20,No
+2128,1314,Live Birth,2026-11-11,,278,1,Male,31.10,No
+2129,1315,Live Birth,2026-11-16,,283,1,Female,33.30,No
+2131,1662,Live Birth,2026-11-15,,282,1,Female,33.00,No
+2132,1811,Live Birth,2026-11-12,,279,1,Female,37.90,No
+2133,2300,Live Birth,2026-11-10,,277,1,Male,32.50,No
+2135,2058,Live Birth,2026-11-07,,274,1,Female,32.30,No
+2136,1966,Live Birth,2026-11-17,,284,1,Male,37.30,No
+2137,1290,Live Birth,2026-11-13,,280,1,Male,27.50,No
+2138,1636,Live Birth,2026-11-18,,285,1,Male,28.30,No
+2139,1415,Live Birth,2026-11-20,,287,1,Male,27.70,No
+2140,1960,Live Birth,2026-11-23,,286,1,Female,28.60,No
+2141,2148,Live Birth,2026-11-24,,287,1,Male,33.00,No
+2147,2156,Live Birth,2026-11-13,,276,1,Male,34.30,No
+2148,2181,Live Birth,2026-11-18,,281,1,Female,36.80,No
+2152,1405,Live Birth,2026-11-14,,277,1,Female,33.00,No
+2153,2312,Stillbirth,2026-11-17,,280,1,Male,28.00,Yes
+2155,2327,Stillbirth,2026-11-24,,287,1,Male,31.30,No
+2156,1817,Live Birth,2026-11-24,,287,1,Male,24.80,No
+2158,2303,Live Birth,2026-11-19,,282,1,Female,39.10,No
+2160,1645,Live Birth,2026-11-19,,279,1,Male,27.30,No
+2163,1369,Live Birth,2026-11-22,,282,1,Male,29.40,No
+2164,1560,Live Birth,2026-11-19,,279,1,Female,32.90,No
+2166,1905,Live Birth,2026-11-21,,281,1,Male,29.80,Yes
+2167,1900,Live Birth,2026-11-27,,287,1,Male,28.00,No
+2168,2219,Stillbirth,2026-11-19,,279,1,Female,33.20,No
+2173,1563,Live Birth,2026-11-20,,280,1,Female,28.30,No
+2176,2289,Live Birth,2026-11-23,,279,1,Male,25.30,No
+2177,1677,Live Birth,2026-11-19,,275,1,Female,27.50,No
+2179,1859,Live Birth,2026-11-20,,276,1,Female,29.80,No
+2180,1916,Live Birth,2026-11-30,,286,1,Female,31.20,No
+2181,1561,Live Birth,2026-11-22,,278,1,Female,34.40,Yes
+2182,1891,Live Birth,2026-11-30,,286,1,Male,35.30,No
+2184,2272,Live Birth,2026-11-24,,280,1,Male,29.60,Yes
+2188,1810,Live Birth,2026-11-28,,284,1,Male,37.80,No
+2191,2077,Live Birth,2026-12-01,,287,1,Female,35.70,No
+2193,2081,Live Birth,2026-11-27,,280,1,Male,33.30,No
+2194,1466,Live Birth,2026-11-25,,278,1,Male,31.50,No
+2201,1607,Live Birth,2026-11-24,,277,1,Female,35.10,No
+2208,2325,Live Birth,2026-11-28,,281,1,Female,41.70,No
+2210,2098,Live Birth,2026-11-30,,279,1,Male,35.40,No
+2211,1293,Live Birth,2026-11-24,,273,1,Male,33.90,Yes
+2215,1929,Live Birth,2026-11-26,,275,1,Female,31.70,No
+2218,1775,Live Birth,2026-12-01,,280,1,Female,27.80,No
+2220,1827,Live Birth,2026-11-26,,275,1,Female,38.20,No
+2223,1593,Live Birth,2026-12-02,,281,1,Female,26.50,No
+2224,1604,Live Birth,2026-12-03,,282,1,Male,24.20,No
+2225,2255,Live Birth,2026-12-02,,281,1,Female,27.10,No
+2230,1627,Stillbirth,2026-11-29,,275,1,Male,36.70,No
+2252,1206,Live Birth,2026-12-02,,274,1,Female,30.70,No

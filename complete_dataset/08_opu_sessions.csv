@@ -1,0 +1,658 @@
+﻿opu,opu_date,donor_tag,farm,done_by,total_follicles,oocytes_recovered,grade_a_oocytes,grade_b_oocytes,grade_c_oocytes,degenerated_oocytes,viable_oocytes
+OPU-0001,2025-04-22,909,,,,,,,,,
+OPU-0002,2025-04-22,600,,,,,,,,,
+OPU-0003,2025-04-22,747,,,,,,,,,
+OPU-0004,2025-05-13,967,,,,,,,,,
+OPU-0005,2025-05-13,D1,,,,,,,,,
+OPU-0006,2025-05-13,612,,,,,,,,,
+OPU-0007,2025-05-13,609,,,,,,,,,
+OPU-0008,2025-05-13,D2,,,,,,,,,
+OPU-0009,2025-05-13,909,,,,,,,,,
+OPU-0010,2025-05-13,D3,,,,,,,,,
+OPU-0011,2025-05-14,747,,,,,,,,,
+OPU-0012,2025-05-14,600,,,,,,,,,
+OPU-0013,2025-05-14,967,,,,,,,,,
+OPU-0014,2025-05-14,D1,,,,,,,,,
+OPU-0015,2025-05-14,602,,,,,,,,,
+OPU-0016,2025-05-14,D3,,,,,,,,,
+OPU-0017,2025-05-14,909,,,,,,,,,
+OPU-0018,2025-05-14,609,,,,,,,,,
+OPU-0036,2025-06-12,D2,,,,,,,,,
+OPU-0019,2025-06-13,D2,,,,,,,,,
+OPU-0020,2025-06-13,D1,,,,,,,,,
+OPU-0021,2025-06-13,609,,,,,,,,,
+OPU-0022,2025-06-13,597,,,,,,,,,
+OPU-0023,2025-06-13,967,,,,,,,,,
+OPU-0024,2025-06-13,612,,,,,,,,,
+OPU-0040,2025-07-06,991,,,,,,,,,
+OPU-0025,2025-07-07,991,,,,,,,,,
+OPU-0026,2025-07-07,612,,,,,,,,,
+OPU-0027,2025-07-07,609,,,,,,,,,
+OPU-0028,2025-07-07,602,,,,,,,,,
+OPU-0029,2025-07-07,608,,,,,,,,,
+OPU-0030,2025-07-07,827,,,,,,,,,
+OPU-0031,2025-07-07,D2,,,,,,,,,
+OPU-0032,2025-07-07,D1,,,,,,,,,
+OPU-0041,2025-07-24,991,,,,,,,,,
+OPU-0039,2025-07-26,609,,,,,,,,,
+OPU-0062,2025-08-12,827,,,,,,,,,
+OPU-0033,2025-08-30,909,,,,,,,,,
+OPU-0034,2025-09-04,D2,,,,,,,,,
+OPU-0035,2025-09-04,D1,,,,,,,,,
+OPU-0058,2025-09-16,649,,,,,,,,,
+OPU-0037,2025-09-18,2/4,,,,,,,,,
+OPU-0038,2025-09-18,612,,,,,,,,,
+OPU-0042,2025-10-18,609,,,,,,,,,
+OPU-0043,2025-10-18,827,,,,,,,,,
+OPU-0044,2025-10-18,909,,,,,,,,,
+OPU-0045,2025-10-18,612,,,,,,,,,
+OPU-0046,2025-10-18,649,,,,,,,,,
+OPU-0047,2025-10-18,608,,,,,,,,,
+OPU-0048,2025-10-18,602,,,,,,,,,
+OPU-0049,2025-10-19,204,,,,,,,,,
+OPU-0050,2025-10-19,D2,,,,,,,,,
+OPU-0051,2025-10-19,2/4,,,,,,,,,
+OPU-0052,2025-10-19,257,,,,,,,,,
+OPU-0053,2025-10-19,04-08,,,,,,,,,
+OPU-0054,2025-10-19,D3,,,,,,,,,
+OPU-0055,2025-10-19,608,,,,,,,,,
+OPU-0056,2025-10-19,612,,,,,,,,,
+OPU-0057,2025-10-19,248,,,,,,,,,
+OPU-0059,2025-10-26,612,,,,,,,,,
+OPU-0060,2025-10-26,D3,,,,,,,,,
+OPU-0061,2025-10-26,04-08,,,,,,,,,
+OPU-0063,2025-10-26,D2,,,,,,,,,
+OPU-0064,2025-10-26,408,,,,,,,,,
+OPU-0065,2025-11-05,597,,,,,,,,,
+OPU-0066,2025-11-05,909,,,,,,,,,
+OPU-0067,2025-11-05,SM006,,,,,,,,,
+OPU-0068,2025-11-05,649,,,,,,,,,
+OPU-0069,2025-11-05,04-04,,,,,,,,,
+OPU-0070,2025-11-05,612,,,,,,,,,
+OPU-0071,2025-11-05,2/4,,,,,,,,,
+OPU-0072,2025-11-05,984,,,,,,,,,
+OPU-0073,2025-11-05,967,,,,,,,,,
+OPU-0074,2025-11-05,991,,,,,,,,,
+OPU-0075,2025-11-05,612 + 2/4,,,,,,,,,
+OPU-0076,2025-11-05,609,,,,,,,,,
+OPU-0077,2025-11-05,747,,,,,,,,,
+OPU-0078,2025-11-05,BrafordBBQ,,,,,,,,,
+OPU-0086,2025-11-05,402,,,,,,,,,
+OPU-0079,2025-11-06,85M,,,,,,,,,
+OPU-0080,2025-11-06,D2,,,,,,,,,
+OPU-0081,2025-11-06,29M,,,,,,,,,
+OPU-0082,2025-11-06,600,,,,,,,,,
+OPU-0083,2025-11-06,233M,,,,,,,,,
+OPU-0084,2025-11-06,608,,,,,,,,,
+OPU-0085,2025-11-06,D3,,,,,,,,,
+OPU-0087,2025-11-07,257,,,,,,,,,
+OPU-0088,2025-11-07,248,,,,,,,,,
+OPU-0089,2025-11-18,18/2,,,,,,,,,
+OPU-0090,2025-11-18,3012,,,,,,,,,
+OPU-0091,2025-11-23,909,,,,,,,,,
+OPU-0092,2025-11-23,204,,,,,,,,,
+OPU-0093,2025-11-23,602,,,,,,,,,
+OPU-0094,2025-11-23,2/4,,,,,,,,,
+OPU-0095,2025-11-23,984,,,,,,,,,
+OPU-0096,2025-11-23,991,,,,,,,,,
+OPU-0097,2025-11-23,600,,,,,,,,,
+OPU-0098,2025-11-23,3/4,,,,,,,,,
+OPU-0099,2025-11-25,BrafordBBQ,,,,,,,,,
+OPU-0100,2025-11-25,D2,,,,,,,,,
+OPU-0101,2025-11-25,04-04,,,,,,,,,
+OPU-0102,2025-11-25,825/4,,,,,,,,,
+OPU-0103,2025-12-04,609,,,,,,,,,
+OPU-0104,2025-12-04,609/9,,,,,,,,,
+OPU-0105,2025-12-04,820/4,,,,,,,,,
+OPU-0106,2025-12-04,820,,,,,,,,,
+OPU-0107,2025-12-04,909,,,,,,,,,
+OPU-0108,2025-12-04,909/9,,,,,,,,,
+OPU-0109,2025-12-04,Miss Elegant,,,,,,,,,
+OPU-0110,2025-12-04,D2,,,,,,,,,
+OPU-0111,2025-12-04,SM006,,,,,,,,,
+OPU-0712,2025-12-29,11360,Matrix Dairies,Talal,19,14,6,5,3,0,14
+OPU-0713,2025-12-29,600,DayZee Farms,Fakhar,20,15,6,4,4,1,14
+OPU-0714,2025-12-29,967/9,DayZee Farms,Masroor,37,30,12,10,6,2,28
+OPU-0715,2025-12-29,230240,DayZee Farms,Masroor,35,30,10,9,8,3,27
+OPU-0716,2025-12-29,EHF3,DayZee Farms,Hamid,17,12,5,4,2,1,11
+OPU-0717,2025-12-29,130,Ghani Dairies,Masroor,38,32,11,11,6,4,28
+OPU-0718,2025-12-29,6590,Ghani Dairies,Talal,33,25,10,8,5,2,23
+OPU-0719,2025-12-29,23020,DayZee Farms,Ahmad,47,36,15,10,9,2,34
+OPU-0720,2026-01-05,8/4,DayZee Farms,Yaseen,36,27,9,9,6,3,24
+OPU-0721,2026-01-05,608,DayZee Farms,Fakhar,38,28,9,8,7,4,24
+OPU-0722,2026-01-05,172,Matrix Dairies,Talal,40,31,11,9,7,4,27
+OPU-0723,2026-01-05,600,DayZee Farms,Ruben,24,20,8,6,4,2,18
+OPU-0724,2026-01-05,321,Matrix Dairies,Fakhar,29,25,10,7,6,2,23
+OPU-0725,2026-01-05,827,DayZee Farms,Fakhar,35,26,12,9,4,1,25
+OPU-0726,2026-01-05,D3,DayZee Farms,Ruben,36,28,11,9,5,3,25
+OPU-0727,2026-01-05,9724,Eastern Dairies,Ruben,28,21,8,8,4,1,20
+OPU-0728,2026-01-12,Angus,DayZee Farms,Ruben,16,13,5,4,3,1,12
+OPU-0729,2026-01-12,23616,DayZee Farms,Ruben,31,24,11,6,5,2,22
+OPU-0730,2026-01-12,10887,Matrix Dairies,Hamid,39,30,11,10,6,3,27
+OPU-0731,2026-01-12,820,DayZee Farms,Talal,32,23,10,6,4,3,20
+OPU-0732,2026-01-12,600,DayZee Farms,Ahmad,29,22,10,7,4,1,21
+OPU-0733,2026-01-12,608,DayZee Farms,Ruben,35,29,10,8,7,4,25
+OPU-0734,2026-01-12,23035,DayZee Farms,Ahmad,21,16,6,5,4,1,15
+OPU-0735,2026-01-12,204,DayZee Farms,Yaseen,27,22,8,7,4,3,19
+OPU-0736,2026-01-19,820/4,DayZee Farms,Yaseen,16,13,5,4,3,1,12
+OPU-0737,2026-01-19,Dani,DayZee Farms,Hamid,29,24,8,9,4,3,21
+OPU-0738,2026-01-19,10668,Matrix Dairies,Ruben,32,26,11,8,4,3,23
+OPU-0739,2026-01-19,3761,DayZee Farms,Ruben,31,23,9,6,6,2,21
+OPU-0740,2026-01-19,229 + 23035,Ghani Dairies,Ruben,40,33,14,10,5,4,29
+OPU-0741,2026-01-19,649,DayZee Farms,Hamid,39,32,11,12,7,2,30
+OPU-0742,2026-01-19,233M,DayZee Farms,Hamid,33,26,9,8,7,2,24
+OPU-0743,2026-01-19,3-51,DayZee Farms,Hamid,25,18,7,5,5,1,17
+OPU-0744,2026-01-26,Payari,DayZee Farms,Hamid,22,16,7,5,4,0,16
+OPU-0745,2026-01-26,879,Ghani Dairies,Hamid,19,15,6,5,3,1,14
+OPU-0746,2026-01-26,24/1,DayZee Farms,Fakhar,32,27,12,8,5,2,25
+OPU-0747,2026-01-26,9840,Eastern Dairies,Ruben,41,33,14,8,7,4,29
+OPU-0748,2026-01-26,D2,DayZee Farms,Fakhar,35,28,11,9,5,3,25
+OPU-0749,2026-01-26,Miss Elegant,DayZee Farms,Ahmad,20,17,8,5,3,1,16
+OPU-0750,2026-01-26,597/9,DayZee Farms,Masroor,26,21,7,7,6,1,20
+OPU-0751,2026-01-26,257,DayZee Farms,Ruben,38,33,12,11,8,2,31
+OPU-0752,2026-02-02,18514,Matrix Dairies,Ruben,38,30,11,9,7,3,27
+OPU-0753,2026-02-02,23035,DayZee Farms,Masroor,31,26,9,9,6,2,24
+OPU-0754,2026-02-02,6381 + 289,Ghani Dairies,Hamid,43,32,12,11,7,2,30
+OPU-0755,2026-02-02,229,Ghani Dairies,Fakhar,41,31,11,9,7,4,27
+OPU-0756,2026-02-02,967,DayZee Farms,Ruben,37,31,10,10,7,4,27
+OPU-0757,2026-02-02,6381,Ghani Dairies,Ruben,28,23,8,7,5,3,20
+OPU-0758,2026-02-02,85M,DayZee Farms,Ruben,38,32,12,10,8,2,30
+OPU-0759,2026-02-02,9163,Eastern Dairies,Talal,27,20,7,6,5,2,18
+OPU-0760,2026-02-09,16078,Matrix Dairies,Ahmad,41,35,15,9,8,3,32
+OPU-0761,2026-02-09,6356,Ghani Dairies,Masroor,42,31,11,11,6,3,28
+OPU-0762,2026-02-09,N2HF4,DayZee Farms,Ruben,28,24,8,7,7,2,22
+OPU-0763,2026-02-09,991,DayZee Farms,Ruben,22,18,8,5,4,1,17
+OPU-0764,2026-02-09,BrafordBBQ,DayZee Farms,Ruben,32,25,10,7,5,3,22
+OPU-0765,2026-02-09,BrafordBBQ,DayZee Farms,Hamid,39,34,15,8,7,4,30
+OPU-0766,2026-02-09,G2HF2,DayZee Farms,Ruben,28,22,9,6,4,3,19
+OPU-0767,2026-02-09,825/4,DayZee Farms,Hamid,17,14,5,4,4,1,13
+OPU-0768,2026-02-16,909,DayZee Farms,Ahmad,38,29,9,11,6,3,26
+OPU-0769,2026-02-16,18514,Matrix Dairies,Fakhar,24,19,8,5,5,1,18
+OPU-0770,2026-02-16,2046,Matrix Dairies,Yaseen,25,20,9,5,4,2,18
+OPU-0771,2026-02-16,246,DayZee Farms,Ruben,30,22,7,8,5,2,20
+OPU-0772,2026-02-16,261,DayZee Farms,Hamid,23,19,8,6,4,1,18
+OPU-0773,2026-02-16,820,DayZee Farms,Talal,44,33,14,9,7,3,30
+OPU-0774,2026-02-16,12691,DayZee Farms,Ruben,35,30,13,9,6,2,28
+OPU-0775,2026-02-16,909,DayZee Farms,Fakhar,32,24,9,7,6,2,22
+OPU-0776,2026-02-23,23035,DayZee Farms,Fakhar,33,25,11,8,4,2,23
+OPU-0777,2026-02-23,4/2,DayZee Farms,Yaseen,36,30,12,8,7,3,27
+OPU-0778,2026-02-23,257,DayZee Farms,Ruben,34,29,10,10,6,3,26
+OPU-0779,2026-02-23,841/4,DayZee Farms,Ruben,29,22,10,6,5,1,21
+OPU-0780,2026-02-23,4734,Eastern Dairies,Hamid,22,18,7,5,5,1,17
+OPU-0781,2026-02-23,765/4,DayZee Farms,Ruben,27,20,9,6,4,1,19
+OPU-0782,2026-02-23,18699,Matrix Dairies,Talal,37,28,12,7,6,3,25
+OPU-0783,2026-02-23,467,Aziz Amin Dairy Farm,Ahmad,29,22,8,7,5,2,20
+OPU-0784,2026-03-02,2221,Matrix Dairies,Fakhar,31,24,11,7,5,1,23
+OPU-0785,2026-03-02,600/9,DayZee Farms,Ruben,23,17,6,5,4,2,15
+OPU-0786,2026-03-02,18570,Matrix Dairies,Ruben,35,29,11,8,8,2,27
+OPU-0787,2026-03-02,6612,Ghani Dairies,Ruben,42,32,12,11,5,4,28
+OPU-0788,2026-03-02,2064,Matrix Dairies,Hamid,29,23,8,7,5,3,20
+OPU-0789,2026-03-02,967,DayZee Farms,Talal,29,22,10,6,4,2,20
+OPU-0790,2026-03-02,820/4,DayZee Farms,Ruben,31,23,9,7,6,1,22
+OPU-0791,2026-03-02,23035,DayZee Farms,Hamid,32,24,10,8,5,1,23
+OPU-0792,2026-03-09,33636,Matrix Dairies,Ruben,41,30,11,10,6,3,27
+OPU-0793,2026-03-09,6480,Ghani Dairies,Ruben,22,16,7,4,3,2,14
+OPU-0794,2026-03-09,6684,Ghani Dairies,Ruben,34,27,11,9,5,2,25
+OPU-0795,2026-03-09,BrafordBBQ,DayZee Farms,Ruben,43,32,15,8,6,3,29
+OPU-0796,2026-03-09,280,Matrix Dairies,Ruben,25,19,8,5,4,2,17
+OPU-0797,2026-03-09,2685,Matrix Dairies,Talal,26,21,9,7,4,1,20
+OPU-0798,2026-03-09,602 + 6507,DayZee Farms,Talal,45,39,15,11,9,4,35
+OPU-0799,2026-03-09,BrafordBBQ,DayZee Farms,Ruben,36,27,10,9,7,1,26
+OPU-0800,2026-03-16,827,DayZee Farms,Ruben,27,21,9,7,4,1,20
+OPU-0801,2026-03-16,3/4,DayZee Farms,Ahmad,28,21,8,7,4,2,19
+OPU-0802,2026-03-16,D2,DayZee Farms,Ruben,22,19,6,6,5,2,17
+OPU-0803,2026-03-16,Angus,DayZee Farms,Ruben,35,29,10,8,8,3,26
+OPU-0804,2026-03-16,747,DayZee Farms,Fakhar,25,21,9,6,5,1,20
+OPU-0805,2026-03-16,23108,DayZee Farms,Ruben,42,34,13,10,9,2,32
+OPU-0806,2026-03-16,825/4,DayZee Farms,Ruben,45,38,17,10,8,3,35
+OPU-0807,2026-03-16,23020,DayZee Farms,Hamid,25,20,7,7,4,2,18
+OPU-0808,2026-03-23,18561,Matrix Dairies,Masroor,40,30,13,9,6,2,28
+OPU-0809,2026-03-23,246,DayZee Farms,Masroor,31,26,10,7,6,3,23
+OPU-0810,2026-03-23,649/9,DayZee Farms,Fakhar,45,38,17,12,6,3,35
+OPU-0811,2026-03-23,1736,DayZee Farms,Ruben,37,31,13,10,6,2,29
+OPU-0812,2026-03-23,Dani,DayZee Farms,Talal,41,31,11,10,7,3,28
+OPU-0813,2026-03-23,2228,Matrix Dairies,Ruben,30,25,9,7,6,3,22
+OPU-0814,2026-03-23,261,DayZee Farms,Hamid,35,29,10,11,6,2,27
+OPU-0815,2026-03-23,12691,DayZee Farms,Ruben,35,26,11,8,6,1,25
+OPU-0816,2026-03-30,6442,Ghani Dairies,Fakhar,42,35,13,12,6,4,31
+OPU-0817,2026-03-30,820,DayZee Farms,Talal,24,17,6,6,4,1,16
+OPU-0818,2026-03-30,7468,Eastern Dairies,Ruben,44,38,14,11,8,5,33
+OPU-0819,2026-03-30,833 + 233M,Ghani Dairies,Ruben,45,36,12,13,7,4,32
+OPU-0820,2026-03-30,94,Matrix Dairies,Yaseen,41,34,14,10,8,2,32
+OPU-0821,2026-03-30,366 + 6525,Aziz Amin Dairy Farm,Masroor,24,19,8,5,4,2,17
+OPU-0822,2026-03-30,612,DayZee Farms,Hamid,43,37,16,10,6,5,32
+OPU-0823,2026-03-30,23035,DayZee Farms,Masroor,22,17,6,5,5,1,16
+OPU-0136,2026-04-04,9840 + 9063,Eastern Dairies,Ruben,,23,,,,,
+OPU-0137,2026-04-04,7535 + 9783,Eastern Dairies,Ruben,,20,,,,,
+OPU-0138,2026-04-04,9649 + 8711,Eastern Dairies,Ruben,,40,,,,,
+OPU-0139,2026-04-04,8875 + 9434,Eastern Dairies,Ruben,,10,,,,,
+OPU-0140,2026-04-04,8950 + 6831,Eastern Dairies,Ruben,,8,,,,,
+OPU-0141,2026-04-04,9384 + 9346,Eastern Dairies,Ruben,,24,,,,,
+OPU-0142,2026-04-04,9600 + 9322,Eastern Dairies,Ruben,,19,,,,,
+OPU-0143,2026-04-04,9307 + 7041,Eastern Dairies,Ruben,,21,,,,,
+OPU-0144,2026-04-04,7600 + 7862,Eastern Dairies,Ruben,,39,,,,,
+OPU-0145,2026-04-04,9644 + 6757,Eastern Dairies,Ruben,,14,,,,,
+OPU-0146,2026-04-04,9197 + 7461,Eastern Dairies,Ruben,,7,,,,,
+OPU-0147,2026-04-04,7842 + 5706,Eastern Dairies,Ruben,,6,,,,,
+OPU-0148,2026-04-04,7729 + 7468,Eastern Dairies,Ruben,,16,,,,,
+OPU-0149,2026-04-04,9023 + 9724,Eastern Dairies,Ruben,,10,,,,,
+OPU-0150,2026-04-04,9516 + 9359,Eastern Dairies,Ruben,,20,,,,,
+OPU-0151,2026-04-04,9412 + 8062,Eastern Dairies,Ruben,,40,,,,,
+OPU-0152,2026-04-04,9591 + 7563,Eastern Dairies,Ruben,,21,,,,,
+OPU-0153,2026-04-04,9163 + 9756,Eastern Dairies,Ruben,,33,,,,,
+OPU-0154,2026-04-04,9047 + 9554,Eastern Dairies,Ruben,,17,,,,,
+OPU-0155,2026-04-04,9203 + 7133,Eastern Dairies,Ruben,,16,,,,,
+OPU-0156,2026-04-04,7530 + 8417,Eastern Dairies,Ruben,,24,,,,,
+OPU-0157,2026-04-04,9493 + 6984,Eastern Dairies,Ruben,,12,,,,,
+OPU-0158,2026-04-04,4734 + 7334,Eastern Dairies,Ruben,,32,,,,,
+OPU-0159,2026-04-04,7522 + 9191,Eastern Dairies,Ruben,,12,,,,,
+OPU-0824,2026-04-06,SM006,DayZee Farms,Hamid,40,32,11,11,8,2,30
+OPU-0825,2026-04-06,597/9,DayZee Farms,Ruben,48,39,13,12,9,5,34
+OPU-0826,2026-04-06,6558,Ghani Dairies,Talal,29,21,9,5,5,2,19
+OPU-0827,2026-04-06,747,DayZee Farms,Masroor,37,29,13,9,5,2,27
+OPU-0828,2026-04-06,04-08,DayZee Farms,Ruben,28,24,9,8,5,2,22
+OPU-0829,2026-04-06,D2,DayZee Farms,Ruben,38,30,13,9,5,3,27
+OPU-0830,2026-04-06,3/4,DayZee Farms,Ruben,35,28,12,8,5,3,25
+OPU-0831,2026-04-06,280,Matrix Dairies,Talal,39,34,11,10,9,4,30
+OPU-0160,2026-04-13,438 + 6031,Ghani Dairies,Ruben,,,,,,,
+OPU-0161,2026-04-13,6105,Ghani Dairies,Ruben,,,,,,,
+OPU-0162,2026-04-13,6525 + 6684,Ghani Dairies,Ruben,,,,,,,
+OPU-0163,2026-04-13,6516 + 6648,Ghani Dairies,Ruben,,,,,,,
+OPU-0164,2026-04-13,266 + 6456,Ghani Dairies,Ruben,,,,,,,
+OPU-0165,2026-04-13,6045 + 596,Ghani Dairies,Ruben,,,,,,,
+OPU-0166,2026-04-13,6517 + 6397,Ghani Dairies,Ruben,,,,,,,
+OPU-0167,2026-04-13,6513 + 6621,Ghani Dairies,Ruben,,,,,,,
+OPU-0168,2026-04-13,731,Ghani Dairies,Ruben,,,,,,,
+OPU-0169,2026-04-13,226 + 6715,Ghani Dairies,Ruben,,,,,,,
+OPU-0170,2026-04-13,6120,Ghani Dairies,Ruben,,,,,,,
+OPU-0171,2026-04-13,6151 + 6442,Ghani Dairies,Ruben,,,,,,,
+OPU-0172,2026-04-13,6149 + 6636,Ghani Dairies,Ruben,,,,,,,
+OPU-0173,2026-04-13,574 + 6197,Ghani Dairies,Ruben,,,,,,,
+OPU-0174,2026-04-13,528 + 6431,Ghani Dairies,Ruben,,,,,,,
+OPU-0175,2026-04-13,224 + 500,Ghani Dairies,Ruben,,,,,,,
+OPU-0176,2026-04-13,899 + 6594,Ghani Dairies,Ruben,,,,,,,
+OPU-0177,2026-04-13,6642 + 6612,Ghani Dairies,Ruben,,,,,,,
+OPU-0178,2026-04-13,6354 + 6131,Ghani Dairies,Ruben,,,,,,,
+OPU-0179,2026-04-13,599 + 427,Ghani Dairies,Ruben,,,,,,,
+OPU-0180,2026-04-13,6113 + 6209,Ghani Dairies,Ruben,,,,,,,
+OPU-0181,2026-04-13,254 + 817,Ghani Dairies,Ruben,,,,,,,
+OPU-0182,2026-04-13,6381 + 656,Ghani Dairies,Ruben,,,,,,,
+OPU-0183,2026-04-13,847 + 737,Ghani Dairies,Ruben,,,,,,,
+OPU-0184,2026-04-13,229,Ghani Dairies,Ruben,,,,,,,
+OPU-0185,2026-04-13,778 + 191,Ghani Dairies,Ruben,,,,,,,
+OPU-0832,2026-04-13,6045,Ghani Dairies,Masroor,44,37,16,11,6,4,33
+OPU-0833,2026-04-13,612/9,DayZee Farms,Talal,31,26,9,9,5,3,23
+OPU-0834,2026-04-13,230240,DayZee Farms,Talal,22,17,7,6,3,1,16
+OPU-0835,2026-04-13,820/4,DayZee Farms,Ruben,26,20,7,7,5,1,19
+OPU-0836,2026-04-13,24/1,DayZee Farms,Masroor,33,26,11,7,6,2,24
+OPU-0837,2026-04-13,78368,Matrix Dairies,Yaseen,34,29,13,9,6,1,28
+OPU-0838,2026-04-13,2643,Matrix Dairies,Ruben,36,29,12,9,6,2,27
+OPU-0839,2026-04-13,BrafordBBQ,DayZee Farms,Ruben,25,21,9,6,4,2,19
+OPU-0186,2026-04-14,6536 + 217,Ghani Dairies,Ruben,,,,,,,
+OPU-0187,2026-04-14,833 + 6460,Ghani Dairies,Ruben,,,,,,,
+OPU-0188,2026-04-14,6146 + 6637,Ghani Dairies,Ruben,,,,,,,
+OPU-0189,2026-04-14,6527 + 6235,Ghani Dairies,Ruben,,,,,,,
+OPU-0190,2026-04-14,171 + 879,Ghani Dairies,Ruben,,,,,,,
+OPU-0191,2026-04-14,6297 + 6301,Ghani Dairies,Ruben,,,,,,,
+OPU-0192,2026-04-14,6541 + 255,Ghani Dairies,Ruben,,,,,,,
+OPU-0193,2026-04-14,109 + 6041,Ghani Dairies,Ruben,,,,,,,
+OPU-0194,2026-04-14,6558 + 6030,Ghani Dairies,Ruben,,,,,,,
+OPU-0195,2026-04-14,6050 + 6078,Ghani Dairies,Ruben,,,,,,,
+OPU-0196,2026-04-14,6732 + 6507,Ghani Dairies,Ruben,,,,,,,
+OPU-0197,2026-04-14,6590 + 271,Ghani Dairies,Ruben,,,,,,,
+OPU-0198,2026-04-14,6718 + 892,Ghani Dairies,Ruben,,,,,,,
+OPU-0199,2026-04-14,6156 + 6204,Ghani Dairies,Ruben,,,,,,,
+OPU-0200,2026-04-14,526 + 6213,Ghani Dairies,Ruben,,,,,,,
+OPU-0201,2026-04-14,6234 + 6272,Ghani Dairies,Ruben,,,,,,,
+OPU-0202,2026-04-14,1041 + 6537,Ghani Dairies,Ruben,,,,,,,
+OPU-0203,2026-04-14,130 + 611,Ghani Dairies,Ruben,,,,,,,
+OPU-0204,2026-04-14,6106 + 6480,Ghani Dairies,Ruben,,,,,,,
+OPU-0205,2026-04-14,6356 + 6449,Ghani Dairies,Ruben,,,,,,,
+OPU-0206,2026-04-14,6688 + 6734,Ghani Dairies,Ruben,,,,,,,
+OPU-0207,2026-04-14,903 + 6029,Ghani Dairies,Ruben,,,,,,,
+OPU-0208,2026-04-14,6119 + 1026,Ghani Dairies,Ruben,,,,,,,
+OPU-0209,2026-04-14,522 + 600,Ghani Dairies,Ruben,,,,,,,
+OPU-0210,2026-04-14,6620 + 6650,Ghani Dairies,Ruben,,,,,,,
+OPU-0211,2026-04-15,18589 + 17506,Matrix Dairies,Ruben,,29,,,,,
+OPU-0212,2026-04-15,17254 + 2401,Matrix Dairies,Ruben,,26,,,,,
+OPU-0213,2026-04-15,11356 + 2701,Matrix Dairies,Ruben,,30,,,,,
+OPU-0214,2026-04-15,2353 + 18561,Matrix Dairies,Ruben,,22,,,,,
+OPU-0215,2026-04-15,21143,Matrix Dairies,Ruben,,,,,,,
+OPU-0216,2026-04-15,21191,Matrix Dairies,Ruben,,30,,,,,
+OPU-0217,2026-04-15,119115 + 11620,Matrix Dairies,Ruben,,30,,,,,
+OPU-0218,2026-04-15,16035 + 11132,Matrix Dairies,Ruben,,26,,,,,
+OPU-0219,2026-04-15,18533,Matrix Dairies,Ruben,,,,,,,
+OPU-0220,2026-04-15,21435,Matrix Dairies,Ruben,,30,,,,,
+OPU-0221,2026-04-15,10887,Matrix Dairies,Ruben,,30,,,,,
+OPU-0222,2026-04-15,2549 + 2733,Matrix Dairies,Ruben,,30,,,,,
+OPU-0223,2026-04-15,2685 + 2643,Matrix Dairies,Ruben,,32,,,,,
+OPU-0224,2026-04-15,2674 + 11074,Matrix Dairies,Ruben,,29,,,,,
+OPU-0225,2026-04-15,11060 + 11360,Matrix Dairies,Ruben,,28,,,,,
+OPU-0226,2026-04-15,2667,Matrix Dairies,Ruben,,28,,,,,
+OPU-0227,2026-04-15,2046 + 2597,Matrix Dairies,Ruben,,16,,,,,
+OPU-0228,2026-04-15,11496,Matrix Dairies,Ruben,,,,,,,
+OPU-0229,2026-04-16,1308 + 11332,Matrix Dairies,Ruben,,39,,,,,
+OPU-0230,2026-04-16,19106 + 21429,Matrix Dairies,Ruben,,30,,,,,
+OPU-0231,2026-04-16,2064 + 18453,Matrix Dairies,Ruben,,26,,,,,
+OPU-0232,2026-04-16,16024 + 18511,Matrix Dairies,Ruben,,30,,,,,
+OPU-0233,2026-04-16,10763 + 18545,Matrix Dairies,Ruben,,21,,,,,
+OPU-0234,2026-04-16,2221 + 18585,Matrix Dairies,Ruben,,30,,,,,
+OPU-0235,2026-04-16,33636 + 18564,Matrix Dairies,Ruben,,30,,,,,
+OPU-0236,2026-04-16,33636 + 18565,Matrix Dairies,Ruben,,30,,,,,
+OPU-0237,2026-04-16,18514,Matrix Dairies,Ruben,,29,,,,,
+OPU-0238,2026-04-16,11556 + 18699,Matrix Dairies,Ruben,,28,,,,,
+OPU-0239,2026-04-16,1890 + 18507,Matrix Dairies,Ruben,,30,,,,,
+OPU-0240,2026-04-16,2385 + 10668,Matrix Dairies,Ruben,,30,,,,,
+OPU-0241,2026-04-16,1266 + 19186,Matrix Dairies,Ruben,,30,,,,,
+OPU-0242,2026-04-16,15534 + 11625,Matrix Dairies,Ruben,,29,,,,,
+OPU-0243,2026-04-16,17442 + 11275,Matrix Dairies,Ruben,,23,,,,,
+OPU-0244,2026-04-16,2039 + 78359,Matrix Dairies,Ruben,,22,,,,,
+OPU-0245,2026-04-16,2442,Matrix Dairies,Ruben,,30,,,,,
+OPU-0246,2026-04-16,11218 + 121126,Matrix Dairies,Ruben,,38,,,,,
+OPU-0247,2026-04-16,18698 + 2107,Matrix Dairies,Ruben,,31,,,,,
+OPU-0248,2026-04-16,11397 + 2092,Matrix Dairies,Ruben,,,,,,,
+OPU-0249,2026-04-16,16078 + 17202,Matrix Dairies,Ruben,,13,,,,,
+OPU-0250,2026-04-16,2097,Matrix Dairies,Ruben,,,,,,,
+OPU-0251,2026-04-17,10834 + 18510,Matrix Dairies,Ruben,,30,,,,,
+OPU-0252,2026-04-17,2831 + 18621,Matrix Dairies,Ruben,,30,,,,,
+OPU-0253,2026-04-17,18570 + 11584,Matrix Dairies,Ruben,,40,,,,,
+OPU-0254,2026-04-17,2241 + 19169,Matrix Dairies,Ruben,,45,,,,,
+OPU-0255,2026-04-17,10850 + 2283,Matrix Dairies,Ruben,,,,,,,
+OPU-0256,2026-04-17,11403,Matrix Dairies,Ruben,,40,,,,,
+OPU-0257,2026-04-17,2625 + 18195,Matrix Dairies,Ruben,,38,,,,,
+OPU-0258,2026-04-17,19177 + 19588,Matrix Dairies,Ruben,,,,,,,
+OPU-0259,2026-04-17,19113 + 21221,Matrix Dairies,Ruben,,26,,,,,
+OPU-0260,2026-04-17,78368 + 78360,Matrix Dairies,Ruben,,30,,,,,
+OPU-0261,2026-04-17,75370 + 11131,Matrix Dairies,Ruben,,,,,,,
+OPU-0262,2026-04-17,78367 + 2270,Matrix Dairies,Ruben,,30,,,,,
+OPU-0263,2026-04-17,26408 + 280,Matrix Dairies,Ruben,,,,,,,
+OPU-0264,2026-04-17,2759 + 11080,Matrix Dairies,Ruben,,30,,,,,
+OPU-0265,2026-04-17,14787 + 19162,Matrix Dairies,Ruben,,28,,,,,
+OPU-0266,2026-04-17,2228,Matrix Dairies,Ruben,,,,,,,
+OPU-0267,2026-04-17,102 + 078,Matrix Dairies,Ruben,,28,,,,,
+OPU-0268,2026-04-17,410 + 94,Matrix Dairies,Ruben,,30,,,,,
+OPU-0269,2026-04-17,289 + 160,Matrix Dairies,Ruben,,30,,,,,
+OPU-0270,2026-04-17,299,Matrix Dairies,Ruben,,25,,,,,
+OPU-0271,2026-04-17,417 + 101,Matrix Dairies,Ruben,,25,,,,,
+OPU-0272,2026-04-17,321 + 172,Matrix Dairies,Ruben,,27,,,,,
+OPU-0112,2026-04-18,2250 + 239,Aziz Amin Dairy Farm,Ruben,,33,,,,,
+OPU-0113,2026-04-18,85 + 236,Aziz Amin Dairy Farm,Ruben,,46,,,,,
+OPU-0114,2026-04-18,179 + 018,Aziz Amin Dairy Farm,Ruben,,21,,,,,
+OPU-0115,2026-04-18,453 + 276,Aziz Amin Dairy Farm,Ruben,,35,,,,,
+OPU-0116,2026-04-18,504 + 425,Aziz Amin Dairy Farm,Ruben,,30,,,,,
+OPU-0117,2026-04-18,409 + 510,Aziz Amin Dairy Farm,Ruben,,16,,,,,
+OPU-0118,2026-04-18,423 + 2191,Aziz Amin Dairy Farm,Ruben,,17,,,,,
+OPU-0119,2026-04-18,267 + 2211,Aziz Amin Dairy Farm,Ruben,,29,,,,,
+OPU-0120,2026-04-18,2257 + 311,Aziz Amin Dairy Farm,Ruben,,25,,,,,
+OPU-0121,2026-04-18,232 + 362,Aziz Amin Dairy Farm,Ruben,,38,,,,,
+OPU-0122,2026-04-18,53 + 88,Aziz Amin Dairy Farm,Ruben,,43,,,,,
+OPU-0123,2026-04-18,98 + 2531,Aziz Amin Dairy Farm,Ruben,,27,,,,,
+OPU-0124,2026-04-18,106,Aziz Amin Dairy Farm,Ruben,,43,,,,,
+OPU-0125,2026-04-18,288,Aziz Amin Dairy Farm,Ruben,,25,,,,,
+OPU-0126,2026-04-18,366,Aziz Amin Dairy Farm,Ruben,,41,,,,,
+OPU-0127,2026-04-18,330,Aziz Amin Dairy Farm,Ruben,,28,,,,,
+OPU-0128,2026-04-18,2517,Aziz Amin Dairy Farm,Ruben,,13,,,,,
+OPU-0129,2026-04-18,475 + 188,Aziz Amin Dairy Farm,Ruben,,,,,,,
+OPU-0130,2026-04-18,82,Aziz Amin Dairy Farm,Ruben,,13,,,,,
+OPU-0131,2026-04-18,247 + 2149,Aziz Amin Dairy Farm,Ruben,,24,,,,,
+OPU-0132,2026-04-18,467,Aziz Amin Dairy Farm,Ruben,,,,,,,
+OPU-0133,2026-04-18,466,Aziz Amin Dairy Farm,Ruben,,31,,,,,
+OPU-0134,2026-04-18,104,Aziz Amin Dairy Farm,Ruben,,12,,,,,
+OPU-0135,2026-04-18,19,Aziz Amin Dairy Farm,Ruben,,26,,,,,
+OPU-0840,2026-04-20,18510,Matrix Dairies,Masroor,33,26,12,9,4,1,25
+OPU-0841,2026-04-20,130,Ghani Dairies,Ruben,28,24,8,9,5,2,22
+OPU-0842,2026-04-20,BrafordBBQ,DayZee Farms,Ruben,33,27,10,8,6,3,24
+OPU-0843,2026-04-20,33636,Matrix Dairies,Fakhar,29,23,10,6,5,2,21
+OPU-0844,2026-04-20,18/2,DayZee Farms,Talal,24,20,8,6,5,1,19
+OPU-0845,2026-04-20,EHF3,DayZee Farms,Yaseen,35,27,11,7,6,3,24
+OPU-0846,2026-04-20,EHF1,DayZee Farms,Masroor,32,25,8,9,5,3,22
+OPU-0847,2026-04-20,23035,DayZee Farms,Talal,39,31,11,11,6,3,28
+OPU-0848,2026-04-27,23035,DayZee Farms,Ruben,26,20,7,7,4,2,18
+OPU-0849,2026-04-27,2241 + 9554,Matrix Dairies,Ruben,35,28,12,9,5,2,26
+OPU-0850,2026-04-27,649,DayZee Farms,Yaseen,32,26,9,9,5,3,23
+OPU-0851,2026-04-27,2517,Aziz Amin Dairy Farm,Talal,26,22,9,6,5,2,20
+OPU-0852,2026-04-27,EHF1,DayZee Farms,Talal,29,24,8,8,5,3,21
+OPU-0853,2026-04-27,330,Aziz Amin Dairy Farm,Ahmad,36,30,14,9,5,2,28
+OPU-0854,2026-04-27,3-51,DayZee Farms,Ruben,34,28,12,10,5,1,27
+OPU-0855,2026-04-27,BrafordBBQ,DayZee Farms,Masroor,32,25,11,7,5,2,23
+OPU-0856,2026-05-04,820,DayZee Farms,Ruben,40,31,13,10,6,2,29
+OPU-0857,2026-05-04,11360 + 3-51,Matrix Dairies,Ruben,22,18,7,6,4,1,17
+OPU-0858,2026-05-04,3761,DayZee Farms,Yaseen,39,34,11,12,6,5,29
+OPU-0859,2026-05-04,6460,Ghani Dairies,Hamid,36,30,12,9,7,2,28
+OPU-0860,2026-05-04,3265,DayZee Farms,Talal,39,29,13,9,5,2,27
+OPU-0861,2026-05-04,649,DayZee Farms,Ruben,29,25,9,7,6,3,22
+OPU-0862,2026-05-04,6612,Ghani Dairies,Talal,38,29,12,9,6,2,27
+OPU-0863,2026-05-04,649/9,DayZee Farms,Ruben,35,27,10,10,6,1,26
+OPU-0864,2026-05-11,9359,Eastern Dairies,Ruben,29,23,10,6,5,2,21
+OPU-0865,2026-05-11,3-51,DayZee Farms,Ruben,31,25,11,7,4,3,22
+OPU-0866,2026-05-11,8/2,DayZee Farms,Hamid,31,26,12,7,6,1,25
+OPU-0867,2026-05-11,2221,Matrix Dairies,Yaseen,32,26,11,7,7,1,25
+OPU-0868,2026-05-11,6480 + 18545,Ghani Dairies,Yaseen,33,26,11,8,5,2,24
+OPU-0869,2026-05-11,299,Matrix Dairies,Hamid,37,30,13,9,6,2,28
+OPU-0870,2026-05-11,246,DayZee Farms,Masroor,33,25,10,7,7,1,24
+OPU-0871,2026-05-11,2353,Matrix Dairies,Ahmad,31,24,9,7,5,3,21
+OPU-0872,2026-05-18,257,DayZee Farms,Masroor,21,15,7,4,3,1,14
+OPU-0873,2026-05-18,257,DayZee Farms,Ruben,27,23,9,6,6,2,21
+OPU-0874,2026-05-18,12691,DayZee Farms,Hamid,29,21,8,7,4,2,19
+OPU-0875,2026-05-18,6041,Ghani Dairies,Ruben,39,30,12,8,7,3,27
+OPU-0876,2026-05-18,825/4,DayZee Farms,Hamid,42,34,14,11,6,3,31
+OPU-0877,2026-05-18,425,Aziz Amin Dairy Farm,Ruben,26,21,7,8,5,1,20
+OPU-0878,2026-05-18,608,DayZee Farms,Ruben,36,28,9,8,7,4,24
+OPU-0879,2026-05-18,612,DayZee Farms,Masroor,29,23,10,7,5,1,22
+OPU-0880,2026-05-25,608,DayZee Farms,Yaseen,33,25,11,8,5,1,24
+OPU-0881,2026-05-25,7729,Eastern Dairies,Hamid,36,27,9,8,7,3,24
+OPU-0882,2026-05-25,991,DayZee Farms,Ruben,40,31,10,9,8,4,27
+OPU-0883,2026-05-25,7729,Eastern Dairies,Ruben,26,21,8,7,4,2,19
+OPU-0884,2026-05-25,6612 + GHF16,Ghani Dairies,Hamid,31,23,9,7,4,3,20
+OPU-0885,2026-05-25,833,Ghani Dairies,Ahmad,26,21,9,6,5,1,20
+OPU-0886,2026-05-25,18585,Matrix Dairies,Hamid,39,31,12,10,7,2,29
+OPU-0887,2026-05-25,7334,Eastern Dairies,Ruben,30,22,9,6,5,2,20
+OPU-0888,2026-06-01,BrafordBBQ,DayZee Farms,Masroor,36,29,11,7,7,4,25
+OPU-0889,2026-06-01,16035,Matrix Dairies,Talal,41,33,15,9,7,2,31
+OPU-0890,2026-06-01,612,DayZee Farms,Talal,29,22,9,6,5,2,20
+OPU-0891,2026-06-01,600/9,DayZee Farms,Ruben,41,32,14,10,6,2,30
+OPU-0892,2026-06-01,3/4 + 6513,DayZee Farms,Yaseen,27,20,8,6,5,1,19
+OPU-0893,2026-06-01,2335,DayZee Farms,Talal,37,29,10,11,7,1,28
+OPU-0894,2026-06-01,17254,Matrix Dairies,Masroor,40,33,14,9,6,4,29
+OPU-0895,2026-06-08,BrafordBBQ,DayZee Farms,Ruben,34,27,12,9,5,1,26
+OPU-0896,2026-06-08,597,DayZee Farms,Ruben,44,35,14,11,8,2,33
+OPU-0897,2026-06-08,257,DayZee Farms,Ruben,33,27,11,7,6,3,24
+OPU-0898,2026-06-08,12691,DayZee Farms,Ruben,40,31,11,9,8,3,28
+OPU-0899,2026-06-08,423,Aziz Amin Dairy Farm,Ruben,40,30,11,10,7,2,28
+OPU-0900,2026-06-08,233M,DayZee Farms,Ruben,33,25,9,9,5,2,23
+OPU-0901,2026-06-08,EHF3,DayZee Farms,Fakhar,41,31,12,9,8,2,29
+OPU-0902,2026-06-15,827,DayZee Farms,Fakhar,35,28,11,8,7,2,26
+OPU-0903,2026-06-15,9644,Eastern Dairies,Ahmad,26,20,7,7,4,2,18
+OPU-0904,2026-06-15,2/4,DayZee Farms,Fakhar,20,17,7,4,4,2,15
+OPU-0905,2026-06-15,2597,Matrix Dairies,Ruben,40,34,12,11,8,3,31
+OPU-0906,2026-06-15,909,DayZee Farms,Masroor,24,20,7,7,5,1,19
+OPU-0907,2026-06-15,9346,Eastern Dairies,Masroor,31,23,11,7,4,1,22
+OPU-0908,2026-06-15,EHF1,DayZee Farms,Yaseen,29,21,9,6,5,1,20
+OPU-0909,2026-06-22,9063,Eastern Dairies,Ahmad,30,25,10,9,4,2,23
+OPU-0910,2026-06-22,D2,DayZee Farms,Ruben,22,18,6,6,4,2,16
+OPU-0911,2026-06-22,9203,Eastern Dairies,Ahmad,15,12,4,4,3,1,11
+OPU-0912,2026-06-22,33636,Matrix Dairies,Hamid,29,23,10,7,5,1,22
+OPU-0913,2026-06-22,18514,Matrix Dairies,Masroor,42,36,14,13,7,2,34
+OPU-0914,2026-06-22,608,DayZee Farms,Yaseen,27,20,9,6,4,1,19
+OPU-0915,2026-06-22,SM006,DayZee Farms,Ruben,43,37,14,11,8,4,33
+OPU-0916,2026-06-29,2335,DayZee Farms,Ruben,40,32,11,11,6,4,28
+OPU-0917,2026-06-29,820/4,DayZee Farms,Ruben,47,38,13,12,10,3,35
+OPU-0918,2026-06-29,EHF3,DayZee Farms,Yaseen,43,36,15,11,7,3,33
+OPU-0919,2026-06-29,2/4,DayZee Farms,Ruben,31,23,8,7,5,3,20
+OPU-0920,2026-06-29,820/4,DayZee Farms,Ruben,23,18,8,5,4,1,17
+OPU-0921,2026-06-29,23035,DayZee Farms,Ruben,28,21,7,7,5,2,19
+OPU-0922,2026-06-29,7334,Eastern Dairies,Fakhar,30,24,11,8,4,1,23
+OPU-0923,2026-07-06,602/9,DayZee Farms,Ruben,28,23,8,7,6,2,21
+OPU-0924,2026-07-06,248,DayZee Farms,Talal,36,27,10,9,5,3,24
+OPU-0925,2026-07-06,611,Ghani Dairies,Fakhar,31,23,8,6,6,3,20
+OPU-0926,2026-07-06,6715,Ghani Dairies,Masroor,28,21,8,6,5,2,19
+OPU-0927,2026-07-06,3012 + 11074,DayZee Farms,Ahmad,41,34,13,9,9,3,31
+OPU-0928,2026-07-06,2/4,DayZee Farms,Masroor,38,30,13,9,5,3,27
+OPU-0929,2026-07-06,649,DayZee Farms,Masroor,17,13,5,4,3,1,12
+OPU-0930,2026-07-13,2531,Aziz Amin Dairy Farm,Ahmad,35,28,12,8,6,2,26
+OPU-0931,2026-07-13,GHF2,DayZee Farms,Ahmad,36,28,11,9,6,2,26
+OPU-0932,2026-07-13,23035,DayZee Farms,Masroor,46,35,16,9,7,3,32
+OPU-0933,2026-07-13,3265,DayZee Farms,Ruben,37,29,9,11,6,3,26
+OPU-0934,2026-07-13,909,DayZee Farms,Fakhar,39,31,13,10,7,1,30
+OPU-0935,2026-07-13,612,DayZee Farms,Ahmad,36,30,10,11,7,2,28
+OPU-0936,2026-07-13,967,DayZee Farms,Ruben,33,25,9,9,6,1,24
+OPU-0937,2026-07-20,267,Aziz Amin Dairy Farm,Masroor,41,31,13,9,6,3,28
+OPU-0938,2026-07-20,602/9,DayZee Farms,Ruben,34,29,12,9,5,3,26
+OPU-0939,2026-07-20,11584,Matrix Dairies,Ahmad,31,27,11,7,6,3,24
+OPU-0940,2026-07-20,366,Aziz Amin Dairy Farm,Fakhar,35,27,12,7,5,3,24
+OPU-0941,2026-07-20,2257,Aziz Amin Dairy Farm,Talal,32,24,8,7,6,3,21
+OPU-0942,2026-07-20,7535,Eastern Dairies,Ruben,46,34,13,10,8,3,31
+OPU-0943,2026-07-20,820/4,DayZee Farms,Yaseen,37,28,10,9,6,3,25
+OPU-0944,2026-07-27,SM006,DayZee Farms,Ahmad,29,24,8,9,5,2,22
+OPU-0945,2026-07-27,242,DayZee Farms,Ruben,26,20,8,6,4,2,18
+OPU-0946,2026-07-27,BrafordBBQ,DayZee Farms,Ahmad,34,25,10,8,6,1,24
+OPU-0947,2026-07-27,D1,DayZee Farms,Ahmad,43,37,14,12,7,4,33
+OPU-0948,2026-07-27,21143,Matrix Dairies,Hamid,26,19,7,5,5,2,17
+OPU-0949,2026-07-27,3761,DayZee Farms,Talal,20,15,5,5,4,1,14
+OPU-0950,2026-07-27,109,Ghani Dairies,Ruben,32,26,11,8,4,3,23
+OPU-0951,2026-08-03,649,DayZee Farms,Ruben,32,24,10,7,5,2,22
+OPU-0952,2026-08-03,18510 + 16078,Matrix Dairies,Ruben,35,28,12,8,6,2,26
+OPU-0953,2026-08-03,257,DayZee Farms,Ruben,32,25,9,7,7,2,23
+OPU-0954,2026-08-03,Kakkan,DayZee Farms,Masroor,18,14,5,4,4,1,13
+OPU-0955,2026-08-03,6030,Ghani Dairies,Fakhar,29,21,9,5,5,2,19
+OPU-0956,2026-08-03,600,DayZee Farms,Talal,35,29,12,9,7,1,28
+OPU-0957,2026-08-03,SM006,DayZee Farms,Talal,30,25,9,8,6,2,23
+OPU-0958,2026-08-03,9047 + 19162,Eastern Dairies,Ruben,40,32,13,11,6,2,30
+OPU-0959,2026-08-10,7133 + 9412,Eastern Dairies,Ruben,34,28,12,9,5,2,26
+OPU-0960,2026-08-10,242,DayZee Farms,Yaseen,33,27,11,8,5,3,24
+OPU-0961,2026-08-10,232,Aziz Amin Dairy Farm,Masroor,24,21,7,6,6,2,19
+OPU-0962,2026-08-10,737 + 6732,Ghani Dairies,Ruben,31,25,10,9,5,1,24
+OPU-0963,2026-08-10,Kakkan,DayZee Farms,Talal,47,39,13,13,10,3,36
+OPU-0964,2026-08-10,820/4 + 226,DayZee Farms,Ruben,42,35,11,11,9,4,31
+OPU-0965,2026-08-10,609,DayZee Farms,Ruben,44,35,14,11,6,4,31
+OPU-0966,2026-08-10,2097,Matrix Dairies,Talal,28,21,8,6,5,2,19
+OPU-0967,2026-08-17,BrafordBBQ,DayZee Farms,Ruben,22,17,6,5,4,2,15
+OPU-0968,2026-08-17,2335,DayZee Farms,Masroor,35,26,11,8,6,1,25
+OPU-0969,2026-08-17,7530 + 6449,Eastern Dairies,Ruben,40,32,14,9,6,3,29
+OPU-0970,2026-08-17,967/9,DayZee Farms,Hamid,23,18,6,6,4,2,16
+OPU-0971,2026-08-17,3265,DayZee Farms,Ruben,26,20,7,7,4,2,18
+OPU-0972,2026-08-17,2/4,DayZee Farms,Masroor,39,29,10,9,6,4,25
+OPU-0973,2026-08-17,6718,Ghani Dairies,Ahmad,31,26,8,10,5,3,23
+OPU-0974,2026-08-17,Kakkan,DayZee Farms,Yaseen,46,39,14,13,10,2,37
+OPU-0975,2026-08-24,991,DayZee Farms,Masroor,33,26,10,9,5,2,24
+OPU-0976,2026-08-24,BrafordBBQ,DayZee Farms,Ruben,23,17,6,6,4,1,16
+OPU-0977,2026-08-24,EHF3,DayZee Farms,Ruben,34,26,10,8,5,3,23
+OPU-0978,2026-08-24,19588,Matrix Dairies,Hamid,20,16,6,6,3,1,15
+OPU-0979,2026-08-24,130,Ghani Dairies,Masroor,29,24,10,7,5,2,22
+OPU-0980,2026-08-24,Gaddar,DayZee Farms,Hamid,37,31,13,10,7,1,30
+OPU-0981,2026-08-24,130,Ghani Dairies,Ruben,21,16,7,5,3,1,15
+OPU-0982,2026-08-24,2401,Matrix Dairies,Talal,47,35,16,11,6,2,33
+OPU-0983,2026-08-31,D2,DayZee Farms,Talal,37,32,12,9,7,4,28
+OPU-0984,2026-08-31,574,Ghani Dairies,Ruben,36,28,11,7,6,4,24
+OPU-0985,2026-08-31,04-08,DayZee Farms,Ruben,35,28,12,9,6,1,27
+OPU-0986,2026-08-31,600,DayZee Farms,Fakhar,26,21,8,6,6,1,20
+OPU-0987,2026-08-31,967,DayZee Farms,Ahmad,29,23,10,7,4,2,21
+OPU-0988,2026-08-31,909,DayZee Farms,Hamid,38,28,11,8,6,3,25
+OPU-0989,2026-08-31,D3,DayZee Farms,Yaseen,17,13,4,4,4,1,12
+OPU-0990,2026-08-31,609,DayZee Farms,Ruben,35,26,10,9,5,2,24
+OPU-0991,2026-09-07,D2,DayZee Farms,Masroor,23,19,7,6,5,1,18
+OPU-0992,2026-09-07,18621,Matrix Dairies,Ruben,30,23,10,6,5,2,21
+OPU-0993,2026-09-07,967/9,DayZee Farms,Talal,30,23,8,7,6,2,21
+OPU-0994,2026-09-07,261,DayZee Farms,Talal,27,23,8,7,6,2,21
+OPU-0995,2026-09-07,Dani,DayZee Farms,Fakhar,38,32,13,9,7,3,29
+OPU-0996,2026-09-07,984,DayZee Farms,Talal,25,19,7,6,5,1,18
+OPU-0997,2026-09-07,2733,Matrix Dairies,Talal,23,18,8,5,4,1,17
+OPU-0998,2026-09-07,106 + 6041,Aziz Amin Dairy Farm,Yaseen,30,24,10,8,4,2,22
+OPU-0999,2026-09-14,BrafordBBQ,DayZee Farms,Masroor,42,31,13,8,8,2,29
+OPU-1000,2026-09-14,608,DayZee Farms,Talal,22,18,7,5,4,2,16
+OPU-1001,2026-09-14,6431,Ghani Dairies,Ruben,23,17,8,5,3,1,16
+OPU-1002,2026-09-14,Kakkan,DayZee Farms,Yaseen,24,19,6,6,5,2,17
+OPU-1003,2026-09-14,104,Aziz Amin Dairy Farm,Yaseen,26,19,7,5,5,2,17
+OPU-1004,2026-09-14,609,DayZee Farms,Ruben,46,35,12,12,8,3,32
+OPU-1005,2026-09-14,408,DayZee Farms,Ruben,13,10,4,2,3,1,9
+OPU-1006,2026-09-14,612/9,DayZee Farms,Ruben,38,32,12,10,8,2,30
+OPU-1007,2026-09-21,765/4,DayZee Farms,Yaseen,28,24,11,8,4,1,23
+OPU-1008,2026-09-21,909,DayZee Farms,Ruben,36,30,11,10,6,3,27
+OPU-1009,2026-09-21,18/2,DayZee Farms,Ruben,27,21,7,7,5,2,19
+OPU-1010,2026-09-21,402,DayZee Farms,Ruben,27,22,8,8,5,1,21
+OPU-1011,2026-09-21,12691,DayZee Farms,Yaseen,30,25,9,9,5,2,23
+OPU-1012,2026-09-21,2353,Matrix Dairies,Ruben,35,27,11,7,7,2,25
+OPU-1013,2026-09-21,7133,Eastern Dairies,Fakhar,28,22,8,6,6,2,20
+OPU-1014,2026-09-21,Kakkan,DayZee Farms,Ruben,27,22,8,8,5,1,21
+OPU-1015,2026-09-28,18564,Matrix Dairies,Ruben,47,40,14,12,10,4,36
+OPU-1016,2026-09-28,EHF6,DayZee Farms,Talal,31,26,11,8,5,2,24
+OPU-1017,2026-09-28,602,DayZee Farms,Yaseen,38,28,11,7,7,3,25
+OPU-1018,2026-09-28,6517,Ghani Dairies,Ruben,18,14,6,4,3,1,13
+OPU-1019,2026-09-28,737,Ghani Dairies,Ruben,26,20,9,6,4,1,19
+OPU-1020,2026-09-28,649,DayZee Farms,Yaseen,33,26,11,7,5,3,23
+OPU-1021,2026-09-28,8/1,DayZee Farms,Talal,34,29,11,8,6,4,25
+OPU-1022,2026-09-28,7522 + 160,Eastern Dairies,Yaseen,24,19,7,6,5,1,18
+OPU-1023,2026-10-05,109,Ghani Dairies,Yaseen,24,20,8,6,5,1,19
+OPU-1024,2026-10-05,825/4,DayZee Farms,Ruben,34,28,11,9,6,2,26
+OPU-1025,2026-10-05,Kakkan,DayZee Farms,Ruben,41,33,14,11,6,2,31
+OPU-1026,2026-10-05,Mahpara,DayZee Farms,Hamid,27,22,9,7,4,2,20
+OPU-1027,2026-10-05,Kakkan,DayZee Farms,Hamid,30,25,8,9,5,3,22
+OPU-1028,2026-10-05,G2HF2,DayZee Farms,Ruben,29,23,9,8,5,1,22
+OPU-1029,2026-10-05,841/4,DayZee Farms,Masroor,25,21,8,8,4,1,20
+OPU-1030,2026-10-05,23035,DayZee Farms,Masroor,47,36,15,12,7,2,34
+OPU-1031,2026-10-12,Miss Elegant,DayZee Farms,Ruben,32,25,12,7,5,1,24
+OPU-1032,2026-10-12,7468,Eastern Dairies,Ruben,24,20,7,6,5,2,18
+OPU-1033,2026-10-12,G2HF12,DayZee Farms,Masroor,22,18,8,5,3,2,16
+OPU-1034,2026-10-12,246,DayZee Farms,Yaseen,26,20,8,6,5,1,19
+OPU-1035,2026-10-12,D2,DayZee Farms,Hamid,22,17,7,4,4,2,15
+OPU-1036,2026-10-12,2385 + 102,Matrix Dairies,Talal,34,26,9,7,7,3,23
+OPU-1037,2026-10-12,33636,Matrix Dairies,Fakhar,41,30,13,9,5,3,27
+OPU-1038,2026-10-12,N2HF8,DayZee Farms,Ruben,21,17,6,5,5,1,16
+OPU-1039,2026-10-19,232,Aziz Amin Dairy Farm,Ruben,34,28,12,9,5,2,26
+OPU-1040,2026-10-19,BrafordBBQ,DayZee Farms,Talal,37,28,9,10,6,3,25
+OPU-1041,2026-10-19,21191 + 2270,Matrix Dairies,Ruben,38,30,10,9,8,3,27
+OPU-1042,2026-10-19,991,DayZee Farms,Yaseen,18,13,5,4,3,1,12
+OPU-1043,2026-10-19,Payari,DayZee Farms,Fakhar,30,24,10,7,6,1,23
+OPU-1044,2026-10-19,984,DayZee Farms,Ruben,28,21,9,7,4,1,20
+OPU-1045,2026-10-19,242,DayZee Farms,Fakhar,40,30,13,7,7,3,27
+OPU-1046,2026-10-19,6234,Ghani Dairies,Ruben,18,14,6,4,3,1,13
+OPU-1047,2026-10-26,D1,DayZee Farms,Hamid,30,22,9,6,5,2,20
+OPU-1048,2026-10-26,3/4,DayZee Farms,Ruben,23,19,7,6,4,2,17
+OPU-1049,2026-10-26,23035,DayZee Farms,Ruben,34,25,11,9,4,1,24
+OPU-1050,2026-10-26,6149,Ghani Dairies,Yaseen,29,25,12,7,5,1,24
+OPU-1051,2026-10-26,261,DayZee Farms,Talal,25,18,7,6,3,2,16
+OPU-1052,2026-10-26,10850 + 8062,Matrix Dairies,Ahmad,33,28,11,8,7,2,26
+OPU-1053,2026-10-26,6517,Ghani Dairies,Hamid,40,35,13,11,7,4,31
+OPU-1054,2026-10-26,N2HF4,DayZee Farms,Ruben,35,26,10,8,5,3,23
+OPU-1055,2026-11-02,204,DayZee Farms,Ruben,39,33,12,12,6,3,30
+OPU-1056,2026-11-02,7563,Eastern Dairies,Fakhar,32,27,11,7,5,4,23
+OPU-1057,2026-11-02,BrafordBBQ,DayZee Farms,Talal,42,32,13,9,7,3,29
+OPU-1058,2026-11-02,179 + 19588,Aziz Amin Dairy Farm,Ruben,31,25,8,8,6,3,22
+OPU-1059,2026-11-02,11360,Matrix Dairies,Yaseen,35,26,9,8,6,3,23
+OPU-1060,2026-11-02,G2HF2 + 106,DayZee Farms,Ruben,34,25,10,8,5,2,23
+OPU-1061,2026-11-02,6536,Ghani Dairies,Yaseen,42,33,13,8,8,4,29
+OPU-1062,2026-11-02,23035,DayZee Farms,Yaseen,31,24,11,7,5,1,23
+OPU-1063,2026-11-09,909,DayZee Farms,Ruben,33,28,11,8,7,2,26
+OPU-1064,2026-11-09,909,DayZee Farms,Ruben,34,29,10,11,5,3,26
+OPU-1065,2026-11-09,7461,Eastern Dairies,Fakhar,30,25,10,9,5,1,24
+OPU-1066,2026-11-09,Miss Elegant,DayZee Farms,Ruben,38,29,12,8,6,3,26
+OPU-1067,2026-11-09,2733,Matrix Dairies,Ruben,32,28,10,11,6,1,27
+OPU-1068,2026-11-09,D3,DayZee Farms,Ruben,22,18,7,5,4,2,16
+OPU-1069,2026-11-09,11496,Matrix Dairies,Ruben,36,28,10,10,6,2,26
+OPU-1070,2026-11-09,11218,Matrix Dairies,Yaseen,24,21,9,5,5,2,19
+OPU-1071,2026-11-16,276,Aziz Amin Dairy Farm,Hamid,34,29,13,8,6,2,27
+OPU-1072,2026-11-16,3-51,DayZee Farms,Ruben,44,38,13,13,8,4,34
+OPU-1073,2026-11-16,N2HF3,DayZee Farms,Hamid,44,37,14,11,8,4,33
+OPU-1074,2026-11-16,2228,Matrix Dairies,Yaseen,31,24,9,7,6,2,22
+OPU-1075,2026-11-16,14787,Matrix Dairies,Ahmad,36,30,11,11,6,2,28
+OPU-1076,2026-11-16,820/4,DayZee Farms,Fakhar,36,27,12,7,5,3,24
+OPU-1077,2026-11-16,19177,Matrix Dairies,Hamid,35,26,9,9,5,3,23
+OPU-1078,2026-11-16,841/4,DayZee Farms,Ruben,31,24,11,6,5,2,22
+OPU-1079,2026-11-23,2625,Matrix Dairies,Ruben,35,28,9,10,7,2,26
+OPU-1080,2026-11-23,88,Aziz Amin Dairy Farm,Ruben,33,28,9,9,8,2,26
+OPU-1081,2026-11-23,909/9,DayZee Farms,Ruben,37,29,12,7,6,4,25
+OPU-1082,2026-11-23,23020,DayZee Farms,Yaseen,44,36,16,9,7,4,32
+OPU-1083,2026-11-23,Angus,DayZee Farms,Fakhar,38,32,10,12,6,4,28
+OPU-1084,2026-11-23,3265,DayZee Farms,Ruben,42,34,14,10,7,3,31
+OPU-1085,2026-11-23,2685,Matrix Dairies,Ruben,34,28,11,8,6,3,25
+OPU-1086,2026-11-23,255,Ghani Dairies,Fakhar,14,12,5,3,4,0,12
+OPU-0273,2026-11-24,19 + 04-08,DZF DM,Hamid,15,12,,,,,5
+OPU-1087,2026-11-30,2667,Matrix Dairies,Ruben,30,23,8,7,5,3,20
+OPU-1088,2026-11-30,04-04,DayZee Farms,Hamid,15,11,4,3,3,1,10
+OPU-1089,2026-11-30,119115,Matrix Dairies,Ruben,24,19,7,5,5,2,17
+OPU-1090,2026-11-30,427 + 160,Ghani Dairies,Talal,24,20,7,7,4,2,18
+OPU-1091,2026-11-30,820/4,DayZee Farms,Fakhar,40,34,12,11,9,2,32
+OPU-1092,2026-11-30,29M,DayZee Farms,Ruben,40,33,14,8,7,4,29
+OPU-1093,2026-11-30,255,Ghani Dairies,Ruben,28,21,8,8,4,1,20
+OPU-1094,2026-11-30,600,DayZee Farms,Talal,21,16,6,5,4,1,15
+OPU-0711,2026-12-02,04-04,,,60,50,,,,,
