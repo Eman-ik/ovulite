@@ -29,6 +29,13 @@ OUT_OF_BANK = ("Thawed", "Transferred", "Discarded", "Released")
 FAILED_THAW = "failed thaw"
 
 
+def _name(embryo) -> str:
+    """How a message names an embryo: its code (DEC-188), never its database number."""
+    from app.services.embryo_codes import label
+
+    return label(embryo)
+
+
 def is_frozen(embryo) -> bool:
     return embryo.fresh_or_frozen == "Frozen" or embryo.status == "Frozen"
 
@@ -87,11 +94,11 @@ def move(db, embryo, to_location_id: int, moved_on: date, technician_id, notes, 
     from app.models.embryo_bank import EmbryoMove, StorageLocation
 
     if embryo.status in OUT_OF_BANK or thaw_of(db, embryo) is not None:
-        raise HTTPException(409, f"Only an embryo in the bank is placed or moved; embryo {embryo.embryo_id} is "
+        raise HTTPException(409, f"Only an embryo in the bank is placed or moved; embryo {_name(embryo)} is "
                                  f"{embryo.status or 'not frozen'}.")
     if not is_frozen(embryo):
         # DEC-180: a fresh embryo is frozen first, which records its day and storage end; a straw does not freeze it.
-        raise HTTPException(409, f"Embryo {embryo.embryo_id} is not frozen: freeze it first (its freezing records the "
+        raise HTTPException(409, f"Embryo {_name(embryo)} is not frozen: freeze it first (its freezing records the "
                                  "day, how and the storage end), then place it.")
     place = db.query(StorageLocation).filter(StorageLocation.location_id == to_location_id,
                                              StorageLocation.organization_id == embryo.organization_id,
@@ -99,11 +106,11 @@ def move(db, embryo, to_location_id: int, moved_on: date, technician_id, notes, 
     if place is None:
         raise HTTPException(422, "to_location_id does not identify an active storage location in your organization")
     if embryo.storage_location_id == place.location_id:
-        raise HTTPException(409, f"Embryo {embryo.embryo_id} is already at {place.label}.")
-    occupant = db.query(Embryo.embryo_id).filter(Embryo.storage_location_id == place.location_id,
-                                                 Embryo.embryo_id != embryo.embryo_id).first()
+        raise HTTPException(409, f"Embryo {_name(embryo)} is already at {place.label}.")
+    occupant = db.query(Embryo.embryo_id, Embryo.code).filter(Embryo.storage_location_id == place.location_id,
+                                                              Embryo.embryo_id != embryo.embryo_id).first()
     if occupant is not None:
-        raise HTTPException(409, f"{place.label} already holds embryo {occupant.embryo_id}; one embryo per straw.")
+        raise HTTPException(409, f"{place.label} already holds embryo {_name(occupant)}; one embryo per straw.")
     if moved_on > _today():
         raise HTTPException(422, "A move cannot be dated in the future.")
     if embryo.freezing_date and moved_on < embryo.freezing_date:
@@ -134,12 +141,12 @@ def freeze(db, embryo, freezing_date: date, method, technician_id, straw_label, 
     if embryo.status not in FREEZABLE or is_frozen(embryo) or thaw_of(db, embryo) is not None:
         why = ("a thawed embryo is never frozen again" if embryo.status == "Thawed" or thaw_of(db, embryo) is not None
                else "it is already frozen" if is_frozen(embryo) else f"it is {embryo.status or 'of no recorded status'}")
-        raise HTTPException(409, f"Embryo {embryo.embryo_id} cannot be frozen: {why}. Only a fresh embryo in culture or "
+        raise HTTPException(409, f"Embryo {_name(embryo)} cannot be frozen: {why}. Only a fresh embryo in culture or "
                                  "ready to transfer is frozen.")
     if db.query(PlannedTransfer.planned_id).filter(PlannedTransfer.organization_id == embryo.organization_id,
                                                    PlannedTransfer.embryo_id == embryo.embryo_id,
                                                    PlannedTransfer.status == "Planned").first() is not None:
-        raise HTTPException(409, f"Embryo {embryo.embryo_id} is reserved by a planned transfer: cancel the plan first "
+        raise HTTPException(409, f"Embryo {_name(embryo)} is reserved by a planned transfer: cancel the plan first "
                                  "(FR4.19).")
     check_fresh(db, embryo, freezing_date)
     check_order_for_freezing(db, embryo)
@@ -212,10 +219,10 @@ def thaw(db, embryo, thawed_at: datetime, survived: bool, technician_id, stage, 
 
     earlier = thaw_of(db, embryo)
     if earlier is not None:
-        raise HTTPException(409, f"Embryo {embryo.embryo_id} was thawed on {earlier.thawed_at:%Y-%m-%d}; an embryo is "
+        raise HTTPException(409, f"Embryo {_name(embryo)} was thawed on {earlier.thawed_at:%Y-%m-%d}; an embryo is "
                                  "thawed once.")
     if not is_frozen(embryo) or embryo.status in ("Transferred", "Discarded"):
-        raise HTTPException(409, f"Only a frozen embryo is thawed; embryo {embryo.embryo_id} is "
+        raise HTTPException(409, f"Only a frozen embryo is thawed; embryo {_name(embryo)} is "
                                  f"{embryo.status or embryo.fresh_or_frozen or 'not recorded as frozen'}.")
     when = thawed_at if thawed_at.tzinfo else thawed_at.replace(tzinfo=timezone.utc)
     if when > datetime.now(timezone.utc):
@@ -244,13 +251,13 @@ def release(db, embryo, released_on: date, released_to: str, notes: Optional[str
     if embryo.status not in RELEASABLE:
         why = ("a thawed embryo is transferred or discarded" if embryo.status == "Thawed"
                else f"it is {embryo.status or 'of no recorded status'}")
-        raise HTTPException(409, f"Embryo {embryo.embryo_id} cannot be released: {why} (FR3.15).")
+        raise HTTPException(409, f"Embryo {_name(embryo)} cannot be released: {why} (FR3.15).")
     plan = db.query(PlannedTransfer.planned_id).filter(
         PlannedTransfer.organization_id == embryo.organization_id,
                                                     PlannedTransfer.embryo_id == embryo.embryo_id,
                                                     PlannedTransfer.status == "Planned").first()
     if plan is not None:
-        raise HTTPException(409, f"Embryo {embryo.embryo_id} is reserved by a planned transfer: cancel the plan first "
+        raise HTTPException(409, f"Embryo {_name(embryo)} is reserved by a planned transfer: cancel the plan first "
                                  "(FR4.19, FR3.15).")
     if embryo.freezing_date and released_on < embryo.freezing_date:
         raise HTTPException(422, f"The release ({released_on}) is dated before the embryo's freezing "
@@ -348,16 +355,16 @@ def check_transferable(db, embryo) -> None:
         return
     if embryo.status == "In Culture":
         # SRS FR4.2 (Phase 4d): an embryo is offered once the laboratory records it Transferable.
-        raise HTTPException(409, f"Embryo {embryo.embryo_id} is still in culture: it is transferred once the "
+        raise HTTPException(409, f"Embryo {_name(embryo)} is still in culture: it is transferred once the "
                                  "laboratory records it Transferable (BR4.2).")
     if embryo.status == "Released":
-        raise HTTPException(409, f"Embryo {embryo.embryo_id} was released to {embryo.released_to} on "
+        raise HTTPException(409, f"Embryo {_name(embryo)} was released to {embryo.released_to} on "
                                  f"{embryo.released_on} and cannot be transferred (FR3.15).")
     if embryo.status == "Discarded":
         reason = f" ({embryo.discarded_reason})" if embryo.discarded_reason else ""
-        raise HTTPException(409, f"Embryo {embryo.embryo_id} is Discarded{reason} and cannot be transferred.")
+        raise HTTPException(409, f"Embryo {_name(embryo)} is Discarded{reason} and cannot be transferred.")
     if is_frozen(embryo) and thaw_of(db, embryo) is None:
-        raise HTTPException(409, f"Embryo {embryo.embryo_id} is frozen and has no thaw recorded. Record its thaw "
+        raise HTTPException(409, f"Embryo {_name(embryo)} is frozen and has no thaw recorded. Record its thaw "
                                  "first (FR3.20).")
 
 

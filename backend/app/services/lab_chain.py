@@ -196,13 +196,14 @@ def check_ivf(db: Session, batch: Optional[IVFBatch], values: dict, org: int) ->
 
 def _check_embryo_dates(db: Session, batch: IVFBatch, embryos: list[Embryo], ivf_date: date, org: int) -> None:
     ids = [e.embryo_id for e in embryos]
+    named = {e.embryo_id: embryo_label(e) for e in embryos}
     earlier = [f"embryo {embryo_label(e)} frozen on {e.freezing_date}" for e in embryos
                if e.freezing_date and e.freezing_date < ivf_date]
-    earlier += [f"embryo #{o.embryo_id} observed on {o.observation_date}" for o in
+    earlier += [f"embryo {named.get(o.embryo_id, f'#{o.embryo_id}')} observed on {o.observation_date}" for o in
                 db.query(EmbryoObservation).filter(EmbryoObservation.embryo_id.in_(ids),
                                                    EmbryoObservation.organization_id == org)
                 if o.observation_date and o.observation_date < ivf_date]
-    earlier += [f"embryo #{t.embryo_id} transferred on {t.et_date}" for t in
+    earlier += [f"embryo {named.get(t.embryo_id, f'#{t.embryo_id}')} transferred on {t.et_date}" for t in
                 db.query(ETTransfer).filter(ETTransfer.embryo_id.in_(ids), ETTransfer.organization_id == org)
                 if t.et_date and t.et_date < ivf_date]
     if earlier:

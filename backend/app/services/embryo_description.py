@@ -24,6 +24,7 @@ from app.models.prediction import Prediction
 from app.models.sire import Sire
 from app.models.user import User
 from app.services.pregnancy_results import normalize_pregnancy_result
+from app.services import embryo_codes
 
 ANSWER = {"usable": "usable (grade 1 or 2)", "poor": "poor (grade 3)"}
 ORIGIN = {"IVF": "made here by IVF", "MOET": "flushed (MOET)", "Brought in": "brought in from elsewhere"}
@@ -60,7 +61,7 @@ def describe(db: Session, user: User, embryo: Embryo) -> dict:
     parts = []
 
     origin = join(
-        known(embryo.origin, f"Embryo {embryo.embryo_id} was {ORIGIN.get(embryo.origin, embryo.origin)}.", "origin"),
+        known(embryo.origin, f"Embryo {embryo_codes.label(embryo)} was {ORIGIN.get(embryo.origin, embryo.origin)}.", "origin"),
         f"Its eggs came from a pooled session, so it has no single donor ({session.donor_label})." if pooled else
         known(donor, f"Donor {donor.tag_id}{f' ({donor.breed})' if donor and donor.breed else ''}." if donor else "", "donor"),
         known(sire, f"Sire {sire.name}{f' ({sire.breed})' if sire and sire.breed else ''}." if sire else "", "sire"),

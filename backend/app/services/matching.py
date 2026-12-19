@@ -121,10 +121,10 @@ def _embryo(db: Session, org_id: int, embryo_id: int) -> Embryo:
     if embryo is None:
         raise HTTPException(404, "Embryo not found in your organization")
     if embryo.status not in USABLE:
-        raise HTTPException(409, f"Embryo {embryo_id} is {embryo.status or 'not ready'}: only a transferable, frozen or thawed embryo is matched.")
+        raise HTTPException(409, f"Embryo {embryo_code(embryo)} is {embryo.status or 'not ready'}: only a transferable, frozen or thawed embryo is matched.")
     taken, _ = _reserved(db, org_id)
     if embryo_id in taken:
-        raise HTTPException(409, f"Embryo {embryo_id} is already reserved for a planned transfer (FR4.19).")
+        raise HTTPException(409, f"Embryo {embryo_code(embryo)} is already reserved for a planned transfer (FR4.19).")
     return embryo
 
 

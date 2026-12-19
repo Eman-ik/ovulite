@@ -61,6 +61,7 @@ from app.services.embryo_bank import OUT_OF_BANK, check_status_change, is_frozen
 from app.models.client import Client
 
 from app.services import controlled_lists
+from app.services import embryo_codes
 
 router = APIRouter()
 
@@ -392,7 +393,7 @@ def set_status(
     if payload.status == "Discarded" and db.query(PlannedTransfer.planned_id).filter(
             PlannedTransfer.organization_id == current_user.organization_id, PlannedTransfer.embryo_id == embryo_id,
             PlannedTransfer.status == "Planned").first() is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Embryo {embryo_id} is reserved by a planned transfer: cancel the "
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Embryo {embryo_codes.label(embryo)} is reserved by a planned transfer: cancel the "
                                                       "plan first, naming the embryo's fate (FR4.19).")
 
     transfer = (

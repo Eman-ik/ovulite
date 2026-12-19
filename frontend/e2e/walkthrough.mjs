@@ -43,8 +43,8 @@ const FIELD_SCREENS = ["/transfers/new", "/pregnancy/diagnosis", "/recipients", 
 const STAFF_SCREENS_WITH_DATA = ["/transfers", "/transfers/1", "/animals", "/recipients", "/embryos", "/opu", "/lab/batches",
   "/pregnancy", "/farms", "/clients", "/quality/issues", "/dashboard"];
 const DENIED = /does not have access|do not have access|don't have access|access denied|not authori[sz]ed/i;
-// DEC-82: the laboratory is not the veterinarian's.
-const LAB_SCREENS = ROUTES.filter((route) => /^\/(opu|lab|embryos|quality)(\/|$)/.test(route));
+// DEC-82: the laboratory is not the veterinarian's. The OPU is: the vet records it (DEC-178), the lab only reads it.
+const LAB_SCREENS = ROUTES.filter((route) => /^\/(lab|embryos|quality)(\/|$)/.test(route));
 // FR7.11, FR1.17 (DEC-107 step 12): each staff role's home, titled by the server (app/services/role_home.py).
 const HOMES = { admin: "The programme today", embryologist: "Today in the laboratory",
   veterinarian: "Today in the field", researcher: "The programme's results" };
@@ -290,7 +290,7 @@ const roles = Object.keys(HOMES).filter((role) => homes[role]);
 for (const [i, a] of roles.entries()) for (const b of roles.slice(i + 1)) {
   if (menuOf(a) === menuOf(b)) failures.push(`FR7.11 ${a} and ${b} have the same menu`);
 }
-const vetLab = (homes.veterinarian?.links ?? []).filter((link) => /^\/(opu|lab|embryos|quality)(\/|$)/.test(link));
+const vetLab = (homes.veterinarian?.links ?? []).filter((link) => /^\/(lab|embryos|quality)(\/|$)/.test(link));
 if (vetLab.length) failures.push(`DEC-82 the veterinarian's menu offers lab screens: ${vetLab.join(", ")}`);
 const facts = {
   viewerStaffWithData: STAFF_SCREENS_WITH_DATA.filter((route) => {

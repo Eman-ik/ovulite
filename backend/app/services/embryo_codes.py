@@ -30,6 +30,12 @@ def label(embryo) -> str:
     return code or f"#{embryo.embryo_id}"
 
 
+def name_of(session, embryo_id) -> str:
+    """How an embryo known only by its id is named in a message: its code, else its number."""
+    code = session.query(Embryo.code).filter(Embryo.embryo_id == embryo_id).scalar() if embryo_id is not None else None
+    return code or f"#{embryo_id}"
+
+
 def next_number(session, organization_id: int, year: int) -> int:
     from app.models.organization import Organization
 

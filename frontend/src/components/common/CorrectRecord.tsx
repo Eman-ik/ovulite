@@ -25,7 +25,7 @@ const button = "h-9 rounded-xl border border-[var(--border)] bg-white px-3 text-
 const asText = (v: unknown) => (v == null ? "" : typeof v === "boolean" ? (v ? "yes" : "no") : String(v));
 
 function CorrectForm({ name, item, fields, method, url, voidable, onDone }: {
-  name: string; item: CorrectItem; fields: readonly CorrectField[]; method: "patch" | "put"; url: string; voidable?: string; onDone: () => void;
+  name: string; item: CorrectItem; fields: readonly CorrectField[]; method: "patch" | "put"; url: string; voidable?: string; onDone: (voided: boolean) => void;
 }) {
   const initial = Object.fromEntries(fields.map((f) => [f.key, asText((item.values as Record<string, unknown>)[f.key])]));
   const [form, setForm] = useState<Record<string, string>>(initial);
@@ -40,13 +40,13 @@ function CorrectForm({ name, item, fields, method, url, voidable, onDone }: {
     if (!typed) return null;
     return f.kind === "number" ? Number(typed) : f.kind === "yesno" ? typed === "yes" : typed;
   };
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (action: () => Promise<unknown>, voided = false) => {
     setBusy(true);
     setError("");
     try {
       await action();
       unsaved.saved();
-      onDone();
+      onDone(voided);
     } catch (err) {
       setError(apiErrorDetail(err) ?? apiErrorMessage(err));
     } finally {
@@ -58,7 +58,7 @@ function CorrectForm({ name, item, fields, method, url, voidable, onDone }: {
   // Voided, never deleted (SRS FR2.47): kept with the reason, and left out of every list and count.
   const voidIt = () => {
     const reason = window.prompt(`Void ${voidable} (${item.label}) as entered in error? It stays in the records for administrators and leaves every list and count. Give the reason:`);
-    if (reason?.trim()) void run(() => api.delete(url, { params: { reason: reason.trim() } }));
+    if (reason?.trim()) void run(() => api.delete(url, { params: { reason: reason.trim() } }), true);
   };
 
   return (
@@ -114,7 +114,8 @@ export function CorrectRecord({ name, title, items, fields, url, method = "patch
   method?: "patch" | "put";
   /** What is voided, in words ("this check"); left out where the record cannot be voided. */
   voidable?: string;
-  onDone: () => void;
+  /** After a save (false) or a void (true): a page that shows the voided record itself leaves it, as it is read no more. */
+  onDone: (voided: boolean) => void;
 }) {
   const [chosen, setChosen] = useState("");
   const item = items.length === 1 ? items[0] : items.find((i) => String(i.id) === chosen);

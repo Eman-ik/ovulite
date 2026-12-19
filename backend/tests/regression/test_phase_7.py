@@ -1429,11 +1429,11 @@ def test_fr6_6_fr6_17_fr6_18_the_images_details_the_same_file_and_the_disagreeme
     # FR6.17: the same file for another embryo warns, names the first, and is still graded.
     other = _embryo_7g(client, h)
     again = _send(client, h, _picture(), embryo_id=other["embryo_id"])
-    assert any(f"embryo {embryo['embryo_id']}" in w and "FR6.17" in w for w in again["warnings"])
-    assert not [w for w in _send(client, h, _picture(), embryo_id=embryo["embryo_id"])["warnings"] if "FR6.17" in w and f"embryo {embryo['embryo_id']} " in w]
+    assert any(f"embryo {embryo['code']}" in w and "FR6.17" in w for w in again["warnings"])  # named by its code (DEC-188)
+    assert not [w for w in _send(client, h, _picture(), embryo_id=embryo["embryo_id"])["warnings"] if "FR6.17" in w and f"embryo {embryo['code']} " in w]
     assert not [w for w in _send(client, h, _picture(99), embryo_id=other["embryo_id"])["warnings"] if "FR6.17" in w]
     up = _send(client, h, _picture(99), path="/grade/upload", embryo_id=embryo["embryo_id"])
-    assert any(f"embryo {other['embryo_id']}" in w for w in up["warnings"])
+    assert any(f"embryo {other['code']}" in w for w in up["warnings"]), up["warnings"]
     # FR6.18: poor beside a 1 is two grades; beside a 2 it is one; usable beside a 3 may be two.
     from app.services.grader_review import grades_apart
     assert (grades_apart("poor", 1), grades_apart("poor", 2), grades_apart("usable", 3)) == ((2, 2), (1, 1), (1, 2))

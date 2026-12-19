@@ -161,6 +161,11 @@ const setValue = (selector, value) => evaluate(`(() => { const el = ${selector};
   el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
 const byId = (id) => `document.getElementById(${JSON.stringify(id)})`;
+// Chooses an option once the select offers it (a list read from the server arrives after the page).
+const chooseWhenOffered = async (id, value, ms = 15000) => {
+  await until(async () => await evaluate(`!!document.querySelector(${JSON.stringify(`#${id} option[value="${value}"]`)})`), ms);
+  return setValue(byId(id), value);
+};
 const clickButton = (pattern) => evaluate(`(() => { const b = [...document.querySelectorAll('button, a')].find(x => ${pattern}.test(x.textContent));
   if (!b) return false; b.click(); return true; })()`);
 for (const domain of ["Page.enable", "Runtime.enable", "Network.enable"]) await send(domain);
@@ -283,30 +288,36 @@ if (existsSync(GRADE_IMAGE) && graderInfo?.trained) {
   await clickButton("/Hide the regions behind the answer/");
   check("and hides them again (FR6.7)", await until(async () => await evaluate(`!document.querySelector('[data-grader="heatmap"]')`), 5000));
   const twinEmbryo = await api("POST", "/embryos/", { origin: "Brought in", stage: 7, grade: 2, fresh_or_frozen: "Fresh", status: "In Culture" }, lab);
-  await setValue(byId("embryo-id"), twinEmbryo.data?.embryo_id);
+  // The grader's list is read when the page opens; an embryo made since is found by its code (DEC-188).
+  await setValue(byId("embryo-find"), twinEmbryo.data?.code);
+  await chooseWhenOffered("embryo-id", twinEmbryo.data?.embryo_id);
   await setValue(`document.querySelector('select[aria-label="Embryo day"]')`, "7");
   await setValue(`document.querySelector('select[aria-label="Your grade"]')`, "2");
   await evaluate(`${byId("gradeBtn")}.click(); true`);
   const graderWarning = () => evaluate(`document.querySelector('[data-grader="warning"]')?.innerText ?? ''`);
   check("the same image file for another embryo is warned about, naming the first (FR6.17)",
-    await until(async () => new RegExp(`embryo ${gradedEmbryo.data?.embryo_id}\\b`).test(await graderWarning()), 30000), await graderWarning());
+    await until(async () => (await graderWarning()).includes(`embryo ${gradedEmbryo.data?.code}`), 30000), await graderWarning());
   const keptDetails = ((await api("GET", `/grade/embryo/${twinEmbryo.data?.embryo_id}/assessments`, undefined, lab)).data?.ai_assessments ?? []).length;
   check("the details entered with the image are sent and the answer is kept on that embryo (FR6.6)", keptDetails === 1, keptDetails);
   check("the page says how often the grader and the embryologist agree (FR6.18)",
     await until(async () => /Agreement in all: \d+ of \d+/.test(await evaluate(`document.querySelector('[data-grader-agreement]')?.innerText ?? ''`)), 15000),
     (await evaluate(`document.querySelector('[data-grader-agreement]')?.innerText ?? ''`)).slice(0, 160));
-  // Outside what the grader can assess (SRS FR6.16): a degenerated embryo gets the server's sentence, never an answer.
+  // Outside what the grader can assess (SRS FR6.16): a degenerated embryo is not offered on the screen (DEC-170), and
+  // the server refuses it with its sentence, never an answer.
   const deadEmbryo = await api("POST", "/embryos/", {"origin": "Brought in",  stage: 7, fresh_or_frozen: "Fresh", status: "Discarded", discarded_reason: "Degenerated" }, lab);
-  await setValue(byId("embryo-id"), deadEmbryo.data?.embryo_id);
-  await until(async () => await evaluate(`!${byId("gradeBtn")}.disabled`), 10000);
-  await evaluate(`${byId("gradeBtn")}.click(); true`);
-  const outsideNote = () => evaluate(`document.querySelector('[data-grader="outside"]')?.innerText ?? ''`);
-  await until(async () => (await outsideNote()) !== "", 15000);
+  await setValue(byId("embryo-find"), deadEmbryo.data?.code);
+  const notOffered = await until(async () => /No embryo the grader can assess matches/.test(await text()), 15000)
+    && !(await evaluate(`!!document.querySelector('#embryo-id option[value="${deadEmbryo.data?.embryo_id}"]')`));
+  const deadForm = new FormData();
+  deadForm.append("image", new Blob([readFileSync(GRADE_IMAGE)], { type: "image/jpeg" }), "blq3.jpg");
+  deadForm.append("embryo_id", String(deadEmbryo.data?.embryo_id));
+  const deadAnswer = await fetch(`${API}/grade/embryo`, { method: "POST", headers: { Authorization: lab.Authorization }, body: deadForm });
+  const deadBody = await deadAnswer.json().catch(() => ({}));
   const deadAssessments = (await api("GET", `/grade/embryo/${deadEmbryo.data?.embryo_id}/assessments`, undefined, lab)).data;
-  check("a degenerated embryo is outside what the model can assess: no answer shown, none kept (FR6.16)",
-    /Outside what the model can assess/.test(await outsideNote()) && /recorded as discarded \(Degenerated\)/.test(await outsideNote())
-    && !(await evaluate(`!!document.querySelector('[data-grader="answer"]')`))
-    && (deadAssessments?.ai_assessments ?? [null]).length === 0, (await outsideNote()).slice(0, 200));
+  check("a degenerated embryo is outside what the model can assess: not offered, refused with its sentence, none kept (FR6.16)",
+    notOffered && deadAnswer.status === 422 && /recorded as discarded \(Degenerated\)/.test(JSON.stringify(deadBody))
+    && (deadAssessments?.ai_assessments ?? [null]).length === 0, `offered ${!notOffered}, ${deadAnswer.status} ${JSON.stringify(deadBody).slice(0, 200)}`);
+  await setValue(byId("embryo-find"), "");
   // That refusal was asked for; every other request of the laboratory's screens must still pass.
   for (let i = refused.length - 1; i >= 0; i--) if (/^422 \/grade\/embryo$/.test(refused[i])) refused.splice(i, 1);
   await open(`/embryos/${gradedEmbryo.data?.embryo_id}`, /Describe this embryo/);
@@ -346,16 +357,23 @@ check("the laboratory's record page holds IVF batches only, and sends OPU sessio
 // placed and moved, and its storage end brought forward so it is listed among those ending soon.
 const bankTank = `QA${uniqueEt()}`;
 const bankDay = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const bankLabel = (straw) => `Tank ${bankTank} · Canister 1 · Cane 1 · Straw ${straw}`;
+const bankLabel = (straw) => `Tank ${bankTank} · Canister A · Cane 1 · Straw ${straw}`;
 await open("/embryos/bank", /Embryo Bank/);
 await clickButton("/Add storage places/");
 await until(async () => await evaluate(`!!${byId("place_tank")}`), 5000);
-await setValue(byId("place_tank"), bankTank);
-await setValue(byId("place_canister"), "1");
-await setValue(byId("place_cane"), "1");
-await setValue(byId("place_positions"), "1-3");
+// DEC-179: a new tank, its first canister (A) and cane (1) are chosen as new; the server numbers the positions.
+await setValue(byId("place_tank"), "__new__");
+await until(async () => await evaluate(`!!${byId("place_new_tank")}`), 5000);
+await setValue(byId("place_new_tank"), bankTank);
+await until(async () => await evaluate(`!${byId("place_canister")}.disabled`), 5000);
+await setValue(byId("place_canister"), "__new__");
+await until(async () => await evaluate(`!${byId("place_cane")}.disabled`), 5000);
+await setValue(byId("place_cane"), "__new__");
+await until(async () => await evaluate(`!${byId("place_count")}.disabled`), 5000);
+await setValue(byId("place_count"), "3");
 await clickButton("/^Add the places$/");
-check("adds three straw positions to the bank's list (FR3.16)", await waitText(/3 places added\./, 15000));
+check("adds three straw positions to the bank's list (FR3.16)",
+  await waitText(new RegExp(`3 places added: ${bankTank} · canister A · cane 1, positions 1 to 3\\.`), 15000));
 await clickButton("/Record a frozen embryo/");
 await until(async () => await evaluate(`[...(${byId("frz_owner")}?.options ?? [])].length > 1`));
 // SRS FR3.5 (Phase 4d): where it came from is chosen, never assumed; brought in, it has no IVF batch.
@@ -369,19 +387,21 @@ await clickButton("/^Record the frozen embryo$/");
 const bankEmbryoId = (await until(async () => /embryo=\d+/.test(await evaluate("location.search")), 15000))
   ? Number((await evaluate("location.search")).match(/embryo=(\d+)/)[1]) : null;
 const twoYears = `${Number(bankDay.slice(0, 4)) + 2}${bankDay.slice(4)}`;
+const bankEmbryo = bankEmbryoId != null ? (await api("GET", `/embryos/${bankEmbryoId}`, undefined, lab)).data : null;
+const bankCode = bankEmbryo?.code;  // the bank names an embryo by its code (DEC-188)
 check("records a client's frozen embryo, kept 2 years from its freezing unless set otherwise (FR3.17, FR3.18)",
-  bankEmbryoId != null && (await api("GET", `/embryos/${bankEmbryoId}`, undefined, lab)).data?.storage_end_date === twoYears, bankEmbryoId);
+  bankEmbryoId != null && bankEmbryo?.storage_end_date === twoYears && /^EM-\d{4}-\d{4}$/.test(bankCode ?? ""), bankEmbryoId);
 await until(async () => await evaluate(`[...(${byId("bank_place")}?.options ?? [])].some((o) => o.text === ${JSON.stringify(bankLabel(1))})`));
 await setValue(byId("bank_place"), await evaluate(`[...${byId("bank_place")}.options].find((o) => o.text === ${JSON.stringify(bankLabel(1))})?.value ?? ''`));
 await clickButton("/^Place it$/");
 const mapCell = (straw) => evaluate(`document.querySelector('[data-place=${JSON.stringify(JSON.stringify(bankLabel(straw))).slice(1, -1)}]')?.textContent ?? ''`);
 check("places it in a straw: the move is recorded and the map shows it there (FR3.16, FR3.19)",
-  await until(async () => (await mapCell(1)).includes(`#${bankEmbryoId}`) && /placed at Tank/.test(await text()), 15000), await mapCell(1));
+  await until(async () => (await mapCell(1)).includes(bankCode) && /placed at Tank/.test(await text()), 15000), await mapCell(1));
 await until(async () => await evaluate(`[...(${byId("bank_place")}?.options ?? [])].some((o) => o.text === ${JSON.stringify(bankLabel(2))})`));
 await setValue(byId("bank_place"), await evaluate(`[...${byId("bank_place")}.options].find((o) => o.text === ${JSON.stringify(bankLabel(2))})?.value ?? ''`));
 await clickButton("/^Record the move$/");
 check("moves it to another straw, kept as from and to; the first straw is free again (FR3.19)",
-  await until(async () => (await mapCell(2)).includes(`#${bankEmbryoId}`) && /free/.test(await mapCell(1))
+  await until(async () => (await mapCell(2)).includes(bankCode) && /free/.test(await mapCell(1))
     && new RegExp(`from ${bankLabel(1)} to ${bankLabel(2)}`).test(await text()), 15000), await mapCell(2));
 // Bringing the storage end forward changes a recorded date: the page asks why (a correction, FR2.46).
 const soon = new Date(Date.parse(bankDay) + 10 * DAY).toISOString().slice(0, 10);
@@ -390,7 +410,7 @@ await setValue(byId("bank_end"), soon);
 await clickButton("/^Save owner and storage$/");
 const endingList = () => evaluate(`document.querySelector('[aria-label="Storage ending"]')?.textContent ?? ''`);
 check("brings its storage end forward (asked why) and it is listed among those ending within 60 days (FR3.21)",
-  await until(async () => new RegExp(`#${bankEmbryoId}[\\s\\S]*in 10 days`).test(await endingList()), 15000), await endingList());
+  await until(async () => new RegExp(`${bankCode}[\\s\\S]*in 10 days`).test(await endingList()), 15000), await endingList());
 await shot("1b_embryologist_bank");
 // Fresh embryos by hand (SRS FR3.4, BR3.4; DEC-107 step 16): the lab enters each embryo's stage, grade and status on
 // its IVF batch; the server gives every one the batch's OPU session, donor, sire and OPU date. The session and batch
@@ -445,13 +465,16 @@ listeners.push(watchEmbryoPosts);
 // button's own disabled state would hide the second press, so the form is submitted twice directly): two requests go,
 // and the two embryos are recorded once, not twice.
 await evaluate(`(() => { const f = document.querySelector('form[aria-label="Record fresh embryos"]'); f.requestSubmit(); f.requestSubmit(); return true; })()`);
-check("records the two embryos from the form (FR3.4)", await waitText(/2 embryos recorded: #\d+, #\d+/, 10000));
+check("records the two embryos from the form (FR3.4)", await waitText(/2 embryos recorded: EM-\d{4}-\d{4}, EM-\d{4}-\d{4}/, 10000));
 await sleep(1500);
 listeners.splice(listeners.indexOf(watchEmbryoPosts), 1);
 check("the form sent twice records the embryos once: two requests, the second answered as the first (REL-9)",
   (await embryoTotal()) === embryosBefore + 2 && embryoPosts.length === 2 && embryoPosts.filter((h) => h === "true").length === 1,
   `${embryosBefore} before, ${await embryoTotal()} after; answers ${JSON.stringify(embryoPosts)}`);
-const freshIds = [...((await text()).match(/2 embryos recorded: (#\d+), (#\d+)/) ?? [])].slice(1).map((s) => Number(s.slice(1)));
+// The message names the embryos by their codes (DEC-188); the records are found by them.
+const freshCodes = [...((await text()).match(/2 embryos recorded: (EM-\d{4}-\d{4}), (EM-\d{4}-\d{4})/) ?? [])].slice(1);
+const freshIds = await Promise.all(freshCodes.map(async (code) =>
+  ((await api("GET", `/embryos/?code=${code}&page_size=1`, undefined, lab)).data?.items ?? [])[0]?.embryo_id ?? null));
 const freshRecords = await Promise.all(freshIds.map(async (id) => (await api("GET", `/embryos/${id}`, undefined, lab)).data));
 check("each embryo carries the batch's OPU session, donor, sire and OPU date, fresh, as entered (FR3.4, BR3.4)",
   freshRecords.length === 2 && freshRecords.every((e) => e?.ivf_batch_id === freshBatch.data?.ivf_batch_id
@@ -464,7 +487,7 @@ await shot("1b_embryologist_fresh_embryos");
 // A look at an embryo (step 20a): the day, stage and grade start empty; a look without its day, or without anything
 // seen, is not recorded. The inventory lists the newest embryos first.
 await open("/lab", /Embryo|Laboratory/);
-const lookRow = `[...document.querySelectorAll('tr')].find((tr) => tr.querySelector('td')?.textContent === '#${freshIds[0]}')`;
+const lookRow = `[...document.querySelectorAll('tr')].find((tr) => tr.querySelector('td')?.textContent === '${freshCodes[0]}')`;
 await until(async () => await evaluate(`!!(${lookRow})`), 15000);
 await evaluate(`[...(${lookRow}).querySelectorAll('button')].pop().click(); true`);
 const obsField = (name) => `document.querySelector('[data-obs="${name}"]')`;
@@ -524,7 +547,7 @@ await until(async () => (await homeCard("checks_overdue")) !== "", 10000);
 const overdueCard = await homeCard("checks_overdue");
 check("the home is today in the field, with no laboratory in the menu (FR7.11, DEC-82)",
   vetMenu.includes("Recipients") && vetMenu.includes("Pregnancy checks") && !vetMenu.some((l) => /^(Synchronization|Enter results)$/.test(l))
-  && !vetMenu.some((l) => /OPU|IVF|Frozen bank|Lab quality|Quality control|^Embryos$/.test(l)), vetMenu.join(" | "));
+  && !vetMenu.some((l) => /IVF|Frozen bank|Lab quality|Quality control|^Embryos$/.test(l)), vetMenu.join(" | "));
 check("the home shows the overdue checks as the server counts them, and opens them (FR7.11, FR4.21)",
   Number(overdueCard.match(/checks overdue\s+(\d+)/i)?.[1]) === overdueChecks
   && await evaluate(`document.querySelector('[data-home="checks_overdue"]').closest('a').click(); true`)
@@ -995,7 +1018,7 @@ await setValue(byId("plan_embryo"), planEmbryoId);
 await setValue(byId("plan_date"), fieldDay);
 await clickButton("/^Reserve the embryo$/");
 check("reserves the lab's embryo for a recipient's planned transfer; the embryo is held for her (FR4.19)",
-  await waitText(new RegExp(`Embryo #${planEmbryoId} is reserved for ${planCow.data?.tag_id}`), 10000)
+  await waitText(new RegExp(`Embryo ${planEmbryo.data?.code} is reserved for ${planCow.data?.tag_id}`), 10000)
   && (await api("GET", `/embryos/${planEmbryoId}`)).data?.status === "Assigned",
   `${planCow.status} ${planEmbryo.status}; ${(await text()).match(/[^\n]*(reserved|planned|refused)[^\n]*/i)?.[0] ?? ""}`);
 await shot("5c_vet_planned_transfer");
@@ -1067,12 +1090,12 @@ check("the transfer form warns that the recipient was evaluated Not Recommended 
   weakEvaluation.status === 201 && await until(async () => await evaluate(`!!document.querySelector('[data-note="not-recommended"]')`), 10000),
   weakEvaluation.status);
 await evaluate(`window.__asked = ''; window.prompt = (message) => { window.__asked = message; return ${JSON.stringify(OVERRIDE)}; }; true`);
-const weakEt = uniqueEt();
-await setValue(byId("et_number"), weakEt);
 await setValue(byId("et_date"), fieldDay);
 await evaluate(`${byId("saveBtn")}.click(); true`);
 const weakSaved = await until(async () => (await path()) === "/transfers/manage", 10000);
-const weakTransfer = (await api("GET", `/transfers/?et_number=${weakEt}`)).data?.items?.[0];
+// The server gives the ET number (DEC-178): the transfer is found by its recipient's tag.
+const weakTransfer = (await api("GET", `/transfers/?search=${encodeURIComponent(weakCow.data?.tag_id ?? "?")}`)).data?.items?.[0];
+const weakEt = weakTransfer?.et_number;
 check("saving asks why the transfer goes ahead, and keeps the reason with the transfer (FR4.18)",
   weakSaved && /Why does the transfer go ahead/.test(await evaluate("window.__asked"))
   && weakTransfer?.eligibility_override_reason === OVERRIDE, await evaluate("window.__asked"));
@@ -1322,8 +1345,10 @@ check("the audit trail's hash chain is checked, entry by entry, and is intact (F
 // refused on purpose. An order recorded on screen, a line added, the veterinarian's transfer linked by its ET number.
 await open("/orders", /Client Orders/);
 await clickButton("/New order/");
-await until(async () => await evaluate(`[...(${byId("order_client")}?.options ?? [])].length > 1`));
-await setValue(byId("order_client"), await evaluate(`[...${byId("order_client")}.options].find((o) => o.value)?.value ?? ''`));
+// The client is one of the register's, never "+ New client" (DEC-170), so the list is read before one is chosen.
+const isClient = "(o) => o.value && o.value !== 'new'";
+await until(async () => await evaluate(`[...(${byId("order_client")}?.options ?? [])].some(${isClient})`));
+await setValue(byId("order_client"), await evaluate(`[...${byId("order_client")}.options].find(${isClient})?.value ?? ''`));
 check("the order's code is the server's: the form shows none to type (DEC-172)",
   await evaluate(`!${byId("order_code")} && /Given when saved/.test(document.querySelector('[data-order-code]')?.textContent ?? '')`));
 await setValue(byId("order_ordered"), 1);
@@ -1344,7 +1369,7 @@ await setValue(byId("order_min_days"), 83);
 await clickButton("/^Record the order$/");
 const orderYear = new Date().getFullYear();
 check("records an order on screen, numbered CO-year-number, with what counts as delivered, its breed and storage (FR2.53, DEC-108, DEC-172)",
-  await waitText(new RegExp(`CO-${orderYear}-\\d{2,}[\\s\\S]*Counts as delivered:[\\s\\S]*at least 83 days after[\\s\\S]*${journeyBreed}[\\s\\S]*12 months`), 15000), await path());
+  await waitText(new RegExp(`CO-${orderYear}-\\d{2,}[\\s\\S]*Counts as confirmed:[\\s\\S]*at least 83 days after[\\s\\S]*${journeyBreed}[\\s\\S]*12 months`), 15000), await path());
 const orderCode = (await text()).match(new RegExp(`CO-${orderYear}-\\d{2,}`))?.[0] ?? "";
 check("the breed is on the breed list, added for this order (DEC-172)",
   ((await api("GET", "/lists/breed")).data ?? []).some((b) => b.name === journeyBreed && b.added_for_order_id != null));
@@ -1521,7 +1546,7 @@ check("an embryo released to a client leaves the inventory, final and not discar
   await until(async () => /Released to Journey Client/.test(await releasedText()), 15000)
     && (await api("GET", `/embryos/${toRelease.data?.embryo_id}`)).data?.status === "Released", await releasedText());
 const countTank = `JT${uniqueEt()}`;
-await api("POST", "/storage-locations/", { tank: countTank, canister: "C1", cane: "K1", position: "1" });
+await api("POST", "/storage-locations/", { tank: countTank, canister: "C", cane: "1", position: "1" });  // DEC-179: a letter, whole numbers
 await open("/embryos/bank", /Stock counts/);
 await until(async () => await evaluate(`!!document.querySelector('[data-bank-summary]')`), 15000);
 await setValue(byId("count_tank"), countTank);
@@ -1715,7 +1740,11 @@ await setValue(byId("ask_farm"), LEAD_FARM);
 await setValue(byId("ask_city"), "Okara");
 await setValue(byId("ask_animals"), "Recipients");
 await setValue(byId("ask_animal_count"), "40");
-await setValue(byId("ask_breed"), "Sahiwal");
+// The breeds are chips from the breed list (DEC-178): Sahiwal if the list has it, else its first breed.
+await until(async () => await evaluate(`!!document.querySelector('#ask_breed input[data-breed]:not([data-breed="Not sure"])')`), 10000);
+const LEAD_BREED = await evaluate(`(() => { const all = [...document.querySelectorAll('#ask_breed input[data-breed]')].map((i) => i.dataset.breed).filter((b) => b !== 'Not sure');
+  return all.includes('Sahiwal') ? 'Sahiwal' : (all[0] ?? 'Not sure'); })()`);
+await evaluate(`document.querySelector('#ask_breed input[data-breed=${JSON.stringify(LEAD_BREED)}]')?.click(); true`);
 await setValue(byId("ask_service"), "Embryo transfer");
 await setValue(byId("ask_pregnancies"), "7");
 await evaluate(`document.querySelector('[data-ask-form] button[type=submit]').click(); true`);
@@ -1742,7 +1771,7 @@ check("it reaches the administrator once, with WhatsApp and email to answer (FR1
   && askedCard.links.includes("https://wa.me/923001234567") && askedCard.links.some((h) => h.startsWith("mailto:qa_visitor@ovulite-qa.org")), JSON.stringify(askedCard));
 await shot("8a_admin_messages");
 check("the table shows the farm, the animals, the breed, the service and the pregnancies (DEC-171)",
-  [LEAD_FARM, "Okara", "Recipient cows", "about 40", "Sahiwal", "Embryo transfer"].every((w) => askedCard.text.includes(w)), askedCard.text.slice(0, 300));
+  [LEAD_FARM, "Okara", "Recipient cows", "about 40", LEAD_BREED, "Embryo transfer"].every((w) => askedCard.text.includes(w)), askedCard.text.slice(0, 300));
 // The administrator makes a client from the lead: the form is filled from it; the server gives the code CL-n.
 await evaluate(`${askedCards}[0].querySelector('[data-make-client]').click(); true`);
 await until(async () => await evaluate("!!document.querySelector('[data-lead-client-form]')"), 10000);
@@ -1901,7 +1930,7 @@ await evaluate(`[...document.querySelectorAll('[data-view-as] button')].find((b)
 check("an administrator opens the application as a veterinarian, and every screen says so (FR1.26)",
   await until(async () => (await evaluate(`document.querySelector('[data-viewing-as]')?.dataset.viewingAs ?? ''`)) === "veterinarian", 20000)
   && await until(async () => /Today in the field/.test(await text()), 20000), (await text()).slice(0, 160));
-await open("/opu", /./);
+await open("/lab/batches", /./);  // the laboratory's; the OPU is the vet's since DEC-178
 check("what the role may not open is refused as it is to the role", await until(async () => /does not have access|do not have access|don't have access/i.test(await text()), 10000), (await text()).slice(0, 200));
 await open("/recipients", /Recipients/);
 check("and nothing can be changed", await evaluate(`document.querySelector('[data-viewing-as]') !== null`)
@@ -2269,18 +2298,23 @@ const scTab = (label) => evaluate(`(() => { const b = [...document.querySelector
   if (!b) return false; b.click(); return true; })()`);
 const scField = (label) => `[...document.querySelectorAll('main label')].find((l) => l.textContent.trim().startsWith(${JSON.stringify(label)}))?.querySelector('input, select, textarea')`;
 const scTotalOf = async (path) => (await api("GET", path)).data?.total;
+// A field's select itself: a long list carries a finder (an input) beside it (DEC-185).
+const scSelect = (label) => `[...document.querySelectorAll('main label')].find((l) => l.textContent.trim().startsWith(${JSON.stringify(label)}))?.querySelector('select')`;
 
-// The embryologist: a session recorded, its oocytes graded, the embryo list and the animals.
-await signIn("qa_lab", PASSWORD);
+// The veterinarian records the session (DEC-178), its operator named (DEC-182); the embryologist grades its oocytes and
+// reads the embryo list and the animals.
+await signIn("qa_vet", PASSWORD);
 await open("/opu/new", /New OPU session/);
-await until(async () => await evaluate(`(${scField("Donor")})?.options.length > 1`));
-const scDonorId = await evaluate(`(${scField("Donor")}).options[1].value`);
+await until(async () => await evaluate(`(${scSelect("Donor")})?.options.length > 1`));
+const scDonorId = await evaluate(`(${scSelect("Donor")}).options[1].value`);
 const scOpuDate = iso(-1);
-await setValue(scField("Donor"), scDonorId);
+await setValue(scSelect("Donor"), scDonorId);
 await setValue(scField("Date"), scOpuDate);
 await setValue(scField("Follicles aspirated"), 15);
 await setValue(scField("Oocytes recovered"), 12);
 await setValue(scField("Viable oocytes"), 10);
+await until(async () => await evaluate(`(${scSelect("Operator")})?.options.length > 1`));
+await setValue(scSelect("Operator"), await evaluate(`(${scSelect("Operator")}).options[1].value`));
 await clickButton("/^Review$/");
 await waitText(/Save session/, 10000);
 await clickButton("/Save session/");
@@ -2291,6 +2325,7 @@ check("records an OPU session through the form: it is saved as entered and its p
   scOpuOpened && String(scOpu?.donor_id) === String(scDonorId) && scOpu?.opu_date === scOpuDate && scOpu?.oocytes_recovered === 12
   && scOpu?.total_follicles === 15 && scOpu?.viable_oocytes === 10, `${await path()} ${JSON.stringify(scOpu ?? {}).slice(0, 200)}`);
 
+await signIn("qa_lab", PASSWORD);
 await open("/lab/oocytes", /Oocyte|OPU session/);
 const scSession = `[...document.querySelectorAll('main label')].find((l) => /OPU session/.test(l.textContent))?.querySelector('select')`;
 await until(async () => await evaluate(`!!(${scSession})?.querySelector('option[value="${scOpuId}"]')`));

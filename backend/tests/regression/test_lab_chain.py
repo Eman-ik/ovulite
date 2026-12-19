@@ -77,7 +77,7 @@ def test_fr3_13_a_batch_cannot_record_fewer_embryos_than_come_from_it(client, au
     _ok(client.post(f"/lab/ivf-batches/{ivf}/embryos", json={"embryos": [{"stage": 4, "grade": 1}]}, headers=h), 201)
 
 
-def test_fr3_13_the_dates_keep_their_order(client, auth_headers, chain):
+def test_fr3_13_the_dates_keep_their_order(client, auth_headers, db_session, chain):
     h, opu, ivf, embryo = auth_headers, chain["opu"], chain["ivf"], chain["embryos"][0]
     _refused(client.put(f"/opu-sessions/{opu}", json={"opu_date": "2026-03-05"}, params=REASON, headers=h),
              "IVM batch", "IVF batch")
@@ -88,7 +88,7 @@ def test_fr3_13_the_dates_keep_their_order(client, auth_headers, chain):
     _ok(client.post(f"/lab/embryos/{embryo}/observations",
                     json={"observation_date": "2026-03-09", "day_number": 7, "stage": 7, "grade": 1}, headers=h), 201)
     _refused(client.put(f"/ivf-batches/{ivf}", json={"ivf_date": "2026-03-10"}, params=REASON, headers=h),
-             f"embryo #{embryo} observed on 2026-03-09")
+             f"embryo {db_session.get(Embryo, embryo).code} observed on 2026-03-09")  # named by its code (DEC-188)
 
 
 def test_fr3_13_embryos_follow_a_corrected_opu_date_and_donors(client, auth_headers, db_session, chain):

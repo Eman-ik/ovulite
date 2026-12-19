@@ -408,7 +408,7 @@ export default function GradingPage() {
             </CardHeader>
             <CardContent className="space-y-2">
               <Label htmlFor="embryo-find">Embryo</Label>
-              <Input id="embryo-find" placeholder="Find by embryo ID or donor tag" value={find} onChange={(e) => setFind(e.target.value)} />
+              <Input id="embryo-find" placeholder="Find by embryo code or donor tag" value={find} onChange={(e) => setFind(e.target.value)} />
               <select id="embryo-id" aria-label="Embryo" data-grader="embryo-choice" value={chosen ? String(chosen.embryo_id) : ""}
                 onChange={(e) => { const c = (choices.data ?? []).find((x) => String(x.embryo_id) === e.target.value) ?? null; setChosen(c); setResult(null); setComparison(null); setSavedNotice(null); }}
                 className="block h-9 w-full rounded-lg border border-[var(--border)] bg-white px-2 text-sm">

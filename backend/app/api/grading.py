@@ -41,6 +41,7 @@ from app.models.embryo_ai_assessment import EmbryoAIAssessment
 from app.models.user import User
 from app.services import controlled_lists, grader_review, grading_choices, grading_record, review_flags
 from app.services.grader_scope import refuse_if_outside, refuse_if_stated_outside
+from app.services import embryo_codes
 from app.schemas.grading import (
     EmbryoAIAssessmentResponse,
     EmbryoChoice,
@@ -230,7 +231,7 @@ def _differences(embryo: Embryo | None, metadata: dict) -> list[str]:
     """What was entered with the image and does not match the embryo's own record (FR6.6)."""
     if embryo is None:
         return []
-    return [f"The {what} entered ({metadata[key]}) is not the one on embryo {embryo.embryo_id}'s record ({recorded}); both are "
+    return [f"The {what} entered ({metadata[key]}) is not the one on embryo {embryo_codes.label(embryo)}'s record ({recorded}); both are "
             "kept, and the record is unchanged."
             for key, what, recorded in (("stage", "stage", embryo.stage), ("manual_grade", "grade", embryo.grade))
             if key in metadata and recorded is not None and metadata[key] != recorded]

@@ -19,6 +19,7 @@ from app.models.embryo import Embryo
 from app.models.embryo_ai_assessment import EmbryoAIAssessment
 from app.models.embryo_image import EmbryoImage
 from app.models.review_flag import CLOSED, OPEN, ReviewFlag
+from app.services import embryo_codes
 
 KIND = "grader_disagreement"
 ANSWER_OF_GRADE = {1: "usable", 2: "usable", 3: "poor"}
@@ -36,13 +37,13 @@ def same_image_elsewhere(db: Session, organization_id: int, embryo_id: Optional[
                                                      EmbryoAIAssessment.image_sha256 == measured_sha256,
                                                      EmbryoAIAssessment.embryo_id.isnot(None),
                                                      EmbryoAIAssessment.embryo_id != embryo_id):
-            others.setdefault(a.embryo_id, f"graded for embryo {a.embryo_id}"
+            others.setdefault(a.embryo_id, f"graded for embryo {embryo_codes.name_of(db, a.embryo_id)}"
                               + (f" on {a.assessed_at:%Y-%m-%d}" if a.assessed_at else ""))
     if stored_sha256:
         for i in db.query(EmbryoImage).filter(EmbryoImage.organization_id == organization_id,
                                               EmbryoImage.file_hash == stored_sha256, EmbryoImage.embryo_id.isnot(None),
                                               EmbryoImage.embryo_id != embryo_id):
-            others.setdefault(i.embryo_id, f"kept for embryo {i.embryo_id}")
+            others.setdefault(i.embryo_id, f"kept for embryo {embryo_codes.name_of(db, i.embryo_id)}")
     return [f"This same image file was already {text}: check which embryo it shows (SRS FR6.17)." for _, text in
             sorted(others.items())]
 
@@ -75,7 +76,7 @@ def flag_if_far(db: Session, organization_id: int, embryo: Optional[Embryo], ass
         return still
     span = "2 grades" if apart[0] == apart[1] else f"{apart[0]} or {apart[1]} grades (the grader does not tell grades 1 and 2 apart)"
     flag = ReviewFlag(organization_id=organization_id, record_type="embryo", record_key=str(embryo.embryo_id), kind=KIND,
-                      detail=f"Embryo {embryo.embryo_id}: the embryologist's grade is {grade}; the grader answered "
+                      detail=f"Embryo {embryo_codes.label(embryo)}: the embryologist's grade is {grade}; the grader answered "
                              f"{WORDS[assessment.answer]}, probability {float(assessment.confidence):.0%} (assessment "
                              f"{assessment.assessment_id}, model {assessment.model_version}). They differ by {span}.",
                       source="grader", source_key=f"grader|{embryo.embryo_id}|{assessment.assessment_id}", status=OPEN)

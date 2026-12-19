@@ -33,6 +33,10 @@ def test_the_list_offers_only_embryos_the_grader_can_assess_with_their_records_d
     assert row["embryo_day"] is None  # no look and no IVF date: not guessed
     by_id = client.get("/grade/embryos", headers=h, params={"search": str(ready["embryo_id"])}).json()
     assert [r["embryo_id"] for r in by_id] == [ready["embryo_id"]]
+    # An embryo is named by its code (DEC-188), so the list finds it by its code too; a degenerated one stays out.
+    by_code = client.get("/grade/embryos", headers=h, params={"search": ready["code"]}).json()
+    assert [r["embryo_id"] for r in by_code] == [ready["embryo_id"]]
+    assert client.get("/grade/embryos", headers=h, params={"search": gone["code"]}).json() == []
 
 
 def test_a_chosen_embryos_record_fills_the_details_kept_with_the_image(client, auth_headers, monkeypatch):

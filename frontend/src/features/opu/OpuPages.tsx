@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Dna, FlaskConical, Plus, TestTubes } from "lucide-react";
 import { DataTable } from "@/components/common/DataTable";
 import { EntityLink, FarmClientLink } from "@/components/common/EntityLink";
@@ -17,7 +17,7 @@ import { CorrectRecord } from "@/components/common/CorrectRecord";
 import { getPermissions } from "@/lib/roleRoutes";
 import { orderLineHref, useAllOpuSessions, useFilteredList, useRecord, type OrderLinked } from "@/lib/resources";
 import api from "@/lib/api";
-import { useApiQuery } from "@/lib/useApiQuery";
+import { invalidateQueries, useApiQuery } from "@/lib/useApiQuery";
 import type { IVFBatch, LabBoardResponse, OocyteGradeSummary, OPUSession } from "@/lib/types";
 import { ivfColumns, opuColumns } from "@/features/lab/labColumns";
 
@@ -116,6 +116,7 @@ export function OpuListPage() {
 
 export function OpuDetailPage() {
   const { opuId } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const id = Number(opuId);
   const valid = Number.isInteger(id) && id > 0;
@@ -154,7 +155,7 @@ export function OpuDetailPage() {
       </div>
       {canCorrect && (
         <CorrectRecord name="OPU session" title="Correct the session (its day may change)" method="put" url={(n) => `/opu-sessions/${n}`}
-          onDone={opu.reload} voidable="the OPU session"
+          onDone={(voided) => { if (voided) { invalidateQueries("list:list:opu"); navigate("/opu"); } else opu.reload(); }} voidable="the OPU session"
           items={[{ id: o.opu_id, label: `OPU of ${fmtDate(o.opu_date)}`, version: o.version, values: o }]}
           fields={[{ key: "opu_date", label: "OPU day", kind: "date", required: true }, { key: "farm_location", label: "Farm", kind: "farm" },
             { key: "total_follicles", label: "Follicles aspirated", kind: "number" }, { key: "oocytes_recovered", label: "Oocytes recovered", kind: "number" },

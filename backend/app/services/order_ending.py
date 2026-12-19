@@ -94,10 +94,10 @@ def end(db: Session, order: ClientOrder, ending: str, reason: str, fates: Option
         raise HTTPException(status.HTTP_409_CONFLICT,
                             f"Decide each of the order's {n} embryo{'' if n == 1 else 's'} still in the programme before "
                             f"it is {ending.lower()}: keep a frozen one in the bank or discard it "
-                            f"(embryo #{undecided[0]} is not decided)")
+                            f"(embryo {waiting[undecided[0]]['code'] or f'#{undecided[0]}'} is not decided)")
     for embryo_id, fate in chosen.items():
         if fate not in waiting[embryo_id]["fates"]:
-            raise HTTPException(422, f"Embryo #{embryo_id} is {waiting[embryo_id]['status']}: only a frozen embryo, "
+            raise HTTPException(422, f"Embryo {waiting[embryo_id]['code'] or f'#{embryo_id}'} is {waiting[embryo_id]['status']}: only a frozen embryo, "
                                      "never thawed, is kept in the bank. Freeze a fresh one first to keep it.")
     name = order.code or f"order {order.order_id}"
     why = f"Order {name} {ending.lower()}: {reason}"[:500]

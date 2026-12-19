@@ -67,11 +67,12 @@ def describe(db: Session, embryos: list[Embryo], today: Optional[date] = None) -
 
 
 def choices(db: Session, organization_id: int, search: Optional[str] = None) -> list[dict]:
-    """The newest embryos the grader can assess, at most ``LIMIT``, found by embryo ID or donor tag."""
+    """The newest embryos the grader can assess, at most ``LIMIT``, found by embryo code (DEC-188), ID or donor tag."""
     query = (db.query(Embryo).outerjoin(Donor, Donor.donor_id == Embryo.donor_id)
              .filter(Embryo.organization_id == organization_id, Embryo.status.in_(OFFERED),
                      or_(Embryo.stage.is_(None), Embryo.stage.in_(list(BLASTOCYST_STAGES)))))
     text = (search or "").strip()
     if text:
-        query = query.filter(or_(cast(Embryo.embryo_id, String) == text, Donor.tag_id.ilike(f"%{text}%")))
+        query = query.filter(or_(cast(Embryo.embryo_id, String) == text, Embryo.code.ilike(f"%{text}%"),
+                                 Donor.tag_id.ilike(f"%{text}%")))
     return describe(db, query.order_by(Embryo.embryo_id.desc()).limit(LIMIT).all())

@@ -52,6 +52,7 @@ from app.models.protocol import Protocol
 from app.models.sire import Sire
 from app.models.technician import Technician
 from app.models.user import User
+from app.services import embryo_codes
 from app.schemas.common import PaginatedResponse
 from app.schemas.dashboard import (
     ChartsResponse,
@@ -1240,7 +1241,7 @@ def get_pipeline(
     for e in embryo_q.all():
         rows.append(PipelineRow(
             stage="grading", entity_id=e.embryo_id,
-            label=e.donor.tag_id if e.donor else f"Embryo #{e.embryo_id}",
+            label=e.donor.tag_id if e.donor else f"Embryo {embryo_codes.label(e)}",
             date=e.opu_date, detail="Pending grading (estimated)",
         ))
 

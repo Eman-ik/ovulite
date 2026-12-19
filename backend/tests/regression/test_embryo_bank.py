@@ -86,7 +86,8 @@ def test_a_frozen_embryo_is_placed_and_moved_with_the_date_and_person(client, au
     other = _frozen(client, auth_headers)
     taken = client.post(f"/embryos/{other}/moves", headers=auth_headers,
                         json={"to_location_id": second["location_id"], "moved_on": TODAY.isoformat()})
-    assert taken.status_code == 409 and f"holds embryo {embryo}" in taken.text
+    code = client.get(f"/embryos/{embryo}", headers=auth_headers).json()["code"]  # named by its code (DEC-188)
+    assert taken.status_code == 409 and f"holds embryo {code};" in taken.text
     audited = db_session.query(AuditEvent).filter_by(organization_id=admin_org_id, target_type="embryo_move").count()
     assert audited == 2  # every move is audited (FR3.19)
 

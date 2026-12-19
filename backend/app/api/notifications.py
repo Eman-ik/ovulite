@@ -27,6 +27,9 @@ from app.models.user import User
 from app.services import field_rules, order_handoffs, order_start, worklist
 
 router = APIRouter()
+# What a person cleared from the bell (DEC-190) is their own, not a record: every staff role's bell keeps it, the
+# researcher's too (their bell shows the dashboard's alerts), so it is mounted apart from the records' guard.
+seen_router = APIRouter()
 
 WORKLIST_PAGE = "/activity"
 
@@ -157,7 +160,7 @@ class BellMarks(BaseModel):
     orders: Keys = []
 
 
-@router.get("/seen", response_model=BellMarks)
+@seen_router.get("/seen", response_model=BellMarks)
 def seen(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> BellMarks:
     row = db.get(BellMark, current_user.user_id)
     if row is None or row.organization_id != current_user.organization_id:
@@ -168,7 +171,7 @@ def seen(db: Session = Depends(get_db), current_user: User = Depends(get_current
         return BellMarks()  # unreadable: nothing cleared, rather than an error on every page
 
 
-@router.put("/seen", response_model=BellMarks)
+@seen_router.put("/seen", response_model=BellMarks)
 def keep_seen(marks: BellMarks, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)) -> BellMarks:
     row = db.get(BellMark, current_user.user_id)
     if row is None:

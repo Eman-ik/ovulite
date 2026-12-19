@@ -28,6 +28,7 @@ from app.models.recipient import Recipient
 from app.models.recipient_evaluation import RecipientEvaluation
 from app.models.synchronization_enrollment import SynchronizationEnrollment
 from app.services.embryo_bank import is_frozen, leave_bank_if_out, thaw_of
+from app.services import embryo_codes
 from app.services.recipient_availability import recipient_availability
 
 STALE_AFTER_DAYS = 2  # Appendix F: a reservation is listed for action 2 days after its day
@@ -86,13 +87,13 @@ def check_plans(db: Session, embryo_id: Optional[int], recipient_id: Optional[in
     another embryo. Returns the plan this transfer carries out, if there is one."""
     by_embryo = _open_plan(db, org_id, embryo_id=embryo_id) if embryo_id else None
     if by_embryo and by_embryo.recipient_id != recipient_id:
-        raise HTTPException(409, f"Embryo {embryo_id} is reserved for recipient {_tag(db, by_embryo.recipient_id)}'s "
+        raise HTTPException(409, f"Embryo {embryo_codes.name_of(db, embryo_id)} is reserved for recipient {_tag(db, by_embryo.recipient_id)}'s "
                                  f"transfer planned on {by_embryo.planned_date.isoformat()}. Cancel that plan first "
                                  "(FR4.19).")
     by_recipient = _open_plan(db, org_id, recipient_id=recipient_id) if recipient_id else None
     if by_recipient and by_recipient.embryo_id != embryo_id:
         raise HTTPException(409, f"Recipient {_tag(db, recipient_id)} has a transfer planned on "
-                                 f"{by_recipient.planned_date.isoformat()} with embryo {by_recipient.embryo_id}. Use "
+                                 f"{by_recipient.planned_date.isoformat()} with embryo {embryo_codes.name_of(db, by_recipient.embryo_id)}. Use "
                                  "that embryo, or cancel the plan first (FR4.19).")
     return by_embryo or by_recipient
 
@@ -127,16 +128,16 @@ def plan_transfer(db: Session, user, recipient_id: int, embryo_id: int, planned_
     if (planned_date - date.today()).days > 366:
         raise HTTPException(422, "A transfer is planned within a year.")
     if embryo.status not in ("Transferable", "Frozen", "Thawed", "Assigned"):
-        raise HTTPException(409, f"Embryo {embryo_id} is {embryo.status or 'not ready'}: only a transferable, frozen or "
+        raise HTTPException(409, f"Embryo {embryo_codes.label(embryo)} is {embryo.status or 'not ready'}: only a transferable, frozen or "
                                  "thawed embryo is reserved for a transfer.")
     taken = _open_plan(db, org_id, embryo_id=embryo_id)
     if taken is not None:
-        raise HTTPException(409, f"Embryo {embryo_id} is already reserved for recipient {_tag(db, taken.recipient_id)} "
+        raise HTTPException(409, f"Embryo {embryo_codes.label(embryo)} is already reserved for recipient {_tag(db, taken.recipient_id)} "
                                  f"on {taken.planned_date.isoformat()}; an embryo is reserved once (§3.12.3).")
     planned = _open_plan(db, org_id, recipient_id=recipient_id)
     if planned is not None:
         raise HTTPException(409, f"Recipient {_tag(db, recipient_id)} already has a transfer planned on "
-                                 f"{planned.planned_date.isoformat()} with embryo {planned.embryo_id}.")
+                                 f"{planned.planned_date.isoformat()} with embryo {embryo_codes.name_of(db, planned.embryo_id)}.")
     refusal, _notice = recipient_availability(db, recipient_id, org_id, planned_date)
     if refusal:
         raise HTTPException(409, refusal)
@@ -158,7 +159,7 @@ def plan_transfer(db: Session, user, recipient_id: int, embryo_id: int, planned_
         db.flush()
     except IntegrityError:  # two people reserving the same embryo at the same moment: one wins (AT-24)
         db.rollback()
-        raise HTTPException(409, f"Embryo {embryo_id} was reserved by someone else a moment ago.")
+        raise HTTPException(409, f"Embryo {embryo_codes.label(embryo)} was reserved by someone else a moment ago.")
     return plan
 
 
@@ -170,10 +171,10 @@ def cancel_plan(db: Session, user, plan: PlannedTransfer, reason: str, fate: str
     thawed = embryo.status == "Thawed" or thaw_of(db, embryo) is not None
     frozen = is_frozen(embryo)
     if thawed and fate != "Discarded":
-        raise HTTPException(422, f"Embryo {embryo.embryo_id} was thawed: a thawed embryo is never frozen again, so its "
+        raise HTTPException(422, f"Embryo {embryo_codes.label(embryo)} was thawed: a thawed embryo is never frozen again, so its "
                                  "fate is Discarded (§3.12.3).")
     if frozen and not thawed and fate != "Returned to stock":
-        raise HTTPException(422, f"Embryo {embryo.embryo_id} is frozen and was never thawed: it returns to stock "
+        raise HTTPException(422, f"Embryo {embryo_codes.label(embryo)} is frozen and was never thawed: it returns to stock "
                                  "(§3.12.3).")
     if fate == "Discarded":
         embryo.status, embryo.discarded_reason = "Discarded", f"Planned transfer cancelled: {reason}"

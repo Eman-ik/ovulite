@@ -316,8 +316,8 @@ ACCESS = {
     "GET /vet/worklist": "AEV",
     "GET /notifications/checks": "AEV",  # pregnancy checks due, for the bell (DEC-170)
     "GET /notifications/orders": "AEV",  # client orders to start, for the bell (DEC-173)
-    "GET /notifications/seen": "AEV",  # what the person cleared from the bell (DEC-190)
-    "PUT /notifications/seen": "AEV",
+    "GET /notifications/seen": "AEVR",  # what the person cleared from the bell (DEC-190); the researcher's bell too
+    "PUT /notifications/seen": "AEVR",
     # Entering and correcting results on one page (owner, 25 November, DEC-146).
     "GET /vet/results": "AV",
     "POST /vet/results": "AV",
@@ -479,9 +479,10 @@ def test_programme_analytics_are_for_administrators_and_researchers():
 
 
 # Signing out and changing one's own password change no record; neither does asking the literature assistant, nor
-# noting a table exported on a screen (an audit entry only, Phase 4f).
+# noting a table exported on a screen (an audit entry only, Phase 4f), nor clearing an item from one's own bell
+# (bell_marks, DEC-190: the person's own marks, not audited).
 RESEARCHER_WRITES = {"POST /auth/logout", "POST /auth/change-password", "POST /literature/query",
-                     "POST /reports/export-note"}
+                     "POST /reports/export-note", "PUT /notifications/seen"}
 
 
 # SRS §2.3.1, DEC-146 (owner, 25 November): the researcher reads analyses. Anything that returns a record, a name, the
@@ -490,7 +491,7 @@ RESEARCHER_READS = (
     "/analytics/", "/research/", "/literature/", "/auth/", "/organizations/me",
     "/dashboard/", "/grade/agreement", "/grade/model-info", "/predict/model-info", "/predict/models", "/predict/monitoring",
     "/predict/performance", "/predict/retrain-requests", "/reports/datasets", "/reports/export/", "/reports/export-note",
-    "/reports/history", "/reports/templates")
+    "/reports/history", "/reports/templates", "/notifications/seen")
 
 
 def test_the_researcher_reads_analyses_and_no_record():
