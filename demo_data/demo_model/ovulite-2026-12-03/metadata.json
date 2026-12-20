@@ -1,5 +1,6 @@
 {
-  "version": "sample55-2026-12-03",
+  "version": "ovulite-2026-12-03",
+  "renamed_from": "sample55-2026-12-03 (the same files, renamed on 10 December 2026, DEC-177)",
   "created_at": "2026-12-03T22:54:37.519049",
   "seed": 42,
   "feature_schema_version": "pregnancy_features_v1.0",

@@ -1,5 +1,5 @@
 <#
-Loads the Ovulite demonstration's data (4 December 2026, migration 059, cleaned for the repository) into a NEW, EMPTY
+Loads the Ovulite demonstration's data (20 December 2026, migration 072, cleaned for the repository) into a NEW, EMPTY
 PostgreSQL database, and puts the demonstration's models and grading images where the development app reads them.
 See demo_data/README.md.
 
@@ -53,7 +53,7 @@ if ($tables -ne 0) { throw "The database already has $tables tables. Create a ne
 $Dump = Join-Path $Here "database\ovulite-demo.dump"
 $manifest = Get-Content (Join-Path $Here "database\manifest.json") -Raw -Encoding UTF8 | ConvertFrom-Json
 $sha = (Get-FileHash $Dump -Algorithm SHA256).Hash.ToLower()
-if ($sha -ne $manifest.dump_sha256) { throw "The backup file is damaged (its SHA-256 differs). Copy the zip again." }
+if ($sha -ne $manifest.dump_sha256) { throw "The backup file is damaged (its SHA-256 differs). Pull the repository again." }
 Write-Host "Restoring the backup (about a minute)..."
 Invoke-Program $PgRestore --no-owner --no-privileges --exit-on-error -d $DatabaseUrl $Dump | Write-Host
 if ($LASTEXITCODE -ne 0) { throw "pg_restore failed (see above)." }
@@ -90,7 +90,7 @@ try {
     Remove-Item Env:\OVULITE_DEV_PASSWORD
 }
 
-$DemoModel = Join-Path $Here "demo_model\sample55-2026-12-03"
+$DemoModel = Join-Path $Here "demo_model\ovulite-2026-12-03"
 Write-Host ""
 Write-Host "Done. Start the backend from backend\ in PowerShell with:"
 Write-Host "  `$env:ENVIRONMENT = 'development'"

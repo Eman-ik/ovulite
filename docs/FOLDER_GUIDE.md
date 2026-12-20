@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. A short guide to every folder of the project, for someone opening it for the first time. |
-| **Version** | 1.5, 20 December 2026 (`complete_dataset/`, the branch's lead, 68 tables and 72 migrations, the order flow, what is on the developer's computer). 1.4, 4 December 2026 (`demo_data/`: the demonstration's database and models, cleaned, DEC-166). 1.3, 3 December 2026 (`sample_csv/` holds the sample rebuilt that night, DEC-163). 1.2, 3 December 2026 (`sample_csv/` on GitHub; the demonstration's model of DEC-162). 1.1, 3 December 2026 (the handover: the branch to use, Matching, the screen guide and brief, the evidence, what stays off GitHub). 1.0, 25 November 2026 |
+| **Version** | 1.6, 20 December 2026 (`demo_data/` holds the demonstration's records of 20 December, DEC-196). 1.5, 20 December 2026 (`complete_dataset/`, the branch's lead, 68 tables and 72 migrations, the order flow, what is on the developer's computer). 1.4, 4 December 2026 (`demo_data/`: the demonstration's database and models, cleaned, DEC-166). 1.3, 3 December 2026 (`sample_csv/` holds the sample rebuilt that night, DEC-163). 1.2, 3 December 2026 (`sample_csv/` on GitHub; the demonstration's model of DEC-162). 1.1, 3 December 2026 (the handover: the branch to use, Matching, the screen guide and brief, the evidence, what stays off GitHub). 1.0, 25 November 2026 |
 | **Owner** | Inshal Zafar |
 
 Ovulite is a web application for a cattle IVF and embryo-transfer programme: a React screen, a FastAPI server, a
@@ -30,7 +30,7 @@ password goes on it.
 | `docs/` | Every document: requirements, design, decisions, tests, running, deployment and the evidence of each test run |
 | `OVULITE_DATASETS/` | The programme's records as CSV files, built from its workbook, with their dictionary and checks |
 | `complete_dataset/` | Every record as 25 CSV files: 2,515 transfers and everything joined to them ([its README](../complete_dataset/README.md), DEC-194). To read, not to load |
-| `demo_data/` | The demonstration's database of 4 December, cleaned (placeholder email addresses, every password `ovulite2026`), its models and its graded images, with a loader that puts them into an empty database: a development copy then shows what the demo shows ([its README](../demo_data/README.md), DEC-166) |
+| `demo_data/` | The demonstration's database of 20 December, cleaned (placeholder email addresses and phones, a few neutral names, every password `ovulite2026`), its models and its graded images, with a loader that puts them into an empty database: a development copy then shows what the demo shows ([its README](../demo_data/README.md), DEC-166, DEC-196) |
 | `sample_csv/` | The demonstration's records of 3 December as 27 CSV files, to read: 2,515 transfers (the programme's 931 and 1,584 samples, ET 2001 to 3584, rebuilt on 3 December at about 55% pregnant, DEC-163), as the demonstration holds them. Nothing loads them: every screen reads the database |
 | `scripts/` | Starting, backing up and restoring the demonstration, its rehearsal and its labelled model (`train_demo_model.py`), starting a test copy, measuring speed |
 | `outputs/` | The reports of two experiments: the pregnancy models and the literature assistant |

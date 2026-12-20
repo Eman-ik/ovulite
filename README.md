@@ -130,7 +130,7 @@ cd frontend && npm install && npm run dev      # http://localhost:5174
 
 A database built from scratch holds only the first administrator, so every screen starts empty.
 [demo_data/README.md](demo_data/README.md) loads the demonstration's records and models into a development copy. The
-same records are on screen in the demo, and every password is `ovulite2026` there.
+same records are on screen in the demo, up to 20 December 2026; in this copy every password is `ovulite2026`.
 
 The demo runs entirely in Docker. The guide is [docs/RUNNING.md §6](docs/RUNNING.md#6-docker-alternative) and the
 command is `scripts\demo.ps1`. The walk-through for presenting it is [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).

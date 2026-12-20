@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. How to set up, run and check Ovulite from this folder alone (DEC-55). |
-| **Version** | 1.25, 20 December 2026 (the format check, Docker migrating on start, the latest import report, the demo's release). 1.24, 4 December 2026 |
+| **Version** | 1.26, 20 December 2026 (`demo_data/` brought up to date, DEC-196). 1.25, 20 December 2026 (the format check, Docker migrating on start, the latest import report, the demo's release). 1.24, 4 December 2026 |
 | **Applies to** | Branch `integration/ovulite-complete`. Commands are for **Git Bash** on Windows, run from the repository root unless a step says otherwise; PowerShell equivalents are noted where they differ. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -59,7 +59,7 @@ import of the programme's workbook (931 transfers). After pulling a new migratio
 database whose migration it does not expect. `.devdb/README.md`, written when the cluster is built, repeats the
 details for that machine.
 
-**The demonstration's records instead.** `demo_data/load_data.ps1` puts the demonstration's database (2,515 transfers, cleaned of email addresses and passwords), its models and its graded images into a new, empty database of any PostgreSQL 17 server; upgrade it to the code's migration before starting on it: [demo_data/README.md](../demo_data/README.md) (DEC-166).
+**The demonstration's records instead.** `demo_data/load_data.ps1` puts the demonstration's database of 20 December (2,543 transfers and 71 client orders, cleaned of email addresses, phones and passwords), its models and its graded images into a new, empty database of any PostgreSQL 17 server; if the code has a newer migration, upgrade it before starting on it: [demo_data/README.md](../demo_data/README.md) (DEC-166, DEC-196).
 
 ### Start and stop an existing cluster
 
