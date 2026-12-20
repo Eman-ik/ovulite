@@ -28,6 +28,7 @@ export type OrderAlert = {
   key: string;
   order_id: number;
   code: string | null;
+  client_id?: number | null;
   client_name: string | null;
   title: string;
   detail: string;

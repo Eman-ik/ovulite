@@ -117,7 +117,7 @@ DASHBOARD_SCOPE: dict[str, dict[str, Optional[frozenset]]] = {
         "pipeline": frozenset({"opu", "ivf", "grading"}),
         "performance": _NONE,
         "trends": frozenset({"cleavage_rate", "blastocyst_rate", "maturation_rate"}),
-        "alerts": frozenset({"blastocyst_rate", "predictions_pending_outcome"}),
+        "alerts": frozenset({"blastocyst_rate"})  # no outcome to record is theirs (DEC-197),
     },
     "veterinarian": {
         "kpis": frozenset({"transferable_embryos", "transfers_completed", "pregnancy_rate"}),
@@ -1162,7 +1162,7 @@ _ALERT_PAGES = {
     "pregnancy_rate": {"admin": "/analytics/pregnancy", "researcher": "/analytics/pregnancy", "veterinarian": "/pregnancy"},
     "blastocyst_rate": {"admin": "/quality", "embryologist": "/quality", "researcher": "/analytics/lab"},
     "pregnancy_checks_due": {"admin": "/activity", "veterinarian": "/activity"},
-    "predictions_pending_outcome": {"admin": "/pregnancy/diagnosis", "embryologist": "/ai/pregnancy-prediction"},
+    "predictions_pending_outcome": {"admin": "/pregnancy/diagnosis"},
     "accounts_locked": {"admin": "/settings/users"},
 }
 

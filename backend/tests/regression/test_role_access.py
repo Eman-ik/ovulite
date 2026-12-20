@@ -315,7 +315,7 @@ ACCESS = {
     "GET /vet/schedule": "AEV",
     # The veterinarian's worklist (FR4.12, FR4.21, DEC-107 step 10); inseminations in it only for their readers.
     "GET /vet/worklist": "AEV",
-    "GET /notifications/checks": "AEV",  # pregnancy checks due, for the bell (DEC-170)
+    "GET /notifications/checks": "AV",  # pregnancy checks due, for the bell of those who record them (DEC-170, DEC-197)
     "GET /notifications/orders": "AEV",  # client orders to start, for the bell (DEC-173)
     "GET /notifications/seen": "AEVR",  # what the person cleared from the bell (DEC-190); the researcher's bell too
     "PUT /notifications/seen": "AEVR",

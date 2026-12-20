@@ -189,8 +189,8 @@ function AppRoutes() {
                       <Route path="/embryos" element={<EmbryosPage />} />
                       <Route path="/embryos/bank" element={<EmbryoBankPage />} />
                       <Route path="/embryos/:embryoId" element={<EmbryoDetailPage />} />
-                      <Route path="/quality" element={<RouteByPermission permission="canEnterLabData" otherwise="/quality/issues"><QualityControlPage /></RouteByPermission>} />
-                      <Route path="/quality/issues" element={<QualityIssuesPage />} />
+                      <Route path="/quality" element={gate(<QualityControlPage />, "canEnterLabData", "lab quality control")} />
+                      <Route path="/quality/issues" element={gate(<QualityIssuesPage />, "canEnterETData", "the issue queue")} />
                     </Route>
                     <Route path="/recipients" element={gate(<RecipientsPage />, "canViewRecords", "recipient records")} />
                     <Route path="/recipients/:recipientId" element={gate(<RecipientDetailPage />, "canViewRecords", "recipient records")} />

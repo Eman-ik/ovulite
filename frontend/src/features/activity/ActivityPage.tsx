@@ -197,6 +197,8 @@ export default function ActivityPage() {
     (signal) => api.get("/audit/events", { params: { since_days: AUDIT_WINDOW_DAYS, page_size: 50 }, signal }).then((r) => r.data)
   );
 
+  // Pregnancy checks are listed for those who record them: not the embryologist (the owner, 20 December; DEC-197).
+  const recordsChecks = permissions.canEnterETData;
   const w = work.data;
   const loading = work.loading && !w;
   // The topbar's farm narrows the transfer checks, the only list whose records carry a farm.
@@ -254,17 +256,21 @@ export default function ActivityPage() {
         <div className="flex min-w-0 flex-col gap-5 xl:col-span-8">
           <Card
             title="Today"
-            info="The worklist: treatment steps due this week, transfer days, pregnancy checks due or overdue, second checks to schedule and inseminations awaiting their check."
+            info={recordsChecks
+              ? "The worklist: treatment steps due this week, transfer days, pregnancy checks due or overdue, second checks to schedule and inseminations awaiting their check."
+              : "The worklist: the client orders to start and their next steps, transfer days and treatment steps due this week."}
           >
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Today">
-              <TaskCard
-                label="Pregnancy checks due or overdue"
-                icon={Stethoscope}
-                value={w ? dueChecks.length : undefined}
-                loading={loading}
-                severity={taskSeverity(w ? dueChecks.length : undefined, w ? overdueChecks : undefined)}
-                detail={w ? `${fmtNumber(overdueChecks)} overdue · ${fmtNumber(secondToSchedule)} second checks to schedule` : undefined}
-              />
+              {recordsChecks && (
+                <TaskCard
+                  label="Pregnancy checks due or overdue"
+                  icon={Stethoscope}
+                  value={w ? dueChecks.length : undefined}
+                  loading={loading}
+                  severity={taskSeverity(w ? dueChecks.length : undefined, w ? overdueChecks : undefined)}
+                  detail={w ? `${fmtNumber(overdueChecks)} overdue · ${fmtNumber(secondToSchedule)} second checks to schedule` : undefined}
+                />
+              )}
               <TaskCard
                 label="Transfer days due"
                 icon={HeartPulse}
@@ -320,41 +326,43 @@ export default function ActivityPage() {
             )}
           </Card>
 
-          <Card
-            title="Pregnancy monitoring"
-            info={w
-              ? `A first check is due ${w.windows.first_check_from} to ${w.windows.first_check_until} days after the transfer and overdue after that; a recheck is overdue ${w.windows.recheck_overdue_after} days after it was recorded (Appendix F). A cow pregnant at the first check is listed for her second check, which has no set day. A transfer lost to follow-up takes no check and is not listed.`
-              : undefined}
-            action={<Link to="/pregnancy" className="text-xs font-medium underline underline-offset-4">Pregnancy monitoring</Link>}
-          >
-            <DataTable
-              caption="Pregnancy checks"
-              rows={loading ? undefined : checks}
-              loading={loading}
-              error={work.error}
-              onRetry={work.reload}
-              rowKey={(c) => c.transfer_id}
-              rowHref={(c) => paths.transfer(c.transfer_id)}
-              pageSize={10}
-              emptyTitle="No pregnancy check is due"
-              columns={[
-                { key: "state", header: "State", value: (c) => CHECK_STATE[c.state], cell: (c) => <StatusBadge tone={CHECK_TONE[c.state]}>{CHECK_STATE[c.state]}</StatusBadge> },
-                { key: "kind", header: "Check", value: (c) => CHECK_KIND[c.kind] },
-                { key: "transfer", header: "Transfer", value: (c) => c.et_number, cell: (c) => <EntityLink to={paths.transfer(c.transfer_id)}>{etLabel(c)}</EntityLink> },
-                { key: "date", header: "ET date", value: (c) => c.et_date, cell: (c) => fmtDate(c.et_date) },
-                { key: "days", header: "Days since ET", align: "right", value: (c) => c.days_since_transfer },
-                { key: "recipient", header: "Recipient", value: (c) => c.recipient_tag, cell: (c) => <EntityLink mono to={c.recipient_id ? paths.recipient(c.recipient_id) : null}>{c.recipient_tag}</EntityLink> },
-                { key: "farm", header: "Farm", value: (c) => c.farm },
-                { key: "order", header: "Order", headerTitle: "The client order the transfer serves", value: (c) => c.order_code ?? (c.order_id != null ? `Order ${c.order_id}` : null),
-                  cell: (c) => (c.order_id != null ? <EntityLink to={paths.order(c.order_id)}>{c.order_code ?? `Order ${c.order_id}`}</EntityLink> : null) },
-                { key: "detail", header: "Why", value: (c) => c.detail },
-                ...(permissions.canEnterETData ? [{
-                  key: "record", header: "", inert: true,
-                  cell: (c: Check) => <Link to={recordCheck(c)} className="text-xs font-semibold underline underline-offset-4">Record a check</Link>,
-                }] : []),
-              ]}
-            />
-          </Card>
+          {recordsChecks && (
+            <Card
+              title="Pregnancy monitoring"
+              info={w
+                ? `A first check is due ${w.windows.first_check_from} to ${w.windows.first_check_until} days after the transfer and overdue after that; a recheck is overdue ${w.windows.recheck_overdue_after} days after it was recorded (Appendix F). A cow pregnant at the first check is listed for her second check, which has no set day. A transfer lost to follow-up takes no check and is not listed.`
+                : undefined}
+              action={<Link to="/pregnancy" className="text-xs font-medium underline underline-offset-4">Pregnancy monitoring</Link>}
+            >
+              <DataTable
+                caption="Pregnancy checks"
+                rows={loading ? undefined : checks}
+                loading={loading}
+                error={work.error}
+                onRetry={work.reload}
+                rowKey={(c) => c.transfer_id}
+                rowHref={(c) => paths.transfer(c.transfer_id)}
+                pageSize={10}
+                emptyTitle="No pregnancy check is due"
+                columns={[
+                  { key: "state", header: "State", value: (c) => CHECK_STATE[c.state], cell: (c) => <StatusBadge tone={CHECK_TONE[c.state]}>{CHECK_STATE[c.state]}</StatusBadge> },
+                  { key: "kind", header: "Check", value: (c) => CHECK_KIND[c.kind] },
+                  { key: "transfer", header: "Transfer", value: (c) => c.et_number, cell: (c) => <EntityLink to={paths.transfer(c.transfer_id)}>{etLabel(c)}</EntityLink> },
+                  { key: "date", header: "ET date", value: (c) => c.et_date, cell: (c) => fmtDate(c.et_date) },
+                  { key: "days", header: "Days since ET", align: "right", value: (c) => c.days_since_transfer },
+                  { key: "recipient", header: "Recipient", value: (c) => c.recipient_tag, cell: (c) => <EntityLink mono to={c.recipient_id ? paths.recipient(c.recipient_id) : null}>{c.recipient_tag}</EntityLink> },
+                  { key: "farm", header: "Farm", value: (c) => c.farm },
+                  { key: "order", header: "Order", headerTitle: "The client order the transfer serves", value: (c) => c.order_code ?? (c.order_id != null ? `Order ${c.order_id}` : null),
+                    cell: (c) => (c.order_id != null ? <EntityLink to={paths.order(c.order_id)}>{c.order_code ?? `Order ${c.order_id}`}</EntityLink> : null) },
+                  { key: "detail", header: "Why", value: (c) => c.detail },
+                  ...(permissions.canEnterETData ? [{
+                    key: "record", header: "", inert: true,
+                    cell: (c: Check) => <Link to={recordCheck(c)} className="text-xs font-semibold underline underline-offset-4">Record a check</Link>,
+                  }] : []),
+                ]}
+              />
+            </Card>
+          )}
 
           {w?.inseminations && (
             <Card

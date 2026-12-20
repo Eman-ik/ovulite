@@ -143,7 +143,8 @@ def due(db: Session, org: int, today: date, user: User) -> list[dict]:
             link = (f"/opu/new?line={line.line_id}&day={day}" if kind == "OPU"
                     else f"/insemination?new=1&order={order.order_id}&line={line.line_id}&day={day}")
             out.append({
-                "order_id": order.order_id, "code": order.code, "client_name": client_name,
+                "order_id": order.order_id, "code": order.code,
+                "client_id": order.client_id, "client_name": client_name,
                 "kind": kind, "planned_on": order.planned_start_on, "days_from_today": days,
                 "state": "overdue" if days < 0 else "today" if days == 0 else "upcoming",
                 "assigned_to_id": order.assigned_to_id,

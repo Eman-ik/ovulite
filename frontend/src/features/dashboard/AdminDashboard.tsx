@@ -12,7 +12,6 @@ import {
   PawPrint,
   type LucideIcon,
 } from "lucide-react";
-import { useAuth } from "@/contexts/auth";
 import api from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { InfoTip } from "@/components/common/InfoTip";
@@ -39,7 +38,7 @@ import { useHomeQuery } from "./homeQuery";
 /**
  * The administrator's dashboard, laid out as the approved reference: the figures waiting, the programme's counts, the
  * funnel, the pregnancy rate, the trends, the changes and the pipeline. Every value is read from the server (the home
- * figures, the records counts, the funnel, the KPIs and the pipeline) or from the signed-in user. The thresholds and the
+ * figures, the records counts, the funnel, the KPIs and the pipeline). The thresholds and the
  * state rules live in homeConfig.ts and kpiConfig.ts; this file decides only how to show them.
  */
 
@@ -181,7 +180,6 @@ export interface AdminDashboardProps {
 }
 
 export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, loadError }: AdminDashboardProps) {
-  const { user } = useAuth();
   const home = useHomeQuery();
   const [funnelTab, setFunnelTab] = useState<"lab" | "outcomes">("lab");
 
@@ -197,7 +195,6 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, load
   );
   const rate = counts && counts.with_result >= MIN_RATE_N ? counts.pregnant / counts.with_result : null;
   const scope = [farm, kpis ? `${fmtDate(kpis.date_from)} – ${fmtDate(kpis.date_to)}` : null].filter(Boolean).join(" · ");
-  const name = user?.full_name || user?.username;
 
   const tiles = [
     { label: "Donors", value: counts?.donors, ...CATEGORY.donors, to: "/animals?kind=donor" },
@@ -212,12 +209,11 @@ export default function AdminDashboard({ filterBar, kpis, funnel, pipeline, load
 
   return (
     <div className="space-y-5">
-      {/* Header: the greeting from the signed-in user, the server's subtitle and date. */}
+      {/* Header: the greeting, with no name (the owner, 20 December), the server's subtitle and date. */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 bg-transparent">
-          {name && <p className="text-sm font-medium text-white">{greetingFor(new Date().getHours())}</p>}
-          <h1 className="text-[28px] font-semibold tracking-tight text-white">{name ? `${name}.` : home.data?.title ?? "Your home"}</h1>
-          <p className="mt-1 max-w-3xl text-sm text-white">{home.data?.subtitle ?? "Loading what your role looks at first…"}</p>
+          <h1 className="text-[28px] font-semibold tracking-tight text-black">{greetingFor(new Date().getHours())}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-black">{home.data?.subtitle ?? "Loading what your role looks at first…"}</p>
         </div>
         <div className="flex items-end gap-4">
           <CattlePhoto className="hidden md:block" />

@@ -11,6 +11,7 @@ import { CycleLinks } from "./CycleLinks";
 import { CycleCalving } from "./CycleCalving";
 import { SortedSexSelect } from "@/components/common/SortedSexSelect";
 import { FindInList } from "@/components/common/FindInList";
+import { ofOrderBreed } from "@/lib/orderBreed";
 import { useFind } from "@/lib/useFind";
 import { useAllClients, useAllProtocols, useAllRecipients, useAllSires, useAllTechnicians } from "@/lib/resources";
 
@@ -457,6 +458,7 @@ function CyclePanel({ cycleId, canWrite, onChanged }: { cycleId: number; canWrit
 
 interface OrderForCycle {
   order_id: number; code: string | null; client_id: number; client_name: string | null; status: string;
+  sire_breed?: string | null; recipient_breed?: string | null;
   lines: { line_id: number; line_number: number | null; sire_id: number | null; semen_type: string | null; sorted_sex: string | null }[];
 }
 
@@ -480,12 +482,14 @@ function OrderInsemination({ order, line, day, onCreated }: { order: number; lin
         For order <strong>{o.code ?? `Order ${o.order_id}`}</strong>, line {l.line_number ?? l.line_id}{o.client_name ? ` (${o.client_name})` : ""}: the client,
         sire, semen and planned day are filled from the order. Choose the cow.
       </p>
-      <NewCycleForm key={line} start={start} orderLineId={line} onCreated={onCreated} />
+      <NewCycleForm key={line} start={start} orderLineId={line} sireBreed={o.sire_breed} cowBreed={o.recipient_breed} onCreated={onCreated} />
     </div>
   );
 }
 
-function NewCycleForm({ onCreated, start, orderLineId }: { onCreated: (cycleId: number) => void; start?: Record<string, string>; orderLineId?: number }) {
+function NewCycleForm({ onCreated, start, orderLineId, sireBreed, cowBreed }: {
+  onCreated: (cycleId: number) => void; start?: Record<string, string>; orderLineId?: number; sireBreed?: string | null; cowBreed?: string | null;
+}) {
   const recipients = useAllRecipients();
   const clients = useAllClients();
   const sires = useAllSires();
@@ -507,7 +511,10 @@ function NewCycleForm({ onCreated, start, orderLineId }: { onCreated: (cycleId: 
   const [error, setError] = useState("");
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
   const inseminated = form.decision === "Inseminated";
-  const findCow = useFind(recipients.data ?? [], (r) => r.tag_id, (r) => String(r.recipient_id) === form.recipient_id);  // DEC-185
+  // DEC-198: an order that asks for a breed is offered only that breed's sires and cows.
+  const sireChoice = ofOrderBreed(sires.data ?? [], sireBreed, "sire", (s) => String(s.sire_id) === form.sire_id);
+  const cowChoice = ofOrderBreed(recipients.data ?? [], cowBreed, "cow", (r) => String(r.recipient_id) === form.recipient_id);
+  const findCow = useFind(cowChoice.offered, (r) => r.tag_id, (r) => String(r.recipient_id) === form.recipient_id);  // DEC-185
 
   const save = async () => {
     setBusy(true);
@@ -549,6 +556,7 @@ function NewCycleForm({ onCreated, start, orderLineId }: { onCreated: (cycleId: 
             <option value="" disabled>Choose the cow</option>
             {findCow.shown.map((r) => { const gone = goneOn(r, form.insemination_date); return <option key={r.recipient_id} value={r.recipient_id} disabled={gone !== null}>{r.tag_id}{gone ? ` (${gone})` : ""}</option>; })}
           </select>
+          {cowChoice.note && <span className="mt-1 block text-xs text-[#3F4758]" data-note="order-breed">{cowChoice.note}</span>}
         </label>
         <label className="text-[11px] dash-muted">Client (optional)
           <select id="ins_client" value={form.client_id} onChange={set("client_id")} className={input}>
@@ -628,8 +636,9 @@ function NewCycleForm({ onCreated, start, orderLineId }: { onCreated: (cycleId: 
           <label className="text-[11px] dash-muted">Sire
             <select id="ins_sire" value={form.sire_id} onChange={set("sire_id")} className={input}>
               <option value="">Not recorded</option>
-              {(sires.data ?? []).map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
+              {sireChoice.offered.map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
             </select>
+            {sireChoice.note && <span className="mt-1 block text-xs text-[#3F4758]" data-note="order-breed">{sireChoice.note}</span>}
           </label>
           <label className="text-[11px] dash-muted">Semen
             <select id="ins_semen" value={form.semen_type} onChange={(e) => setForm({ ...form, semen_type: e.target.value, sorted_sex: "" })} className={input}>

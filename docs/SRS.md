@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.36 |
+| **Version** | 2.37 |
 | **Date** | 13 December 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
@@ -47,6 +47,7 @@
 | **2.25** | **12 December 2026** | A client order that cannot reach its number is Closed, partly delivered, with its reason; an order that ends (Cancelled or Closed) decides each of its embryos still in the programme; a new order orders at least one pregnancy (§3.12.9, FR2.53; DEC-182). |
 | **2.26** | **12 December 2026** | A visitor's question is a lead with a state (New, Contacted, Client, Declined with its reason) and says when it may be a known client or another lead (FR1.25; DEC-183). |
 | **2.36** | **19 December 2026** | The researcher reads names on screen (technicians, farms, donors, sires, clients) and takes files with codes; filtering by a person stays the administrators' (§2.1, FR7.27; DEC-193). |
+| **2.37** | **20 December 2026** | The bell tells each person only of work they can do, and an administrator through the client's order (FR4.12, CI-9); "needs review" is marked for those who can correct the record (FR2.49); a demonstration's scores are in the (i) beside Experimental (FR11.12; DEC-197); a form opened for an order offers only the order's breed (FR2.54; DEC-198). |
 | **2.35** | **13 December 2026** | Only a fresh embryo is frozen (by day 9 after its IVF, recorded within 7 days, both proposed), and an order's embryo only while the order is In progress and stores embryos; an order is completed only when none of its embryos is left in the laboratory (FR3.17, §3.12.9, Appendix F; DEC-192). |
 | **2.34** | **13 December 2026** | Every client order has a tracking ID that only administrators see and send; with it the client follows the order on the public page, stage by stage, without signing in and without any name, animal or laboratory figure (FR2.60; DEC-191). |
 | **2.33** | **13 December 2026** | The bell groups a client order's steps on one card, folds steps overdue for more than 14 days, and keeps what each person cleared or marked seen on the server, for every computer (FR4.12; DEC-190). |
@@ -546,7 +547,7 @@ Default priority M.
 | FR2.46 | M | **Correction workflow.** Changing a recorded outcome, a date, an animal link or another key field shall require a reason. The change shall flow through to analytics, linked predictions and model monitoring, and be audited with the old and new values. | | AM B5-01 |
 | FR2.47 | M | **Void instead of delete.** A record entered in error shall be voided with a reason. Voided records are left out of statistics and training but stay visible to administrators. | | AM B5-02 |
 | FR2.48 | M | **Review flags.** Open questions in the data (for example a possible duplicate sire, an ambiguous client, a recipient pregnant at PC1 and not at PC2 with no loss recorded, a client report that differs from the register) shall be stored as review flags on the records concerned, shown on the case, and listed in a review queue. | BR2.48: a flag is closed only by an administrator, recording the vet team's answer and the action taken. No flag is resolved, and no records are merged or reclassified, automatically. | HS; DS; ID §14 |
-| FR2.49 | M | A stored record that fails a rule added later shall still be listed, marked "needs review" with the rule it fails. | One such record never stops a list or page from loading (REL-10). | AM B5-07; HS |
+| FR2.49 | M | A stored record that fails a rule added later shall still be listed, marked "needs review" with the rule it fails, for the people who can correct it (DEC-197). | One such record never stops a list or page from loading (REL-10). | AM B5-07; HS |
 
 #### 3.2.4 Clients and orders
 
@@ -558,7 +559,7 @@ request to delivery. The client's report is in Module 10 (FR10.14–FR10.16). Bi
 | FR2.51 | M | **Client register.** The system shall keep clients (name, contact details, code) and the farms that belong to each (FR2.33). | BR2.51: two client records that may be the same client are flagged (FR2.48) and never merged without the vet team's and an administrator's confirmation. | SP 4; DS; ID C6 |
 | FR2.52 | M | Every transfer, insemination and frozen client-owned embryo shall be linkable to its client. | A transfer whose client is unknown is shown as "client not recorded". | SP 4; AM A-02 |
 | FR2.53 | M | **Orders.** The system shall record client orders: client, order date, number of pregnancies ordered, what counts as a delivered pregnancy (for example confirmed at a stated check or gestation age), who supplies the donor, the semen and the recipients (client or programme), status, and the order terms as recorded text. | Order states follow §3.12.9. A new order orders at least one pregnancy (DEC-182). | DS; ID C6 |
-| FR2.54 | M | **Order lines.** Each order shall list its donor × sire pairings, with semen type and sorted sex, the quantity of pregnancies or embryos wanted, and whether each line is for embryo transfer or insemination. | | DS |
+| FR2.54 | M | **Order lines.** Each order shall list its donor × sire pairings, with semen type and sorted sex, the quantity of pregnancies or embryos wanted, and whether each line is for embryo transfer or insemination. | | DS A form opened for an order offers only animals of the breed the order asks for (DEC-198). |
 | FR2.55 | M | Embryos produced for an order, and the transfers and inseminations that serve it, shall be linked to the order line they fulfil. A recipient's evaluation may name the order line she is prepared for, and a planned transfer of an order's embryo belongs to that order; the order shall list the recipients so prepared (DEC-184). | One transfer or insemination counts toward at most one order line. A breed the order asks for does not change while records that agreed with it would disagree with the new one (DEC-186). | DS; ID §8.3 |
 | FR2.56 | M | **Progress** shall be computed from the linked records: pregnancies delivered (under the order's definition), awaiting a check, failed, lost, and still to deliver, plus the client's embryos in storage with their storage end dates. | No progress figure is typed in by hand. The order's page shows each line's steps (order, OPU, IVM and IVF, embryos, transfer, first and second check, handover; for an insemination line, the insemination and the checks): done with its day and who, now, waiting, or ended with the record's reason (DEC-189). | ID §8.3; DS |
 | FR2.57 | M | Figures written in the order sheets (for example "first PD 2, remaining 0") shall be kept as **reported** figures, shown beside the computed progress, and never added to it. | Differences between the two are listed for staff. | DS; FR2.50 |
@@ -872,7 +873,7 @@ Default priority S, and offered only when FR11.12 is met.
 | FR11.9 | S | Each pair shall be checked for out-of-distribution inputs; a warning shows when the top-ranked pair is out of distribution. | | SDS AD-4 |
 | FR11.10 | S | Confirming a match shall not create a transfer; the transfer is recorded through FR4.3. | | SDS SD-5 |
 | FR11.11 | S | The system shall store the recommendations and the user's final choice, including a choice that differs from the recommendation. | Overrides are kept as learning data. | SDS SD-5; AP |
-| FR11.12 | S | Matching shall be offered only when the serving pregnancy model's holdout performance clearly beats chance (AIG-8). Otherwise the screen shall say matching is unavailable and why. A demonstration server may estimate and rank with a model trained on generated and real records, when the server names it and every estimate and ranking says so with its scores. | | ID §13; AIG-8 |
+| FR11.12 | S | Matching shall be offered only when the serving pregnancy model's holdout performance clearly beats chance (AIG-8). Otherwise the screen shall say matching is unavailable and why. A demonstration server may estimate and rank with a model trained on generated and real records, when the server names it and every estimate and ranking says it is experimental, with its scores in the (i) beside it (DEC-197). | | ID §13; AIG-8 |
 | FR11.13 | M | Matching shall use only approved backend services. No function in Ovulite shall run free-form database queries on a user's behalf. | | AM C-04; SDS SI-7 |
 
 ### 3.12 State models
@@ -1255,7 +1256,7 @@ summarizes it and lists the changes this edition requires.
 | CI-6 | Any external language-model service uses an authenticated, protected channel. | SDS CI-6 |
 | CI-7 | When a required service is unavailable, the system returns a clear error (§6.5). | SDS CI-7 |
 | CI-8 | A connection failure never corrupts stored records. | SDS CI-8 |
-| CI-9 | Notifications (QC alerts, sign-up requests, visitors' questions, consultation requests, storage ends, overdue checks) are shown in the application. Email is used only for password reset and email verification, when configured. SMS is out of scope. | SRS CI-2; ID |
+| CI-9 | Notifications (QC alerts, sign-up requests, visitors' questions, consultation requests, storage ends, overdue checks) are shown in the application, in the bell only to those who can do the work; an administrator's bell holds the client orders and a visitor's new message, the rest is on the pages concerned (DEC-197). Email is used only for password reset and email verification, when configured. SMS is out of scope. | SRS CI-2; ID |
 
 ### 6.5 Error-handling catalogue
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. What to show in the final demo, in what order, what to say, and what not to claim; how to prepare and rehearse it. |
-| **Version** | 1.21, 20 December 2026 (the demo of 20 December; an order from the client's message to its handover; tracking; Analytics redrawn). 1.20, 4 December 2026 |
+| **Version** | 1.22, 20 December 2026 (the model's scores are in the (i), DEC-197). 1.21, 20 December 2026 (the demo of 20 December; an order from the client's message to its handover; tracking; Analytics redrawn). 1.20, 4 December 2026 |
 | **Applies to** | The demo stack (`scripts/demo.ps1`, `docker-compose.demo.yml`) on this laptop, release 0.11.0, with the code of 20 December (`d85d14a`, migration 072, DEC-193). Setup: [RUNNING.md](RUNNING.md); per-step checks: [CHECKING.md](CHECKING.md). |
 | **Changes** | Updated when a screen in it changes. Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -116,7 +116,7 @@ Open `http://localhost:5174`, then **Our results**.
 2. **Embryo transfers › New ET transfer:** a recipient, a Transferable embryo, today. Saved, the embryo becomes
    Transferred; the transfer page shows its case history from OPU to transfer.
 3. **Estimate pregnancy chance** from the transfer page: on the demo the estimate is made by the labelled demonstration
-   model (DEC-157; trained on every row since 3 December, DEC-162). Before anything is entered the screen says so: "by the demonstration model",
+   model (DEC-157; trained on every row since 3 December, DEC-162). The page says **Experimental**, and its (i) gives the scores:
    0.61 on records it had not seen and 0.52 on the programme's later months, where 0.50 is a coin toss (since DEC-177 the screen
    no longer says what it was trained on: 1,417 sample transfers and 929 of the programme's, DEC-163, said aloud); elsewhere the served model's ROC-AUC 0.49
    on 165 later transfers. Grade 3 gives a lower estimate than grades 1 and 2. The estimate is marked

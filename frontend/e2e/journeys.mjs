@@ -739,7 +739,7 @@ await clickButton("/Estimate pregnancy chance/");
 if (modelInstalled) {
   check("the estimate opens filled from the transfer (FR5.6)", await waitText(new RegExp(`Estimate for ET ${etNumber}`), 15000));
   // SRS AIG-8 (DEC-107 step 15): before any estimate, the page says what the model's own test showed.
-  const verdictText = () => evaluate(`document.querySelector('[data-ai="verdict"]')?.innerText ?? ''`);
+  const verdictText = () => evaluate(`document.querySelector('[data-ai="verdict"]')?.textContent ?? ''`);
   const recorded = (await api("GET", "/predict/performance")).data;
   await until(async () => (await verdictText()) !== "", 10000);
   check("before any estimate, the page states the model's own verdict from its record (AIG-8, AIG-2)",
@@ -753,12 +753,13 @@ if (modelInstalled) {
   check("the inputs not entered are listed (FR5.22)", /Inputs not entered/.test(result));
   check("the factors name this case's inputs with its values (FR5.9)",
     /(CL size: 18|Embryo stage: 7|Fresh or frozen: Fresh|Heat day: 7)/.test(result) && !/__/.test(result));
-  check("the model's limits are stated beside the number", /not distinguishable from chance|Method: /.test(result));
+  check("the model's limits are stated beside the number, in its (i)", /Experimental estimate/.test(result) === (recorded?.experimental !== false)
+    && (recorded?.experimental === false || /not evidence about this animal/.test(await evaluate("document.body.textContent"))));
   check("the estimate itself is marked experimental, and its band's thresholds are said to be proposed (AIG-8, OI-7)",
     recorded?.experimental === false
       || (await evaluate(`!!document.querySelector('[data-ai="experimental"]')`)
         && /proposed and not yet agreed/.test(await evaluate(`document.querySelector('[data-ai="band-note"]')?.innerText ?? ''`))),
-    await evaluate(`document.querySelector('[data-ai="experimental"]')?.innerText ?? 'no banner'`));
+    await evaluate(`document.querySelector('[data-ai="experimental"]')?.textContent ?? 'no banner'`));
 
   // FR5.24, FR5.11 (Phase 7g): the rate it was trained on beside the programme's; the result stays until it is cleared.
   check("the result shows the rate the model was trained on beside the programme's since (FR5.24)",
@@ -855,7 +856,7 @@ check("the transfer's page lists the correction, old and new date, and why (FR2.
   listed.includes(CORRECTION) && listed.includes(transferDate) && listed.includes(iso(-29)), listed);
 if (modelInstalled) {
   // SRS AIG-8: the estimate stored against this transfer is shown with what the model's test showed.
-  const caseVerdict = await evaluate(`document.querySelector('[data-ai="case-verdict"]')?.innerText ?? ''`);
+  const caseVerdict = await evaluate(`document.querySelector('[data-ai="case-verdict"]')?.textContent ?? ''`);
   check("the transfer's page shows its stored estimate with the model's verdict (AIG-8)",
     /^Experimental: |better than chance/.test(caseVerdict), caseVerdict || "no verdict shown");
 }
@@ -1253,13 +1254,9 @@ if (!alertKey) {
     && /How sure/.test(await evaluate(`document.querySelector('[data-qc="answers"]')?.innerText ?? ''`)) && /Where to look/.test(await evaluate(`document.querySelector('[data-qc="answers"]')?.innerText ?? ''`))
     && (await evaluate(`document.querySelectorAll('[data-measure]').length`)) === 4);
   await evaluate(`[...document.querySelectorAll('button[aria-label^="Alerts"]')][0]?.click(); true`);
-  const bell = () => evaluate(`document.querySelector('[data-bell-qc]')?.innerText ?? ''`);
-  check("the bell lists the quality alerts and takes an answer there (FR8.6, DEC-149)",
-    await until(async () => /I am looking at it/.test(await bell()), 15000), (await bell()).slice(0, 160));
-  await evaluate(`[...document.querySelectorAll('[data-bell-qc] button')].find((b) => /I am looking at it/.test(b.textContent))?.click(); true`);
-  await until(async () => await evaluate("!!document.querySelector('[data-bell-qc] form')"), 5000);
-  await evaluate("document.querySelector('[data-bell-qc] form').requestSubmit(); true");
-  check("and Enter in the bell keeps it as being looked at (DEC-149)", await until(async () => /Being looked at/.test(await bell()), 15000), (await bell()).slice(0, 160));
+  const bell = () => evaluate(`document.querySelector('[data-bell-list]')?.innerText ?? ''`);
+  check("the administrator's bell holds no quality alert, review flag or pregnancy-check group: client orders only (DEC-197)",
+    await until(async () => (await bell()).length > 0, 15000) && !/quality alert|Review flags|Pregnancy checks|I am looking at it/i.test(await bell()), (await bell()).slice(0, 160));
   await evaluate(`[...document.querySelectorAll('button[aria-label^="Alerts"]')][0]?.click(); true`);
   // FR8.14: the same records run again raise nothing again. A second press within 10 seconds is answered with the first
   // run's answer (REL-9), so this one waits until it is a new submission.

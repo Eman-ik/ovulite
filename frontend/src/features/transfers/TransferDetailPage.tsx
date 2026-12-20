@@ -312,7 +312,8 @@ export default function TransferDetailPage() {
       </Panel>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="Pregnancy prediction" description="Decision support only. A qualified professional makes the clinical decision.">
+        <Panel title="Pregnancy prediction" description="Decision support only. A qualified professional makes the clinical decision."
+          info={c.pregnancy_prediction?.evaluation_note ? <span data-ai="case-verdict">{c.pregnancy_prediction.evaluation_note}</span> : undefined}>
           {c.pregnancy_prediction ? (
             <DetailList
               items={[
@@ -331,9 +332,6 @@ export default function TransferDetailPage() {
                 { label: "Model version", value: c.pregnancy_prediction.model_version },
               ]}
             />
-          ) : null}
-          {c.pregnancy_prediction?.evaluation_note ? (
-            <p data-ai="case-verdict" className={`mt-3 text-xs ${c.pregnancy_prediction.experimental === false ? "text-[#3F4758]" : "font-medium text-[#9d3730]"}`}>{c.pregnancy_prediction.evaluation_note}</p>
           ) : null}
           {!c.pregnancy_prediction && (
             <p className="text-sm text-[#3F4758]">No prediction was made for this transfer. None is generated after the fact.</p>

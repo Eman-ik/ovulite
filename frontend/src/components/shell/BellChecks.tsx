@@ -3,6 +3,7 @@ import { stepAction } from "@/lib/orderSteps";
 import { etLabel } from "@/lib/etNumber";
 import { cn } from "@/lib/utils";
 import { fmtDate } from "@/lib/format";
+import { paths } from "@/lib/entityPaths";
 import { checkKey, orderKey, type CheckAlert, type OrderAlert } from "./checkAlerts";
 
 const TONE: Record<CheckAlert["severity"], { bar: string; text: string; chip: string }> = {
@@ -84,16 +85,17 @@ function byOrder(steps: OrderAlert[]): OrderAlert[][] {
 }
 
 /** The client orders' work that is this person's, not cleared yet, one card per order (owner, 10 December; DEC-173, DEC-174,
- *  DEC-190). Steps overdue for more than two weeks are folded under their own heading. */
-export function BellOrders({ orders, asOf, cleared, onLeave, onSeen }: {
-  orders: OrderAlert[]; asOf: string | null; cleared: Set<string>; onLeave: () => void; onSeen: (keys: string[]) => void;
+ *  DEC-190). Steps overdue for more than two weeks are folded under their own heading. An administrator's card says whose
+ *  order it is and what it waits for, and opens the order or the client (the owner, 20 December; DEC-197). */
+export function BellOrders({ oversees, orders, asOf, cleared, onLeave, onSeen }: {
+  oversees: boolean; orders: OrderAlert[]; asOf: string | null; cleared: Set<string>; onLeave: () => void; onSeen: (keys: string[]) => void;
 }) {
   const shown = orders.filter((o) => !cleared.has(orderKey(o)));
   if (!shown.length) return null;
   const old = (o: OrderAlert) => o.state === "overdue" && !!o.due_on && !!asOf && daysSince(o.due_on, asOf) > OLD_OVERDUE_DAYS;
   const recent = shown.filter((o) => !old(o));
   const older = shown.filter(old);
-  const card = (steps: OrderAlert[]) => <OrderCard key={steps[0].order_id} steps={steps} onLeave={onLeave} onSeen={onSeen} />;
+  const card = (steps: OrderAlert[]) => <OrderCard key={steps[0].order_id} oversees={oversees} steps={steps} onLeave={onLeave} onSeen={onSeen} />;
   return (
     <div className="border-b border-[var(--border)] p-2" data-bell-orders>
       <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-[#3F4758]">Client orders</p>
@@ -110,7 +112,7 @@ export function BellOrders({ orders, asOf, cleared, onLeave, onSeen }: {
   );
 }
 
-function OrderCard({ steps, onLeave, onSeen }: { steps: OrderAlert[]; onLeave: () => void; onSeen: (keys: string[]) => void }) {
+function OrderCard({ oversees, steps, onLeave, onSeen }: { oversees: boolean; steps: OrderAlert[]; onLeave: () => void; onSeen: (keys: string[]) => void }) {
   const first = steps[0];
   const tone = TONE[ORDER_TONE[first.state]];
   const name = first.code ?? `Order ${first.order_id}`;
@@ -131,17 +133,27 @@ function OrderCard({ steps, onLeave, onSeen }: { steps: OrderAlert[]; onLeave: (
               <p className="text-sm text-[var(--foreground)]">
                 <span className="font-medium">{o.title}</span> <span className="text-xs text-[#3F4758]">({o.why})</span>
               </p>
-              <p className="text-xs text-[#3F4758]">{o.detail} ({when})</p>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
+              {/* How the work is done is for the person who does it; an administrator reads whose it is and since when. */}
+              <p className="text-xs text-[#3F4758]">{oversees && !o.key.startsWith("check:") ? when : `${o.detail} (${when})`}</p>
+              {!oversees && <div className="mt-1 flex flex-wrap items-center gap-2">
                 <Link to={o.link} onClick={onLeave} className={ACTION}>
                   {stepAction(o.key.split(":")[0], o.link, o.title.startsWith("Insemination") ? "Insemination" : "OPU")}
                 </Link>
                 <SeenButton onClick={() => onSeen([orderKey(o)])} what={`${name}, ${o.title}`} />
-              </div>
+              </div>}
             </li>
           );
         })}
       </ul>
+      {oversees && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <Link to={paths.order(first.order_id)} onClick={onLeave} className={ACTION}>Open the order</Link>
+          {first.client_id != null && (
+            <Link to={paths.client(first.client_id)} onClick={onLeave} className="text-xs font-medium underline underline-offset-4">The client's page</Link>
+          )}
+          <SeenButton onClick={() => onSeen(steps.map(orderKey))} what={name} />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
-"""Regression: pregnancy checks due reach the bell of those who do or oversee them (DEC-170; SRS FR4.12, FR4.21, FR4.37).
+"""Regression: pregnancy checks due reach the bell of those who record them (DEC-170, DEC-197; SRS FR4.12, FR4.21, FR4.37).
 
 The owner, 8 December: when a first check (PC1), a recheck or a second check (PC2) is due, the veterinarian, the
-embryologist and the administrator are told. Before, only the home pages counted them (the veterinarian's "due", the
+administrator is told (the embryologist too until 20 December: the owner, DEC-197, since they cannot record one). Before, only the home pages counted them (the veterinarian's "due", the
 administrator's "overdue", nothing for the embryologist) and the bell said nothing. The groups come from the worklist's
 own rows, so the bell and the worklist cannot disagree.
 """
@@ -54,14 +54,13 @@ def test_dec170_each_check_due_is_grouped_for_the_bell_as_the_worklist_lists_it(
     assert "pc1_overdue" not in {a["key"] for a in _checks(client, auth_headers)["alerts"]}
 
 
-def test_dec170_the_vet_the_embryologist_and_the_administrator_are_told_and_no_one_else(client, auth_headers, db_session,
-                                                                                        admin_org_id):
+def test_dec197_the_vet_and_the_administrator_are_told_and_no_one_else(client, auth_headers, db_session, admin_org_id):
     _transfer(db_session, admin_org_id, 30)
-    for role in ("veterinarian", "embryologist", "organization_admin", "et team"):
+    for role in ("veterinarian", "organization_admin", "et team"):
         user = add_user(db_session, admin_org_id, f"bell_{role.replace(' ', '_')}", role)
         body = _checks(client, headers(login(client, user.username)))
         assert [a["key"] for a in body["alerts"]] == ["pc1_due"], role
-    for role in ("researcher", "viewer"):
+    for role in ("embryologist", "researcher", "viewer"):
         user = add_user(db_session, admin_org_id, f"bell_{role}", role)
         assert client.get("/notifications/checks", headers=headers(login(client, user.username))).status_code == 403
     assert client.get("/notifications/checks").status_code == 401

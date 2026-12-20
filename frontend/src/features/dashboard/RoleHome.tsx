@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { useAuth } from "@/contexts/auth";
 import { MetricCard } from "@/components/common/MetricCard";
 import { Skeleton } from "@/components/common/states";
 import { SMALL_SAMPLE } from "@/lib/chartPalette";
@@ -90,7 +89,6 @@ function HomeCard({ card }: { card: Card }) {
 }
 
 export default function RoleHome() {
-  const { user } = useAuth();
   const home = useHomeQuery();
   const data = home.data;
 
@@ -106,13 +104,12 @@ export default function RoleHome() {
       ) + "."
     : null;
   const actions = live.filter((c) => c.state === "urgent" && ruleFor(c.item.key).actionLabel);
-  const name = user?.full_name || user?.username;
 
   return (
     <section aria-label="Your home" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          {name && <p className="text-sm font-medium dash-muted">{greeting()}, {name}.</p>}
+          <p className="text-sm font-medium text-black">{greeting()}</p>
           <h1 className="mt-1 text-[26px] font-semibold tracking-tight dash-heading">{data?.title ?? "Your home"}</h1>
           {data?.subtitle && <p className="mt-1 max-w-3xl text-sm dash-muted">{data.subtitle}</p>}
         </div>

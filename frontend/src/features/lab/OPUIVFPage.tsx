@@ -5,6 +5,7 @@ import api, { fetchAllPages } from "@/lib/api";
 import SitePicker from "@/components/SitePicker";
 import ListSelect from "@/components/common/ListSelect";
 import OrderLineSelect from "@/components/common/OrderLineSelect";
+import { ofOrderBreed } from "@/lib/orderBreed";
 import { useOpenOrderLines, type OpenOrderLine, type OrderLinked } from "@/lib/resources";
 import { SortedSexSelect } from "@/components/common/SortedSexSelect";
 import type {
@@ -374,9 +375,8 @@ function IVFBatchModal({
     line?.sire_id && setForm((f) => (f.sire_id ? f : { ...f, sire_id: String(line.sire_id) }));
   // DEC-178: opened for a session of an order, the order's sire is filled in as soon as the order is read.
   const orderSire = !editing && orderLine?.sire_id ? String(orderLine.sire_id) : "";
-  const breed = orderLine?.sire_breed?.trim().toLowerCase() ?? "";
-  const ofBreed = breed ? sires.filter((s) => (s.breed ?? "").trim().toLowerCase() === breed) : [];
-  const otherSires = breed ? sires.filter((s) => (s.breed ?? "").trim().toLowerCase() !== breed) : sires;
+  // DEC-198: the order's sire breed, when it asks for one, is the only breed offered.
+  const forOrder = ofOrderBreed(sires, orderLine?.sire_breed, "sire", (s) => String(s.sire_id) === (form.sire_id || orderSire));
   // IVM batches for the chosen OPU session. The lab sequence is OPU -> IVM -> IVF,
   // so an IVF batch needs one of these.
   const [ivmOptions, setIvmOptions] = useState<IVMBatch[]>([]);
@@ -499,18 +499,9 @@ function IVFBatchModal({
             <Label htmlFor="ivf-sire">Sire</Label>
             <Select id="ivf-sire" value={form.sire_id || orderSire} onChange={set("sire_id")}>
               <option value="">Select...</option>
-              {ofBreed.length > 0 && (
-                <optgroup label={`The order's breed: ${orderLine?.sire_breed}`} data-order-breed-sires>
-                  {ofBreed.map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
-                </optgroup>
-              )}
-              {ofBreed.length > 0
-                ? <optgroup label="Other sires">{otherSires.map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}{s.breed ? ` · ${s.breed}` : ""}</option>)}</optgroup>
-                : otherSires.map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
+              {forOrder.offered.map((s) => <option key={s.sire_id} value={s.sire_id}>{s.name}</option>)}
             </Select>
-            {orderLine?.sire_breed && ofBreed.length === 0 && (
-              <p className="text-xs text-[#7a5a12]">No sire of the order's breed ({orderLine.sire_breed}) is registered.</p>
-            )}
+            {forOrder.note && <p className="text-xs text-[#3F4758]" data-note="order-breed">{forOrder.note}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="ivf-semen-type">Semen type</Label>

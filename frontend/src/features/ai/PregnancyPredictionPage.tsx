@@ -32,6 +32,7 @@ import { apiErrorDetail, apiErrorMessage, useApiQuery } from "@/lib/useApiQuery"
 import { getPermissions } from "@/lib/roleRoutes";
 import type { ModelPerformanceResponse, Protocol, Technician } from "@/lib/types";
 import { etLabelFor, useEtNumbers } from "@/lib/etNumber";
+import { InfoTip } from "@/components/common/InfoTip";
 import Working from "@/components/common/Working";
 import { fmtDate } from "@/lib/format";
 
@@ -684,6 +685,8 @@ export default function PredictionPage() {
             <div className="inline-flex items-center gap-2 rounded-full border border-[var(--pp-border)] bg-white/60 px-3 py-1 text-xs text-[var(--pp-muted)] backdrop-blur">
               <Sparkles className="h-3.5 w-3.5 text-[var(--pp-sage)]" />
               {modelQuality?.experimental === false ? "ET decision support" : "Experimental decision support"}
+              {/* What the model's own test showed, once, in the (i) (AIG-8; the owner, 20 December, DEC-197). */}
+              {modelQuality?.statement && <InfoTip label="About the model's test"><span data-ai="verdict">{modelQuality.statement}</span></InfoTip>}
             </div>
             <h1 className="mt-3 font-display text-4xl leading-[1.05] text-[var(--pp-foreground)] md:text-6xl">
               Pregnancy <span className="italic text-[var(--pp-ocean)]">Prediction</span>
@@ -692,11 +695,6 @@ export default function PredictionPage() {
               An estimate of the chance of pregnancy for a transfer, from its recipient, embryo, donor and transfer
               records.
             </p>
-            {modelQuality?.statement && (
-              <p data-ai="verdict" className={`mt-3 max-w-2xl rounded-xl border px-3 py-2 text-sm font-medium ${modelQuality.experimental ? "border-[#9d3730]/35 bg-[#9d3730]/10 text-[#9d3730]" : "border-[var(--pp-border)] bg-white/60 text-[var(--pp-foreground)]"}`}>
-                {modelQuality.statement}
-              </p>
-            )}
             <p className="mt-3 max-w-2xl text-xs text-[var(--pp-muted)]/90">
               <Info className="mr-1 inline h-3 w-3" />
               Decision support only. Final reproductive decisions should remain with qualified veterinary and embryology professionals.
@@ -975,7 +973,6 @@ export default function PredictionPage() {
 
           <RecentPredictions
             refreshKey={recentRefreshKey}
-            verdict={modelQuality?.experimental === false ? null : modelQuality?.statement ?? null}
             // Undefined for roles that cannot record an outcome, so the row
             // offers no control rather than one the API will refuse.
             onUpdateOutcome={
@@ -1059,17 +1056,13 @@ function ResultPanel({
                 </div>
               )}
               {prediction.experimental !== false && (
-                <div data-ai="experimental" className="rounded-xl border border-[#9d3730]/35 bg-[#9d3730]/10 p-4">
-                  <div className="flex items-center gap-2 font-medium text-[#9d3730]">
-                    <AlertTriangle className="h-4 w-4" /> Experimental estimate
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--pp-muted)]">
-                    {prediction.evaluation_note || modelQuality?.interpretation || "The model's recorded test could not be read, so this estimate is unverified."}
-                  </p>
-                  <p className="mt-2 text-xs text-[var(--pp-muted)]">
-                    The estimate below is what model {prediction.model_version} outputs for these inputs. It is not
-                    evidence about this animal, and it should not be used to decide whether to transfer.
-                  </p>
+                <div data-ai="experimental" className="flex items-center gap-1 text-sm font-medium text-[#9d3730]">
+                  Experimental estimate
+                  <InfoTip label="About this estimate">
+                    {prediction.evaluation_note || modelQuality?.interpretation || "The model's recorded test could not be read, so this estimate is unverified."}{" "}
+                    It is what model {prediction.model_version} outputs for these inputs, not evidence about this animal, and it
+                    should not be used to decide whether to transfer.
+                  </InfoTip>
                 </div>
               )}
               <div>
@@ -1204,13 +1197,10 @@ function FactorsBlock({ title, items, tone }: { title: string; items: string[]; 
 function RecentPredictions({
   onUpdateOutcome,
   refreshKey,
-  verdict,
 }: {
   /** Undefined when the viewing role cannot record outcomes. */
   onUpdateOutcome?: (predictionId: number) => void;
   refreshKey: number;
-  /** The installed model's verdict when it is experimental (AIG-8), said above its estimates. */
-  verdict: string | null;
 }) {
   const [items, setItems] = useState<HistoryItem[]>([]);
   // Why the API refused to change which estimate counts (FR5.21), shown above the table.
@@ -1262,7 +1252,6 @@ function RecentPredictions({
         <div>
           <h2 className="font-display text-3xl text-[var(--pp-foreground)]">Recent Pregnancy Predictions</h2>
           <p className="mt-1 text-sm text-[var(--pp-muted)]">Latest ET case predictions from your organization.</p>
-          {verdict && <p data-ai="history-verdict" className="mt-1 text-xs font-medium text-[#9d3730]">Estimates from the installed model are experimental. {verdict}</p>}
         </div>
       </div>
 
@@ -1294,7 +1283,7 @@ function RecentPredictions({
                       <td className="px-4 py-3 font-medium text-[var(--pp-foreground)]">
                         {item.transfer_id ? etLabelFor(item.transfer_id, etNumbers) : `Prediction #${item.prediction_id}`}
                       </td>
-                      <td className="px-4 py-3 text-[var(--pp-muted)]">{item.model_name}</td>
+                      <td className="px-4 py-3 text-[var(--pp-muted)]">{item.model_name.replace(/^Demonstration: /, "")}</td>
                       <td className="px-4 py-3 text-[var(--pp-muted)]">{new Date(item.predicted_at).toLocaleDateString()}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">

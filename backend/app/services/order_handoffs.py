@@ -125,7 +125,7 @@ def _steps(db: Session, org: int, today: date) -> list[dict]:
     people = {u.user_id: u for u in db.query(User).filter(
         User.organization_id == org, User.user_id.in_({r["assigned_to_id"] for r in out if r["assigned_to_id"]} or {0}))}
     for r in out:
-        r["client_name"] = clients.get(r.pop("client_id"))
+        r["client_name"] = clients.get(r["client_id"])
         person = people.get(r["assigned_to_id"])
         r["assigned_to_name"] = (person.full_name or person.username) if person else None
         r["assigned_to_role"] = person.role if person else None

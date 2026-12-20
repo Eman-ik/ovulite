@@ -66,7 +66,8 @@ def test_a_plan_says_at_once_that_its_recipient_is_gone(client, auth_headers, db
     vet = add_user(db_session, admin_org_id, "n7_vet", "veterinarian")
     lab = add_user(db_session, admin_org_id, "n7_lab", "embryologist")
     assert "plan_recipient_gone" in bell(headers(login(client, vet.username)))
-    assert "plan_recipient_gone" not in bell(headers(login(client, lab.username)))  # the vets' work, not the lab's
+    # The vets' work, not the lab's, who are told of no check or plan since DEC-197.
+    assert client.get("/notifications/checks", headers=headers(login(client, lab.username))).status_code == 403
 
     # Cancelled, the plan leaves the bell.
     cancelled = client.post(f"/vet/planned-transfers/{plan['planned_id']}/cancel", headers=h,

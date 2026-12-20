@@ -8,7 +8,6 @@ import type { DashboardAlertsResponse } from "@/lib/types";
 import { getRoleDisplayName, type PermissionSet } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { cn } from "@/lib/utils";
-import { BellQcAlerts } from "./BellQcAlerts";
 import { BellChecks, BellOrders, SeenButton } from "./BellChecks";
 import { checkKeys, orderKey, type CheckAlerts, type OrderAlerts } from "./checkAlerts";
 import { WAITING, useWaitingCounts } from "./waiting";
@@ -49,8 +48,10 @@ const CLEARED_PREFIX = "ovulite.bell.cleared.";
 const CLEARED_EVENT = "ovulite-bell-cleared";
 type ClearedBell = { alerts: string[]; waiting: Record<string, number>; checks: string[]; orders: string[] };
 const alertKey = (a: DashboardAlertsResponse["alerts"][number]) => `${a.metric_key}|${a.detail}`;
-const WAITING_KEYS = Object.values(WAITING).map((x) => x.key);
-const LISTED_ONLY = new Set<string>([WAITING.reviewFlags.key]);
+// DEC-197: of what waits for an administrator the bell names only a client's new message, where an order begins; sign-ups,
+// review flags and quality alerts wait on the home page, in the sidebar and on their own pages.
+const BELL_WAITING = [WAITING.messages];
+const WAITING_KEYS: string[] = BELL_WAITING.map((x) => x.key);
 
 function parseCleared(raw: string): ClearedBell {
   try {
@@ -108,14 +109,16 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
     }, (err) => { if (live) setKeepError(apiErrorDetail(err) ?? "the server did not answer"); });
     return () => { live = false; };
   }, [user, storeKey, save]);
+  // The administrator is told through the client's order only (the owner, 20 December; DEC-197).
+  const oversees = permissions.canManageUsers;
   const { data, error, loading } = useApiQuery<DashboardAlertsResponse>(
-    "dashboard/alerts:global",
+    oversees ? null : "dashboard/alerts:global",
     (signal) => api.get<DashboardAlertsResponse>("/dashboard/alerts", { signal }).then((r) => r.data),
     { staleMs: 2 * 60_000 }
   );
-  // Pregnancy checks due: for those who do or oversee them (veterinarians, embryologists, administrators).
+  // Pregnancy checks due: the veterinarian's work, so the veterinarian's bell (DEC-197).
   const checks = useApiQuery<CheckAlerts>(
-    permissions.canViewRecords ? "notifications/checks" : null,
+    permissions.canEnterETData && !oversees ? "notifications/checks" : null,
     (signal) => api.get<CheckAlerts>("/notifications/checks", { signal }).then((r) => r.data),
     { staleMs: 2 * 60_000 }
   );
@@ -143,13 +146,15 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
     save(next);
   }, [waiting, cleared, save]);
   const unseenWaiting = (key: string) => Math.max(0, (waiting[key] ?? 0) - (cleared.waiting[key] ?? 0));
-  // The red number counts what needs someone (owner, 8 December): review flags and the second checks to schedule, which
-  // have no deadline, are listed but never counted.
-  const waitingTotal = WAITING_KEYS.filter((k) => !LISTED_ONLY.has(k)).reduce((sum, k) => sum + unseenWaiting(k), 0);
+  // The red number counts what needs someone (owner, 8 December): the second checks to schedule, which have no deadline,
+  // are listed but never counted.
+  const waitingTotal = WAITING_KEYS.reduce((sum, k) => sum + unseenWaiting(k), 0);
   const freshChecks = checkKeys(checkGroups.filter((g) => g.severity !== "info")).filter((k) => !clearedChecks.has(k)).length;
   const urgent = shownAlerts.filter((a) => a.severity !== "info").length;
   // Every order still to start that is this person's counts: it is work handed to them.
-  const freshOrders = orderAlerts.filter((o) => !clearedOrders.has(orderKey(o))).length;
+  // The administrator's are counted by order, as they are shown.
+  const freshSteps = orderAlerts.filter((o) => !clearedOrders.has(orderKey(o)));
+  const freshOrders = oversees ? new Set(freshSteps.map((o) => o.order_id)).size : freshSteps.length;
   const badge = urgent + waitingTotal + freshChecks + freshOrders;
   const anything = badge > 0 || shownAlerts.length > 0 || WAITING_KEYS.some((k) => unseenWaiting(k) > 0)
     || checkKeys(checkGroups).some((k) => !clearedChecks.has(k)) || freshOrders > 0;
@@ -215,7 +220,7 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
           <div className="min-h-0 flex-1 overflow-y-auto" data-bell-list>
           {WAITING_KEYS.some((k) => unseenWaiting(k) > 0) && (
             <div className="border-b border-[var(--border)] p-2">
-              {Object.values(WAITING).filter((x) => unseenWaiting(x.key) > 0).map((x) => (
+              {BELL_WAITING.filter((x) => unseenWaiting(x.key) > 0).map((x) => (
                 <Link key={x.key} to={x.path} onClick={close} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--neutral-bg)]">
                   <span>{x.label}</span>
                   <span className="min-w-[1.5rem] text-right font-semibold tabular-nums">{unseenWaiting(x.key)}</span>
@@ -230,7 +235,7 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
               What you clear is kept in this browser only: {keepError}
             </p>
           )}
-          <BellOrders orders={orderAlerts} asOf={orders.data?.as_of ?? null} cleared={clearedOrders} onLeave={close}
+          <BellOrders oversees={oversees} orders={orderAlerts} asOf={orders.data?.as_of ?? null} cleared={clearedOrders} onLeave={close}
             onSeen={(keys) => seen("orders", keys)} />
           <BellChecks groups={checkGroups} cleared={clearedChecks} onLeave={close} onSeen={(keys) => seen("checks", keys)} />
           <div className="p-2">
@@ -256,7 +261,6 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
                 </div>
               </div>
             ))}
-            {permissions.canManageUsers && <BellQcAlerts onLeave={close} />}
           </div>
           </div>
           {permissions.canViewRecords && <div className="shrink-0 border-t border-[var(--border)] px-4 py-2.5">

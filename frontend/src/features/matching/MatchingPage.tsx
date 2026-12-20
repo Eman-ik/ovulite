@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { DataTable } from "@/components/common/DataTable";
 import { EmbryoLink, EntityLink } from "@/components/common/EntityLink";
 import { PageHeader } from "@/components/common/PageHeader";
+import { InfoTip } from "@/components/common/InfoTip";
 import { Panel } from "@/components/common/Panel";
 import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
 import Working from "@/components/common/Working";
@@ -19,7 +20,7 @@ import { useEmbryoNames } from "@/lib/embryoNames";
  * records no transfer (FR11.10).
  */
 
-interface Status { available: boolean; demonstration?: boolean; reason: string; shortlist: number; evaluation_days: number; farms: string[]; breeds: string[] }
+interface Status { available: boolean; reason: string; shortlist: number; evaluation_days: number; farms: string[]; breeds: string[] }
 interface EmbryoChoice { embryo_id: number; label: string }
 /** DEC-184: Matching opened from a client order: its embryos, its recipient breed, the recipients evaluated for it. */
 interface ForOrder { order_id: number; code: string; status: string; recipient_breed: string | null; embryo_ids: number[]; recipient_ids: number[] }
@@ -150,9 +151,10 @@ export default function MatchingPage() {
           )}
         </Panel>
       )}
-      {status.data && (
-        <Panel title={status.data.available ? "Ranking is offered" : "Ranking is not offered"}>
-          <p className="max-w-[820px] text-sm text-[#2E3645]" data-matching={status.data.available ? "available" : "unavailable"}>{status.data.reason}</p>
+      {/* Where ranking is offered, what its model scored is in the (i) beside its button, once (the owner, 20 December; DEC-197). */}
+      {status.data && !status.data.available && (
+        <Panel title="Ranking is not offered">
+          <p className="max-w-[820px] text-sm text-[#2E3645]" data-matching="unavailable">{status.data.reason}</p>
         </Panel>
       )}
 
@@ -198,7 +200,11 @@ export default function MatchingPage() {
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4">
             <button type="submit" className={primary} disabled={Boolean(busy) || !form.embryo_id}>List eligible recipients</button>
             {status.data?.available && (
-              <button type="button" className={plain} disabled={Boolean(busy) || !form.embryo_id} onClick={() => void rank()}>Rank them (top {shortlist})</button>
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#3F4758]">
+                <button type="button" className={plain} disabled={Boolean(busy) || !form.embryo_id} onClick={() => void rank()}>Rank them (top {shortlist})</button>
+                <span className="ml-1">Experimental</span>
+                <InfoTip label="About the ranking"><span data-matching="available">{status.data.reason}</span></InfoTip>
+              </span>
             )}
             {busy && <Working label={busy} />}
             {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
@@ -206,7 +212,7 @@ export default function MatchingPage() {
         </form>
       </Panel>
 
-      {shown && <Shortlist key={shown.recommendation_id} rec={shown} demonstration={Boolean(status.data?.demonstration)} onDecided={(r) => { setShown(r); past.reload(); }} />}
+      {shown && <Shortlist key={shown.recommendation_id} rec={shown} onDecided={(r) => { setShown(r); past.reload(); }} />}
 
       {found && !shown && (
         <Panel title={`Eligible recipients (${found.eligible.length})`} description="By tag, in no order of merit: only what is recorded, no estimate. To reserve the embryo for one, plan the transfer on Worklist.">
@@ -256,8 +262,12 @@ function LeftOutList({ rows }: { rows: LeftOut[] }) {
   );
 }
 
+/** The server's first two limits are true of every shortlist (the model's test, the uncertainty) and go in the (i); any that
+ *  follow are about this one and stay on the page. `limitations()` in app/services/matching.py. */
+const GENERAL_LIMITS = 2;
+
 /** SRS FR11.4, BR11.4: what is recorded, the estimate and its uncertainty apart; FR11.5: nothing without the person's choice. */
-function Shortlist({ rec, demonstration, onDecided }: { rec: Recommendation; demonstration: boolean; onDecided: (r: Recommendation) => void }) {
+function Shortlist({ rec, onDecided }: { rec: Recommendation; onDecided: (r: Recommendation) => void }) {
   const nameOf = useEmbryoNames();  // DEC-188: an embryo is named by its code
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
@@ -277,10 +287,13 @@ function Shortlist({ rec, demonstration, onDecided }: { rec: Recommendation; dem
     }
   };
   return (
-    <Panel title={`Shortlist for embryo ${nameOf(rec.embryo_id)}, ${fmtDate(rec.planned_for)}`} description={`${rec.ranked.length} of ${rec.pool_size} eligible recipients, the highest estimate first.`}>
-      <ul className="mb-4 max-w-[860px] list-disc space-y-1 pl-5 text-sm text-[#2E3645]" aria-label="Limitations">
-        {rec.limitations.map((x) => <li key={x}>{x}</li>)}
-      </ul>
+    <Panel title={`Shortlist for embryo ${nameOf(rec.embryo_id)}, ${fmtDate(rec.planned_for)}`} description={`${rec.ranked.length} of ${rec.pool_size} eligible recipients, the highest estimate first. Experimental: it recommends, a person decides.`}
+      info={<span data-ai="shortlist-limits">{rec.limitations.slice(0, GENERAL_LIMITS).join(" ")}</span>}>
+      {rec.limitations.length > GENERAL_LIMITS && (
+        <ul className="mb-4 max-w-[860px] list-disc space-y-1 pl-5 text-sm text-[#2E3645]" aria-label="Limitations">
+          {rec.limitations.slice(GENERAL_LIMITS).map((x) => <li key={x}>{x}</li>)}
+        </ul>
+      )}
       <ol className="grid gap-3 lg:grid-cols-2" data-shortlist>
         {rec.ranked.map((r) => (
           <li key={r.recipient_id} className="rounded-xl border border-[var(--border)] bg-white/70 p-4 text-sm" data-match={r.tag}>
@@ -289,7 +302,7 @@ function Shortlist({ rec, demonstration, onDecided }: { rec: Recommendation; dem
             <p className="mt-2 flex flex-wrap items-baseline gap-x-2" data-match-percent={Math.round(r.estimate.percent)}>
               <strong>Match:</strong>
               <span className="text-2xl font-semibold text-[#2E3645]">{Math.round(r.estimate.percent)}%</span>
-              <span className="text-[#3F4758]">estimated chance of pregnancy with this embryo{demonstration ? ", by the demonstration model" : ""} ({r.estimate.band})</span>
+              <span className="text-[#3F4758]">estimated chance of pregnancy with this embryo ({r.estimate.band})</span>
             </p>
             <p className="mt-1"><strong>Recorded:</strong> {recorded(r.evidence)}</p>
             <p className="mt-1"><strong>Uncertainty:</strong> {r.uncertainty.level}</p>

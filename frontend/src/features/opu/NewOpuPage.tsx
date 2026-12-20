@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import FarmSelect from "@/components/common/FarmSelect";
 import { FindInList } from "@/components/common/FindInList";
+import { ofOrderBreed } from "@/lib/orderBreed";
 import { useFind } from "@/lib/useFind";
 
 /**
@@ -77,9 +78,12 @@ export default function NewOpuPage() {
   const err = (k: string) => (touched ? errors[k] : undefined);
   // DEC-185: hundreds of donors; a finder shortens each list (the selects are unchanged).
   const sortedDonors = (donors.data ?? []).slice().sort((a, b) => a.tag_id.localeCompare(b.tag_id, "en", { numeric: true }));
+  // DEC-198: the order's donor breed, when it asks for one, is the only breed offered.
+  const orderBreed = (orderLines.data ?? []).find((l) => String(l.line_id) === form.order_line_id)?.donor_breed;
+  const forOrder = ofOrderBreed(sortedDonors, orderBreed, "donor", (d) => [eff.donor_id, form.pooled_with].includes(String(d.donor_id)));
   const donorWords = (d: { tag_id: string; breed?: string | null }) => `${d.tag_id} ${d.breed ?? ""}`;
-  const findDonor = useFind(sortedDonors, donorWords, (d) => String(d.donor_id) === eff.donor_id);
-  const findPooled = useFind(sortedDonors, donorWords, (d) => String(d.donor_id) === form.pooled_with);
+  const findDonor = useFind(forOrder.offered, donorWords, (d) => String(d.donor_id) === eff.donor_id);
+  const findPooled = useFind(forOrder.offered, donorWords, (d) => String(d.donor_id) === form.pooled_with);
   const n = (k: string) => (eff[k]?.trim() ? Number(eff[k]) : null);
   const s = (k: string) => (eff[k]?.trim() ? eff[k].trim() : null);
   // A pooled session (two donors' oocytes collected together) sends both donors; its totals are the session's (DEC-94).
@@ -144,6 +148,7 @@ export default function NewOpuPage() {
                   <option key={d.donor_id} value={d.donor_id}>{d.tag_id}{d.breed ? ` · ${d.breed}` : ""}</option>
                 ))}
               </select>
+              {forOrder.note && <p className="mt-1 text-xs text-[#3F4758]" data-note="order-breed">{forOrder.note}</p>}
             </Field>
             <Field label="Pooled with (if the oocytes were collected together)" error={err("pooled_with")}>
               <FindInList id="opu_pooled_find" query={findPooled.query} onQuery={findPooled.setQuery}

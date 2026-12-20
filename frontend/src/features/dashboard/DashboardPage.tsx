@@ -56,7 +56,7 @@ function buildRoleConfig(role: CanonicalRole): RoleConfig {
       pipelineStages: ["opu", "ivf", "grading"],
       trendMetrics: [{ metric: "cleavage_rate", title: "Cleavage Rate", color: MEANING.process }],
       filterFields: ["date_from", "date_to", "farm_location", "breed", "donor_id", "sire_id", "fresh_or_frozen"],  // staff filters are the administrator's (FR7.27)
-      alertFilter: (key) => ["blastocyst_rate", "predictions_pending_outcome"].includes(key),
+      alertFilter: (key) => key === "blastocyst_rate",
     };
   }
   if (role === "veterinarian") {
