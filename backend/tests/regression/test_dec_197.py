@@ -1,5 +1,7 @@
 """Regression: the bell tells each person only of work they can do, and an administrator only through the client's order
 (the owner, 20 December 2026; DEC-197; SRS FR4.12, CI-9)."""
+from datetime import date
+
 from app.models import Client, ClientOrder, ClientOrderLine
 
 from .test_vet_worklist import _transfer
@@ -43,6 +45,8 @@ def test_dec197_an_administrator_hears_of_overdue_checks_through_the_order(clien
     assert item["client_id"] == who.client_id and item["client_name"] == who.name and item["code"] == "CO-T197-01"
     assert item["link"] == f"/orders/{order.order_id}" and item["state"] == "overdue"
     assert all(f"ET {t.et_number}" in item["detail"] for t in late)
+    # DEC-200: the bell says how many days late; the 75-day-old transfer's check was on time until its 60th day.
+    assert (date.fromisoformat(item["due_on"]) - date.today()).days == -15
 
     # The veterinarian has the checks themselves, in their own part of the bell; the laboratory has neither.
     for role in ("veterinarian", "embryologist"):

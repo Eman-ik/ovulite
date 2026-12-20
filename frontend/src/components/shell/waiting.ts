@@ -1,4 +1,5 @@
 import { useHomeQuery } from "@/features/dashboard/homeQuery";
+import { useReloadOnSave } from "@/lib/useReloadOnSave";
 
 /**
  * Counts of work waiting for an administrator, read from the server's home figures (GET /dashboard/home). The keys are
@@ -14,6 +15,7 @@ export const WAITING = {
 /** The count for each waiting figure, by its figure key. Undefined until the server answers for this role. */
 export function useWaitingCounts(): Partial<Record<string, number>> {
   const home = useHomeQuery();
+  useReloadOnSave(home.reload);  // DEC-200: a message answered leaves the count at once
   const counts: Partial<Record<string, number>> = {};
   for (const item of home.data?.items ?? []) {
     if (typeof item.value === "number") counts[item.key] = item.value;

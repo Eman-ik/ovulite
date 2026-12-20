@@ -67,8 +67,8 @@ def test_a_shortfall_asks_the_administrators_and_its_remedy_goes_to_the_team(cli
 
     # Frozen embryos only when the order has some; only administrators choose.
     url = f"/orders/{oid}/shortfall"
-    assert "no frozen embryos" in _post(client, auth_headers, url, {"plan": "Frozen embryos"}, 409,
-                                        version=detail["version"])["detail"]
+    assert "no frozen embryos in the bank" in _post(client, auth_headers, url, {"plan": "Frozen embryos"}, 409,
+                                                    version=detail["version"])["detail"]
     _post(client, vet, url, {"plan": "Frozen embryos"}, 403)
     frozen = _frozen(db_session, admin_org_id, line_id)
     detail = _post(client, auth_headers, url, {"plan": "Frozen embryos"}, version=detail["version"])
@@ -96,6 +96,37 @@ def test_a_shortfall_asks_the_administrators_and_its_remedy_goes_to_the_team(cli
 
     history = [e["what"] for e in client.get(f"/orders/{oid}/history", headers=auth_headers).json()["events"]]
     assert "Shortfall: the order's frozen embryos chosen" in history and "Shortfall: another OPU planned" in history
+
+
+def test_the_clients_own_frozen_embryos_make_up_the_shortfall_too(client, auth_headers, db_session, admin_org_id):
+    """The owner, 20 December (DEC-201): the order's page counted 2 embryos in storage and offered 0, because the
+    client's embryos were held by no order."""
+    add_user(db_session, admin_org_id, "own_vet", "veterinarian")
+    farm = _client(db_session, admin_org_id)
+    order = _order(client, auth_headers, farm.client_id, pregnancies_ordered=2)
+    oid = order["order_id"]
+    line_id = _line(client, auth_headers, oid)["lines"][0]["line_id"]
+    other = _order(client, auth_headers, farm.client_id, pregnancies_ordered=5)
+    other_line = _line(client, auth_headers, other["order_id"])["lines"][0]["line_id"]
+    later, first = (_frozen(db_session, admin_org_id, None, ends=TODAY + timedelta(days=d)) for d in (300, 90))
+    held = _frozen(db_session, admin_org_id, other_line)
+    for embryo in (later, first, held):
+        embryo.owner_client_id = farm.client_id
+    db_session.flush()
+    _link(client, auth_headers, line_id, _transfer(db_session, admin_org_id, (30, "Pregnant"), (60, "Pregnant")).transfer_id)
+    detail = _link(client, auth_headers, line_id, _transfer(db_session, admin_org_id, (30, "Open")).transfer_id)
+    sf = detail["follow_up"]["shortfall"]
+    assert (sf["short"], sf["frozen"], sf["client_frozen"]) == (1, 0, 2)  # not the one another order holds
+
+    detail = _post(client, auth_headers, f"/orders/{oid}/shortfall", {"plan": "Frozen embryos"}, version=detail["version"])
+    sf = detail["follow_up"]["shortfall"]
+    assert (sf["plan"], sf["frozen"], sf["client_frozen"], sf["first_frozen_id"]) == (
+        "Frozen embryos", 1, 1, first.embryo_id)  # only as many as it is short by, the first storage to end first
+    db_session.expire_all()
+    assert (first.order_line_id, later.order_line_id, held.order_line_id) == (line_id, None, other_line)
+    vet = headers(login(client, "own_vet"))
+    thaw = next(s for s in _steps(client, vet, "frozen") if s["order_id"] == oid)
+    assert (thaw["title"], thaw["link"]) == ("Thaw and transfer 1 frozen embryo", f"/embryos/bank?embryo={first.embryo_id}")
 
 
 def _leftover_order(client, h, db_session, org):

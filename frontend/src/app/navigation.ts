@@ -291,7 +291,7 @@ export const NAV_SECTIONS: NavSection[] = [
         permission: "canViewLab",
         tabs: [
           { path: "/quality", label: "Lab QC", permission: "canEnterLabData", end: true },
-          { path: "/quality/issues", label: "Issue queue", permission: "canEnterETData" },
+          { path: "/quality/issues", label: "Issue queue", permission: "canEnterLabData" },
         ],
         keywords: ["qc", "anomaly", "data quality", "missing"],
       },

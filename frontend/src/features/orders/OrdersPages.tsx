@@ -78,7 +78,7 @@ interface Delivery {
 }
 /** DEC-176: what the running work cannot give, and how it is being made up. */
 interface Shortfall {
-  short: number; ordered: number; on_the_way: number; ready: number; frozen: number; first_frozen_id: number | null;
+  short: number; ordered: number; on_the_way: number; ready: number; frozen: number; client_frozen?: number; first_frozen_id: number | null;
   laboratory_busy: boolean; ended_rounds?: number; plan: "Frozen embryos" | "Another OPU" | null; another_opu_on: string | null; needs_choice: boolean;
 }
 /** DEC-176: on an order without storage, the embryos left after the transfer, and telling the client. */
@@ -1161,19 +1161,20 @@ type Act = (run: () => Promise<unknown>) => Promise<void>;
 
 function ShortfallPanel({ order, sf, admin, busy, act }: { order: OrderDetail; sf: Shortfall; admin: boolean; busy: boolean; act: Act }) {
   const [planning, setPlanning] = useState(false);
+  const usable = sf.frozen + (sf.client_frozen ?? 0);  // DEC-201: the order's, and the client's own that no order holds
   const choose = (body: Record<string, unknown>) => act(() => api.post(`/orders/${order.order_id}/shortfall`, body, { params: { version: order.version } }));
   return (
-    <Panel title={`Short by ${sf.short}`} info="The pregnancies the order's running work cannot give: the confirmed ones, those awaiting a check and the embryos ready to transfer fall short of the number ordered. An administrator chooses how it is made up: the order's frozen embryos, which the veterinarians thaw and transfer, or another OPU, whose IVF, embryos and transfer follow as before.">
+    <Panel title={`Short by ${sf.short}`} info="The pregnancies the order's running work cannot give: the confirmed ones, those awaiting a check and the embryos ready to transfer fall short of the number ordered. An administrator chooses how it is made up: the order's frozen embryos, then the client's own that no other order holds (only as many as it is short by; they become this order's), which the veterinarians thaw and transfer, or another OPU, whose IVF, embryos and transfer follow as before.">
       <div className="space-y-3 text-sm" data-shortfall>
-        <p>The running work gives {sf.on_the_way} of the {sf.ordered} pregnancies ordered{sf.ready ? `, ${sf.ready} of them embryos ready to transfer` : ""}. {sf.frozen} of the order's embryos are frozen in the bank.</p>
+        <p>The running work gives {sf.on_the_way} of the {sf.ordered} pregnancies ordered{sf.ready ? `, ${sf.ready} of them embryos ready to transfer` : ""}. {sf.frozen} of the order's embryos are frozen in the bank{!sf.plan && sf.client_frozen ? `, and the client has ${sf.client_frozen} more there that no order holds` : ""}.</p>
         {sf.laboratory_busy && <p className="text-[#3F4758]">Work of this order is still in the laboratory: its embryos may make up the number.</p>}
         {!!sf.ended_rounds && <p className="text-[#3F4758]" data-ended-rounds>{sf.ended_rounds === 1 ? "One OPU or IVF batch" : `${sf.ended_rounds} OPU sessions or IVF batches`} of this order ended in the laboratory with nothing to go on (no usable oocyte, or no embryo developed).</p>}
         {sf.plan === "Frozen embryos" && <p data-shortfall-plan>Chosen: the order's frozen embryos. The veterinarians are asked to thaw and transfer them.</p>}
         {sf.plan === "Another OPU" && <p data-shortfall-plan>Chosen: another OPU, on {fmtDate(sf.another_opu_on)}. The team is asked to record it.</p>}
         {admin && (
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={button} disabled={busy || sf.frozen === 0} onClick={() => void choose({ plan: "Frozen embryos" })} data-use-frozen>
-              Use frozen embryos ({sf.frozen})
+            <button type="button" className={button} disabled={busy || usable === 0} onClick={() => void choose({ plan: "Frozen embryos" })} data-use-frozen>
+              Use frozen embryos ({usable})
             </button>
             <button type="button" className={button} disabled={busy} onClick={() => setPlanning(true)} data-plan-opu>Plan another OPU</button>
           </div>

@@ -7,12 +7,12 @@ import { Panel } from "@/components/common/Panel";
 import { StatusBadge, type Tone } from "@/components/common/StatusBadge";
 import { textOn } from "@/lib/chartPalette";
 import { paths } from "@/lib/entityPaths";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, todayIso } from "@/lib/format";
 import { readPregnancy } from "@/lib/pregnancy";
 import { checkDue } from "@/lib/pregnancyDue";
-import { useAllDonors, useAllRecipients, useAllTransfers } from "@/lib/resources";
+import { useAllDonors, useAllIvfBatches, useAllRecipients, useAllTransfers } from "@/lib/resources";
 import { useSkippedRecords } from "@/lib/skippedRecords";
-import type { ETTransferDetail } from "@/lib/types";
+import type { ETTransferDetail, IVFBatch } from "@/lib/types";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { useAuth } from "@/contexts/auth";
 import { getPermissions } from "@/lib/roleRoutes";
@@ -88,7 +88,86 @@ function transferIssues(rows: ETTransferDetail[]): Issue[] {
 
 interface QcAlert { period: string | null; alert_type: string; entity_type: string; entity_id: string; severity: string; metric: string; description: string }
 
+/** The laboratory's own records (DEC-199): what an embryologist or administrator can put right on IVF batches. */
+const COUNT_WITHIN_DAYS = 7;  // app/services/trend_periods.py: a younger batch is still in culture
+function labIssues(batches: IVFBatch[]): Issue[] {
+  const out: Issue[] = [];
+  const today = Date.parse(todayIso());
+  for (const b of batches) {
+    const add = (severity: Severity, kind: string, detail: string) =>
+      out.push({ key: `ivf-${b.ivf_batch_id}-${out.length}`, severity, kind, record: `IVF batch #${b.ivf_batch_id}`, href: `/lab/manage?edit=${b.ivf_batch_id}`, detail });
+    for (const rule of b.data_issues ?? []) add("medium", "Breaks an entry rule", rule.replaceAll("_", " "));
+    const age = b.ivf_date ? (today - Date.parse(b.ivf_date)) / 86_400_000 : 0;
+    if (age > COUNT_WITHIN_DAYS && b.oocytes_used != null && b.cleaved_embryos == null)
+      add("medium", "Count not recorded", `The cleaved embryos are not recorded, ${age} days after the IVF (${fmtDate(b.ivf_date)}).`);
+    else if (age > COUNT_WITHIN_DAYS && b.cleaved_embryos != null && b.blastocysts == null)
+      add("medium", "Count not recorded", `The blastocysts are not recorded, ${age} days after the IVF (${fmtDate(b.ivf_date)}).`);
+    if (b.sire_id == null) add("low", "Sire not recorded", `No sire on this batch (OPU donor ${b.opu_donor_tag ?? "not recorded"}).`);
+  }
+  return out;
+}
+
+/** The list itself, with its severity buttons. */
+function IssueTable({ issues, loading, error, onRetry }: { issues: Issue[]; loading: boolean; error?: string | null; onRetry: () => void }) {
+  const [severity, setSeverity] = useState<Severity | "all">("all");
+  const shown = severity === "all" ? issues : issues.filter((i) => i.severity === severity);
+  return (
+    <Panel>
+      <DataTable
+        caption="Data issues"
+        rows={loading ? undefined : shown}
+        loading={loading}
+        error={error}
+        onRetry={onRetry}
+        rowKey={(i) => i.key}
+        rowHref={(i) => i.href}
+        exportName="ovulite-data-issues"
+        initialSort={{ key: "severity", dir: "desc" }}
+        emptyTitle="No issues found"
+        toolbar={
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by severity">
+            {(["all", "high", "medium", "low"] as const).map((k) => (
+              <button key={k} type="button" aria-pressed={severity === k} onClick={() => setSeverity(k)} className={cn("h-9 rounded-xl border px-3 text-xs font-medium", severity === k ? "border-[#2E3645] bg-[#2E3645] text-[#EAF1F1]" : "border-[var(--border)] bg-white hover:bg-black/[0.03]")}>
+                {k === "all" ? "All" : SEVERITY[k].label} ({(k === "all" ? issues.length : issues.filter((i) => i.severity === k).length).toLocaleString("en-GB")})
+              </button>
+            ))}
+          </div>
+        }
+        columns={[
+          { key: "severity", header: "Severity", value: (i) => SEVERITY[i.severity].rank, cell: (i) => <StatusBadge tone={SEVERITY[i.severity].tone}>{SEVERITY[i.severity].label}</StatusBadge> },
+          { key: "kind", header: "Issue", value: (i) => i.kind },
+          { key: "record", header: "Record", value: (i) => i.record, cell: (i) => <EntityLink to={i.href}>{i.record}</EntityLink> },
+          { key: "detail", header: "What to check", value: (i) => i.detail, cell: (i) => <div className="min-w-[18rem] max-w-[36rem] whitespace-normal">{i.detail}</div> },
+          { key: "status", header: "Status", value: () => "Needs review", cell: () => <StatusBadge tone="pending">Needs review</StatusBadge> },
+        ]}
+      />
+    </Panel>
+  );
+}
+
+/** The embryologist's queue: the laboratory's records only; each row opens the batch to correct. */
+function LabQueue() {
+  const batches = useAllIvfBatches();
+  const issues = useMemo(() => labIssues(batches.data ?? []), [batches.data]);
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Quality control"
+        title="Issue queue"
+        description="IVF batches that need a look. Open one to correct it: once it is put right it leaves this list."
+        scope={{ farm: "Every record is checked, whatever farm is selected.", dates: "Every record is checked, whatever the date range." }}
+      />
+      <IssueTable issues={issues} loading={batches.loading && !batches.data} error={batches.error} onRetry={batches.reload} />
+    </div>
+  );
+}
+
 export default function QualityIssuesPage() {
+  const { user } = useAuth();
+  return getPermissions(user?.role).canEnterETData ? <FullQueue /> : <LabQueue />;
+}
+
+function FullQueue() {
   const { user } = useAuth();
   const seesStaffData = getPermissions(user?.role).canViewAnalytics;  // FR7.27: administrators and researchers
   const transfers = useAllTransfers();
@@ -96,10 +175,10 @@ export default function QualityIssuesPage() {
   const donors = useAllDonors();
   const skipped = useSkippedRecords();
   const qc = useApiQuery<{ alerts: QcAlert[] }>("qc/anomalies", (signal) => api.get("/qc/anomalies", { signal }).then((r) => r.data));
-  const [severity, setSeverity] = useState<Severity | "all">("all");
+  const batches = useAllIvfBatches();
 
   const issues = useMemo<Issue[]>(() => {
-    const out = transferIssues(transfers.data ?? []);
+    const out = [...transferIssues(transfers.data ?? []), ...labIssues(batches.data ?? [])];
     const byTag = new Map<string, Set<string>>();
     for (const r of recipients.data ?? []) {
       const s = byTag.get(r.tag_id) ?? new Set<string>();
@@ -115,9 +194,8 @@ export default function QualityIssuesPage() {
     for (const a of qc.data?.alerts ?? [])
       out.push({ key: `qc-${a.entity_id}-${a.metric}-${a.period}`, severity: a.severity === "critical" ? "high" : a.severity === "warning" ? "medium" : "low", kind: "Anomalous lab trend", record: `${a.entity_type} ${a.entity_id}`, href: null, detail: a.description });
     return out;
-  }, [transfers.data, recipients.data, donors.data, qc.data]);
+  }, [transfers.data, recipients.data, donors.data, qc.data, batches.data]);
 
-  const shown = severity === "all" ? issues : issues.filter((i) => i.severity === severity);
   const refused = skipped.transfers?.count ?? 0;
   const loading = (transfers.loading && !transfers.data) || (recipients.loading && !recipients.data);
 
@@ -137,36 +215,7 @@ export default function QualityIssuesPage() {
       <Panel title="Missing data" description="Share of transfers with each field recorded. Darker means more complete.">
         <CompletenessGrid rows={transfers.data ?? []} loading={loading} />
       </Panel>
-      <Panel>
-        <DataTable
-          caption="Data issues"
-          rows={loading ? undefined : shown}
-          loading={loading}
-          error={transfers.error}
-          onRetry={transfers.reload}
-          rowKey={(i) => i.key}
-          rowHref={(i) => i.href}
-          exportName="ovulite-data-issues"
-          initialSort={{ key: "severity", dir: "desc" }}
-          emptyTitle="No issues found"
-          toolbar={
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by severity">
-              {(["all", "high", "medium", "low"] as const).map((k) => (
-                <button key={k} type="button" aria-pressed={severity === k} onClick={() => setSeverity(k)} className={cn("h-9 rounded-xl border px-3 text-xs font-medium", severity === k ? "border-[#2E3645] bg-[#2E3645] text-[#EAF1F1]" : "border-[var(--border)] bg-white hover:bg-black/[0.03]")}>
-                  {k === "all" ? "All" : SEVERITY[k].label} ({(k === "all" ? issues.length : issues.filter((i) => i.severity === k).length).toLocaleString("en-GB")})
-                </button>
-              ))}
-            </div>
-          }
-          columns={[
-            { key: "severity", header: "Severity", value: (i) => SEVERITY[i.severity].rank, cell: (i) => <StatusBadge tone={SEVERITY[i.severity].tone}>{SEVERITY[i.severity].label}</StatusBadge> },
-            { key: "kind", header: "Issue", value: (i) => i.kind },
-            { key: "record", header: "Record", value: (i) => i.record, cell: (i) => <EntityLink to={i.href}>{i.record}</EntityLink> },
-            { key: "detail", header: "What to check", value: (i) => i.detail, cell: (i) => <div className="min-w-[18rem] max-w-[36rem] whitespace-normal">{i.detail}</div> },
-            { key: "status", header: "Status", value: () => "Needs review", cell: () => <StatusBadge tone="pending">Needs review</StatusBadge> },
-          ]}
-        />
-      </Panel>
+      <IssueTable issues={issues} loading={loading} error={transfers.error} onRetry={transfers.reload} />
       {seesStaffData && <CompletenessPanel />}
     </div>
   );

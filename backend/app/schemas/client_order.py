@@ -379,6 +379,7 @@ class Shortfall(BaseModel):
     on_the_way: int
     ready: int
     frozen: int
+    client_frozen: int = 0  # DEC-201: the client's own, held by no order, that can make it up too
     first_frozen_id: Optional[int]
     laboratory_busy: bool
     ended_rounds: int = 0  # DEC-180: OPU sessions and IVF batches that ended with nothing to go on

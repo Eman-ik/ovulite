@@ -6,6 +6,7 @@ import SitePicker from "@/components/SitePicker";
 import ListSelect from "@/components/common/ListSelect";
 import OrderLineSelect from "@/components/common/OrderLineSelect";
 import { ofOrderBreed } from "@/lib/orderBreed";
+import { invalidateQueries } from "@/lib/useApiQuery";
 import { useOpenOrderLines, type OpenOrderLine, type OrderLinked } from "@/lib/resources";
 import { SortedSexSelect } from "@/components/common/SortedSexSelect";
 import type {
@@ -68,6 +69,7 @@ export default function OPUIVFPage() {
   // by the veterinarians and administrators (DEC-178); this page keeps only the IVF batches, the laboratory's.
   const [params] = useSearchParams();
   const ivfFor = Number(params.get("ivf_opu")) || null;
+  const editFor = Number(params.get("edit")) || null;  // DEC-199: the issue queue opens the batch to correct
 
   const [sires, setSires] = useState<Sire[]>([]);
   const [technicians, setTechnicians] = useState<Technician[]>([]);
@@ -97,14 +99,14 @@ export default function OPUIVFPage() {
         </div>
       </div>
 
-      <IVFBatchesTab technicians={technicians} sires={sires} openFor={ivfFor} />
+      <IVFBatchesTab technicians={technicians} sires={sires} openFor={ivfFor} editFor={editFor} />
     </div>
   );
 }
 
 /* ─── IVF Batches tab ───────────────────────────────────── */
 
-function IVFBatchesTab({ technicians, sires, openFor }: { technicians: Technician[]; sires: Sire[]; openFor?: number | null }) {
+function IVFBatchesTab({ technicians, sires, openFor, editFor }: { technicians: Technician[]; sires: Sire[]; openFor?: number | null; editFor?: number | null }) {
   const [items, setItems] = useState<IVFBatch[]>([]);
   const [opuSessions, setOpuSessions] = useState<OPUSession[]>([]);
   const [total, setTotal] = useState(0);
@@ -117,6 +119,15 @@ function IVFBatchesTab({ technicians, sires, openFor }: { technicians: Technicia
   const [modalOpen, setModalOpen] = useState(Boolean(openFor))  // DEC-178: opened for a session of an order;
   const [editing, setEditing] = useState<IVFBatch | null>(null);
   const presetOpu = openFor ?? null;
+
+  useEffect(() => {
+    if (!editFor) return;
+    let cancelled = false;
+    api.get<IVFBatch>(`/ivf-batches/${editFor}`)
+      .then((r) => { if (!cancelled) { setEditing(r.data); setModalOpen(true); } })
+      .catch((err) => { if (!cancelled) setError(getApiErrorMessage(err)); });
+    return () => { cancelled = true; };
+  }, [editFor]);
 
   useEffect(() => {
     // Every session, newest first: the first page alone left a new session out of the form (found 10 December).
@@ -160,6 +171,7 @@ function IVFBatchesTab({ technicians, sires, openFor }: { technicians: Technicia
     if (!reason?.trim()) return;
     try {
       await api.delete(`/ivf-batches/${b.ivf_batch_id}`, { params: { reason: reason.trim() } });
+      invalidateQueries("list:ivf");
       setRefreshNonce((n) => n + 1);
     } catch (err) {
       alert(getApiErrorMessage(err));
@@ -273,7 +285,7 @@ function IVFBatchesTab({ technicians, sires, openFor }: { technicians: Technicia
           technicians={technicians}
           editing={editing}
           onClose={() => setModalOpen(false)}
-          onSaved={() => { setModalOpen(false); setRefreshNonce((n) => n + 1); }}
+          onSaved={() => { setModalOpen(false); invalidateQueries("list:ivf"); setRefreshNonce((n) => n + 1); }}
         />
       )}
     </div>

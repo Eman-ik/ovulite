@@ -35,6 +35,7 @@ from app.models.et_transfer import ETTransfer
 from app.models.ivf_batch import IVFBatch
 from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
+from app.models.planned_transfer import PlannedTransfer
 from app.models.user import User
 from app.services import embryo_bank, order_progress, order_start
 
@@ -67,6 +68,44 @@ def _embryos(db: Session, org: int, line_ids: list[int], statuses) -> list[Embry
         return []
     return (db.query(Embryo).filter(Embryo.organization_id == org, Embryo.order_line_id.in_(line_ids),
                                     Embryo.status.in_(statuses)).order_by(Embryo.embryo_id).all())
+
+
+def client_frozen(db: Session, order: ClientOrder, org: int) -> list[Embryo]:
+    """The client's own frozen embryos that no order holds and no planned transfer reserves, of the order's breeds when
+    both are recorded, the first storage to end first: they can make up its shortfall too (the owner, 20 December;
+    DEC-201). An embryo of another order is that order's, and never offered here."""
+    if order.client_id is None or not _embryo_lines(db, order, org):
+        return []
+    planned = db.query(PlannedTransfer.embryo_id).filter(PlannedTransfer.organization_id == org,
+                                                         PlannedTransfer.status == "Planned")
+    rows = (db.query(Embryo).filter(Embryo.organization_id == org, Embryo.status == "Frozen",
+                                    Embryo.owner_client_id == order.client_id, Embryo.order_line_id.is_(None),
+                                    Embryo.embryo_id.notin_(planned)).all())
+
+    def fits(asked: Optional[str], animal) -> bool:
+        return not asked or animal is None or not animal.breed or (
+            animal.breed.strip().casefold() == asked.strip().casefold())
+
+    return sorted((e for e in rows if fits(order.donor_breed, e.donor) and fits(order.sire_breed, e.sire)),
+                  key=lambda e: (e.storage_end_date or date.max, e.embryo_id))
+
+
+def _embryo_lines(db: Session, order: ClientOrder, org: int) -> list[ClientOrderLine]:
+    """The order's lines an embryo can serve: all but those for insemination."""
+    return (db.query(ClientOrderLine).filter(ClientOrderLine.order_id == order.order_id,
+                                             ClientOrderLine.organization_id == org,
+                                             ClientOrderLine.purpose.is_distinct_from("Insemination"))
+            .order_by(ClientOrderLine.line_id).all())
+
+
+def _take_for_order(db: Session, order: ClientOrder, org: int, embryos: list[Embryo]) -> None:
+    """The client's embryos become the order's: each on the line of its donor and sire, else of its donor, else the
+    first. Its thaw and transfer then count for the order as any embryo of it (``follow_embryo()``)."""
+    lines = _embryo_lines(db, order, org)
+    for e in embryos:
+        own = max(lines, key=lambda x: ((e.donor_id is not None and x.donor_id == e.donor_id) * 2
+                                        + (e.sire_id is not None and x.sire_id == e.sire_id)))
+        e.order_line_id = own.line_id
 
 
 # ── A shortfall ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -175,7 +214,8 @@ def shortfall(db: Session, order: ClientOrder, org: int, p: Optional[dict] = Non
     plan = ("Frozen embryos" if order.shortfall_plan == "Frozen embryos" and frozen else
             "Another OPU" if another else None)
     return {"short": short, "ordered": order.pregnancies_ordered, "on_the_way": potential, "ready": ready,
-            "frozen": len(frozen), "first_frozen_id": frozen[0].embryo_id if frozen else None,
+            "frozen": len(frozen), "client_frozen": len(client_frozen(db, order, org)),
+            "first_frozen_id": frozen[0].embryo_id if frozen else None,
             "laboratory_busy": busy, "ended_rounds": ended_rounds(db, org, line_ids),
             "plan": plan, "another_opu_on": order.another_opu_on if another else None,
             "needs_choice": plan is None and not busy}
@@ -192,8 +232,12 @@ def choose(db: Session, order: ClientOrder, plan: str, opu_on: Optional[date], f
         raise HTTPException(status.HTTP_409_CONFLICT, "Work of this order is still in the laboratory; its embryos may "
                                                       "make up the number. Plan another OPU once they are recorded.")
     if plan == "Frozen embryos":
-        if not sf["frozen"]:
-            raise HTTPException(status.HTTP_409_CONFLICT, "This order has no frozen embryos in the bank")
+        if not sf["frozen"] and not sf["client_frozen"]:
+            raise HTTPException(status.HTTP_409_CONFLICT, "This order and its client have no frozen embryos in the bank "
+                                                          "that it can use")
+        # The order's own first, then only as many of the client's as it is still short by (DEC-201).
+        wanted = max(sf["short"] - sf["frozen"], 0)
+        _take_for_order(db, order, user.organization_id, client_frozen(db, order, user.organization_id)[:wanted])
         opu_on, for_id = None, None
     else:
         if opu_on is None:

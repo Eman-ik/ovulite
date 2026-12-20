@@ -1,5 +1,6 @@
 import axios from "axios";
 import { viewAsRole } from "@/lib/viewAs";
+import { SAVED_EVENT } from "@/lib/useReloadOnSave";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -119,6 +120,8 @@ type CorrectionDetail = { code?: string; message?: string };
 api.interceptors.response.use(
   (response) => {
     settle(response.config, "saved");
+    // DEC-200: the bell reads its work again after a save, so work just done leaves it (its own marks are no work).
+    if ((response.config as Tagged).submission && !/notifications\/seen/.test(response.config.url ?? "")) window.dispatchEvent(new Event(SAVED_EVENT));
     return response;
   },
   (error) => {

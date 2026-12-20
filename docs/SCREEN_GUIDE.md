@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Current. One entry per screen of the walkthrough, built from the app's navigation (`src/app/navigation.ts`), a run in a real browser and the browser journeys (`frontend/e2e/`). Regenerate it with `.work/fullcheck/screen_guide.py` after a run. |
-| **Version** | 1.3, 20 December 2026 (the issue queue is the administrator's, DEC-197). 1.2, 20 December 2026 (made again from the runs of 19 December on the code of `d85d14a`: Analytics redrawn, Messages' leads). 1.1, 3 December 2026. 1.0, 3 December 2026 |
+| **Version** | 1.3, 20 December 2026 (the issue queue is the administrator's and the laboratory's, DEC-199). 1.2, 20 December 2026 (made again from the runs of 19 December on the code of `d85d14a`: Analytics redrawn, Messages' leads). 1.1, 3 December 2026. 1.0, 3 December 2026 |
 | **Read with** | [FRONTEND_BRIEF.md](FRONTEND_BRIEF.md) (the rules), [CHECKING.md](CHECKING.md) (checking by hand), [SCREENS.md](evidence/full-check-2026-12-02/SCREENS.md) (every screen as each role saw it on 2 December; Analytics, Messages and the orders have changed since) |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation). |
 
@@ -556,7 +556,7 @@
 ### `/quality/issues`: Issue queue
 
 - **What it does:** Issue queue (a tab of Quality Control)
-- **Who opens it:** Admin ✅ · Lab ⛔ · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
+- **Who opens it:** Admin ✅ · Lab ✅ (IVF batches only) · Vet ⛔ · Researcher ⛔ · Viewer ↪ /welcome
 - **Picture:** [Admin's view](evidence/full-check-2026-12-02/screens/admin/quality_issues.webp)
 - **Tested in the browser** (2 steps; the first 2):
   - Every screen in use: the issue queue shows one severity alone, as many as its button says — **pass**

@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { FindInList } from "@/components/common/FindInList";
+import { estrusDateOf, heatDayOf } from "@/lib/heatDates";
 import { useFind } from "@/lib/useFind";
 import {
   Card,
@@ -331,6 +332,29 @@ export default function TransferFormPage() {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
+  // DEC-199: the heat day and the estrus date are one fact; whichever is entered sets the other, and a changed transfer
+  // date recounts from the one entered (from the estrus date when the record holds both). One that cannot be worked out
+  // yet is left empty, never guessed.
+  const [heatFrom, setHeatFrom] = useState<"day" | "date" | null>(null);
+  const setHeatDay = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setHeatFrom("day");
+    setForm((f) => ({ ...f, heat_day: value, estrus_date: estrusDateOf(value, f.et_date) }));
+  };
+  const setEstrusDate = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setHeatFrom("date");
+    setForm((f) => ({ ...f, estrus_date: value, heat_day: heatDayOf(value, f.et_date) }));
+  };
+  const setTransferDate = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setForm((f) => ({
+      ...f, et_date: value,
+      ...(heatFrom === "day" ? { estrus_date: estrusDateOf(f.heat_day, value) }
+        : f.estrus_date ? { heat_day: heatDayOf(f.estrus_date, value) } : {}),
+    }));
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
@@ -479,7 +503,7 @@ export default function TransferFormPage() {
                 type="date"
                 required
                 value={form.et_date}
-                onChange={set("et_date")}
+                onChange={setTransferDate}
               />
             </div>
             <div className="space-y-2">
@@ -664,28 +688,26 @@ export default function TransferFormPage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="heat_day">Heat Day</Label>
+              <Label htmlFor="heat_day">Heat Day (days from estrus to transfer)</Label>
               <Input
                 id="heat_day"
                 type="number"
                 value={form.heat_day}
-                onChange={set("heat_day")}
+                onChange={setHeatDay}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="estrus_date">Observed estrus date{naturalHeat ? " *" : ""}</Label>
+              <Label htmlFor="estrus_date">Estrus (heat) date{naturalHeat ? " *" : ""}</Label>
               <Input
                 id="estrus_date"
                 type="date"
                 value={form.estrus_date}
-                onChange={set("estrus_date")}
+                onChange={setEstrusDate}
                 required={naturalHeat}
               />
-              {naturalHeat && (
-                <p className="text-xs text-[#3F4758]" data-note="natural-heat">
-                  Natural heat: the observed estrus date is required, and the heat day follows from it (FR4.27).
-                </p>
-              )}
+              <p className="text-xs text-[#3F4758]" data-note={naturalHeat ? "natural-heat" : "heat-linked"}>
+                {naturalHeat ? "Natural heat: the observed estrus date is required. " : ""}Enter this or the heat day: the other is worked out from the ET date.
+              </p>
             </div>
           </CardContent>
         </Card>

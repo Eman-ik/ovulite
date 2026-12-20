@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { AlertTriangle, Bell, ChevronDown, KeyRound, LogOut, Menu, Settings } from "lucide-react";
 import api from "@/lib/api";
 import { apiErrorDetail, useApiQuery } from "@/lib/useApiQuery";
+import { useReloadOnSave } from "@/lib/useReloadOnSave";
 import { viewAsRole } from "@/lib/viewAs";
 import type { DashboardAlertsResponse } from "@/lib/types";
 import { getRoleDisplayName, type PermissionSet } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { cn } from "@/lib/utils";
 import { BellChecks, BellOrders, SeenButton } from "./BellChecks";
-import { checkKeys, orderKey, type CheckAlerts, type OrderAlerts } from "./checkAlerts";
+import { checkKeys, orderKey, withLateness, type CheckAlerts, type OrderAlerts } from "./checkAlerts";
 import { WAITING, useWaitingCounts } from "./waiting";
 import { useDismiss } from "./useDismiss";
 
@@ -40,8 +41,9 @@ const SEVERITY_TONE: Record<string, string> = {
   info: "text-[#35748a]",
 };
 
-/* What the bell has cleared (owner, 8 December; DEC-170). An alert stays until "Clear notifications" or its own "Seen" is
-   pressed: opening the bell no longer clears it. Only something new (an alert, a count that rises, a check that falls due
+/* What the bell has cleared (owner, 8 December; DEC-170). An alert leaves when its work is done (the bell reads the records
+   again after every save), when it is opened, or with "Seen" or "Clear notifications" (DEC-200); opening the bell does not
+   clear it. Only something new (an alert, a count that rises, a check that falls due
    or becomes overdue) shows again. Kept on the server for each account (DEC-190, GET and PUT /notifications/seen), so it
    follows the person to another computer; this browser keeps a copy, and the only copy while viewing as another role. */
 const CLEARED_PREFIX = "ovulite.bell.cleared.";
@@ -111,7 +113,7 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
   }, [user, storeKey, save]);
   // The administrator is told through the client's order only (the owner, 20 December; DEC-197).
   const oversees = permissions.canManageUsers;
-  const { data, error, loading } = useApiQuery<DashboardAlertsResponse>(
+  const { data, error, loading, reload: reloadAlerts } = useApiQuery<DashboardAlertsResponse>(
     oversees ? null : "dashboard/alerts:global",
     (signal) => api.get<DashboardAlertsResponse>("/dashboard/alerts", { signal }).then((r) => r.data),
     { staleMs: 2 * 60_000 }
@@ -128,7 +130,10 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
     (signal) => api.get<OrderAlerts>("/notifications/orders", { signal }).then((r) => r.data),
     { staleMs: 2 * 60_000 }
   );
-  const orderAlerts = useMemo(() => orders.data?.alerts ?? [], [orders.data]);
+  const { reload: reloadChecks } = checks;
+  const { reload: reloadOrders } = orders;
+  useReloadOnSave(useCallback(() => { reloadAlerts(); reloadChecks(); reloadOrders(); }, [reloadAlerts, reloadChecks, reloadOrders]));
+  const orderAlerts = useMemo(() => withLateness(orders.data), [orders.data]);
   const alerts = useMemo(() => data?.alerts ?? [], [data]);
   const checkGroups = useMemo(() => checks.data?.alerts ?? [], [checks.data]);
   const waiting = useWaitingCounts();
@@ -173,6 +178,13 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
     const kept = loaded ? cleared[part].filter((k) => listed.includes(k)) : cleared[part];
     save({ ...cleared, [part]: [...new Set([...kept, ...keys])] });
   };
+  const opened = (part: "alerts" | "checks" | "orders") => (keys: string[]) => { seen(part, keys); close(); };
+  // An order's page, opened from anywhere, has read what the bell says of it (DEC-200).
+  const onOrder = Number(/^\/orders\/(\d+)$/.exec(useLocation().pathname)?.[1]) || null;
+  const unread = onOrder ? freshSteps.filter((o) => o.order_id === onOrder).map(orderKey).join("\n") : "";
+  useEffect(() => {
+    if (unread) save({ ...cleared, orders: [...new Set([...cleared.orders, ...unread.split("\n")])] });
+  }, [unread, cleared, save]);
 
   return (
     <div ref={ref} className="relative">
@@ -204,7 +216,7 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
             <div>
               <p className="text-sm font-semibold text-[var(--foreground)]">Alerts</p>
-              <p className="text-xs text-[#3F4758]">Computed from current records. Each stays until you clear it or mark it seen, on any computer.</p>
+              <p className="text-xs text-[#3F4758]">Work done leaves by itself. One you open or mark seen leaves too, on any computer.</p>
             </div>
             <button
               type="button"
@@ -221,7 +233,7 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
           {WAITING_KEYS.some((k) => unseenWaiting(k) > 0) && (
             <div className="border-b border-[var(--border)] p-2">
               {BELL_WAITING.filter((x) => unseenWaiting(x.key) > 0).map((x) => (
-                <Link key={x.key} to={x.path} onClick={close} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--neutral-bg)]">
+                <Link key={x.key} to={x.path} onClick={() => { save({ ...cleared, waiting: { ...cleared.waiting, [x.key]: waiting[x.key] ?? 0 } }); close(); }} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--neutral-bg)]">
                   <span>{x.label}</span>
                   <span className="min-w-[1.5rem] text-right font-semibold tabular-nums">{unseenWaiting(x.key)}</span>
                 </Link>
@@ -235,9 +247,9 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
               What you clear is kept in this browser only: {keepError}
             </p>
           )}
-          <BellOrders oversees={oversees} orders={orderAlerts} asOf={orders.data?.as_of ?? null} cleared={clearedOrders} onLeave={close}
+          <BellOrders oversees={oversees} orders={orderAlerts} cleared={clearedOrders} onOpen={opened("orders")}
             onSeen={(keys) => seen("orders", keys)} />
-          <BellChecks groups={checkGroups} cleared={clearedChecks} onLeave={close} onSeen={(keys) => seen("checks", keys)} />
+          <BellChecks groups={checkGroups} cleared={clearedChecks} onOpen={opened("checks")} onSeen={(keys) => seen("checks", keys)} />
           <div className="p-2">
             {loading && <p className="px-2 py-3 text-sm text-[#3F4758]">Loading…</p>}
             {error && <p className="px-2 py-3 text-sm text-[#9d3730]">{error}</p>}
@@ -254,7 +266,7 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
                   <p className="text-xs text-[#3F4758]">{a.detail}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     {a.link && a.metric_key !== "qc_alerts_open" && (
-                      <Link to={a.link} onClick={close} className="inline-block rounded-md bg-[#2E3645] px-2.5 py-1 text-xs font-semibold text-[#EAF1F1]">Answer it</Link>
+                      <Link to={a.link} onClick={() => opened("alerts")([alertKey(a)])} className="inline-block rounded-md bg-[#2E3645] px-2.5 py-1 text-xs font-semibold text-[#EAF1F1]">Answer it</Link>
                     )}
                     <SeenButton onClick={() => seen("alerts", [alertKey(a)])} what={a.title} />
                   </div>

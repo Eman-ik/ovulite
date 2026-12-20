@@ -36,8 +36,21 @@ export type OrderAlert = {
   state: "overdue" | "today" | "due" | "upcoming";
   why: string;
   link: string;
+  /** Days past its day, for an overdue step (worked out here from the answer's day, DEC-200). */
+  late_days?: number;
 };
 export type OrderAlerts = { as_of: string; alerts: OrderAlert[] };
 
-/** A step shows again when its day, its state or whose it is changes (a plan moved, a day that passes). */
-export const orderKey = (a: OrderAlert) => `order:${a.key}:${a.due_on ?? ""}:${a.state}:${a.why}`;
+/** Each overdue step with the days it is late. */
+export const withLateness = (answer: OrderAlerts | undefined): OrderAlert[] => (answer?.alerts ?? []).map((a) =>
+  a.state === "overdue" && a.due_on ? { ...a, late_days: Math.round((Date.parse(answer!.as_of) - Date.parse(a.due_on)) / 86_400_000) } : a);
+
+/** Work opened but still not done is named again after each further week of delay (the owner, 20 December; DEC-200). */
+export const REMIND_EVERY_DAYS = 7;
+
+/** A step shows again when its day, its state or whose it is changes (a plan moved, a day that passes), when another check of
+ *  the order falls overdue, and after each further week of delay. */
+export const orderKey = (a: OrderAlert) => {
+  const weeks = Math.floor((a.late_days ?? 0) / REMIND_EVERY_DAYS);
+  return `order:${a.key}:${a.due_on ?? ""}:${a.state}:${a.why}${a.key.startsWith("check:") ? `:${a.detail.length}:${a.detail.slice(0, 300)}` : ""}${weeks > 0 ? `:week ${weeks}` : ""}`;
+};

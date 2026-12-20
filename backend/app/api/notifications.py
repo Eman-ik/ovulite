@@ -17,7 +17,7 @@ client's order: what waits for them on it, what is overdue on it, and its overdu
 The review's item 15 (DEC-190): what each person cleared or marked seen is kept here (``GET`` and ``PUT /seen``), so it
 follows them to another computer.
 """
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
@@ -127,6 +127,13 @@ class OrderAlerts(BaseModel):
     alerts: list[OrderAlert]
 
 
+def _last_day(row: dict) -> date:
+    """The last day an overdue check was still on time, by the worklist's windows."""
+    if row["kind"] == "recheck":
+        return row["last_check_date"] + timedelta(days=worklist.RECHECK_OVERDUE)
+    return row["et_date"] + timedelta(days=worklist.FIRST_CHECK_UNTIL)
+
+
 def _overdue_checks(db: Session, org: int, today: date) -> list[OrderAlert]:
     """An open order's overdue pregnancy checks, as one item of the order: how an administrator hears of them (DEC-197)."""
     late: dict[int, list[dict]] = {}
@@ -140,7 +147,8 @@ def _overdue_checks(db: Session, org: int, today: date) -> list[OrderAlert]:
                       ClientOrder.status.in_(order_handoffs.OPEN)).all())
     return [OrderAlert(key=f"check:{order.order_id}", order_id=order.order_id, code=order.code, client_id=order.client_id,
                        client_name=name, title="Pregnancy check overdue",
-                       detail=", ".join(f"ET {r['et_number']}" for r in late[order.order_id]) + ".", due_on=None,
+                       detail=", ".join(f"ET {r['et_number']}" for r in late[order.order_id]) + ".",
+                       due_on=min(_last_day(r) for r in late[order.order_id]),  # the longest late (DEC-200)
                        state="overdue", why="for the veterinarians, overdue", link=f"/orders/{order.order_id}")
             for order, name in orders]
 

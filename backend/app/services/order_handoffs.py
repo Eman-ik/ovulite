@@ -232,7 +232,8 @@ def _follow_up(db: Session, org: int, today: date, orders: dict[int, ClientOrder
             if sf and sf["needs_choice"]:
                 out.append(_order_row(o, "shortfall", f"shortfall:{o.order_id}", f"Order short by {sf['short']}",
                                       f"The running work gives {sf['on_the_way']} of the {sf['ordered']} pregnancies "
-                                      f"ordered; {fu.plural(sf['frozen'], 'frozen embryo')} of the order in the bank. "
+                                      f"ordered; {fu.plural(sf['frozen'], 'frozen embryo')} of the order in the bank"
+                                      f"{', and ' + str(sf['client_frozen']) + ' more of the client' if sf['client_frozen'] else ''}. "
                                       "Choose: frozen embryos or another OPU.", "Administrators", today, "due",
                                       f"/orders/{o.order_id}", count=sf["short"], assigned=None))
             elif sf and sf["plan"] == "Frozen embryos":

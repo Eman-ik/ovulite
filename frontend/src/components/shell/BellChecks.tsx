@@ -25,8 +25,8 @@ export function SeenButton({ onClick, what }: { onClick: () => void; what: strin
 }
 
 /** The pregnancy checks not cleared yet, by group, most pressing first (owner, 8 December; DEC-170). */
-export function BellChecks({ groups, cleared, onLeave, onSeen }: {
-  groups: CheckAlert[]; cleared: Set<string>; onLeave: () => void; onSeen: (keys: string[]) => void;
+export function BellChecks({ groups, cleared, onOpen, onSeen }: {
+  groups: CheckAlert[]; cleared: Set<string>; onOpen: (keys: string[]) => void; onSeen: (keys: string[]) => void;
 }) {
   const shown = groups
     .map((g) => ({ g, fresh: g.transfer_ids.map((_, i) => i).filter((i) => !cleared.has(checkKey(g, i))) }))
@@ -58,7 +58,7 @@ export function BellChecks({ groups, cleared, onLeave, onSeen }: {
               {g.count > fresh.length ? ` (${g.count} in all on the worklist)` : ""}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <Link to={g.link} onClick={onLeave} className={ACTION}>Open the worklist</Link>
+              <Link to={g.link} onClick={() => onOpen(fresh.map((i) => checkKey(g, i)))} className={ACTION}>Open the worklist</Link>
               <SeenButton onClick={() => onSeen(fresh.map((i) => checkKey(g, i)))} what={g.title} />
             </div>
           </div>
@@ -74,7 +74,6 @@ const ORDER_RANK: Record<OrderAlert["state"], number> = { overdue: 0, today: 1, 
 /** A step overdue for longer than this is folded away under its own heading (DEC-190): still there, not in the way. */
 export const OLD_OVERDUE_DAYS = 14;
 
-const daysSince = (day: string, today: string) => Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000);
 const pressing = (a: OrderAlert, b: OrderAlert) => ORDER_RANK[a.state] - ORDER_RANK[b.state] || (a.due_on ?? "9").localeCompare(b.due_on ?? "9");
 
 /** The steps by order, each order's most pressing step first, and the orders by their most pressing step. */
@@ -87,15 +86,15 @@ function byOrder(steps: OrderAlert[]): OrderAlert[][] {
 /** The client orders' work that is this person's, not cleared yet, one card per order (owner, 10 December; DEC-173, DEC-174,
  *  DEC-190). Steps overdue for more than two weeks are folded under their own heading. An administrator's card says whose
  *  order it is and what it waits for, and opens the order or the client (the owner, 20 December; DEC-197). */
-export function BellOrders({ oversees, orders, asOf, cleared, onLeave, onSeen }: {
-  oversees: boolean; orders: OrderAlert[]; asOf: string | null; cleared: Set<string>; onLeave: () => void; onSeen: (keys: string[]) => void;
+export function BellOrders({ oversees, orders, cleared, onOpen, onSeen }: {
+  oversees: boolean; orders: OrderAlert[]; cleared: Set<string>; onOpen: (keys: string[]) => void; onSeen: (keys: string[]) => void;
 }) {
   const shown = orders.filter((o) => !cleared.has(orderKey(o)));
   if (!shown.length) return null;
-  const old = (o: OrderAlert) => o.state === "overdue" && !!o.due_on && !!asOf && daysSince(o.due_on, asOf) > OLD_OVERDUE_DAYS;
+  const old = (o: OrderAlert) => (o.late_days ?? 0) > OLD_OVERDUE_DAYS;
   const recent = shown.filter((o) => !old(o));
   const older = shown.filter(old);
-  const card = (steps: OrderAlert[]) => <OrderCard key={steps[0].order_id} oversees={oversees} steps={steps} onLeave={onLeave} onSeen={onSeen} />;
+  const card = (steps: OrderAlert[]) => <OrderCard key={steps[0].order_id} oversees={oversees} steps={steps} onOpen={onOpen} onSeen={onSeen} />;
   return (
     <div className="border-b border-[var(--border)] p-2" data-bell-orders>
       <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-[#3F4758]">Client orders</p>
@@ -112,7 +111,7 @@ export function BellOrders({ oversees, orders, asOf, cleared, onLeave, onSeen }:
   );
 }
 
-function OrderCard({ oversees, steps, onLeave, onSeen }: { oversees: boolean; steps: OrderAlert[]; onLeave: () => void; onSeen: (keys: string[]) => void }) {
+function OrderCard({ oversees, steps, onOpen, onSeen }: { oversees: boolean; steps: OrderAlert[]; onOpen: (keys: string[]) => void; onSeen: (keys: string[]) => void }) {
   const first = steps[0];
   const tone = TONE[ORDER_TONE[first.state]];
   const name = first.code ?? `Order ${first.order_id}`;
@@ -127,7 +126,8 @@ function OrderCard({ oversees, steps, onLeave, onSeen }: { oversees: boolean; st
       <p className="text-xs text-[#3F4758]">{first.client_name ?? "Client not recorded"}</p>
       <ul className="mt-1 space-y-1.5">
         {steps.map((o) => {
-          const when = o.due_on ? `${ORDER_WHEN[o.state]} ${fmtDate(o.due_on)}` : ORDER_WHEN[o.state];
+          const when = o.late_days ? `${o.late_days === 1 ? "1 day" : `${o.late_days} days`} late, since ${fmtDate(o.due_on!)}`
+            : o.due_on ? `${ORDER_WHEN[o.state]} ${fmtDate(o.due_on)}` : ORDER_WHEN[o.state];
           return (
             <li key={o.key} className="border-t border-[var(--border)] pt-1.5 first:border-t-0 first:pt-0" data-bell-step={o.key} data-bell-step-state={o.state}>
               <p className="text-sm text-[var(--foreground)]">
@@ -136,7 +136,7 @@ function OrderCard({ oversees, steps, onLeave, onSeen }: { oversees: boolean; st
               {/* How the work is done is for the person who does it; an administrator reads whose it is and since when. */}
               <p className="text-xs text-[#3F4758]">{oversees && !o.key.startsWith("check:") ? when : `${o.detail} (${when})`}</p>
               {!oversees && <div className="mt-1 flex flex-wrap items-center gap-2">
-                <Link to={o.link} onClick={onLeave} className={ACTION}>
+                <Link to={o.link} onClick={() => onOpen([orderKey(o)])} className={ACTION}>
                   {stepAction(o.key.split(":")[0], o.link, o.title.startsWith("Insemination") ? "Insemination" : "OPU")}
                 </Link>
                 <SeenButton onClick={() => onSeen([orderKey(o)])} what={`${name}, ${o.title}`} />
@@ -147,9 +147,9 @@ function OrderCard({ oversees, steps, onLeave, onSeen }: { oversees: boolean; st
       </ul>
       {oversees && (
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          <Link to={paths.order(first.order_id)} onClick={onLeave} className={ACTION}>Open the order</Link>
+          <Link to={paths.order(first.order_id)} onClick={() => onOpen(steps.map(orderKey))} className={ACTION}>Open the order</Link>
           {first.client_id != null && (
-            <Link to={paths.client(first.client_id)} onClick={onLeave} className="text-xs font-medium underline underline-offset-4">The client's page</Link>
+            <Link to={paths.client(first.client_id)} onClick={() => onOpen(steps.map(orderKey))} className="text-xs font-medium underline underline-offset-4">The client's page</Link>
           )}
           <SeenButton onClick={() => onSeen(steps.map(orderKey))} what={name} />
         </div>
