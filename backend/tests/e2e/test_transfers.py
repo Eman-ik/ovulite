@@ -155,7 +155,10 @@ def transferred_embryo(client, headers, sample):
         "status": "Transferable"})
     assert embryo.status_code == 201, embryo.text
     embryo_id = embryo.json()["embryo_id"]
-    transfer = new_transfer(client, headers, embryo_id=embryo_id, recipient_id=fresh_recipient(client, headers))
+    # The imported batches are months old, so this fresh embryo is past day 9: saved only once confirmed (FR4.13).
+    transfer = client.post("/transfers/", headers=headers["veterinarian"], params={"confirm_old_embryo": True}, json={
+        "et_date": str(TODAY), "et_number": next_et_number(), "embryo_id": embryo_id,
+        "recipient_id": fresh_recipient(client, headers)})
     assert transfer.status_code == 201, transfer.text
     return {"embryo_id": embryo_id, "transfer_id": transfer.json()["transfer_id"]}
 
