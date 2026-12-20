@@ -229,8 +229,8 @@ export function InquiriesPanel() {
       )}
       {rows !== null && rows.length === 0 && <p className="text-sm dash-muted">No visitor has written yet.</p>}
       {rows !== null && rows.length > 0 && (
-        <div className="custom-scrollbar overflow-x-auto">
-          <table className="w-full min-w-[880px] text-sm" data-leads>
+        <div className="custom-scrollbar md:overflow-x-auto">
+          <table className="ov-card-table w-full text-sm md:min-w-[880px]" data-leads>
             <thead>
               <tr className="border-b border-[var(--border)] text-left text-xs uppercase tracking-wide dash-muted">
                 <th className="px-3 py-2 font-medium">Received</th>
@@ -248,8 +248,8 @@ export function InquiriesPanel() {
             <tbody>
               {rows.map((q) => (
                   <tr key={q.inquiry_id} className="border-b border-[var(--border)] last:border-0" data-inquiry={q.inquiry_id}>
-                    <td className={`${cell} whitespace-nowrap text-xs dash-muted`}>{fmtDateTime(q.created_at)}</td>
-                    <td className={cell}>
+                    <td data-label="Received" className={`${cell} whitespace-nowrap text-xs dash-muted`}>{fmtDateTime(q.created_at)}</td>
+                    <td data-label="Name and contact" className={`${cell} ov-card-wide`}>
                       <span className="font-medium dash-heading">{q.name}</span>
                       <span className="block text-xs dash-muted">{q.phone}</span>
                       <span className="block text-xs dash-muted">{q.email}</span>
@@ -259,13 +259,13 @@ export function InquiriesPanel() {
                         </span>
                       )}
                     </td>
-                    <td className={cell}>{q.farm ?? "—"}{q.city && <span className="block text-xs dash-muted">{q.city}</span>}</td>
-                    <td className={cell}>{q.animals ? ANIMALS[q.animals] ?? q.animals : "—"}{q.animal_count != null && <span className="block text-xs dash-muted">about {q.animal_count}</span>}</td>
-                    <td className={cell}>{q.breed ?? "—"}</td>
-                    <td className={cell}>{q.service ?? "—"}</td>
-                    <td className={cell}>{q.pregnancies_wanted ?? "—"}</td>
-                    <td className={`${cell} max-w-[200px] dash-muted-strong`} title={q.message}><span className="line-clamp-4 whitespace-pre-wrap">{q.message}</span></td>
-                    <td className={`${cell} text-xs`}>
+                    <td data-label="Farm" className={cell}>{q.farm ?? "—"}{q.city && <span className="block text-xs dash-muted">{q.city}</span>}</td>
+                    <td data-label="Animals" className={cell}>{q.animals ? ANIMALS[q.animals] ?? q.animals : "—"}{q.animal_count != null && <span className="block text-xs dash-muted">about {q.animal_count}</span>}</td>
+                    <td data-label="Breed" className={cell}>{q.breed ?? "—"}</td>
+                    <td data-label="Service" className={cell}>{q.service ?? "—"}</td>
+                    <td data-label="Pregnancies" className={cell}>{q.pregnancies_wanted ?? "—"}</td>
+                    <td data-label="Message" className={`${cell} ov-card-wide dash-muted-strong md:max-w-[200px]`} title={q.message}><span className="line-clamp-4 whitespace-pre-wrap">{q.message}</span></td>
+                    <td data-label="Status" className={`${cell} text-xs`}>
                       {q.client_id
                         ? <>Client <Link className="font-semibold underline" to={paths.client(q.client_id)}>{q.client_code}</Link></>
                         : q.status === "New" ? "New"
@@ -273,8 +273,8 @@ export function InquiriesPanel() {
                             ? <span data-lead-declined={q.inquiry_id}>Declined{q.handled_by ? ` by ${q.handled_by}` : ""}{q.decline_reason && <span className="block dash-muted">{q.decline_reason}</span>}</span>
                             : `Contacted${q.handled_by ? ` by ${q.handled_by}` : ""}`}
                     </td>
-                    <td className={`${cell} w-[124px]`}>
-                      <div className="flex flex-col items-stretch gap-1.5 text-center">
+                    <td data-label="Actions" className={`${cell} ov-card-wide md:w-[124px]`}>
+                      <div className="flex items-stretch gap-1.5 text-center max-md:flex-wrap md:flex-col">
                         {!q.client_id && q.status !== "Declined" && (
                           <button type="button" data-make-client={q.inquiry_id} onClick={() => { setMade(null); setMaking(making === q.inquiry_id ? null : q.inquiry_id); }}
                             className="inline-flex items-center justify-center gap-1 rounded-md bg-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#EAF1F1]">

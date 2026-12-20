@@ -595,7 +595,7 @@ class StandIn:
     model_name, version, model_sha256 = "stand-in", "v1", "a" * 64
     metadata = {"best_model": "m", "models": {"m": {"calibrated_metrics": {"roc_auc": 0.72}}}, "split": {"holdout": {"n_samples": 200}}}
 
-    def predict(self, f):
+    def predict(self, f, explain=True):
         p = round(float(f["cl_measure_mm"]) / 50, 4)
         return {"probability": p, "probability_percent": round(p * 100, 1), "risk_band": "Moderate", "uncertainty_level": "Not quantified", "uncertainty_note": "Not quantified", "is_ood": f["cl_measure_mm"] > 24,
                 "ood_reasons": ["CL size is unusual"] if f["cl_measure_mm"] > 24 else [], "shap_values": {"contributions": [{"feature": "cl_measure_mm", "value": 0.1, "case_value": str(f["cl_measure_mm"])}]}}

@@ -23,8 +23,8 @@ class Shown(Model):
         self.metadata = {**self.metadata, "demonstration": dict(FIGURES)}
         self.model_name = demonstration.NAME_PREFIX + "stand-in"
 
-    def predict(self, features):
-        return {**super().predict(features), "model_name": self.model_name, "model_version": self.version, "confidence_lower": None, "confidence_upper": None,
+    def predict(self, features, explain=True):
+        return {**super().predict(features, explain), "model_name": self.model_name, "model_version": self.version, "confidence_lower": None, "confidence_upper": None,
                 "feature_schema_version": "v", "similar_cases": []}
 
 

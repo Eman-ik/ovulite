@@ -134,7 +134,9 @@ def _steps(db: Session, org: int, today: date) -> list[dict]:
                   .filter(OrderDelivery.organization_id == org).group_by(OrderDelivery.order_id).all())
     read: dict[int, dict] = {}
 
-    def progress(o: ClientOrder) -> dict:  # each order's progress, worked out once however many steps need it
+    def progress(o: ClientOrder) -> dict:  # each order's progress, worked out once and the open orders' together (DEC-203)
+        if not read:
+            read.update(order_progress.progress_of(db, list({**orders, o.order_id: o}.values()), org))
         if o.order_id not in read:
             read[o.order_id] = order_progress.progress(db, o, org)
         return read[o.order_id]
@@ -151,6 +153,8 @@ def _steps(db: Session, org: int, today: date) -> list[dict]:
         r["client_name"] = clients.get(r["client_id"])
         person = people.get(r["assigned_to_id"])
         if person is not None and not person.active:  # DEC-202: a closed account rings no bell: the team's work again
+            person = r["assigned_to_id"] = None
+        if person is not None and person.role not in TEAMS[r["team"]]:  # another team's step is not the chosen person's (DEC-203)
             person = r["assigned_to_id"] = None
         r["assigned_to_name"] = (person.full_name or person.username) if person else None
         r["assigned_to_role"] = person.role if person else None

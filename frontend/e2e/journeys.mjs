@@ -1951,6 +1951,11 @@ journey = "Entering results";
 refused.length = 0;
 await signIn("qa_vet", PASSWORD);
 await open("/pregnancy/results", /Enter results/);
+await until(async () => /\d of [\d,]+ transfers/.test(await evaluate("document.querySelector('[data-results-count]')?.innerText ?? ''")), 20000);
+const dueRows = await evaluate("[...document.querySelectorAll('[data-result-row]')].map((r) => !!r.querySelector('[data-result-due]'))");
+check("the page opens on the checks due now, each saying which (DEC-203)",
+  (await evaluate("document.querySelector('[data-results-shown]').value")) === "due" && dueRows.every(Boolean), JSON.stringify(dueRows.length));
+await setValue("document.querySelector('[data-results-shown]')", "open");
 await until(async () => await evaluate("!!document.querySelector('[data-result-row]')"), 20000);
 const resultRow = () => evaluate(`(() => { const r = document.querySelector('[data-result-row]'); return r ? { et: r.dataset.resultRow, pc1: r.querySelector('[data-pc1]').innerText, pc2: r.querySelector('[data-pc2]').innerText } : null; })()`);
 const firstRow = await resultRow();

@@ -24,7 +24,7 @@ class Model:
         self.metadata = {"best_model": "m", "models": {"m": {"holdout_metrics": {"roc_auc": auc}}}, "split": {"holdout": {"n_samples": 200}}}
         self.odd = odd
 
-    def predict(self, features):
+    def predict(self, features, explain=True):
         p = round(float(features["cl_measure_mm"]) / 50, 4)
         odd = [f"CL size {features['cl_measure_mm']} is unusual"] if features["cl_measure_mm"] in self.odd else []
         return {"probability": p, "probability_percent": round(p * 100, 1), "risk_band": "Moderate", "uncertainty_level": "Not quantified", "uncertainty_note": "Not quantified.",

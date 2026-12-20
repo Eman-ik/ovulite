@@ -145,6 +145,8 @@ interface OrderFields {
 }
 interface OrderSummary extends OrderFields {
   progress: Counts & Definition & { embryos_in_storage: number; differences: number; handed_over?: number };
+  /** DEC-203: what the order waits for now and whose it is; null when nothing is waiting. */
+  next_step?: { title: string; who: string; state: "overdue" | "due" | "to schedule" | "upcoming"; due_on: string | null; days_late: number | null; others: number } | null;
 }
 interface OrderLine {
   line_id: number;
@@ -243,11 +245,32 @@ function Delivered({ p }: { p: Counts & Definition }) {
 
 // ── The list ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** DEC-203: the order's next step, whose it is and its day. */
+function NextStepCell({ step }: { step: OrderSummary["next_step"] }) {
+  if (!step) return <>—</>;
+  const when = step.due_on ? `${step.state === "upcoming" ? "from" : step.state === "overdue" ? "since" : "due"} ${fmtDate(step.due_on)}` : step.state === "to schedule" ? "to schedule" : null;
+  return (
+    <span className="block min-w-[11rem]" data-order-next={step.state}>
+      <span className="font-medium">{step.title}</span>{step.others > 0 && <span className="text-xs text-[#3F4758]"> +{step.others} more</span>}
+      <span className="block text-xs text-[#3F4758]">{[step.who, when].filter(Boolean).join(" · ")}</span>
+    </span>
+  );
+}
+
 const listColumns: Column<OrderSummary>[] = [
   { key: "order", header: "Order", value: (o) => orderName(o), cell: (o) => <EntityLink to={paths.order(o.order_id)}>{orderName(o)}</EntityLink> },
   { key: "client", header: "Client", value: (o) => o.client_name, cell: (o) => <FarmClientLink to={paths.client(o.client_id)}>{o.client_name ?? `Client ${o.client_id}`}</FarmClientLink> },
   { key: "date", header: "Ordered on", value: (o) => o.order_date, cell: (o) => fmtDate(o.order_date) },
   { key: "status", header: "Status", value: (o) => o.status, cell: (o) => <StatusBadge tone={STATUS_TONE[o.status]}>{statusText(o.status)}</StatusBadge> },
+  {
+    key: "next_step", header: "Next step", headerTitle: "What the order waits for now and whose it is. The most overdue step first; open the order to see them all",
+    value: (o) => o.next_step?.title ?? null, cell: (o) => <NextStepCell step={o.next_step ?? null} />,
+  },
+  {
+    key: "days_late", header: "Days late", align: "right", headerTitle: "Days past the step's day, or past the end of a check's window",
+    value: (o) => o.next_step?.days_late ?? null,
+    cell: (o) => (o.next_step?.days_late != null ? <span className="font-semibold text-[#9d3730]">{o.next_step.days_late}</span> : "—"),
+  },
   { key: "ordered", header: "Ordered", headerTitle: "Pregnancies ordered", align: "right", value: (o) => o.pregnancies_ordered },
   {
     key: "delivered", header: "Confirmed", align: "right", headerTitle: "Pregnancies confirmed under the order's own definition (PC2 for a new order); not counted where none is recorded",
@@ -255,9 +278,9 @@ const listColumns: Column<OrderSummary>[] = [
   },
   // "Still to deliver" and "Awaiting a check" are shown on the order's own page only (CHANGES_WANTED #29, DEC-167).
   { key: "handed_over", header: "Handed over", align: "right", headerTitle: "Confirmed pregnancies an administrator recorded as handed to the client", value: (o) => o.progress.handed_over ?? 0 },
-  { key: "linked", header: "Linked records", align: "right", headerTitle: "Transfers and inseminations linked to the order's lines", value: (o) => o.progress.linked },
+  { key: "linked", header: "Linked records", align: "right", headerTitle: "Transfers and inseminations linked to the order's lines", value: (o) => o.progress.linked, hidden: true },
   { key: "lines", header: "Lines", align: "right", value: (o) => o.line_count, hidden: true },
-  { key: "differences", header: "Differences", headerTitle: "Figures in the order sheets that the linked records do not give", align: "right", value: (o) => o.progress.differences },
+  { key: "differences", header: "Differences", headerTitle: "Figures in the order sheets that the linked records do not give", align: "right", value: (o) => o.progress.differences, hidden: true },
   { key: "definition", header: "Counts as confirmed", value: (o) => o.progress.definition ?? "Not recorded", hidden: true },
 ];
 

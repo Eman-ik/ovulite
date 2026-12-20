@@ -489,8 +489,19 @@ class OrderFields(BaseModel):
     updated_at: Optional[datetime]
 
 
+class OrderNextStep(BaseModel):
+    """What the order waits for now and whose it is (DEC-203); `others` counts its other open steps."""
+    title: str
+    who: str
+    state: Literal["overdue", "due", "to schedule", "upcoming"]
+    due_on: Optional[date] = None
+    days_late: Optional[int] = None
+    others: int = 0
+
+
 class OrderSummary(OrderFields):
     progress: ProgressSummary
+    next_step: Optional[OrderNextStep] = None
 
 
 class OrderLineDetail(BaseModel):

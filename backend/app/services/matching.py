@@ -40,7 +40,7 @@ from app.services.field_checks import transfer_warnings
 from app.services.model_verdict import verdict
 from app.services.prediction_inputs import INPUT_LABELS, inputs_for_pair, missing_inputs, refusal_for
 from app.services.pregnancy_results import PREGNANT, OPEN, normalize_pregnancy_result
-from app.services.recipient_availability import recipient_availability
+from app.services.recipient_availability import recipient_availability, refusals_for
 from app.services.embryo_codes import label as embryo_code
 
 SHORTLIST = 5            # Appendix F: the recipients recommended
@@ -174,8 +174,10 @@ def pool(db: Session, org_id: int, on_date: date, *, farm: Optional[str] = None,
         query = query.filter(Recipient.recipient_id.in_(recipient_ids))
     evaluations, cycles, history = _latest_evaluations(db, org_id, on_date), _cycles(db, org_id, on_date), _history(db, org_id)
     _, planned = _reserved(db, org_id)
+    herd = query.order_by(Recipient.tag_id).all()
+    refusals = refusals_for(db, herd, org_id, on_date)  # the whole herd at once: one by one took 6,300 queries (DEC-203)
     eligible, left_out = [], []
-    for r in query.order_by(Recipient.tag_id):
+    for r in herd:
         e = evaluations.get(r.recipient_id)
         current = e is not None and (on_date - e.evaluation_date).days <= EVALUATION_DAYS
         bcs = _number(e.body_condition_score) if e is not None else None
@@ -191,8 +193,7 @@ def pool(db: Session, org_id: int, on_date: date, *, farm: Optional[str] = None,
         elif (bcs_min is not None and bcs < bcs_min) or (bcs_max is not None and bcs > bcs_max):
             why = f"body condition {bcs:g} is outside the range asked for"
         else:
-            refusal, _notice = recipient_availability(db, r.recipient_id, org_id, on_date)
-            why = refusal
+            why = refusals.get(r.recipient_id)
         if why:
             left_out.append({"recipient_id": r.recipient_id, "tag": r.tag_id, "reason": why})
             continue
@@ -225,6 +226,12 @@ def _pair(embryo: Embryo, row: dict, on_date: date, estrus_date: Optional[date])
     return inputs_for_pair(embryo, entered, row["protocol"]), warnings
 
 
+def _reasons(model, features: dict) -> list[dict]:
+    """The inputs that moved this estimate most, and which way (FR11.4)."""
+    contributions = (model.predict(features).get("shap_values") or {}).get("contributions", [])
+    return [{"input": INPUT_LABELS.get(c["feature"], c["feature"]), "value": c.get("case_value"), "raises": c["value"] > 0} for c in contributions][:6]
+
+
 def recommend(db: Session, user, embryo_id: int, on_date: date, *, k: int = SHORTLIST, estrus_date: Optional[date] = None, **filters) -> MatchRecommendation:
     model, offered = ranking()
     if not offered["available"]:
@@ -243,19 +250,18 @@ def recommend(db: Session, user, embryo_id: int, on_date: date, *, k: int = SHOR
         if refusal:
             left_out.append({"recipient_id": row["recipient_id"], "tag": row["tag"], "reason": refusal})
             continue
-        result = model.predict(features)
-        factors = [{"input": INPUT_LABELS.get(c["feature"], c["feature"]), "value": c.get("case_value"), "raises": c["value"] > 0}
-                   for c in (result.get("shap_values") or {}).get("contributions", [])][:6]
+        result = model.predict(features, explain=False)
         ranked.append({
             "recipient_id": row["recipient_id"], "tag": row["tag"], "evidence": row, "timing": warnings,
             "estimate": {"probability": result["probability"], "percent": result["probability_percent"], "band": result["risk_band"]},
             "uncertainty": {"level": result["uncertainty_level"], "note": result.get("uncertainty_note", "")},
-            "reasons": factors, "missing": missing_inputs(features), "out_of_distribution": bool(result.get("is_ood")), "ood_reasons": result.get("ood_reasons", []),
+            "missing": missing_inputs(features), "out_of_distribution": bool(result.get("is_ood")), "ood_reasons": result.get("ood_reasons", []),
             "inputs": features})
     if not ranked:
         raise HTTPException(422, "None of the eligible recipients has enough recorded for an estimate: " + left_out[-1]["reason"] + ".")
     ranked.sort(key=lambda r: (-r["estimate"]["probability"], r["tag"]))
-    kept = [{**r, "rank": n} for n, r in enumerate(ranked[:k], 1)]
+    # Explained once ranked: only the shortlist is shown with its reasons, and they take most of an estimate's time (DEC-203).
+    kept = [{**r, "rank": n, "reasons": _reasons(model, r["inputs"])} for n, r in enumerate(ranked[:k], 1)]
     row = MatchRecommendation(
         organization_id=org_id, embryo_id=embryo_id, planned_for=on_date, pool_size=len(found["eligible"]), left_out=left_out, ranked=kept,
         filters={**{key: value for key, value in filters.items() if value}, "estrus_date": estrus_date.isoformat() if estrus_date else None, "shortlist": k},

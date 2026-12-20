@@ -13,11 +13,15 @@ Inseminations count too (FR4.35): a cow inseminated within INSEMINATION_HOLD_DAY
 recorded pregnant from an insemination, cannot receive an embryo, start a protocol or be inseminated again. Imported
 cycles name the cow by tag only, so a cycle is hers by her record or by her tag. A transfer whose recipient was lost to
 follow-up (sold, died, moved; migration 033) holds her no longer.
+
+The rules are written once (`_transfer_rule`, `_insemination_rule`) and read two ways: `recipient_availability()` for one
+recipient, `refusals_for()` for a whole herd in a few queries (Matching, DEC-203).
 """
 from datetime import date
-from typing import Optional
+from typing import Iterable, Optional
 
-from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models.et_transfer import ETTransfer
 from app.models.insemination import InseminationCheck, InseminationCycle
@@ -84,8 +88,12 @@ def _insemination_hold(db: Session, recipient_id: int, organization_id: int, on_
         return None
     last = (db.query(InseminationCheck.result)
             .filter(InseminationCheck.cycle_id == cycle.cycle_id, InseminationCheck.check_date.isnot(None))
-            .order_by(InseminationCheck.check_date.desc()).first())
-    result = last[0] if last else None
+            .order_by(InseminationCheck.check_date.desc(), InseminationCheck.check_id.desc()).first())
+    return _insemination_rule(recipient, cycle, last[0] if last else None, on_date)
+
+
+def _insemination_rule(recipient: Recipient, cycle: InseminationCycle, result: Optional[str], on_date: date) -> Optional[str]:
+    """FR4.35 for her latest insemination, which has no calving or loss recorded; `result` is its latest dated check's."""
     where = f"insemination {cycle.code or cycle.cycle_id} ({cycle.insemination_date.isoformat()})"
     days = (on_date - cycle.insemination_date).days
     if result in ("Open", "Lost"):
@@ -112,10 +120,16 @@ def _transfer_hold(db: Session, recipient_id: int, organization_id: int, on_date
     if exclude_transfer_id is not None:
         query = query.filter(ETTransfer.transfer_id != exclude_transfer_id)
     latest = query.order_by(ETTransfer.et_date.desc(), ETTransfer.transfer_id.desc()).first()
-    if latest is None or latest.calving_record is not None or latest.follow_up_lost_on is not None:
+    if latest is None:
         return None, None
+    return _transfer_rule(db.get(Recipient, recipient_id), recipient_id, latest, on_date)
 
-    recipient = db.get(Recipient, recipient_id)
+
+def _transfer_rule(recipient: Optional[Recipient], recipient_id: int, latest: ETTransfer,
+                   on_date: date) -> tuple[Optional[str], Optional[str]]:
+    """FR4.15 for her latest transfer: (refusal, notice)."""
+    if latest.calving_record is not None or latest.follow_up_lost_on is not None:
+        return None, None
     tag = recipient.tag_id if recipient is not None else f"#{recipient_id}"
     where = f"{_label(latest)} ({latest.et_date.isoformat()})"
     result = _latest_result(latest)
@@ -130,3 +144,62 @@ def _transfer_hold(db: Session, recipient_id: int, organization_id: int, on_date
                       f"is recorded. Record that transfer's outcome.")
     return (f"Recipient {tag} is awaiting a pregnancy check for {where}. Record its result before giving her "
             f"another embryo or starting a protocol."), None
+
+
+def refusals_for(db: Session, recipients: Iterable[Recipient], organization_id: int, on_date: date) -> dict[int, str]:
+    """Why each of these recipients cannot receive an embryo on `on_date`: the refusal `recipient_availability()` gives
+    for her, for a whole herd in a few queries. A recipient who may receive one is not in the answer."""
+    herd = {r.recipient_id: r for r in recipients}
+    transfers, cycles = _latest_transfers(db, organization_id, on_date), _latest_inseminations(db, organization_id, on_date)
+    calved, results = _insemination_outcomes(db, organization_id)
+    out: dict[int, str] = {}
+    for recipient_id, recipient in herd.items():
+        refusal = animal_status.unavailable(recipient, on_date)
+        if not refusal and recipient_id in transfers:
+            refusal, _notice = _transfer_rule(recipient, recipient_id, transfers[recipient_id], on_date)
+        if not refusal:
+            # Hers by her record or, for an imported cycle, by her tag: the later of the two.
+            hers = [c for c in (cycles.get(recipient_id), cycles.get(recipient.tag_id)) if c is not None]
+            if hers:
+                cycle = max(hers, key=lambda c: (c.insemination_date, c.cycle_id))
+                if cycle.cycle_id not in calved:
+                    refusal = _insemination_rule(recipient, cycle, results.get(cycle.cycle_id), on_date)
+        if refusal:
+            out[recipient_id] = refusal
+    return out
+
+
+def _latest_transfers(db: Session, organization_id: int, on_date: date) -> dict[int, ETTransfer]:
+    """Each recipient's latest transfer on or before the day, with its checks and calving already read."""
+    place = func.row_number().over(partition_by=ETTransfer.recipient_id,
+                                   order_by=(ETTransfer.et_date.desc(), ETTransfer.transfer_id.desc())).label("place")
+    ranked = (db.query(ETTransfer.transfer_id.label("transfer_id"), place)
+              .filter(ETTransfer.organization_id == organization_id, ETTransfer.recipient_id.isnot(None),
+                      ETTransfer.et_date.isnot(None), ETTransfer.et_date <= on_date).subquery())
+    rows = (db.query(ETTransfer).join(ranked, ranked.c.transfer_id == ETTransfer.transfer_id).filter(ranked.c.place == 1)
+            .options(selectinload(ETTransfer.pregnancy_checks), joinedload(ETTransfer.calving_record)))
+    return {t.recipient_id: t for t in rows}
+
+
+def _latest_inseminations(db: Session, organization_id: int, on_date: date) -> dict[object, InseminationCycle]:
+    """The latest insemination on or before the day, by recipient id and by tag as written (an id is a number, a tag text)."""
+    out: dict[object, InseminationCycle] = {}
+    for cycle in (db.query(InseminationCycle)
+                  .filter(InseminationCycle.organization_id == organization_id, InseminationCycle.decision == "Inseminated",
+                          InseminationCycle.insemination_date.isnot(None), InseminationCycle.insemination_date <= on_date)
+                  .order_by(InseminationCycle.insemination_date, InseminationCycle.cycle_id)):
+        for key in (cycle.recipient_id, cycle.animal_tag):
+            if key is not None:
+                out[key] = cycle
+    return out
+
+
+def _insemination_outcomes(db: Session, organization_id: int) -> tuple[set[int], dict[int, Optional[str]]]:
+    """The inseminations with a calving or loss recorded, and each one's latest dated check."""
+    def mine(query, model):
+        return query.join(InseminationCycle, InseminationCycle.cycle_id == model.cycle_id).filter(
+            InseminationCycle.organization_id == organization_id)
+    calved = {cycle_id for (cycle_id,) in mine(db.query(InseminationCalving.cycle_id), InseminationCalving)}
+    checks = mine(db.query(InseminationCheck.cycle_id, InseminationCheck.result), InseminationCheck).filter(
+        InseminationCheck.check_date.isnot(None)).order_by(InseminationCheck.check_date, InseminationCheck.check_id)
+    return calved, {cycle_id: result for cycle_id, result in checks}

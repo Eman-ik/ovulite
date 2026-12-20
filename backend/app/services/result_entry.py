@@ -23,6 +23,7 @@ from app.models.et_transfer import ETTransfer
 from app.models.pregnancy_check import PregnancyCheck
 from app.models.record_correction import RecordCorrection
 from app.models.user import User
+from app.services import worklist
 from app.services.corrections import follow_outcome, note_corrections
 from app.services.pregnancy_course import sync_first_check
 from app.services.versions import check_version
@@ -55,8 +56,10 @@ def rows(db: Session, org_id: int) -> list[dict]:
     corrected = {tid for (tid,) in db.query(RecordCorrection.transfer_id).filter(
         RecordCorrection.organization_id == org_id, RecordCorrection.transfer_id.isnot(None),
         RecordCorrection.field.in_(("pc1_result", "pc2_result", "result"))).distinct()}
+    due = {c["transfer_id"]: c for c in worklist.transfer_checks(db, org_id, date.today())}  # the worklist's own rule (DEC-203)
     out = []
     for t in transfers:
+        check = due.get(t.transfer_id)
         mine = checks.get(t.transfer_id, [])
         first, first_on = _first(t, mine)
         second, second_on = _second(t, mine)
@@ -65,7 +68,9 @@ def rows(db: Session, org_id: int) -> list[dict]:
                     "farm": t.farm_location, "pc1_result": first, "pc1_date": first_on, "pc2_result": second,
                     "pc2_date": second_on, "corrected": t.transfer_id in corrected,
                     "lost_to_follow_up": t.follow_up_lost_on is not None,
-                    "failed_transfer": t.follow_up_lost_reason == "Failed"})  # DEC-186
+                    "failed_transfer": t.follow_up_lost_reason == "Failed",  # DEC-186
+                    "due": check["kind"] if check else None, "due_state": check["state"] if check else None,
+                    "order_code": check["order_code"] if check else None})
     return out
 
 

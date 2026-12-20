@@ -17,7 +17,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.auth.dependencies import ADMIN_ROLES, LAB_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
@@ -34,7 +34,7 @@ from app.schemas.client_order import (
     OrderHistory, OrderLineCreate, OrderSteps, OrderLineUpdate, OrderStart, OrderSummary, ShortfallChoice, TransferLink,
 )
 from app.schemas.common import PaginatedResponse
-from app.services import order_deliveries, order_ending, order_follow_up, order_progress, order_recipients
+from app.services import order_deliveries, order_ending, order_follow_up, order_next, order_progress, order_recipients
 from app.services import order_spine, order_start, order_stepper, order_tracking
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.update_rules import checked_changes
@@ -64,11 +64,10 @@ def _fields(order: ClientOrder, user: User, line_count: int) -> dict:
     return d
 
 
-def _summary(db: Session, order: ClientOrder, user: User) -> dict:
-    p = order_progress.progress(db, order, user.organization_id)
+def _summary(order: ClientOrder, p: dict, next_step: Optional[dict], user: User) -> dict:
     summary = {k: v for k, v in p.items() if k not in ("lines", "embryos_in_storage", "differences", "deliveries")}
     summary.update(embryos_in_storage=len(p["embryos_in_storage"]), differences=len(p["differences"]))
-    return {**_fields(order, user, len(p["lines"])), "progress": summary}
+    return {**_fields(order, user, len(p["lines"])), "progress": summary, "next_step": next_step}
 
 
 def _detail(db: Session, order: ClientOrder, user: User) -> dict:
@@ -149,10 +148,14 @@ def list_orders(
             Client.organization_id == current_user.organization_id,
             ClientOrder.code.ilike(like) | Client.name.ilike(like))
     total = q.count()
+    org = current_user.organization_id
+    q = q.options(joinedload(ClientOrder.client), joinedload(ClientOrder.assigned_to), selectinload(ClientOrder.lines))
     rows = (q.order_by(ClientOrder.order_date.desc().nulls_last(), ClientOrder.order_id.desc())
             .offset((page - 1) * page_size).limit(page_size).all())
-    return PaginatedResponse(items=[_summary(db, o, current_user) for o in rows], total=total, page=page,
-                             page_size=page_size, pages=math.ceil(total / page_size) if total else 0)
+    progress = order_progress.progress_of(db, rows, org)  # the page's orders together (DEC-203)
+    waits = order_next.of_orders(db, org, date.today(), rows, progress, current_user)
+    return PaginatedResponse(items=[_summary(o, progress[o.order_id], waits.get(o.order_id), current_user) for o in rows],
+                             total=total, page=page, page_size=page_size, pages=math.ceil(total / page_size) if total else 0)
 
 
 class OpenLine(BaseModel):

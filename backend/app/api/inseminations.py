@@ -28,14 +28,13 @@ from app.models.sire import Sire
 from app.models.technician import Technician
 from app.models.user import User
 from app.services import protocol_rules
+from app.services.insemination_checks import CHECK_DUE_DAYS, CHECK_OVERDUE_DAYS  # noqa: F401 (the worklist reads them here)
+from app.services.insemination_checks import check_state as _state, sorted_checks as _sorted_checks
 from app.services.record_dates import check_record_date
 from app.services.recipient_availability import recipient_availability
 
 router = APIRouter()
 
-CHECK_DUE_DAYS = 30        # a check is due from 30 days after the insemination
-CHECK_OVERDUE_DAYS = 45    # and overdue after 45 with no result (FR4.21, FR4.34)
-RECHECK_OVERDUE_DAYS = 21  # an unresolved Recheck is overdue after 21 days (FR4.21's default)
 FEWEST_RESULTS = 20        # below this, the screen says there are too few to state a rate (FR7.29)
 
 Decision = Literal["Inseminated", "Not inseminated", "Protocol stopped", "Natural breeding observed"]
@@ -283,30 +282,9 @@ class RateOut(BaseModel):
     statement: str
 
 
-def _sorted_checks(cycle: InseminationCycle) -> list[InseminationCheck]:
-    return sorted(cycle.checks, key=lambda c: (c.check_date or date.min, c.check_id))
-
-
 def _first_result(cycle: InseminationCycle) -> Optional[str]:
     """The pregnancy result the rate uses: the first check that says Pregnant or Open."""
     return next((c.result for c in _sorted_checks(cycle) if c.result in ("Pregnant", "Open")), None)
-
-
-def _state(cycle: InseminationCycle, today: date) -> tuple[str, Optional[int], bool, bool]:
-    """(status, days since the insemination, due, overdue)."""
-    if cycle.decision != "Inseminated":
-        return cycle.decision, None, False, False
-    days = (today - cycle.insemination_date).days if cycle.insemination_date else None
-    checks = _sorted_checks(cycle)
-    if checks:
-        last = checks[-1]
-        if last.result == "Recheck":
-            since = (today - last.check_date).days if last.check_date else 0
-            return "Recheck", days, True, since > RECHECK_OVERDUE_DAYS
-        return last.result, days, False, False
-    if days is None:
-        return "Awaiting check", None, False, False
-    return "Awaiting check", days, days >= CHECK_DUE_DAYS, days > CHECK_OVERDUE_DAYS
 
 
 def _names(db: Session, cycles: list[InseminationCycle]) -> dict:

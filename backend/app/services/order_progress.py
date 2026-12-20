@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Optional
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models.calving_record import CalvingRecord
 from app.models.client_order import ClientOrder, ClientOrderLine
@@ -221,10 +221,17 @@ def _difference(where: str, figure: str, reported: Optional[int], computed: Opti
 
 def progress(db: Session, order: ClientOrder, org_id: int) -> dict:
     """The order's computed progress, per line and in total, with the sheets' figures beside it."""
-    lines = (db.query(ClientOrderLine).filter(ClientOrderLine.order_id == order.order_id,
-                                              ClientOrderLine.organization_id == org_id)
-             .order_by(ClientOrderLine.line_number, ClientOrderLine.line_id).all())
-    line_ids = [line.line_id for line in lines]
+    return progress_of(db, [order], org_id)[order.order_id]
+
+
+def progress_of(db: Session, orders: list[ClientOrder], org_id: int) -> dict[int, dict]:
+    """Each order's progress by its id, their records read together: a list of a hundred orders took 700 queries one
+    by one (DEC-203)."""
+    lines: dict[int, list[ClientOrderLine]] = {o.order_id: [] for o in orders}
+    for line in (db.query(ClientOrderLine).filter(ClientOrderLine.order_id.in_(lines), ClientOrderLine.organization_id == org_id)
+                 .order_by(ClientOrderLine.line_number, ClientOrderLine.line_id)) if orders else []:
+        lines[line.order_id].append(line)
+    line_ids = [line.line_id for rows in lines.values() for line in rows]
     transfers = (db.query(ETTransfer).filter(ETTransfer.order_line_id.in_(line_ids),
                                              ETTransfer.organization_id == org_id)
                  .order_by(ETTransfer.et_date, ETTransfer.transfer_id).all()) if line_ids else []
@@ -233,20 +240,34 @@ def progress(db: Session, order: ClientOrder, org_id: int) -> dict:
               .order_by(InseminationCycle.insemination_date, InseminationCycle.cycle_id).all()) if line_ids else []
     line_of = {("transfer", t.transfer_id): t.order_line_id for t in transfers}
     line_of.update({("insemination", c.cycle_id): c.order_line_id for c in cycles})
+    courses: dict[int, list[Course]] = {line_id: [] for line_id in line_ids}
+    for course in transfer_courses(db, transfers, org_id) + insemination_courses(db, cycles, org_id):
+        courses[line_of[(course.kind, course.record_id)]].append(course)
+    # The handovers to the client (DEC-175).
+    handovers: dict[int, list[OrderDelivery]] = {o.order_id: [] for o in orders}
+    for d in (db.query(OrderDelivery).options(joinedload(OrderDelivery.recorded_by))
+              .filter(OrderDelivery.order_id.in_(handovers), OrderDelivery.organization_id == org_id)
+              .order_by(OrderDelivery.delivered_on, OrderDelivery.delivery_id)) if orders else []:
+        handovers[d.order_id].append(d)
+    stored = _stored(db, orders, lines, org_id)
+    return {o.order_id: _progress(o, lines[o.order_id], courses, handovers[o.order_id], stored[o.order_id]) for o in orders}
+
+
+def _progress(order: ClientOrder, lines: list[ClientOrderLine], courses: dict[int, list[Course]],
+              handovers: list[OrderDelivery], stored: list[dict]) -> dict:
+    """One order's progress, from its records already read."""
+    line_ids = [line.line_id for line in lines]
     basis, min_days = order.delivered_basis, order.delivered_min_days
 
     records: dict[int, list[dict]] = {line_id: [] for line_id in line_ids}
-    for course in transfer_courses(db, transfers, org_id) + insemination_courses(db, cycles, org_id):
-        records[line_of[(course.kind, course.record_id)]].append(
+    for line_id, course in ((line_id, course) for line_id in line_ids for course in courses[line_id]):
+        records[line_id].append(
             {"kind": course.kind, "record_id": course.record_id, "label": course.label,
              "date": course.on.isoformat() if course.on else None, **classify(course, basis, min_days),
              # The days of the first and second results, for where the line stands (DEC-189).
              "first_check_on": _on(course, 0), "second_check_on": _on(course, 1)})
 
-    # The handovers to the client (DEC-175): each record handed over carries its handover.
-    handovers = (db.query(OrderDelivery).filter(OrderDelivery.order_id == order.order_id,
-                                                OrderDelivery.organization_id == org_id)
-                 .order_by(OrderDelivery.delivered_on, OrderDelivery.delivery_id).all())
+    # Each record handed over carries its handover.
     handed = {(("transfer", d.transfer_id) if d.transfer_id is not None else ("insemination", d.cycle_id)): d
               for d in handovers}
     labels = {}
@@ -265,7 +286,6 @@ def progress(db: Session, order: ClientOrder, org_id: int) -> dict:
                            "recorded_by": (person.full_name or person.username) if person else None,
                            "created_at": d.created_at})
 
-    stored = embryos_in_storage(db, order, line_ids, org_id)
     stored_by_line: dict[int, int] = {}
     for embryo in stored:
         if embryo["order_line_id"] in records:
@@ -317,11 +337,30 @@ def progress(db: Session, order: ClientOrder, org_id: int) -> dict:
 def embryos_in_storage(db: Session, order: ClientOrder, line_ids: list[int], org_id: int) -> list[dict]:
     """The client's frozen embryos (FR2.56): owned by the order's client or produced for one of its lines."""
     owned = Embryo.owner_client_id == order.client_id
-    q = db.query(Embryo).filter(Embryo.organization_id == org_id, Embryo.status == "Frozen",
-                                owned | Embryo.order_line_id.in_(line_ids) if line_ids else owned)
+    return [_in_storage(e) for e in _frozen(db, org_id, owned | Embryo.order_line_id.in_(line_ids) if line_ids else owned)]
+
+
+def _stored(db: Session, orders: list[ClientOrder], lines: dict[int, list[ClientOrderLine]], org_id: int) -> dict[int, list[dict]]:
+    """`embryos_in_storage()` of each order, read together."""
+    if not orders:
+        return {}
+    order_of = {line.line_id: order_id for order_id, rows in lines.items() for line in rows}
+    owned = Embryo.owner_client_id.in_({o.client_id for o in orders})
+    embryos = [(e.owner_client_id, order_of.get(e.order_line_id), _in_storage(e))
+               for e in _frozen(db, org_id, owned | Embryo.order_line_id.in_(order_of) if order_of else owned)]
+    return {o.order_id: [dict(row) for client_id, order_id, row in embryos if client_id == o.client_id or order_id == o.order_id]
+            for o in orders}
+
+
+def _frozen(db: Session, org_id: int, whose) -> list[Embryo]:
+    return (db.query(Embryo).options(joinedload(Embryo.storage_location))
+            .filter(Embryo.organization_id == org_id, Embryo.status == "Frozen", whose)
+            .order_by(Embryo.storage_end_date, Embryo.embryo_id).all())
+
+
+def _in_storage(e: Embryo) -> dict:
     today = date.today()
-    return [{"embryo_id": e.embryo_id, "order_line_id": e.order_line_id, "stage": e.stage, "grade": e.grade,
-             "freezing_date": e.freezing_date, "storage_end_date": e.storage_end_date,
-             "past_storage_end": bool(e.storage_end_date and e.storage_end_date < today),
-             "location": e.storage_location.label if e.storage_location else None}
-            for e in q.order_by(Embryo.storage_end_date, Embryo.embryo_id).all()]
+    return {"embryo_id": e.embryo_id, "order_line_id": e.order_line_id, "stage": e.stage, "grade": e.grade,
+            "freezing_date": e.freezing_date, "storage_end_date": e.storage_end_date,
+            "past_storage_end": bool(e.storage_end_date and e.storage_end_date < today),
+            "location": e.storage_location.label if e.storage_location else None}

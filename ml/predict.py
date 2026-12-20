@@ -115,12 +115,14 @@ class PregnancyPredictor:
             "Run training to generate versioned artifacts."
         )
 
-    def predict(self, features: dict) -> dict:
+    def predict(self, features: dict, explain: bool = True) -> dict:
         """Generate pregnancy prediction for a single transfer.
 
         Parameters
         ----------
         features : dict with canonical feature names as keys
+        explain : False leaves out the explanation and the similar cases, which take most of the time. Matching estimates
+            every candidate this way and explains only the shortlist it shows (DEC-203); the estimate is the same.
 
         Returns
         -------
@@ -155,8 +157,10 @@ class PregnancyPredictor:
         band = get_risk_band(prob, self.metadata.get("risk_band_thresholds"))
 
         # The explanation, per input the case has (SRS FR5.9)
-        shap_dict = self._compute_shap_single(X)
-        shap_dict["contributions"] = self._by_input(shap_dict.get("contributions", []), features)
+        shap_dict = None
+        if explain:
+            shap_dict = self._compute_shap_single(X)
+            shap_dict["contributions"] = self._by_input(shap_dict.get("contributions", []), features)
 
         ood_reasons = self._ood_reasons(X, features)
         return {
@@ -172,7 +176,7 @@ class PregnancyPredictor:
             ),
             "is_ood": bool(ood_reasons),
             "ood_reasons": ood_reasons,
-            "similar_cases": self._similar_cases(X),
+            "similar_cases": self._similar_cases(X) if explain else [],
             "feature_schema_version": self.metadata.get("feature_schema_version", "unknown"),
             "model_name": self.model_name,
             "model_version": self.version,
