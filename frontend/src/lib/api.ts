@@ -110,6 +110,8 @@ const REASON_REQUIRED = "correction_reason_required";
 const CHANGED_SINCE_READ = "changed_since_read";
 // SRS FR4.18 (migration 035): a recipient evaluated Not Recommended takes a transfer only with the reason it goes ahead.
 const OVERRIDE_REQUIRED = "eligibility_override_required";
+// SRS FR4.13 (DEC-202): a fresh embryo past day 9 after its IVF; almost always a wrong date or embryo.
+const OLD_FRESH_EMBRYO = "old_fresh_embryo";
 const NEAR_DUPLICATE_TAG = "near_duplicate_tag";
 // SRS FR2.35 (Phase 2 step 27): the same file (same SHA-256) was imported before.
 const REPEAT_FILE = "repeat_file";
@@ -152,6 +154,14 @@ api.interceptors.response.use(
         }
       }
       error.response.data.detail = detail.message ?? "A reason is needed to transfer to a recipient evaluated Not Recommended.";
+    }
+    if (error.response?.status === 409 && detail && typeof detail === "object" && detail.code === OLD_FRESH_EMBRYO) {
+      const config = error.config;
+      if (config && !config.params?.confirm_old_embryo
+          && window.confirm(`${detail.message ?? "This fresh embryo is older than day 9."}\n\nIs it right? OK saves the transfer as written.`)) {
+        return api.request({ ...config, params: { ...(config.params ?? {}), confirm_old_embryo: true } });
+      }
+      error.response.data.detail = detail.message ?? "This fresh embryo is older than day 9: check the date and the embryo.";
     }
     // SRS FR2.30: a new animal's tag differs from a recorded one only in spacing, case or punctuation. The person is
     // asked once whether it is another animal; confirmed, the request is sent again saying so. Nothing is merged.

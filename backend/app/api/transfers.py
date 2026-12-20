@@ -259,7 +259,7 @@ def _check_embryo_available(db: Session, embryo_id, organization_id: int, exclud
         raise HTTPException(409, "This embryo already has an embryo-transfer record.")
 
 
-def _check_freezing_before(db: Session, embryo_id, et_date, organization_id: int) -> None:
+def _check_freezing_before(db: Session, embryo_id, et_date, organization_id: int, confirm_old: bool = False) -> None:
     """DR-5, FR3.17, FR4.13 (Phase 4d): the embryo's OPU, IVF, freezing and thaw all precede its transfer.
 
     Each date is named in the refusal. A day's thaw on the transfer's own day is in order; no stored transfer broke any
@@ -282,6 +282,7 @@ def _check_freezing_before(db: Session, embryo_id, et_date, organization_id: int
         if when is not None and et_date < when:
             raise HTTPException(422, f"The transfer is dated {et_date}, before its embryo's {name} on {when}; a case's "
                                 "dates run OPU, IVF, freezing, thaw, then transfer (FR4.13, DR-5).")
+    field_checks.check_fresh_age(embryo, et_date, confirm_old)  # DEC-202
 
 
 def _check_recipient_available(db: Session, recipient_id, organization_id: int, on_date,
@@ -333,13 +334,14 @@ def next_et_number(db: Session, organization_id: int) -> int:
 def create_transfer(
     payload: ETTransferNew,
     override_reason: Optional[str] = field_rules.OVERRIDE_REASON,
+    confirm_old_embryo: bool = False,  # DEC-202: a fresh embryo past day 9, confirmed by the person
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     """Create a new ET transfer record."""
     _validate_links(db, payload.model_dump(), current_user.organization_id)
     _check_embryo_available(db, payload.embryo_id, current_user.organization_id)
-    _check_freezing_before(db, payload.embryo_id, payload.et_date, current_user.organization_id)
+    _check_freezing_before(db, payload.embryo_id, payload.et_date, current_user.organization_id, confirm_old_embryo)
     notice = _check_recipient_available(db, payload.recipient_id, current_user.organization_id, payload.et_date)
     # FR4.18: a recipient evaluated Not Recommended takes the transfer only with the reason; FR4.19: a reserved
     # embryo goes to its own recipient only, and the plan this transfer carries out is closed with it.
@@ -379,6 +381,7 @@ def update_transfer(
     payload: ETTransferUpdate,
     reason: Optional[str] = CORRECTION_REASON,
     override_reason: Optional[str] = field_rules.OVERRIDE_REASON,
+    confirm_old_embryo: bool = False,  # DEC-202: a fresh embryo past day 9, confirmed by the person
     version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
@@ -415,7 +418,9 @@ def update_transfer(
     old_embryo = t.embryo_id
     if new_embryo != old_embryo:
         _check_embryo_available(db, new_embryo, current_user.organization_id, transfer_id)
-    _check_freezing_before(db, new_embryo, combined.get("et_date"), current_user.organization_id)
+    # An edit that leaves the embryo and the day as they are is not asked about its age again.
+    _check_freezing_before(db, new_embryo, combined.get("et_date"), current_user.organization_id,
+                           confirm_old_embryo or (new_embryo == old_embryo and combined.get("et_date") == t.et_date))
     # Likewise only a change of recipient is checked for availability (FR4.15).
     notice = None
     new_recipient = payload.model_dump(exclude_unset=True).get("recipient_id", t.recipient_id)

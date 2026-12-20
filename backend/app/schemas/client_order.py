@@ -378,12 +378,13 @@ class Shortfall(BaseModel):
     ordered: int
     on_the_way: int
     ready: int
+    planned: int = 0  # DEC-202: reserved by an open planned transfer, on their way
     frozen: int
     client_frozen: int = 0  # DEC-201: the client's own, held by no order, that can make it up too
     first_frozen_id: Optional[int]
     laboratory_busy: bool
     ended_rounds: int = 0  # DEC-180: OPU sessions and IVF batches that ended with nothing to go on
-    plan: Optional[Literal["Frozen embryos", "Another OPU"]]
+    plan: Optional[Literal["Frozen embryos", "Another OPU", "Another insemination"]]
     another_opu_on: Optional[date]
     needs_choice: bool
 

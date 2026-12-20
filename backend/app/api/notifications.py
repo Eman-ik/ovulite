@@ -30,7 +30,7 @@ from app.models.bell_mark import BellMark
 from app.models.client import Client
 from app.models.client_order import ClientOrder
 from app.models.user import User
-from app.services import field_rules, order_handoffs, order_start, worklist
+from app.services import field_rules, order_handoffs, order_start, role_home, worklist
 
 router = APIRouter()
 # What a person cleared from the bell (DEC-190) is their own, not a record: every staff role's bell keeps it, the
@@ -122,9 +122,16 @@ class OrderAlert(BaseModel):
     link: str
 
 
+class LateMessages(BaseModel):
+    """DEC-202: visitors' messages waiting too long for an answer or a decision, for the administrators."""
+    count: int
+    days: int  # the longest wait
+
+
 class OrderAlerts(BaseModel):
     as_of: date
     alerts: list[OrderAlert]
+    late_messages: LateMessages | None = None
 
 
 def _last_day(row: dict) -> date:
@@ -172,10 +179,13 @@ def order_alerts(db: Session = Depends(get_db), current_user: User = Depends(get
                           client_name=r["client_name"], title=r["title"], detail=r["detail"], due_on=r["due_on"], state=r["state"], why=r["why"],
                           link=r["link"])
                for r in order_handoffs.for_the_bell(db, org, today, current_user)]
+    late = None
     if current_user.role in ADMIN_ROLES:
         alerts += _overdue_checks(db, org, today)
+        count, days = role_home.late_leads(db, org, today)
+        late = LateMessages(count=count, days=days) if count else None
     alerts.sort(key=lambda a: (a.state != "overdue", a.due_on or today, a.order_id))
-    return OrderAlerts(as_of=today, alerts=alerts)
+    return OrderAlerts(as_of=today, alerts=alerts, late_messages=late)
 
 
 # ── What the person cleared or marked seen (the review's item 15, DEC-190) ────────────────────────────────────────────

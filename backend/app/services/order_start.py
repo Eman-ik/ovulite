@@ -126,6 +126,8 @@ def due(db: Session, org: int, today: date, user: User) -> list[dict]:
         if not todo:
             continue
         person = db.get(User, order.assigned_to_id) if order.assigned_to_id else None
+        if person is not None and (not person.active or person.role not in ASSIGNABLE_ROLES):
+            person = None  # DEC-202: the account was closed, or no longer does this work: it is the team's again
         days = (order.planned_start_on - today).days
         client_name = db.query(Client.name).filter(Client.client_id == order.client_id).scalar()
         # An insemination order names every donor on its one row; an OPU row names its own line's donor.
@@ -147,9 +149,9 @@ def due(db: Session, org: int, today: date, user: User) -> list[dict]:
                 "client_id": order.client_id, "client_name": client_name,
                 "kind": kind, "planned_on": order.planned_start_on, "days_from_today": days,
                 "state": "overdue" if days < 0 else "today" if days == 0 else "upcoming",
-                "assigned_to_id": order.assigned_to_id,
+                "assigned_to_id": person.user_id if person else None,
                 "assigned_to_name": (person.full_name or person.username) if person else None,
-                "assigned_to_me": order.assigned_to_id == user.user_id,
+                "assigned_to_me": person is not None and person.user_id == user.user_id,
                 "donors": sorted(donors), "farm": farm, "pregnancies_ordered": order.pregnancies_ordered,
                 "line_id": line.line_id, "link": link,
             })

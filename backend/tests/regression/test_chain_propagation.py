@@ -11,7 +11,11 @@ from datetime import date, timedelta
 
 from tests.et_numbers import next_et_number
 
-WINDOW = {"date_from": "2026-02-01", "date_to": "2026-04-30"}
+# A fresh embryo goes into its recipient on day 7 after its IVF (FR4.13), so the chain's dates follow the transfer's.
+ET_DAY = date.today() - timedelta(days=30)
+IVF_DAY = (ET_DAY - timedelta(days=7)).isoformat()
+OPU_DAY = (ET_DAY - timedelta(days=8)).isoformat()
+WINDOW = {"date_from": (ET_DAY - timedelta(days=60)).isoformat(), "date_to": date.today().isoformat()}
 
 
 def _ok(response, code=200):
@@ -40,7 +44,7 @@ def test_every_screen_follows_each_new_record(client, auth_headers):
     before_funnel = _transferred(client, h)
 
     # 1. The OPU session and its oocytes
-    opu = _ok(client.post("/opu-sessions/", json={"donor_id": donor, "opu_date": "2026-03-02", "oocytes_recovered": 20},
+    opu = _ok(client.post("/opu-sessions/", json={"donor_id": donor, "opu_date": OPU_DAY, "oocytes_recovered": 20},
                           headers=h), 201)["opu_id"]
     assert _kpi(client, h, "oocytes_recovered") == before_recovered + 20
     summary = _ok(client.get(f"/lab/donors/{donor}/summary", headers=h))
@@ -54,13 +58,13 @@ def test_every_screen_follows_each_new_record(client, auth_headers):
 
     # 3. Maturation
     ivm = _ok(client.post(f"/lab/opu-sessions/{opu}/ivm-batches",
-                          json={"ivm_date": "2026-03-02", "oocytes_in": 15, "mature_oocytes_out": 12}, headers=h), 201)
+                          json={"ivm_date": OPU_DAY, "oocytes_in": 15, "mature_oocytes_out": 12}, headers=h), 201)
     processing = _ok(client.get(f"/lab/opu-sessions/{opu}/processing", headers=h))
     assert [b["ivm_batch_id"] for b in processing["ivm_batches"]] == [ivm["ivm_batch_id"]]
 
     # 4. Fertilization and culture
     ivf = _ok(client.post("/ivf-batches/", json={"opu_id": opu, "ivm_batch_id": ivm["ivm_batch_id"], "sire_id": sire,
-                                                 "ivf_date": "2026-03-03", "oocytes_used": 10, "mature_oocytes": 10,
+                                                 "ivf_date": IVF_DAY, "oocytes_used": 10, "mature_oocytes": 10,
                                                  "cleaved_embryos": 8, "blastocysts": 4}, headers=h), 201)
     assert (ivf["cleavage_rate"], ivf["blastocyst_rate"]) == (0.8, 0.4)
     assert _kpi(client, h, "cleavage_rate") not in (None, "absent")
@@ -77,7 +81,7 @@ def test_every_screen_follows_each_new_record(client, auth_headers):
     # 6. The transfer
     recipient = _ok(client.post("/recipients/", json={"tag_id": "PROP-R1"}, headers=h), 201)["recipient_id"]
     transfer = _ok(client.post("/transfers/", json={"et_number": next_et_number(), "recipient_id": recipient,
-                                                    "et_date": (date.today() - timedelta(days=30)).isoformat(),
+                                                    "et_date": ET_DAY.isoformat(),
                                                     "embryo_id": embryos[0]["embryo_id"]}, headers=h), 201)
     tid = transfer["transfer_id"]
     assert _ok(client.get(f"/embryos/{embryos[0]['embryo_id']}", headers=h))["status"] == "Transferred"

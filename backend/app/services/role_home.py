@@ -132,6 +132,25 @@ def waiting_for_admin(db: Session, org_id: int) -> dict[str, int]:
             "messages": asked}
 
 
+LEAD_NEW_DAYS = 2  # DEC-202, proposed: a message still New after this many days is named again
+LEAD_CONTACTED_DAYS = 7  # and one contacted, with no client made nor declined, after this many
+
+
+def late_leads(db: Session, org_id: int, today: date) -> tuple[int, int]:
+    """DEC-202: the visitors' messages waiting too long, and the days the longest of them has waited. Opening Messages
+    cleared the bell of them, and nothing named one again."""
+    from app.models.public_inquiry import PublicInquiry
+
+    waited = []
+    for status, made, set_at in db.query(PublicInquiry.status, PublicInquiry.created_at, PublicInquiry.handled_at).filter(
+            PublicInquiry.organization_id == org_id, PublicInquiry.status.in_(("New", "Contacted"))):
+        since, limit = (made, LEAD_NEW_DAYS) if status == "New" else (set_at or made, LEAD_CONTACTED_DAYS)
+        days = (today - since.date()).days
+        if days >= limit:
+            waited.append(days)
+    return len(waited), max(waited, default=0)
+
+
 def _admin(db: Session, user: User, today: date) -> list[dict]:
     org_id = user.organization_id
     waits = waiting_for_admin(db, org_id)

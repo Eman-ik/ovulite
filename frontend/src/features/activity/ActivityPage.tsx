@@ -56,7 +56,7 @@ interface Worklist {
 interface OrderStep {
   key: string; order_id: number; code: string | null; client_name: string | null; line_id: number | null;
   /** DEC-176 adds the order's follow-up: a shortfall, frozen embryos to thaw, another OPU, embryos to discard, the client to tell, a storage ending. */
-  step: "ivf" | "embryos" | "transfer" | "shortfall" | "frozen" | "opu" | "discard" | "tell" | "storage" | "handover" | "remaining" | "complete"; title: string; detail: string;
+  step: "ivf" | "embryos" | "transfer" | "shortfall" | "frozen" | "opu" | "discard" | "tell" | "storage" | "handover" | "remaining" | "complete" | "planned" | "inseminate" | "culture" | "freeze" | "recipients" | "not_started"; title: string; detail: string;
   team: "Laboratory" | "Veterinarians" | "Administrators" | "Team";
   due_on: string | null; state: "overdue" | "due" | "upcoming"; link: string; count: number | null;
   assigned_to_id: number | null; assigned_to_name: string | null; for_me: boolean;

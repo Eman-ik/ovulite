@@ -10,6 +10,8 @@ two facts that disagree and the rule. A check whose facts are not both recorded 
   is given: `no_cl_override`, the same override as FR4.18.)
 * FR4.22 first check: outside the expected window after the transfer (Appendix F, the worklist's own numbers).
 * FR4.25 fetal sex: against the sex the semen was sorted to.
+* FR4.13 a fresh embryo's age (DEC-202): past ``FRESH_TRANSFER_WITHIN_DAYS`` after its IVF. Asked before the save too
+  (``check_fresh_age``): the person confirms it, since it is almost always a wrong date or a wrong embryo.
 """
 from __future__ import annotations
 
@@ -20,13 +22,38 @@ from fastapi import HTTPException
 from app.services.field_rules import OVERRIDE_REQUIRED
 from app.services.worklist import FIRST_CHECK_FROM, FIRST_CHECK_UNTIL
 
+FRESH_TRANSFER_WITHIN_DAYS = 9  # Appendix F, proposed: the day an embryo can last be frozen (DEC-192), for a transfer too
+OLD_FRESH_EMBRYO = "old_fresh_embryo"
 SYNCHRONY_MARGIN_DAYS = 1  # Appendix F: the embryo's age and the recipient's day may differ by this much
+
+
+def fresh_age(embryo, et_date) -> Optional[int]:
+    """The days from a never-frozen embryo's IVF to its transfer; None when it was frozen or a date is not recorded."""
+    batch = embryo.ivf_batch if embryo is not None else None
+    if batch is None or batch.ivf_date is None or et_date is None or embryo.freezing_date is not None:
+        return None
+    return (et_date - batch.ivf_date).days
+
+
+def check_fresh_age(embryo, et_date, confirmed: bool) -> None:
+    """DEC-202: a fresh embryo older than day 9 is transferred only when the person says so (409 ``old_fresh_embryo``)."""
+    age = fresh_age(embryo, et_date)
+    if confirmed or age is None or age <= FRESH_TRANSFER_WITHIN_DAYS:
+        return
+    raise HTTPException(409, detail={
+        "code": OLD_FRESH_EMBRYO,
+        "message": f"Embryo {embryo.code or embryo.embryo_id} would be {age} days old on {et_date.isoformat()} and was "
+                   f"never frozen. A fresh embryo is transferred by day {FRESH_TRANSFER_WITHIN_DAYS} after its IVF "
+                   f"({embryo.ivf_batch.ivf_date.isoformat()}): check the date and the embryo (FR4.13)."})
 
 
 def transfer_warnings(t) -> list[str]:
     out: list[str] = []
     embryo = getattr(t, "embryo", None)
     batch = embryo.ivf_batch if embryo is not None and embryo.ivf_batch is not None else None
+    age = fresh_age(embryo, t.et_date)
+    if age is not None and age > FRESH_TRANSFER_WITHIN_DAYS:
+        out.append(f"Fresh embryo transferred on day {age} after its IVF, past day {FRESH_TRANSFER_WITHIN_DAYS} (FR4.13)")
     # FR4.16
     if batch is not None and batch.ivf_date and t.et_date:
         until = embryo.freezing_date if embryo.freezing_date else t.et_date

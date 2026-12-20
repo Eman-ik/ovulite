@@ -10,7 +10,7 @@ import { getRoleDisplayName, type PermissionSet } from "@/lib/roleRoutes";
 import { useAuth } from "@/contexts/auth";
 import { cn } from "@/lib/utils";
 import { BellChecks, BellOrders, SeenButton } from "./BellChecks";
-import { checkKeys, orderKey, withLateness, type CheckAlerts, type OrderAlerts } from "./checkAlerts";
+import { checkKeys, lateMessagesKey, orderKey, withLateness, type CheckAlerts, type OrderAlerts } from "./checkAlerts";
 import { WAITING, useWaitingCounts } from "./waiting";
 import { useDismiss } from "./useDismiss";
 
@@ -155,18 +155,22 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
   // are listed but never counted.
   const waitingTotal = WAITING_KEYS.reduce((sum, k) => sum + unseenWaiting(k), 0);
   const freshChecks = checkKeys(checkGroups.filter((g) => g.severity !== "info")).filter((k) => !clearedChecks.has(k)).length;
+  // DEC-202: messages waiting too long count as one item; its mark is kept with the alerts'.
+  const late = oversees ? orders.data?.late_messages ?? null : null;
+  const lateKey = late ? lateMessagesKey(late) : "";
+  const lateShown = !!late && !clearedAlerts.has(lateKey);
   const urgent = shownAlerts.filter((a) => a.severity !== "info").length;
   // Every order still to start that is this person's counts: it is work handed to them.
   // The administrator's are counted by order, as they are shown.
   const freshSteps = orderAlerts.filter((o) => !clearedOrders.has(orderKey(o)));
   const freshOrders = oversees ? new Set(freshSteps.map((o) => o.order_id)).size : freshSteps.length;
-  const badge = urgent + waitingTotal + freshChecks + freshOrders;
+  const badge = urgent + waitingTotal + freshChecks + freshOrders + (lateShown ? 1 : 0);
   const anything = badge > 0 || shownAlerts.length > 0 || WAITING_KEYS.some((k) => unseenWaiting(k) > 0)
     || checkKeys(checkGroups).some((k) => !clearedChecks.has(k)) || freshOrders > 0;
   // Everything listed now is cleared; it comes back only when something new arrives.
   const clearAll = () =>
     save({
-      alerts: alerts.map(alertKey),
+      alerts: [...alerts.map(alertKey), ...(lateKey ? [lateKey] : [])],
       waiting: Object.fromEntries(WAITING_KEYS.filter((k) => typeof waiting[k] === "number").map((k) => [k, waiting[k] as number])),
       checks: checkKeys(checkGroups),
       orders: orderAlerts.map(orderKey),
@@ -238,6 +242,18 @@ function NotificationsMenu({ permissions }: { permissions: PermissionSet }) {
                   <span className="min-w-[1.5rem] text-right font-semibold tabular-nums">{unseenWaiting(x.key)}</span>
                 </Link>
               ))}
+            </div>
+          )}
+          {late && lateShown && (
+            <div className="border-b border-[var(--border)] p-2" data-bell-late-messages>
+              <div className="rounded-lg border-l-4 border-l-[#9d3730] bg-white/60 px-3 py-2">
+                <p className="text-sm font-semibold text-[#9d3730]">{late.count === 1 ? "1 message" : `${late.count} messages`} waiting too long</p>
+                <p className="text-xs text-[#3F4758]">Not answered, or contacted with nothing decided. The longest has waited {late.days} days.</p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <Link to="/messages" onClick={() => opened("alerts")([lateKey])} className="inline-block rounded-md bg-[#2E3645] px-2.5 py-1 text-xs font-semibold text-[#EAF1F1]">Open Messages</Link>
+                  <SeenButton onClick={() => seen("alerts", [lateKey])} what="Messages waiting too long" />
+                </div>
+              </div>
             </div>
           )}
           {checks.error && <p className="border-b border-[var(--border)] px-4 py-2 text-xs text-[#9d3730]">{checks.error}</p>}

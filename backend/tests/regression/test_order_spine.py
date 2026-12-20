@@ -294,7 +294,8 @@ def test_an_order_rings_the_bell_of_the_one_it_is_for_and_the_administrators_onc
     donor = _ok(client.post("/donors/", headers=h, json={"tag_id": f"SPB-{next_et_number()}"}))
     _ok(client.post("/opu-sessions/", headers=h, json={"donor_id": donor["donor_id"], "opu_date": _day(0),
                                                        "order_line_id": order["lines"][0]["line_id"]}))
-    assert order["order_id"] not in bell(vet_h) and order["order_id"] not in bell(h)
+    # The OPU to start is done; the vet hears next of the recipients to prepare (DEC-202), the administrator of nothing.
+    assert bell(vet_h)[order["order_id"]]["key"].startswith("recipients:") and order["order_id"] not in bell(h)
 
 
 # ── The hand-offs (DEC-174) ─────────────────────────────────────────────────────────────────────────────────────────
@@ -311,17 +312,19 @@ def test_an_order_is_handed_from_the_opu_to_the_laboratory_and_on_to_the_veterin
     vet = add_user(db_session, admin_org_id, "handoff_vet", "veterinarian")
     add_user(db_session, admin_org_id, "handoff_lab", "embryologist")
     vet_h, lab_h = headers(login(client, "handoff_vet")), headers(login(client, "handoff_lab"))
-    order = _order(client, h, order_date=_day(12), purpose="Embryo transfer", recipient_breed="Cholistani")
+    order = _order(client, h, order_date=_day(12), purpose="Embryo transfer", recipient_breed="Cholistani",
+                   pregnancies_ordered=2)  # both embryos are needed: none is the laboratory's to freeze (DEC-202)
     started = _start(client, h, order, planned_start_on=_day(10), assigned_to_id=vet.user_id)
     line = order["lines"][0]["line_id"]
 
+    # The recipients to prepare meanwhile (DEC-202) are the veterinarians' own step beside these: test_dec_202.py.
     def worklist(user_headers):
         return [s for s in _ok(client.get("/vet/worklist", headers=user_headers), 200)["order_steps"]
-                if s["order_id"] == order["order_id"]]
+                if s["order_id"] == order["order_id"] and s["step"] != "recipients"]
 
     def bell(user_headers):
         return [a for a in _ok(client.get("/notifications/orders", headers=user_headers), 200)["alerts"]
-                if a["order_id"] == order["order_id"]]
+                if a["order_id"] == order["order_id"] and not a["key"].startswith("recipients:")]
 
     # The OPU is recorded: the laboratory records the IVF next (overdue: the OPU was ten days ago).
     donor = _ok(client.post("/donors/", headers=h, json={"tag_id": f"HOD-{next_et_number()}"}))

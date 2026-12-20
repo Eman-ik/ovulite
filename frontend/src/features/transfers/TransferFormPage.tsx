@@ -109,9 +109,10 @@ export default function TransferFormPage() {
   const navigate = useNavigate();
   const isEdit = id && id !== "new";
 
-  // DEC-174: the worklist's "Record the transfer" opens the form on an order's embryo (?embryo=).
+  // DEC-174: the worklist's "Record the transfer" opens the form on an order's embryo (?embryo=), and a planned one on its
+  // recipient too (?recipient=, DEC-202): a reserved embryo is offered only for her.
   const [search] = useSearchParams();
-  const [start] = useState<FormData>(() => (isEdit ? emptyForm : { ...emptyForm, embryo_id: search.get("embryo") ?? "" }));
+  const [start] = useState<FormData>(() => (isEdit ? emptyForm : { ...emptyForm, embryo_id: search.get("embryo") ?? "", recipient_id: search.get("recipient") ?? "" }));
   const [form, setForm] = useState<FormData>(start);
   // What the form held when it opened: empty for a new transfer, the record once loaded for an edit (SRS USE-12).
   const [loaded, setLoaded] = useState<FormData | null>(isEdit ? null : start);

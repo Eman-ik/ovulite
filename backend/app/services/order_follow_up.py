@@ -3,14 +3,16 @@
 Worked out from the records, like the hand-offs (``order_handoffs``), never stored:
 
 * **A shortfall.** An order In progress whose running work cannot give the pregnancies ordered: the confirmed ones,
-  those pregnant awaiting the confirming check, those awaiting a first result and the embryos ready to transfer fall
-  short of the number ordered, and no work is still in the laboratory (an OPU with no IVF, an IVF with no embryo, an
+  those pregnant awaiting the confirming check, those awaiting a first result and the embryos ready to transfer or
+  reserved by a planned transfer (DEC-202) fall short of the number ordered, and no work is still in the laboratory (an OPU with no IVF, an IVF with no embryo, an
   embryo in culture). A round that ended in the laboratory with nothing to go on is not waiting (DEC-180): an OPU
   recorded with no oocyte recovered or none viable, or matured with none mature, and an IVF batch recorded with none
   cleaved or no blastocyst. Its step closes, and the shortfall can be made up at once. The administrators are asked to choose how it is made up (``choose()``): **Frozen embryos** (the
   veterinarians are asked to thaw and transfer the order's frozen embryos) or **Another OPU** (a new round on its day,
   for the person chosen; its IVF, embryos and transfer follow as hand-offs). A choice stands while it can still serve:
-  frozen embryos remain, or the new OPU is not recorded yet.
+  frozen embryos remain, or the new OPU is not recorded yet. An order for insemination has one remedy, another cow
+  inseminated: nothing is chosen, and the veterinarians are asked for it (DEC-202; it was once offered an OPU, which no
+  insemination line can take).
 * **Embryos left over without storage.** On an order whose storage is 0 months (not frozen), the fresh embryos of an
   IVF batch still in the laboratory the day after the batch's last transfer. The laboratory is asked to discard them
   (``discard_leftovers()``, one click, the reason written for it) and the administrators to tell the client, with a
@@ -108,6 +110,17 @@ def _take_for_order(db: Session, order: ClientOrder, org: int, embryos: list[Emb
         e.order_line_id = own.line_id
 
 
+def planned(db: Session, org: int, line_ids: list[int]) -> list[tuple[PlannedTransfer, Embryo]]:
+    """The open planned transfers of the order's embryos, soonest first (DEC-202): each is on its way to a recipient, a
+    fresh one marked Assigned, a frozen or thawed one held by its plan."""
+    if not line_ids:
+        return []
+    return (db.query(PlannedTransfer, Embryo).join(Embryo, Embryo.embryo_id == PlannedTransfer.embryo_id)
+            .filter(PlannedTransfer.organization_id == org, PlannedTransfer.status == "Planned",
+                    Embryo.organization_id == org, Embryo.order_line_id.in_(line_ids))
+            .order_by(PlannedTransfer.planned_date, PlannedTransfer.planned_id).all())
+
+
 # ── A shortfall ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def _another_opu_pending(db: Session, order: ClientOrder, org: int, line_ids: list[int]) -> bool:
@@ -199,22 +212,29 @@ def shortfall(db: Session, order: ClientOrder, org: int, p: Optional[dict] = Non
     line_ids = _line_ids(db, order, org)
     if not _served(db, org, line_ids):
         return None  # nothing done for it yet: its first work is still to come, nothing can fall short (DEC-178)
-    if order_start.unstarted(db, org, db.query(ClientOrderLine).filter(ClientOrderLine.line_id.in_(line_ids)).all()):
+    lines = db.query(ClientOrderLine).filter(ClientOrderLine.line_id.in_(line_ids)).all()
+    kind = order_start.kind_of(lines)
+    if order_start.unstarted(db, org, lines):
         return None  # a donor's first OPU is still to come (DEC-180): its embryos may yet make up the number
     p = p or order_progress.progress(db, order, org)
     left = {e["embryo_id"] for e in (left_over or leftovers(db, order, org, date.today()))["embryos"]}
-    ready = len([e for e in _embryos(db, org, line_ids, READY) if e.embryo_id not in left])
-    potential = (p["delivered"] or 0) + p["awaiting_confirmation"] + p["awaiting_result"] + ready
+    reserved = {e.embryo_id for _, e in planned(db, org, line_ids)}  # DEC-202: planned for a recipient, on their way
+    ready = len([e for e in _embryos(db, org, line_ids, READY) if e.embryo_id not in left | reserved])
+    potential = (p["delivered"] or 0) + p["awaiting_confirmation"] + p["awaiting_result"] + ready + len(reserved)
     short = order.pregnancies_ordered - potential
     if short <= 0:
         return None
-    frozen = _embryos(db, org, line_ids, ("Frozen",))
+    frozen = [e for e in _embryos(db, org, line_ids, ("Frozen",)) if e.embryo_id not in reserved]
     another = _another_opu_pending(db, order, org, line_ids)
     busy = _lab_busy(db, org, line_ids)
-    plan = ("Frozen embryos" if order.shortfall_plan == "Frozen embryos" and frozen else
+    if kind == "Insemination":  # DEC-202: one remedy, another cow inseminated: nothing to choose, the veterinarians' step
+        frozen, another = [], False
+    plan = ("Another insemination" if kind == "Insemination" else
+            "Frozen embryos" if order.shortfall_plan == "Frozen embryos" and frozen else
             "Another OPU" if another else None)
     return {"short": short, "ordered": order.pregnancies_ordered, "on_the_way": potential, "ready": ready,
-            "frozen": len(frozen), "client_frozen": len(client_frozen(db, order, org)),
+            "planned": len(reserved),
+            "frozen": len(frozen), "client_frozen": 0 if kind == "Insemination" else len(client_frozen(db, order, org)),
             "first_frozen_id": frozen[0].embryo_id if frozen else None,
             "laboratory_busy": busy, "ended_rounds": ended_rounds(db, org, line_ids),
             "plan": plan, "another_opu_on": order.another_opu_on if another else None,
@@ -228,6 +248,9 @@ def choose(db: Session, order: ClientOrder, plan: str, opu_on: Optional[date], f
     if sf is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "This order is not short: its running work can still give the "
                                                       "pregnancies ordered")
+    if sf["plan"] == "Another insemination":
+        raise HTTPException(status.HTTP_409_CONFLICT, "This order is for insemination: it is made up by inseminating "
+                                                      "another cow, which the veterinarians are already asked to record")
     if sf["laboratory_busy"] and plan == "Another OPU":
         raise HTTPException(status.HTTP_409_CONFLICT, "Work of this order is still in the laboratory; its embryos may "
                                                       "make up the number. Plan another OPU once they are recorded.")

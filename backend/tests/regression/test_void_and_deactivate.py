@@ -106,14 +106,16 @@ def test_a_voided_record_leaves_the_figures_and_exports(client, auth_headers):
 
 
 def test_a_record_others_stand_on_is_not_voided_under_them(client, auth_headers):
+    # The transfer is 40 days ago; its fresh embryo is then seven days old (FR4.13).
+    opu_day, ivf_day = ((TODAY - timedelta(days=days)).isoformat() for days in (48, 47))
     donor = client.post("/donors/", headers=auth_headers, json={"tag_id": f"VOID-D-{next_et_number()}"}).json()
     session = client.post("/opu-sessions/", headers=auth_headers,
-                          json={"donor_id": donor["donor_id"], "opu_date": "2026-01-10"}).json()
+                          json={"donor_id": donor["donor_id"], "opu_date": opu_day}).json()
     ivm = client.post(f"/lab/opu-sessions/{session['opu_id']}/ivm-batches", headers=auth_headers,
-                      json={"ivm_date": "2026-01-10"})
+                      json={"ivm_date": opu_day})
     assert ivm.status_code == 201, ivm.text
     batch = client.post("/ivf-batches/", headers=auth_headers,
-                        json={"opu_id": session["opu_id"], "ivf_date": "2026-01-11",
+                        json={"opu_id": session["opu_id"], "ivf_date": ivf_day,
                               "ivm_batch_id": ivm.json()["ivm_batch_id"]})
     assert batch.status_code == 201, batch.text
     embryo = client.post("/embryos/", headers=auth_headers, json={

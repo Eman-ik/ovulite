@@ -39,7 +39,9 @@ export type OrderAlert = {
   /** Days past its day, for an overdue step (worked out here from the answer's day, DEC-200). */
   late_days?: number;
 };
-export type OrderAlerts = { as_of: string; alerts: OrderAlert[] };
+export type OrderAlerts = { as_of: string; alerts: OrderAlert[]; late_messages?: LateMessages | null };
+/** DEC-202: visitors' messages waiting too long; named again when one more waits and after each further week. */
+export type LateMessages = { count: number; days: number };
 
 /** Each overdue step with the days it is late. */
 export const withLateness = (answer: OrderAlerts | undefined): OrderAlert[] => (answer?.alerts ?? []).map((a) =>
@@ -47,6 +49,8 @@ export const withLateness = (answer: OrderAlerts | undefined): OrderAlert[] => (
 
 /** Work opened but still not done is named again after each further week of delay (the owner, 20 December; DEC-200). */
 export const REMIND_EVERY_DAYS = 7;
+
+export const lateMessagesKey = (late: LateMessages) => `late-messages:${late.count}:${Math.floor(late.days / REMIND_EVERY_DAYS)}`;
 
 /** A step shows again when its day, its state or whose it is changes (a plan moved, a day that passes), when another check of
  *  the order falls overdue, and after each further week of delay. */
