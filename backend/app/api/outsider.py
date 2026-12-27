@@ -252,6 +252,7 @@ class TrackedStage(BaseModel):
     note: Optional[str] = None
     lines_done: int
     lines: int
+    progress: Optional[str] = None  # the order's own count, "1 of 10" (DEC-204)
 
 
 class TrackedService(BaseModel):

@@ -61,11 +61,13 @@ def test_a_line_shows_each_step_done_now_or_waiting_with_when_and_who(client, au
     assert steps["first_check"]["on"] == _day(0)  # the check's own day
     assert steps["second_check"]["state"] == "now" and steps["handover"]["state"] == "waiting"
 
-    # Not pregnant at the first check: nothing to confirm or hand over, and the steps say so.
+    # Not pregnant at the first check: this line has nothing to confirm, but the order still needs its pregnancy, so the
+    # steps stay open and say how many the order has (DEC-204); before, they ended here.
     transfer.pc1_result = "Open"
     db_session.flush()
     steps = _steps(client, h, oid)
-    assert (steps["second_check"]["state"], steps["handover"]["state"]) == ("ended", "ended")
+    assert (steps["second_check"]["state"], steps["handover"]["state"]) == ("now", "waiting")
+    assert steps["second_check"]["detail"] == "The order: 0 of 1 confirmed"
 
 
 def test_an_opu_with_no_usable_oocyte_ends_the_ivf_step(client, auth_headers):

@@ -98,6 +98,9 @@ cd backend && ENVIRONMENT=development DATABASE_URL="postgresql://ovulite_dev:$(c
 - **Many at once, and what is next (DEC-203).** The availability rules are `_transfer_rule()` and `_insemination_rule()`, read for one cow (`recipient_availability()`) or a herd (`refusals_for()`): change a rule
   there only. `predict(features, explain=False)` for every candidate, explained for the shortlist. `order_progress.progress_of()` reads many orders together. `app/services/order_next.py` is the orders list's
   **Next step** and **Days late**; insemination check days are `insemination_checks.py`. Enter results opens on `due` (the worklist's checks). A wide table becomes cards on a phone with `ov-card-table`, `data-label` and `ov-card-wide` (`index.css`).
+- **The number ordered (DEC-204).** While an open order has fewer pregnancies confirmed than ordered (`order_stepper.short_of()`), its second check and handover
+  are never done or ended on any line, and the tracking page's stages carry `progress` ("1 of 10"). An order's embryos, one row each: `app/services/order_embryos.py`
+  (`embryos` on the order's answer, staff only; never on the tracking page).
 - **Order tracking (DEC-191, migration 072).** `app/services/order_tracking.py` gives every order a `tracking_code` (TRK-XXXX-XXXX-XXXX, never written by a request; administrators only, `POST /orders/{id}/tracking-code` replaces it). `POST /public/track` (no sign-in, throttled as sign-ins) answers `for_client()`: stages from `order_stepper`, counts from `order_progress`, through response models that name every field; never add a name, tag, ET number, embryo code, lab count, staff, terms or note. `/track` and the landing page's **Track your order** call it. `.devdb` is at 062 (063 to 072 written).
 - **Freezing and completing (DEC-192).** `embryo_bank.freeze()`: `check_fresh()` (by `FREEZE_WITHIN_DAYS` 9 after `made_on()`, recorded within `FREEZE_RECORDED_WITHIN_DAYS` 7) and `check_order_for_freezing()` (order In progress, storage set and not 0; no order is allowed). `order_ending.refuse_completing()` before Completed, and `hand_over()` completes only when `in_laboratory()` is empty; steps `remaining:` (lab) and `complete:` (administrators). Name an insemination with `order_progress.insemination_label()`, never its id.
 - **A visitor has no account (DEC-150, migration 055).** `signup_open()` (`app/auth/signup.py`, `OVULITE_PUBLIC_SIGNUP`, closed unless
@@ -365,7 +368,8 @@ entry to `.claude/launch.json` and use the preview tooling.
 - **The demo (DEC-106, DEC-107).** Work follows the critical path in PLAN §3, one tested commit per item. The
   demo runs in Docker (`scripts/demo.ps1`, `docker-compose.demo.yml`), production mode, its own volumes; its
   secrets are in the git-ignored `.env.demo`. Stop the development servers before `start` or `up` (ports 8000, 5174).
-  Since the evening of 20 December the demo runs `4e96c0d` (DEC-197, DEC-198; migration 072, images `:bell-2026-12-20`, `DEMO_ML_DIR` `backups/demo/ml-2026-12-20`; the backup before it is
+  Since the night of 20 December the demo runs `a084d07` (DEC-199 to DEC-203; migration 072, images `:next-2026-12-20`, `DEMO_ML_DIR` `backups/demo/ml-2026-12-20b`; the backup before it is
+  `backups\demo\2026-12-20_223309`); earlier that evening it ran `4e96c0d` (DEC-197, DEC-198; images `:bell-2026-12-20`, `DEMO_ML_DIR` `backups/demo/ml-2026-12-20`; the backup before it is
   `backups\demo\2026-12-20_183056`, the images before it `:analytics-2026-12-20`, `d85d14a`); five inseminations were added to its records that day (cycles 123 to 127; not in `demo_data/`). From 11 December (1:30 a.m.) it ran `a998781` (DEC-178, DEC-179; migration 064, images `:steps-2026-12-11`;
   the backup before it is `backups\demo\2026-12-11_012945`, the images before it `:qc-2026-12-10`), staged for the
   demonstration by `.work/demo_stage/stage.py demo` (two orders at every step, CO-2026-07 to 27, and two leads; through the

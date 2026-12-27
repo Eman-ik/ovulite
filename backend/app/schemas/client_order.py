@@ -575,9 +575,30 @@ class OrderRecipient(BaseModel):
     plan: Optional[PreparedPlan] = None
 
 
+class OrderEmbryo(BaseModel):
+    """One embryo of the order and where it is now (DEC-204, ``order_embryos.of_order()``)."""
+    embryo_id: int
+    code: Optional[str] = None
+    order_line_id: Optional[int] = None
+    status: Optional[str] = None
+    stage: Optional[int] = None
+    grade: Optional[int] = None
+    made_on: Optional[date] = None
+    freezing_date: Optional[date] = None
+    thawed_on: Optional[date] = None
+    thaw_survived: Optional[bool] = None
+    location: Optional[str] = None
+    discarded_reason: Optional[str] = None
+    released_on: Optional[date] = None
+    transfer_id: Optional[int] = None
+    transfer_label: Optional[str] = None
+    transferred_on: Optional[date] = None
+
+
 class OrderDetail(OrderFields):
     progress: OrderProgress
     lines: list[OrderLineDetail]
     follow_up: Optional[FollowUp] = None
     open_embryos: list[OpenEmbryo] = []  # administrators only (DEC-182)
     recipients: list[OrderRecipient] = []  # prepared for it (DEC-184)
+    embryos: list[OrderEmbryo] = []  # every embryo of the order and where it is now (DEC-204)

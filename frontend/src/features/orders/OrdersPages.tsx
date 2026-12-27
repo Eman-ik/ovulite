@@ -184,6 +184,14 @@ interface OrderDetail extends OrderFields {
   follow_up?: { shortfall: Shortfall | null; leftover: Leftover | null } | null;
   open_embryos?: OpenEmbryo[];
   recipients?: OrderRecipient[];
+  embryos?: OrderEmbryo[];
+}
+/** DEC-204: one embryo of the order and where it is now. */
+interface OrderEmbryo {
+  embryo_id: number; code: string | null; order_line_id: number | null; status: string | null;
+  stage: number | null; grade: number | null; made_on: string | null; freezing_date: string | null;
+  thawed_on: string | null; thaw_survived: boolean | null; location: string | null; discarded_reason: string | null;
+  released_on: string | null; transfer_id: number | null; transfer_label: string | null; transferred_on: string | null;
 }
 /** DEC-184: a recipient prepared for the order: her latest evaluation for it, her plan with one of its embryos. */
 interface OrderRecipient {
@@ -959,6 +967,8 @@ export function OrderDetailPage() {
 
       <OrderHistoryPanel orderId={o.order_id} version={o.version} />
 
+      {o.lines.some((l) => l.purpose !== "Insemination") && <OrderEmbryosPanel order={o} />}
+
       <Panel title="Embryos in storage" description="The client's frozen embryos: owned by the client or produced for one of this order's lines.">
         <DataTable
           caption={`Embryos in storage for ${orderName(o)}`}
@@ -974,6 +984,52 @@ export function OrderDetailPage() {
     </div>
   );
 }
+
+// ── Every embryo of the order and where it is now (DEC-204) ─────────────────────────────────────────────────────────
+
+function OrderEmbryosPanel({ order }: { order: OrderDetail }) {
+  const { user } = useAuth();
+  const rows = order.embryos ?? [];
+  const counts = new Map<string, number>();
+  for (const e of rows) counts.set(e.status ?? "Status not recorded", (counts.get(e.status ?? "Status not recorded") ?? 0) + 1);
+  const summary = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([status, n]) => `${n} ${status.toLowerCase()}`).join(" · ");
+  return (
+    <Panel title={`Embryos of this order (${rows.length})`}
+      info="Every embryo made for one of this order's lines, or taken from the client's bank for it, and where each is now: from its own record.">
+      {rows.length > 0 && <p className="mb-3 text-sm text-[#3F4758]" data-order-embryo-counts>{summary}</p>}
+      <DataTable
+        caption={`Embryos of ${orderName(order)}`}
+        rows={rows}
+        columns={orderEmbryoColumns(order.lines)}
+        rowKey={(e) => e.embryo_id}
+        rowHref={getPermissions(user?.role).canViewLab ? (e) => paths.embryo(e.embryo_id) : undefined}
+        exportName={`ovulite-order-${order.order_id}-all-embryos`}
+        initialSort={{ key: "embryo", dir: "asc" }}
+        emptyTitle="No embryo recorded for this order yet"
+      />
+    </Panel>
+  );
+}
+
+const orderEmbryoColumns = (lines: OrderLine[]): Column<OrderEmbryo>[] => [
+  { key: "embryo", header: "Embryo", value: (e) => e.code ?? e.embryo_id, cell: (e) => <EmbryoLink id={e.embryo_id} /> },
+  { key: "line", header: "Line", value: (e) => { const l = lines.find((x) => x.line_id === e.order_line_id); return l ? lineName(l) : null; } },
+  { key: "status", header: "Now", value: (e) => e.status },
+  { key: "stage", header: "Stage", align: "right", value: (e) => e.stage },
+  { key: "grade", header: "Grade", align: "right", value: (e) => e.grade },
+  { key: "made", header: "Made (IVF)", value: (e) => e.made_on, cell: (e) => fmtDate(e.made_on) },
+  { key: "frozen", header: "Frozen on", value: (e) => e.freezing_date, cell: (e) => fmtDate(e.freezing_date) },
+  {
+    key: "thawed", header: "Thawed", value: (e) => e.thawed_on,
+    cell: (e) => (e.thawed_on ? <>{fmtDate(e.thawed_on)}{e.thaw_survived === false ? " (did not survive)" : ""}</> : null),
+  },
+  { key: "location", header: "Where", value: (e) => e.location },
+  {
+    key: "transfer", header: "Transfer", value: (e) => e.transferred_on,
+    cell: (e) => (e.transfer_id ? <><EntityLink to={paths.transfer(e.transfer_id)}>{e.transfer_label}</EntityLink> {fmtDate(e.transferred_on)}</> : null),
+  },
+  { key: "reason", header: "Why discarded", value: (e) => e.discarded_reason },
+];
 
 // ── The recipients prepared for the order (DEC-184) ─────────────────────────────────────────────────────────────
 

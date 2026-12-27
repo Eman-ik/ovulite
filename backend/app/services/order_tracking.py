@@ -11,6 +11,10 @@ nothing is stored and nobody updates it. Lines of one service make one timeline;
 done it (its day the latest), under way when some have, and its count says how many. A step the records ended with
 nothing to go on says so in fixed words. A Closed or Cancelled order still answers, with its status and the day it
 ended (the owner's option A).
+
+While the order has fewer pregnancies confirmed than ordered, the second check and the handover stay under way and carry
+``progress``, "1 of 10" (DEC-204): one pregnancy handed over does not finish a ten-pregnancy order. An order not started
+(New) with no record shows nothing under way after the order itself.
 """
 from __future__ import annotations
 
@@ -99,7 +103,7 @@ def _ended_on(db: Session, order: ClientOrder) -> Optional[date]:
     return _local_day(order.updated_at)
 
 
-def _combined(key: str, found: list[dict]) -> dict:
+def _combined(key: str, found: list[dict], progress: Optional[str] = None) -> dict:
     """One stage of a service's timeline from the same step of each of its lines."""
     done = [s for s in found if s["state"] == "done"]
     ended = [s for s in found if s["state"] == "ended"]
@@ -114,7 +118,7 @@ def _combined(key: str, found: list[dict]) -> dict:
     return {"key": key, "label": LABEL.get(key, key), "state": state,
             "completed_on": max(days) if state == "done" and days else None,
             "note": ENDED.get(key) if state == "ended" else None,
-            "lines_done": finished, "lines": len(found)}
+            "lines_done": finished, "lines": len(found), "progress": progress}
 
 
 def for_client(db: Session, order: ClientOrder) -> dict:
@@ -128,18 +132,28 @@ def for_client(db: Session, order: ClientOrder) -> dict:
         purpose = lines[line["line_id"]].purpose if line["line_id"] in lines else None
         service = "Insemination" if purpose == "Insemination" else "Embryo transfer"
         services.setdefault(service, []).append(line["steps"])
+    p = order_progress.progress(db, order, org)
+    # The order's own counts beside the stages they finish (one service only: the counts are the order's).
+    counts = {}
+    if len(services) == 1 and p.get("ordered") is not None and p.get("delivered") is not None:
+        counts = {"second_check": f"{p['delivered']} of {p['ordered']}",
+                  "handover": f"{p.get('handed_over') or 0} of {p['ordered']}"}
     tracks = []
     for service, per_line in services.items():
         keys = [s["key"] for s in per_line[0]]
-        stages = [_combined(key, [next(s for s in steps if s["key"] == key) for steps in per_line]) for key in keys]
-        # The step after the last one finished is under way, even when an earlier one has no record on this order
-        # (an embryo from the bank has no OPU of its own): the client sees where the order is now.
+        stages = [_combined(key, [next(s for s in steps if s["key"] == key) for steps in per_line], counts.get(key))
+                  for key in keys]
         finished = [i for i, s in enumerate(stages) if s["state"] in ("done", "ended")]
-        if finished and finished[-1] + 1 < len(stages) and stages[finished[-1] + 1]["state"] == "waiting":
+        if order.status == "New" and finished == [0]:
+            # Not started and nothing recorded: no step is under way yet (the review's item 20).
+            for stage in stages[1:]:
+                stage["state"] = "waiting"
+        elif finished and finished[-1] + 1 < len(stages) and stages[finished[-1] + 1]["state"] == "waiting":
+            # The step after the last one finished is under way, even when an earlier one has no record on this
+            # order (an embryo from the bank has no OPU of its own): the client sees where the order is now.
             stages[finished[-1] + 1]["state"] = "now"
         tracks.append({"service": service, "lines": len(per_line), "stages": stages})
 
-    p = order_progress.progress(db, order, org)
     ended_on = _ended_on(db, order)
     days = [s["completed_on"] for t in tracks for s in t["stages"] if s["completed_on"]]
     days += [d["delivered_on"] for d in p.get("deliveries", []) if d.get("delivered_on")]

@@ -24,6 +24,7 @@ from app.models.audit_event import AuditEvent
 from app.models.calving_record import CalvingRecord
 from app.models.client_order import ClientOrder, ClientOrderLine
 from app.models.embryo import Embryo
+from app.models.embryo_bank import EmbryoThaw
 from app.models.et_transfer import ETTransfer
 from app.models.insemination import InseminationCheck, InseminationCycle
 from app.models.ivf_batch import IVFBatch
@@ -31,7 +32,7 @@ from app.models.opu_session import OPUSession
 from app.models.order_delivery import OrderDelivery
 from app.models.pregnancy_check import PregnancyCheck
 from app.models.user import User
-from app.services import order_ending, order_progress
+from app.services import embryo_codes, order_ending, order_progress
 from app.services.audit import RECORD_CREATED, RECORD_UPDATED
 from app.services.corrections import note_corrections
 from app.services.pregnancy_results import normalize_pregnancy_result
@@ -266,24 +267,43 @@ def history(db: Session, order: ClientOrder, user: User) -> list[dict]:
                 events.append(_event(k.check_date, "check", f"{label}: {k.result}", None, None,
                                      f"/insemination/{c.cycle_id}"))
 
-    # Embryos discarded (DEC-176: left over without storage, or any other reason), from the audit trail, by day and person.
+    # Embryos discarded (DEC-176: left over without storage, or any other reason), from the audit trail, by day and person;
+    # embryos frozen, by their freezing day (who froze them from the audit trail); each thaw (DEC-204).
     if line_ids:
-        embryo_ids = [i for (i,) in db.query(Embryo.embryo_id).filter(Embryo.organization_id == org,
-                                                                      Embryo.order_line_id.in_(line_ids),
-                                                                      Embryo.status == "Discarded")]
+        order_embryos = db.query(Embryo).filter(Embryo.organization_id == org, Embryo.order_line_id.in_(line_ids)).all()
+        watched = [e.embryo_id for e in order_embryos if e.status == "Discarded" or e.freezing_date]
         discards: dict[tuple, list] = {}
-        if embryo_ids:
-            for when, label, detail in (db.query(AuditEvent.occurred_at, AuditEvent.actor_label, AuditEvent.detail)
-                                        .filter(AuditEvent.event_type == RECORD_UPDATED,
-                                                AuditEvent.target_type == "embryo", AuditEvent.organization_id == org,
-                                                AuditEvent.target_id.in_([str(i) for i in embryo_ids]))
-                                        .order_by(AuditEvent.audit_id)):
+        froze_by: dict[int, Optional[str]] = {}
+        if watched:
+            for when, label, target, detail in (
+                    db.query(AuditEvent.occurred_at, AuditEvent.actor_label, AuditEvent.target_id, AuditEvent.detail)
+                    .filter(AuditEvent.event_type == RECORD_UPDATED, AuditEvent.target_type == "embryo",
+                            AuditEvent.organization_id == org, AuditEvent.target_id.in_([str(i) for i in watched]))
+                    .order_by(AuditEvent.audit_id)):
                 now = (detail or {}).get("after") or {}
                 if now.get("status") == "Discarded":
                     discards.setdefault((when.date(), label, now.get("discarded_reason")), []).append(when)
+                elif now.get("status") == "Frozen":
+                    froze_by[int(target)] = label
         for (on, label, reason), times in discards.items():
             events.append(_event(on, "discard", f"{plural(len(times), 'embryo')} discarded", reason, label,
                                  at=min(times)))
+        frozen: dict[tuple, list[Embryo]] = {}
+        for e in order_embryos:
+            if e.freezing_date:
+                frozen.setdefault((e.freezing_date, froze_by.get(e.embryo_id)), []).append(e)
+        for (on, label), group in frozen.items():
+            events.append(_event(on, "embryo", f"{plural(len(group), 'embryo')} frozen",
+                                 ", ".join(embryo_codes.label(e) for e in group), label))
+        if order_embryos:
+            by_id = {e.embryo_id: e for e in order_embryos}
+            for thaw in db.query(EmbryoThaw).filter(EmbryoThaw.organization_id == org,
+                                                    EmbryoThaw.embryo_id.in_(list(by_id))):
+                who = db.get(User, thaw.recorded_by_user_id) if thaw.recorded_by_user_id else None
+                events.append(_event(thaw.thawed_at.astimezone(), "embryo",
+                                     f"{embryo_codes.label(by_id[thaw.embryo_id])} "
+                                     + ("thawed" if thaw.survived else "did not survive thawing"),
+                                     None, _name(who), f"/embryos/{thaw.embryo_id}" if lab else None))
 
     handovers = (db.query(OrderDelivery).filter(OrderDelivery.order_id == order.order_id,
                                                 OrderDelivery.organization_id == org)

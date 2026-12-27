@@ -17,6 +17,7 @@ interface TrackedStage {
   note: string | null;
   lines_done: number;
   lines: number;
+  progress: string | null;  // the order's own count, "1 of 10" (DEC-204)
 }
 
 interface TrackedOrder {
@@ -163,7 +164,7 @@ function TrackedView({ order }: { order: TrackedOrder }) {
                   <div className="text-xs text-[#3F4758]">
                     {STATE_WORD[stage.state]}
                     {stage.completed_on ? `: ${day(stage.completed_on)}` : ""}
-                    {stage.lines > 1 && stage.state !== "waiting" ? ` · ${stage.lines_done} of ${stage.lines} done` : ""}
+                    {stage.progress ? ` · ${stage.progress}` : stage.lines > 1 && stage.state !== "waiting" ? ` · ${stage.lines_done} of ${stage.lines} done` : ""}
                   </div>
                   {stage.note && <div className="text-xs text-[#3F4758]">{stage.note}</div>}
                 </div>

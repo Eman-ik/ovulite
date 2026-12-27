@@ -6,6 +6,10 @@ line's own records (never stored): done when a record shows it, "now" for the fi
 A step that the records end with nothing to go on (no usable oocyte, no embryo, no pregnancy to confirm) is "ended",
 and says so. The day is the step's first record's (an embryo's is its freezing; the checks' and the handover's the latest); who comes from the audit
 trail, as the order's history (`order_deliveries.history()`); a record imported without an actor has no who.
+
+The checks and the handover follow the number ordered (27 December 2026, DEC-204): while an open order still has fewer
+pregnancies confirmed than ordered, its second check and handover are never done or ended, on any line, and say how many
+of the number ordered the order has; a line's own records finishing does not finish the order.
 """
 from __future__ import annotations
 
@@ -38,7 +42,9 @@ def steps(db: Session, order: ClientOrder, org: int) -> list[dict]:
     lines = (db.query(ClientOrderLine).filter(ClientOrderLine.order_id == order.order_id,
                                               ClientOrderLine.organization_id == org)
              .order_by(ClientOrderLine.line_number, ClientOrderLine.line_id).all())
-    progress = {line["line_id"]: line for line in order_progress.progress(db, order, org)["lines"]}
+    totals = order_progress.progress(db, order, org)
+    progress = {line["line_id"]: line for line in totals["lines"]}
+    short = short_of(order, totals)
     created_by = _creators(db, org, "client_order", [order.order_id]).get(order.order_id)
     out = []
     for line in lines:
@@ -48,8 +54,19 @@ def steps(db: Session, order: ClientOrder, org: int) -> list[dict]:
         work = _insemination_steps(db, org, line) if insemination else _lab_steps(db, org, line)
         rows = progress.get(line.line_id, {}).get("records", [])
         out.append({"line_id": line.line_id, "line_number": line.line_number,
-                    "steps": _ordered([first, *work, *_check_steps(rows)], order.status)})
+                    "steps": _ordered([first, *work, *_check_steps(rows, short)], order.status)})
     return out
+
+
+def short_of(order: ClientOrder, totals: dict) -> Optional[dict]:
+    """The order's counts while it is open and has fewer pregnancies confirmed than ordered, else None.
+
+    Without a number ordered or a definition of confirmed (``delivered`` is None) nothing can be said, as before.
+    """
+    ordered, confirmed = totals.get("ordered"), totals.get("delivered")
+    if order.status in ENDED_ORDER or ordered is None or confirmed is None or confirmed >= ordered:
+        return None
+    return {"ordered": ordered, "confirmed": confirmed, "handed_over": totals.get("handed_over") or 0}
 
 
 def _ordered(found: list[dict], status: str) -> list[dict]:
@@ -135,8 +152,26 @@ def _insemination_steps(db: Session, org: int, line: ClientOrderLine) -> list[di
     return [step]
 
 
-def _check_steps(rows: list[dict]) -> list[dict]:
-    """The checks and the handover, from the line's records as the order's progress classifies them."""
+def _check_steps(rows: list[dict], short: Optional[dict] = None) -> list[dict]:
+    """The checks and the handover, from the line's records as the order's progress classifies them.
+
+    ``short`` (``short_of()``) holds the second check and the handover open while the order needs more pregnancies.
+    """
+    found = _line_checks(rows)
+    if short:
+        first, second, handover = found
+        for step, count, word in ((second, short["confirmed"], "confirmed"),
+                                  (handover, short["handed_over"], "handed over")):
+            if step["state"] == "ended":  # this line's work gave none, but the order goes on
+                step["detail"] = None
+            if step["state"] in ("done", "ended"):
+                step["state"] = "waiting"
+            order_count = f"the order: {count} of {short['ordered']} {word}"
+            step["detail"] = f"{step['detail']}; {order_count}" if step["detail"] else order_count[0].upper() + order_count[1:]
+    return found
+
+
+def _line_checks(rows: list[dict]) -> list[dict]:
     first, second, handover = (_step("first_check", "First check"), _step("second_check", "Second check"),
                                _step("handover", "Handover"))
     if not rows:
