@@ -378,9 +378,13 @@ ACCESS = {
 
 
 def _flat(items):
-    """FastAPI wraps each included router; its effective candidates are the real routes, prefix included."""
+    """FastAPI wraps each included router; its effective routes are the real ones, prefix included. Since FastAPI
+    0.169 a wrapper builds them only when asked (`effective_route_contexts()`); before it, `effective_candidates()`
+    held them built. Every other test that walks the routes uses this one."""
     for route in items:
-        if hasattr(route, "effective_candidates"):
+        if hasattr(route, "effective_route_contexts"):
+            yield from (c for c in route.effective_route_contexts() if getattr(c, "dependant", None) is not None)
+        elif hasattr(route, "effective_candidates"):
             yield from _flat(route.effective_candidates())
         elif hasattr(route, "dependant"):
             yield route

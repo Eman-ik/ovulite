@@ -36,11 +36,8 @@ def donor(db_session, admin_org_id):
 
 
 def _flat(items):
-    for route in items:
-        if hasattr(route, "effective_candidates"):
-            yield from _flat(route.effective_candidates())
-        elif hasattr(route, "dependant"):
-            yield route
+    from .test_role_access import _flat as flat  # one walk over FastAPI's wrapped routers, whatever its version
+    return flat(items)
 
 
 def _body_models():
