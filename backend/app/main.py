@@ -42,6 +42,7 @@ from app.api.review_flags import router as review_flags_router
 from app.api.inseminations import router as inseminations_router
 from app.api.client_orders import router as client_orders_router
 from app.api.notifications import router as notifications_router, seen_router as bell_marks_router
+from app.api.possible_reasons import router as possible_reasons_router
 from app.api.outsider import public_router, viewer_router
 from app.api.ivf_batches import router as ivf_batches_router
 from app.api.opu_sessions import router as opu_sessions_router
@@ -227,6 +228,8 @@ app.include_router(review_flags_router, prefix="/review-flags", tags=["review fl
 app.include_router(inseminations_router, prefix="/inseminations", tags=["inseminations"], dependencies=RECORDS_ONLY)
 # Client orders (FR2.53–FR2.58, DEC-107 step 6): staff read progress and pairings; administrators write and read terms.
 app.include_router(client_orders_router, prefix="/orders", tags=["orders"], dependencies=RECORDS_ONLY)
+# DEC-205: what stands out on a transfer that did not end in a pregnancy (veterinarians and administrators).
+app.include_router(possible_reasons_router, prefix="/possible-reasons", tags=["transfers"], dependencies=RECORDS_ONLY)
 # Pregnancy checks due, for the bell of those who do or oversee them (DEC-170): administrators, embryologists, vets.
 app.include_router(notifications_router, prefix="/notifications", tags=["notifications"], dependencies=RECORDS_ONLY)
 # What each person cleared from the bell (DEC-190): every staff role, the researcher's bell too.

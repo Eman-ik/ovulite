@@ -132,6 +132,11 @@ export type PermissionSet = {
    * an ET-side observation and stays on canEnterETData.
    */
   canRunPredictions: boolean;
+  /**
+   * Read the possible reasons on a transfer that did not end in a pregnancy, and their list (DEC-205): the veterinarian
+   * and the administrator. Matches READERS in backend/app/api/possible_reasons.py.
+   */
+  canViewPossibleReasons: boolean;
 };
 
 const VET_PERMISSIONS: PermissionSet = {
@@ -153,6 +158,7 @@ const VET_PERMISSIONS: PermissionSet = {
   canViewResearch: false,
   canViewPredictions: true,
   canRunPredictions: true,
+  canViewPossibleReasons: true,
 };
 
 const ADMIN_PERMISSIONS: PermissionSet = {
@@ -174,6 +180,7 @@ const ADMIN_PERMISSIONS: PermissionSet = {
   canViewResearch: true,
   canViewPredictions: true,
   canRunPredictions: true,
+  canViewPossibleReasons: true,
 };
 
 export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
@@ -208,6 +215,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
     // whether to freeze or transfer an embryo — but cannot record whether the
     // recipient became pregnant, which is an ET-side observation.
     canRunPredictions: true,
+    canViewPossibleReasons: false,
   },
 
   veterinarian: VET_PERMISSIONS,
@@ -235,6 +243,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
     // Read-only by definition: the research role analyses outcomes, it does
     // not create records of any kind.
     canRunPredictions: false,
+    canViewPossibleReasons: false,
   },
 
   // An outside prospect (DEC-21): signs in, and reaches no record. The public
@@ -258,6 +267,7 @@ export const ROLE_PERMISSIONS: Record<CanonicalRole, PermissionSet> & {
     canViewResearch: false,
     canViewPredictions: false,
     canRunPredictions: false,
+    canViewPossibleReasons: false,
   },
 
   "et team": VET_PERMISSIONS,

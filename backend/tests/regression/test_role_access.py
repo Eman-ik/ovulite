@@ -295,6 +295,8 @@ ACCESS = {
     "POST /transfers/": "AV",
     "DELETE /transfers/{transfer_id}": "AV",
     "GET /transfers/{transfer_id}": "AEV",
+    "GET /possible-reasons/": "AV",  # DEC-205: what stands out on transfers not ending in a pregnancy
+    "GET /possible-reasons/{transfer_id}": "AV",
     "PUT /transfers/{transfer_id}": "AV",
     "GET /vet/board": "AEV",
     "PATCH /vet/calving/{calving_id}": "AV",

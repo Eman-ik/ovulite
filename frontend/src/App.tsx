@@ -78,6 +78,7 @@ const EmbryoBankPage = lazy(() => import("@/features/embryos/EmbryoBankPage").th
 const PregnancyWorklistPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyWorklistPage })));
 const PregnancyCalendarPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyCalendarPage })));
 const ResultsEntryPage = lazy(() => import("@/features/pregnancy/ResultsEntryPage"));
+const NotPregnantPage = lazy(() => import("@/features/pregnancy/NotPregnantPage"));
 const PregnancyDetailPage = lazy(() => import("@/features/pregnancy/PregnancyPages").then((m) => ({ default: m.PregnancyDetailPage })));
 const QualityIssuesPage = lazy(() => import("@/features/quality/QualityIssuesPage"));
 const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
@@ -208,6 +209,7 @@ function AppRoutes() {
                     {/* SRS Module 11 (DEC-152): the people who read records. */}
                     <Route path="/matching" element={gate(<MatchingPage />, "canViewRecords", "matching")} />
                     <Route path="/pregnancy/results" element={gate(<ResultsEntryPage />, "canEnterETData", "entering pregnancy results")} />
+                    <Route path="/pregnancy/not-pregnant" element={gate(<NotPregnantPage />, "canViewPossibleReasons", "possible reasons")} />
                     <Route path="/pregnancy/:transferId" element={gate(<PregnancyDetailPage />, "canViewRecords", "pregnancy records")} />
 
                     {/* AI intelligence */}

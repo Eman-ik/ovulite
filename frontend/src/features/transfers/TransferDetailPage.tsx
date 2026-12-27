@@ -19,6 +19,7 @@ import type { ETTransferDetail, TransferOutcomeChain } from "@/lib/types";
 import { buildCheckRows, checkColumns, daysBetween, type CheckRow } from "@/features/pregnancy/checks";
 import { etLabel } from "@/lib/etNumber";
 import { invalidateQueries } from "@/lib/useApiQuery";
+import { PossibleReasonsPanel } from "./PossibleReasonsPanel";
 import { ReportedFigures } from "./ReportedFigures";
 import { TransferCalving } from "./TransferCalving";
 
@@ -85,6 +86,8 @@ export default function TransferDetailPage() {
   const canWrite = getPermissions(user?.role).canEnterETData;
   // SRS FR5.6: the estimate is offered from the transfer, pre-filled from it, and stored against it (FR5.5).
   const canEstimate = getPermissions(user?.role).canRunPredictions;
+  // DEC-205: what stands out on a transfer that did not end in a pregnancy (veterinarians and administrators).
+  const canSeeReasons = getPermissions(user?.role).canViewPossibleReasons;
   const caseQ = useRecord<CaseDetail>(valid ? `case:${tid}` : null, valid ? `/cases/${tid}` : null);
   const full = useRecord<ETTransferDetail>(valid ? `transfer:${tid}` : null, valid ? `/transfers/${tid}` : null);
   const chain = useRecord<TransferOutcomeChain>(valid ? `outcome-chain:${tid}` : null, valid ? `/vet/transfers/${tid}/outcome-chain` : null);
@@ -310,6 +313,8 @@ export default function TransferDetailPage() {
             { key: "second_calf_sex", label: "Second calf's sex", kind: "choice", options: ["Female", "Male", "Unknown"] },
             { key: "second_calf_weight_kg", label: "Second calf's weight (kg)", kind: "number", min: "0", max: "120", step: "0.01" }, { key: "notes", label: "Notes" }]} />}
       </Panel>
+
+      {valid && canSeeReasons && <PossibleReasonsPanel transferId={tid} />}
 
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel title="Pregnancy prediction" description="Decision support only. A qualified professional makes the clinical decision."

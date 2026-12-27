@@ -235,8 +235,10 @@ export const NAV_SECTIONS: NavSection[] = [
           { path: "/pregnancy/calendar", label: "Calendar" },
           { path: "/pregnancy/diagnosis", label: "Record checks", permission: "canEnterETData" },
           { path: "/pregnancy/results", label: "Enter results", permission: "canEnterETData" },
+          // DEC-205: what stands out on the transfers that did not end in a pregnancy (vet and admin).
+          { path: "/pregnancy/not-pregnant", label: "Not pregnant", permission: "canViewPossibleReasons" },
         ],
-        keywords: ["pc1", "pc2", "pregnancy check", "ultrasound", "diagnosis"],
+        keywords: ["pc1", "pc2", "pregnancy check", "ultrasound", "diagnosis", "not pregnant", "open", "possible reasons", "why"],
       },
     ],
   },
@@ -465,8 +467,8 @@ type MenuRole = "admin" | "embryologist" | "veterinarian" | "researcher";
  * the role may not read is never listed (menuFor() checks every entry against NAV_SECTIONS). Viewers have no menu:
  * they are sent to /welcome. Imports are off the sidebar except for veterinarians who are data managers (SRS FR2.26).
  */
-// Frozen bank, Synchronization and Enter results are tabs of Embryos, Recipients and Pregnancy checks, not sidebar
-// entries (owner, 3 and 4 December 2026).
+// Frozen bank, Synchronization, Enter results and Not pregnant (DEC-205) are tabs of Embryos, Recipients and Pregnancy
+// checks, not sidebar entries (owner, 3 and 4 December 2026).
 export const ROLE_MENUS: Record<MenuRole, MenuSection[]> = {
   admin: [
     { label: "Overview", entries: [
