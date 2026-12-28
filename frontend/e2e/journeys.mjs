@@ -519,8 +519,10 @@ await until(async () => /\d/.test(await evaluate(`document.querySelector('[data-
 const labWorklist = await text();
 // The bank's storage-end change above was refused once on purpose (422: the reason is asked for); nothing else may be.
 const labRefusals = refused.filter((r) => !/^(409|422) /.test(r));
-check("reads the worklist without the inseminations part, which this role does not read (FR4.12)",
-  /Pregnancy checks/.test(labWorklist) && !/Inseminations awaiting a check/.test(labWorklist) && labRefusals.length === 0,
+// DEC-197: pregnancy checks are the veterinarian's; the embryologist's worklist lists neither them nor inseminations.
+check("reads the worklist without the pregnancy checks or inseminations, which this role does not record (FR4.12, DEC-197)",
+  /Client orders: next steps/.test(labWorklist) && !/Pregnancy checks due or overdue/.test(labWorklist)
+    && !/Inseminations awaiting a check/.test(labWorklist) && labRefusals.length === 0,
   labRefusals.join(", "));
 // DEC-168: a card's line is in the (i) beside its title, off the page: closed at first (yet the button's description,
 // for a screen reader), opened by a press or tap, closed by another.
@@ -530,7 +532,7 @@ const todayTip = () => evaluate(`(() => { const b = document.querySelector('[ari
 const tipClosed = await todayTip();
 await evaluate(`document.querySelector('[aria-label="About Today"]')?.click()`);
 check("keeps the worklist card's line in its (i): not on the page, shown when the (i) is pressed (DEC-168)",
-  /"hidden":true/.test(tipClosed) && /The worklist: treatment steps/.test(tipClosed) && !/The worklist: treatment steps/.test(labWorklist)
+  /"hidden":true/.test(tipClosed) && /The worklist: the client orders to start/.test(tipClosed) && !/The worklist: the client orders to start/.test(labWorklist)
     && await until(async () => /"hidden":false/.test(await todayTip()), 5000),
   `${tipClosed} | ${await todayTip()}`);
 await evaluate(`document.querySelector('[aria-label="About Today"]')?.click()`);
@@ -851,7 +853,10 @@ const moved = await until(async () => (await api("GET", `/transfers/${saved?.tra
 check("moving a recorded ET date asks why, and saves it with the reason (FR2.46)",
   moved && /Give the reason for the correction/.test(await evaluate("window.__asked")), await evaluate("window.__asked"));
 await open(`/transfers/${saved?.transfer_id}`, new RegExp(`ET ${etNumber}`));
-const listed = await evaluate(`document.querySelector('[aria-label="Corrections"]')?.textContent ?? ''`);
+// The case's history arrives after its title: wait for the corrections, not only the page.
+const correctionsText = () => evaluate(`document.querySelector('[aria-label="Corrections"]')?.textContent ?? ''`);
+await until(async () => (await correctionsText()).includes(CORRECTION), 10000);
+const listed = await correctionsText();
 check("the transfer's page lists the correction, old and new date, and why (FR2.46)",
   listed.includes(CORRECTION) && listed.includes(transferDate) && listed.includes(iso(-29)), listed);
 if (modelInstalled) {
@@ -1766,8 +1771,9 @@ check("the lead reaches the administrator's home (FR1.25, CI-9)",
   `before ${waitingBefore}; now: ${await messagesFigure()}`);
 await evaluate(`[...document.querySelectorAll('button[aria-label^="Alerts"]')][0]?.click(); true`);
 check("and the bell names it, with a link that opens Messages (CI-9)",
-  await until(async () => /message[s]? from visitors/.test(await text()), 10000)
-  && await evaluate(`[...document.querySelectorAll('header a')].some((a) => a.getAttribute('href') === '/messages')`));
+  await until(async () => /messages? from visitors/i.test(await text()), 10000)
+  && await evaluate(`[...document.querySelectorAll('header a')].some((a) => a.getAttribute('href') === '/messages')`),
+  await evaluate(`document.querySelector('[data-bell-list]')?.innerText.slice(0, 300) ?? 'no bell list'`));
 await open("/messages", /Leads from the public page/);
 const askedCards = `[...document.querySelectorAll('[data-inquiry]')].filter((d) => d.textContent.includes(${JSON.stringify(ASKED)}))`;
 await until(async () => (await evaluate(`${askedCards}.length`)) > 0, 10000);
