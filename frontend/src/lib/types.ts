@@ -131,6 +131,9 @@ export interface OPUSessionDonor {
   tag_id: string | null;
   position: number;
   donor_tag_as_recorded: string | null;
+  /** DEC-206: collected for another order line than the session's. */
+  order_line_id?: number | null;
+  order_label?: string | null;
 }
 
 export interface OPUSession {

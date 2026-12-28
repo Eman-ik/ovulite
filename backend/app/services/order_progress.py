@@ -313,6 +313,10 @@ def _progress(order: ClientOrder, lines: list[ClientOrderLine], courses: dict[in
     total = tally(all_rows, basis)
     ordered = order.pregnancies_ordered
     still = max(ordered - total["delivered"], 0) if basis and ordered is not None else None
+    # DEC-206 (#12): confirmed beyond the number ordered, and records handed over that are no longer confirmed (a check
+    # corrected after the handover). Neither is decided here: the administrators are told.
+    beyond = max(total["delivered"] - ordered, 0) if basis and ordered is not None else None
+    unconfirmed = [r["label"] for r in all_rows if r.get("delivery_id") is not None and r["state"] != "delivered"]
     order_diffs = [d for d in (
         _difference("Order", "pregnant at the first check", order.reported_first_check,
                     total["pregnant_at_first_check"]),
@@ -326,6 +330,8 @@ def _progress(order: ClientOrder, lines: list[ClientOrderLine], courses: dict[in
         "ordered": ordered,
         **total,
         "still_to_deliver": still,
+        "beyond_order": beyond,
+        "handed_not_confirmed": unconfirmed,
         "handed_over": len(handovers),
         "deliveries": deliveries,
         "embryos_in_storage": stored,

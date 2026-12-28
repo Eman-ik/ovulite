@@ -104,6 +104,8 @@ interface Definition {
   definition_missing: string | null;
   ordered: number | null;
   still_to_deliver: number | null;
+  beyond_order?: number | null;  // DEC-206: confirmed beyond the number ordered
+  handed_not_confirmed?: string[];  // DEC-206: handed over, no longer confirmed by its checks
 }
 interface OrderFields {
   order_id: number;
@@ -841,20 +843,43 @@ export function OrderDetailPage() {
         </p>
       )}
 
+      {/* The review's #21 (DEC-206): what to do next comes first; the counts follow it. */}
+      <NextSteps orderId={o.order_id} />
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Order progress" data-order-progress>
         <MetricCard label="Pregnancies ordered" value={o.pregnancies_ordered ?? "Not recorded"} />
         <MetricCard label={confirmed} value={<Delivered p={p} />} detail={p.delivered_then_lost ? `${p.delivered_then_lost} lost after the confirmation: the commitment was met, not replaced` : p.delivered == null && p.pregnant ? `${p.pregnant} pregnant, not counted` : undefined} />
         <MetricCard label="Handed over to the client" value={p.handed_over ?? 0} detail={p.delivered != null ? `of ${p.delivered} confirmed` : undefined} />
         <MetricCard label="Still to confirm" value={p.still_to_deliver ?? "Not counted"} detail={o.pregnancies_ordered != null ? `to reach the ${o.pregnancies_ordered} ordered` : undefined} />
-        <MetricCard label={p.definition ? "Pregnant, awaiting the confirming check" : "Pregnant, awaiting a check"} value={p.awaiting_confirmation ?? 0} />
-        <MetricCard label="No result yet" value={p.awaiting_result ?? p.awaiting} detail={`of ${p.linked} linked transfers and inseminations`} />
-        <MetricCard label="Not pregnant at the first check" value={p.failed} />
-        <MetricCard label="Lost before the confirmation" value={p.lost} detail="Pregnant, then a loss or a later open result" />
-        <MetricCard label="Lost to follow-up" value={p.lost_to_follow_up} />
-        <MetricCard label="Embryos in storage" value={p.embryos_in_storage.length} detail={p.embryos_in_storage.some((e) => e.past_storage_end) ? "Some are past their storage end date" : undefined} />
+        {/* The secondary counts show when there is something to count; a zero is said once, below (#21). */}
+        {(p.awaiting_confirmation ?? 0) > 0 && <MetricCard label={p.definition ? "Pregnant, awaiting the confirming check" : "Pregnant, awaiting a check"} value={p.awaiting_confirmation} />}
+        {(p.awaiting_result ?? p.awaiting) > 0 && <MetricCard label="No result yet" value={p.awaiting_result ?? p.awaiting} detail={`of ${p.linked} linked transfers and inseminations`} />}
+        {p.failed > 0 && <MetricCard label="Not pregnant at the first check" value={p.failed} />}
+        {p.lost > 0 && <MetricCard label="Lost before the confirmation" value={p.lost} detail="Pregnant, then a loss or a later open result" />}
+        {p.lost_to_follow_up > 0 && <MetricCard label="Lost to follow-up" value={p.lost_to_follow_up} />}
+        {p.embryos_in_storage.length > 0 && <MetricCard label="Embryos in storage" value={p.embryos_in_storage.length} detail={p.embryos_in_storage.some((e) => e.past_storage_end) ? "Some are past their storage end date" : undefined} />}
       </div>
+      {(() => {
+        const none = [
+          (p.awaiting_confirmation ?? 0) === 0 && (p.definition ? "awaiting the confirming check" : "awaiting a check"),
+          (p.awaiting_result ?? p.awaiting) === 0 && "no result yet", p.failed === 0 && "not pregnant at the first check",
+          p.lost === 0 && "lost before the confirmation", p.lost_to_follow_up === 0 && "lost to follow-up",
+          p.embryos_in_storage.length === 0 && "embryos in storage",
+        ].filter(Boolean);
+        return none.length ? <p className="text-xs text-[#3F4758]" data-order-zero>None so far: {none.join(", ")}.</p> : null;
+      })()}
+      {(p.handed_not_confirmed?.length ?? 0) > 0 && (
+        <div className="dash-card flex gap-2 border-l-4 border-[#9d3730] text-sm" role="alert" data-handed-not-confirmed>
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#9d3730]" aria-hidden />
+          <p><span className="font-semibold">Handed over, no longer confirmed:</span> {p.handed_not_confirmed!.join(", ")}. Its checks were changed after the handover. Correct the check, or void the handover with the reason.</p>
+        </div>
+      )}
+      {(p.beyond_order ?? 0) > 0 && (
+        <p className="text-sm text-[#3F4758]" role="note" data-beyond-order>
+          <span className="font-semibold text-[var(--foreground)]">{p.beyond_order} confirmed beyond the {o.pregnancies_ordered} ordered.</span> They are counted, and can be handed over like the others.
+        </p>
+      )}
 
-      <NextSteps orderId={o.order_id} />
       {o.follow_up?.shortfall && <ShortfallPanel order={o} sf={o.follow_up.shortfall} admin={admin} busy={busy} act={act} />}
       {o.follow_up?.leftover && (o.follow_up.leftover.embryos.length > 0 || o.follow_up.leftover.to_tell > 0 || o.follow_up.leftover.told_on) && (
         <LeftoverPanel order={o} lo={o.follow_up.leftover} admin={admin} lab={labWrites} busy={busy} act={act} />
@@ -1208,7 +1233,7 @@ function NextSteps({ orderId }: { orderId: number }) {
   const w = useApiQuery<{ orders_to_start?: StartRow[]; order_steps?: StepRow[] }>(`orders:next:${orderId}`,
     (signal) => api.get("/vet/worklist", { signal }).then((r) => r.data));
   const starts = (w.data?.orders_to_start ?? []).filter((r) => r.order_id === orderId);
-  const steps = (w.data?.order_steps ?? []).filter((r) => r.order_id === orderId && !["shortfall", "discard", "tell", "handover", "complete", "not_started"].includes(r.step));
+  const steps = (w.data?.order_steps ?? []).filter((r) => r.order_id === orderId && !["shortfall", "discard", "tell", "handover", "complete", "not_started", "unconfirmed"].includes(r.step));
   if (!w.data || (!starts.length && !steps.length)) return null;
   const rows = [
     ...starts.map((r) => ({ key: `start:${r.order_id}:${r.line_id ?? ""}`,

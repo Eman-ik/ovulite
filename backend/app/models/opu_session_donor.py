@@ -17,6 +17,7 @@ from app.database import Base
 from app.models.mixins import OrganizationScopedMixin
 
 if TYPE_CHECKING:
+    from app.models.client_order import ClientOrderLine
     from app.models.donor import Donor
     from app.models.opu_session import OPUSession
 
@@ -27,6 +28,7 @@ class OPUSessionDonor(OrganizationScopedMixin, Base):
         UniqueConstraint("opu_id", "position", name="uq_opu_session_donors_position"),
         CheckConstraint("position >= 1", name="ck_opu_session_donors_position"),
         Index("ix_opu_session_donors_org_donor", "organization_id", "donor_id"),
+        Index("ix_opu_session_donors_order_line", "order_line_id"),  # migration 073
     )
 
     opu_id: Mapped[int] = mapped_column(ForeignKey("opu_sessions.opu_id", ondelete="CASCADE"), primary_key=True)
@@ -37,9 +39,14 @@ class OPUSessionDonor(OrganizationScopedMixin, Base):
     # Only when recorded per donor; a pooled session usually records one total, which stays on the session.
     oocytes_recovered: Mapped[Optional[int]] = mapped_column(Integer)
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    # DEC-206 (migration 073): the order line this donor serves when it is not the session's own: two clients' cows
+    # collected together serve both orders. Empty: the session's line.
+    order_line_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("client_order_lines.line_id", name="fk_opu_session_donors_order_line"))
 
     session: Mapped["OPUSession"] = relationship(back_populates="donor_links")
     donor: Mapped["Donor"] = relationship()
+    order_line: Mapped[Optional["ClientOrderLine"]] = relationship()
 
 
 @event.listens_for(Session, "before_flush")

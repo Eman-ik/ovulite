@@ -21,7 +21,8 @@ def _donors(db_session, organization_id, *tags):
 
 
 def _session(client, headers, **fields):
-    return client.post("/opu-sessions/", headers=headers, json={"opu_date": DAY, **fields})
+    # Every session here is on one day, some with the same donor: confirmed, as a person would (DEC-206 asks).
+    return client.post("/opu-sessions/", headers=headers, params={"confirm_mismatch": True}, json={"opu_date": DAY, **fields})
 
 
 def test_a_pooled_session_lists_its_donors_in_the_order_recorded(client, auth_headers, db_session, admin_org_id):

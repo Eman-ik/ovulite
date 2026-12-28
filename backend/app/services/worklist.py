@@ -41,6 +41,7 @@ FIRST_CHECK_UNTIL = 60
 RECHECK_OVERDUE = 21      # Appendix F: an unresolved recheck is overdue after 21 days (FR4.21)
 SECOND_CHECK_WITHIN = 300  # the recipient hold (FR4.15): past it, a pregnancy no longer waits on this list
 TREATMENT_AHEAD = 7
+OLD_AFTER_DAYS = 14  # DEC-206 (#18): a step overdue longer is folded below today's work, as the bell folds them (DEC-190)
 RESOLVED = ("Pregnant", "Open", "Lost")
 
 
@@ -138,14 +139,17 @@ def schedules(db: Session, org_id: int, today: date) -> tuple[list[dict], list[d
                                    "step_name": step.step_name, "due_date": step.due_date,
                                    "days_from_today": step.days_from_today, "state": step.state,
                                    "treatment": " · ".join(p for p in (step.drug_name, step.dosage, step.route) if p) or None,
-                                   "is_transfer_day": step.is_transfer_day})
+                                   "is_transfer_day": step.is_transfer_day,
+                                   "old": step.days_from_today < -OLD_AFTER_DAYS})
         if s.transfer_due_date is not None and s.transfer_due_date <= today and s.transfer_id is None:
             transfer_days.append({"enrollment_id": s.enrollment_id, "recipient_id": s.recipient_id,
                                   "recipient_tag": s.recipient_tag, "protocol_name": s.protocol_name,
                                   "transfer_due_date": s.transfer_due_date,
                                   "state": "today" if s.transfer_due_date == today else "overdue",
                                   "eligibility": latest_evaluation.get(s.recipient_id)})
-    treatments.sort(key=lambda t: (t["days_from_today"], t["recipient_tag"] or ""))
+    # Today's and this week's work first; the old overdue steps after it, oldest last (DEC-206).
+    treatments.sort(key=lambda t: (t["old"], -t["days_from_today"] if t["old"] else t["days_from_today"],
+                                   t["recipient_tag"] or ""))
     transfer_days.sort(key=lambda t: t["transfer_due_date"])
     return treatments, transfer_days
 
@@ -171,6 +175,6 @@ def insemination_steps(db: Session, org_id: int, today: date) -> list[dict]:
                 out.append({"cycle_id": c.cycle_id, "recipient_id": c.recipient_id, "animal_tag": c.animal_tag,
                             "protocol_name": names.get(c.protocol_id), "step_name": s["step_name"],
                             "due_date": s["due_date"], "days_from_today": s["days_from_today"], "state": s["state"],
-                            "treatment": s["treatment"]})
-    out.sort(key=lambda s: (s["days_from_today"], s["animal_tag"]))
+                            "treatment": s["treatment"], "old": s["days_from_today"] < -OLD_AFTER_DAYS})
+    out.sort(key=lambda s: (s["old"], -s["days_from_today"] if s["old"] else s["days_from_today"], s["animal_tag"]))
     return out

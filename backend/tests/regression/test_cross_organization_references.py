@@ -31,9 +31,9 @@ def orgs(client, auth_headers, admin_org_id, db_session):
 # (method, path, body built from organization B's own ids, field to point at organization A, kind of record).
 # Bodies meet the other rules too: an IVF batch names its IVM batch (BR3.5), a transfer its recipient (BR4.3).
 WRITES = [
-    ("POST", "/opu-sessions/", lambda b: {"opu_date": D, "donor_id": b["donor"]}, "donor_id", "donor"),
-    ("POST", "/opu-sessions/", lambda b: {"opu_date": D, "donor_id": b["donor"]}, "technician_id", "technician"),
-    ("POST", "/opu-sessions/", lambda b: {"opu_date": D, "donor_id": b["donor"]}, "laboratory_id", "laboratory"),
+    ("POST", "/opu-sessions/?confirm_mismatch=true", lambda b: {"opu_date": D, "donor_id": b["donor"]}, "donor_id", "donor"),
+    ("POST", "/opu-sessions/?confirm_mismatch=true", lambda b: {"opu_date": D, "donor_id": b["donor"]}, "technician_id", "technician"),
+    ("POST", "/opu-sessions/?confirm_mismatch=true", lambda b: {"opu_date": D, "donor_id": b["donor"]}, "laboratory_id", "laboratory"),
     ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"], "ivm_batch_id": b["ivm"]}, "opu_id", "opu"),
     ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"], "ivm_batch_id": b["ivm"]}, "sire_id", "sire"),
     ("POST", "/ivf-batches/", lambda b: {"opu_id": b["opu"], "ivm_batch_id": b["ivm"]}, "embryologist_id", "technician"),
@@ -51,7 +51,7 @@ WRITES = [
     ("POST", "/recipients/", lambda b: {"tag_id": "REC-NEW"}, "laboratory_id", "laboratory"),
     ("POST", "/vet/enrollments", lambda b: {"recipient_id": b["unenrolled_recipient"], "protocol_id": b["protocol"],
                                             "start_date": D}, "technician_id", "technician"),
-    ("POST", "/vet/transfers/{transfer}/pregnancy-checks", lambda b: {"check_date": D, "result": "Pregnant"},
+    ("POST", "/vet/transfers/{transfer}/pregnancy-checks?confirm_early_check=true", lambda b: {"check_date": D, "result": "Pregnant"},
      "technician_id", "technician"),
     ("POST", "/vet/recipients/{recipient}/evaluations", lambda b: {"evaluation_date": D}, "technician_id", "technician"),
     ("POST", "/vet/recipients/{recipient}/evaluations", lambda b: {"evaluation_date": D}, "transfer_id", "transfer"),

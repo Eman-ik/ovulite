@@ -29,6 +29,7 @@ from app.models.ivf_batch import IVFBatch
 from app.models.opu_session import OPUSession
 from app.models.opu_session_donor import OPUSessionDonor
 from app.models.user import User
+from app.services import opu_lines
 
 WORK_ROLES = ("admin", "organization_admin", "veterinarian", "embryologist", "et team")
 # Whom an order's first work (the OPU, or an insemination) may be planned for: it is done at the farm, by the
@@ -80,13 +81,16 @@ def _served_lines(db: Session, org: int, line_ids: list[int], kind: str) -> set[
     for model in models:
         served |= {line for (line,) in db.query(model.order_line_id).filter(
             model.organization_id == org, model.order_line_id.in_(line_ids)).distinct()}
+    if kind != "Insemination":  # DEC-206: a pooled session's donor collected for this line serves it too
+        served |= {line for (line,) in db.query(OPUSessionDonor.order_line_id).filter(
+            OPUSessionDonor.organization_id == org, OPUSessionDonor.order_line_id.in_(line_ids)).distinct()}
     return served
 
 
 def _donors_collected(db: Session, org: int, line_ids: list[int]) -> set[int]:
     """The donors of the OPU sessions serving the order: a pooled session serves each of its donors' lines."""
     sessions = [s for (s,) in db.query(OPUSession.opu_id).filter(OPUSession.organization_id == org,
-                                                                 OPUSession.order_line_id.in_(line_ids))]
+                                                                 opu_lines.serving(line_ids))]
     if not sessions:
         return set()
     return {d for (d,) in db.query(OPUSessionDonor.donor_id).filter(OPUSessionDonor.opu_id.in_(sessions))}

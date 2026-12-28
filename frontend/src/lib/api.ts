@@ -112,6 +112,10 @@ const CHANGED_SINCE_READ = "changed_since_read";
 const OVERRIDE_REQUIRED = "eligibility_override_required";
 // SRS FR4.13 (DEC-202): a fresh embryo past day 9 after its IVF; almost always a wrong date or embryo.
 const OLD_FRESH_EMBRYO = "old_fresh_embryo";
+// SRS FR4.22 (DEC-206): a check dated very early after its transfer; almost always a wrong date.
+const EARLY_CHECK = "early_check";
+// DEC-206: an OPU session or IVF batch with another donor, sire or breed than its order line, or the same OPU twice.
+const LAB_MISMATCH = "lab_mismatch";
 const NEAR_DUPLICATE_TAG = "near_duplicate_tag";
 // SRS FR2.35 (Phase 2 step 27): the same file (same SHA-256) was imported before.
 const REPEAT_FILE = "repeat_file";
@@ -162,6 +166,22 @@ api.interceptors.response.use(
         return api.request({ ...config, params: { ...(config.params ?? {}), confirm_old_embryo: true } });
       }
       error.response.data.detail = detail.message ?? "This fresh embryo is older than day 9: check the date and the embryo.";
+    }
+    if (error.response?.status === 409 && detail && typeof detail === "object" && detail.code === EARLY_CHECK) {
+      const config = error.config;
+      if (config && !config.params?.confirm_early_check
+          && window.confirm(`${detail.message ?? "This check is dated very early after its transfer."}\n\nIs the date right? OK saves it as written.`)) {
+        return api.request({ ...config, params: { ...(config.params ?? {}), confirm_early_check: true } });
+      }
+      error.response.data.detail = detail.message ?? "This check is dated very early after its transfer: check the date.";
+    }
+    if (error.response?.status === 409 && detail && typeof detail === "object" && detail.code === LAB_MISMATCH) {
+      const config = error.config;
+      if (config && !config.params?.confirm_mismatch
+          && window.confirm(`${detail.message ?? "This record does not match its order."}\n\nIs it right? OK saves it as written.`)) {
+        return api.request({ ...config, params: { ...(config.params ?? {}), confirm_mismatch: true } });
+      }
+      error.response.data.detail = detail.message ?? "This record does not match its order: check the donor, sire and date.";
     }
     // SRS FR2.30: a new animal's tag differs from a recorded one only in spacing, case or punctuation. The person is
     // asked once whether it is another animal; confirmed, the request is sent again saying so. Nothing is merged.

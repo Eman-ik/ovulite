@@ -17,7 +17,7 @@ from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.opu_session import OPUSessionBase, OPUSessionCreate, OPUSessionResponse, OPUSessionUpdate
 from app.services.record_issues import broken_rules
-from app.services import animal_status, lab_chain, order_spine
+from app.services import animal_status, lab_chain, lab_fit, order_spine
 from app.services.corrections import CORRECTION_REASON, note_corrections
 from app.services.tenancy import check_values
 from app.services.update_rules import checked_changes
@@ -31,7 +31,8 @@ def _build_detail(s: OPUSession) -> dict:
     d = {c.name: getattr(s, c.name) for c in s.__table__.columns}
     d["donor_tag"] = s.donor_label
     d["donors"] = [{"donor_id": link.donor_id, "tag_id": link.donor.tag_id if link.donor else None,
-                    "position": link.position, "donor_tag_as_recorded": link.donor_tag_as_recorded}
+                    "position": link.position, "donor_tag_as_recorded": link.donor_tag_as_recorded,
+                    "order_line_id": link.order_line_id, "order_label": order_spine.order_label(link)}
                    for link in s.donor_links]
     d["pooled"] = s.pooled
     d["technician_name"] = s.technician.name if s.technician else None
@@ -81,6 +82,27 @@ def _set_donors(db: Session, s: OPUSession, donor_ids: list[int]) -> None:
     s.donor_id = donor_ids[0] if len(donor_ids) == 1 else None
 
 
+def _donor_lines(db: Session, org: int, payload, donor_ids: list[int], own_line) -> Optional[dict[int, int]]:
+    """DEC-206: the pooled donors collected for another order line than the session's, checked; None when not sent."""
+    if "donor_order_lines" not in payload.model_fields_set or payload.donor_order_lines is None:
+        return None
+    out: dict[int, int] = {}
+    for item in payload.donor_order_lines:
+        if item.donor_id not in donor_ids:
+            raise HTTPException(422, f"donor_order_lines names donor {item.donor_id}, who is not among the session's donors")
+        if len(donor_ids) < 2:
+            raise HTTPException(422, "Only a pooled session's donors serve another order line: use order_line_id")
+        if item.order_line_id != own_line:
+            order_spine.check_lab_link(db, org, item.order_line_id, "an OPU session's donor")
+            out[item.donor_id] = item.order_line_id
+    return out
+
+
+def _set_donor_lines(s: OPUSession, lines: dict[int, int]) -> None:
+    for link in s.donor_links:
+        link.order_line_id = lines.get(link.donor_id)
+
+
 @router.get("/", response_model=PaginatedResponse[OPUSessionResponse])
 def list_opu_sessions(
     page: int = Query(1, ge=1, le=100_000),
@@ -114,14 +136,20 @@ def get_opu_session(opu_id: int, db: Session = Depends(get_db), current_user: Us
 
 @router.post("/", response_model=OPUSessionResponse, status_code=status.HTTP_201_CREATED)
 def create_opu_session(
-    payload: OPUSessionCreate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*OPU_WRITE_ROLES)),
+    payload: OPUSessionCreate, confirm_mismatch: bool = False,  # DEC-206: another donor or breed, or the same OPU twice
+    db: Session = Depends(get_db), current_user: User = Depends(require_role(*OPU_WRITE_ROLES)),
 ):
     donor_ids = _donor_ids(payload)
     _check_donors_available(db, donor_ids, payload.opu_date)  # FR2.27
     order_spine.check_lab_link(db, current_user.organization_id, payload.order_line_id, "an OPU session")  # DEC-172
-    s = OPUSession(**payload.model_dump(exclude={"donor_id", "donor_ids"}), organization_id=current_user.organization_id)
+    lines = _donor_lines(db, current_user.organization_id, payload, donor_ids or [], payload.order_line_id)
+    lab_fit.ask(lab_fit.session_notes(db, current_user.organization_id, payload.order_line_id, donor_ids or [],
+                                      payload.opu_date, donor_lines=lines), confirm_mismatch)
+    s = OPUSession(**payload.model_dump(exclude={"donor_id", "donor_ids", "donor_order_lines"}),
+                   organization_id=current_user.organization_id)
     db.add(s)
     _set_donors(db, s, donor_ids)
+    _set_donor_lines(s, lines or {})
     db.commit()
     db.refresh(s)
     return _build_detail(s)
@@ -129,8 +157,9 @@ def create_opu_session(
 
 @router.put("/{opu_id}", response_model=OPUSessionResponse)
 def update_opu_session(
-    opu_id: int, payload: OPUSessionUpdate, reason: Optional[str] = CORRECTION_REASON, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*OPU_WRITE_ROLES)),
+    opu_id: int, payload: OPUSessionUpdate, reason: Optional[str] = CORRECTION_REASON, version: int | None = EXPECTED_VERSION,
+    confirm_mismatch: bool = False,  # DEC-206
+    db: Session = Depends(get_db), current_user: User = Depends(require_role(*OPU_WRITE_ROLES)),
 ):
     """Edit an OPU session. Changing its recorded date or donors needs `reason` (SRS FR2.46)."""
     s = db.query(OPUSession).filter(
@@ -141,7 +170,7 @@ def update_opu_session(
     check_version(db, s, version)
     donor_ids = _donor_ids(payload)
     changes = {key: value for key, value in checked_changes(s, payload, OPUSessionCreate).items()
-               if key not in ("donor_id", "donor_ids")}
+               if key not in ("donor_id", "donor_ids", "donor_order_lines")}
     # The donors are one key field, single or pooled (migration 021). A donor of another organization, or none, is
     # refused as such before a reason is asked for.
     for donor in donor_ids or []:
@@ -153,6 +182,16 @@ def update_opu_session(
     lab_chain.check_opu(db, s, changes)
     if changes.get("order_line_id") not in (None, s.order_line_id):
         order_spine.check_lab_link(db, current_user.organization_id, changes["order_line_id"], "an OPU session")
+    will_be = donor_ids if donor_ids is not None else list(s.donor_ids)
+    own_line = changes.get("order_line_id", s.order_line_id)
+    lines = _donor_lines(db, current_user.organization_id, payload, will_be, own_line)
+    kept = {link.donor_id: link.order_line_id for link in s.donor_links if link.order_line_id is not None}
+    if lines is None:  # not sent: each donor still in the session keeps the line it had (DEC-206)
+        lines = {d: line for d, line in kept.items() if d in will_be and line != own_line}
+    if donor_ids is not None or lines != kept or {"opu_date", "order_line_id"} & changes.keys():  # what the edit touches
+        lab_fit.ask(lab_fit.session_notes(db, current_user.organization_id, own_line, will_be,
+                                          changes.get("opu_date", s.opu_date), s.opu_id, donor_lines=lines),
+                    confirm_mismatch)
     before = {"opu_date": s.opu_date, **({"donor_ids": list(s.donor_ids)} if donor_ids is not None else {})}
     note_corrections(db, s, changes, reason, current_user,
                      also={"donors": (s.donor_ids, donor_ids)} if donor_ids is not None else None)
@@ -160,6 +199,7 @@ def update_opu_session(
         setattr(s, key, value)
     if donor_ids is not None:
         _set_donors(db, s, donor_ids)
+    _set_donor_lines(s, lines)
     lab_chain.follow_opu(db, s, before, reason, current_user)
     db.commit()
     db.refresh(s)

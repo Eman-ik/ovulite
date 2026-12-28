@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Ovulite: AI-Driven Embryo Success Prediction and Reproductive Intelligence System for Cattle |
 | **Document** | Software Requirements Specification (SRS) |
-| **Version** | 2.40 |
-| **Date** | 13 December 2026 |
+| **Version** | 2.41 |
+| **Date** | 28 December 2026 |
 | **Status** | Current. The single requirements baseline for Ovulite. |
 | **Changes** | Follow [Changing the documentation](README.md#changing-the-documentation): a change is made in every document it affects, at the same time, and logged there. |
 | **Project team** | Eman Malik (CIIT/SP23-BDS-012), Inshal Zafar (CIIT/SP23-BDS-021) |
@@ -51,6 +51,7 @@
 | **2.38** | **20 December 2026** | The bell empties as the work is done or opened, says how many days late a step is, and names work opened but not done again each week (FR4.12, CI-9; DEC-200); a client's own frozen embryos held by no order can make up its order's shortfall (FR2.56; DEC-201). |
 | **2.39** | **20 December 2026** | What the end-to-end review found (DEC-202): an embryo planned for a recipient counts toward its order, and an insemination order is made up by another insemination (FR2.56); the worklist and the bell name planned transfers, embryos in culture, spare embryos to freeze, recipients to prepare, orders not started and messages waiting too long, and the work of a closed account is the team's (FR4.12, CI-9); a fresh embryo past day 9 is transferred only when confirmed (FR4.13, Appendix F). |
 | **2.40** | **20 December 2026** | The orders list names each order's next step and how many days late it is (FR2.56); the page where results are entered opens on the checks that are due (FR4.12); every candidate is estimated and the shortlist explained (FR11.8) (DEC-203). |
+| **2.41** | **28 December 2026** | A check dated early is asked about, a second check from day 55 (FR4.22, Appendix F); a laboratory record that does not fit its order is asked about (FR3.13); an order names confirmed pregnancies beyond its number and handovers no longer confirmed (FR2.56); a lead is linked to an existing client (FR2.54); one pooled OPU serves two orders (FR2.55); old overdue steps are closed together (FR4.21) (DEC-206). |
 | **2.35** | **13 December 2026** | Only a fresh embryo is frozen (by day 9 after its IVF, recorded within 7 days, both proposed), and an order's embryo only while the order is In progress and stores embryos; an order is completed only when none of its embryos is left in the laboratory (FR3.17, §3.12.9, Appendix F; DEC-192). |
 | **2.34** | **13 December 2026** | Every client order has a tracking ID that only administrators see and send; with it the client follows the order on the public page, stage by stage, without signing in and without any name, animal or laboratory figure (FR2.60; DEC-191). |
 | **2.33** | **13 December 2026** | The bell groups a client order's steps on one card, folds steps overdue for more than 14 days, and keeps what each person cleared or marked seen on the server, for every computer (FR4.12; DEC-190). |
@@ -1818,6 +1819,7 @@ Each value is changed by a release (a constant in the code) or a deployment sett
 | Grading low-confidence threshold | 0.45 (the installed two-answer grader uses 0.60 from its own test, DEC-112) | FR6.4 | A deployment setting |
 | Synchrony margin | 1 day | FR4.16 | A release |
 | Expected PC1 window | 25 to 60 days after transfer | FR4.22 | A release |
+| A second check of a pregnancy, asked about when earlier | From day 55 after transfer (*proposed*) | FR4.22 | A release |
 | Unresolved recheck overdue after | 21 days | FR4.21 | A release |
 | Stale embryo reservation after | 2 days | FR4.19 | A release |
 | Matching shortlist | 5 recipients | FR11.8 | A release |

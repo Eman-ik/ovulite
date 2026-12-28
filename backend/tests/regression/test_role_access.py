@@ -97,6 +97,7 @@ ACCESS = {
     "GET /consultations/": "A",
     "PATCH /consultations/inquiries/{inquiry_id}": "A",
     "POST /consultations/inquiries/{inquiry_id}/client": "A",  # a lead made a client (DEC-171)
+    "POST /consultations/inquiries/{inquiry_id}/link-client": "A",  # a lead from a registered client (DEC-206)
     "PATCH /consultations/{request_id}": "A",
     "DELETE /consultations/inquiries/{inquiry_id}": "A",  # deleted for good, after the screen asks (DEC-170)
     "DELETE /consultations/{request_id}": "A",
@@ -329,6 +330,7 @@ ACCESS = {
     "POST /vet/planned-transfers": "AV",
     "POST /vet/planned-transfers/{planned_id}/cancel": "AV",
     "POST /vet/enrollments/{enrollment_id}/end": "AV",
+    "POST /vet/worklist/close-old": "AV",  # DEC-206: old overdue steps closed together
     "POST /vet/transfers/{transfer_id}/calving": "AV",
     "GET /vet/transfers/{transfer_id}/outcome-chain": "AEV",
     "GET /vet/transfers/{transfer_id}/pregnancy-checks": "AEV",

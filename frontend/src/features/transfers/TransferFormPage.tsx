@@ -508,14 +508,6 @@ export default function TransferFormPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="customer_id">Customer</Label>
-              <Input
-                id="customer_id"
-                value={form.customer_id}
-                onChange={set("customer_id")}
-              />
-            </div>
-            <div className="space-y-2">
               <Label htmlFor="laboratory_id">Site</Label>
               <SitePicker
                 id="laboratory_id"
@@ -539,14 +531,6 @@ export default function TransferFormPage() {
                 ))}
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="assistant_name">Assistant</Label>
-              <Input
-                id="assistant_name"
-                value={form.assistant_name}
-                onChange={set("assistant_name")}
-              />
-            </div>
             {/* SRS FR4.3: the transfer's side, location in the tract, difficulty and notes; all optional. */}
             <div className="space-y-2">
               <Label htmlFor="transfer_side">Side transferred to</Label>
@@ -556,22 +540,36 @@ export default function TransferFormPage() {
                 <option value="Right">Right</option>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="transfer_location">Location</Label>
-              <Input id="transfer_location" maxLength={100} placeholder="For example, uterine horn, upper third"
-                value={form.transfer_location} onChange={set("transfer_location")} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="transfer_difficulty">Difficulty</Label>
-              <Input id="transfer_difficulty" maxLength={100} placeholder="For example, easy; cervix hard to pass"
-                value={form.transfer_difficulty} onChange={set("transfer_difficulty")} />
-            </div>
-            <div className="space-y-2 sm:col-span-2 lg:col-span-3">
-              <Label htmlFor="transfer_notes">Notes</Label>
-              <textarea id="transfer_notes" rows={2} maxLength={5000} value={form.notes}
-                onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
-                className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-            </div>
+            {/* The review's #21 (DEC-206): the fields seldom written are folded, open when one holds a value. */}
+            <details className="sm:col-span-2 lg:col-span-3" open={isEdit || Boolean(form.customer_id || form.assistant_name || form.transfer_location || form.transfer_difficulty || form.notes)} data-transfer-more>
+              <summary className="cursor-pointer text-sm font-medium">More details: customer, assistant, location, difficulty, notes</summary>
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="customer_id">Customer</Label>
+                  <Input id="customer_id" value={form.customer_id} onChange={set("customer_id")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="assistant_name">Assistant</Label>
+                  <Input id="assistant_name" value={form.assistant_name} onChange={set("assistant_name")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="transfer_location">Location</Label>
+                  <Input id="transfer_location" maxLength={100} placeholder="For example, uterine horn, upper third"
+                    value={form.transfer_location} onChange={set("transfer_location")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="transfer_difficulty">Difficulty</Label>
+                  <Input id="transfer_difficulty" maxLength={100} placeholder="For example, easy; cervix hard to pass"
+                    value={form.transfer_difficulty} onChange={set("transfer_difficulty")} />
+                </div>
+                <div className="space-y-2 sm:col-span-2 lg:col-span-3">
+                  <Label htmlFor="transfer_notes">Notes</Label>
+                  <textarea id="transfer_notes" rows={2} maxLength={5000} value={form.notes}
+                    onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
+                    className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                </div>
+              </div>
+            </details>
           </CardContent>
         </Card>
 
@@ -818,14 +816,17 @@ export default function TransferFormPage() {
           </CardContent>
         </Card>
 
-        {/* Outcome */}
+        {/* Outcome. A new transfer's check is not done yet (#21, DEC-206): folded unless already recorded. */}
         <Card>
+          <details open={isEdit || Boolean(form.pc1_date || form.pc1_result)} data-transfer-outcome>
+          <summary className="cursor-pointer list-none">
           <CardHeader>
             <CardTitle>Pregnancy Check (Outcome)</CardTitle>
             <CardDescription>
-              Only fill after pregnancy check is performed
+              Only fill after pregnancy check is performed{isEdit ? "" : ": usually later, on Pregnancy checks › Enter results"}
             </CardDescription>
           </CardHeader>
+          </summary>
           <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="pc1_date">1st PC Date</Label>
@@ -861,6 +862,7 @@ export default function TransferFormPage() {
               </div>
             )}
           </CardContent>
+          </details>
         </Card>
 
         {notices.length > 0 && (

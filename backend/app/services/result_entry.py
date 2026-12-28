@@ -25,6 +25,7 @@ from app.models.record_correction import RecordCorrection
 from app.models.user import User
 from app.services import worklist
 from app.services.corrections import follow_outcome, note_corrections
+from app.services.field_checks import check_check_day
 from app.services.pregnancy_course import sync_first_check
 from app.services.versions import check_version
 
@@ -81,7 +82,8 @@ def _refuse(message: str, status: int = 422) -> None:
 def apply(db: Session, user: User, change: dict, reason: str) -> int:
     """One transfer's new results. Every refusal comes before anything is set. Returns the transfer's id.
 
-    `change` has transfer_id, version and any of pc1_result, pc1_date, pc2_result, pc2_date."""
+    `change` has transfer_id, version and any of pc1_result, pc1_date, pc2_result, pc2_date, and confirm_early: a check
+    dated very early is saved only when the person confirmed it (DEC-206)."""
     t = (db.query(ETTransfer).filter(ETTransfer.transfer_id == change["transfer_id"],
                                      ETTransfer.organization_id == user.organization_id).first())
     if t is None:
@@ -117,6 +119,11 @@ def apply(db: Session, user: User, change: dict, reason: str) -> int:
         calved = (db.query(CalvingRecord.calving_id).filter(CalvingRecord.transfer_id == t.transfer_id).first())
         if calved and "Pregnant" not in (first, second):
             _refuse("A calving or a loss is recorded for this transfer, so it was pregnant: correct that record first", 409)
+    confirmed = bool(change.get("confirm_early"))
+    if first_on and first_on != old_first_on:
+        check_check_day(t.et_date, first_on, False, confirmed)
+    if second_on and second_on != old_second_on and first == "Pregnant":
+        check_check_day(t.et_date, second_on, True, confirmed)
 
     before = t.pc1_result
     if checks:

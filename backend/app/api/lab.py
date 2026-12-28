@@ -34,7 +34,7 @@ from app.models.opu_session_donor import OPUSessionDonor
 from app.models.planned_transfer import PlannedTransfer
 from app.models.technician import Technician
 from app.models.user import User
-from app.services import embryo_bank, lab_chain, lab_timing
+from app.services import embryo_bank, lab_chain, lab_timing, order_spine
 from app.schemas.embryo import EmbryoResponse
 from app.schemas.lab import (
     EmbryoObservationCreate,
@@ -828,7 +828,8 @@ def record_fresh_embryos(
             donor_id=lineage["donor_id"], sire_id=lineage["sire_id"], opu_date=lineage["opu_date"],
             stage=item.stage, grade=item.grade, fresh_or_frozen="Fresh", status=item.status, origin="IVF",
             discarded_reason=(item.discarded_reason or "").strip() or None, notes=item.notes,
-            order_line_id=batch.order_line_id,  # DEC-172: the batch's order line, and so its client
+            # DEC-172: the batch's order line, and so its client; none once the order is cancelled or closed (DEC-206)
+            order_line_id=order_spine.open_line(db, batch.order_line_id, current_user.organization_id),
         ))
     for embryo in recorded:
         embryo_bank.check_owner(db, embryo)

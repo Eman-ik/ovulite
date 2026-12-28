@@ -61,7 +61,7 @@ from app.models.recipient import Recipient
 from app.models.recipient_evaluation import RecipientEvaluation
 from app.models.user import User
 from app.services import order_follow_up as fu
-from app.services import order_ending, order_progress, order_recipients
+from app.services import opu_lines, order_ending, order_progress, order_recipients
 from app.services.embryo_bank import FREEZE_WITHIN_DAYS
 from app.services.embryo_codes import label as embryo_label
 from app.services.field_rules import STALE_AFTER_DAYS
@@ -268,22 +268,36 @@ def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]
     out: list[dict] = []
 
     # IVF: an OPU session of the order with no IVF batch.
-    sessions = (db.query(OPUSession).filter(OPUSession.organization_id == org,
-                                            OPUSession.order_line_id.in_(list(lines))).all())
-    with_batch = {opu for (opu,) in db.query(IVFBatch.opu_id).filter(
-        IVFBatch.organization_id == org, IVFBatch.opu_id.in_([s.opu_id for s in sessions] or [0]))}
+    # DEC-206: a pooled session serves its own line and each donor's; another order's line is done by a batch for it.
+    sessions = (db.query(OPUSession).filter(OPUSession.organization_id == org, opu_lines.serving(list(lines))).all())
+    batch_lines: dict[int, set] = {}
+    for opu, batch_line in db.query(IVFBatch.opu_id, IVFBatch.order_line_id).filter(
+            IVFBatch.organization_id == org, IVFBatch.opu_id.in_([s.opu_id for s in sessions] or [0])):
+        batch_lines.setdefault(opu, set()).add(batch_line)
     with_ivm = {opu for (opu,) in db.query(IVMBatch.opu_id).filter(
         IVMBatch.organization_id == org, IVMBatch.opu_id.in_([s.opu_id for s in sessions] or [0]))}
     failed = fu.no_usable_oocytes(db, org, [s.opu_id for s in sessions])  # DEC-180: closed, nothing to fertilize
+    waiting: list[tuple] = []  # (session, line) still to be fertilized for that line's order
     for s in sessions:
-        if s.opu_id in with_batch or s.opu_id in failed:
+        if s.opu_id in failed:
             continue
-        out.append(_row(orders, lines[s.order_line_id], "ivf", f"ivf:{s.opu_id}", "IVM and IVF to record",
-                        f"OPU of {day(s.opu_date)}, {s.donor_label or 'donor not recorded'}: no IVF batch yet. "
-                        "None usable? Record 0 mature oocytes on its IVM, which closes this step.",
-                        "Laboratory", s.opu_date, _state(today, s.opu_date, IVF_OVERDUE_AFTER),
-                        # DEC-178: straight to the form, this session chosen: its IVF once its IVM is recorded.
-                        f"/lab/manage?ivf_opu={s.opu_id}" if s.opu_id in with_ivm else f"/lab/oocytes?opu={s.opu_id}"))
+        served = opu_lines.lines_of(s)
+        others = set(served) - {s.order_line_id}
+        for line_id in served:
+            own = line_id == s.order_line_id
+            # The session's own line is done by any batch of it but one for the other orders pooled into it.
+            done = batch_lines.get(s.opu_id, set()) - others if own else batch_lines.get(s.opu_id, set()) & {line_id}
+            if line_id not in lines or done:
+                continue
+            waiting.append((s, line_id))
+            out.append(_row(orders, lines[line_id], "ivf", f"ivf:{s.opu_id}" if own else f"ivf:{s.opu_id}:{line_id}",
+                            "IVM and IVF to record",
+                            f"OPU of {day(s.opu_date)}, {s.donor_label or 'donor not recorded'}: no IVF batch "
+                            f"{'yet' if own else 'for this order yet (the session is pooled with another order)'}. "
+                            "None usable? Record 0 mature oocytes on its IVM, which closes this step.",
+                            "Laboratory", s.opu_date, _state(today, s.opu_date, IVF_OVERDUE_AFTER),
+                            # DEC-178: straight to the form, this session chosen: its IVF once its IVM is recorded.
+                            f"/lab/manage?ivf_opu={s.opu_id}" if s.opu_id in with_ivm else f"/lab/oocytes?opu={s.opu_id}"))
 
     # Embryos: an IVF batch of the order with no embryo recorded.
     batches = (db.query(IVFBatch).filter(IVFBatch.organization_id == org,
@@ -306,8 +320,8 @@ def _handoffs(db: Session, org: int, today: date, orders: dict[int, ClientOrder]
 
     # DEC-202: each order's round still in the laboratory: (the day it began, the day its transfer is expected).
     rounds: dict[int, tuple[date, date]] = {}
-    expected = [(lines[s.order_line_id].order_id, s.opu_date, s.opu_date + timedelta(days=TRANSFER_DUE + 1))
-                for s in sessions if s.opu_id not in with_batch and s.opu_id not in failed and s.opu_date]
+    expected = [(lines[line_id].order_id, s.opu_date, s.opu_date + timedelta(days=TRANSFER_DUE + 1))
+                for s, line_id in waiting if s.opu_date]
     expected += [(lines[b.order_line_id].order_id, b.ivf_date, b.ivf_date + timedelta(days=TRANSFER_DUE))
                  for b in batches if b.ivf_batch_id not in no_embryo and b.ivf_date
                  and (b.ivf_batch_id not in with_embryos or b.ivf_batch_id in in_culture)]
@@ -410,6 +424,30 @@ def _follow_up(db: Session, org: int, today: date, orders: dict[int, ClientOrder
                                   "it on its page, or cancel it.", "Administrators", made + timedelta(days=1),
                                   _state(today, made + timedelta(days=1), START_OVERDUE_AFTER), f"/orders/{o.order_id}",
                                   assigned=None))
+        ended_on = o.updated_at.date() if o.updated_at else None
+        if o.status in order_ending.ENDINGS and ended_on and (today - ended_on).days <= fu.ENDED_NOTICE_DAYS:
+            # DEC-206 (#15): the order ended while the laboratory was working on it. The work goes on without the order
+            # (its IVF batch and embryos are saved with no order); the laboratory is told, never refused.
+            left = fu.lab_work_left(db, o, org, ended_on)
+            if left:
+                first = left[0]
+                link = f"/opu/{first['id']}" if first["kind"] == "opu" else f"/lab/manage?edit={first['id']}"
+                said = "; ".join(x["text"] for x in left[:3]) + ("; and more" if len(left) > 3 else "")
+                out.append(_order_row(o, "ended", f"ended:{o.order_id}", f"Order {o.status.lower()}: its laboratory work "
+                                      "goes on without it", f"{said[0].upper()}{said[1:]}. Record what follows as usual: "
+                                      "it is saved with no order.", "Laboratory", ended_on, "due", link,
+                                      count=len(left), assigned=None))
+        gone: list[str] = []
+        if handed.get(o.order_id) and o.status in ("In progress", "Completed", "Closed"):
+            # DEC-206 (#12): a pregnancy handed over whose check was corrected since is no longer confirmed.
+            gone = progress(o)["handed_not_confirmed"]
+            if gone:
+                names = ", ".join(gone[:3]) + (" and more" if len(gone) > 3 else "")
+                out.append(_order_row(o, "unconfirmed", f"unconfirmed:{o.order_id}",
+                                      f"{fu.plural(len(gone), 'handover')} no longer confirmed",
+                                      f"{names}: handed over, but its checks no longer confirm the pregnancy. Correct the "
+                                      "check, or void the handover with the reason.", "Administrators", today, "due",
+                                      f"/orders/{o.order_id}", count=len(gone), assigned=None))
         begun = o.status == "In progress" and o.delivered_basis and o.started_at is not None
         p = progress(o) if begun else None
         if begun:
@@ -464,7 +502,8 @@ def _follow_up(db: Session, org: int, today: date, orders: dict[int, ClientOrder
                                       f"laboratory: {keep}. A thawed one is discarded. Then the order is completed.",
                                       "Laboratory", today, "due", f"/embryos/{remaining[0]['embryo_id']}", count=n,
                                       assigned=None))
-            elif not listed:
+            elif not listed and not gone and (progress(o)["delivered"] or 0) >= o.pregnancies_ordered:
+                # Ready only as the completion itself would allow it: confirmed now, not only handed over (#12).
                 out.append(_order_row(o, "complete", f"complete:{o.order_id}", "Order ready to complete",
                                       f"All {o.pregnancies_ordered} ordered are handed over and no embryo of the order "
                                       "is left in the laboratory: mark it Completed.", "Administrators", today, "due",

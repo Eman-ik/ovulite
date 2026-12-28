@@ -75,6 +75,11 @@ export default function NewOpuPage() {
     ? `${tagOf(eff.donor_id)} + ${tagOf(form.pooled_with)} (pooled)` : tagOf(eff.donor_id);
 
   const set = (k: string) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  // The review's #22 (DEC-206): the donor's farm fills an empty farm name; one already chosen stays.
+  const farmOf = (f: Form, donorId: string): Form => {
+    const farm = donors.data?.find((d) => String(d.donor_id) === donorId)?.farm_location;
+    return !f.farm_location && farm ? { farm_location: farm } : {};
+  };
   const err = (k: string) => (touched ? errors[k] : undefined);
   // DEC-185: hundreds of donors; a finder shortens each list (the selects are unchanged).
   const sortedDonors = (donors.data ?? []).slice().sort((a, b) => a.tag_id.localeCompare(b.tag_id, "en", { numeric: true }));
@@ -89,8 +94,11 @@ export default function NewOpuPage() {
   // A pooled session (two donors' oocytes collected together) sends both donors; its totals are the session's (DEC-94).
   const donorFields = form.pooled_with?.trim()
     ? { donor_ids: [n("donor_id"), n("pooled_with")] } : { donor_id: n("donor_id") };
+  // DEC-206: a pooled donor collected for another client's order serves that order's line; the session's line is the first donor's.
+  const pooledLine = form.pooled_with?.trim() && form.pooled_line && form.pooled_line !== form.order_line_id ? Number(form.pooled_line) : null;
   const body = {
     ...donorFields,
+    ...(pooledLine ? { donor_order_lines: [{ donor_id: n("pooled_with"), order_line_id: pooledLine }] } : {}),
     opu_date: s("opu_date"),
     technician_id: n("technician_id"),
     laboratory_id: n("laboratory_id"),
@@ -142,7 +150,8 @@ export default function NewOpuPage() {
             <Field label="Donor" required error={err("donor_id")}>
               <FindInList id="opu_donor_find" query={findDonor.query} onQuery={findDonor.setQuery}
                 shown={findDonor.shown.length} total={findDonor.total} what="donor" />
-              <select id="opu_donor" className={cn(inputCls, "font-mono")} value={eff.donor_id ?? ""} onChange={set("donor_id")} aria-invalid={Boolean(err("donor_id"))}>
+              <select id="opu_donor" className={cn(inputCls, "font-mono")} value={eff.donor_id ?? ""} aria-invalid={Boolean(err("donor_id"))}
+                onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, donor_id: v, ...farmOf(f, v) })); }}>
                 <option value="">{donors.loading ? "Loading donors…" : "Choose a donor"}</option>
                 {findDonor.shown.map((d) => (
                   <option key={d.donor_id} value={d.donor_id}>{d.tag_id}{d.breed ? ` · ${d.breed}` : ""}</option>
@@ -183,8 +192,14 @@ export default function NewOpuPage() {
             <Field label="Client order" hint="The order line this session serves. Its IVF batch and embryos follow it; an empty donor is filled from the line.">
               <OrderLineSelect id="opu_order_line" className={inputCls} value={form.order_line_id ?? ""}
                 onChange={(v) => setForm((f) => ({ ...f, order_line_id: v }))}
-                onPick={(line) => line?.donor_id && setForm((f) => (f.donor_id ? f : { ...f, donor_id: String(line.donor_id) }))} />
+                onPick={(line) => line?.donor_id && setForm((f) => (f.donor_id ? f : { ...f, donor_id: String(line.donor_id), ...farmOf(f, String(line.donor_id)) }))} />
             </Field>
+            {form.pooled_with?.trim() && (
+              <Field label="Pooled donor's order" hint="Collected for another client's order? Choose its line: the session then serves both orders. Empty: the same order as the first donor.">
+                <OrderLineSelect id="opu_pooled_line" className={inputCls} value={form.pooled_line ?? ""}
+                  onChange={(v) => setForm((f) => ({ ...f, pooled_line: v }))} />
+              </Field>
+            )}
             <Field label="Follicles aspirated" unit="count" error={err("total_follicles")}>
               <input className={inputCls} inputMode="numeric" value={form.total_follicles ?? ""} onChange={set("total_follicles")} aria-invalid={Boolean(err("total_follicles"))} />
             </Field>
@@ -215,6 +230,7 @@ export default function NewOpuPage() {
               { label: "Site", value: sites.data?.find((x) => x.laboratory_id === body.laboratory_id)?.name },
               { label: "Farm name", value: body.farm_location },
               { label: "Client order", value: orderLines.data?.find((l) => l.line_id === body.order_line_id)?.label },
+              ...(pooledLine ? [{ label: "Pooled donor's order", value: orderLines.data?.find((l) => l.line_id === pooledLine)?.label }] : []),
               { label: "Follicles aspirated", value: body.total_follicles },
               { label: "Oocytes recovered", value: body.oocytes_recovered },
               { label: "Viable oocytes", value: body.viable_oocytes },

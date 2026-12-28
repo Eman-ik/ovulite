@@ -481,6 +481,7 @@ def test_fr5_20_fr5_21_monitoring_counts_only_the_estimate_used_before_the_trans
     marked = _ok(client.patch(f"/predict/{used['prediction_id']}/selection", headers=h, json={"selected": True}), 200)
     assert marked["state"] == "Used" and exploratory["prediction_id"] != used["prediction_id"]
     _ok(client.post(f"/vet/transfers/{today['transfer_id']}/pregnancy-checks", headers=h,
+                    params={"confirm_early_check": True},  # a check on the transfer's day, confirmed (DEC-206)
                     json={"check_date": _day(0), "result": "Pregnant"}))
     late = _ok(client.post("/predict/pregnancy", headers=h, json=ask), 200)
     assert late["is_retrospective"] is True  # made after the outcome was recorded (FR5.20)

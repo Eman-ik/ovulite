@@ -39,7 +39,7 @@ from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
 from app.models.planned_transfer import PlannedTransfer
 from app.models.user import User
-from app.services import embryo_bank, order_progress, order_start
+from app.services import embryo_bank, opu_lines, order_progress, order_start
 
 PLANS = ("Frozen embryos", "Another OPU")
 LEFTOVER_PREFIX = "Client: no storage"
@@ -129,7 +129,7 @@ def _another_opu_pending(db: Session, order: ClientOrder, org: int, line_ids: li
     if order.shortfall_plan != "Another OPU" or order.shortfall_planned_at is None:
         return False
     return not line_ids or db.query(OPUSession.opu_id).filter(
-        OPUSession.organization_id == org, OPUSession.order_line_id.in_(line_ids),
+        OPUSession.organization_id == org, opu_lines.serving(line_ids),
         OPUSession.opu_date >= order.shortfall_planned_at.date()).first() is None
 
 
@@ -160,12 +160,43 @@ def no_embryos(db: Session, org: int, batch_ids: list[int]) -> set[int]:
         or_(IVFBatch.cleaved_embryos == 0, IVFBatch.blastocysts == 0))}
 
 
+ENDED_NOTICE_DAYS = 14  # DEC-206: the laboratory is told for two weeks after an order ends while its work goes on
+ENDED_WORK_SINCE_DAYS = 21  # DEC-206: work begun this long before the ending counts as under way
+
+
+def lab_work_left(db: Session, order: ClientOrder, org: int, ended: date) -> list[dict]:
+    """DEC-206 (#15): the order's laboratory work under way when it was cancelled or closed: an OPU session with no IVF
+    batch, an IVF batch with no embryo recorded (a recorded 0 ends either, as for the order's own steps)."""
+    line_ids = [line.line_id for line in order.lines]
+    if not line_ids:
+        return []
+    since = ended - timedelta(days=ENDED_WORK_SINCE_DAYS)
+    sessions = db.query(OPUSession).filter(OPUSession.organization_id == org, opu_lines.serving(line_ids),
+                                           OPUSession.opu_date >= since).all()
+    session_ids = [s.opu_id for s in sessions]
+    batches = {b.ivf_batch_id: b for b in db.query(IVFBatch).filter(
+        IVFBatch.organization_id == org, IVFBatch.order_line_id.in_(line_ids), IVFBatch.ivf_date >= since)}
+    if session_ids:
+        batches.update({b.ivf_batch_id: b for b in db.query(IVFBatch).filter(
+            IVFBatch.organization_id == org, IVFBatch.opu_id.in_(session_ids))})
+    fertilized = {b.opu_id for b in batches.values()}
+    over = no_usable_oocytes(db, org, session_ids)
+    out = [{"kind": "opu", "id": s.opu_id, "text": f"the OPU session of {day(s.opu_date)} has no IVF batch yet"}
+           for s in sessions if s.opu_id not in fertilized and s.opu_id not in over]
+    with_embryos = {b for (b,) in db.query(Embryo.ivf_batch_id).filter(
+        Embryo.ivf_batch_id.in_(list(batches))).distinct()} if batches else set()
+    none_made = no_embryos(db, org, list(batches))
+    out += [{"kind": "ivf", "id": b.ivf_batch_id, "text": f"the IVF batch of {day(b.ivf_date)} has no embryos recorded yet"}
+            for b in batches.values() if b.ivf_batch_id not in with_embryos and b.ivf_batch_id not in none_made]
+    return out
+
+
 def ended_rounds(db: Session, org: int, line_ids: list[int]) -> int:
     """How many of the order's OPU sessions and IVF batches ended with nothing to go on."""
     if not line_ids:
         return 0
     sessions = [s for (s,) in db.query(OPUSession.opu_id).filter(OPUSession.organization_id == org,
-                                                                 OPUSession.order_line_id.in_(line_ids))]
+                                                                 opu_lines.serving(line_ids))]
     batches = [b for (b,) in db.query(IVFBatch.ivf_batch_id).filter(IVFBatch.organization_id == org,
                                                                     IVFBatch.order_line_id.in_(line_ids))]
     return len(no_usable_oocytes(db, org, sessions)) + len(no_embryos(db, org, batches))
@@ -178,7 +209,7 @@ def _lab_busy(db: Session, org: int, line_ids: list[int]) -> bool:
     if _embryos(db, org, line_ids, ("In Culture",)):
         return True
     sessions = [s for (s,) in db.query(OPUSession.opu_id).filter(OPUSession.organization_id == org,
-                                                                 OPUSession.order_line_id.in_(line_ids))]
+                                                                 opu_lines.serving(line_ids))]
     with_batch = {s for (s,) in db.query(IVFBatch.opu_id).filter(IVFBatch.organization_id == org,
                                                                  IVFBatch.opu_id.in_(sessions or [0]))}
     if set(sessions) - with_batch - no_usable_oocytes(db, org, sessions):  # DEC-180: a failed OPU is not waiting

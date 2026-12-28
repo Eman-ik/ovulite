@@ -440,6 +440,8 @@ class OrderProgress(ProgressCounts):
     definition_missing: Optional[str]
     ordered: Optional[int]
     still_to_deliver: Optional[int]
+    beyond_order: Optional[int] = None  # DEC-206: confirmed beyond the number ordered
+    handed_not_confirmed: list[str] = []  # DEC-206: handed over, no longer confirmed by its checks
     handed_over: int = 0
     deliveries: list[Delivery] = []
     embryos_in_storage: list[StoredEmbryo]

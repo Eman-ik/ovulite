@@ -18,6 +18,7 @@ class WorklistTreatment(BaseModel):
     state: str
     treatment: Optional[str]
     is_transfer_day: bool
+    old: bool = False  # DEC-206: overdue more than OLD_AFTER_DAYS: folded below today's work
 
 
 class WorklistTransferDay(BaseModel):
@@ -71,6 +72,7 @@ class WorklistInseminationStep(BaseModel):
     days_from_today: int
     state: str
     treatment: Optional[str]
+    old: bool = False  # DEC-206
 
 
 class WorklistWindows(BaseModel):
@@ -81,6 +83,7 @@ class WorklistWindows(BaseModel):
     insemination_check_due: int
     insemination_check_overdue: int
     treatment_days_ahead: int
+    old_after_days: int = 14  # DEC-206: an overdue step older than this is folded
 
 
 class WorklistOrderStart(BaseModel):
@@ -113,7 +116,8 @@ class WorklistOrderStep(BaseModel):
     # client to tell, a storage ending.
     step: Literal["ivf", "embryos", "transfer", "shortfall", "frozen", "opu", "discard", "tell", "storage", "handover",
                   "remaining", "complete",  # DEC-192
-                  "planned", "inseminate", "culture", "freeze", "recipients", "not_started"]  # DEC-202
+                  "planned", "inseminate", "culture", "freeze", "recipients", "not_started",  # DEC-202
+                  "unconfirmed", "ended"]  # DEC-206: a handover no longer confirmed; an order ended mid-work
     title: str
     detail: str
     team: Literal["Laboratory", "Veterinarians", "Administrators", "Team"]

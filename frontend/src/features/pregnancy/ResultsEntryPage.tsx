@@ -21,7 +21,7 @@ type Row = { transfer_id: number; version: number; et_number: number | null; rec
   due?: "first" | "recheck" | "second" | null; due_state?: "overdue" | "due" | "to schedule" | null; order_code?: string | null };
 type Draft = { pc1_result?: string; pc1_date?: string; pc2_result?: string; pc2_date?: string };
 type Drafts = Record<string, Draft>;
-type Saved = { saved: number[]; refused: { transfer_id: number; message: string }[] };
+type Saved = { saved: number[]; refused: { transfer_id: number; message: string; code?: string | null }[] };
 
 const RESULTS = [{ value: "Pregnant", label: "Pregnant" }, { value: "Open", label: "Not pregnant (Open)" }, { value: "Recheck", label: "Recheck" }];
 const DUE = { first: "First check (PC1)", recheck: "Recheck", second: "Second check (PC2)" } as const;
@@ -123,10 +123,17 @@ export default function ResultsEntryPage() {
     setSaving(true);
     try {
       const byId = new Map(rows.map((r) => [r.transfer_id, r]));
-      const { data } = await api.post<Saved>("/vet/results", {
+      const send = (ids: [string, Draft][], confirmEarly: boolean) => api.post<Saved>("/vet/results", {
         reason: reason.trim() || null,
-        changes: entered.map(([id, d]) => ({ transfer_id: Number(id), version: byId.get(Number(id))?.version, ...d })),
+        changes: ids.map(([id, d]) => ({ transfer_id: Number(id), version: byId.get(Number(id))?.version, ...d, ...(confirmEarly ? { confirm_early: true } : {}) })),
       });
+      let { data } = await send(entered, false);
+      // DEC-206: a check dated very early is almost always a wrong date; the person is asked once, and confirmed rows go again.
+      const early = data.refused.filter((r) => r.code === "early_check");
+      if (early.length && window.confirm(`${early.map((r) => `ET ${byId.get(r.transfer_id)?.et_number ?? r.transfer_id}: ${r.message}`).join("\n")}\n\nAre these dates right? OK saves them as written.`)) {
+        const again = await send(entered.filter(([id]) => early.some((r) => r.transfer_id === Number(id))), true);
+        data = { saved: [...data.saved, ...again.data.saved], refused: [...data.refused.filter((r) => r.code !== "early_check"), ...again.data.refused] };
+      }
       setRefused(Object.fromEntries(data.refused.map((r) => [r.transfer_id, r.message])));
       const left = Object.fromEntries(Object.entries(drafts).filter(([id]) => !data.saved.includes(Number(id))));
       setDrafts(left);

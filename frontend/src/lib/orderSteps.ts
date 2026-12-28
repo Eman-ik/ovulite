@@ -10,5 +10,6 @@ export function stepAction(step: string, link: string, kind?: string): string {
     not_started: "Open the order", embryos: "Record the embryos", transfer: "Record the transfer", frozen: "Thaw and transfer",
     opu: "Open the order", storage: "Open the embryo bank", shortfall: "Open the order", discard: "Open the order",
     tell: "Open the order", handover: "Record the handover",
-    remaining: "Open the embryo", complete: "Open the order" } as Record<string, string>)[step] ?? "Open the record";
+    remaining: "Open the embryo", complete: "Open the order", unconfirmed: "Open the order",
+    ended: link.startsWith("/opu/") ? "Open the OPU session" : "Open the IVF batch" } as Record<string, string>)[step] ?? "Open the record";
 }

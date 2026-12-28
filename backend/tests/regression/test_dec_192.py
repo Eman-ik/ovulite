@@ -95,7 +95,10 @@ def test_an_order_is_completed_only_with_no_embryo_in_the_laboratory(client, aut
     order = db_session.get(ClientOrder, order_id)
     order.started_at = order.created_at
     left = _ivf_embryo(db_session, admin_org_id, 6, order_line_id=line)
-    transfer = ETTransfer(organization_id=admin_org_id, et_date=TODAY - timedelta(days=70), order_line_id=line)
+    # DEC-206: an order is completed once its confirmed pregnancies reach the number ordered; a handover is of one.
+    transfer = ETTransfer(organization_id=admin_org_id, et_date=TODAY - timedelta(days=70), order_line_id=line,
+                          pc1_date=TODAY - timedelta(days=40), pc1_result="Pregnant",
+                          pc2_date=TODAY - timedelta(days=5), pc2_result="Pregnant")
     db_session.add(transfer)
     db_session.flush()
 

@@ -12,6 +12,10 @@ two facts that disagree and the rule. A check whose facts are not both recorded 
 * FR4.25 fetal sex: against the sex the semen was sorted to.
 * FR4.13 a fresh embryo's age (DEC-202): past ``FRESH_TRANSFER_WITHIN_DAYS`` after its IVF. Asked before the save too
   (``check_fresh_age``): the person confirms it, since it is almost always a wrong date or a wrong embryo.
+* FR4.22 a check dated very early (DEC-206): a first check before ``FIRST_CHECK_FROM`` days, or a second check of a
+  pregnancy before ``SECOND_CHECK_FROM``, is saved only when the person confirms it (``check_check_day``, 409
+  ``early_check``): a first check on day 3 is a wrong date, not a result. The programme checks at about day 30 and 60
+  (the owner, 28 December); in the workbook no first check is before day 26 and no second before day 62.
 """
 from __future__ import annotations
 
@@ -25,6 +29,8 @@ from app.services.worklist import FIRST_CHECK_FROM, FIRST_CHECK_UNTIL
 FRESH_TRANSFER_WITHIN_DAYS = 9  # Appendix F, proposed: the day an embryo can last be frozen (DEC-192), for a transfer too
 OLD_FRESH_EMBRYO = "old_fresh_embryo"
 SYNCHRONY_MARGIN_DAYS = 1  # Appendix F: the embryo's age and the recipient's day may differ by this much
+SECOND_CHECK_FROM = 55  # Appendix F, proposed (DEC-206): a second check of a pregnancy before this day is asked about
+EARLY_CHECK = "early_check"
 
 
 def fresh_age(embryo, et_date) -> Optional[int]:
@@ -45,6 +51,27 @@ def check_fresh_age(embryo, et_date, confirmed: bool) -> None:
         "message": f"Embryo {embryo.code or embryo.embryo_id} would be {age} days old on {et_date.isoformat()} and was "
                    f"never frozen. A fresh embryo is transferred by day {FRESH_TRANSFER_WITHIN_DAYS} after its IVF "
                    f"({embryo.ivf_batch.ivf_date.isoformat()}): check the date and the embryo (FR4.13)."})
+
+
+def early_check(et_date, when, second: bool) -> Optional[str]:
+    """DEC-206: why a check on ``when`` is earlier than the programme checks, or None. ``second`` is a second check of a
+    pregnancy (its first check said Pregnant); a recheck after an unresolved first check is a first check still."""
+    if et_date is None or when is None:
+        return None
+    days, limit = (when - et_date).days, SECOND_CHECK_FROM if second else FIRST_CHECK_FROM
+    if days >= limit or days < 0:  # a check before its transfer is refused elsewhere (BR4.9), never only asked about
+        return None
+    which = "second" if second else "first"
+    return (f"The {which} check on {when.isoformat()} is {days} days after the transfer ({et_date.isoformat()}). A {which} "
+            f"check is made from day {limit} (the programme checks at about day {60 if second else 30}): check the date "
+            "(FR4.22).")
+
+
+def check_check_day(et_date, when, second: bool, confirmed: bool) -> None:
+    """DEC-206: refuse a check dated very early unless the person confirms it (409 ``early_check``)."""
+    said = None if confirmed else early_check(et_date, when, second)
+    if said:
+        raise HTTPException(409, detail={"code": EARLY_CHECK, "message": said})
 
 
 def transfer_warnings(t) -> list[str]:

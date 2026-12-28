@@ -25,6 +25,7 @@ from app.services.recipient_availability import recipient_availability
 from app.services.transfer_labels import FAILED, failed
 from app.auth.dependencies import ADMIN_ROLES, ET_WRITE_ROLES, get_current_user, require_role
 from app.database import get_db
+from app.schemas.rules import Written
 from app.models.calving_record import CalvingRecord
 from app.models.et_transfer import ETTransfer
 from app.models.pregnancy_check import PregnancyCheck
@@ -42,6 +43,7 @@ from app.models.user import User
 from app.services.synchronization import build_schedule
 from app.services import order_handoffs, order_recipients, order_start, protocol_rules, worklist
 from app.services import field_rules
+from app.services.field_checks import check_check_day
 from app.models.planned_transfer import PlannedTransfer
 from app.schemas.field_rules import CycleEnd, PlannedTransferCancel, PlannedTransferCreate, PlannedTransferResponse
 from app.schemas.worklist import WorklistResponse
@@ -206,6 +208,19 @@ def _refuse_check_before_transfer(check_date, transfer: ETTransfer) -> None:
     """SRS FR4.13, BR4.9: a check, a loss included, cannot precede its transfer; it would also be copied onto pc1."""
     if transfer.et_date and check_date and check_date < transfer.et_date:
         raise HTTPException(422, f"A pregnancy check ({check_date.isoformat()}) cannot be dated before its transfer ({transfer.et_date.isoformat()})")
+
+
+def _ask_if_early(db: Session, transfer: ETTransfer, when, confirmed: bool, leave_out: Optional[int] = None) -> None:
+    """DEC-206: a check dated very early is saved only when confirmed. It is a second check when an earlier check of the
+    transfer (or its register's first check, where none was entered) said Pregnant; otherwise a first check."""
+    if when is None:
+        return
+    earlier = [r for (r,) in db.query(PregnancyCheck.result).filter(
+        PregnancyCheck.transfer_id == transfer.transfer_id, PregnancyCheck.check_date < when,
+        *([PregnancyCheck.check_id != leave_out] if leave_out else []))]
+    if not earlier and transfer.pc1_date and transfer.pc1_date < when and transfer.pc1_result:
+        earlier = [transfer.pc1_result]
+    check_check_day(transfer.et_date, when, "Pregnant" in earlier, confirmed)
 
 
 def _calving_gestation(transfer: ETTransfer, calving_date, gestation_days):
@@ -373,6 +388,7 @@ def list_checks(
 def create_check(
     transfer_id: int,
     payload: PregnancyCheckCreate,
+    confirm_early_check: bool = False,  # DEC-206: a check dated very early, confirmed by the person
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
@@ -384,6 +400,7 @@ def create_check(
     transfer = _owned_transfer(db, transfer_id, current_user.organization_id)
     _refuse_check_before_transfer(payload.check_date, transfer)
     _refuse_check_after_lost(transfer)
+    _ask_if_early(db, transfer, payload.check_date, confirm_early_check)
 
     duplicate = (
         db.query(PregnancyCheck)
@@ -491,6 +508,7 @@ def update_check(
     payload: PregnancyCheckUpdate,
     reason: str | None = CORRECTION_REASON,
     version: int | None = EXPECTED_VERSION,
+    confirm_early_check: bool = False,  # DEC-206
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
@@ -509,6 +527,8 @@ def update_check(
     changes = checked_changes(check, payload, PregnancyCheckCreate)
     transfer = _owned_transfer(db, check.transfer_id, current_user.organization_id)
     _refuse_check_before_transfer(changes.get("check_date", check.check_date), transfer)
+    if "check_date" in changes:
+        _ask_if_early(db, transfer, changes["check_date"], confirm_early_check, leave_out=check.check_id)
     before_pc1 = transfer.pc1_result
     note_corrections(db, check, changes, reason, current_user)
     for field, value in changes.items():
@@ -1255,7 +1275,8 @@ def vet_worklist(db: Session = Depends(get_db), current_user: User = Depends(get
         "insemination_steps": steps_due,
         "windows": {"first_check_from": worklist.FIRST_CHECK_FROM, "first_check_until": worklist.FIRST_CHECK_UNTIL,
                     "recheck_overdue_after": worklist.RECHECK_OVERDUE, "insemination_check_due": ai.CHECK_DUE_DAYS,
-                    "insemination_check_overdue": ai.CHECK_OVERDUE_DAYS, "treatment_days_ahead": worklist.TREATMENT_AHEAD},
+                    "insemination_check_overdue": ai.CHECK_OVERDUE_DAYS, "treatment_days_ahead": worklist.TREATMENT_AHEAD,
+                    "old_after_days": worklist.OLD_AFTER_DAYS},
         "treatments": treatments,
         "transfer_days": transfer_days,
         "checks": worklist.transfer_checks(db, org_id, today),
@@ -1267,6 +1288,48 @@ def vet_worklist(db: Session = Depends(get_db), current_user: User = Depends(get
             .filter(PlannedTransfer.organization_id == org_id, PlannedTransfer.status == "Planned")
             .order_by(PlannedTransfer.planned_date, PlannedTransfer.planned_id).all())],
     }
+
+
+class CloseOld(BaseModel):
+    """DEC-206 (#18): old overdue treatment steps closed together: their cycles ended with one reason."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    reason: Written = Field(min_length=3, max_length=500)
+    enrollment_ids: list[int] = Field(default_factory=list, max_length=500)
+    cycle_ids: list[int] = Field(default_factory=list, max_length=500)
+    enrollment_outcome: Literal["Not transferred", "Cancelled"] = "Not transferred"
+
+
+@router.post("/worklist/close-old")
+def close_old_steps(payload: CloseOld, db: Session = Depends(get_db),
+                    current_user: User = Depends(require_role(*ET_WRITE_ROLES))) -> dict:
+    """End the synchronization cycles and stop the insemination protocols whose steps are long overdue, each with the
+    reason given, as one at a time would (FR4.29, FR4.33). One that cannot end is refused by itself, with why."""
+    from app.models.insemination import InseminationCycle
+
+    reason, org = payload.reason.strip(), current_user.organization_id
+    if len(reason) < 3:
+        raise HTTPException(422, "Give the reason these steps are closed.")
+    if not payload.enrollment_ids and not payload.cycle_ids:
+        raise HTTPException(422, "Choose at least one step to close.")
+    closed, refused = {"enrollments": 0, "cycles": 0}, []
+    for enrollment_id in dict.fromkeys(payload.enrollment_ids):
+        try:
+            field_rules.end_cycle(db, current_user, _owned_enrollment(db, enrollment_id, org),
+                                  payload.enrollment_outcome, reason, date.today())
+            closed["enrollments"] += 1
+        except HTTPException as error:
+            refused.append({"kind": "enrollment", "id": enrollment_id, "message": str(error.detail)})
+    for cycle_id in dict.fromkeys(payload.cycle_ids):
+        cycle = db.query(InseminationCycle).filter(InseminationCycle.cycle_id == cycle_id,
+                                                   InseminationCycle.organization_id == org).first()
+        if cycle is None or cycle.decision != protocol_rules.OPEN_DECISION:
+            refused.append({"kind": "cycle", "id": cycle_id,
+                            "message": "Not found" if cycle is None else f"Its decision is already {cycle.decision}"})
+            continue
+        cycle.decision, cycle.decision_reason = "Protocol stopped", reason
+        closed["cycles"] += 1
+    db.commit()
+    return {"closed_enrollments": closed["enrollments"], "closed_cycles": closed["cycles"], "refused": refused}
 
 
 # ── Planned transfers and the cycle's outcome (FR4.19, FR4.29; migration 035; DEC-107 step 11) ─────────────

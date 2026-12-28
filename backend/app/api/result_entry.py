@@ -25,6 +25,7 @@ class ResultChange(BaseModel):
     pc1_date: Optional[date] = None
     pc2_result: Optional[Result] = None
     pc2_date: Optional[date] = None
+    confirm_early: bool = False  # DEC-206: a check dated very early, confirmed by the person
 
     @field_validator("pc1_date", "pc2_date")
     @classmethod
@@ -61,6 +62,7 @@ def save_results(payload: ResultChanges, db: Session = Depends(get_db),
         except HTTPException as error:
             detail = error.detail
             refused.append({"transfer_id": change.transfer_id,
-                            "message": detail.get("message") if isinstance(detail, dict) else detail})
+                            "message": detail.get("message") if isinstance(detail, dict) else detail,
+                            "code": detail.get("code") if isinstance(detail, dict) else None})
     db.commit()
     return {"saved": saved, "refused": refused}

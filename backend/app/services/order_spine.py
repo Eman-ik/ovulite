@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.models.client_order import ClientOrder, ClientOrderLine
@@ -94,7 +94,9 @@ def _breeds_of_work(db: Session, org: int, order: ClientOrder, field: str) -> li
         out += [(f"donor {tag} (OPU)", breed) for tag, breed in db.query(Donor.tag_id, Donor.breed)
                 .join(OPUSessionDonor, OPUSessionDonor.donor_id == Donor.donor_id)
                 .join(OPUSession, OPUSession.opu_id == OPUSessionDonor.opu_id)
-                .filter(OPUSession.order_line_id.in_(lines), Donor.organization_id == org)]
+                # DEC-206: a pooled donor collected for another order is that order's, not this one's.
+                .filter(or_(and_(OPUSession.order_line_id.in_(lines), OPUSessionDonor.order_line_id.is_(None)),
+                            OPUSessionDonor.order_line_id.in_(lines)), Donor.organization_id == org)]
     elif field == "sire_breed":
         for what, link, column in (("order line", ClientOrderLine, ClientOrderLine.line_id),
                                    ("IVF batch", IVFBatch, IVFBatch.order_line_id),
@@ -282,13 +284,23 @@ def check_insemination_line(db: Session, organization_id: int, line_id: Optional
 
 
 def line_of_session(db: Session, opu_id: Optional[int], organization_id: int) -> Optional[int]:
-    """The order line an OPU session serves, which its IVF batch takes when it names none."""
+    """The order line an OPU session serves, which its IVF batch takes when it names none: only while its order is open.
+    The work of an order cancelled or closed meanwhile goes on without it (DEC-206), never refused for it."""
     from app.models.opu_session import OPUSession
 
     if opu_id is None:
         return None
-    return db.query(OPUSession.order_line_id).filter(OPUSession.opu_id == opu_id,
-                                                     OPUSession.organization_id == organization_id).scalar()
+    return open_line(db, db.query(OPUSession.order_line_id).filter(
+        OPUSession.opu_id == opu_id, OPUSession.organization_id == organization_id).scalar(), organization_id)
+
+
+def open_line(db: Session, line_id: Optional[int], organization_id: int) -> Optional[int]:
+    """The line, if its order is still New or In progress; else None (DEC-206)."""
+    if line_id is None:
+        return None
+    status = (db.query(ClientOrder.status).join(ClientOrderLine, ClientOrderLine.order_id == ClientOrder.order_id)
+              .filter(ClientOrderLine.line_id == line_id, ClientOrderLine.organization_id == organization_id).scalar())
+    return line_id if status in OPEN else None
 
 
 def order_label(record) -> str | None:

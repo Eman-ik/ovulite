@@ -19,6 +19,7 @@ import { useApiQuery } from "@/lib/useApiQuery";
 import { etLabel } from "@/lib/etNumber";
 import { floatDelay } from "@/lib/motion";
 import { PlannedTransfers, type Plan } from "./PlannedTransfers";
+import { OldSteps } from "./OldSteps";
 import { CattlePhoto } from "@/components/common/CattlePhoto";
 
 /**
@@ -33,9 +34,9 @@ const AUDIT_WINDOW_DAYS = 7;
 interface Worklist {
   today: string;
   windows: { first_check_from: number; first_check_until: number; recheck_overdue_after: number; insemination_check_due: number;
-    insemination_check_overdue: number; treatment_days_ahead: number };
+    insemination_check_overdue: number; treatment_days_ahead: number; old_after_days?: number };
   treatments: { enrollment_id: number; recipient_id: number; recipient_tag: string | null; protocol_name: string | null; step_name: string;
-    due_date: string; days_from_today: number; state: string; treatment: string | null; is_transfer_day: boolean }[];
+    due_date: string; days_from_today: number; state: string; treatment: string | null; is_transfer_day: boolean; old?: boolean }[];
   transfer_days: { enrollment_id: number; recipient_id: number; recipient_tag: string | null; protocol_name: string | null;
     transfer_due_date: string; state: "today" | "overdue"; eligibility: string | null }[];
   checks: { transfer_id: number; et_number: number | null; et_date: string; recipient_id: number | null; recipient_tag: string | null;
@@ -46,7 +47,7 @@ interface Worklist {
     sire: string | null; status: string; days_since: number | null; overdue: boolean }[] | null;
   /** SRS FR4.33: steps of cycles running an insemination protocol; null for a role that does not read inseminations. */
   insemination_steps?: { cycle_id: number; recipient_id: number | null; animal_tag: string; protocol_name: string | null;
-    step_name: string; due_date: string; days_from_today: number; state: string; treatment: string | null }[] | null;
+    step_name: string; due_date: string; days_from_today: number; state: string; treatment: string | null; old?: boolean }[] | null;
   planned_transfers: Plan[];
   /** DEC-173: started client orders waiting for their first work (OPU or insemination), soonest first. */
   orders_to_start?: OrderToStart[];
@@ -56,7 +57,7 @@ interface Worklist {
 interface OrderStep {
   key: string; order_id: number; code: string | null; client_name: string | null; line_id: number | null;
   /** DEC-176 adds the order's follow-up: a shortfall, frozen embryos to thaw, another OPU, embryos to discard, the client to tell, a storage ending. */
-  step: "ivf" | "embryos" | "transfer" | "shortfall" | "frozen" | "opu" | "discard" | "tell" | "storage" | "handover" | "remaining" | "complete" | "planned" | "inseminate" | "culture" | "freeze" | "recipients" | "not_started"; title: string; detail: string;
+  step: "ivf" | "embryos" | "transfer" | "shortfall" | "frozen" | "opu" | "discard" | "tell" | "storage" | "handover" | "remaining" | "complete" | "planned" | "inseminate" | "culture" | "freeze" | "recipients" | "not_started" | "unconfirmed" | "ended"; title: string; detail: string;
   team: "Laboratory" | "Veterinarians" | "Administrators" | "Team";
   due_on: string | null; state: "overdue" | "due" | "upcoming"; link: string; count: number | null;
   assigned_to_id: number | null; assigned_to_name: string | null; for_me: boolean;
@@ -475,7 +476,7 @@ export default function ActivityPage() {
           >
             <DataTable
               caption="Treatment steps due"
-              rows={loading ? undefined : w?.treatments}
+              rows={loading ? undefined : w?.treatments.filter((s) => !s.old)}
               loading={loading}
               rowKey={(s) => `${s.enrollment_id}-${s.step_name}-${s.due_date}`}
               initialSort={{ key: "due", dir: "asc" }}
@@ -490,6 +491,10 @@ export default function ActivityPage() {
                 { key: "et", header: "Transfer day", value: (s) => (s.is_transfer_day ? "Yes" : null) },
               ]}
             />
+            {w && (
+              <OldSteps kind="enrollment" days={w.windows.old_after_days ?? 14} canClose={permissions.canEnterETData} onClosed={work.reload}
+                steps={w.treatments.filter((s) => s.old).map((s) => ({ id: s.enrollment_id, tag: s.recipient_tag, step_name: s.step_name, due_date: s.due_date, protocol_name: s.protocol_name }))} />
+            )}
           </Card>
 
           {w?.insemination_steps && (
@@ -500,7 +505,7 @@ export default function ActivityPage() {
             >
               <DataTable
                 caption="Insemination protocol steps due"
-                rows={w.insemination_steps}
+                rows={w.insemination_steps.filter((s) => !s.old)}
                 rowKey={(s) => `${s.cycle_id}-${s.step_name}-${s.due_date}`}
                 rowHref={(s) => `/insemination/${s.cycle_id}`}
                 searchable={false}
@@ -514,6 +519,8 @@ export default function ActivityPage() {
                   { key: "protocol", header: "Protocol", value: (s) => s.protocol_name },
                 ]}
               />
+              <OldSteps kind="cycle" days={w.windows.old_after_days ?? 14} canClose={permissions.canEnterETData} onClosed={work.reload}
+                steps={w.insemination_steps.filter((s) => s.old).map((s) => ({ id: s.cycle_id, tag: s.animal_tag, step_name: s.step_name, due_date: s.due_date, protocol_name: s.protocol_name }))} />
             </Card>
           )}
         </div>

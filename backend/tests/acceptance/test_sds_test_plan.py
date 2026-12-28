@@ -125,7 +125,8 @@ def _et(client, h, embryo_id, recipient_id, cl=18.0, **extra):
 
 
 def _pc(client, h, transfer_id, result):
-    return client.post(f"/vet/transfers/{transfer_id}/pregnancy-checks", headers=h,
+    # A check on the transfer's own day: confirmed, as a person would (DEC-206).
+    return client.post(f"/vet/transfers/{transfer_id}/pregnancy-checks", headers=h, params={"confirm_early_check": True},
                        json={"check_date": TODAY, "result": result})
 
 

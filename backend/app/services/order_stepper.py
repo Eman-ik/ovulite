@@ -27,7 +27,7 @@ from app.models.insemination import InseminationCycle
 from app.models.ivf_batch import IVFBatch
 from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
-from app.services import order_follow_up, order_progress
+from app.services import opu_lines, order_follow_up, order_progress
 from app.services.order_deliveries import _creators, plural
 
 ENDED_ORDER = ("Completed", "Closed", "Cancelled")
@@ -83,7 +83,7 @@ def _ordered(found: list[dict], status: str) -> list[dict]:
 
 
 def _lab_steps(db: Session, org: int, line: ClientOrderLine) -> list[dict]:
-    sessions = (db.query(OPUSession).filter(OPUSession.organization_id == org, OPUSession.order_line_id == line.line_id)
+    sessions = (db.query(OPUSession).filter(OPUSession.organization_id == org, opu_lines.serving([line.line_id]))
                 .order_by(OPUSession.opu_date, OPUSession.opu_id).all())
     batches = (db.query(IVFBatch).filter(IVFBatch.organization_id == org, IVFBatch.order_line_id == line.line_id)
                .order_by(IVFBatch.ivf_date, IVFBatch.ivf_batch_id).all())

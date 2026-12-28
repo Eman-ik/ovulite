@@ -538,6 +538,7 @@ def test_e2e09_a_the_estimate_for_the_transfer_is_kept_as_the_one_that_counts(qa
 def test_e2e01_s16_the_pregnancy_outcome_updates_the_case_and_the_recipient(qa):
     tid, cow = _need("transfer", "recipient")
     _ok(qa.http.post(f"/vet/transfers/{tid}/pregnancy-checks", headers=qa.veterinarian,
+                     params={"confirm_early_check": True},  # a check on the transfer's day, confirmed (DEC-206)
                      json={"check_date": TODAY.isoformat(), "result": "Pregnant"}), 201)
     assert _ok(qa.http.get(f"/transfers/{tid}", headers=qa.veterinarian), 200)["pc1_result"] == "Pregnant"
     # Recorded pregnant, she is held: another embryo for her is refused, naming the transfer.

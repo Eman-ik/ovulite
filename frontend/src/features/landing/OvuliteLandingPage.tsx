@@ -586,6 +586,15 @@ function Header({
         </nav>
 
         <div className="hidden items-center gap-2 sm:flex">
+          {/* The review's #22 (DEC-206): a client finds the tracking page from the top of the page. */}
+          <button
+            onClick={() => navigate("/track")}
+            className="rounded-full px-4 py-2 text-[13px] font-medium ov-link"
+            style={{ color: "#000000" }}
+            data-track-top
+          >
+            Track your order
+          </button>
           <button
             onClick={() => navigate("/results")}
             className="rounded-full px-4 py-2 text-[13px] font-medium ov-link"
@@ -646,6 +655,12 @@ function Header({
                 {n.label}
               </a>
             ))}
+            <button
+              onClick={() => navigate("/track")}
+              className="ov-btn-ghost mt-2 w-full rounded-full py-2.5 text-sm font-semibold"
+            >
+              Track your order
+            </button>
             <div className="mt-2 flex gap-2">
               <button
                 onClick={() => navigate("/results")}

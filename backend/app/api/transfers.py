@@ -322,6 +322,16 @@ def _release_embryo(db: Session, embryo_id, organization_id: int, transfer_id: i
         embryo.status = released_status(db, embryo)
 
 
+def _ask_if_early(values: dict, before: dict, confirmed: bool) -> None:
+    """DEC-206: a first or second check on the transfer's own fields dated very early is saved only when confirmed; an
+    edit that leaves the dates as they were is not asked again."""
+    if all(values.get(k) == before.get(k) for k in ("et_date", "pc1_date", "pc2_date")):
+        return
+    field_checks.check_check_day(values.get("et_date"), values.get("pc1_date"), False, confirmed)
+    if values.get("pc1_result") == "Pregnant":
+        field_checks.check_check_day(values.get("et_date"), values.get("pc2_date"), True, confirmed)
+
+
 def next_et_number(db: Session, organization_id: int) -> int:
     """The organization's last ET number plus one, voided transfers included, so a number is never given twice
     (DEC-178). Called under the organization's row lock, which every transfer save takes first (_validate_links)."""
@@ -335,10 +345,12 @@ def create_transfer(
     payload: ETTransferNew,
     override_reason: Optional[str] = field_rules.OVERRIDE_REASON,
     confirm_old_embryo: bool = False,  # DEC-202: a fresh embryo past day 9, confirmed by the person
+    confirm_early_check: bool = False,  # DEC-206: a check dated very early, confirmed by the person
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
 ):
     """Create a new ET transfer record."""
+    _ask_if_early(payload.model_dump(), {}, confirm_early_check)
     _validate_links(db, payload.model_dump(), current_user.organization_id)
     _check_embryo_available(db, payload.embryo_id, current_user.organization_id)
     _check_freezing_before(db, payload.embryo_id, payload.et_date, current_user.organization_id, confirm_old_embryo)
@@ -382,6 +394,7 @@ def update_transfer(
     reason: Optional[str] = CORRECTION_REASON,
     override_reason: Optional[str] = field_rules.OVERRIDE_REASON,
     confirm_old_embryo: bool = False,  # DEC-202: a fresh embryo past day 9, confirmed by the person
+    confirm_early_check: bool = False,  # DEC-206: a check dated very early, confirmed by the person
     version: int | None = EXPECTED_VERSION,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(*ET_WRITE_ROLES)),
@@ -410,6 +423,7 @@ def update_transfer(
         raise HTTPException(422, detail=public_errors(error.errors()))
     _validate_links(db, combined, current_user.organization_id, transfer_id)
     sent = payload.model_dump(exclude_unset=True)
+    _ask_if_early(combined, {"et_date": t.et_date, "pc1_date": t.pc1_date, "pc2_date": t.pc2_date}, confirm_early_check)
     heat = protocol_rules.transfer_heat(  # FR4.27, when the edit touches what it is about
         db, combined.get("protocol_id"), combined.get("et_date"), combined.get("estrus_date"), combined.get("heat_day"),
         combined.get("heat_observed"), natural_heat_rule=bool({"protocol_id", "estrus_date", "et_date"} & sent.keys()))

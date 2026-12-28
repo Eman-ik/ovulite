@@ -14,7 +14,7 @@ from app.models.ivm_batch import IVMBatch
 from app.models.opu_session import OPUSession
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
-from app.services import lab_chain, order_spine
+from app.services import lab_chain, lab_fit, order_spine
 from app.schemas.ivf_batch import IVFBatchBase, IVFBatchCreate, IVFBatchResponse, IVFBatchUpdate
 from app.services.record_issues import broken_rules
 from app.services.corrections import CORRECTION_REASON, note_corrections
@@ -105,7 +105,8 @@ def _check_ivm_stage(db: Session, organization_id: int, opu_id: Optional[int], i
 
 @router.post("/", response_model=IVFBatchResponse, status_code=status.HTTP_201_CREATED)
 def create_ivf_batch(
-    payload: IVFBatchCreate, db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
+    payload: IVFBatchCreate, confirm_mismatch: bool = False,  # DEC-206: another sire, or a sire of another breed
+    db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
     if payload.ivm_batch_id is None:
         raise HTTPException(422, "Record the IVM batch for this OPU session before creating the IVF batch.")
@@ -115,6 +116,8 @@ def create_ivf_batch(
     if values.get("order_line_id") is None:  # DEC-172: the OPU session's order line, when the batch names none
         values["order_line_id"] = order_spine.line_of_session(db, values["opu_id"], current_user.organization_id)
     order_spine.check_lab_link(db, current_user.organization_id, values["order_line_id"], "an IVF batch")
+    lab_fit.ask(lab_fit.batch_notes(db, current_user.organization_id, values["order_line_id"], values.get("sire_id")),
+                confirm_mismatch)
     b = IVFBatch(**values, organization_id=current_user.organization_id)
     db.add(b)
     db.commit()
@@ -124,8 +127,9 @@ def create_ivf_batch(
 
 @router.put("/{ivf_batch_id}", response_model=IVFBatchResponse)
 def update_ivf_batch(
-    ivf_batch_id: int, payload: IVFBatchUpdate, reason: Optional[str] = CORRECTION_REASON, version: int | None = EXPECTED_VERSION, db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
+    ivf_batch_id: int, payload: IVFBatchUpdate, reason: Optional[str] = CORRECTION_REASON, version: int | None = EXPECTED_VERSION,
+    confirm_mismatch: bool = False,  # DEC-206
+    db: Session = Depends(get_db), current_user: User = Depends(require_role(*LAB_WRITE_ROLES)),
 ):
     """Edit an IVF batch. Changing its recorded date, OPU session, IVM batch or sire needs `reason` (SRS FR2.46)."""
     b = db.query(IVFBatch).filter(
@@ -144,6 +148,9 @@ def update_ivf_batch(
     lab_chain.check_ivf(db, b, changes, current_user.organization_id)
     if changes.get("order_line_id") not in (None, b.order_line_id):
         order_spine.check_lab_link(db, current_user.organization_id, changes["order_line_id"], "an IVF batch")
+    if {"sire_id", "order_line_id"} & changes.keys():  # DEC-206: only what the edit touches
+        lab_fit.ask(lab_fit.batch_notes(db, current_user.organization_id, changes.get("order_line_id", b.order_line_id),
+                                        changes.get("sire_id", b.sire_id)), confirm_mismatch)
     before = {"sire_id": b.sire_id, "opu_id": b.opu_id}
     note_corrections(db, b, changes, reason, current_user)
     for key, value in changes.items():

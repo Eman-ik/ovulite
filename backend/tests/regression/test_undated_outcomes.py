@@ -86,15 +86,16 @@ def test_the_database_refuses_a_date_that_disagrees_with_its_basis(db_session, c
 
 
 def test_the_funnel_says_live_births_are_recorded_outcomes_only(client, auth_headers):
-    transfer = _pregnant_transfer(client, auth_headers, days_ago=40)
-    # Pregnant at both checks, so the stage before live births is not empty and a conversion could be computed.
+    transfer = _pregnant_transfer(client, auth_headers, days_ago=100)
+    # Pregnant at both checks (days 30 and 70), so the stage before live births is not empty and a conversion could be
+    # computed.
     checked = client.put(f"/transfers/{transfer['transfer_id']}", headers=auth_headers, json={
-        "pc1_date": (TODAY - timedelta(days=20)).isoformat(), "pc1_result": "Pregnant",
-        "pc2_date": (TODAY - timedelta(days=5)).isoformat(), "pc2_result": "Pregnant"})
+        "pc1_date": (TODAY - timedelta(days=70)).isoformat(), "pc1_result": "Pregnant",
+        "pc2_date": (TODAY - timedelta(days=30)).isoformat(), "pc2_result": "Pregnant"})
     assert checked.status_code == 200, checked.text
     assert _calving(client, auth_headers, transfer["transfer_id"], outcome="Live Birth").status_code == 201
     stages = client.get("/dashboard/funnel", headers=auth_headers,
-                        params={"date_from": (TODAY - timedelta(days=60)).isoformat(),
+                        params={"date_from": (TODAY - timedelta(days=120)).isoformat(),
                                 "date_to": TODAY.isoformat()}).json()["stages"]
     births = next(s for s in stages if s["name"] == "Live Births")
     assert births["value"] == 1 and births["conversion_pct_from_previous"] is None

@@ -32,7 +32,7 @@ from app.models.opu_session import OPUSession
 from app.models.order_delivery import OrderDelivery
 from app.models.pregnancy_check import PregnancyCheck
 from app.models.user import User
-from app.services import embryo_codes, order_ending, order_progress
+from app.services import embryo_codes, opu_lines, order_ending, order_progress
 from app.services.audit import RECORD_CREATED, RECORD_UPDATED
 from app.services.corrections import note_corrections
 from app.services.pregnancy_results import normalize_pregnancy_result
@@ -198,7 +198,7 @@ def history(db: Session, order: ClientOrder, user: User) -> list[dict]:
                                              ClientOrderLine.organization_id == org).all()
     line_ids = [line.line_id for line in lines]
     if line_ids:
-        sessions = db.query(OPUSession).filter(OPUSession.order_line_id.in_(line_ids),
+        sessions = db.query(OPUSession).filter(opu_lines.serving(line_ids),  # DEC-206: pooled with another order too
                                                OPUSession.organization_id == org).all()
         made = _creators(db, org, "opu_session", [s.opu_id for s in sessions])
         for s in sessions:

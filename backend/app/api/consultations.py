@@ -155,6 +155,7 @@ class InquiryResponse(BaseModel):
     # Who it may already be (DEC-183): clients and other leads with the same phone, email or farm.
     same_as: list[str] = []
     may_be_client: bool = False
+    client_matches: list[int] = []  # DEC-206: the clients it may be, offered first when it is linked to one
 
 
 class InquiryUpdate(BaseModel):
@@ -177,7 +178,8 @@ def _inquiry(db: Session, row: PublicInquiry, match: Optional[dict] = None) -> I
                            status=row.status, decline_reason=row.decline_reason, created_at=row.created_at,
                            handled_at=row.handled_at, handled_by=(handler.full_name or handler.username) if handler else None,
                            client_id=row.client_id, client_code=made.code if made else None,
-                           same_as=match["same_as"], may_be_client=bool(match["client_ids"]))
+                           same_as=match["same_as"], may_be_client=bool(match["client_ids"]),
+                           client_matches=match["client_ids"])
 
 
 class LeadToClient(ClientCreate):
@@ -272,6 +274,36 @@ def make_client(inquiry_id: int, payload: LeadToClient, confirm_duplicate: bool 
     db.refresh(client)
     db.refresh(row)
     return LeadMadeClient(client_id=client.client_id, code=client.code, farm=farm_name, farm_note=note, lead=_inquiry(db, row))
+
+
+class LeadLink(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    client_id: int
+
+
+@router.post("/inquiries/{inquiry_id}/link-client", response_model=LeadMadeClient)
+def link_client(inquiry_id: int, payload: LeadLink, db: Session = Depends(get_db),
+                current_user: User = Depends(require_role(*ADMIN_ROLES))) -> LeadMadeClient:
+    """A lead from a client already registered (the review's #13, DEC-206): the lead becomes that client's, as Make client
+    would leave it, and no second client is made. Its farm is not registered: the client's farms are as they were."""
+    row = db.query(PublicInquiry).filter(PublicInquiry.inquiry_id == inquiry_id,
+                                         PublicInquiry.organization_id == current_user.organization_id).first()
+    if row is None:
+        raise HTTPException(404, "Message not found")
+    if row.client_id is not None:
+        made = db.get(Client, row.client_id)
+        raise HTTPException(409, f"This lead is already the client {made.code if made else row.client_id}.")
+    if row.status == "Declined":
+        raise HTTPException(409, "This lead was declined: set it Contacted first to link it to a client")
+    client = db.query(Client).filter(Client.client_id == payload.client_id,
+                                     Client.organization_id == current_user.organization_id).first()
+    if client is None:
+        raise HTTPException(422, "client_id does not identify a client in your organization")
+    row.client_id = client.client_id
+    row.status, row.handled_by_user_id, row.handled_at = "Client", current_user.user_id, datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(row)
+    return LeadMadeClient(client_id=client.client_id, code=client.code, lead=_inquiry(db, row))
 
 
 @router.delete("/inquiries/{inquiry_id}", status_code=status.HTTP_204_NO_CONTENT)

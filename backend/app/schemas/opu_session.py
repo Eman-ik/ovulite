@@ -88,16 +88,35 @@ def _check_donor_ids(value: Optional[list[int]]) -> Optional[list[int]]:
     return value
 
 
+class DonorOrderLine(BaseModel):
+    """DEC-206: a pooled session's donor collected for another order line than the session's own."""
+    model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
+    donor_id: int
+    order_line_id: int
+
+
+def _check_donor_lines(value: Optional[list[DonorOrderLine]]) -> Optional[list[DonorOrderLine]]:
+    if value is not None and len({x.donor_id for x in value}) != len(value):
+        raise ValueError("donor_order_lines names a donor twice")
+    return value
+
+
 class OPUSessionCreate(OPUSessionBase):
     """One donor (`donor_id`), or several for a pooled session (`donor_ids`, in the order recorded; DEC-94)."""
 
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     donor_ids: Optional[list[int]] = None
+    donor_order_lines: Optional[list[DonorOrderLine]] = Field(None, max_length=20)  # DEC-206
 
     @field_validator("donor_ids")
     @classmethod
     def check_donor_ids(cls, value):
         return _check_donor_ids(value)
+
+    @field_validator("donor_order_lines")
+    @classmethod
+    def check_donor_lines(cls, value):
+        return _check_donor_lines(value)
 
     @model_validator(mode="after")
     def needs_a_donor(self) -> "OPUSessionCreate":
@@ -110,11 +129,17 @@ class OPUSessionUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")  # unknown fields are refused (SEC-14)
     donor_id: Optional[int] = None
     donor_ids: Optional[list[int]] = None
+    donor_order_lines: Optional[list[DonorOrderLine]] = Field(None, max_length=20)  # DEC-206
 
     @field_validator("donor_ids")
     @classmethod
     def check_donor_ids(cls, value):
         return _check_donor_ids(value)
+
+    @field_validator("donor_order_lines")
+    @classmethod
+    def check_donor_lines(cls, value):
+        return _check_donor_lines(value)
     opu_date: Optional[date] = None
     technician_id: Optional[int] = None
     farm_location: Optional[str] = None
@@ -137,6 +162,8 @@ class OPUSessionDonorOut(BaseModel):
     tag_id: Optional[str] = None
     position: int
     donor_tag_as_recorded: Optional[str] = None
+    order_line_id: Optional[int] = None  # DEC-206: collected for another order line than the session's
+    order_label: Optional[str] = None
 
 
 class OPUSessionResponse(OPUSessionFields):

@@ -175,7 +175,10 @@ export function OpuDetailPage() {
                       label: o.pooled ? "Donors (pooled)" : "Donor",
                       value: o.pooled
                         ? <span className="flex flex-wrap gap-x-2">{(o.donors ?? []).map((d) => (
-                            <EntityLink key={d.donor_id} mono to={paths.donor(d.donor_id)}>{d.tag_id ?? `Donor #${d.donor_id}`}</EntityLink>
+                            <span key={d.donor_id}>
+                              <EntityLink mono to={paths.donor(d.donor_id)}>{d.tag_id ?? `Donor #${d.donor_id}`}</EntityLink>
+                              {d.order_label && <span className="text-xs text-[#3F4758]"> (for {d.order_label})</span>}
+                            </span>
                           ))}</span>
                         : o.donor_id != null ? <EntityLink mono to={paths.donor(o.donor_id)}>{o.donor_tag ?? `Donor #${o.donor_id}`}</EntityLink> : null,
                     },

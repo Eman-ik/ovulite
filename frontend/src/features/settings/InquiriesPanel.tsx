@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Trash2, UserPlus } from "lucide-react";
+import { Link2, Trash2, UserPlus } from "lucide-react";
 import api from "@/lib/api";
 import { Modal } from "@/components/common/AdminUi";
 import { confirmAction } from "@/lib/confirmAction";
@@ -9,6 +9,7 @@ import axios from "axios";
 import { apiErrorMessage, invalidateQueries } from "@/lib/useApiQuery";
 import { useUnsavedWork } from "@/lib/unsavedWork";
 import { fmtDateTime } from "@/lib/format";
+import { useAllClients } from "@/lib/resources";
 
 interface Lead {
   inquiry_id: number;
@@ -32,6 +33,7 @@ interface Lead {
   client_code: string | null;
   same_as: string[];
   may_be_client: boolean;
+  client_matches?: number[];  // DEC-206: the clients it may be
 }
 
 /** A lead's state (DEC-183): New until someone calls it, Contacted, Client once made one (only by Make client), or
@@ -179,6 +181,49 @@ function MakeClient({ lead, onMade, onCancel }: { lead: Lead; onMade: (m: Made) 
   );
 }
 
+/** A lead from a client already registered (DEC-206): linked to that client, no second client made. The clients the
+ *  lead may be (same phone, email or farm) come first. */
+function LinkClient({ lead, onLinked, onCancel }: { lead: Lead; onLinked: (m: Made) => void; onCancel: () => void }) {
+  const clients = useAllClients();
+  const matches = new Set(lead.client_matches ?? []);
+  const sorted = [...(clients.data ?? [])].sort((a, b) => Number(matches.has(b.client_id)) - Number(matches.has(a.client_id)) || a.name.localeCompare(b.name));
+  const [chosen, setChosen] = useState<string>(lead.client_matches?.length === 1 ? String(lead.client_matches[0]) : "");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      const { data } = await api.post<Made>(`/consultations/inquiries/${lead.inquiry_id}/link-client`, { client_id: Number(chosen) });
+      onLinked(data);
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} className="grid gap-3" aria-label={`Link the lead from ${lead.name} to a client`} data-link-client-form>
+      <label className="text-sm">Client *
+        <select id="lead_link_client" autoFocus className={control} value={chosen} onChange={(e) => setChosen(e.target.value)} required disabled={clients.loading && !clients.data}>
+          <option value="">{clients.loading && !clients.data ? "Loading the clients…" : "Choose the client"}</option>
+          {sorted.map((c) => <option key={c.client_id} value={c.client_id}>{c.code ? `${c.code} · ` : ""}{c.name}{matches.has(c.client_id) ? " (same phone, email or farm)" : ""}</option>)}
+        </select>
+      </label>
+      {clients.error && <p role="alert" className="text-sm text-[#9d3730]">{clients.error}</p>}
+      {!clients.loading && !clients.error && (clients.data ?? []).length === 0 && <p className="text-sm dash-muted">No client is registered yet: use Make client.</p>}
+      {error && <p role="alert" className="text-sm text-[#9d3730]">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={saving || !chosen} className="h-9 rounded-xl bg-[#2E3645] px-4 text-sm font-medium text-[#EAF1F1] disabled:opacity-60">
+          {saving ? "Saving…" : "Link to this client"}
+        </button>
+        <button type="button" className="h-9 rounded-xl border border-[var(--border)] bg-white px-4 text-sm" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
 /** Leads: visitors' messages from the public page (SRS FR1.25; migration 055, DEC-150; owner, 10 December, DEC-171). One row
  *  per lead; the administrator calls them (WhatsApp or email), marks them contacted, then makes them a client (CL-n) or
  *  declines them with a reason (DEC-183). A lead that may already be a client says so. A delete asks first and cannot be
@@ -189,6 +234,7 @@ export function InquiriesPanel() {
   const [making, setMaking] = useState<number | null>(null);
   const [made, setMade] = useState<Made | null>(null);
   const [declining, setDeclining] = useState<number | null>(null);
+  const [linking, setLinking] = useState<number | null>(null);
   const load = useCallback(() => {
     api.get<Lead[]>("/consultations/inquiries")
       .then(({ data }) => { setRows(data); setError(""); })
@@ -281,6 +327,12 @@ export function InquiriesPanel() {
                             <UserPlus className="h-3.5 w-3.5" aria-hidden /> {making === q.inquiry_id ? "Close" : "Make client"}
                           </button>
                         )}
+                        {!q.client_id && q.status !== "Declined" && (
+                          <button type="button" data-link-client={q.inquiry_id} onClick={() => { setMade(null); setMaking(null); setLinking(q.inquiry_id); }}
+                            className="inline-flex items-center justify-center gap-1 rounded-md border border-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#2E3645]">
+                            <Link2 className="h-3.5 w-3.5" aria-hidden /> Link to client
+                          </button>
+                        )}
                         {q.client_id && (
                           <Link to={`/orders?lead=${q.inquiry_id}`} data-new-order-from={q.inquiry_id}
                             className="inline-flex items-center justify-center rounded-md bg-[#2E3645] px-2.5 py-1.5 text-xs font-semibold text-[#EAF1F1]">
@@ -321,6 +373,14 @@ export function InquiriesPanel() {
         return lead ? (
           <Modal title={`Make ${lead.farm ?? lead.name} a client`} onClose={() => setMaking(null)}>
             <MakeClient key={lead.inquiry_id} lead={lead} onCancel={() => setMaking(null)} onMade={(m) => { setMaking(null); setMade({ ...m, inquiry_id: lead.inquiry_id }); load(); }} />
+          </Modal>
+        ) : null;
+      })()}
+      {(() => {
+        const lead = rows?.find((q) => q.inquiry_id === linking);
+        return lead ? (
+          <Modal title={`Link the lead from ${lead.farm ?? lead.name} to a client`} onClose={() => setLinking(null)}>
+            <LinkClient key={lead.inquiry_id} lead={lead} onCancel={() => setLinking(null)} onLinked={(m) => { setLinking(null); setMade({ ...m, inquiry_id: lead.inquiry_id }); load(); }} />
           </Modal>
         ) : null;
       })()}
