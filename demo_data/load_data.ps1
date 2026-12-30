@@ -1,5 +1,5 @@
 <#
-Loads the Ovulite demonstration's data (20 December 2026, migration 072, cleaned for the repository) into a NEW, EMPTY
+Loads the Ovulite demonstration's data (28 December 2026, migration 073, cleaned for the repository) into a NEW, EMPTY
 PostgreSQL database, and puts the demonstration's models and grading images where the development app reads them.
 See demo_data/README.md.
 

@@ -1,13 +1,13 @@
 # demo_data: the demonstration's database and models, for development
 
 A database made from the code holds only the organisation and `admin`, so every screen shows zeros. This folder
-gives a development copy the demonstration's records as they stood on **20 December 2026**, and its models: everything
+gives a development copy the demonstration's records as they stood on **28 December 2026**, and its models: everything
 entered up to then, with the client orders at every step, their hand-offs and handovers, and the messages. First put here on
-4 December 2026 (DEC-166), and brought up to date on 20 December at the owner's word (DEC-196).
+4 December 2026 (DEC-166), and brought up to date on 20 December (DEC-196) and 31 December (DEC-207) at the owner's word.
 
 | Part | What it is |
 |---|---|
-| `database/ovulite-demo.dump` | The demonstration's database (PostgreSQL 17, migration `072_order_tracking`): 2,543 transfers (931 from the programme's workbook, 1,584 generated to test the system at scale, and 28 entered since for the demonstration's orders), 1,860 recipients, 3,031 embryos, 684 OPU sessions, 566 IVF batches, 71 client orders, 4 handovers, 81 inseminations, 3,054 recipient evaluations, 365 estimates, 60 literature papers, 13 accounts |
+| `database/ovulite-demo.dump` | The demonstration's database (PostgreSQL 17, migration `073_pooled_session_lines`): 2,544 transfers (931 from the programme's workbook, 1,584 generated to test the system at scale, and 29 entered since for the demonstration's orders), 1,860 recipients, 3,033 embryos, 687 OPU sessions, 569 IVF batches, 71 client orders, 19 handovers, 86 inseminations, 3,054 recipient evaluations, 366 estimates, 60 literature papers, 13 accounts |
 | `database/manifest.json` | Where the dump came from, how it was cleaned, its record counts and SHA-256; the loader checks them |
 | `ml_artifacts/` | The served pregnancy model, the embryo grader (option A), QC and analytics files; copied to `ml/artifacts/` |
 | `demo_model/ovulite-2026-12-03/` | The demonstration's model (DEC-157, DEC-162): Matching uses it, and every estimate it gives says "Demonstration" |
@@ -57,7 +57,7 @@ At the end it prints the commands to start the backend.
 
 ## Start the app
 
-The dump is at migration 072, as the code is. After a newer migration is added, the `alembic` line brings the copy forward;
+The dump is at migration 073, as the code is. After a newer migration is added, the `alembic` line brings the copy forward;
 without it the backend refuses to start.
 
 ```powershell
@@ -89,5 +89,5 @@ The other nine accounts are not active, as on the demo (Settings › Users shows
 - **Emails** (password reset links) are not sent: no mail server is set, so the screens do not offer them.
 - **The literature assistant** answers only with the local language model switched on (`LITERATURE_RAG_ENABLED=true`
   and the model, `docs/RUNNING.md` §7). The development app runs without it.
-- **Matching** needs a CL measured within 7 days of the day. The newest evaluations are dated 19 December and count
+- **Matching** needs a CL measured within 7 days of the day. The newest evaluations are dated 19 December and counted
   until 26 December; after that, evaluate a recipient (Recipient evaluation, with today's CL) and Matching ranks her.
